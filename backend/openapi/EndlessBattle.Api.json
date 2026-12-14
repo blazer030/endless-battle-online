@@ -1912,9 +1912,6 @@
             "$ref": "#/components/schemas/BattleEventResponsePetGuardEventResponse"
           },
           {
-            "$ref": "#/components/schemas/BattleEventResponsePetAttackEventResponse"
-          },
-          {
             "$ref": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         ],
@@ -1935,7 +1932,6 @@
             "mission": "#/components/schemas/BattleEventResponseMissionProgressEventResponse",
             "npc": "#/components/schemas/BattleEventResponseNpcEncounterEventResponse",
             "petGuard": "#/components/schemas/BattleEventResponsePetGuardEventResponse",
-            "petAttack": "#/components/schemas/BattleEventResponsePetAttackEventResponse",
             "escape": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         }
@@ -2271,49 +2267,6 @@
               "null",
               "string"
             ]
-          },
-          "atSeconds": {
-            "type": "number",
-            "format": "double"
-          }
-        }
-      },
-      "BattleEventResponsePetAttackEventResponse": {
-        "required": [
-          "petName",
-          "kind",
-          "hit",
-          "critical",
-          "damage",
-          "targetHealthPointsAfter",
-          "atSeconds"
-        ],
-        "properties": {
-          "type": {
-            "enum": [
-              "petAttack"
-            ],
-            "type": "string"
-          },
-          "petName": {
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/AttackKind"
-          },
-          "hit": {
-            "type": "boolean"
-          },
-          "critical": {
-            "type": "boolean"
-          },
-          "damage": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "targetHealthPointsAfter": {
-            "type": "integer",
-            "format": "int32"
           },
           "atSeconds": {
             "type": "number",

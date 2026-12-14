@@ -1066,7 +1066,6 @@ public class AdventureSimulatorTests
         Assert.NotEmpty(encounters);
         Assert.All(encounters, encounter => Assert.Equal(("小雪", "test-sprite"), (encounter.PetName, encounter.PetMonsterId)));
         Assert.NotEmpty(run.Events.OfType<PetGuardEvent>());
-        Assert.NotEmpty(run.Events.OfType<PetAttackEvent>());
     }
 
     // 代擋量 1：每場第一次代擋就退場（之後不再代擋），但下一場重新建立、又能代擋一次 → 不只一次退場，且各在不同場次。

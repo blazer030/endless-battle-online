@@ -77,19 +77,19 @@ public class WogBattleGuaranteedStrikeTests
         Assert.False(attacks[1].Parts.Single().Hit);
     }
 
-    // 規格 skill-effects「A pet's hit SHALL NOT be changed」：第 1 回合擲 0.0 玩家先攻、命中（暴擊骰 0.0），怪物擲 0.99 落空 → 必定命中與暴擊待命；
-    // 回合結束寵物出手：出擊骰 0.0、方式 0.0（物理）、命中骰 0.99 → rand(1,3) = 3 落空，照常判定
+    // 必定命中與暴擊只給持有者（規格 pet-combat「Effects stay with the combatant they belong to」）：全部擲 0.99——寵物照樣登場（登場率 100）、
+    // 怪物先攻、落空 → 玩家的必定命中與暴擊待命，玩家接著打中又暴擊；寵物在玩家之後出手，擲 0.99 照常落空
     [Fact]
     public void A_pets_hit_is_not_guaranteed()
     {
-        var pet = new PetCombatant("小狗", Attack: 40, Magic: 40, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗", Player(), [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99), pet);
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.99), pet: null, battlePet: pet);
 
         var roundOne = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
         Assert.False(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster).Parts.Single().Hit);
-        Assert.False(Assert.Single(roundOne.OfType<PetAttackEvent>()).Hit);
-        Assert.True(AttacksBy(outcome, CombatSide.Player)[1].Parts.Single().Critical);
+        Assert.True(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Player).Parts.Single().Critical);
+        Assert.False(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet).Parts.Single().Hit);
     }
 
     // 規格「Inside a lasting support skill only evasions during the skill count」：自己迴避 +20%、3 回合，加上迴避觸發的必定命中與暴擊，

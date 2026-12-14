@@ -144,12 +144,12 @@ public class WogBattleDamageCapTests
         var player = Player(100_000, 100_000) with { PhysicalDamage = Damage.Fixed(900) };
         var monster = Monster() with { HealthPoints = 1000, MaxHealthPoints = 1000 };
         var monsterCap = new EquippedSkill(new SkillDefinition("monster-cap", "聖盾", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new DamageCapEffect(25)])]), 1, 1);
-        var pet = new PetCombatant("小狗", Attack: 400, Magic: 400, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗", Player(1000, 1000) with { PhysicalDamage = Damage.Fixed(400) }, [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.5), pet, monsterSkills: [monsterCap]);
+        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.5), pet: null, monsterSkills: [monsterCap], battlePet: pet);
 
         Assert.Equal(250, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
-        Assert.Equal(250, outcome.Events.OfType<PetAttackEvent>().First(attack => attack.Hit).Damage);
+        Assert.Equal(250, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Pet && attack.Parts.Any(part => part.Hit)).Damage);
     }
 
     // 規格「Capping the damage of a single blow」：同時有好幾個上限時取最低的

@@ -168,16 +168,21 @@ public class WogBattleExecuteTests
         Assert.DoesNotContain(outcome.Events, battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.Reflected });
     }
 
-    // 規格「What does not execute」：持有者的寵物暴擊（寵物魔 40、暴擊 60，怪物 160 → 100）
+    // 規格「What does not execute」：持有者的寵物暴擊（寵物物理 40、暴擊 60，怪物 160 → 100）。寵物命中與暴擊戰鬥值極高，擲 0.5 打中又暴擊
     [Fact]
     public void The_holders_pets_critical_does_not_execute()
     {
-        var pet = new PetCombatant("小狗", Attack: 40, Magic: 40, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗",
+            new CombatantState(1000, 1000, 0, 0, Damage.Fixed(40), null, 0, 0, Agility: 20, Spirit: 10, Element: 0, Strength: 40, Intelligence: 0)
+            {
+                EntryRatings = new BattleRatings(1_000_000, 0, 1_000_000, 0, 0, 0, 0, 0),
+            },
+            [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Elusive(160), [Execution()], null, new ScriptedRandom(0.5), pet);
+        var outcome = WogBattle.Run(Player(), Elusive(160), [Execution()], null, new ScriptedRandom(0.5), pet: null, battlePet: pet);
 
-        var petHit = outcome.Events.OfType<PetAttackEvent>().First();
-        Assert.Equal((true, 100), (petHit.Critical, petHit.TargetHealthPointsAfter));
+        var petHit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Pet);
+        Assert.Equal((true, 100), (petHit.Parts.Single().Critical, petHit.TargetHealthPointsAfter));
         Assert.Empty(Executions(outcome));
     }
 

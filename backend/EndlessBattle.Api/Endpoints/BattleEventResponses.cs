@@ -19,7 +19,6 @@ namespace EndlessBattle.Api.Endpoints;
 [JsonDerivedType(typeof(MissionProgressEventResponse), "mission")]
 [JsonDerivedType(typeof(NpcEncounterEventResponse), "npc")]
 [JsonDerivedType(typeof(PetGuardEventResponse), "petGuard")]
-[JsonDerivedType(typeof(PetAttackEventResponse), "petAttack")]
 [JsonDerivedType(typeof(EscapeEventResponse), "escape")]
 public abstract record BattleEventResponse(double AtSeconds)
 {
@@ -105,8 +104,6 @@ public abstract record BattleEventResponse(double AtSeconds)
             mission.SkillTooLow),
         NpcEncounterEvent npc => new NpcEncounterEventResponse(npc.AtSeconds, npc.MonsterId, npc.Name, npc.Message),
         PetGuardEvent guard => new PetGuardEventResponse(guard.AtSeconds, guard.PetName, guard.Damage, guard.GuardAfter, guard.Retired),
-        PetAttackEvent petAttack => new PetAttackEventResponse(
-            petAttack.AtSeconds, petAttack.PetName, petAttack.Kind, petAttack.Hit, petAttack.Critical, petAttack.Damage, petAttack.TargetHealthPointsAfter),
         EscapeEvent escape => new EscapeEventResponse(escape.AtSeconds),
         _ => throw new ArgumentOutOfRangeException(nameof(battleEvent), battleEvent.GetType().Name, "沒有對應的事件回應"),
     };
@@ -215,8 +212,5 @@ public sealed record NpcEncounterEventResponse(double AtSeconds, string MonsterI
 
 // Retired 表示代擋量用完、寵物退出這一場
 public sealed record PetGuardEventResponse(double AtSeconds, string PetName, int Damage, int GuardAfter, bool Retired) : BattleEventResponse(AtSeconds);
-
-public sealed record PetAttackEventResponse(
-    double AtSeconds, string PetName, AttackKind Kind, bool Hit, bool Critical, int Damage, int TargetHealthPointsAfter) : BattleEventResponse(AtSeconds);
 
 public sealed record EscapeEventResponse(double AtSeconds) : BattleEventResponse(AtSeconds);

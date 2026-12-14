@@ -62,10 +62,6 @@ public sealed record AttackEvent(
 // 寵物代擋怪物的這一下（取代那一下的怪物 AttackEvent，玩家 HP 不變）；Retired 表示代擋量用完、寵物退出這一場
 public sealed record PetGuardEvent(double AtSeconds, string PetName, int Damage, int GuardAfter, bool Retired) : BattleEvent(AtSeconds);
 
-// 落空時 Damage 為 0、Critical 為 false
-public sealed record PetAttackEvent(double AtSeconds, string PetName, AttackKind Kind, bool Hit, bool Critical, int Damage, int TargetHealthPointsAfter)
-    : BattleEvent(AtSeconds);
-
 // Heal、ManaPointsGain 是實際回復的 HP 與 MP，沒有回復時為 0
 // Damage 是對對手造成的傷害（削減 HP、持續傷害），OpponentHealthPointsAfter 是對手剩下的 HP（沒有傷害時為 null）；OpponentManaPointsLoss 是削減對手的 MP；
 // HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗；Lasting 表示這是已發動技能的持續傷害結算，不是新的發動

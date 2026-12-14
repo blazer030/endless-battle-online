@@ -124,18 +124,23 @@ public class WogBattleReflectTests
         Assert.DoesNotContain(Reflections(round), skill => skill.Caster == CombatSide.Player);
     }
 
-    // 規格「Reflecting damage back」：寵物的出手不反射——怪物有反射時，寵物打中的那一下後面沒有反射的事件
+    // 規格「Reflecting damage back」：寵物打出的一下反射回寵物——怪物有反射時，寵物打中的那一下後面接著反射的事件，對象是寵物
     [Fact]
-    public void A_hit_thrown_by_a_pet_is_not_reflected()
+    public void A_hit_thrown_by_a_pet_is_reflected_onto_the_pet()
     {
-        var pet = new PetCombatant("小狗", Attack: 10, Magic: 10, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗", Player() with { PhysicalDamage = Damage.Fixed(100) }, [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null, new ScriptedRandom(0.5), pet, monsterSkills: [Reflector(30)]);
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null, new ScriptedRandom(0.5), pet: null, monsterSkills: [Reflector(30)], battlePet: pet);
 
         var events = outcome.Events.ToList();
-        var petHits = events.Select((battleEvent, index) => (battleEvent, index)).Where(entry => entry.battleEvent is PetAttackEvent { Hit: true }).ToList();
+        var petHits = events.Select((battleEvent, index) => (battleEvent, index))
+            .Where(entry => entry.battleEvent is AttackEvent { Attacker: CombatSide.Pet } attack && attack.Parts.Any(part => part.Hit)).ToList();
         Assert.NotEmpty(petHits);
-        Assert.All(petHits, entry => Assert.False(events[entry.index + 1] is SkillEvent { TriggerKind: SkillTriggerKind.Reflected }));
+        Assert.All(petHits, entry =>
+        {
+            var reflected = Assert.IsType<SkillEvent>(events[entry.index + 1]);
+            Assert.Equal((SkillTriggerKind.Reflected, CombatSide.Pet), (reflected.TriggerKind, reflected.Opponent));
+        });
     }
 
     // 規格「What is not reflected」：雙方都有反射時，反射回來的傷害不再被反射

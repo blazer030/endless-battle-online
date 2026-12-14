@@ -1408,29 +1408,34 @@ public class WogBattleSkillTests
             outcome.Events.Skip(1).Take(3).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 
-    // 規格「Actions of two rounds」：每回合玩家先放一招（只在發動回合生效，下一回合再放）、玩家先攻、怪物後攻、寵物出手，第一回合沒有人倒下。
-    // 每回合擲骰：技能 0.0；先攻 0.0 玩家先；玩家命中 0.99 落空；怪物命中 0.99 落空；寵物出擊 0.0、方式 0.0、命中 0.99 落空
+    // 規格「Actions of two rounds」：寵物第 1 回合登場、第 2 回合活力過了；每回合玩家先放一招（只在發動回合生效，下一回合再放）、
+    // 玩家先攻、寵物接著出手、怪物最後，第一回合沒有人倒下。
+    // 每回合擲骰：登場或活力 0.0；技能 0.0；先攻 0.0 玩家先；玩家命中 0.99 落空；寵物命中 0.99 落空（只有物理、不擲選面）；怪物命中 0.99 落空
     [Fact]
     public void Skill_then_attacks_then_next_round_times()
     {
         var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
-        double[] round = [0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99];
-        var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 500, Activation: 35);
+        double[] round = [0.0, 0.0, 0.0, 0.99, 0.99, 0.99];
+        var pet = new BattlePet("小雪", Monster(), [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet);
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet: null, battlePet: pet);
 
         Assert.Equal(
         [
             (typeof(RoundEvent), 1.0),
-            (typeof(SkillEvent), 1.0),
-            (typeof(AttackEvent), 1.5),
+            (typeof(PetEnterEvent), 1.0),
+            (typeof(SkillEvent), 1.5),
             (typeof(AttackEvent), 2.0),
-            (typeof(PetAttackEvent), 2.5),
-            (typeof(RoundEvent), 3.0),
-            (typeof(SkillEvent), 3.0),
-            (typeof(AttackEvent), 3.5),
-        ], outcome.Events.Take(8).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+            (typeof(AttackEvent), 2.5),
+            (typeof(AttackEvent), 3.0),
+            (typeof(RoundEvent), 3.5),
+            (typeof(SkillEvent), 3.5),
+            (typeof(AttackEvent), 4.0),
+            (typeof(AttackEvent), 4.5),
+        ], outcome.Events.Take(10).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+        Assert.Equal([CombatSide.Player, CombatSide.Pet, CombatSide.Monster, CombatSide.Player, CombatSide.Pet],
+            outcome.Events.OfType<AttackEvent>().Take(5).Select(attack => attack.Attacker));
     }
 
     // 規格 battle-pacing「Damage over time at the start of a round」：第 1 回合上毒（1.0）、專注（1.5），雙方出手 2.0、2.5 都落空；

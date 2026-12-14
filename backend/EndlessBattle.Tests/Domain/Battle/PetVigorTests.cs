@@ -21,21 +21,22 @@ public class PetVigorTests
         Assert.False(PetVigor.Passes(114, 228, new ScriptedRandom(0.5)));
     }
 
-    // 第 1 回合登場（0.0）之後，每回合在寵物步驟擲一次活力；滿 HP 的活力是 100%，一定過、不記待機
+    // 第 1 回合登場之後，每回合擲一次活力；滿 HP 的活力是 100%，一定過：每一回合都出手、不記待機
     [Fact]
-    public void Vigor_is_rolled_once_a_round_after_the_pet_entered()
+    public void Full_health_pet_acts_every_round_after_entering()
     {
-        var without = new ScriptedRandom(0.3);
-        var with = new ScriptedRandom(0.3, 0.0);
         var player = new CombatantState(1000, 1000, 0, 0, Damage.Fixed(30), null, 0, 0, Agility: 20, Spirit: 10, Element: 0, Strength: 30, Intelligence: 10);
-        var monster = new CombatantState(300, 300, 0, 0, Damage.Fixed(20), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 20, Intelligence: 10);
+        var monster = new CombatantState(5000, 5000, 0, 0, Damage.Fixed(20), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 20, Intelligence: 10);
         var pet = new BattlePet("小白", monster with { HealthPoints = 228, MaxHealthPoints = 228 }, [], EntryPercent: 100);
 
-        var plain = WogBattle.Run(player, monster, [], null, without, pet: null);
-        var withPet = WogBattle.Run(player, monster, [], null, with, pet: null, battlePet: pet);
+        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.3), pet: null, battlePet: pet);
 
-        Assert.Equal(plain.Rounds, withPet.Rounds);
-        Assert.Equal(without.Consumed + plain.Rounds, with.Consumed);
-        Assert.Empty(withPet.Events.OfType<PetIdleEvent>());
+        var rounds = outcome.Events.OfType<RoundEvent>().Take(3).Select(round => round.Round).ToList();
+        Assert.All(rounds, round => Assert.Contains(EventsOfRound(outcome, round), battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet }));
+        Assert.Empty(outcome.Events.OfType<PetIdleEvent>());
     }
+
+    private static IEnumerable<BattleEvent> EventsOfRound(BattleOutcome outcome, int round) =>
+        outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { } start || start.Round != round).Skip(1)
+            .TakeWhile(battleEvent => battleEvent is not RoundEvent);
 }
