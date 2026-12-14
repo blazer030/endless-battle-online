@@ -19,7 +19,6 @@ export const consumableKindLabels: Record<ConsumableKind, string> = {
   Supply: "補給",
   StatPotion: "能力藥水",
   Elixir: "密藥",
-  Capture: "捕捉道具",
   ExperienceCapsule: "經驗膠囊",
   BagExpansion: "背包擴充",
   StoneBox: "魔石寶箱",
@@ -29,7 +28,6 @@ export const consumableKindLabels: Record<ConsumableKind, string> = {
 
 // 依 ConsumableKind 的註解；沒有列的種類，數值的意義還沒有文件
 export const amountMeanings: Partial<Record<ConsumableKind, string>> = {
-  Capture: "能力倍率",
   PetEgg: "能力倍率",
   StoneBox: "抽出的魔石顆數",
   RefineBox: "精鍊石等級",

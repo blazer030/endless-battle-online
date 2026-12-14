@@ -958,7 +958,7 @@ public sealed class JsonGameContent : IGameContent
             Require(item.Consumable == ConsumableKind.None, $"道具 {id} 不是消耗品，consumable 必須為 None");
         }
 
-        var usesAmount = item.Consumable is ConsumableKind.BagExpansion or ConsumableKind.Capture
+        var usesAmount = item.Consumable is ConsumableKind.BagExpansion
             or ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.PetEgg
             or ConsumableKind.ExperienceCapsule;
         // 先檢查該種消耗品自己需要的欄位，再檢查用不到的欄位為 0
@@ -981,7 +981,7 @@ public sealed class JsonGameContent : IGameContent
 
         Require(item.Consumable == ConsumableKind.Supply || (item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0),
             $"道具 {id} 不是補給品，supplyHealthPoints 與 supplyManaPoints 必須為 0");
-        Require(usesAmount || item.Amount == 0, $"道具 {id} 的 amount 只用於擴充、捕捉道具、寶箱、寵物蛋與經驗膠囊");
+        Require(usesAmount || item.Amount == 0, $"道具 {id} 的 amount 只用於擴充、寶箱、寵物蛋與經驗膠囊");
         Require(item.Consumable == ConsumableKind.StatPotion || item.Bonus == StatBonus.Zero,
             $"道具 {id} 不能有 bonus（只有能力藥水可以）");
 

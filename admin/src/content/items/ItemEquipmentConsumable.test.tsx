@@ -303,7 +303,7 @@ describe("ItemFormModal consumables", () => {
       { consumableKind: "StatPotion", bonus: stats({ physicalAttack: 7 }) },
       "7",
     ],
-    ["捕捉道具", "數值", { consumableKind: "Capture", amount: 7 }, "7"],
+    ["經驗膠囊", "數值", { consumableKind: "ExperienceCapsule", amount: 7 }, "7"],
   ])(
     "shows the fields of %s and sends only those",
     async (kindLabel, fieldLabel, expected, value) => {

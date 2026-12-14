@@ -2009,7 +2009,7 @@ public class JsonGameContentTests
                 "test-burst-blade", "test-axe", "test-heavy-sword", "test-power-ring", "test-str-potion",
                 "test-bag-expansion", "test-life-amulet", "test-bound-sword",
                 "test-refine-stone-2", "item-1378", "item-3361", "safe-refine-stone",
-                "test-armor", "test-gloves", "test-boots", "test-medal-a", "test-medal-b", "test-capture-net", "test-key",
+                "test-armor", "test-gloves", "test-boots", "test-medal-a", "test-medal-b", "test-large-supply", "test-key",
                 "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg",
                 "test-exp-elixir", "test-exp-capsule", "test-charm", "test-dragon-tonic", "test-health-refine-stone", "test-life-mail",
                 "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword", "item-1859",
@@ -2547,6 +2547,17 @@ public class JsonGameContentTests
 
         Assert.Contains(offendingId, message);
         Assert.Contains("eggPlaceId", message);
+    }
+
+    // 規格 region-eggs「Capture items are rejected」：沒有 Capture 這個消耗品種類
+    [Fact]
+    public void Load_RejectsACaptureItem()
+    {
+        var message = WithMissionContent(ValidMissionList, MissionMonsters,
+            directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message, items: ItemsWith(
+                """{ "id": "net", "name": "捕獸網", "category": "Consumable", "consumable": "Capture", "amount": 1, "price": 10, "shopLevel": 1, "shopSellable": true }"""));
+
+        Assert.Contains("Capture", message);
     }
 
     [Fact]
@@ -3101,8 +3112,8 @@ public class JsonGameContentTests
             content.HonourShop,
             strict: true);
 
-        var net = content.GetItem("test-capture-net");
-        Assert.Equal((ItemCategory.Consumable, ConsumableKind.Capture, 2), (net.Category, net.Consumable, net.Amount));
+        var large = content.GetItem("test-large-supply");
+        Assert.Equal((ItemCategory.Consumable, ConsumableKind.Supply, 200), (large.Category, large.Consumable, large.SupplyHealthPoints));
         Assert.Equal(ItemCategory.Medal, content.GetItem("test-medal-a").Category);
         Assert.Equal(ItemCategory.Medal, content.GetItem("test-medal-b").Category);
     }
@@ -3110,16 +3121,8 @@ public class JsonGameContentTests
     private const string ValidMedal =
         """{ "id": "badge", "name": "章", "category": "Medal", "price": 0, "shopLevel": 1, "shopSellable": false }""";
 
-    private const string ValidCapture =
-        """{ "id": "net", "name": "網", "category": "Consumable", "consumable": "Capture", "amount": 2, "price": 50, "shopLevel": 1, "shopSellable": true }""";
-
-    [Fact]
-    public void Items_RejectCaptureWithoutAmount()
-    {
-        var message = ItemRejection($"{ValidItemList}, {Replace(ValidCapture, "\"amount\": 2, ", "")}");
-        Assert.Contains("net", message);
-        Assert.Contains("amount", message);
-    }
+    private const string ValidBagExpansion =
+        """{ "id": "ticket", "name": "券", "category": "Consumable", "consumable": "BagExpansion", "amount": 2, "price": 50, "shopLevel": 1, "shopSellable": true }""";
 
     private const string ValidStoneBox =
         """{ "id": "chest", "name": "箱", "category": "Consumable", "consumable": "StoneBox", "amount": 1, "price": 1000, "shopLevel": 1, "shopSellable": false }""";
@@ -3152,13 +3155,13 @@ public class JsonGameContentTests
         Assert.Contains("amount", ItemRejection($"{ValidItemList}, {Replace(ValidRefineBox, "\"amount\": 1, ", "")}"));
     }
 
-    // 捕捉道具只用 amount（倍率）；勳章不是消耗品，其餘規則同材料
+    // 背包擴充券只用 amount；勳章不是消耗品，其餘規則同材料
     public static TheoryData<string, string, string, string> InvalidCompanionItems => new()
     {
-        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"supplyHealthPoints\": 10", "supplyHealthPoints" },
-        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"bonus\": { \"physicalAttack\": 1 }", "bonus" },
-        { ValidCapture, "\"category\": \"Consumable\"", "\"category\": \"Material\"", "consumable" },
-        { ValidMedal, "\"price\": 0", "\"consumable\": \"Capture\", \"amount\": 1, \"price\": 0", "consumable" },
+        { ValidBagExpansion, "\"amount\": 2", "\"amount\": 2, \"supplyHealthPoints\": 10", "supplyHealthPoints" },
+        { ValidBagExpansion, "\"amount\": 2", "\"amount\": 2, \"bonus\": { \"physicalAttack\": 1 }", "bonus" },
+        { ValidBagExpansion, "\"category\": \"Consumable\"", "\"category\": \"Material\"", "consumable" },
+        { ValidMedal, "\"price\": 0", "\"consumable\": \"BagExpansion\", \"amount\": 1, \"price\": 0", "consumable" },
         { ValidMedal, "\"price\": 0", "\"holes\": 1, \"price\": 0", "holes" },
         { ValidMedal, "\"price\": 0", "\"requires\": { \"strength\": 1 }, \"price\": 0", "需求" },
     };
@@ -3199,7 +3202,7 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
             File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
             File.WriteAllText(
-                Path.Combine(directory.FullName, "items.json"), $$"""{ "items": [{{ValidOre}}, {{ValidSupply}}, {{ValidMedal}}, {{ValidCapture}}] }""");
+                Path.Combine(directory.FullName, "items.json"), $$"""{ "items": [{{ValidOre}}, {{ValidSupply}}, {{ValidMedal}}, {{ValidBagExpansion}}] }""");
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
             WriteCompanionContent(

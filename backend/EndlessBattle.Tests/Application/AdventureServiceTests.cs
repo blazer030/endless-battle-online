@@ -1102,43 +1102,20 @@ public class AdventureServiceTests
         Assert.Equal(expected.Summary, result.Summary);
     }
 
-    private static async Task<long> EquipCaptureNetAsync(
-        InMemoryInventoryRepository bag, InMemoryEquipmentRepository slots, Character character, int quantity)
-    {
-        var id = await bag.AddAsync(character.Id, TestItems.Entry(0, "test-capture-net", quantity), CancellationToken);
-        await slots.SetSlotAsync(character.Id, EquipmentSlot.Supply, id, quantity, CancellationToken);
-        return id;
-    }
-
-    // 規格 region-eggs「A win rolls no capture」：補給欄留著舊的捕獸網 ×20、看著 20 秒 4 場勝場：沒有新寵物、捕獸網沒有減少，也沒有寫寵物
+    // 規格 region-eggs「A win rolls no capture」：補給欄有補給品 ×20、看著 20 秒 4 場勝場：沒有新寵物，也沒有寫寵物
     [Fact]
-    public async Task Advance_CapturesNoPetsWithACaptureItemInTheSupplySlot()
+    public async Task Advance_CapturesNoPetsWithSupplyInTheSlot()
     {
         var character = await AddCharacterAsync();
-        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
+        var supply = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supply, 20, CancellationToken);
         log.Clear();
 
         var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Summary.Wins);
         Assert.Empty(await pets.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
         Assert.DoesNotContain(log, entry => entry.StartsWith("pet:", StringComparison.Ordinal));
-    }
-
-    // 同 Adventure_WritesBackRemainingQuantity 的弱角色（HP 低於 15% 而且輸掉）：補給欄是捕捉道具時不會喝
-    [Fact]
-    public async Task Advance_NeverDrinksCaptureItem()
-    {
-        var character = await AddWeakCharacterAsync();
-        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 5);
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(1, result.Summary.Losses);
-        Assert.Empty(result.Events.OfType<PotionEvent>());
-        Assert.Equal(0, result.Summary.PotionsUsed);
-        Assert.Equal(5, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
     }
 
     // 攜帶的寵物 HungerSince 1 小時前（超過 900 秒四次）：模擬之後擲 rand(8,12) = 8，只扣一次；獸欄的寵物不扣。

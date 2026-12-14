@@ -25,18 +25,6 @@ public class CompanionTableTests
         Assert.All(medals, medal => Assert.Equal((ConsumableKind.None, false), (medal.Consumable, medal.ShopSellable)));
     }
 
-    // 原版 258 捕捉器、1837 強力捕捉器、2236 魔法捕捉器（倍率見 wog-research-world.md）；魔法捕捉器只能從勳章所兌換
-    [Fact]
-    public void CaptureItems_UseWogMultipliers()
-    {
-        var captures = Content.AllItems.Where(item => item.Consumable == ConsumableKind.Capture).ToList();
-
-        Assert.Equal(
-            [("item-258", "捕捉器", 1, true), ("item-1837", "強力捕捉器", 8, true), ("item-2236", "魔法捕捉器", 13, false)],
-            captures.Select(item => (item.Id, item.Name, item.Amount, item.ShopSellable)));
-        Assert.All(captures, item => Assert.Equal(ItemCategory.Consumable, item.Category));
-    }
-
     // 原版 wog_mercenary_main：me_status 1 的 C、B 級不在商店賣，只能從勳章所兌換
     [Fact]
     public void Mercenaries_MatchTable()
@@ -55,13 +43,13 @@ public class CompanionTableTests
     private static ItemQuantity[] Cost(params (string MedalId, int Quantity)[] medals) =>
         medals.Select(medal => new ItemQuantity(medal.MedalId, medal.Quantity)).ToArray();
 
-    // 原版勳章所 142 筆，類型 0 的 2 筆兌換不到；h_1～h_5 是大陸、王國、雨林、王城、白銀勳章
+    // 原版勳章所 142 筆，類型 0 的 2 筆兌換不到、honour-135 魔法捕捉器沒有匯入；h_1～h_5 是大陸、王國、雨林、王城、白銀勳章
     [Fact]
     public void HonourShop_CostsOnlyMedals()
     {
         var original = Content.HonourShop.Where(exchange => !CustomContent.IsCustom(exchange.Id)).ToList();
 
-        Assert.Equal(140, original.Count);
+        Assert.Equal(139, original.Count);
         Assert.Equal(("honour-2", "mercenary-5"), (original[1].Id, original[1].MercenaryId!));
         Assert.Equal(Cost(("item-1304", 23), ("item-1305", 23)), original[1].Cost);
         Assert.Equal(("honour-142", "item-3361", 3), (original[^1].Id, original[^1].ItemId!, original[^1].Quantity));

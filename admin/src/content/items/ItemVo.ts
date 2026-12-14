@@ -18,7 +18,6 @@ export const consumableKinds = [
   "Supply",
   "StatPotion",
   "Elixir",
-  "Capture",
   "ExperienceCapsule",
   "BagExpansion",
   "StoneBox",

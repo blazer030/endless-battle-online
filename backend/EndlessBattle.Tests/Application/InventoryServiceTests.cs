@@ -197,18 +197,33 @@ public class InventoryServiceTests
         Assert.Equal(2, (await inventory.ListAsync(character.Id, CancellationToken)).Count);
     }
 
-    // 捕捉道具和補給品一樣放補給欄：×5 裝 3 → 欄位 3，背包剩 2
+    // 規格 bag-actions「A pet egg cannot be equipped」：補給欄有補給品 ×5，裝地區蛋 → 400 NOT_EQUIPMENT，補給欄與背包都不變
     [Fact]
-    public async Task Equip_CaptureItemGoesToSupplySlot()
+    public async Task Equip_EggIsNotEquipment()
     {
         var character = await AddCharacterAsync();
-        var net = await GiveAsync(character, "test-capture-net", 5);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-supply", 5), null, CancellationToken);
+        var egg = await GiveAsync(character, "test-pet-egg");
+        var before = await RowsAsync(character);
 
-        var view = await service.EquipAsync(AccountId, net, 3, CancellationToken);
+        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, egg, null, CancellationToken)));
 
-        Assert.Equal([(EquipmentSlot.Supply, "test-capture-net", 3)], EquippedOf(view));
-        Assert.Equal([("test-capture-net", 2)], BagOf(view, ItemCategory.Consumable));
-        Assert.Equal(3, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
+        Assert.Equal(before, await RowsAsync(character));
+    }
+
+    // 規格 bag-actions「Previous supply returns to the bag」：補給欄有大補給品 ×5，裝小補給品 ×20 → 欄位是小補給品 20，大補給品 5 回背包
+    [Fact]
+    public async Task Equip_PreviousSupplyReturnsToTheBag()
+    {
+        var character = await AddCharacterAsync();
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-large-supply", 5), null, CancellationToken);
+        var small = await GiveAsync(character, "test-supply", 20);
+
+        var view = await service.EquipAsync(AccountId, small, null, CancellationToken);
+
+        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 20)], EquippedOf(view));
+        Assert.Equal([("test-large-supply", 5)], BagOf(view, ItemCategory.Consumable));
     }
 
     [Fact]
@@ -244,13 +259,13 @@ public class InventoryServiceTests
         Assert.Contains(("test-sword", 1), BagOf(swapped, ItemCategory.Weapon));
     }
 
-    // 規格 bag-actions：補給欄原本的捕捉器放不回滿的道具類 → 400 BAG_FULL，補給欄與背包都不變
+    // 規格 bag-actions：補給欄原本的大補給品放不回滿的道具類 → 400 BAG_FULL，補給欄與背包都不變
     [Fact]
     public async Task Equip_SupplySwapRejectsWhenPreviousDoesNotFit()
     {
         var character = await AddCharacterAsync();
-        var net = await GiveAsync(character, "test-capture-net", 5);
-        await service.EquipAsync(AccountId, net, null, CancellationToken);
+        var large = await GiveAsync(character, "test-large-supply", 5);
+        await service.EquipAsync(AccountId, large, null, CancellationToken);
         var stacks = new List<long>();
         for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
         {
@@ -260,7 +275,7 @@ public class InventoryServiceTests
         var before = await RowsAsync(character);
         Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.EquipAsync(AccountId, stacks[0], 10, CancellationToken)));
 
-        Assert.Equal([(EquipmentSlot.Supply, "test-capture-net", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
+        Assert.Equal([(EquipmentSlot.Supply, "test-large-supply", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
         Assert.Equal(before, await RowsAsync(character));
     }
 

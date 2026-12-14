@@ -1576,7 +1576,7 @@ export interface components {
             savedAt: string;
         };
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir" | null;
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir" | null;
         /** @enum {unknown} */
         ContentElement: "None" | "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison";
         /** @enum {unknown} */

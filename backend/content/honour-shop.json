@@ -132,7 +132,6 @@
     {"id": "honour-132", "itemId": "item-1793", "quantity": 1, "cost": [{"itemId": "item-1307", "quantity": 18}]},
     {"id": "honour-133", "itemId": "item-2234", "quantity": 10, "cost": [{"itemId": "item-2222", "quantity": 1}]},
     {"id": "honour-134", "itemId": "item-2235", "quantity": 10, "cost": [{"itemId": "item-2222", "quantity": 3}]},
-    {"id": "honour-135", "itemId": "item-2236", "quantity": 5, "cost": [{"itemId": "item-2222", "quantity": 2}]},
     {"id": "honour-136", "itemId": "item-2237", "quantity": 10, "cost": [{"itemId": "item-2222", "quantity": 2}]},
     {"id": "honour-137", "itemId": "item-2238", "quantity": 10, "cost": [{"itemId": "item-2222", "quantity": 4}]},
     {"id": "honour-138", "itemId": "item-2257", "quantity": 1, "cost": [{"itemId": "item-2222", "quantity": 6}]},

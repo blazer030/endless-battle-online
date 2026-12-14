@@ -4,6 +4,7 @@ using System.Text.Json;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 
 namespace EndlessBattle.Tests.Api;
@@ -92,7 +93,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // Lv1 可買：test-sword（0）、test-helm（1）、test-supply（2）；test-axe 不賣、test-capture-net 是 Lv2
+    // Lv1 可買：test-sword（0）、test-helm（1）、test-supply（2）；test-axe 不賣、test-large-supply 是 Lv2
     [Fact]
     public async Task ShopGoods_ListsEveryCategoryInContentOrder()
     {
@@ -107,16 +108,37 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
                 item.GetProperty("itemId").GetString(), item.GetProperty("category").GetString(), item.GetProperty("contentOrder").GetInt32())));
     }
 
-    // 編號是在整份內容裡的位置，不是篩選後的序號：Lv2 只有 test-capture-net，排在第 24 項
+    // 編號是在整份內容裡的位置，不是篩選後的序號：Lv2 只有 test-large-supply，排在第 24 項
     [Fact]
     public async Task ShopGoods_ContentOrderCountsItemsOfOtherShops()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, _) = await CreateCharacterAsync(factory);
 
-        var capture = Assert.Single((await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray());
+        var supply = Assert.Single((await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray());
 
-        Assert.Equal(24, capture.GetProperty("contentOrder").GetInt32());
+        Assert.Equal(("test-large-supply", 24), (supply.GetProperty("itemId").GetString(), supply.GetProperty("contentOrder").GetInt32()));
+    }
+
+    // 規格 region-eggs 的 shop「Region eggs are not sold」：正式內容的七級商店都沒有寵物蛋，也沒有 Capture 種類
+    [Fact]
+    public async Task ShopGoods_OfficialShopsSellNoEggsOrCaptureItems()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        await using var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var kinds = new List<string?>();
+        for (var level = 1; level <= 7; level++)
+        {
+            kinds.AddRange((await ReadAsync(await client.GetAsync($"/api/shop/{level}", CancellationToken))).EnumerateArray()
+                .Select(item => item.GetProperty("consumable").GetString()));
+        }
+
+        Assert.NotEmpty(kinds);
+        Assert.DoesNotContain("PetEgg", kinds);
+        Assert.DoesNotContain("Capture", kinds);
     }
 
     // spec shop：Buying an item——缺品項或數量回 400 REQUEST_INVALID
@@ -143,8 +165,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         var level1 = (await ReadAsync(await client.GetAsync("/api/shop/1", CancellationToken))).EnumerateArray().ToList();
         var sword = level1.Single(item => item.GetProperty("itemId").GetString() == "test-sword");
         var supply = level1.Single(item => item.GetProperty("itemId").GetString() == "test-supply");
-        var capture = Assert.Single((await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray());
-
         Assert.Equal(
             ("測試鐵劍", 200L, 8, 10, 1, 4),
             (sword.GetProperty("name").GetString(), sword.GetProperty("price").GetInt64(), sword.GetProperty("bonus").GetProperty("physicalAttack").GetInt32(),
@@ -152,9 +172,38 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(
             ("Supply", 50, 25),
             (supply.GetProperty("consumable").GetString(), supply.GetProperty("supplyHealthPoints").GetInt32(), supply.GetProperty("supplyManaPoints").GetInt32()));
-        Assert.Equal(
-            ("test-capture-net", "Capture", 2),
-            (capture.GetProperty("itemId").GetString(), capture.GetProperty("consumable").GetString(), capture.GetProperty("amount").GetInt32()));
+    }
+
+    // 規格 shop「Entry fields for the shop screen」：測試內容沒有在賣的經驗膠囊，複製一份、讓測試經驗膠囊（amount 改 9000）在 Lv2 賣
+    [Fact]
+    public async Task ShopGoods_CarriesTheAmount()
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestContent")))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var items = Path.Combine(directory.FullName, "items.json");
+            const string Capsule = "\"consumable\": \"ExperienceCapsule\", \"amount\": 500, \"price\": 20000, \"shopLevel\": 6, \"shopSellable\": false";
+            var text = File.ReadAllText(items);
+            Assert.Contains(Capsule, text);
+            File.WriteAllText(items, text.Replace(Capsule, "\"consumable\": \"ExperienceCapsule\", \"amount\": 9000, \"price\": 20000, \"shopLevel\": 2, \"shopSellable\": true"));
+            await using var testContent = new EndlessBattleApiFactory(database);
+            await using var factory = testContent.WithWebHostBuilder(builder => builder.UseSetting("Content:Directory", directory.FullName));
+            var client = await factory.CreateAuthenticatedClientAsync();
+
+            var capsule = (await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray()
+                .Single(item => item.GetProperty("itemId").GetString() == "test-exp-capsule");
+
+            Assert.Equal(("ExperienceCapsule", 9000), (capsule.GetProperty("consumable").GetString(), capsule.GetProperty("amount").GetInt32()));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [Theory]

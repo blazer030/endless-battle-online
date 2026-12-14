@@ -41,6 +41,30 @@ public class WogImportTests
 
     private static readonly string[] RemovedMonsters = ["monster-473", "monster-475", "monster-476"];
 
+    // 規格 wog-content-import「Capture records are absent」與「The first tutorial mission stays」：沒有捕捉器、舊寵物蛋與它們的兌換、
+    // 也沒有任何紀錄指向它們；新人入門1 還在、沒有任務以 341 為前置；268 後面的 269 改接 267；223 改名。
+    // 捕捉器、135、341、268、monster-435 在 gaps.md 列為沒有匯入的紀錄（變更 pet-region-eggs）
+    [Fact]
+    public void OfficialContent_LeavesOutTheCaptureRecords()
+    {
+        string[] items = ["item-258", "item-1837", "item-2236", "pet-egg"];
+        string[] exchanges = ["honour-135", "honour-pet-egg"];
+
+        Assert.DoesNotContain(Content.AllItems, item => items.Contains(item.Id));
+        Assert.DoesNotContain(Content.HonourShop, exchange => exchanges.Contains(exchange.Id) || items.Contains(exchange.ItemId));
+        Assert.DoesNotContain(Content.AllItems, item => item.Consumable == ConsumableKind.PetEgg && item.EggPlaceId is null);
+        Assert.Equal("新人入門1", Content.GetMission("mission-340").Title);
+        Assert.DoesNotContain(Content.AllMissions, mission => mission.Requirements.PrerequisiteId is "mission-341" or "mission-268");
+        Assert.Equal("mission-267", Content.GetMission("mission-269").Requirements.PrerequisiteId);
+        Assert.Equal("[每日]寵物徵集任務", Content.GetMission("mission-223").Title);
+        Assert.DoesNotContain(Content.AllEncounters, row => row.MonsterId == "monster-435");
+        foreach (var file in Directory.GetFiles(ContentDirectory, "*.json"))
+        {
+            var text = File.ReadAllText(file);
+            Assert.All([.. items, .. exchanges, "mission-341", "mission-268", "monster-435"], id => Assert.DoesNotContain($"\"{id}\"", text));
+        }
+    }
+
     [Fact]
     public void OfficialContent_GrantsNoSkillAndLeavesOutTheRemovedMissions()
     {
@@ -50,20 +74,20 @@ public class WogImportTests
     }
 
     [Fact]
-    public void Import_WritesEveryRegularMissionExcept130()
+    public void Import_WritesEveryRegularMissionExceptTheExcluded()
     {
         var missionsInSource = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/missions.json")))
             .RootElement.GetArrayLength();
 
-        Assert.Equal(missionsInSource - 1 - RemovedMissions.Length, Content.AllMissions.Count);
+        Assert.Equal(missionsInSource - ExcludedRows("任務") - RemovedMissions.Length, Content.AllMissions.Count);
         Assert.DoesNotContain(Content.AllMissions, mission => mission.Id == "mission-130");
         Assert.Contains("| 130 | 被盜走的清水精靈珠 | 擊殺目標是全域怪", Gaps);
     }
 
     [Fact]
-    public void Import_WritesEveryMonsterExceptThree()
+    public void Import_WritesEveryMonsterExceptTheExcluded()
     {
-        var excluded = new[] { "monster-261", "monster-287", "monster-324" };
+        var excluded = new[] { "monster-261", "monster-287", "monster-324", "monster-435" };
         var monstersInSource = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")))
             .RootElement.GetArrayLength();
 

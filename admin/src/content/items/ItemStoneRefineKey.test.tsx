@@ -285,16 +285,16 @@ describe("official item content", () => {
   const officialItems = () =>
     (readOfficialContent("items.json") as { items: FileRecord[] }).items.map(itemFromFile)
 
-  it("goes through the converter unchanged for all 3095 items", () => {
+  it("goes through the converter unchanged for all 3112 items", () => {
     const dtos = officialItems()
 
-    expect(dtos).toHaveLength(3095)
+    expect(dtos).toHaveLength(3112)
     for (const dto of dtos) {
       expect(JSON.parse(JSON.stringify(ItemConverter.toDto(ItemConverter.toVo(dto))))).toEqual(dto)
     }
   })
 
-  it("goes through the form values unchanged for all 3095 items", () => {
+  it("goes through the form values unchanged for all 3112 items", () => {
     for (const dto of officialItems()) {
       const vo = ItemConverter.toVo(dto)
 

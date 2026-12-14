@@ -27,7 +27,7 @@ public static class ConsumableUse
     // 魔石寶箱 rand(1,100)：≤ 60 等級 1、61～90 等級 2、91～100 等級 3
     private const int ClassOneMax = 60, ClassTwoMax = 90;
 
-    // 原因代碼：NOT_USABLE（補給品、捕捉道具、背包擴充券、裝備、材料等不能從背包直接使用）、PETS_FULL（寵物蛋）
+    // 原因代碼：NOT_USABLE（補給品、背包擴充券、裝備、材料等不能從背包直接使用）、PETS_FULL（寵物蛋）
     public static IReadOnlyList<string> CanUse(UseContext context, ItemDefinition item) => item.Consumable switch
     {
         ConsumableKind.StatPotion => [],
