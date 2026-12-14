@@ -93,7 +93,6 @@ const settledOffline = makeOffline({
     items: [],
     discardedItems: 0,
     missions: [],
-    captured: [],
   },
 })
 const rebirthResult = RebirthResultVo.create({

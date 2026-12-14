@@ -74,7 +74,6 @@ const offlineDto = {
     items: [],
     discardedItems: 0,
     missions: [],
-    captured: [],
   },
 }
 

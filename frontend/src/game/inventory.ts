@@ -170,6 +170,8 @@ export type InventoryItem = {
   readonly stone: ItemStone | null
   readonly refineRanges: readonly RefineRange[]
   readonly key: ItemKey | null
+  // 地區蛋的地點名；不是蛋時 null
+  readonly eggPlaceName: string | null
 }
 
 export type BagCategory = {

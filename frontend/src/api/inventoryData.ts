@@ -193,6 +193,7 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
     stone: toStone(dto.stone, `${path}.stone`),
     refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange).flat(),
     key: toKey(dto.key, `${path}.key`),
+    eggPlaceName: parseNullableString(dto.eggPlaceName, `${path}.eggPlaceName`),
   }
 }
 
@@ -313,6 +314,7 @@ export const ShopGoodsConverter = {
       stone: null,
       refineRanges: [],
       key: null,
+      eggPlaceName: null,
     }
   },
 }

@@ -45,7 +45,6 @@ const eventTypes = [
   "npc",
   "petGuard",
   "petAttack",
-  "capture",
   "escape",
 ] as const
 
@@ -227,16 +226,6 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         damage: number("damage"),
         targetHealthPointsAfter: number("targetHealthPointsAfter"),
       }
-    case "capture":
-      return {
-        type,
-        atSeconds,
-        itemName: text("itemName"),
-        itemBroken: flag("itemBroken"),
-        capturedMonsterId: nullableText("capturedMonsterId"),
-        capturedMonsterName: nullableText("capturedMonsterName"),
-        remaining: number("remaining"),
-      }
     case "escape":
       return { type, atSeconds }
   }
@@ -258,7 +247,6 @@ const toSummary = (value: unknown, path: string): AdvanceSummary => {
     drops: number("drops"),
     potionsUsed: number("potionsUsed"),
     missionKills: number("missionKills"),
-    petsCaptured: number("petsCaptured"),
     escapes: number("escapes"),
     rests: number("rests"),
     restCost: number("restCost"),
@@ -315,14 +303,6 @@ const toOfflineReport = (value: unknown, path: string): OfflineReport => {
         progress: parseNumber(row.progress, `${itemPath}.progress`),
         required: parseNumber(row.required, `${itemPath}.required`),
         targetsMet: parseBoolean(row.targetsMet, `${itemPath}.targetsMet`),
-      }
-    }),
-    captured: parseArray(dto.captured, `${path}.captured`, (item, itemPath) => {
-      const row = parseObject(item, itemPath)
-      return {
-        monsterId: parseString(row.monsterId, `${itemPath}.monsterId`),
-        name: parseString(row.name, `${itemPath}.name`),
-        quantity: parseNumber(row.quantity, `${itemPath}.quantity`),
       }
     }),
   }

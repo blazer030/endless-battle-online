@@ -21,7 +21,6 @@ const settled = (awaySeconds: number, fights: number) =>
       items: [],
       discardedItems: 0,
       missions: [],
-      captured: [],
     },
   })
 

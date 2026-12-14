@@ -14,7 +14,6 @@ const report = (overrides: Partial<OfflineReport> = {}): OfflineReport => ({
   items: [],
   discardedItems: 0,
   missions: [],
-  captured: [],
   ...overrides,
 })
 
@@ -168,11 +167,18 @@ test("offlineSummary_Missions_ShowProgressAndAchieved", () => {
   ])
 })
 
-test("offlineSummary_Captures_ShowTheCount", () => {
-  const vo = offlineVo({ captured: [{ monsterId: "monster-9", name: "飛兔", quantity: 1 }] })
+// 規格 region-eggs 的 Offline summary popup：沒有捕捉區段
+test("offlineSummary_HasNoCaptureSection", () => {
+  const vo = offlineVo({
+    items: [{ itemId: "region-egg-1", name: "中央平原的蛋", quantity: 1 }],
+    missions: [
+      { missionId: "m1", title: "草原清掃", progress: 10, required: 10, targetsMet: true },
+    ],
+  })
 
-  expect(sectionOf(vo, "捕捉")?.rows).toEqual([
-    { label: "飛兔", value: "1 隻", tone: "gain", muted: false },
+  expect(offlineSummary(vo)?.sections.map((section) => section.title)).not.toContain("捕捉")
+  expect(sectionOf(vo, "道具")?.rows).toEqual([
+    { label: "中央平原的蛋", value: "×1", tone: "plain", muted: false },
   ])
 })
 

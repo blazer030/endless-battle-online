@@ -2204,8 +2204,6 @@ export interface components {
             /** Format: int32 */
             missionKills: number;
             /** Format: int32 */
-            petsCaptured: number;
-            /** Format: int32 */
             escapes: number;
             /** Format: int32 */
             rests: number;
@@ -2270,7 +2268,7 @@ export interface components {
             /** Format: int32 */
             spirit: number;
         };
-        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseCaptureEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
+        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
         BattleEventResponseAttackEventResponse: {
             /** @enum {string} */
             type?: "attack";
@@ -2283,18 +2281,6 @@ export interface components {
             /** Format: int32 */
             targetHealthPointsAfter: number;
             stunned: boolean;
-            /** Format: double */
-            atSeconds: number;
-        };
-        BattleEventResponseCaptureEventResponse: {
-            /** @enum {string} */
-            type?: "capture";
-            itemName: string;
-            itemBroken: boolean;
-            capturedMonsterId: null | string;
-            capturedMonsterName: null | string;
-            /** Format: int32 */
-            remaining: number;
             /** Format: double */
             atSeconds: number;
         };
@@ -2578,7 +2564,7 @@ export interface components {
             magicArmor: components["schemas"]["StatWeightsResponse"];
         };
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir";
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir";
         CreateCharacterRequest: {
             name: null | string;
             /** Format: int32 */
@@ -3298,12 +3284,6 @@ export interface components {
             /** Format: int32 */
             quantity: number;
         };
-        OfflineCaptureResponse: {
-            monsterId: string;
-            name: string;
-            /** Format: int32 */
-            quantity: number;
-        };
         OfflineItemResponse: {
             itemId: string;
             name: string;
@@ -3329,7 +3309,6 @@ export interface components {
             /** Format: int32 */
             discardedItems: number;
             missions: components["schemas"]["OfflineMissionResponse"][];
-            captured: components["schemas"]["OfflineCaptureResponse"][];
         };
         OptionResponse: {
             /** Format: int32 */

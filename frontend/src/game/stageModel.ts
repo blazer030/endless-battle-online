@@ -170,7 +170,6 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     case "timeout":
     case "reward":
     case "mission":
-    case "capture":
       return state
     case "npc":
       // 後端的 NPC 前面沒有遭遇，跟新的遭遇一樣把上一場收乾淨
@@ -356,10 +355,6 @@ const eventCues = (event: BattleEvent): StageCue[] => {
       return missionAchieved(event)
         ? [{ type: "ribbon", title: "任務達成", detail: event.title }]
         : []
-    case "capture":
-      return event.capturedMonsterName === null
-        ? []
-        : [{ type: "ribbon", title: "捕捉成功", detail: event.capturedMonsterName }]
     // 遭遇、NPC、戰敗、住宿、等下一場看 StageState
     case "encounter":
     case "round":

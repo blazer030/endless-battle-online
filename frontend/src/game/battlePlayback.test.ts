@@ -240,7 +240,6 @@ describe("BattlePlayback", () => {
           money: 86,
           levelsGained: 1,
           missionKills: 3,
-          petsCaptured: 2,
         },
         false,
       ),
@@ -256,7 +255,6 @@ describe("BattlePlayback", () => {
         money: 86,
         levels: 1,
         missionKills: 3,
-        petsCaptured: 2,
       },
       { kind: "event", event: { ...tailEncounter, atSeconds: 0 } },
     ])
@@ -307,7 +305,6 @@ describe("BattlePlayback", () => {
         money: 4,
         levels: 0,
         missionKills: 0,
-        petsCaptured: 0,
       },
     ])
     expect(playback.displayedCharacter).toMatchObject({ experience: 50, money: 9 })
@@ -339,7 +336,6 @@ describe("BattlePlayback", () => {
         money: 1,
         levels: 0,
         missionKills: 0,
-        petsCaptured: 0,
       },
       { kind: "event", event: { ...tail, atSeconds: 0 } },
     ])

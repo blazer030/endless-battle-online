@@ -33,7 +33,6 @@ export const offlineReport = (overrides: Partial<OfflineReport> = {}): OfflineRe
   items: [],
   discardedItems: 0,
   missions: [],
-  captured: [],
   ...overrides,
 })
 

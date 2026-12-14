@@ -180,15 +180,6 @@ export type PetAttackEvent = EventBase<"petAttack"> & {
   readonly targetHealthPointsAfter: number
 }
 
-// capturedMonsterId、capturedMonsterName 為 null 表示沒捕到
-export type CaptureEvent = EventBase<"capture"> & {
-  readonly itemName: string
-  readonly itemBroken: boolean
-  readonly capturedMonsterId: string | null
-  readonly capturedMonsterName: string | null
-  readonly remaining: number
-}
-
 export type EscapeEvent = EventBase<"escape">
 
 // 戰報的合計：任一份命中就算命中、任一份暴擊就算暴擊，種類取第一份
@@ -212,7 +203,6 @@ export type BattleEvent =
   | NpcEncounterEvent
   | PetGuardEvent
   | PetAttackEvent
-  | CaptureEvent
   | EscapeEvent
 
 export type AdvanceSummary = {
@@ -229,7 +219,6 @@ export type AdvanceSummary = {
   readonly drops: number
   readonly potionsUsed: number
   readonly missionKills: number
-  readonly petsCaptured: number
   readonly escapes: number
   // 住宿次數、住宿總花費、付不起住宿而扣經驗的次數
   readonly rests: number
@@ -348,12 +337,6 @@ export type OfflineMission = {
   readonly targetsMet: boolean
 }
 
-export type OfflineCapture = {
-  readonly monsterId: string
-  readonly name: string
-  readonly quantity: number
-}
-
 // awaySeconds 是上次結算到現在的秒數（不受 24 小時上限影響）；capped 表示超過上限、最舊的時間被捨棄；
 // items 同名不同編號的道具分開列
 export type OfflineReport = {
@@ -362,7 +345,6 @@ export type OfflineReport = {
   readonly items: readonly OfflineItem[]
   readonly discardedItems: number
   readonly missions: readonly OfflineMission[]
-  readonly captured: readonly OfflineCapture[]
 }
 
 // 進冒險頁時的離線結算（來自 /api/adventure/offline）：推進的全部欄位加上離開期間報告

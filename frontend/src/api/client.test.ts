@@ -586,7 +586,6 @@ test("enterAdventure_PostsOfflineAndReadsTheReport", async () => {
     items: [],
     discardedItems: 0,
     missions: [],
-    captured: [],
   }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ...advanceBody, offline }))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
@@ -729,7 +728,6 @@ test("rebirth_PostsWithoutABody", async () => {
         items: [],
         discardedItems: 0,
         missions: [],
-        captured: [],
       },
     },
   }

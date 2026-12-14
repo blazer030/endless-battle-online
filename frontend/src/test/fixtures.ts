@@ -99,7 +99,6 @@ export const makeSummary = (overrides: Partial<AdvanceSummary> = {}): AdvanceSum
   proficiency: 0,
   levelsGained: 0,
   missionKills: 0,
-  petsCaptured: 0,
   skillsCast: 0,
   drops: 0,
   potionsUsed: 0,
@@ -278,6 +277,7 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   stone: null,
   refineRanges: [],
   key: null,
+  eggPlaceName: null,
   ...overrides,
 })
 
@@ -638,7 +638,6 @@ export const makeOffline = (
       items: [],
       discardedItems: 0,
       missions: [],
-      captured: [],
     },
     ...overrides,
   })

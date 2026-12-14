@@ -134,15 +134,6 @@ const eventDtos = [
     damage: 9,
     targetHealthPointsAfter: 3,
   },
-  {
-    type: "capture",
-    atSeconds: 5,
-    itemName: "捕獸網",
-    itemBroken: false,
-    capturedMonsterId: "monster-1",
-    capturedMonsterName: "史萊姆",
-    remaining: 2,
-  },
   { type: "escape", atSeconds: 6 },
 ]
 
@@ -159,7 +150,6 @@ const summary = {
   drops: 1,
   potionsUsed: 1,
   missionKills: 1,
-  petsCaptured: 1,
   escapes: 0,
   rests: 2,
   restCost: 40,
@@ -403,6 +393,15 @@ test("AdvanceConverter_MissingFieldNamesThePath", () => {
   )
 })
 
+// 規格 region-eggs：沒有捕捉事件，capture 和其他不認得的事件一樣被拒絕
+test("AdvanceConverter_RejectsACaptureEvent", () => {
+  const events = [
+    { type: "capture", atSeconds: 5, itemName: "捕獸網", itemBroken: true, remaining: 2 },
+  ]
+
+  expect(() => AdvanceConverter.toVo({ ...advanceDto, events })).toThrow()
+})
+
 test("AdvanceConverter_IgnoresUnknownFields", () => {
   const events = [{ ...eventDtos[1], weather: "rain" }]
 
@@ -421,7 +420,6 @@ const offline = {
   missions: [
     { missionId: "mission-1", title: "討伐史萊姆", progress: 3, required: 3, targetsMet: true },
   ],
-  captured: [{ monsterId: "monster-1", name: "史萊姆", quantity: 1 }],
 }
 
 test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", () => {

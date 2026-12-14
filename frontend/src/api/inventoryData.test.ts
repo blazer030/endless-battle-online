@@ -67,7 +67,14 @@ const key = makeItem({
   category: "Key",
   key: { placeName: "測試禁地", seconds: 3600 },
 })
-const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone, key], {
+const egg = makeItem({
+  inventoryId: 13,
+  itemId: "test-pet-egg",
+  category: "Consumable",
+  consumable: "PetEgg",
+  eggPlaceName: "測試平原",
+})
+const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone, key, egg], {
   equipment: [
     { slot: "Weapon", quantity: 1, item: sword, active: false },
     { slot: "Supply", quantity: 5, item: supply, active: true },
@@ -95,6 +102,14 @@ test("InventoryConverter_ConvertsTheWholeResponse", () => {
 
   expect(converted).toBeInstanceOf(InventoryVo)
   expect(converted).toEqual(inventory)
+})
+
+// 規格 region-eggs：背包裡的蛋帶它的地點名，其他道具是 null
+test("InventoryConverter_KeepsTheEggPlace", () => {
+  const bag = InventoryConverter.toVo(inventoryDto).bag.flatMap((category) => category.items)
+
+  expect(bag.find((item) => item.itemId === "test-pet-egg")?.eggPlaceName).toBe("測試平原")
+  expect(bag.find((item) => item.itemId === "test-supply")?.eggPlaceName).toBeNull()
 })
 
 test("InventoryConverter_MissingSupplyAmountNamesThePath", () => {
@@ -254,7 +269,6 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
       items: [],
       discardedItems: 0,
       missions: [],
-      captured: [],
     },
   }
 

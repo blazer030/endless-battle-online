@@ -79,11 +79,6 @@ const missionRows = (offline: OfflineReport): OfflineSummaryRow[] =>
       : row(mission.title, progress)
   })
 
-const captureRows = (offline: OfflineReport): OfflineSummaryRow[] =>
-  offline.captured.map((capture) =>
-    row(capture.name, `${formatNumber(capture.quantity)} 隻`, "gain"),
-  )
-
 const mercenaryRows = (report: MercenaryReport): OfflineSummaryRow[] => [
   row(`戰鬥 ${formatNumber(report.fights)} 場`, `勝 ${formatNumber(report.wins)}`),
   row("金錢", `+${formatNumber(report.money)}`, "gain"),
@@ -124,7 +119,6 @@ export const offlineSummary = (vo: AdventureOfflineVo): OfflineSummary | null =>
       { title: "花費", rows: costRows(summary) },
       { title: "道具", rows: itemRows(offline) },
       { title: "任務", rows: missionRows(offline) },
-      { title: "捕捉", rows: captureRows(offline) },
       ...(vo.mercenary === null
         ? []
         : [{ title: `傭兵・${vo.mercenary.name}`, rows: mercenaryRows(vo.mercenary) }]),

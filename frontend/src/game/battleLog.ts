@@ -4,7 +4,6 @@ import type { PlaybackItem } from "./battlePlayback"
 import { baseStatLabels } from "./stats"
 import type {
   AttackEvent,
-  CaptureEvent,
   Drop,
   LevelUpEvent,
   MercenaryReport,
@@ -253,18 +252,6 @@ const describePetAttack = (event: PetAttackEvent, monster: string): LogEntry => 
     : { text: `${event.petName}發動攻擊，對${monster}造成 ${damage} 點傷害。`, kind: "normal" }
 }
 
-const describeCapture = (event: CaptureEvent): LogEntry[] => {
-  const lines: LogEntry[] = []
-  if (event.itemBroken)
-    lines.push({ text: `${event.itemName}受到損壞，數量減少1個！！`, kind: "muted" })
-  if (event.capturedMonsterName !== null)
-    lines.push({
-      text: `捕捉到 ${event.capturedMonsterName}，${event.itemName}數量減少1個！！`,
-      kind: "trigger",
-    })
-  return lines
-}
-
 // 報告的 recent 只帶最後 5 場，超過就改成一行彙總（WOG wog_etc_mercenary_mg1～mg3）
 const MercenaryFightsListed = 5
 
@@ -345,9 +332,8 @@ export const describePlaybackItem = (
   if (item.kind === "summary") {
     const gains = `離開期間戰鬥 ${formatNumber(item.fights)} 場（勝 ${formatNumber(item.wins)}）、獲得經驗 ${formatNumber(item.experience)}、金錢 ${formatNumber(item.money)}`
     const missions = item.missionKills > 0 ? `，任務進度 +${formatNumber(item.missionKills)}` : ""
-    const pets = item.petsCaptured > 0 ? `，捕捉寵物 ${formatNumber(item.petsCaptured)} 隻` : ""
     const levels = item.levels > 0 ? `，升了 ${formatNumber(item.levels)} 級` : ""
-    return [{ text: `${gains}${missions}${pets}${levels}。`, kind: "drop" }]
+    return [{ text: `${gains}${missions}${levels}。`, kind: "drop" }]
   }
 
   const event = item.event
@@ -384,8 +370,6 @@ export const describePlaybackItem = (
       return describePetGuard(event)
     case "petAttack":
       return [describePetAttack(event, current)]
-    case "capture":
-      return describeCapture(event)
     case "reward":
       return describeReward(event)
     case "mission":

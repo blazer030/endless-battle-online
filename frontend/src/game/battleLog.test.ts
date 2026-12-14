@@ -402,6 +402,20 @@ const cases: [string, PlaybackItem, Line[]][] = [
       ["背包已滿，野獸毛皮被丟棄了。", "muted"],
     ],
   ],
+  // 規格 region-eggs：地區蛋照一般掉落顯示
+  [
+    "reward with a region egg",
+    event({
+      type: "reward",
+      experience: 10,
+      money: 2,
+      drops: [{ itemId: "region-egg-1", name: "中央平原的蛋", quantity: 1, discarded: false }],
+    }),
+    [
+      ["獲得經驗 10、金錢 2。", "drop"],
+      ["獲得 中央平原的蛋 ×1", "drop"],
+    ],
+  ],
   [
     "reward with an empty drop list",
     event({ type: "reward", experience: 10, money: 2, drops: [] }),
@@ -450,7 +464,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
       money: 4,
       levels: 2,
       missionKills: 0,
-      petsCaptured: 0,
     },
     [["離開期間戰鬥 1,500 場（勝 1,498）、獲得經驗 20,000、金錢 4，升了 2 級。", "drop"]],
   ],
@@ -465,7 +478,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
       money: 1350,
       levels: 0,
       missionKills: 0,
-      petsCaptured: 0,
     },
     [["離開期間戰鬥 30 場（勝 28）、獲得經驗 4,200、金錢 1,350。", "drop"]],
   ],
@@ -480,11 +492,10 @@ const cases: [string, PlaybackItem, Line[]][] = [
       money: 6000,
       levels: 2,
       missionKills: 12,
-      petsCaptured: 1,
     },
     [
       [
-        "離開期間戰鬥 120 場（勝 118）、獲得經驗 20,000、金錢 6,000，任務進度 +12，捕捉寵物 1 隻，升了 2 級。",
+        "離開期間戰鬥 120 場（勝 118）、獲得經驗 20,000、金錢 6,000，任務進度 +12，升了 2 級。",
         "drop",
       ],
     ],
@@ -499,7 +510,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
       money: 0,
       levels: 1,
       missionKills: 3,
-      petsCaptured: 0,
     },
     [["離開期間戰鬥 12 場（勝 10）、獲得經驗 300、金錢 0，任務進度 +3，升了 1 級。", "drop"]],
   ],
@@ -622,25 +632,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
     ],
   ],
   [
-    "summary mentions captured pets",
-    {
-      kind: "summary",
-      fights: 12,
-      wins: 10,
-      experience: 300,
-      money: 0,
-      levels: 1,
-      missionKills: 3,
-      petsCaptured: 2,
-    },
-    [
-      [
-        "離開期間戰鬥 12 場（勝 10）、獲得經驗 300、金錢 0，任務進度 +3，捕捉寵物 2 隻，升了 1 級。",
-        "drop",
-      ],
-    ],
-  ],
-  [
     "describes a pet guard",
     event({ type: "petGuard", petName: "小狼", damage: 1234, guardAfter: 50, retired: false }),
     [["小狼替你擋下了 1,234 點傷害。", "normal"]],
@@ -665,33 +656,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["小狼 發呆", "muted"]],
   ],
   [
-    "describes capture break and success in order",
-    event({
-      type: "capture",
-      itemName: "捕捉網",
-      itemBroken: true,
-      capturedMonsterId: "slime",
-      capturedMonsterName: "史萊姆",
-      remaining: 3,
-    }),
-    [
-      ["捕捉網受到損壞，數量減少1個！！", "muted"],
-      ["捕捉到 史萊姆，捕捉網數量減少1個！！", "trigger"],
-    ],
-  ],
-  [
-    "describes a capture that only breaks the item",
-    event({
-      type: "capture",
-      itemName: "捕捉網",
-      itemBroken: true,
-      capturedMonsterId: null,
-      capturedMonsterName: null,
-      remaining: 3,
-    }),
-    [["捕捉網受到損壞，數量減少1個！！", "muted"]],
-  ],
-  [
     "summary without level ups",
     {
       kind: "summary",
@@ -701,7 +665,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
       money: 40,
       levels: 0,
       missionKills: 0,
-      petsCaptured: 0,
     },
     [["離開期間戰鬥 12 場（勝 10）、獲得經驗 300、金錢 40。", "drop"]],
   ],

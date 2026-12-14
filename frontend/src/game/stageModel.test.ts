@@ -185,19 +185,6 @@ describe("stageModel", () => {
     expect(applyToStage(started, petAttack()).monsterHp).toBe(60)
   })
 
-  it("applyToStage_Capture_LeavesStateUnchanged", () => {
-    const capture: BattleEvent = {
-      type: "capture",
-      itemName: "捕捉網",
-      itemBroken: false,
-      capturedMonsterId: "wolf",
-      capturedMonsterName: "野狼",
-      remaining: 2,
-      atSeconds: 2,
-    }
-    expect(applyToStage(midFight, capture)).toBe(midFight)
-  })
-
   it("applyToStage_AttackUpdatesTargetHealth", () => {
     const started = applyToStage(initialStageState, encounter)
 
@@ -790,7 +777,7 @@ describe("stageCuesFor", () => {
     expect(dropLabel({ name: "鐵礦石", quantity: 1 })).toBe("鐵礦石")
   })
 
-  it("stageCuesFor_MissionAchievedAndCapture_ShowRibbons", () => {
+  it("stageCuesFor_MissionAchieved_ShowsARibbon", () => {
     const mission = (overrides: Partial<MissionProgressEvent>): BattleEvent => ({
       type: "mission",
       missionId: "mission-1",
@@ -805,25 +792,11 @@ describe("stageCuesFor", () => {
       atSeconds: 2,
       ...overrides,
     })
-    const capture: BattleEvent = {
-      type: "capture",
-      itemName: "捕獸網",
-      itemBroken: false,
-      capturedMonsterId: "monster-9",
-      capturedMonsterName: "飛兔",
-      remaining: 1,
-      atSeconds: 3,
-    }
-
     expect(stageCuesFor(mission({}))).toEqual([
       { type: "ribbon", title: "任務達成", detail: "草原清掃" },
     ])
     expect(stageCuesFor(mission({ requiresDelivery: true }))).toEqual([])
     expect(stageCuesFor(mission({ skillTooLow: true }))).toEqual([])
     expect(stageCuesFor(mission({ completed: false }))).toEqual([])
-    expect(stageCuesFor(capture)).toEqual([{ type: "ribbon", title: "捕捉成功", detail: "飛兔" }])
-    expect(
-      stageCuesFor({ ...capture, capturedMonsterId: null, capturedMonsterName: null }),
-    ).toEqual([])
   })
 })

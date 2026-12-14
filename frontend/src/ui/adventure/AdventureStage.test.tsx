@@ -848,28 +848,5 @@ describe("AdventureStage", () => {
 
       expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
     })
-
-    it("AdventureStage_ShowsTheCaptureRibbon_WhenAPetIsCaught", () => {
-      renderStage()
-      act(() => play([encounter({ monsterName: "飛兔" })]))
-
-      act(() =>
-        play([
-          {
-            type: "capture",
-            atSeconds: 1,
-            itemName: "捕獸網",
-            itemBroken: true,
-            capturedMonsterId: "monster-9",
-            capturedMonsterName: "飛兔",
-            remaining: 2,
-          },
-        ]),
-      )
-
-      const ribbon = screen.getByRole("status")
-      expect(ribbon).toHaveTextContent("捕捉成功")
-      expect(ribbon).toHaveTextContent("飛兔")
-    })
   })
 })
