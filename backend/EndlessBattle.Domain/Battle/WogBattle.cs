@@ -243,14 +243,30 @@ public static class WogBattle
         {
             playerFighter.Modifiers = playerFighter.Caster.Against(CombatSide.Monster);
             monsterFighter.Modifiers = monsterFighter.Caster.Against(monsterTarget.Side);
-            playerFighter.State = monsterFighter.Caster.Against(CombatSide.Player).ApplyToOpponent(playerFighter.Modifiers.ApplyToCaster(player));
-            monsterFighter.State = playerFighter.Modifiers.ApplyToOpponent(monsterFighter.Modifiers.ApplyToCaster(monster));
+            playerFighter.State = StateOf(playerFighter, monsterFighter);
+            monsterFighter.State = StateOf(monsterFighter, monsterTarget);
             if (petFighter is not null)
             {
                 petFighter.Modifiers = petFighter.Caster.Against(CombatSide.Monster);
-                petFighter.State = monsterFighter.Caster.Against(CombatSide.Pet).ApplyToOpponent(petFighter.Modifiers.ApplyToCaster(petFighter.Initial));
+                petFighter.State = StateOf(petFighter, monsterFighter);
             }
         }
+
+        // fighter 面對 facing 時的能力值：自己的效果，加上落在牠身上的對手效果——怪物身上同時有主角與在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
+        CombatantState StateOf(Fighter fighter, Fighter facing)
+        {
+            var state = fighter.Caster.Against(facing.Side).ApplyToCaster(fighter.Initial);
+            if (fighter != monsterFighter)
+            {
+                return monsterFighter.Caster.Against(fighter.Side).ApplyToOpponent(state);
+            }
+
+            state = playerFighter.Caster.Against(CombatSide.Monster).ApplyToOpponent(state);
+            return PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).ApplyToOpponent(state) : state;
+        }
+
+        // 寵物在場（登場後、倒下前）才有效果作用在怪物身上；倒下時牠的持續效果全部結束
+        bool PetOnField() => petOnField && petFighter is not null;
 
         // 每一下結算前，雙方只在 HP 低時生效的效果以目前的 HP 重新判斷（不擲骰）
         void UpdateHealthPoints()
@@ -272,11 +288,7 @@ public static class WogBattle
         // target 對 from 的異常狀態的抵抗率（%）：雙方的能力都含目前的技能修正（自己的，加上對方落在自己身上的）
         double ResistanceOf(Fighter target, Fighter from)
         {
-            var targetModifiers = target.Caster.Against(from.Side);
-            var fromModifiers = from.Caster.Against(target.Side);
-            var targetState = fromModifiers.ApplyToOpponent(targetModifiers.ApplyToCaster(target.Initial));
-            var fromState = targetModifiers.ApplyToOpponent(fromModifiers.ApplyToCaster(from.Initial));
-            return CombatFormulas.StatusResistance(targetState.StatusResistance, fromState.Spirit);
+            return CombatFormulas.StatusResistance(StateOf(target, from).StatusResistance, StateOf(from, target).Spirit);
         }
 
         bool Escapes()
@@ -302,13 +314,20 @@ public static class WogBattle
         IReadOnlyList<AttackKind> NormalAttackKinds(Fighter attacker) =>
             attacker == playerFighter ? RoundResolver.PlayerKinds(attacker.State) : [RoundResolver.MonsterKind(attacker.State, random)];
 
+        // 出手前擲暈眩：對主角或寵物出手看怪物的；對怪物出手先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
+        bool Stunned(Fighter attacker, Fighter defender)
+        {
+            Fighter[] stunners = attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            return stunners.Any(stunner => ModifiersOf(stunner, attacker).StunChance is var chance and > 0
+                && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, StateOf(stunner, attacker).Spirit)), random));
+        }
+
         // 一方對一方的一次出手。普通攻擊：連打時每一份各自的下數，第 n 下只打下數夠的那幾份；攻擊技能有出手清單時改照順序打每一筆（見 skill-strikes），
         // 每下各自擲骰，擊倒就停。整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         bool Attack(Fighter attacker)
         {
             var defender = OpponentOf(attacker);
-            if (ModifiersOf(defender, attacker).StunChance > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(ModifiersOf(defender, attacker).StunChance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, defender.State.Spirit)), random))
+            if (Stunned(attacker, defender))
             {
                 Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true) { Target = defender.Side });
                 return false;
@@ -670,7 +689,8 @@ public static class WogBattle
         // 回合開頭結算持續傷害，玩家造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
         bool DamageOverTime()
         {
-            foreach (var caster in (Fighter[])[playerFighter, monsterFighter])
+            // 主角的、在場寵物的、怪物的依序結算
+            foreach (var caster in OnField())
             {
                 var target = OpponentOf(caster);
                 foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
@@ -689,10 +709,10 @@ public static class WogBattle
             return false;
         }
 
-        // 持續傷害之後的每回合回復，玩家的先、怪物的後；每個技能最多補滿，有回復量才記一筆持續的技能事件、佔一個動作
+        // 持續傷害之後的每回合回復，玩家的、在場寵物的、怪物的依序；每個技能最多補滿，有回復量才記一筆持續的技能事件、佔一個動作
         void RestoreOverTime()
         {
-            foreach (var fighter in (Fighter[])[playerFighter, monsterFighter])
+            foreach (var fighter in OnField())
             {
                 foreach (var (equipped, healthPoints, manaPoints) in fighter.Caster.RestoreOverTimeBySkill())
                 {
@@ -707,6 +727,8 @@ public static class WogBattle
                 }
             }
         }
+
+        IEnumerable<Fighter> OnField() => PetOnField() ? [playerFighter, petFighter!, monsterFighter] : [playerFighter, monsterFighter];
 
         IEnumerable<Fighter> Fighters() => petFighter is null ? [playerFighter, monsterFighter] : [playerFighter, petFighter, monsterFighter];
 
