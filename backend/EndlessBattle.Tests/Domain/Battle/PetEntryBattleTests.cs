@@ -19,7 +19,7 @@ public class PetEntryBattleTests
         new("小白", new CombatantState(10, 228, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(15), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 15, Intelligence: 10),
             [], entryPercent);
 
-    // 第 1 回合沒有持續傷害、補給與逃跑，寵物步驟是這一回合第一個擲骰：先給它 0.0（登場率 100 必中），之後的亂數與沒帶寵物時相同
+    // 第 1 回合沒有持續傷害、補給與逃跑，寵物步驟是這一回合第一個擲骰：先給它 0.0（登場率 100 必中），這一回合之後的亂數與沒帶寵物時相同
     [Fact]
     public void Pet_enters_on_a_successful_roll_and_acts_that_round()
     {
@@ -30,9 +30,12 @@ public class PetEntryBattleTests
 
         Assert.Equal([new RoundEvent(1.0, 1), new PetEnterEvent(1.0, "小白", 228, 228)], outcome.Events.Take(2));
         Assert.Single(outcome.Events.OfType<PetEnterEvent>());
-        Assert.Equal(baseline.Events.Select(Untimed), outcome.Events.Where(battleEvent => battleEvent is not PetEnterEvent).Select(Untimed));
-        Assert.Equal(baseline.Winner, outcome.Winner);
+        // 第 2 回合起多擲活力，亂數從那裡錯開；第 1 回合其餘的事件與沒帶寵物時相同
+        Assert.Equal(FirstRound(baseline.Events), FirstRound(outcome.Events.Where(battleEvent => battleEvent is not PetEnterEvent).ToList()));
     }
+
+    private static IEnumerable<BattleEvent> FirstRound(IReadOnlyList<BattleEvent> events) =>
+        events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Select(Untimed);
 
     // 第 2 回合逃跑成功：寵物步驟在逃跑判定之後，這一回合不擲登場。登場率 0 的寵物只在第 1 回合多擲一次
     [Fact]

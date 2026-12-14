@@ -120,7 +120,8 @@ public static class WogBattle
         Record(new TimeoutEvent(clock, MaxRounds, damageDealt));
         return Outcome(null, MaxRounds);
 
-        // 寵物步驟（流程第 6 步）：不在場時擲一次登場，擲中記登場事件、這回合有動；回傳寵物這回合有沒有動。沒帶寵物時不擲
+        // 寵物步驟（流程第 6 步）：不在場時擲一次登場，擲中記登場事件、這回合有動（不擲活力）；在場時擲一次活力，沒過記待機（不佔時間）。
+        // 回傳寵物這回合有沒有動。沒帶寵物時不擲
         bool PetStep()
         {
             if (battlePet is null || petFighter is null)
@@ -137,9 +138,16 @@ public static class WogBattle
 
                 petOnField = true;
                 Record(new PetEnterEvent(Act(), battlePet.Name, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints));
+                return true;
             }
 
-            return true;
+            if (PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
+            {
+                return true;
+            }
+
+            Record(new PetIdleEvent(clock, battlePet.Name, Stunned: false));
+            return false;
         }
 
         Fighter FighterOf(CombatSide side) => side == CombatSide.Player ? playerFighter : monsterFighter;
