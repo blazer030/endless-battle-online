@@ -351,6 +351,9 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - `swfbrief-C2.txt` 補寫三格臉都跟圖 2 同樣的淺膚色、腮紅不放大、不偏紅；整張取代 C。
     - 組合：`swfcfg2-*`（A、B 照舊，C＝C2，B2 只給閃避格）→ `post.py swfcfg2 src=swordsman-f-pose-dodgefix 7=B2`，結果複製成 `swfcfg-4x3.png` 再跑 post11（360×332，anchor 0.9337）。只有閃避、倒下、勝利、喝藥四格變，其他 7 格逐位元不變。第一版留在 `swfcfg-4x3-v1.png`、`gemini/swordsman-f-codexfromgem-v1/`；前後對照 `shots/swf-v2-fix.png`。
   - 素材庫 v592 候選列換成這版（blob 9593273dfa1eda37ad249b9e9401097d；v591 的第一版 a43edbee… 不再使用），二階板高 5227 → 5276，等使用者確認。
+  - 使用者：「我怎覺得那三個還是有點偏紅，閃避的動作是可以了」——量膚色：C2 三格中位數 (252,208,171)、飽和度 0.32；待機與 A、B 張 (251,216,185)、0.26；米白裙片三張一樣，只有膚色偏。沒再叫 Codex，改用 `codexfromgem/skinfix.py swfcfg-C2.png swfcfg-C3.png swfcfg-A.png`：依跟來源膚色的距離給高斯權重，把膚色差值加上去（腮紅、線條、衣服幾乎不動），校正後 (251,215,184)。
+    - 組合 `swfcfg3-*`（C＝C3，其他同 swfcfg2）→ `post.py swfcfg3 src=swordsman-f-pose-dodgefix 7=B2` → post11；只有倒下、勝利、喝藥三格變，三格膚色 (252,216,184)、飽和 0.27。第二版留在 `swfcfg-4x3-v2.png`、`gemini/swordsman-f-codexfromgem-v2/`；對照 `shots/swf-v3-skin.png`。
+  - 素材庫 v594 候選列換成這版（blob 03c2b7534add92a54e72aa9f48edc51c；v592 的 9593273d… 不再使用），板高不變，等使用者確認。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
