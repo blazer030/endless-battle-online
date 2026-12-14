@@ -4,6 +4,7 @@ using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Domain.Pets;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -71,6 +72,57 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(now.AddSeconds(6), pet.GetProperty("nextFeedAt").GetDateTimeOffset());
     }
 
+    // 規格 pets「Pet listing」：等級、物種在那一級乘親密度比例的能力、以主人目前能力算的登場率；不回報寵物自己的攻擊、魔法、防禦數字。
+    // 測試雪精 HP 30、SP 10、物理 14、魔法 8、護甲 6／4、敏捷 9、精神 6、元素 2；測試內容的新戰士：物理上限 22、護甲 3／1、敏捷 10、精神 10、不打魔法。
+    // 親密度 0（比例 0.5）：15、5、7、4、3、2、5、3 → 七／二十二、1、2、0.5、0.3 平均 0.82 ≤ 1 → 登場率 20；
+    // 親密度 35（比例 0.675）：物理 9、護甲 4／3、敏捷 6、精神 4 → 平均 1.148 → 係數 0.703 → 26 × 0.703 = 18.3
+    [Fact]
+    public async Task Listing_reports_level_abilities_and_entry_chance()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 0));
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 35, carried: false));
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 40, carried: false) with { Level = 11 });
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        var pets = body.GetProperty("pets").EnumerateArray().ToList();
+        var first = pets[0];
+        Assert.Equal(
+            (1, 15, 5, 7, 4, 3, 2, 5, 3, 2, 20.0),
+            (first.GetProperty("level").GetInt32(), first.GetProperty("maxHealthPoints").GetInt32(), first.GetProperty("maxManaPoints").GetInt32(),
+                first.GetProperty("physicalDamage").GetInt32(), first.GetProperty("magicDamage").GetInt32(), first.GetProperty("physicalArmor").GetInt32(),
+                first.GetProperty("magicArmor").GetInt32(), first.GetProperty("agility").GetInt32(), first.GetProperty("spirit").GetInt32(),
+                first.GetProperty("element").GetInt32(), first.GetProperty("activationPercent").GetDouble()));
+        foreach (var removed in new[] { "attack", "magic", "defense" })
+        {
+            Assert.False(first.TryGetProperty(removed, out _));
+        }
+
+        Assert.Equal(18.3, pets[1].GetProperty("activationPercent").GetDouble());
+
+        var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
+        var leveled = PetAbilities.Of(content.GetMonster("test-sprite"), 11, 40);
+        Assert.True(leveled.HealthPoints > 30);
+        Assert.Equal((11, leveled.HealthPoints, leveled.Attack),
+            (pets[2].GetProperty("level").GetInt32(), pets[2].GetProperty("maxHealthPoints").GetInt32(), pets[2].GetProperty("physicalDamage").GetInt32()));
+    }
+
+    // 規格 pets「Fruit menu」：果實回報加的親密度；親密度 10 的寵物吃中級果實（+2）→ 12
+    [Fact]
+    public async Task Feeding_returns_raised_intimacy()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var id = await GivePetAsync(factory, client, TestPets.Create(intimacy: 10) with { HungerSince = factory.Clock.UtcNow.AddMinutes(-1) });
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/feed", new { petId = id, foodId = "fruit-wild-medium" }, CancellationToken));
+
+        Assert.Equal(12, Assert.Single(body.GetProperty("pets").GetProperty("pets").EnumerateArray()).GetProperty("intimacy").GetInt32());
+        Assert.All(body.GetProperty("pets").GetProperty("foods").EnumerateArray(), food => Assert.InRange(food.GetProperty("intimacy").GetInt32(), 1, 2));
+    }
+
     // 變更 tier-two-assassin 移除 monster-476（鵺）：存檔裡這個物種的寵物照樣列出、能改名，物種名稱以編號代替
     [Fact]
     public async Task Pets_OfASpeciesNoLongerInTheContentStillWork()
@@ -83,23 +135,11 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
         Assert.Equal(("monster-476", "monster-476", "小鵺"),
             (pet.GetProperty("monsterId").GetString(), pet.GetProperty("species").GetString(), pet.GetProperty("name").GetString()));
+        Assert.Equal(JsonValueKind.Null, pet.GetProperty("maxHealthPoints").ValueKind);
+        Assert.Equal(0, pet.GetProperty("activationPercent").GetDouble());
 
         var renamed = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/rename", new { petId = id, name = "阿鵺" }, CancellationToken));
         Assert.Equal("monster-476", renamed.GetProperty("pets")[0].GetProperty("species").GetString());
-    }
-
-    // 親密 10、出擊 10 → 10/255×10 × 2 + 1 = 1.784… → 1.8
-    [Fact]
-    public async Task Pets_ReportActivationPercent()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        await GivePetAsync(factory, client, TestPets.Create(intimacy: 10));
-
-        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
-
-        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
-        Assert.Equal(1.4, pet.GetProperty("activationPercent").GetDouble());
     }
 
     [Fact]
@@ -115,7 +155,6 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(1980, body.GetProperty("character").GetProperty("money").GetInt64());
         var pet = Assert.Single(body.GetProperty("pets").GetProperty("pets").EnumerateArray());
         Assert.Equal(1, pet.GetProperty("intimacy").GetInt32());
-        Assert.False(pet.TryGetProperty("spirit", out _));
         Assert.Equal(factory.Clock.UtcNow.AddSeconds(10), pet.GetProperty("nextFeedAt").GetDateTimeOffset());
 
         var again = await client.PostAsJsonAsync("/api/pets/feed", new { petId = id, foodId = "fruit-wild-small" }, CancellationToken);

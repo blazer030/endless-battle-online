@@ -9,7 +9,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
-// 預設角色戰士、2000 錢，有效能力 At 12、Mat 12、Df 10、Mdf 10；寵物預設 Attack／Magic／Defense 10。
+// 預設角色戰士、2000 錢。
 // 擲骰一律 0.5：飽腹 rand(10,20) → 15、親密度 rand(2,6) → 4
 public class PetServiceTests
 {
@@ -31,7 +31,8 @@ public class PetServiceTests
         pets = new InMemoryPetRepository(log);
         equipment = new InMemoryEquipmentRepository(inventory);
         unitOfWork = new InMemoryUnitOfWork(characters, pets, inventory);
-        service = new PetService(characters, pets, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
+        service = new PetService(
+            characters, pets, equipment, new InMemoryJobProficiencyRepository(log), Content, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;

@@ -3,12 +3,15 @@ using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
 using EndlessBattle.Domain;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Application.Pets;
 
-public sealed record PetView(Pet Pet, int Age, DateTimeOffset NextFeedAt);
+// Abilities 是物種在寵物等級乘親密度比例的戰鬥員狀態；物種已從內容檔移除時沒有能力、登場率 0
+public sealed record PetView(Pet Pet, int Age, DateTimeOffset NextFeedAt, CombatantState? Abilities, double ActivationPercent);
 
 public sealed record PetOverview(IReadOnlyList<PetView> Pets, int MaxPets, IReadOnlyList<PetFood> Foods);
 
@@ -17,6 +20,9 @@ public sealed record PetOverview(IReadOnlyList<PetView> Pets, int MaxPets, IRead
 public sealed class PetService(
     ICharacterRepository characters,
     IPetRepository pets,
+    IEquipmentRepository equipment,
+    IJobProficiencyRepository proficiencies,
+    IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork)
@@ -24,7 +30,7 @@ public sealed class PetService(
     public async Task<PetOverview> GetAsync(long accountId, CancellationToken cancellationToken)
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
-        return await OverviewAsync(character.Id, cancellationToken);
+        return await OverviewAsync(character, cancellationToken);
     }
 
     // 同時只攜帶一隻：原本攜帶的放回獸欄
@@ -40,7 +46,7 @@ public sealed class PetService(
                 await pets.UpdateAsync(character.Id, pet, cancellationToken);
             }
 
-            return await OverviewAsync(character.Id, cancellationToken);
+            return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
     public Task<PetOverview> StoreAsync(long accountId, long petId, CancellationToken cancellationToken) =>
@@ -65,7 +71,7 @@ public sealed class PetService(
             FindPet(await pets.ListAsync(character.Id, cancellationToken), petId);
             await characters.UpdateAsync(character, cancellationToken);
             await pets.RemoveAsync(character.Id, petId, cancellationToken);
-            return await OverviewAsync(character.Id, cancellationToken);
+            return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
     public Task<PetOverview> FeedAsync(long accountId, long petId, string foodId, CancellationToken cancellationToken) =>
@@ -81,7 +87,7 @@ public sealed class PetService(
             var fed = PetCare.Feed(pet, food, now, randomFactory.Create());
             await characters.UpdateAsync(character with { Money = character.Money - food.Cost }, cancellationToken);
             await pets.UpdateAsync(character.Id, fed, cancellationToken);
-            return await OverviewAsync(character.Id, cancellationToken);
+            return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
     private Task<PetOverview> WriteAsync(long accountId, long petId, Func<Pet, Pet> change, CancellationToken cancellationToken) =>
@@ -91,14 +97,24 @@ public sealed class PetService(
             var changed = change(FindPet(await pets.ListAsync(character.Id, cancellationToken), petId));
             await characters.UpdateAsync(character, cancellationToken);
             await pets.UpdateAsync(character.Id, changed, cancellationToken);
-            return await OverviewAsync(character.Id, cancellationToken);
+            return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
-    private async Task<PetOverview> OverviewAsync(long characterId, CancellationToken cancellationToken)
+    // 登場率以主人目前的能力（含裝備與已達到的等級獎勵）算，與冒險開戰時相同
+    private async Task<PetOverview> OverviewAsync(Character character, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var views = (await pets.ListAsync(characterId, cancellationToken))
-            .Select(pet => new PetView(pet, PetCare.Age(pet, now), PetCare.NextFeedAt(pet)))
+        var job = content.GetJob(character.JobId);
+        var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+        var bonus = EquipmentBonusCalculator.Sum(character, job, levelBonuses, await equipment.GetAsync(character.Id, cancellationToken), content.GetItem);
+        var hero = CombatBridge.ToCombatant(character, job, levelBonuses, bonus);
+        var views = (await pets.ListAsync(character.Id, cancellationToken))
+            .Select(pet =>
+            {
+                var species = content.AllMonsters.FirstOrDefault(monster => monster.Id == pet.MonsterId);
+                var carried = species is null ? null : new CarriedPet(pet, species);
+                return new PetView(pet, PetCare.Age(pet, now), PetCare.NextFeedAt(pet), carried?.State(), carried?.EntryPercent(hero) ?? 0);
+            })
             .ToList();
         return new PetOverview(views, PetRules.MaxPets, PetCare.Foods);
     }

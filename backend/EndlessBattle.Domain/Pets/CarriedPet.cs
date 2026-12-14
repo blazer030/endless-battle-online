@@ -9,8 +9,12 @@ public sealed record CarriedPet(Pet Pet, MonsterDefinition Species)
     // 物種在寵物等級的樣子乘親密度比例；元素與技能是物種的；登場率以主角這一場的能力算
     public BattlePet ToBattlePet(CombatantState hero)
     {
-        var abilities = PetAbilities.Of(Pet, Species);
-        var state = CombatantState.From(abilities, Pet.Level);
-        return new BattlePet(Pet.Name, state, abilities.Skills, PetEntryChance.Percent(Pet.Intimacy, state, hero));
+        var state = State();
+        return new BattlePet(Pet.Name, state, Species.Skills, PetEntryChance.Percent(Pet.Intimacy, state, hero));
     }
+
+    // 清單與戰鬥共用同一份換算
+    public CombatantState State() => CombatantState.From(PetAbilities.Of(Pet, Species), Pet.Level);
+
+    public double EntryPercent(CombatantState hero) => PetEntryChance.Percent(Pet.Intimacy, State(), hero);
 }

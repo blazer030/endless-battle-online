@@ -748,11 +748,21 @@ public sealed record PetResponse(
     string Species,
     string Name,
     PetPersonality Personality,
+    int Level,
     int Satiety,
     int Intimacy,
     bool Carried,
     int Age,
     DateTimeOffset NextFeedAt,
+    int? MaxHealthPoints,
+    int? MaxManaPoints,
+    int? PhysicalDamage,
+    int? MagicDamage,
+    int? PhysicalArmor,
+    int? MagicArmor,
+    int? Agility,
+    int? Spirit,
+    int? Element,
     double ActivationPercent);
 
 // Intimacy 是餵一次加的親密度

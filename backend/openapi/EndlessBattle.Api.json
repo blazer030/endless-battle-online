@@ -5786,11 +5786,21 @@
           "species",
           "name",
           "personality",
+          "level",
           "satiety",
           "intimacy",
           "carried",
           "age",
           "nextFeedAt",
+          "maxHealthPoints",
+          "maxManaPoints",
+          "physicalDamage",
+          "magicDamage",
+          "physicalArmor",
+          "magicArmor",
+          "agility",
+          "spirit",
+          "element",
           "activationPercent"
         ],
         "type": "object",
@@ -5811,6 +5821,10 @@
           "personality": {
             "$ref": "#/components/schemas/PetPersonality"
           },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
           "satiety": {
             "type": "integer",
             "format": "int32"
@@ -5829,6 +5843,69 @@
           "nextFeedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "maxHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxManaPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalDamage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicDamage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalArmor": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicArmor": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "agility": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "spirit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "element": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "activationPercent": {
             "type": "number",
