@@ -7,7 +7,6 @@ import {
   FeedCooldownMilliseconds,
   feedEffect,
   fruitDisabled,
-  fruitEffect,
   intimacyRatio,
   keeperLine,
   satietyRatio,
@@ -15,13 +14,7 @@ import {
 } from "../../game/companions"
 import { formatNumber } from "../../game/format"
 import { PetNameMaxLength } from "../../game/names"
-import {
-  personalityLabel,
-  type Pet,
-  type PetFood,
-  type PetFoodStat,
-  type PetsVo,
-} from "../../game/pets"
+import { fruitEffect, personalityLabel, type Pet, type PetFood, type PetsVo } from "../../game/pets"
 import { ContentImage } from "../ContentImage"
 import { FeedEffectSeconds, PetHopSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
@@ -55,14 +48,21 @@ const PetFailed: KeeperEvent = { kind: "petFailed" }
 // setTimeout 的上限（32 位元有號整數）
 const MaxTimerMilliseconds = 2_147_483_647
 
-const fruitImages: Record<PetFoodStat, string> = {
-  Attack: fruitVigor,
-  Magic: fruitAroma,
-  Defense: fruitSweet,
-  Spirit: fruitWild,
+// 果實圖依口味（編號 fruit-<口味>-<大小>）
+const fruitImages: Record<string, string> = {
+  vigor: fruitVigor,
+  aroma: fruitAroma,
+  sweet: fruitSweet,
+  wild: fruitWild,
 }
 
-type Effect = { petId: number; text: string; key: number }
+const fruitImageOf = (food: PetFood) => fruitImages[food.id.split("-")[1] ?? ""] ?? fruitVigor
+
+// 沒有能力（物種已不在內容裡）時寫破折號
+const abilityText = (value: number | null) => (value === null ? "—" : formatNumber(value))
+
+// 餵食後跳一下；text 是浮起的字，親密沒增加時為 null
+type Effect = { petId: number; text: string | null; key: number }
 
 const percentWidth = (ratio: number) => ({ width: `${Math.round(ratio * 100)}%` })
 
@@ -161,7 +161,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
         if (after !== undefined)
           setEffect((previous) => ({
             petId: target.id,
-            text: feedEffect(target, after, food),
+            text: feedEffect(target, after),
             key: (previous?.key ?? 0) + 1,
           }))
         return null
@@ -226,7 +226,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   <span className="stable-stall__plate">{stall.name}</span>
                   {stall.carried && <span className="stable-stall__lead">攜帶</span>}
                 </button>
-                {effect?.petId === stall.id && (
+                {effect?.petId === stall.id && effect.text !== null && (
                   <span key={effect.key} className="stable-stall__effect" data-testid="feed-effect">
                     {effect.text}
                   </span>
@@ -266,6 +266,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
               ) : (
                 <>
                   <b className="companions-head__name">{pet.name}</b>
+                  <span className="companions-head__level">{`Lv ${pet.level}`}</span>
                   <PenButton
                     onClick={unlessBusy(() => {
                       setEvent(null)
@@ -281,15 +282,18 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
             <ul className="stable-stats" aria-label="能力">
               {(
                 [
-                  ["AT", pet.attack],
-                  ["MT", pet.magic],
-                  ["DEF", pet.defense],
-                  ["出擊值", pet.spirit],
+                  ["HP", pet.maxHealthPoints],
+                  ["物理傷害", pet.physicalDamage],
+                  ["魔法傷害", pet.magicDamage],
+                  ["物理護甲", pet.physicalArmor],
+                  ["魔法護甲", pet.magicArmor],
+                  ["敏捷", pet.agility],
+                  ["精神", pet.spirit],
                 ] as const
               ).map(([label, value]) => (
                 <li key={label}>
                   <span>{label}</span>
-                  <b>{formatNumber(value)}</b>
+                  <b>{abilityText(value)}</b>
                 </li>
               ))}
             </ul>
@@ -307,7 +311,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                 value={formatNumber(pet.intimacy)}
               />
               <Bar
-                label="出擊率"
+                label="登場率"
                 kind="activation"
                 ratio={activationRatio(pet.activationPercent)}
                 value={`${pet.activationPercent.toFixed(1)}%`}
@@ -326,13 +330,13 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   <button
                     key={food.id}
                     type="button"
-                    className={`stable-fruit${food.amount > 2 ? " stable-fruit--medium" : ""}`}
+                    className={`stable-fruit${food.intimacy > 1 ? " stable-fruit--medium" : ""}`}
                     aria-label={`${food.name}，${fruitEffect(food)}，${food.cost} 金錢`}
                     data-short={short}
                     disabled={fruitDisabled(pet, food, character.money, now)}
                     onClick={() => void feed(pet, food)}
                   >
-                    <img className="stable-fruit__image" src={fruitImages[food.stat]} alt="" />
+                    <img className="stable-fruit__image" src={fruitImageOf(food)} alt="" />
                     <span className="stable-fruit__effect">{fruitEffect(food)}</span>
                     <span className="stable-fruit__price">
                       <img src={purse} alt="" />

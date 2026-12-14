@@ -61,6 +61,21 @@ test("PetsConverter_MissingNextFeedTimeNamesThePath", () => {
   expect(parseFailure(() => PetsConverter.toVo(dto)).path).toBe("pets.pets[0].nextFeedAt")
 })
 
+// 物種從內容裡消失時伺服器不給能力
+test("PetsConverter_KeepsMissingAbilitiesAsNull", () => {
+  const dto = asDto(petsDto)
+  for (const key of ["maxHealthPoints", "physicalDamage", "spirit", "element"])
+    (dto.pets as Record<string, unknown>[])[0][key] = null
+
+  expect(PetsConverter.toVo(dto).pets[0]).toMatchObject({
+    level: 1,
+    maxHealthPoints: null,
+    physicalDamage: null,
+    spirit: null,
+    element: null,
+  })
+})
+
 test("PetsConverter_IgnoresUnknownFields", () => {
   expect(PetsConverter.toVo({ ...petsDto, barn: "east" })).not.toHaveProperty("barn")
 })

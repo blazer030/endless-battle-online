@@ -35,8 +35,7 @@ const contract = (overrides: Partial<MercenaryContract> = {}): MercenaryContract
 const smallVigor: PetFood = {
   id: "fruit-vigor-small",
   name: "初級活力果實",
-  stat: "Attack",
-  amount: 2,
+  intimacy: 1,
   cost: 20,
 }
 
@@ -137,14 +136,15 @@ test.each([
   expect(companionsCounterTop(height)).toBe(top)
 })
 
-// 規格 companions-screen：Bars for a pet（飽腹 72、親密 312、出擊率 35）
+// 規格 companions-screen：Bars for a pet——飽腹、親密以 100 為滿，登場率以 40% 為滿
 test("Ratios_CapAtFull", () => {
   expect(satietyRatio(72)).toBeCloseTo(0.72)
   expect(satietyRatio(130)).toBe(1)
-  expect(intimacyRatio(312)).toBe(1)
-  expect(intimacyRatio(51)).toBeCloseTo(0.2)
-  expect(activationRatio(35)).toBe(1)
-  expect(activationRatio(7)).toBeCloseTo(0.2)
+  expect(intimacyRatio(100)).toBe(1)
+  expect(intimacyRatio(20)).toBeCloseTo(0.2)
+  expect(activationRatio(20)).toBeCloseTo(0.5)
+  expect(activationRatio(40)).toBe(1)
+  expect(activationRatio(52)).toBe(1)
 })
 
 // 規格 companions-screen：prices 表
@@ -156,12 +156,12 @@ test.each([
   expect(shortPrice(price)).toBe(text)
 })
 
-// 規格 companions-screen：Feeding a fruit（親密 88 → 92）
-test("FeedEffect_ShowsTheStatAndIntimacyGained", () => {
-  const before = makePet({ attack: 30, intimacy: 88 })
-  const after = { ...before, attack: 32, intimacy: 92 }
+// 規格 companions-screen：Feeding a fruit（親密 88 → 89）／Feeding at full intimacy
+test("FeedEffect_ShowsTheIntimacyGainedOnlyWhenItRose", () => {
+  const before = makePet({ intimacy: 88 })
 
-  expect(feedEffect(before, after, smallVigor)).toBe("AT +2　♥ +4")
+  expect(feedEffect(before, { ...before, intimacy: 89 })).toBe("♥ +1")
+  expect(feedEffect({ ...before, intimacy: 100 }, { ...before, intimacy: 100 })).toBeNull()
 })
 
 // 規格 companions-screen：Deployable places——依大陸分組、排除禁區、附建議等級

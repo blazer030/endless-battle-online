@@ -411,6 +411,14 @@
   stroke-linejoin: round;
 }
 
+.companions-head__level {
+  flex: 0 0 auto;
+  font-family: var(--font-number);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--inn-text-faded);
+}
+
 .companions-head__tag {
   margin-left: auto;
   flex: 0 0 auto;

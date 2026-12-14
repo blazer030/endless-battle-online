@@ -1,6 +1,6 @@
 import { formatNumber } from "./format"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
-import type { Pet, PetFood, PetFoodStat, PetsVo } from "./pets"
+import type { Pet, PetFood, PetsVo } from "./pets"
 import type { WorldAreaVo } from "./world"
 import { CounterReferenceHeight } from "./stageLayout"
 
@@ -114,40 +114,18 @@ export const companionsCounterTop = (stageHeight: number) =>
 
 const ratio = (value: number, full: number) => Math.min(1, Math.max(0, value / full))
 
-// 飽腹以 100 為滿、親密以 255 為滿（親密沒有上限，超過就停在滿）、出擊率以 35% 為滿
+// 飽腹、親密以 100 為滿，登場率以 40% 為滿
 export const satietyRatio = (satiety: number) => ratio(satiety, 100)
-export const intimacyRatio = (intimacy: number) => ratio(intimacy, 255)
-export const activationRatio = (percent: number) => ratio(percent, 35)
+export const intimacyRatio = (intimacy: number) => ratio(intimacy, 100)
+export const activationRatio = (percent: number) => ratio(percent, 40)
 
 // 名冊便條上的價格：滿一萬寫「n萬」
 export const shortPrice = (price: number) =>
   price >= 10_000 ? `${formatNumber(price / 10_000)}萬` : formatNumber(price)
 
-const statLabels: Record<PetFoodStat, string> = {
-  Attack: "AT",
-  Magic: "MT",
-  Defense: "DEF",
-  Spirit: "出擊值",
-}
-
-const statOf = (pet: Pet, stat: PetFoodStat) => {
-  switch (stat) {
-    case "Attack":
-      return pet.attack
-    case "Magic":
-      return pet.magic
-    case "Defense":
-      return pet.defense
-    case "Spirit":
-      return pet.spirit
-  }
-}
-
-export const fruitEffect = (food: PetFood) => `${statLabels[food.stat]}+${food.amount}`
-
-// 餵食成功時從柵欄上浮起的字：加了哪項能力、親密加多少（由餵食前後的寵物算出）
-export const feedEffect = (before: Pet, after: Pet, food: PetFood) =>
-  `${statLabels[food.stat]} +${statOf(after, food.stat) - statOf(before, food.stat)}\u3000♥ +${after.intimacy - before.intimacy}`
+// 餵食成功時從柵欄上浮起的字：親密有增加才有（由餵食前後的寵物算出）
+export const feedEffect = (before: Pet, after: Pet) =>
+  after.intimacy > before.intimacy ? `♥ +${after.intimacy - before.intimacy}` : null
 
 // 餵食冷卻（伺服器 PetCare 的 10 秒）
 export const FeedCooldownMilliseconds = 10_000
@@ -159,7 +137,7 @@ export const feedCooldownElapsed = (nextFeedAt: Date, now: Date) =>
     Math.max(0, FeedCooldownMilliseconds - (nextFeedAt.getTime() - now.getTime())),
   )
 
-// 果實停用：冷卻中、吃飽（飽腹 ≥ 100）、錢不夠；「不超過主人」交給伺服器
+// 果實停用：冷卻中、吃飽（飽腹 ≥ 100）、錢不夠
 export const fruitDisabled = (pet: Pet, food: PetFood, money: number, now: Date) =>
   now.getTime() < pet.nextFeedAt.getTime() || pet.satiety >= 100 || money < food.cost
 

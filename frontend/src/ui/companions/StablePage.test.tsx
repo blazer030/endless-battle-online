@@ -20,13 +20,17 @@ const rabbit = makePet({
   name: "小風",
   age: 3,
   personality: "Aggressive",
-  attack: 46,
-  magic: 38,
-  defense: 30,
+  level: 11,
+  maxHealthPoints: 228,
+  physicalDamage: 46,
+  magicDamage: 38,
+  physicalArmor: 30,
+  magicArmor: 21,
+  agility: 17,
   spirit: 24,
   satiety: 72,
-  intimacy: 312,
-  activationPercent: 35,
+  intimacy: 100,
+  activationPercent: 20,
   carried: true,
   nextFeedAt: ready,
 })
@@ -86,25 +90,38 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// 規格 companions-screen：Stable／Bars for a pet
+// 規格 companions-screen：Stable／Level and abilities
 test("StableShowsTheSelectedPet", async () => {
   await renderStable()
 
   const details = screen.getByRole("region", { name: "寵物" })
   expect(within(details).getByText("小風")).toBeInTheDocument()
+  expect(within(details).getByText("Lv 11")).toBeInTheDocument()
   expect(within(details).getByText("飛兔・3 歲")).toBeInTheDocument()
   expect(within(details).getByText("積極")).toBeInTheDocument()
+  const stats = within(details).getByRole("list", { name: "能力" })
   for (const [label, value] of [
-    ["AT", "46"],
-    ["MT", "38"],
-    ["DEF", "30"],
-    ["出擊值", "24"],
+    ["HP", "228"],
+    ["物理傷害", "46"],
+    ["魔法傷害", "38"],
+    ["物理護甲", "30"],
+    ["魔法護甲", "21"],
+    ["敏捷", "17"],
+    ["精神", "24"],
   ])
-    expect(within(details).getByText(label).parentElement).toHaveTextContent(value!)
+    expect(within(stats).getByText(label).parentElement).toHaveTextContent(value!)
+  for (const former of ["AT", "MT", "DEF", "出擊值"])
+    expect(within(details).queryByText(former)).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /^小風/ })).toHaveTextContent("攜帶")
+})
+
+// 規格 companions-screen：Bars for a pet——飽腹 72、親密 100、登場率 20
+test("bars use 100 and 40", async () => {
+  await renderStable()
+
   expect(bar("飽腹")).toHaveStyle({ width: "72%" })
   expect(bar("親密")).toHaveStyle({ width: "100%" })
-  expect(bar("出擊率")).toHaveStyle({ width: "100%" })
-  expect(screen.getByRole("button", { name: /^小風/ })).toHaveTextContent("攜帶")
+  expect(bar("登場率")).toHaveStyle({ width: "50%" })
 })
 
 // 標頭的上限以伺服器給的 maxPets 為準
@@ -140,9 +157,8 @@ test("FeedingFloatsTheEffectAndSaysNothing", async () => {
       pets: makePets([
         {
           ...rabbit,
-          attack: 48,
           satiety: 55,
-          intimacy: 92,
+          intimacy: 89,
           nextFeedAt: new Date(now.getTime() + 10_000),
         },
       ]),
@@ -154,7 +170,7 @@ test("FeedingFloatsTheEffectAndSaysNothing", async () => {
   await flush()
 
   expect(api.feedPet).toHaveBeenCalledWith(1, "fruit-vigor-small")
-  expect(screen.getByTestId("feed-effect").textContent).toBe("AT +2　♥ +4")
+  expect(screen.getByTestId("feed-effect").textContent).toBe("♥ +1")
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("980")
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
   expect(fruit("初級活力果實")).toBeDisabled()
@@ -179,7 +195,7 @@ test("StablePage_SlowFeedingShowsTheWaitingInkDots", async () => {
 
   answer(
     PetFeedVo.create({
-      pets: makePets([{ ...rabbit, attack: 48, satiety: 55, intimacy: 92 }]),
+      pets: makePets([{ ...rabbit, satiety: 55, intimacy: 89 }]),
       character: makeCharacter({ money: 980 }),
     }),
   )
@@ -190,7 +206,25 @@ test("StablePage_SlowFeedingShowsTheWaitingInkDots", async () => {
     await vi.advanceTimersByTimeAsync(500)
   })
   expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
-  expect(screen.getByTestId("feed-effect").textContent).toBe("AT +2　♥ +4")
+  expect(screen.getByTestId("feed-effect").textContent).toBe("♥ +1")
+})
+
+// 規格 companions-screen：Feeding at full intimacy——跳一下、不浮字、扣錢
+test("FeedingAtFullIntimacyHopsWithoutFloating", async () => {
+  const api = await renderStable({ pets: [{ ...rabbit, satiety: 40, intimacy: 100 }] })
+  vi.mocked(api.feedPet).mockResolvedValue(
+    PetFeedVo.create({
+      pets: makePets([{ ...rabbit, satiety: 55, intimacy: 100 }]),
+      character: makeCharacter({ money: 980 }),
+    }),
+  )
+
+  fireEvent.click(fruit("初級活力果實"))
+  await flush()
+
+  expect(screen.getByRole("button", { name: /^小風/ })).toHaveClass("stable-stall--fed")
+  expect(screen.queryByTestId("feed-effect")).not.toBeInTheDocument()
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("980")
 })
 
 // 規格 companions-screen：Fruits disabled

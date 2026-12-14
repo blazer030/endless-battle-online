@@ -17,14 +17,7 @@ import {
   type MercenaryCatalogueEntry,
   type MercenaryContract,
 } from "../game/mercenaries"
-import {
-  PetFeedVo,
-  petFoodStats,
-  petPersonalities,
-  PetsVo,
-  type Pet,
-  type PetFood,
-} from "../game/pets"
+import { PetFeedVo, petPersonalities, PetsVo, type Pet, type PetFood } from "../game/pets"
 import { CharacterConverter } from "./characterData"
 import { toStatBonus } from "./inventoryData"
 import {
@@ -48,10 +41,16 @@ const toPet = (value: unknown, path: string): Pet => {
     species: parseString(dto.species, `${path}.species`),
     name: parseString(dto.name, `${path}.name`),
     personality: parseOneOf(dto.personality, petPersonalities, `${path}.personality`),
-    attack: parseNumber(dto.attack, `${path}.attack`),
-    magic: parseNumber(dto.magic, `${path}.magic`),
-    defense: parseNumber(dto.defense, `${path}.defense`),
-    spirit: parseNumber(dto.spirit, `${path}.spirit`),
+    level: parseNumber(dto.level, `${path}.level`),
+    maxHealthPoints: parseNullableNumber(dto.maxHealthPoints, `${path}.maxHealthPoints`),
+    maxManaPoints: parseNullableNumber(dto.maxManaPoints, `${path}.maxManaPoints`),
+    physicalDamage: parseNullableNumber(dto.physicalDamage, `${path}.physicalDamage`),
+    magicDamage: parseNullableNumber(dto.magicDamage, `${path}.magicDamage`),
+    physicalArmor: parseNullableNumber(dto.physicalArmor, `${path}.physicalArmor`),
+    magicArmor: parseNullableNumber(dto.magicArmor, `${path}.magicArmor`),
+    agility: parseNullableNumber(dto.agility, `${path}.agility`),
+    spirit: parseNullableNumber(dto.spirit, `${path}.spirit`),
+    element: parseNullableNumber(dto.element, `${path}.element`),
     satiety: parseNumber(dto.satiety, `${path}.satiety`),
     intimacy: parseNumber(dto.intimacy, `${path}.intimacy`),
     carried: parseBoolean(dto.carried, `${path}.carried`),
@@ -66,8 +65,7 @@ const toFood = (value: unknown, path: string): PetFood => {
   return {
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
-    stat: parseOneOf(dto.stat, petFoodStats, `${path}.stat`),
-    amount: parseNumber(dto.amount, `${path}.amount`),
+    intimacy: parseNumber(dto.intimacy, `${path}.intimacy`),
     cost: parseNumber(dto.cost, `${path}.cost`),
   }
 }
