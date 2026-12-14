@@ -48,8 +48,8 @@ public static class WogBattle
         var monsterTarget = playerFighter;
         // 寵物這回合有沒有動：寵物步驟決定，整回合不變
         var petActs = false;
-        // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）：這回合寵物出手前不再擲同一個
-        var petStunRolled = false;
+        // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲
+        IReadOnlyList<EquippedSkill> petStunRolled = [];
         var potionsUsed = 0;
         // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
         var clock = BattleTiming.EncounterLeadSeconds;
@@ -58,7 +58,7 @@ public static class WogBattle
         {
             Record(new RoundEvent(clock, round));
             AimAt(playerFighter);
-            petStunRolled = false;
+            petStunRolled = [];
 
             // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
             if (DamageOverTime())
@@ -171,7 +171,7 @@ public static class WogBattle
                     return false;
                 }
 
-                petStunRolled = true;
+                petStunRolled = monsterFighter.Caster.StunSources(CombatSide.Pet);
             }
 
             if (PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
@@ -336,11 +336,16 @@ public static class WogBattle
         // 出手前擲暈眩：對主角或寵物出手看怪物的；對怪物出手先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
         bool Stunned(Fighter attacker, Fighter defender)
         {
-            Fighter[] stunners = attacker == petFighter && petStunRolled ? []
-                : attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
-            return stunners.Any(stunner => ModifiersOf(stunner, attacker).StunChance is var chance and > 0
+            Fighter[] stunners = attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            return stunners.Any(stunner => StunChanceOn(stunner, attacker) is var chance and > 0
                 && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, StateOf(stunner, attacker).Spirit)), random));
         }
+
+        // stunner 對 attacker 的暈眩機率；寵物步驟擲過的那幾招不算
+        double StunChanceOn(Fighter stunner, Fighter attacker) =>
+            attacker == petFighter && petStunRolled.Count > 0
+                ? stunner.Caster.StunChanceExcept(CombatSide.Pet, petStunRolled)
+                : ModifiersOf(stunner, attacker).StunChance;
 
         // 一方對一方的一次出手。普通攻擊：連打時每一份各自的下數，第 n 下只打下數夠的那幾份；攻擊技能有出手清單時改照順序打每一筆（見 skill-strikes），
         // 每下各自擲骰，擊倒就停。整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個

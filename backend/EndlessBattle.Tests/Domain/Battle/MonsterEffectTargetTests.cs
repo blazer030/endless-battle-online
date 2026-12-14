@@ -253,4 +253,33 @@ public class MonsterEffectTargetTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, SilenceRounds: > 0 });
         Assert.Equal((276, 173, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
     }
+
+    // 怪物 HP 低於 99% 才放的輔助技能：暈 1 回合（第 1 回合輔助階段時怪物滿 HP，不會放）
+    private static EquippedSkill Daze() =>
+        new(new SkillDefinition("daze", "震懾", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.HitPointsBelow, 99), new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(100, Rounds: 1)])]),
+            1, 1);
+
+    // 缺陷：寵物步驟擲過延續的暈眩（40%，擲 0.5 沒暈）之後，這回合才生效的另一個暈眩在寵物出手前沒擲，寵物照常出手。
+    // 第 1 回合咬寵物掛上暈 2 回合 40%；主角 2000 把怪物打到 98%；第 2 回合怪物的震懾（100%）落在這回合的目標寵物身上
+    [Fact]
+    public void Stun_started_after_the_pet_step_takes_the_pet_strike()
+    {
+        var outcome = Run(Hero(at: 2000), Monster(), Pet(), [Bite(1, 100, new StunEffect(40, Rounds: 2)), Daze()]);
+
+        Assert.True(Assert.Single(AttacksBy(Round(outcome, 2), CombatSide.Pet)).Stunned);
+    }
+
+    // 規格 pet-combat「A pet that acts casts and strikes as a combatant of its own」：只有寵物步驟擲過的那一個不再擲；
+    // 第 2 回合寵物步驟先擲延續的暈眩（沒暈）、活力過了，震懾接著落在寵物身上，寵物出手時擲震懾而暈
+    [Fact]
+    public void Only_the_stun_rolled_at_the_pet_step_is_skipped_before_the_strike()
+    {
+        var outcome = Run(Hero(at: 2000), Monster(), Pet(), [Bite(1, 100, new StunEffect(40, Rounds: 2)), Daze()]);
+
+        var second = Round(outcome, 2);
+        Assert.DoesNotContain(second, battleEvent => battleEvent is PetIdleEvent);
+        Assert.Contains(second, battleEvent => battleEvent is SkillEvent { SkillId: "daze", Opponent: CombatSide.Pet });
+        Assert.False(Assert.Single(AttacksBy(Round(outcome, 1), CombatSide.Pet)).Stunned);
+    }
 }
