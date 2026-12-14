@@ -249,6 +249,16 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 組合指令：`post.py fcfg src=warrior-f-pose2 9=C2 x9=1.056` → `warrior-f-codexfromgem2`，prep 名 `trial-fcfg2-warrior-f`。
     - 格高從 320 變成 383。手舉高、劍尖更高，素材庫那列固定 300 高，看起來會比第一個候選小一些。現用女戰士的格高是 359。
     - 素材庫：v566 的候選列換成 `warrior-f-codexgem2`，第一個候選移到備用。
+  - **v567 起是現用**（使用者：「換成現用」）。候選列已拿掉，原本的 Codex 版（v566 為止的現用）移到備用。
+  - 正式檔：
+    - `sticker/out/codex/heroes/warrior-f-*` 由 `trial-fcfg2-warrior-f-*` 覆蓋，格子 367×383，錨點 0.9426。
+    - `extra/drink-warrior-f-*` 由 `gemini/warrior-f-codexfromgem2/drink-*` 覆蓋，`extra/meta.json` 的 `drink-warrior-f` 跟著改。
+    - 換掉的檔案留在 `heroes-before-codexgem-wf/`、`extra-before-codexgem-wf/`。
+  - **不要重跑**（會把女戰士蓋回原本的 Codex 版）：
+    - `prep.py job warrior-f`。
+    - 拿掉 `prep_extra.py` 裡的 `SHEETS.pop('warrior-f', None)`：12/14 已加上，喝藥格才不會被蓋回去。
+    - `strips.py` 可以重跑：重跑後 `out/warrior-f.webp` 和候選那張逐位元組相同。
+  - 女戰士現在是另外幾個角色的 `--ref` 圖 1（術士女、樂手女）。產生器讀的是正式檔，所以之後的包會用新版的待機格。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
