@@ -161,7 +161,7 @@ Claude 擬的數字（機制成品標「示意」，都可以改）：比例 50%
 
 ### 等級來源與四個任務的等級
 
-孵化：蛋的地點裡列了該物種的遭遇列，取最低的 `minimumLevel` 到最高的 `maximumLevel`，均勻擲一個。任務：`rewards.pet.level` 改成真正的等級，載入時檢查 1～200。蛋的 `amount` 不再讀（`pet-region-eggs` 已經把它設成 1，這裡把讀它的程式拿掉）。
+孵化：蛋的地點裡列了該物種的遭遇列，取最低的 `minimumLevel` 到最高的 `maximumLevel`，均勻擲一個。任務：`rewards.pet.level` 改成真正的等級，載入時檢查 1～200。蛋的 `amount` 不再讀（`pet-region-eggs` 已經把它設成 1，這裡把讀它的程式拿掉）。欄位留在內容檔與 `ItemDefinition`（規格 `region-eggs` 仍要求正式內容的蛋 `amount` 是 1），只是值被忽略，不移除欄位——移除要動後台表單、試算表與 21 筆內容，留給之後。孵化的擲骰順序是稀有度、物種、等級、個性（規格 `region-eggs`「An egg hatches a monster of its place by rarity」的 MODIFIED）。原版的倍率（50、250、450、530）不匯入，`docs/research/wog45/gaps.md` 列出（規格 `wog-content-import` 的 MODIFIED）。
 
 四個任務的等級先全部給 Lv 1：
 

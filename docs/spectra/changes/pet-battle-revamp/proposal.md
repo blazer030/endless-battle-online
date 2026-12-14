@@ -37,7 +37,9 @@
 - `monster-skills`: 「技能效果雙向」裡寵物代擋的情境改成寵物受擊，怪物對對手的效果落在被打中的那一方。
 - `critical-hits`: 寵物的暴擊顯示與戰報用詞跟其他戰鬥員一致（不再是「會心一擊」）。
 - `adventure-screen`: 戰鬥演出裡寵物的部分、戰報的寵物文字。
-- `companions-screen`: 獸欄的寵物卡與果實槽。
+- `companions-screen`: 獸欄的寵物卡與果實槽；看守人台詞表拿掉 `OVER_OWNER` 那一句。
+- `region-eggs`: 孵化選完物種後改擲等級（親密度 0），蛋的 `amount` 保留欄位但不再有作用，擲骰順序是稀有度、物種、等級、個性。
+- `wog-content-import`: 任務的寵物獎勵 `level` 是 1～200 的等級（四個任務都是 1），原版倍率不匯入、列進 gaps.md。
 
 ## Impact
 
