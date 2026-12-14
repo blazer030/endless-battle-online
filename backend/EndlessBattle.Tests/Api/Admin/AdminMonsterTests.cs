@@ -446,4 +446,87 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal("magicResistance", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「Untouched monsters keep their records」：沒寫稀有度的怪物，讀出有效值、不改就存逐字相同
+    [Fact]
+    public async Task AdminMonster_UnstatedRarityReadsTheEffectiveValues()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllTextAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
+        var monster = await GetMonsterAsync(client, "monster-1");
+        Assert.False(monster.ContainsKey("rarity"));
+        Assert.False(monster.ContainsKey("hatchable"));
+        Assert.Equal(("Common", true), ((string)monster["effectiveRarity"]!, (bool)monster["effectiveHatchable"]!));
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, ReadDraft(directories, "monsters.json"));
+    }
+
+    // 規格 content-draft「Stating a rarity」
+    [Fact]
+    public async Task AdminMonster_StatedRarityIsWrittenAndReadBack()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "monster-2");
+        monster["rarity"] = "Rare";
+        monster["hatchable"] = false;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-2", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var entry = JsonNode.Parse(ReadDraft(directories, "monsters.json"))!["monsters"]!.AsArray()
+            .Single(node => (string?)node!["id"] == "monster-2")!;
+        Assert.Equal(("Rare", false), ((string)entry["rarity"]!, (bool)entry["hatchable"]!));
+        var saved = await GetMonsterAsync(client, "monster-2");
+        Assert.Equal(("Rare", false), ((string)saved["effectiveRarity"]!, (bool)saved["effectiveHatchable"]!));
+    }
+
+    // 規格 content-draft「A mission monster cannot be made hatchable」
+    [Fact]
+    public async Task AdminMonster_RefusesAHatchableMissionMonster()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "monster-434");
+        Assert.Equal("mission-267", (string?)monster["exclusiveMissionId"]);
+        Assert.False((bool)monster["effectiveHatchable"]!);
+        monster["hatchable"] = true;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-434", monster, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("hatchable", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 content-draft 的 Monster records：地區蛋的地點不能沒有可孵的怪（測試平原有 test-sprite 與 test-wolf）
+    [Fact]
+    public async Task AdminMonster_RefusesLeavingAnEggPlaceWithoutAHatchableMonster()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var wolf = await GetMonsterAsync(client, "test-wolf");
+        wolf["hatchable"] = false;
+        var first = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", wolf, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode}");
+        var before = ReadDraft(directories, "monsters.json");
+        var sprite = await GetMonsterAsync(client, "test-sprite");
+        sprite["hatchable"] = false;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", sprite, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("hatchable", error.GetProperty("field").GetString());
+        Assert.Equal(before, ReadDraft(directories, "monsters.json"));
+    }
 }

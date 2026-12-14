@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
+using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Infrastructure.Content;
 
@@ -73,6 +74,13 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         ExclusiveMissionId = entry.MissionId,
         IsNpc = entry.Npc == true,
         NpcMessage = entry.NpcMessage,
+        Rarity = entry.Rarity switch
+        {
+            null => null,
+            var value when Enum.TryParse<MonsterRarity>(value, ignoreCase: true, out var rarity) && Enum.IsDefined(rarity) => rarity,
+            var value => throw new GameContentException($"怪物 {entry.Id} 的 rarity 無法辨識：{value}"),
+        },
+        Hatchable = entry.Hatchable,
     };
 
     private static MonsterEntry ToEntry(MonsterRecord record) => new()
@@ -107,6 +115,8 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         MissionId = record.ExclusiveMissionId,
         Npc = record.IsNpc ? true : null,
         NpcMessage = record.NpcMessage,
+        Rarity = record.Rarity?.ToString(),
+        Hatchable = record.Hatchable,
     };
 
     // 屬性的宣告順序就是檔案的欄位順序
@@ -184,6 +194,12 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? NpcMessage { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Rarity { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Hatchable { get; init; }
     }
 
     private sealed record MonsterDropEntry

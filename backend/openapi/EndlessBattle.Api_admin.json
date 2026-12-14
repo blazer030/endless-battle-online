@@ -2944,6 +2944,15 @@
           }
         }
       },
+      "MonsterRarity": {
+        "enum": [
+          "Common",
+          "Uncommon",
+          "Rare",
+          "Legendary",
+          null
+        ]
+      },
       "MonsterRecord": {
         "required": [
           "id",
@@ -3127,6 +3136,28 @@
               "null",
               "string"
             ]
+          },
+          "rarity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MonsterRarity"
+              }
+            ]
+          },
+          "hatchable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "effectiveRarity": {
+            "$ref": "#/components/schemas/MonsterRarity"
+          },
+          "effectiveHatchable": {
+            "type": "boolean"
           }
         }
       },

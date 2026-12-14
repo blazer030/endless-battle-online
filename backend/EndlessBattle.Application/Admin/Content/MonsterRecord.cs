@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Application.Admin.Content;
 
@@ -80,6 +81,17 @@ public sealed record MonsterRecord : IContentRecord
     public required bool IsNpc { get; init; }
 
     public required string? NpcMessage { get; init; }
+
+    // 內容寫的稀有度與可否孵化，沒寫時是 null；遊戲用的是下面兩個有效值
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MonsterRarity? Rarity { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Hatchable { get; init; }
+
+    public MonsterRarity EffectiveRarity => MonsterDefinition.RarityOf(Rarity, EncounterRate);
+
+    public bool EffectiveHatchable => MonsterDefinition.CanHatch(ExclusiveMissionId, Hatchable);
 
     [JsonIgnore]
     public string RecordId => Id;

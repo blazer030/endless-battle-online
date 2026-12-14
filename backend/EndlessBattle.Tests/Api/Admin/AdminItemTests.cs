@@ -215,4 +215,61 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.Equal("bonus.hit", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「A region egg round-trips」
+    [Fact]
+    public async Task AdminItem_RegionEggRoundTrips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllTextAsync(Path.Combine(directories.Official, "items.json"), CancellationToken);
+        var egg = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/region-egg-3", CancellationToken);
+        Assert.Equal(3, (int)egg!["eggPlaceId"]!);
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/region-egg-3", egg, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「An egg without a place is refused」，以及別的道具帶地點、兩顆蛋同一個地點
+    [Theory]
+    [InlineData("region-egg-3", "PetEgg", null)]
+    [InlineData("region-egg-3", "PetEgg", 4)]
+    [InlineData("item-2255", "Elixir", 3)]
+    public async Task AdminItem_RefusesAWrongEggPlace(string id, string kind, int? eggPlaceId)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>($"/admin/content/items/{id}", CancellationToken);
+        Assert.Equal(kind, (string?)item!["consumableKind"]);
+        item["eggPlaceId"] = eggPlaceId;
+
+        var response = await client.PutAsJsonAsync($"/admin/content/items/{id}", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("eggPlaceId", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 content-draft 的 Item records：沒有捕捉道具這個種類
+    [Fact]
+    public async Task AdminItem_RefusesTheCaptureKind()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-supply", CancellationToken);
+        item!["consumableKind"] = "Capture";
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-supply", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("consumableKind", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }
