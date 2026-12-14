@@ -23,7 +23,7 @@ public class PetCaptureTests
         Assert.Equal(new CapturedPet("test-sprite", "雪精", PetPersonality.Desperate, Level: 8, Intimacy: 30, CapturedAt: At), captured);
         Assert.Equal(1, random.Consumed);
         Assert.Equal(
-            new Pet(0, "test-sprite", "雪精", PetPersonality.Desperate, 0, 0, 0, Spirit: 1, Satiety: 80, Intimacy: 30, Carried: false,
+            new Pet(0, "test-sprite", "雪精", PetPersonality.Desperate, Satiety: 80, Intimacy: 30, Carried: false,
                 BornAt: At, HungerSince: At.AddSeconds(-20)) { Level = 8 },
             captured.ToPet());
     }

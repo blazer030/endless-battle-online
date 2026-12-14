@@ -92,7 +92,7 @@ public class PetAbilitiesTests
     public void A_pet_uses_its_own_level_and_intimacy()
     {
         var now = DateTimeOffset.UnixEpoch;
-        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Cold, 0, 0, 0, 0, Satiety: 80, Intimacy: 40, Carried: true, now, now) { Level = 11 };
+        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Cold, Satiety: 80, Intimacy: 40, Carried: true, now, now) { Level = 11 };
 
         var abilities = PetAbilities.Of(pet, Species());
 

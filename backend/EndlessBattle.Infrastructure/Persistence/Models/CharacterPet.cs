@@ -15,14 +15,6 @@ public partial class CharacterPet
 
     public sbyte Personality { get; set; }
 
-    public int Attack { get; set; }
-
-    public int Magic { get; set; }
-
-    public int Defense { get; set; }
-
-    public int Spirit { get; set; }
-
     public int Satiety { get; set; }
 
     public int Intimacy { get; set; }

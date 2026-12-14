@@ -387,13 +387,11 @@ public partial class EndlessBattleDbContext : DbContext
             entity.HasIndex(e => e.CharacterId, "ix_character_pets_character");
 
             entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Attack).HasColumnName("attack");
             entity.Property(e => e.BornAt)
                 .HasMaxLength(6)
                 .HasColumnName("born_at");
             entity.Property(e => e.Carried).HasColumnName("carried");
             entity.Property(e => e.CharacterId).HasColumnName("character_id");
-            entity.Property(e => e.Defense).HasColumnName("defense");
             entity.Property(e => e.HungerSince)
                 .HasMaxLength(6)
                 .HasColumnName("hunger_since");
@@ -402,7 +400,6 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.Level)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("level");
-            entity.Property(e => e.Magic).HasColumnName("magic");
             entity.Property(e => e.MonsterId)
                 .HasMaxLength(32)
                 .HasColumnName("monster_id");
@@ -411,7 +408,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasColumnName("name");
             entity.Property(e => e.Personality).HasColumnName("personality");
             entity.Property(e => e.Satiety).HasColumnName("satiety");
-            entity.Property(e => e.Spirit).HasColumnName("spirit");
 
             entity.HasOne(d => d.Character).WithMany(p => p.CharacterPets)
                 .HasForeignKey(d => d.CharacterId)

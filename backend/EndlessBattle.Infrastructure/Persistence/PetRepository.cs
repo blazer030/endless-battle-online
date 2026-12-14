@@ -14,8 +14,7 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
             .OrderBy(row => row.Id)
             .ToListAsync(cancellationToken);
         return rows.Select(row => new Pet(
-            row.Id, row.MonsterId, row.Name, (PetPersonality)row.Personality, row.Attack, row.Magic, row.Defense,
-            row.Spirit, row.Satiety, row.Intimacy, row.Carried, ToUtc(row.BornAt), ToUtc(row.HungerSince))
+            row.Id, row.MonsterId, row.Name, (PetPersonality)row.Personality, row.Satiety, row.Intimacy, row.Carried, ToUtc(row.BornAt), ToUtc(row.HungerSince))
         {
             Level = row.Level,
             IntimacyWins = row.IntimacyWins,
@@ -63,10 +62,6 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
         row.MonsterId = pet.MonsterId;
         row.Name = pet.Name;
         row.Personality = (sbyte)pet.Personality;
-        row.Attack = pet.Attack;
-        row.Magic = pet.Magic;
-        row.Defense = pet.Defense;
-        row.Spirit = pet.Spirit;
         row.Satiety = pet.Satiety;
         row.Intimacy = pet.Intimacy;
         row.Level = pet.Level;

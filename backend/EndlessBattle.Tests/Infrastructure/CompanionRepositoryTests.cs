@@ -24,7 +24,7 @@ public class CompanionRepositoryTests(MySqlDatabaseFixture database)
     }
 
     private static Pet NewPet(string name = "小狼") =>
-        new(0, "wolf", name, PetPersonality.Ironwall, 11, 12, 13, 14, 15, 16, true, Moment, Moment.AddTicks(4560));
+        new(0, "wolf", name, PetPersonality.Ironwall, 15, 16, true, Moment, Moment.AddTicks(4560));
 
     private async Task<long> AddPetAsync(long characterId, Pet pet)
     {

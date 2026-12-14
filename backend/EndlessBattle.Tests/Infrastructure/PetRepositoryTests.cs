@@ -24,7 +24,7 @@ public class PetRepositoryTests(MySqlDatabaseFixture database)
     {
         var characterId = await CreateCharacterAsync();
         var now = new DateTimeOffset(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
-        var pet = new Pet(0, "monster-1", "小白", PetPersonality.Cold, 0, 0, 0, 0, Satiety: 80, Intimacy: 30, Carried: false, now, now)
+        var pet = new Pet(0, "monster-1", "小白", PetPersonality.Cold, Satiety: 80, Intimacy: 30, Carried: false, now, now)
         {
             Level = 7,
             IntimacyWins = 12,

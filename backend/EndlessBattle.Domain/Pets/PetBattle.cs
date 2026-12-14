@@ -8,7 +8,7 @@ public static class PetBattle
     private const double MaxBondScore = 255;
     private const double BondWeight = 10;
 
-    // 給畫面看的估計值：對精神與玩家相同的怪物（精神比 1）；個性不再加成
+    // 給畫面看的估計值：對精神與玩家相同的怪物（精神比 1）；個性不再加成，出擊值隨能力欄拿掉
     public static double EstimatedActivation(Pet pet) =>
-        Math.Min(MaxActivation, pet.Intimacy / MaxBondScore * BondWeight + pet.Spirit / MaxBondScore * BondWeight + 1);
+        Math.Min(MaxActivation, pet.Intimacy / MaxBondScore * BondWeight + 1);
 }

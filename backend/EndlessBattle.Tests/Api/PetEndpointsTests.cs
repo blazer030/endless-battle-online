@@ -94,12 +94,12 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GivePetAsync(factory, client, TestPets.Create(spirit: 10, intimacy: 10));
+        await GivePetAsync(factory, client, TestPets.Create(intimacy: 10));
 
         var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
 
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
-        Assert.Equal(1.8, pet.GetProperty("activationPercent").GetDouble());
+        Assert.Equal(1.4, pet.GetProperty("activationPercent").GetDouble());
     }
 
     [Fact]
@@ -107,14 +107,15 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var id = await GivePetAsync(factory, client, TestPets.Create(defense: 0) with { HungerSince = factory.Clock.UtcNow.AddMinutes(-1) });
+        var id = await GivePetAsync(factory, client, TestPets.Create() with { HungerSince = factory.Clock.UtcNow.AddMinutes(-1) });
 
         var body = await ReadOkAsync(await client.PostAsJsonAsync(
             "/api/pets/feed", new { petId = id, foodId = "fruit-wild-small" }, CancellationToken));
 
         Assert.Equal(1980, body.GetProperty("character").GetProperty("money").GetInt64());
         var pet = Assert.Single(body.GetProperty("pets").GetProperty("pets").EnumerateArray());
-        Assert.Equal((1, 1), (pet.GetProperty("intimacy").GetInt32(), pet.GetProperty("spirit").GetInt32()));
+        Assert.Equal(1, pet.GetProperty("intimacy").GetInt32());
+        Assert.False(pet.TryGetProperty("spirit", out _));
         Assert.Equal(factory.Clock.UtcNow.AddSeconds(10), pet.GetProperty("nextFeedAt").GetDateTimeOffset());
 
         var again = await client.PostAsJsonAsync("/api/pets/feed", new { petId = id, foodId = "fruit-wild-small" }, CancellationToken);

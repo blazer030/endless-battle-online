@@ -5786,10 +5786,6 @@
           "species",
           "name",
           "personality",
-          "attack",
-          "magic",
-          "defense",
-          "spirit",
           "satiety",
           "intimacy",
           "carried",
@@ -5814,22 +5810,6 @@
           },
           "personality": {
             "$ref": "#/components/schemas/PetPersonality"
-          },
-          "attack": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "magic": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "defense": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "spirit": {
-            "type": "integer",
-            "format": "int32"
           },
           "satiety": {
             "type": "integer",

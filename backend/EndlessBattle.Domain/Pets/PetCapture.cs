@@ -8,7 +8,6 @@ namespace EndlessBattle.Domain.Pets;
 public sealed record CapturedPet(
     string MonsterId, string Name, PetPersonality Personality, int Level, int Intimacy, DateTimeOffset CapturedAt)
 {
-    private const int InitialSpirit = 1;
     private const int InitialSatiety = 80;
 
     // 同 PHP time-20
@@ -16,7 +15,7 @@ public sealed record CapturedPet(
 
     // Id 0 由 repository 給號；放獸欄
     public Pet ToPet() => new(
-        0, MonsterId, Name, Personality, Attack: 0, Magic: 0, Defense: 0, InitialSpirit, InitialSatiety, Intimacy,
+        0, MonsterId, Name, Personality, InitialSatiety, Intimacy,
         Carried: false, BornAt: CapturedAt, HungerSince: CapturedAt - HungerHeadStart) { Level = Level };
 }
 

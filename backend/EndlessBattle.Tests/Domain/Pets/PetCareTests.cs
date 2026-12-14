@@ -26,8 +26,8 @@ public class PetCareTests
 
     private static PetFood Food(string id) => PetCare.Foods.Single(food => food.Id == id);
 
-    private static Pet Fed(int attack = 10, int magic = 10, int defense = 10, int spirit = 1, int satiety = 50) =>
-        TestPets.Create(attack: attack, magic: magic, defense: defense, spirit: spirit) with
+    private static Pet Fed(int satiety = 50) =>
+        TestPets.Create() with
         {
             Satiety = satiety,
             HungerSince = Now.AddSeconds(-60),
@@ -75,11 +75,11 @@ public class PetCareTests
         Assert.Equal((100, 58), (fed.Intimacy, fed.Satiety));
     }
 
-    // 規格 pets「A pet stronger than its owner can be fed」：不看主人的能力，等待過了、沒吃飽、錢夠就能餵
+    // 規格 pets「A pet stronger than its owner can be fed」：不看主人與寵物的能力（寵物的能力也不存），等待過了、沒吃飽、錢夠就能餵
     [Fact]
     public void Pet_stronger_than_owner_can_be_fed()
     {
-        Assert.Empty(PetCare.CanFeed(Fed(attack: 500, magic: 500, defense: 500), Food("fruit-vigor-medium"), 2000, Now));
+        Assert.Empty(PetCare.CanFeed(Fed(), Food("fruit-vigor-medium"), 2000, Now));
     }
 
     [Fact]

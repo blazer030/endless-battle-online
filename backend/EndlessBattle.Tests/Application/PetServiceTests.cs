@@ -68,12 +68,12 @@ public class PetServiceTests
         Assert.Equal(PetCare.Foods, overview.Foods);
     }
 
-    // 半數亂數：飽腹 rand(10,20) → 15（80 → 95）；初級果實親密度 +1；能力不變
+    // 半數亂數：飽腹 rand(10,20) → 15（80 → 95）；初級果實親密度 +1
     [Fact]
     public async Task Feed_ChargesMoneyAndWritesCharacterFirst()
     {
         var character = await AddCharacterAsync();
-        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
+        var id = await AddPetAsync(character, TestPets.Create());
 
         var overview = await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
@@ -81,7 +81,7 @@ public class PetServiceTests
         Assert.Equal(["begin", "commit"], unitOfWork.Log);
         Assert.Equal(1980, (await StoredAsync())!.Money);
         var fed = await FindPetAsync(character, id);
-        Assert.Equal((10, 95, 1, Now), (fed.Attack, fed.Satiety, fed.Intimacy, fed.HungerSince));
+        Assert.Equal((95, 1, Now), (fed.Satiety, fed.Intimacy, fed.HungerSince));
         Assert.Equal(fed, Assert.Single(overview.Pets).Pet);
     }
 
@@ -91,7 +91,7 @@ public class PetServiceTests
     {
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, $"測試者{AccountId}", 1, 1, Now) with { Money = 100 }, CancellationToken);
-        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
+        var id = await AddPetAsync(character, TestPets.Create());
 
         await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
@@ -102,7 +102,7 @@ public class PetServiceTests
     public async Task Feed_ConflictWritesNoPet()
     {
         var character = await AddCharacterAsync();
-        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
+        var id = await AddPetAsync(character, TestPets.Create());
         var before = await FindPetAsync(character, id);
         characters.FailNextUpdate = true;
 

@@ -233,8 +233,7 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         context.CharacterPets.Add(new CharacterPet
         {
-            CharacterId = characterId, MonsterId = "wolf", Name = "小狼", Personality = 3, Attack = 1, Magic = 2, Defense = 3,
-            Spirit = 4, Satiety = 5, Intimacy = 6, Carried = true, BornAt = at, HungerSince = at,
+            CharacterId = characterId, MonsterId = "wolf", Name = "小狼", Personality = 3, Satiety = 5, Intimacy = 6, Carried = true, BornAt = at, HungerSince = at,
         });
         context.CharacterMercenaries.Add(new CharacterMercenary
         {
