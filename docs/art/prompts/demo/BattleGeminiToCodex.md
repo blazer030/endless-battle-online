@@ -317,6 +317,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex：`codexfromgem/run-bmd.sh`（bmdbrief-A/B/C、bmdtpl-*、bmdstyle-codex-idle.png），三張各一次（100、90、90 秒），沒改任何動作。
   - 後製：`post.py bmdcfg src=bard-m-pose` → `post11.py codexfromgem/bmdcfg-4x3.png bard-m-codexfromgem trial-bmdcfg-bard-m`（359×317，anchor 0.918；待機人物高 271，現用 273）。喝藥格羽毛比其他格高，白邊圖的透明留白超出格子 1 px，`post11.py` 的檢查改成只看有顏色的像素（備份 `post11-before-bard-m.py`）。對照 `compare4.py bmd` → `shots/cfg4bmd-*.png`。
   - 素材庫 v577 在一階板放了候選列 `bard-m-codexgem`（blob d7231275aa88fa10be35e6f56d49b2eb），等使用者確認。
+  - **上線**（使用者：「換成現用」，素材庫 v578）：`heroes/bard-m-*` ← `trial-bmdcfg-bard-m`，`extra/drink-bard-m-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-bmd/`、`extra-before-codexgem-bmd/`。`prep_extra.py` 加 `SHEETS.pop('bard-m', None)`（備份 `prep_extra-before-codexgem-bmd.py`）。`strips.py` 重做後只有 `bard-m.webp` 變，跟候選逐位元相同。舊現用 blob dbdaefb8070a6f48f44b6a7cbd15b469 移到備用（`patch-bard-m-old-spare.py`）。格子 359×317（原 436×324）。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
