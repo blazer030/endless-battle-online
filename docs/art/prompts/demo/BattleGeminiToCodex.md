@@ -327,6 +327,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 後製：`post.py bfdcfg src=bard-f-pose` → `post11.py codexfromgem/bfdcfg-4x3.png bard-f-codexfromgem trial-bfdcfg-bard-f`（328×316，anchor 0.9272；待機人物高 270，現用 271）。對照 `compare4.py bfd` → `shots/cfg4bfd-*.png`。
   - 使用者：「倒下的那個琴變型了」——C 張倒下格 Codex 把琴畫成兩頭都有琴頭。只重畫 C（`run-bfd.sh C2`，`bfdbrief-C2.txt` 補寫「琴身那端沒有弦軸、只有一個琴頸和一個琴頭」），`post.py bfdcfg src=bard-f-pose 8=C2` 只換倒下格，其他格不動（第一版組合留在 `bfdcfg-4x3-v1.png`）。
   - 素材庫 v580 一階板的候選列 `bard-f-codexgem` 換成修好的版本（blob 5d5c9a25bda11907559871535e7b5c43；v579 的第一版 9a610c3299c1cfaba8bdbbff68932e5d 不再使用），等使用者確認。
+  - **上線**（使用者：「換成現用」，素材庫 v581）：`heroes/bard-f-*` ← `trial-bfdcfg-bard-f`，`extra/drink-bard-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-bfd/`、`extra-before-codexgem-bfd/`。`prep_extra.py` 加 `SHEETS.pop('bard-f', None)`（備份 `prep_extra-before-codexgem-bfd.py`）。`strips.py` 重做後只有 `bard-f.webp`（與 `strips.json` 的 bard-f 那筆）變，跟候選逐位元相同。舊現用 blob 49e2a00d2d8a5b6d58d1a502a1050df3 移到備用（`patch-bard-f-old-spare.py`）。格子 328×316（原 407×318）。一階八個角色都換完了。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
