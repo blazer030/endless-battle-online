@@ -51,5 +51,5 @@
 
 ## 9. 收尾
 
-- [ ] 9.1 [after: 8.3, 8.4] 更新機制成品來源（`.design-work/work/mechanics/pages.py` 的寵物頁與寵物改版頁）讓它與實作一致，並刪掉延後清單或 `.spectra/todos.json` 裡已經做完的寵物項目。驗證：內容檢視——寵物頁不再出現代擋量、出擊率上限 35%、`OVER_OWNER`。
+- [x] 9.1 [after: 8.3, 8.4] 更新機制成品來源（`.design-work/work/mechanics/pages.py` 的寵物頁與寵物改版頁）讓它與實作一致，並刪掉延後清單或 `.spectra/todos.json` 裡已經做完的寵物項目。驗證：內容檢視——寵物頁不再出現代擋量、出擊率上限 35%、`OVER_OWNER`。
 - [ ] 9.2 [after: 9.1] `./scripts/check.sh` exit code 0。
