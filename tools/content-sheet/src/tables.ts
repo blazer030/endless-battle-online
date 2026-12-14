@@ -55,12 +55,20 @@ const optionalColumns: Record<string, readonly { key: string; kind: Kind }[]> = 
   items: [{ key: "eggPlaceId", kind: "number" }],
 }
 
-const withOptionalColumns = (table: string, columns: ColumnSpec[]): ColumnSpec[] => [
-  ...columns,
-  ...(optionalColumns[table] ?? [])
-    .filter(({ key }) => !columns.some((column) => headerOf(column.path) === key))
-    .map(({ key, kind }): ColumnSpec => ({ path: [key], kind, blank: "omit" })),
-]
+// 已經有這一欄時也照宣告的型別，空白一律不寫出（每筆都有鍵、其中有 null 時，analyze 會判成寫回 null）
+const withOptionalColumns = (table: string, columns: ColumnSpec[]): ColumnSpec[] => {
+  const declared = optionalColumns[table] ?? []
+  const specOf = (key: string, kind: Kind): ColumnSpec => ({ path: [key], kind, blank: "omit" })
+  return [
+    ...columns.map((column) => {
+      const match = declared.find(({ key }) => headerOf(column.path) === key)
+      return match === undefined ? column : specOf(match.key, match.kind)
+    }),
+    ...declared
+      .filter(({ key }) => !columns.some((column) => headerOf(column.path) === key))
+      .map(({ key, kind }) => specOf(key, kind)),
+  ]
+}
 
 const isObject = (value: Json | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)

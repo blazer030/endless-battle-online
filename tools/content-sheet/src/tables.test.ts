@@ -188,6 +188,33 @@ describe("real content", () => {
   })
 })
 
+// 規格 content-draft「The content sheet carries the new fields」：宣告的選填欄就算每筆都有鍵（含 null），清空也是拿掉鍵
+describe("declared optional columns", () => {
+  const files: ContentFiles = new Map([
+    [
+      "monsters.json",
+      '{\n  "monsters": [\n' +
+        '    {"id": "m1", "rarity": null, "hatchable": null},\n' +
+        '    {"id": "m2", "rarity": "Rare", "hatchable": true}\n' +
+        "  ]\n}\n",
+    ],
+  ])
+
+  test("FromTables_ClearedOptionalCellLeavesTheFieldOut", () => {
+    const tables = toTables(files)
+    const monsters = tableOf(tables, "monsters")
+    expect(fromTables(tables, files).get("monsters.json")).toBe(files.get("monsters.json"))
+    rowWhere(monsters, "id", "m2")[column(monsters, "rarity")] = null
+    rowWhere(monsters, "id", "m2")[column(monsters, "hatchable")] = ""
+
+    const rebuilt = JSON.parse(fromTables(tables, files).get("monsters.json") ?? "") as {
+      monsters: Record<string, unknown>[]
+    }
+
+    expect(rebuilt.monsters).toEqual([{ id: "m1", rarity: null, hatchable: null }, { id: "m2" }])
+  })
+})
+
 describe("blank cells", () => {
   const files: ContentFiles = new Map([
     [
