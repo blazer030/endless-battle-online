@@ -42,19 +42,14 @@
 - [ ] 7.1 [after: 6.10] 實作規格 `pets`「Pet listing」：`GET /api/pets` 的寵物回報 `level`、換算後的能力（`maxHealthPoints`、`maxManaPoints`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`agility`、`spirit`、`element`）與以主人目前能力算的 `activationPercent`（登場率，上限 40、一位小數），不再有 `attack`、`magic`、`defense`；果實回報 `intimacy`；任務獎勵回應的 `level` 是真正的等級。計算在 Domain／Application，endpoint 只轉型別。先寫失敗的 Testcontainers API 測試 `PetEndpointsTests.Listing_reports_level_abilities_and_entry_chance`、`Feeding_returns_raised_intimacy`。驗證：兩條測試綠。
 - [ ] 7.2 [after: 6.9] 戰鬥事件回應（規格 `pet-combat`「Battle events report the pet」）：遭遇事件回應帶五個寵物欄位、沒有 `petGuard`；攻擊事件帶 `attacker`、`target`，技能事件帶 `caster`、`opponent`（值 `Player`、`Monster`、`Pet`）與 `silenceRounds`；事件種類加 `petEnter`、`petIdle`（帶 `stunned`）、`petDefeat`，拿掉 `petGuard`、`petAttack`。先寫失敗的 API 測試 `AdventureEndpointsTests.Encounter_with_pet_reports_level_and_max_health`、`Events_use_the_three_new_pet_kinds`。驗證：測試綠；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 重新產生 `schema.ts`（不手改）。
 
-## 8. 前端：事件、戰報與同伴頁（不等設計稿）
+## 8. 前端：事件、戰報、舞台的最小呈現與同伴頁
 
 - [ ] 8.1 [after: 7.2] 事件模型：`src/game/battleEvents.ts` 與轉換層認得 `target`、`opponent`、遭遇事件的寵物欄位與三種新事件，移除 `petGuard`、`petAttack`；播放模型（`battlePlayback.ts`、`stageModel.ts`）記錄寵物是否在場、這回合是否不動、目前 HP。先寫失敗的 vitest `battlePlayback.test.ts`「pet enters, takes a hit on its own HP and falls」。驗證：`cd frontend && pnpm check`。
 - [ ] 8.2 [after: 8.1] 戰報（規格 `adventure-screen`「The battle log names the pet」，`critical-hits`「The battle log calls every critical hit 暴擊」）：照規格的句子表寫寵物登場、不動（`petIdle` 的 `stunned` false）、被暈（`petIdle` 的 `stunned` true 或寵物出手事件的 `stunned` true）、倒下、出手、暴擊、落空，怪物打寵物的三種句子，以及寵物中毒（持續傷害的技能事件 `opponent` 是寵物）與被沉默（`silenceRounds` 大於 0）的句子；怪物技能事件的 `opponent` 是寵物時把「你」換成寵物名；舊的寵物句子與 `PetMissFlavors` 移除。先寫失敗的 vitest `battleLog.test.ts`「pet lines」（逐列比對規格的表）、「poison, stun and silence on the pet」與「player lines are unchanged」。驗證：`pnpm check`。
-- [ ] 8.3 [after: 8.1] 冒險舞台的過渡呈現（設計「畫面：戰報先做，演出與同伴頁等設計數值」）：沿用現在的寵物剪影位置，登場後才顯示寵物、名字與 HP 條（HP 跟著 `target` 是寵物的事件走），倒下淡出，傷害數字浮在受擊的一方（含 `opponent` 是寵物的技能傷害與持續傷害，HP 條跟著 `opponentHealthPointsAfter` 走）（規格 `critical-hits`「Critical hits are shown by the damage number」）；不做落下、跳到前面、趴扁。驗證：`pnpm check`；用 `pnpm dev` 帶一隻寵物實機看一場，逐格確認登場前沒有寵物圖、被打時數字在寵物上、倒下後不再出現，並截圖。
+- [ ] 8.3 [after: 8.1] 冒險舞台的最小呈現（規格 `adventure-screen`「Battle presentation」的寵物各列；設計「畫面：戰報、同伴頁內容與舊舞台上的最小呈現」的對應表）：只用舞台現有的寵物元素，不新增圖、顏色或尺寸。完成時：帶著但還沒登場不顯示寵物；`petEnter` 之後顯示共用剪影、名字與 HP 量條；怪物打寵物與寵物身上的技能傷害、持續傷害，數字浮在寵物位置、量條跟著 `targetHealthPointsAfter`／`opponentHealthPointsAfter` 降，主角上方不出數字（規格 `critical-hits`「Critical hits are shown by the damage number」）；`petIdle` 到下一個回合事件之間寵物變灰；出手被暈時不做出手動作、顯示暈眩牌；`petDefeat` 變灰淡出、之後整場不顯示；舊的「擋 N」綠字與代擋量條移除。先寫失敗的 vitest：`stageModel.test.ts`「pet is hidden until it enters」「pet idle lasts until the next round」「pet defeat retires the pet for the rest of the fight」，與 `AdventureStage.test.tsx`「damage on the pet floats at the pet and not over the hero」；樣式與動畫不寫測試。驗證：`pnpm check`；用 `pnpm dev` 帶一隻寵物實機看一場，逐格記錄實際出現的元素並截圖（登場前、登場、被打、不動、倒下後）。
 - [ ] 8.4 [after: 7.1] 同伴頁（規格 `companions-screen`「Stable」「Feeding from the fruit trough」）：寵物卡顯示 `Lv`、最大 HP、物理傷害、魔法傷害、兩種護甲、敏捷、精神，量條改成飽腹／100、親密度／100、登場率／40%；果實槽顯示 `♥+1`、`♥+2`，餵食後親密度有增加才浮 `♥ +N`；版面沿用現有的櫃檯，不重排。先寫失敗的 vitest `StablePage.test.tsx`「bars use 100 and 40」與 `pets.test.ts`「fruit effect label」。驗證：`pnpm check`，實機截圖一張寵物卡與一次餵食。
 
-## 9. 前端：寵物同行的正式演出（等設計數值 ingest 後才能做）
+## 9. 收尾
 
-- [ ] 9.1 向 EBO-design session 請「寵物同行」的畫面稿數值（位置、固定框大小、HP 條、虛線空位、各動畫的位移與時長），拿到後用 `/spectra-ingest` 補進 design.md 的 Design Source 表與 `.spectra/design-cache/pet-battle-revamp/`。驗證：design.md 的表裡沒有「等設計稿」字樣。
-- [ ] 9.2 [after: 9.1, 8.3] 照 ingest 後的數值實作規格 `adventure-screen`「Battle presentation」的寵物各列：未登場的虛線空位、登場落下、出手緊接主角、被打時跳到主角前面、不動時趴扁變灰、倒下淡出、戰鬥結束離場；寵物圖用 `contentAssets` 的怪物圖左右翻轉縮進固定框、缺圖用共用剪影；時長常數放 `src/motion/timings.ts`。樣式與動畫不寫測試。驗證：`pnpm check`；實機逐格截圖七個狀態（未登場、登場、出手、被打、不動、寵物身上的持續傷害、倒下），每格記錄實際出現的元素。
-
-## 10. 收尾
-
-- [ ] 10.1 [after: 9.2] 更新機制成品來源（`.design-work/work/mechanics/pages.py` 的寵物頁與寵物改版頁）讓它與實作一致，並刪掉延後清單或 `.spectra/todos.json` 裡已經做完的寵物項目。驗證：內容檢視——寵物頁不再出現代擋量、出擊率上限 35%、`OVER_OWNER`。
-- [ ] 10.2 `./scripts/check.sh` exit code 0。
+- [ ] 9.1 [after: 8.3, 8.4] 更新機制成品來源（`.design-work/work/mechanics/pages.py` 的寵物頁與寵物改版頁）讓它與實作一致，並刪掉延後清單或 `.spectra/todos.json` 裡已經做完的寵物項目。驗證：內容檢視——寵物頁不再出現代擋量、出擊率上限 35%、`OVER_OWNER`。
+- [ ] 9.2 [after: 9.1] `./scripts/check.sh` exit code 0。

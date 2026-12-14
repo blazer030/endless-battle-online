@@ -57,16 +57,16 @@ The stage SHALL show the battle background of the current place, one shared hero
 | Escape | The hero turns and runs off the left edge. |
 | Timeout | Both step back and a red seal reads "膠著". |
 | Potion | A green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
-| Pet carried, off the field | A dashed ring on the ground behind the hero marks the pet's empty place. |
-| Pet enters | The pet drops from above onto its place behind the hero, facing right, with its name and an HP bar under its feet showing `healthPoints` of `maxHealthPoints`. Its picture is the content image `monsters/<petMonsterId>`, mirrored and fitted into one fixed box for every species, or the shared pet silhouette when that image is missing or fails to load. |
-| The pet's hit | Right after the hero's action the pet lunges toward the monster; the monster reacts and the damage numbers show as for the hero's hit. |
-| The monster's hit on the pet | The pet jumps in front of the hero and takes the hit there: it shakes and flashes, the damage number floats up above the pet, its HP bar drops to `targetHealthPointsAfter`, and it goes back behind the hero. |
-| The pet's skill | A small dark plate with the skill's name above the pet; HP it restores to itself shows as a green "+N HP" above the pet. |
-| Pet idle | The pet lies flat and grey for that round and stands up again when the next round begins, the same for a failed vigor roll and for a stun carried into the round. |
-| The pet's attack lost to a stun | The pet does not lunge and the 暈眩 plate shows over it, as over a stunned hero or monster. |
-| A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up above the pet and its HP bar drops to `opponentHealthPointsAfter`; the pet stays behind the hero. |
-| Pet defeated | The pet fades out with its name and HP bar, and its place stays empty for the rest of the fight. |
-| The fight ends | A pet still on the field fades away; it is not shown between fights. |
+| Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
+| Pet enters | The shared pet silhouette appears at the place the stage already uses for the pet, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
+| The pet's hit | The pet plays the existing pet-attack motion; the monster reacts and the damage numbers show as for the hero's hit. |
+| The monster's hit on the pet | The pet plays the existing flash it used for a guard and stays in its place; the damage numbers of the strike float up at the pet's place with the same colours, sizes and "MISS" rules as over the hero, nothing shows over the hero, and the pet's bar drops to `targetHealthPointsAfter`. |
+| The pet's skill | No plate on the stage (the battle log names the skill); HP it restores to itself shows as a green "+N HP" at the pet's place, in the style of the potion text. |
+| Pet idle | The pet's picture is greyed, with the grey of a retired pet and without fading, until the next round begins; the same for a failed vigor roll and for a stun carried into the round. |
+| The pet's attack lost to a stun | The pet does not play the attack motion and the 暈眩 plate shows at the pet's place, as over a stunned hero or monster. |
+| A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up at the pet's place and the pet's bar drops to `opponentHealthPointsAfter`. |
+| Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
+| The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
 | Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
 | Capture | A red ribbon "捕捉成功" with the monster's name for 3 seconds. |
@@ -111,17 +111,27 @@ When the area pass of the current restricted place has expired, or before the fi
 #### Scenario: Pet HP bar
 
 - **WHEN** a pet-enter event with 228 of 228 HP is played and then a monster's attack event with `target` `Pet`, damage 40 and `targetHealthPointsAfter` 188
-- **THEN** the pet's HP bar starts full, "40" floats up above the pet and not above the hero, and the bar shows 188 of 228
+- **THEN** the pet's bar starts full, "40" floats up at the pet's place and not above the hero, and the bar shows 188 of 228
 
 #### Scenario: Before the pet enters
 
 - **WHEN** an encounter with `petName` 小白 and `petOnField` false is played
-- **THEN** a dashed ring marks the place behind the hero and no pet picture, name or HP bar is shown
+- **THEN** no pet picture, name or bar is shown
+
+#### Scenario: The pet enters
+
+- **WHEN** a pet-enter event for 小白 with 228 of 228 HP is played
+- **THEN** the shared pet silhouette, the name 小白 and a full bar are shown
 
 #### Scenario: An idle round
 
 - **WHEN** a pet-idle event is played and then the next round event
-- **THEN** the pet lies flat and grey until the round event and stands up after it
+- **THEN** the pet is marked idle until the round event and is no longer marked idle after it
+
+#### Scenario: The pet is defeated
+
+- **WHEN** a pet-defeat event is played and then the next round event
+- **THEN** the pet is marked retired by the defeat, and no pet picture, name or bar is shown from the next round on
 
 #### Scenario: NPC without a message
 
