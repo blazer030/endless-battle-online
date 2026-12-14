@@ -449,6 +449,10 @@ public sealed class SkillCaster
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
         Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
+    // 同上，對手與結算的方式同 CastBeforeAttack 的逐招版本：settle 打完這一招的出手清單才判定下一招
+    public void CastFollowUp(int healthPoints, int manaPoints, IRandomSource random, Func<SkillOpponent> opponent, Action<SkillCast> settle) =>
+        Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, opponent, settle);
+
 
     // 對手在一招判定當下的樣子：目前的 HP、SP、SP 上限與異常狀態抵抗率（%）
     public readonly record struct SkillOpponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
@@ -558,7 +562,6 @@ public sealed class SkillCaster
         bool firstOnly = false, bool critical = false)
     {
         var cast = 0;
-        var recompute = false;
         foreach (var equipped in skills.Where(skill => skill.Skill.Timing == timing && (role is null || skill.Skill.Role == role)))
         {
             if (firstOnly && cast > 0)
@@ -654,7 +657,8 @@ public sealed class SkillCaster
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
             var silenceRounds = RollSilence(atActivation, random, opponent.Resistance);
             StartCooldown(equipped, level);
-            recompute = true;
+            // 結算這一招之前先把它開始的效果算進修正值：結算時（例如追加出手的出手清單）看得到自己這一招的效果
+            Recompute();
             var missed = missedEffects[equipped];
             settle(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
                 healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost)
@@ -662,11 +666,6 @@ public sealed class SkillCaster
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
             });
             cast++;
-        }
-
-        if (recompute)
-        {
-            Recompute();
         }
     }
 
