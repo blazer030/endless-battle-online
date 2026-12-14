@@ -117,7 +117,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "GuaranteedStrike":
       return { kind, rounds: 0, alwaysHit: true, alwaysCritical: true, trigger: "Evaded" }
     case "Execute":
-      return { kind, rounds: 0, opponentHitPointsBelow: 0, trigger: "CriticalHit" }
+      return { kind, rounds: 0, opponentHitPointsBelow: 15, trigger: "CriticalHit" }
   }
 }
 

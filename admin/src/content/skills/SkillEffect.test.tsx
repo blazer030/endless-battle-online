@@ -662,6 +662,19 @@ describe("skill level effects of the assassin parts", () => {
     expect(lastSkillPut(calls).levels[0].effects).toEqual([execute])
   })
 
+  // 新增的斬殺預設門檻 15（0 存不進去）
+  it("starts a new execution at 15", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "斬殺")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "Execute", opponentHitPointsBelow: 15, rounds: 0, trigger: "CriticalHit" },
+    ])
+  })
+
   // 必定命中與必定暴擊各自可以取消；觸發預設迴避後
   it("saves a guaranteed strike with only the critical", async () => {
     const calls = renderSkillPage(skillWith([statChange]))
