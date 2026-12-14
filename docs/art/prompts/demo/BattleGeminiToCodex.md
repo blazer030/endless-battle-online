@@ -342,6 +342,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 圖 1 是女刺客的現用待機格，只用來對畫風；同是二階、約 3 頭身，武器不同（REFS 加了 assassin-f）。圖 2 是女劍士立繪。完整版。FULL 表加了 swordsman-f：約 3 頭身（現用待機人高 269，同男劍士）、暗灰青長大波浪髮 (87,103,97)、側邊細辮綁紅緞帶（每格都要看得到）、暗紅菱格上衣下襬開衩成暗紅與米白裙片、銀胸甲兩邊圓肩甲、紅腰帶腰側蝴蝶結、深灰長褲、銀脛甲；照立繪空手不戴手套。
   - 三格照男劍士（對照圖 `shots/swf-options.png`）：舉起 (a) 雙手握劍柄在頭旁、劍尖朝前上、臉露出來（現用圖高舉過頭、劍尖朝後上）；揮擊 (a) 往前下劈到底，拳頭在腰、劍尖低於胸口（現用圖水平伸出像刺）；閃避 (a) 戰士式往後跳在半空、雙膝收起、劍直立胸前。四格由男劍士的句子換成 she/her，紅腰帶之外加長髮與裙片往後飄。
   - 照慣例：倒下補「沒有手碰到劍」（現用圖跪著、手握著插在地上的劍）；勝利左手伸直舉劍；喝藥不畫塞子。產生器備份 `make_posepack-before-swordsman-f.py`；重跑男劍士的包輸出逐字不變。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/swordsman-f-pose/`）使用者：「不知道為什麼閃躲我產了幾次都會像是往前跳，其他都可以，看要不要直接轉 codex 產看看？」——閃避格一腳往後伸、另一膝往前抬，長髮裙片往左後飄，看起來像往前躍。
+  - Codex：`codexfromgem/run-swf.sh`（swfbrief-A/B/C、swftpl-*、swfstyle-codex-idle.png＝現用待機格放大白底）。模板從 `gemini/swordsman-f-pose-dodgefix/` 排：其他格是女劍士 Gemini 切格，閃避格換成男劍士 Gemini 的閃避格；B 張說明寫「那格是男劍士，只照他的動作（往後跳在半空、雙膝收起、身體和臉朝右、劍直立胸前），畫成她；長髮和裙片往上鬆開，不往左後拖」。外觀寫長大波浪髮＋側邊細辮紅緞帶、空手不戴手套。三張各一次。
+  - 後製：`post.py swfcfg src=swordsman-f-pose-dodgefix` → `post11.py codexfromgem/swfcfg-4x3.png swordsman-f-codexfromgem trial-swfcfg-swordsman-f`（360×334，anchor 0.9341；待機人物高 271，現用 274）。對照 `compare4.py swf` → `shots/cfg4swf-*.png`。
+  - 素材庫 v591 在二階板放了候選列 `swordsman-f-codexgem`（blob a43edbeee675b536d7709c74a97aa4bd），二階板高 4939 → 5227，等使用者確認。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
