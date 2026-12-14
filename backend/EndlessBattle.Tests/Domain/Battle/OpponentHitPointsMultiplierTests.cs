@@ -49,6 +49,42 @@ public class OpponentHitPointsMultiplierTests
         Assert.Equal([100, 150], AttacksBy(outcome, CombatSide.Player).Take(2).Select(attack => attack.Damage));
     }
 
+    // 普通攻擊命中後追加的一筆 100% 物理出手，HP 低於 50% 時 ×1.5
+    private static EquippedSkill FollowUp(string id = "echo") =>
+        new(new SkillDefinition(id, "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { Modifiers = [Below(150, 50)] }],
+            }]) { Role = SkillRole.Support }, 1, 1);
+
+    // 「Each hit is judged on its own」對怪物同樣成立：怪物 100% 打 2 下，角色 550／1000 → 第一下 100（剩 450），第二下 150
+    [Fact]
+    public void Each_hit_of_a_monster_is_judged_on_its_own()
+    {
+        var outcome = WogBattle.Run(Player(550), Monster(100_000, 100_000, at: 100), [], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [Strike(100, 2, Below(150, 50), "monster-snipe")]);
+
+        Assert.Equal([100, 150], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => attack.Damage));
+    }
+
+    // 追加出手看的是普通攻擊打完之後的 HP：對手 550／1000，普通攻擊 100（剩 450）→ 追加的一下 150
+    [Fact]
+    public void A_follow_up_reads_the_hit_points_left_by_the_normal_attack()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(550), [FollowUp()], new ScriptedRandom(0.5));
+
+        Assert.Equal([100, 150], AttacksBy(outcome, CombatSide.Player).Take(2).Select(attack => attack.Damage));
+    }
+
+    [Fact]
+    public void A_monsters_follow_up_reads_the_hit_points_left_by_its_normal_attack()
+    {
+        var outcome = WogBattle.Run(Player(550), Monster(100_000, 100_000, at: 100), [], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [FollowUp("monster-echo")]);
+
+        Assert.Equal([100, 150], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => attack.Damage));
+    }
+
     // 需求文字：怪物的技能同樣成立；寵物代擋時看的仍是主人的 HP（主人 200／1000 → ×2；500／1000 → 不加）
     [Theory]
     [InlineData(200, 200)]

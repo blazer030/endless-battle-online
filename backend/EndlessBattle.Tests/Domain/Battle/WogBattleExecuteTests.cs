@@ -200,6 +200,57 @@ public class WogBattleExecuteTests
         Assert.Empty(Executions(outcome));
     }
 
+    // 普通攻擊命中後追加、必定暴擊的一筆 100% 物理出手
+    private static EquippedSkill CriticalFollowUp(string id = "echo") =>
+        new(new SkillDefinition(id, "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [Physical(100)] }]) { Role = SkillRole.Support }, 1, 1);
+
+    // 追加出手的暴擊也會斬殺：普通攻擊 100（400 → 300，不暴擊），追加的一下暴擊 160 → 140，低於 15% → 斬殺
+    [Fact]
+    public void A_critical_follow_up_executes()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(400), [CriticalFollowUp(), Execution()], new ScriptedRandom(0.5));
+
+        var followUp = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).ElementAt(1);
+        Assert.Equal((true, 140), (followUp.Parts.Single().Critical, followUp.TargetHealthPointsAfter));
+        var executed = Assert.Single(Executions(outcome));
+        Assert.Equal((CombatSide.Player, 140, (int?)0, followUp.AtSeconds), (executed.Caster, executed.Damage, executed.OpponentHealthPointsAfter, executed.AtSeconds));
+    }
+
+    // 怪物同樣成立：怪物普通攻擊 100（角色 390 → 290），追加的一下暴擊後低於 150 → 斬殺
+    [Fact]
+    public void A_monsters_critical_follow_up_executes()
+    {
+        var outcome = WogBattle.Run(Player(hp: 390), Monster(1000, at: 100), [], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [CriticalFollowUp("monster-echo"), Execution(id: "monster-assassinate")]);
+
+        var followUp = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ElementAt(1);
+        Assert.True(followUp.Parts.Single().Critical);
+        Assert.InRange(followUp.TargetHealthPointsAfter, 1, 149);
+        var executed = Assert.Single(Executions(outcome));
+        Assert.Equal((CombatSide.Monster, followUp.TargetHealthPointsAfter, (int?)0, followUp.AtSeconds),
+            (executed.Caster, executed.Damage, executed.OpponentHealthPointsAfter, executed.AtSeconds));
+        Assert.Equal(CombatSide.Player, outcome.Events.OfType<DefeatEvent>().Single().Loser);
+    }
+
+    // 以不屈撐住斬殺的一方沒有被斬殺，照常反射那一下：怪物第 1 回合發動 100% 反射（發動骰 0.5），
+    // 角色的暴擊 160（300 → 140）→ 斬殺時以 1 HP 撐住 → 反射那一下
+    [Fact]
+    public void A_defender_that_endures_the_execution_still_reflects()
+    {
+        var reflect = new EquippedSkill(new SkillDefinition("monster-reflect", "反擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new ReflectEffect(100, Rounds: 40)])]), 1, 1);
+
+        var outcome = WogBattle.Run(Player(), Monster(300), [Attack(Physical(100)), Execution()], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [reflect, AlwaysOn(new EndureEffect(1), "monster-endure")]);
+
+        var events = outcome.Events.ToList();
+        var executedIndex = events.FindIndex(battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.Executed });
+        Assert.True(executedIndex >= 0);
+        Assert.Contains(events.Skip(executedIndex), battleEvent =>
+            battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.Reflected, Caster: CombatSide.Monster } reflected && reflected.AtSeconds == events[executedIndex].AtSeconds);
+    }
+
     // 規格「The rest of the action is not thrown」：3 下的攻擊技能，第一下暴擊斬殺後，後兩下不打、戰鬥照致命一擊結束
     [Fact]
     public void The_rest_of_the_action_is_not_thrown()

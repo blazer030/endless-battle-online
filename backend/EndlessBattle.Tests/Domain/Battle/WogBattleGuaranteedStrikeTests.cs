@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
@@ -76,11 +77,27 @@ public class WogBattleGuaranteedStrikeTests
         Assert.False(attacks[1].Parts.Single().Hit);
     }
 
+    // 規格 skill-effects「A pet's hit SHALL NOT be changed」：第 1 回合擲 0.0 玩家先攻、命中（暴擊骰 0.0），怪物擲 0.99 落空 → 必定命中與暴擊待命；
+    // 回合結束寵物出手：出擊骰 0.0、方式 0.0（物理）、命中骰 0.99 → rand(1,3) = 3 落空，照常判定
+    [Fact]
+    public void A_pets_hit_is_not_guaranteed()
+    {
+        var pet = new PetCombatant("小狗", Attack: 40, Magic: 40, Guard: 100_000, Activation: 100);
+
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99), pet);
+
+        var roundOne = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.False(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster).Parts.Single().Hit);
+        Assert.False(Assert.Single(roundOne.OfType<PetAttackEvent>()).Hit);
+        Assert.True(AttacksBy(outcome, CombatSide.Player)[1].Parts.Single().Critical);
+    }
+
     // 規格「Inside a lasting support skill only evasions during the skill count」：自己迴避 +20%、3 回合，加上迴避觸發的必定命中與暴擊，
-    // 第 2 回合發動（第 2～4 回合持續）。evadedRound 是迴避發生的回合，afterActing 表示發生在自己那一回合出手之後；
+    // 第 2 回合發動（第 2～4 回合持續）。evadedRound 是迴避發生的回合，afterActing 表示發生在自己那一回合出手之後
+    // （第 1 列：第 1 回合出手後才迴避、第 2 回合發動技能後出手 → 發動前的迴避不算，照常判定）；
     // guardedRound 是自己下一次出手的回合，那一次是否必定命中與暴擊
     [Theory]
-    [InlineData(1, false, 2, false)]
+    [InlineData(1, true, 2, false)]
     [InlineData(3, false, 3, true)]
     [InlineData(4, true, 5, true)]
     [InlineData(5, false, 5, false)]
