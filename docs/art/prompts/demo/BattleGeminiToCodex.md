@@ -274,6 +274,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex：`codexfromgem/run-t.sh`（tbrief-A/B/C、ttpl-*、tstyle-codex-idle.png），三張各一次（80、60、60 秒），沒改任何動作；B、C 的附註只是把受擊、倒下、喝藥的眼睛與刀照 Gemini 寫明。
   - 後製：`post.py tcfg src=thief-m-pose` → `post11.py codexfromgem/tcfg-4x3.png thief-m-codexfromgem trial-tcfg-thief-m`（349×324，anchor 0.9321；待機人物高 278，現用 280）。對照 `compare4.py tm` → `shots/cfg4t-*.png`。
   - 素材庫 v568 在一階板放了候選列 `thief-m-codexgem`（blob 3f6d0683c754a7ba22c1754a6b160c95），等使用者確認。
+  - **上線**（使用者：「男盜賊換成現用」，素材庫 v570）：`heroes/thief-m-*` ← `trial-tcfg-thief-m`，`extra/drink-thief-m-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-tm/`、`extra-before-codexgem-tm/`。`prep_extra.py` 加 `SHEETS.pop('thief-m', None)`（備份 `prep_extra-before-codexgem-tm.py`），**不要再跑舊的 Codex 喝藥圖覆蓋**。`strips.py` 重做後只有 `thief-m.webp` 變，跟候選逐位元相同，ids 直接用候選的 blob。舊現用 blob 56ecbe30a888410c66b9cfb46ccbe84f 移到備用（`patch-thief-m-old-spare.py`）。格子 349×324（原 396×339）。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：

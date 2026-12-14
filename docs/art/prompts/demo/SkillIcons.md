@@ -29,6 +29,7 @@ Row 2:
 
 - **工具與流程**：同劍士。`.design-work/work/skill-icons/codex/gen.sh skill-codex-knight brief-knight.txt`，純文字、2×2 一次產（約 2 分鐘，一次就用），`split-grid.py` 切開；原圖 `.design-work/raw/skill-codex-knight.png`。
 - **配色**：騎士戰鬥圖是深藍罩袍＋白盾，底色用深藍到鋼藍、主體銀白與暖金光；跟劍士的紅橘、一階樂手的青綠、術士的紫藍分得開。
+- **素材庫**：職業板（v570 補上，`patch-skill-icons-sw-kn.py`）。
 - **現用**：`.design-work/out/skill-codex/skill-721.png`、`skill-722.png`、`skill-723.png`、`skill-606.png`（約 544～587 的不透明方圖），匯入 `skills/<技能編號>`。skill-606 已匯入；721～723 要等內容檔加進這三招才能匯入（`tools/assets` 會擋）。
 
 | 技能 | 圖案 |
@@ -55,6 +56,7 @@ Row 2:
 # 劍士技能圖示（tier-two-swordsman，2026-12-13）
 
 - **工具與流程**：照一階 Codex 版。`.design-work/work/skill-icons/codex/gen.sh skill-codex-swordsman brief-swordsman.txt`，純文字、2×2 一次產，`split-grid.py` 切開；戰士線同色（深紅到橘）。
+- **素材庫**：職業板（v570 補上，`patch-skill-icons-sw-kn.py`）；戰吼沒選的三張（`out/skill-codex/alt/`）沒放備用板。
 - **現用**：`.design-work/out/skill-codex/skill-711.png`、`skill-712.png`、`skill-713.png`、`skill-605.png`（約 500～590 的不透明方圖），匯入 `skills/<技能編號>`（128×128，由 `tools/assets` 縮）。
 - **戰吼另跑**：2×2 那張的戰吼畫了寫實的吼叫男人，跟其他圖示不搭，另跑一排三選一（`brief-swordsman-shout.txt`）取中間的號角；另兩格是直立的劍，會跟劍意撞。沒用的三張在 `out/skill-codex/alt/`。
 
