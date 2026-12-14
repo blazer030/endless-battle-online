@@ -42,7 +42,7 @@ An entry of a level's `strikes` list SHALL accept an optional `onHit` list of ef
 
 The effects of an entry's `onHit` SHALL be triggered once per activation, by the first hit of that entry that lands; later hits of the entry SHALL NOT trigger them again, and an entry of which no hit lands SHALL NOT trigger them. A hit lands when it hits, whether it was aimed at the player or at the player's pet. The trigger SHALL happen right after the attack event of that hit and before any after-hit skill of that hit, also when that hit defeats the defender.
 
-When triggered, each effect SHALL come into force at once: an effect with its own chance SHALL be rolled then, `Silence` SHALL be rolled then, and effects resolved once (`Restore`, `PercentDamage`, `ReduceSkillPoints`) SHALL be resolved then; a `Restore` by percentage of damage SHALL use the damage of the triggering hit. Effects in force SHALL count for the later hits of the same action.
+When triggered, each effect SHALL come into force at once: an effect with its own chance SHALL be rolled then, `Silence` SHALL be rolled then, and effects resolved once (`Restore`, `PercentDamage`, `ReduceSkillPoints`) SHALL be resolved then; a `Restore` by percentage of damage SHALL use the damage of the triggering hit. Effects in force SHALL count for the later hits of the same action. An `onHit` effect of a monster's entry that acts on the opponent SHALL fall on the target of the triggering hit, the player or the player's pet, and on that one only (capability `pet-combat`): for the later hits of the action it SHALL count for those aimed at the same target.
 
 #### Scenario: The first hit breaks armor for the later hits
 
@@ -61,6 +61,12 @@ When triggered, each effect SHALL come into force at once: an effect with its ow
 - **GIVEN** an entry whose `onHit` stuns the opponent, and every hit of the entry missing
 - **WHEN** the action is resolved
 - **THEN** the stun is not in force
+
+#### Scenario: Armor broken on the pet does not count for a hit on the player
+
+- **GIVEN** a monster's entry of 3 hits whose `onHit` lowers the opponent's physical armor by 20% for 3 rounds, a pet and a player with physical armor 100 each, the first hit aimed at the pet and landing, the second aimed at the pet and the third at the player
+- **WHEN** the action is resolved
+- **THEN** the first hit is reduced by armor 100, the second by armor 80 and the third by armor 100
 
 #### Scenario: Each entry triggers its own effects
 

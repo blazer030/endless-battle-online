@@ -2,7 +2,7 @@
 
 ### Requirement: Skill effects work in both directions
 
-A monster's skills SHALL use the same casting rules as a player's, with the monster as the caster and the player as the opponent. A monster's effects on itself SHALL change its own attack, defence, speed, hit rate, critical rate, damage, damage taken and elements, and its effects on the opponent SHALL change the player's; its stat changes on the opponent SHALL change the carried pet's as well (capability `pet-combat`). Monster skills SHALL be used in adventure fights and mercenary fights. A monster with no skills SHALL fight exactly as before and SHALL consume the same random numbers.
+A monster's skills SHALL use the same casting rules as a player's, with the monster as the caster and the player as the opponent. A monster's effects on itself SHALL change its own attack, defence, speed, hit rate, critical rate, damage, damage taken and elements, and its effects on the opponent SHALL change the player's; in a fight with a carried pet, each thing a monster's skill does to the opponent SHALL fall on the one of the player and the pet that was hit, by the rules of capability `pet-combat`, and on the player when it was not started by a hit. Monster skills SHALL be used in adventure fights and mercenary fights. A monster with no skills SHALL fight exactly as before and SHALL consume the same random numbers.
 
 #### Scenario: A monster's buff raises its damage
 
@@ -64,11 +64,23 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 - **WHEN** the next round begins
 - **THEN** a skill event with caster `Monster` and lasting true is recorded, followed by a defeat event for the player, and the monster wins
 
-#### Scenario: A monster's skill damage is not aimed at the pet
+#### Scenario: A monster's attack skill damage follows its first aim
 
-- **GIVEN** a carried pet on the field and a monster skill with `PercentDamage` 10
+- **GIVEN** a carried pet at 1000 of 1000 HP that acts this round and a monster attack skill with `PercentDamage` 10
 - **WHEN** the skill activates with the player at 1000 HP
-- **THEN** the player has 900 HP and the pet's HP does not change
+- **THEN** the pet has 900 HP and the player's HP does not change
+
+#### Scenario: Monster damage over time on the pet does not end the fight
+
+- **GIVEN** a monster's `DamageOverTime` in force on a carried pet whose HP is below that damage
+- **WHEN** the next round begins
+- **THEN** a skill event with caster `Monster`, lasting true and opponent `Pet` is recorded, followed by a pet-defeat event, and the fight goes on
+
+#### Scenario: A debuff from a hit on the pet does not lower the player's stat
+
+- **GIVEN** a monster's after-hit skill lowering the opponent's attack by 50% that was triggered by a hit on the pet
+- **WHEN** the player hits
+- **THEN** the damage is computed from the player's full attack
 
 #### Scenario: Monster skills apply in mercenary fights
 

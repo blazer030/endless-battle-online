@@ -16,7 +16,7 @@ The monster form SHALL offer 稀有度 as a select with 依出現率 (the conten
 
 #### Scenario: Mission monsters are locked
 
-- **WHEN** an editor opens a monster whose mission id is `mission-268`
+- **WHEN** an editor opens a monster whose mission id is `mission-267`
 - **THEN** 可孵化 is disabled and shows 不可以
 
 ### Requirement: The item form edits the egg place

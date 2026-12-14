@@ -99,6 +99,8 @@ The entry chance in percent SHALL be (20 + 2 × ⌊intimacy ÷ 10⌋) × the str
 
 In the pet step of each round after the round it entered, a pet on the field SHALL roll its vigor: the chance in percent SHALL be its current HP × 100 ÷ its maximum HP. When the roll passes the pet SHALL act in that round. When it fails a pet-idle event SHALL be recorded and the pet SHALL be skipped for the whole round: it SHALL cast no skill, SHALL NOT strike and SHALL NOT be hit by the monster. The effects it cast earlier SHALL keep counting down and keep working while it is skipped.
 
+When the vigor roll passes and the monster has a `Stun` in force on the pet (requirement "The monster's effects on an opponent fall on the one that was hit"), that stun SHALL be rolled once, there and then, at its chance reduced by the pet's status resistance. When it stuns, a pet-idle event with `stunned` true SHALL be recorded and the pet SHALL be skipped for the whole round exactly as after a failed vigor roll: no skill, no strike, and no hit of the monster aimed at it. No stun roll SHALL be made when the vigor roll failed, and none in the round the pet enters. A skipped pet SHALL keep the effects the monster has on it: they keep counting down, and damage over time on it is still taken at the start of each round.
+
 #### Scenario: Vigor follows the remaining HP
 
 ##### Example: chance to act
@@ -113,7 +115,19 @@ In the pet step of each round after the round it entered, a pet on the field SHA
 
 - **GIVEN** a pet on the field at half HP whose vigor roll fails
 - **WHEN** the round runs
-- **THEN** a pet-idle event is recorded, the pet has no skill event and no attack event in that round, and every hit of the monster in that round is resolved against the hero
+- **THEN** a pet-idle event with `stunned` false is recorded, the pet has no skill event and no attack event in that round, and every hit of the monster in that round is resolved against the hero
+
+#### Scenario: A stunned pet sits the round out
+
+- **GIVEN** a pet on the field at full HP, and a monster's `Stun` of chance 100 in force on the pet, whose status resistance reduces nothing
+- **WHEN** the pet step of the next round runs
+- **THEN** the vigor roll passes, the stun roll stuns, a pet-idle event with `stunned` true is recorded, the pet casts and strikes nothing in that round, and every hit of the monster in that round is resolved against the hero without an aim roll
+
+#### Scenario: No stun roll after a failed vigor roll
+
+- **GIVEN** a pet at half HP under a monster's `Stun` whose vigor roll fails
+- **WHEN** the pet step runs
+- **THEN** one random number is consumed in the pet step and the pet-idle event has `stunned` false
 
 ### Requirement: A pet that acts casts and strikes as a combatant of its own
 
@@ -160,7 +174,9 @@ The first attacker SHALL be decided between the hero and the monster only: the p
 
 In a round in which the pet acts, each hit the monster throws — a hit of its normal attack, of a skill's strikes or of a follow-up — SHALL first roll the pet's vigor with the pet's HP at that moment. On success the hit SHALL be resolved against the pet: hit and evasion, critical and critical resistance, element, armor, magic resistance and the pet's own effects are the pet's, and the damage is taken from the pet's HP. On failure the hit SHALL be resolved against the hero as before. In a round in which the pet does not act, is off the field or has fallen, no such roll SHALL be made and every hit SHALL be resolved against the hero. Once the pet has fallen, the remaining hits of the same action SHALL be resolved against the hero without a roll.
 
-A hit resolved against the pet SHALL be a hit of the monster in every respect: it SHALL be recorded as the monster's attack event with the pet as target, and when it lands it SHALL trigger the monster's `onHit` effects, after-hit skills, layers and extensions as a hit on the hero does. Damage of the monster that is not a hit — damage over time, a skill's damage to current HP, SP removal — and a silence cast by the monster SHALL fall on the hero only.
+A hit resolved against the pet SHALL be a hit of the monster in every respect: it SHALL be recorded as the monster's attack event with the pet as target, and when it lands it SHALL trigger the monster's `onHit` effects, after-hit skills, layers and extensions as a hit on the hero does.
+
+In such a round the aim of the first hit of the monster's action SHALL be rolled when that action begins, after the monster's own stun check and before any of its attack skills is tried, and SHALL NOT be rolled again when that first hit is thrown. The monster's action SHALL face the combatant of that first aim: conditions of its attack skills that read the opponent's HP SHALL read that combatant's, and what an attack skill does to the opponent when it activates SHALL fall on that combatant (requirement "The monster's effects on an opponent fall on the one that was hit"). When the monster is stunned and loses its action, no aim roll SHALL be made.
 
 #### Scenario: A pet at full HP takes every hit
 
@@ -174,11 +190,11 @@ A hit resolved against the pet SHALL be a hit of the monster in every respect: i
 - **WHEN** the monster's physical hit of 200 before armor is aimed at the pet and lands
 - **THEN** the pet loses 100 HP and the hero's HP does not change
 
-#### Scenario: A skill's direct damage skips the pet
+#### Scenario: The first aim is rolled before the skill is tried
 
-- **GIVEN** a pet that acts this round and a monster skill with `PercentDamage` 10
-- **WHEN** the skill activates with the hero at 1000 HP
-- **THEN** the hero has 900 HP, the pet's HP does not change and no vigor roll is made for it
+- **GIVEN** a pet at full HP that acts this round and a monster with an attack skill of three strikes at rate 100
+- **WHEN** the monster's action begins
+- **THEN** the aim roll of the first hit is made first, the skill is tried after it, and the first strike is resolved against the pet without another aim roll
 
 #### Scenario: A skipped pet is not hit
 
@@ -188,13 +204,19 @@ A hit resolved against the pet SHALL be a hit of the monster in every respect: i
 
 ### Requirement: A pet at 0 HP leaves the fight
 
-When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of that damage, the pet SHALL leave the field and SHALL NOT enter again in that fight, and every lasting effect it cast SHALL stop at once. The fight SHALL go on. The hero falling SHALL lose the fight whether or not the pet is standing. The monster falling to the pet's damage SHALL win the fight exactly as falling to the hero's does, with the same rewards.
+When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of that damage, the pet SHALL leave the field and SHALL NOT enter again in that fight, every lasting effect it cast SHALL stop at once, and every effect the monster has on it SHALL stop at once (the monster's skill keeps its cooldown and what it does to the monster itself). This SHALL hold whatever brought the pet to 0 HP — a hit, a skill's damage or damage over time at the start of a round. The fight SHALL go on. The hero falling SHALL lose the fight whether or not the pet is standing. The monster falling to the pet's damage SHALL win the fight exactly as falling to the hero's does, with the same rewards.
 
 #### Scenario: The pet falls and the fight goes on
 
 - **GIVEN** a pet with 30 HP that acts this round
 - **WHEN** the monster's hit of 80 after armor is aimed at it and lands
 - **THEN** the pet is at 0 HP, a pet-defeat event is recorded, and from the next round on no entry roll and no vigor roll is made
+
+#### Scenario: Poison brings the pet down at the start of a round
+
+- **GIVEN** a pet on the field with 20 HP under a monster's damage over time of 25
+- **WHEN** the next round begins
+- **THEN** a skill event of the monster with `lasting` true and `opponent` `Pet` is recorded, then a pet-defeat event, the fight goes on, and no entry roll and no vigor roll is made in that round
 
 #### Scenario: The pet wins the fight
 
@@ -210,9 +232,9 @@ When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of 
 
 ### Requirement: Effects stay with the combatant they belong to
 
-Each of the three combatants SHALL keep its own effects. An effect a caster has on itself SHALL change that caster only: the hero's effects SHALL NOT change the pet and the pet's SHALL NOT change the hero. Stat changes the hero and the pet put on the opponent SHALL both apply to the monster, for hits of either of them. Stat changes the monster puts on the opponent SHALL apply to the hero and to the pet alike. Every other part of a caster's skills — strike adjustments, damage multipliers, layers, extensions, guaranteed strikes, executions, reflections, damage caps, endurance — SHALL act on that caster's own hits and on hits that caster takes.
+Each of the three combatants SHALL keep its own effects. An effect a caster has on itself SHALL change that caster only: the hero's effects SHALL NOT change the pet and the pet's SHALL NOT change the hero. Everything the hero and the pet put on the opponent SHALL fall on the monster: their stat changes on the opponent SHALL both apply to the monster, for hits of either of them. Every other part of a caster's skills — strike adjustments, damage multipliers, layers, extensions, guaranteed strikes, executions, reflections, damage caps, endurance — SHALL act on that caster's own hits and on hits that caster takes.
 
-A stun chance the monster has in force SHALL be rolled against the hero's action with the hero's status resistance and, separately, against the pet's strike with the pet's status resistance; a stunned pet SHALL lose that strike, recorded as the pet's attack event with `stunned` true, and SHALL still be aimed at by the monster in that round. A stun chance the hero or the pet has in force SHALL be rolled against the monster's action, the hero's first and the pet's only when the hero's did not stun. A silence cast by the pet SHALL silence the monster. Damage over time cast by the pet SHALL be settled after the hero's and before the monster's, and its restores over rounds likewise.
+A stun chance the hero or the pet has in force SHALL be rolled against the monster's action, the hero's first and the pet's only when the hero's did not stun. A silence cast by the pet SHALL silence the monster. Damage over time cast by the pet SHALL be settled after the hero's and before the monster's, and its restores over rounds likewise.
 
 #### Scenario: The hero's buff does not reach the pet
 
@@ -226,28 +248,85 @@ A stun chance the monster has in force SHALL be rolled against the hero's action
 - **WHEN** the hero's physical hit of 200 before armor lands
 - **THEN** the hit is resolved against physical armor 50
 
-#### Scenario: The monster's weakening reaches both
+#### Scenario: The pet's stun is rolled only when the hero's did not stun
 
-- **GIVEN** a monster's skill lowering the opponent's physical armor by 50% in force
-- **WHEN** the monster's hits are resolved, one against the hero and one against the pet
-- **THEN** each is resolved against half of that target's physical armor
+- **GIVEN** a hero and a pet that each have a `Stun` of chance 100 in force on a monster whose status resistance reduces nothing
+- **WHEN** the monster's turn to act comes
+- **THEN** the hero's stun roll stuns the monster and no roll is made for the pet's
 
-#### Scenario: A stunned pet
+### Requirement: The monster's effects on an opponent fall on the one that was hit
 
-- **GIVEN** a monster with a stun chance of 100 in force and a pet with status resistance that reduces nothing
-- **WHEN** the pet's turn to strike comes
-- **THEN** an attack event of the pet with `stunned` true and no parts is recorded, and the monster's hits in that round still roll to be aimed at the pet
+Whatever a monster's skill does to the opponent — a stat change whose target is the opponent, `DamageOverTime`, `Stun`, `Silence`, damage to current HP (`PercentDamage`), SP removal (`ReduceSkillPoints`) and any other effect on the opponent — SHALL fall on exactly one of the hero and the pet, the afflicted combatant, decided when the effect starts and never moved afterwards:
+
+| How the effect starts | Afflicted combatant |
+| --- | --- |
+| the `onHit` of a strike entry | the target of the hit that triggered it |
+| a skill of timing `AfterHit`, `AfterMagicHit` or `AfterNormalAttackHit`, its activation effects | the target of the hit that triggered it |
+| an attack skill, its activation effects | the combatant the first hit of that action is aimed at (requirement "The monster's hits are aimed by vigor rolls") |
+| a skill of the support phase or of timing `RoundEnd`, and anything else not started by a hit | the hero |
+
+While it is in force such an effect SHALL act on the afflicted combatant only:
+
+- a stat change SHALL change the afflicted combatant's abilities, for the hits it takes and the hits it throws, and SHALL NOT change the other's;
+- damage over time SHALL be taken from the afflicted combatant's HP at the start of each round, reduced by that combatant's status resistance;
+- a `Stun` on the hero SHALL be rolled against the hero's action with the hero's status resistance, and a `Stun` on the pet SHALL be rolled in the pet step (requirement "A pet on the field acts only when its vigor roll passes");
+- a `Silence` SHALL be rolled with the afflicted combatant's status resistance and SHALL silence that combatant's skills only;
+- damage to current HP SHALL be computed from and taken from the afflicted combatant's HP, limited by a `DamageCap` and held by an `Endure` that combatant itself has; SP removal SHALL be taken from that combatant's SP.
+
+A skill of the monster SHALL keep one duration and one cooldown whoever it afflicts: while it is in force on one combatant it SHALL NOT activate again for the other. The effects the monster has on itself SHALL be the same against both. A fight without a carried pet SHALL resolve every such effect against the hero, as before.
+
+#### Scenario: Poison lands on the pet that took the bite
+
+- **GIVEN** a monster's strike entry whose `onHit` is a `DamageOverTime` of 25 for 3 rounds, a hit of that entry aimed at the pet that lands, and a pet and a hero whose status resistance reduces nothing
+- **WHEN** the next round begins
+- **THEN** the pet loses 25 HP, the skill event has `lasting` true and `opponent` `Pet`, and the hero's HP does not change
+
+#### Scenario: Armor broken on the pet leaves the hero's armor alone
+
+- **GIVEN** a monster's `onHit` lowering the opponent's physical armor by 50% that was triggered by a hit on the pet, a pet with physical armor 100 and a hero with physical armor 100
+- **WHEN** the monster's later hits are resolved, one against the pet and one against the hero
+- **THEN** the hit on the pet is resolved against physical armor 50 and the hit on the hero against physical armor 100
+
+#### Scenario: A silenced pet casts nothing and the hero still casts
+
+- **GIVEN** a monster's `onHit` `Silence` for 2 rounds triggered by a hit on the pet and not resisted
+- **WHEN** the pet acts in the next round
+- **THEN** the pet casts no support skill and no attack skill and makes a normal attack, and the hero's skills activate as usual
+
+#### Scenario: An attack skill's direct damage follows the first aim
+
+- **GIVEN** a pet at 1000 of 1000 HP that acts this round, a hero at 1000 HP, and a monster attack skill with `PercentDamage` 10
+- **WHEN** the monster's action begins and the skill activates
+- **THEN** the first aim is the pet, the pet has 900 HP, the hero has 1000 HP, and the skill event has `opponent` `Pet`
+
+#### Scenario: A support-phase weakening falls on the hero
+
+- **GIVEN** a pet that acts this round and a monster support skill lowering the opponent's physical damage by 50% for 3 rounds
+- **WHEN** the skill activates in the support phase
+- **THEN** the hero's physical damage is halved, the pet's is unchanged, and no aim roll is made for it
+
+#### Scenario: A stun triggered on the hero does not stop the pet
+
+- **GIVEN** a monster's `Stun` of chance 100 triggered by a hit on the hero, and a pet on the field
+- **WHEN** the next round runs
+- **THEN** no stun roll is made in the pet step, and the stun is rolled against the hero's action
+
+#### Scenario: The effects on a fallen pet stop
+
+- **GIVEN** a monster's damage over time in force on the pet with 2 rounds left
+- **WHEN** the pet falls
+- **THEN** no damage-over-time event of that skill is recorded in the following rounds
 
 ### Requirement: Battle events report the pet
 
 The encounter event of a fight with a carried pet SHALL carry `petName`, `petMonsterId`, `petLevel`, `petMaxHealthPoints` and `petOnField` (false, as the pet starts off the field); without a carried pet all five SHALL be null. The encounter event SHALL NOT carry `petGuard`.
 
-Attack events SHALL carry `attacker` and `target`, each one of `Player`, `Monster` and `Pet`; `targetHealthPointsAfter` SHALL be the HP of the target. Skill events SHALL carry `caster` with the same three values, and a skill event that reports damage SHALL carry `opponent`, naming whose HP `opponentHealthPointsAfter` is; `manaPointsAfter` and `heal` SHALL be the caster's. Three event kinds SHALL be added:
+Attack events SHALL carry `attacker` and `target`, each one of `Player`, `Monster` and `Pet`; `targetHealthPointsAfter` SHALL be the HP of the target. Skill events SHALL carry `caster` with the same three values, and a skill event of a cast that did anything to an opponent — damage, SP removal, a silence or a lasting effect on the opponent, a tick of damage over time included — SHALL carry `opponent`, naming the afflicted combatant, whose HP `opponentHealthPointsAfter` is; otherwise `opponent` SHALL be null. A skill event SHALL carry `silenceRounds`, the rounds of silence that cast put on `opponent`, 0 when none. `manaPointsAfter` and `heal` SHALL be the caster's. Three event kinds SHALL be added:
 
 | Kind | Fields | When |
 | --- | --- | --- |
 | `petEnter` | `petName`, `healthPoints`, `maxHealthPoints` | the entry roll succeeds |
-| `petIdle` | `petName` | the vigor roll of the pet step fails |
+| `petIdle` | `petName`, `stunned` | the vigor roll of the pet step fails (`stunned` false), or it passes and the monster's stun on the pet stuns (`stunned` true) |
 | `petDefeat` | `petName` | the pet's HP reaches 0 |
 
 The event kinds `petGuard` and `petAttack` SHALL NOT exist. The defeat event SHALL keep naming only the player or the monster as loser.
@@ -266,6 +345,16 @@ The event kinds `petGuard` and `petAttack` SHALL NOT exist. The defeat event SHA
 
 - **WHEN** the monster's hit of 40 lands on a pet at 228 HP
 - **THEN** the attack event has `attacker` `Monster`, `target` `Pet` and `targetHealthPointsAfter` 188
+
+#### Scenario: A tick of poison on the pet
+
+- **WHEN** a monster's damage over time of 25 is taken from a pet at 188 HP
+- **THEN** the skill event has `caster` `Monster`, `lasting` true, `opponent` `Pet`, `damage` 25 and `opponentHealthPointsAfter` 163
+
+#### Scenario: A silence on the pet
+
+- **WHEN** a monster's triggered effect silences the pet for 2 rounds
+- **THEN** the skill event has `opponent` `Pet` and `silenceRounds` 2
 
 #### Scenario: The pet's hit
 

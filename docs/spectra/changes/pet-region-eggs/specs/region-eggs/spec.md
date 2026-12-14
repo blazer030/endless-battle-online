@@ -19,7 +19,7 @@ Every monster SHALL have a rarity, one of `Common`, `Uncommon`, `Rare` and `Lege
 | --- | --- | --- | --- | --- |
 | 0 | none | false | Common | true |
 | 35 | none | false | Uncommon | true |
-| 0 | mission-268 | false | Common | false |
+| 0 | mission-267 | false | Common | false |
 | 0 | mission-133 | true | Common | false |
 
 #### Scenario: Stated values win over the defaults
@@ -29,7 +29,7 @@ Every monster SHALL have a rarity, one of `Common`, `Uncommon`, `Rare` and `Lege
 
 #### Scenario: A mission monster cannot be marked hatchable
 
-- **WHEN** content has a monster with `missionId` "mission-268" and `hatchable` true
+- **WHEN** content has a monster with `missionId` "mission-267" and `hatchable` true
 - **THEN** loading the content throws a `GameContentException` that names that monster
 
 #### Scenario: The official content states neither field

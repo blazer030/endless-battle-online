@@ -14,7 +14,7 @@
 - **BREAKING** 移除內容：三種捕捉器（`item-258`、`item-1837`、`item-2236`）、勳章所兌換 `honour-135`、舊的 `pet-egg` 與 `honour-pet-egg`、任務 `mission-341` 新人入門2。任務 `mission-223` 改名為「[每日]寵物徵集任務」。
 - 存檔：背包與補給欄裡已有的被移除道具由 migration 刪掉（不補償），已接的 `mission-341` 紀錄留著不處理。現有寵物不動。
 - 後台怪物表單可編 `rarity`、`hatchable`，道具表單可編 `eggPlaceId`；草稿與內容試算表照樣來回。
-- 交指定種類寵物的任務維持不變。其中 `mission-268` 捕捉行動要交的 `monster-435` 是任務怪、從此拿不到，處理方式列為待使用者確認（見 design 的 Open Questions），確認前這次不動它。
+- 交指定種類寵物的任務維持不變，只有一個例外：`mission-268` 捕捉行動要交的 `monster-435` 是任務怪、沒有捕捉就拿不到，使用者 2026-12-14 決定「可以先把任務拿掉」——`mission-268` 捕捉行動、它的任務怪 `monster-435` 龍人逃犯與 `encounters.json` 裡 `monster-435` 的 4 列一起刪除，`mission-269` 的前置改成 `mission-267`。
 
 ## Capabilities
 

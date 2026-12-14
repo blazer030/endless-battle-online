@@ -16,7 +16,7 @@ The admin monster record SHALL carry `rarity` (one of `Common`, `Uncommon`, `Rar
 
 #### Scenario: A mission monster cannot be made hatchable
 
-- **WHEN** an editor sets `hatchable` true on a monster whose mission id is `mission-268` and saves
+- **WHEN** an editor sets `hatchable` true on a monster whose mission id is `mission-267` and saves
 - **THEN** the save is refused and the draft is unchanged
 
 ### Requirement: Item records carry the egg place

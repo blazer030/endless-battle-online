@@ -1,6 +1,6 @@
 <!--
 共通規則：一次一個測試（先寫列出的失敗測試，再寫剛好讓它通過的實作）；每一項結束時 `dotnet build` 無警告、相關測試全綠、正式內容載得起來；結構性變更單獨 commit。
-不做的事：不改 `PetCapture.NewPet` 的能力算法、不改名 `PetCapture`／`CapturedPet`、不動現有寵物、不動 `mission-268`、不加「交寵物任務的物種必須可孵」的檢查（design 的 Open Questions 1，待使用者確認）。
+不做的事：不改 `PetCapture.NewPet` 的能力算法、不改名 `PetCapture`／`CapturedPet`、不動現有寵物、不加「交寵物任務的物種必須可孵」的檢查。
 -->
 
 ## 1. 怪物的稀有度與可否孵化
@@ -29,8 +29,8 @@
 
 - [ ] 5.1 [after: 4.2] 冒險勝場不再擲捕捉：刪掉 `PetCapture.Roll`、`CaptureState`、`CaptureRoll`、`AdventureCompanions.Capture`、`AdventureRun.Captured`、`AdvanceSummary` 的捕捉數與 `CaptureEvent`，`AdventureService` 不再從補給欄組捕捉狀態（「捕捉整套移除，不留停用開關」）。對應需求 Pets are not captured in battle 的 A win rolls no capture 情境與 An NPC encounter is not a fight。驗證：`AdventureSimulatorTests` 新增「補給欄有無補給品，勝場之後用掉的亂數一樣多、都沒有新寵物」；`PetCaptureTests` 只留 `NewPet` 的測試；重錄固定種子的期望值。
 - [ ] 5.2 [after: 5.1] API 不再有捕捉：摘要沒有 `petsCaptured`、離線報告沒有 `captured`（`OfflineCapture` 刪除）、事件回應沒有 capture 事件。對應需求 Entering the adventure settles and reports the time away 與 Battle events carry monster names。驗證：冒險端點的 API 測試新增「離線結算 200 場勝利，回應沒有這兩個欄位、寵物數不變」「勝場的事件沒有 capture 類型」；`dotnet build` 後 OpenAPI `v1` 沒有這些欄位。
-- [ ] 5.3 [after: 5.2] 補給欄只收補給品：`ConsumableKind.Capture` 刪除、內容有這個種類時載入丟 `GameContentException`；裝備非補給品的消耗品回 `NOT_EQUIPMENT`。同一項移除內容（「移除的內容與任務文字」）：`items.json` 刪 `item-258`、`item-1837`、`item-2236`，`honour-shop.json` 刪 `honour-135`，`missions.json` 刪 `mission-341`、把 `mission-223` 的標題改成 `[每日]寵物徵集任務`；`TestContent` 的 `test-capture-net` 換成 `test-large-supply`（Supply）並改掉用到它的測試。對應需求 Pets are not captured in battle 的 Capture items are rejected、Equipping an item、Filling the supply slot、Shop goods、Capture content is left out and region eggs are kept custom content。驗證：`JsonGameContentTests` 的拒絕測試；`InventoryServiceTests`「蛋不能放進補給欄」「原本的補給品回到背包」；`EconomyEndpointsTests` 商店範例改用新道具並新增「七級商店都沒有 PetEgg 與 Capture」；`WogImportTests` 新增「正式內容沒有這些紀錄、沒有任務以 `mission-341` 為前置、`mission-340` 還在」。
-- [ ] 5.4 [after: 5.3] `docs/research/wog45/gaps.md` 更新：捕捉器、`honour-135`、`mission-341` 列為沒有匯入的原版紀錄並寫原因；保留的自訂內容拿掉 `pet-egg`、`honour-pet-egg`，加上 21 顆地區蛋（需求 Capture content is left out and region eggs are kept custom content 的 gaps.md 情境）。驗證：`WogImportTests` 裡檢查 gaps.md 的既有測試更新後全綠；人工讀過該兩節。
+- [ ] 5.3 [after: 5.2] 補給欄只收補給品：`ConsumableKind.Capture` 刪除、內容有這個種類時載入丟 `GameContentException`；裝備非補給品的消耗品回 `NOT_EQUIPMENT`。同一項移除內容（「移除的內容與任務文字」）：`items.json` 刪 `item-258`、`item-1837`、`item-2236`，`honour-shop.json` 刪 `honour-135`，`missions.json` 刪 `mission-341` 與 `mission-268`（連同它的任務怪 `monster-435` 龍人逃犯與 `encounters.json` 裡牠的 4 列；`mission-269` 的 `requirements.prerequisiteId` 改成 `mission-267`）、把 `mission-223` 的標題改成 `[每日]寵物徵集任務`；`TestContent` 的 `test-capture-net` 換成 `test-large-supply`（Supply）並改掉用到它的測試。對應需求 Pets are not captured in battle 的 Capture items are rejected、Equipping an item、Filling the supply slot、Shop goods、Capture content is left out and region eggs are kept custom content。驗證：`JsonGameContentTests` 的拒絕測試；`InventoryServiceTests`「蛋不能放進補給欄」「原本的補給品回到背包」；`EconomyEndpointsTests` 商店範例改用新道具並新增「七級商店都沒有 PetEgg 與 Capture」；`WogImportTests` 新增「正式內容沒有這些紀錄、沒有任務以 `mission-341` 為前置、`mission-340` 還在」。
+- [ ] 5.4 [after: 5.3] `docs/research/wog45/gaps.md` 更新：捕捉器、`honour-135`、`mission-341`、`mission-268`、`monster-435` 列為沒有匯入的原版紀錄並寫原因；保留的自訂內容拿掉 `pet-egg`、`honour-pet-egg`，加上 21 顆地區蛋（需求 Capture content is left out and region eggs are kept custom content 的 gaps.md 情境）。驗證：`WogImportTests` 裡檢查 gaps.md 的既有測試更新後全綠；人工讀過該兩節。
 
 ## 6. 遊戲前端
 
@@ -46,5 +46,5 @@
 
 ## 8. 收尾
 
-- [ ] 8.1 [after: 6.3, 7.3] 確認「交指定種類的任務維持不變」：`missions.json` 的 29 個 `deliverPet` 與 2 份 `dailyPets` 沒有被改動（`mission-268` 仍是交 `monster-435`），`mission-objectives`、`missions` 的既有測試全綠。驗證：`git diff backend/content/missions.json` 只有 `mission-341` 刪除與 `mission-223` 的標題。
+- [ ] 8.1 [after: 6.3, 7.3] 確認「交指定種類的任務維持不變」：`missions.json` 剩下的 28 個 `deliverPet` 與 2 份 `dailyPets` 沒有被改動，指到的物種在新規則下全部孵得出來；`mission-objectives`、`missions` 的既有測試全綠。驗證：`git diff backend/content/missions.json` 只有 `mission-341` 與 `mission-268` 刪除、`mission-269` 的前置、`mission-223` 的標題。
 - [ ] 8.2 [after: 8.1] `./scripts/check.sh` exit code 0（含 OpenAPI 與兩份 `schema.ts` 是最新的）。
