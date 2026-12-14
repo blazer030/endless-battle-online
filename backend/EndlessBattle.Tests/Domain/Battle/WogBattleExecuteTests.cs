@@ -251,6 +251,16 @@ public class WogBattleExecuteTests
             battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.Reflected, Caster: CombatSide.Monster } reflected && reflected.AtSeconds == events[executedIndex].AtSeconds);
     }
 
+    // 有好幾個斬殺時看門檻最高的那一個：暴擊 160（300 → 140），10% 的不夠、20% 的斬殺
+    [Fact]
+    public void The_highest_threshold_counts()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(300), [Attack(Physical(100)), Execution(10, slot: 2, id: "low"), Execution(20, slot: 3, id: "high")],
+            new ScriptedRandom(0.5));
+
+        Assert.Equal("high", Assert.Single(Executions(outcome)).SkillId);
+    }
+
     // 規格「The rest of the action is not thrown」：3 下的攻擊技能，第一下暴擊斬殺後，後兩下不打、戰鬥照致命一擊結束
     [Fact]
     public void The_rest_of_the_action_is_not_thrown()
