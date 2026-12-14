@@ -129,6 +129,8 @@ public sealed class AdventureService(
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
         var supply = SupplyOf(equipped, character.Settings);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
+        // 戰鬥用的寵物由物種、等級、親密度現算
+        var carried = carriedPet is null ? null : new CarriedPet(carriedPet, content.GetMonster(carriedPet.MonsterId));
         var contract = await mercenaries.FindAsync(character.Id, cancellationToken);
         var job = content.GetJob(character.JobId);
         var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, levelBonuses, mastered, equipped, cancellationToken);
@@ -146,7 +148,7 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
+                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
                     lodging, ExperienceMultiplierOf(placeId), content.GetPlace(placeId).Drops)
                 : null;
         var run = AdventureSimulator.Settle(
@@ -167,7 +169,7 @@ public sealed class AdventureService(
             bonus,
             supply,
             mercenaryRun?.Missions ?? tracked,
-            new AdventureCompanions(carriedPet, ownedPets.Count),
+            new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
             lodging,
             ExperienceMultiplierOf(character.PlaceId),

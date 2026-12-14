@@ -53,7 +53,7 @@ public static class MercenarySimulator
         IReadOnlyList<PlaceEncounter> encounters,
         IReadOnlyList<EquippedSkill> skills,
         EquipmentBonus equipment,
-        Pet? carriedPet,
+        CarriedPet? carriedPet,
         IReadOnlyList<ActiveMission> missions,
         DateTimeOffset now,
         IRandomSource random,
@@ -105,7 +105,7 @@ public static class MercenarySimulator
             var derived = DerivedStats.From(character, job, levelBonuses, equipment);
             var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, levelBonuses, equipment);
             var opponent = CombatantState.From(monster, met.Level);
-            var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, pet: null, monsterSkills: monster.Skills);
+            var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, carriedPet?.ToBattlePet(player), monsterSkills: monster.Skills);
 
             long experience = 0, money = 0;
             IReadOnlyList<string> dropped = [];

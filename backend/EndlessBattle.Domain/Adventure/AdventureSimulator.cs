@@ -144,7 +144,7 @@ public static class AdventureSimulator
         private readonly IReadOnlyList<CharacterBuff> lodgings;
         private readonly double experienceMultiplier;
         private readonly IReadOnlyList<DropEntry> placeDrops;
-        private readonly Pet? carriedPet;
+        private readonly CarriedPet? carriedPet;
         private readonly int petCount;
         private readonly EquipmentBonus bonus;
         private readonly bool usesSkillPoints;
@@ -283,8 +283,9 @@ public static class AdventureSimulator
             var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
             var monster = CombatantState.From(definition, encounter.Level);
             // 補給的剩餘數量一場接一場帶下去；每場的 9 次上限由戰鬥自己重新計算
+            var pet = carriedPet?.ToBattlePet(player);
             var outcome = WogBattle.Run(
-                player, monster, skills, supply, random, pet: null, character.Settings.EscapeHealthPointsPercent, character.Money, definition.Skills);
+                player, monster, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, definition.Skills);
             supply = outcome.Supply;
             var fightStart = Cursor;
             var fightEnd = fightStart + outcome.Events[^1].AtSeconds;
@@ -295,7 +296,12 @@ public static class AdventureSimulator
             if (keepEvents)
             {
                 events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, definition.HealthPoints, definition.HealthPoints,
-                    player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Name, carriedPet?.MonsterId));
+                    player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Pet.Name, carriedPet?.Pet.MonsterId)
+                {
+                    PetLevel = carriedPet?.Pet.Level,
+                    PetMaxHealthPoints = pet?.State.MaxHealthPoints,
+                    PetOnField = pet is null ? null : false,
+                });
                 foreach (var battleEvent in outcome.Events)
                 {
                     events.Add(battleEvent with { AtSeconds = battleEvent.AtSeconds + fightStart });

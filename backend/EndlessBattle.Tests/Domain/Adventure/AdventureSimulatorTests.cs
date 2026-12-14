@@ -1044,27 +1044,54 @@ public class AdventureSimulatorTests
         TrackedMissions.AssertSame([chiefHunt.WithProgress(1)], run.Missions);
     }
 
-    // 會還手的怪：hp 200、at 15、df 5，一場打好幾回合，讓寵物有機會代擋與出手
+    // 會還手的怪：hp 200、at 15、df 5，一場打好幾回合，讓寵物有機會登場與出手
     private static readonly MonsterDefinition Brute = Monster("test-brute", hp: 200, at: 15, df: 5);
+
+    // 寵物的物種：test-sprite（hp 100、at 10）
 
     private static AdventureRun RunWithPet(Character character, double seconds, Pet? pet, IRandomSource random, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character, Warrior, [], Place, Rows(monsters.Length == 0 ? [Brute] : monsters), ItemOf, [], From, From.AddSeconds(seconds), random,
             proficiency: 0,
             masterySkillName: null,
-            Armor, companions: new AdventureCompanions(pet));
+            Armor, companions: new AdventureCompanions(pet is null ? null : new CarriedPet(pet, Sprite)));
 
-    // 親密度 255、出擊值 255（積極、玩家 au 10 對 10）→ 出擊率 21；代擋量 5000 整段都用不完
+    // 親密度 100 → 登場率 40（寵物比主角弱、強度係數 1）：每場都帶著，幾場裡寵物會登場、出手
     [Fact]
     public void Adventure_CarriedPetJoinsEveryFight()
     {
-        var pet = TestPets.Create("小雪", "test-sprite", defense: 5000, spirit: 255, intimacy: 255);
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 100);
 
         var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(7));
 
         var encounters = run.Events.OfType<EncounterEvent>().ToList();
         Assert.NotEmpty(encounters);
         Assert.All(encounters, encounter => Assert.Equal(("小雪", "test-sprite"), (encounter.PetName, encounter.PetMonsterId)));
+        Assert.NotEmpty(run.Events.OfType<PetEnterEvent>());
+        Assert.Contains(run.Events.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet);
+    }
+
+    // 規格 pet-combat「Battle events report the pet」的遭遇事件：Lv 7、親密度 40 → 物種在 Lv 7 的 HP 乘 (50 + 20) ÷ 100；每場從場外開始
+    [Fact]
+    public void Encounter_reports_pet_level_and_max_health()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 40) with { Level = 7 };
+        var expected = (int)Math.Round(Sprite.AtLevel(7).HealthPoints * 0.7, MidpointRounding.AwayFromZero);
+
+        var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(7));
+
+        var encounter = run.Events.OfType<EncounterEvent>().First();
+        Assert.Equal((7, expected, false), (encounter.PetLevel, encounter.PetMaxHealthPoints, encounter.PetOnField));
+        Assert.True(expected > Sprite.HealthPoints * 0.7);
+    }
+
+    [Fact]
+    public void Encounter_without_a_pet_has_no_pet_fields()
+    {
+        var run = RunWithPet(Hero(), seconds: 60, pet: null, new SeededRandom(7));
+
+        Assert.All(run.Events.OfType<EncounterEvent>(), encounter =>
+            Assert.Equal(((string?)null, (int?)null, (int?)null, (bool?)null), (encounter.PetName, encounter.PetLevel, encounter.PetMaxHealthPoints, encounter.PetOnField)));
     }
 
     // 沒有攜帶寵物（companions 為 null 或 CarriedPet 為 null）：事件與擲骰都和計畫 8 相同

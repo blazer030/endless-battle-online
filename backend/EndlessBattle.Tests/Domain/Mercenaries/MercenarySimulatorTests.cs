@@ -44,7 +44,7 @@ public class MercenarySimulatorTests
         MercenaryContract contract,
         MercenaryDefinition? definition = null,
         IReadOnlyList<MonsterDefinition>? monsters = null,
-        Pet? pet = null,
+        CarriedPet? pet = null,
         IReadOnlyList<ActiveMission>? missions = null,
         IRandomSource? random = null,
         IReadOnlyList<EquippedSkill>? skills = null,
@@ -358,18 +358,19 @@ public class MercenarySimulatorTests
         Assert.Equal(run.Proficiency, levelUp.Proficiency);
     }
 
-    // 力量、敏捷 0 的角色每下 1 點打 rock，沒有寵物時 40 回合超限（rock 每下 60，滿血 350 撐不住時就是敗場，都不是勝場）。
-    // 帶寵物（出擊率 10 + 10 + 1 = 21，擲 1 < 21）：怪物命中都由寵物代擋，回合末寵物物理一擊 6000 對 df 1000 擊倒 rock。
-    // 舊的寵物一擊已拿掉，模擬改用新模型（任務 6.9）之前寵物只代擋
-    [Fact(Skip = "模擬改用新的寵物模型後改寫（pet-battle-revamp 6.9）")]
-    public void Mercenary_CarriedPetJoins()
+    // 傭兵戰鬥照新規則帶攜帶中的寵物：rock 不還手、護甲 2000、HP 1000，主角（物理上限 77）每下只剩個位數，40 回合超限不是勝場。
+    // 寵物物種攻擊 180、敏捷與精神 1：跟主角有的三項（物理上限、敏捷、精神）比，平均不到 1 倍 → 親密度 100 的登場率 40；
+    // 擲 0.0 第 1 回合就登場、之後活力都過，寵物每下打進三四十點，跟主角一起打倒 rock
+    [Fact]
+    public void Carried_pet_fights_with_the_new_rules()
     {
-        var tough = Hero() with { Base = Hero().Base with { Strength = 0, Agility = 0 } };
-        var rock = Monster("rock", hp: 60, at: 40, df: 1000);
-        var pet = TestPets.Create(attack: 5000, defense: 5000, spirit: 255, intimacy: 255);
+        var rock = Monster("rock", hp: 1000, at: 0, df: 2000);
+        var species = new MonsterDefinition("test-beast", "test-beast", 500, ManaPoints: 0, Attack: 180, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, Meet: 0)
+            { Experience = 0, Money = 0 };
+        var pet = new CarriedPet(TestPets.Create(intimacy: 100), species);
 
-        var with = Run(tough, Contract(10, Now), monsters: [rock], pet: pet);
-        var without = Run(tough, Contract(10, Now), monsters: [rock]);
+        var with = Run(Hero(), Contract(10, Now), monsters: [rock], pet: pet);
+        var without = Run(Hero(), Contract(10, Now), monsters: [rock]);
 
         Assert.Equal(MercenaryFightResult.Won, Assert.Single(with.Fights).Result);
         Assert.NotEqual(MercenaryFightResult.Won, Assert.Single(without.Fights).Result);
