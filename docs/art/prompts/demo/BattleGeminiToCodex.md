@@ -303,6 +303,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 圖 1 是女盜賊的現用待機格，只用來對畫風；選她是因為同樣約 2.5 頭身、長大波浪髮，女戰士是 3 頭身。圖 2 是女術士立繪。完整版。FULL 表加了 sorcerer-f：約 2.5 頭身、大頭、暗灰青長大波浪髮到背中間、深藍長裙配米白內襯喇叭袖、棕皮束腰。
   - 行走、揮擊、閃避、勝利照男術士（行走用第二版的加強寫法），把「他」換成「她」，再加上長裙、披肩和長髮往後飄。
   - 舉起照底稿，單手舉杖過頭。倒下補「沒有手碰到杖」，因為現用圖的杖立在地上還被握著。底稿兩處 him 改成 her。舊的喝藥句本來就沒寫塞子。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/sorcerer-f-pose/`）使用者：「看起來動作沒什大問題，也是喝藥的表情而已」。
+  - Codex：`codexfromgem/run-sof.sh`（sofbrief-A/B/C、softpl-*、sofstyle-codex-idle.png），三張各一次（60、60、70 秒）。C 張只把喝藥改成開心的 ^ ^，動作沒改。
+  - 後製：`post.py sofcfg src=sorcerer-f-pose` → `post11.py codexfromgem/sofcfg-4x3.png sorcerer-f-codexfromgem trial-sofcfg-sorcerer-f`（366×332，anchor 0.9337；待機人物高 270，現用 272）。對照 `compare4.py sof` → `shots/cfg4sof-*.png`。
+  - 素材庫 v575 在一階板放了候選列 `sorcerer-f-codexgem`（blob 2e716109eca794dd582e8b5669b341ba），等使用者確認。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
