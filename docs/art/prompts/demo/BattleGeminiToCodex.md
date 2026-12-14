@@ -313,6 +313,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 舉起、揮擊、閃避使用者選 (a)（「三個都a」）：舉起照底稿雙手像握球棒握琴頸、扛到右肩後上方（現用圖是單手）；揮擊（`STRIKE`）雙手往前下砸到底，拳頭在腰的高度；閃避（`DODGE`）照刺客、盜賊、術士往左後仰、前膝抬高，雙手抱琴在胸前。
   - 底稿武器規則寫「左手只在 playing hold 才加入」，跟舉起、揮擊的雙手衝突（現用圖這兩格因此只畫單手），補成「playing hold 或 BOTH hands」。
   - 照慣例：倒下補「沒有手碰到琴、不在腿上」（現用圖琴抱在腿上）；行走補「整把琴要畫出來」（男術士第一版漏杖的教訓）；勝利（`VICTORY`）左手伸直把琴舉過頭；喝藥不畫塞子。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/bard-m-pose/`）使用者：「看起來動作都沒問題，直接請 codex 產」。受擊格琴在遠側那隻手，照圖沒改。
+  - Codex：`codexfromgem/run-bmd.sh`（bmdbrief-A/B/C、bmdtpl-*、bmdstyle-codex-idle.png），三張各一次（100、90、90 秒），沒改任何動作。
+  - 後製：`post.py bmdcfg src=bard-m-pose` → `post11.py codexfromgem/bmdcfg-4x3.png bard-m-codexfromgem trial-bmdcfg-bard-m`（359×317，anchor 0.918；待機人物高 271，現用 273）。喝藥格羽毛比其他格高，白邊圖的透明留白超出格子 1 px，`post11.py` 的檢查改成只看有顏色的像素（備份 `post11-before-bard-m.py`）。對照 `compare4.py bmd` → `shots/cfg4bmd-*.png`。
+  - 素材庫 v577 在一階板放了候選列 `bard-m-codexgem`（blob d7231275aa88fa10be35e6f56d49b2eb），等使用者確認。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
