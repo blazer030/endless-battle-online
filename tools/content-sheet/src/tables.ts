@@ -46,6 +46,22 @@ type TableSpec = {
 
 type Row = { key: string; parentKey: string | null; value: JsonObject }
 
+// 內容可寫可不寫的欄位：沒有一筆紀錄寫時也要有一欄，才能在試算表裡填；空白格不寫出
+const optionalColumns: Record<string, readonly { key: string; kind: Kind }[]> = {
+  monsters: [
+    { key: "rarity", kind: "string" },
+    { key: "hatchable", kind: "boolean" },
+  ],
+  items: [{ key: "eggPlaceId", kind: "number" }],
+}
+
+const withOptionalColumns = (table: string, columns: ColumnSpec[]): ColumnSpec[] => [
+  ...columns,
+  ...(optionalColumns[table] ?? [])
+    .filter(({ key }) => !columns.some((column) => headerOf(column.path) === key))
+    .map(({ key, kind }): ColumnSpec => ({ path: [key], kind, blank: "omit" })),
+]
+
 const isObject = (value: Json | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
@@ -196,11 +212,12 @@ const buildTables = (
   rows: Row[],
   hasId: boolean,
 ): Built[] => {
-  const columns = analyze(
+  const analyzed = analyze(
     rows.map((row) => row.value),
     [],
     name,
   )
+  const columns = parent === null ? withOptionalColumns(name, analyzed) : analyzed
   const children = columns.filter((column) => column.kind === "count")
   // 有子表才需要列的鍵：有 id 用 id，否則另加 $key 欄
   const key = hasId ? "id" : children.length > 0 ? KeyColumn : null

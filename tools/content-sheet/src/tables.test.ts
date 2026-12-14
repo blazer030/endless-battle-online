@@ -61,6 +61,7 @@ describe("real content", () => {
     )
   })
 
+  // 地點的掉落拆成子表，跟怪物的掉落一樣一列一個道具
   // 每個地區都掉自己的地區蛋（pet-region-eggs）
   test("ToTables_PlaceDropsBecomeAChildTable", () => {
     const tables = toTables(realFiles)
@@ -92,6 +93,32 @@ describe("real content", () => {
     expect(changed).toHaveLength(1)
     expect(changed[0]).toContain('"id": "monster-1"')
     expect(changed[0]).toContain('"healthPoints": 999,')
+  })
+
+  // 規格 content-draft「The content sheet carries the new fields」：沒有紀錄寫的欄位也有一欄
+  test("ToTables_MonstersAndItemsHaveTheEggColumns", () => {
+    const tables = toTables(realFiles)
+    const monsters = tableOf(tables, "monsters")
+    const items = tableOf(tables, "items")
+
+    expect(monsters.headers).toEqual(expect.arrayContaining(["rarity", "hatchable"]))
+    expect(rowWhere(monsters, "id", "monster-2")[column(monsters, "rarity")]).toBeNull()
+    expect(rowWhere(items, "id", "region-egg-3")[column(items, "eggPlaceId")]).toBe(3)
+  })
+
+  // 規格 content-draft「A rarity typed in the sheet」
+  test("FromTables_TypedRarityRewritesOnlyThatMonster", () => {
+    const tables = toTables(realFiles)
+    const monsters = tableOf(tables, "monsters")
+    rowWhere(monsters, "id", "monster-2")[column(monsters, "rarity")] = "Rare"
+
+    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
+
+    const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"id": "monster-2"')
+    expect(changed[0]).toContain('"rarity": "Rare"')
+    expect(changed[0]).not.toContain("hatchable")
   })
 
   // 怪物的固定經驗（fixed-monster-experience）是怪物工作表的一欄，改一格只動那隻怪
