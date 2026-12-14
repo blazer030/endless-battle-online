@@ -297,6 +297,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex：`codexfromgem/run-sm.sh`（smbrief-A/B/C、smtpl-*、smstyle-codex-idle.png），三張各一次（80、90、80 秒），沒改任何動作。
   - 後製：`post.py smcfg src=sorcerer-m-pose` → `post11.py codexfromgem/smcfg-4x3.png sorcerer-m-codexfromgem trial-smcfg-sorcerer-m`（367×329，anchor 0.9301；待機人物高 275，現用 275）。對照 `compare4.py sm` → `shots/cfg4sm-*.png`。
   - 素材庫 v573 在一階板放了候選列 `sorcerer-m-codexgem`（blob 1843f2ac390726478f16a8e9f43a066a），等使用者確認。
+  - **上線**（使用者：「換成現用」，素材庫 v574）：`heroes/sorcerer-m-*` ← `trial-smcfg-sorcerer-m`，`extra/drink-sorcerer-m-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-sm/`、`extra-before-codexgem-sm/`。`prep_extra.py` 加 `SHEETS.pop('sorcerer-m', None)`（備份 `prep_extra-before-codexgem-sm.py`）。`strips.py` 重做後只有 `sorcerer-m.webp` 變，跟候選逐位元相同。舊現用 blob 0e518aac30aee5b7592f96b03feee8e1 移到備用（`patch-sorcerer-m-old-spare.py`）。格子 367×329（原 365×358）。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
