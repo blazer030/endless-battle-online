@@ -328,6 +328,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 使用者：「倒下的那個琴變型了」——C 張倒下格 Codex 把琴畫成兩頭都有琴頭。只重畫 C（`run-bfd.sh C2`，`bfdbrief-C2.txt` 補寫「琴身那端沒有弦軸、只有一個琴頸和一個琴頭」），`post.py bfdcfg src=bard-f-pose 8=C2` 只換倒下格，其他格不動（第一版組合留在 `bfdcfg-4x3-v1.png`）。
   - 素材庫 v580 一階板的候選列 `bard-f-codexgem` 換成修好的版本（blob 5d5c9a25bda11907559871535e7b5c43；v579 的第一版 9a610c3299c1cfaba8bdbbff68932e5d 不再使用），等使用者確認。
   - **上線**（使用者：「換成現用」，素材庫 v581）：`heroes/bard-f-*` ← `trial-bfdcfg-bard-f`，`extra/drink-bard-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-bfd/`、`extra-before-codexgem-bfd/`。`prep_extra.py` 加 `SHEETS.pop('bard-f', None)`（備份 `prep_extra-before-codexgem-bfd.py`）。`strips.py` 重做後只有 `bard-f.webp`（與 `strips.json` 的 bard-f 那筆）變，跟候選逐位元相同。舊現用 blob 49e2a00d2d8a5b6d58d1a502a1050df3 移到備用（`patch-bard-f-old-spare.py`）。格子 328×316（原 407×318）。一階八個角色都換完了。
+- **男劍士**（`make_posepack.py swordsman-m 男劍士 --ref=assassin-m`，2026-12-14 出包；二階第一個，使用者：「從劍士開始吧」「照推薦」）：
+  - 圖 1 是男刺客的新現用待機格，只用來對畫風；同是二階約 3 頭身、武器不同。圖 2 是男劍士立繪。完整版。FULL 表加了 swordsman-m：約 3 頭身、暗灰青短亂髮 (81,94,94)、暗紅菱格棉甲、銀胸甲單邊肩甲與護臂、紅腰帶、炭灰長褲、銀脛甲；REFS 加了 assassin-m。
+  - 三格使用者照推薦選：舉起 (b) 照男女戰士，雙手握劍柄舉在頭旁、劍尖朝前上、臉露出來（另一個是底稿的高舉過頭、劍尖朝後上）；揮擊 (a) 照戰士往前下劈到底，拳頭在腰的高度、劍尖低於胸口（現用圖把劍水平伸出像刺）；閃避 (a) 照男女戰士往後跳在半空、雙膝收起、身體和臉朝右、劍豎在胸前（另一個是刺客那類的後仰抬膝）。
+  - 照慣例：倒下補「沒有手碰到劍」（現用圖劍插在地上還被手握著）；勝利（`VICTORY`）左手伸直把劍舉過頭；喝藥不畫塞子。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
