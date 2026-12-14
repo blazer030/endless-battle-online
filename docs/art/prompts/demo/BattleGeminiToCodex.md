@@ -293,6 +293,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 閃避（`DODGE`）：照刺客、盜賊的後仰抬膝，雙手橫握杖擋在胸前。
   - 照慣例補的：倒下補「沒有手碰到杖」（現用圖杖立在地上還被握著）、勝利（`VICTORY`）手伸直、拳頭高過頭頂、喝藥不畫塞子。
   - 第一版 Gemini 圖（`gemini-pose-v1.webp`，提示詞 `prompt-pose-v1.txt`、`prompts-v1.md`）行走格沒畫杖。使用者：「走路圖法杖沒了，調整 prompt 我重新請 gemini 產」。第二版加 `WALK` 表，只改行走格：右手拄杖、整支杖要畫出來、幾乎直立、水晶高過頭頂。第一版的勝利格拳頭只到肩高、沒舉過頭頂；問了使用者，他說「照第一版就好」，勝利格的提示詞不加重。
+  - 第二版 Gemini 圖（`gemini-pose.webp`，切格 `gemini/sorcerer-m-pose/`）使用者：「看起來沒什麼問題」。
+  - Codex：`codexfromgem/run-sm.sh`（smbrief-A/B/C、smtpl-*、smstyle-codex-idle.png），三張各一次（80、90、80 秒），沒改任何動作。
+  - 後製：`post.py smcfg src=sorcerer-m-pose` → `post11.py codexfromgem/smcfg-4x3.png sorcerer-m-codexfromgem trial-smcfg-sorcerer-m`（367×329，anchor 0.9301；待機人物高 275，現用 275）。對照 `compare4.py sm` → `shots/cfg4sm-*.png`。
+  - 素材庫 v573 在一階板放了候選列 `sorcerer-m-codexgem`（blob 1843f2ac390726478f16a8e9f43a066a），等使用者確認。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
