@@ -240,6 +240,15 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 組合：`post.py fcfg src=warrior-f-pose2` → `post11.py`（prep 名 `trial-fcfg-warrior-f`）。待機身高 267，現用是 268。
     - 對照圖：`compare4.py wf` → `shots/cfg4f-*`。模式名 `f` 是女刺客的。
     - 素材庫：v565 在一階板放了候選列 `warrior-f-codexgem`。`build.py` 的候選列改成查 `CANDS` 表。
+  - **勝利格舉高**：使用者：「目前的看起來還行，好像可以讓勝利的手再舉高一點就好」。
+    - 舉起沿用，不重產 A 張。
+    - C2：`fbrief-C2.txt`，用 `run-f3.sh` 跑，版型 `ftpl2-C`。舉劍的手伸直、拳頭高過頭頂。只換勝利那一格，其他十格逐位元組不變。
+    - `post.py` 改了兩處：
+      - 換格用的那張，比例改成對齊這張裡沒換的格組合後的大小。原本照 Gemini 原格算，勝利格變高，整格會被縮小。
+      - 加 `x<格>=<倍數>`。Codex 在 C2 把勝利格的人畫得比同張其他格小，用頭到腳、不含舉起的手量，補 `x9=1.056`。
+    - 組合指令：`post.py fcfg src=warrior-f-pose2 9=C2 x9=1.056` → `warrior-f-codexfromgem2`，prep 名 `trial-fcfg2-warrior-f`。
+    - 格高從 320 變成 383。手舉高、劍尖更高，素材庫那列固定 300 高，看起來會比第一個候選小一些。現用女戰士的格高是 359。
+    - 素材庫：v566 的候選列換成 `warrior-f-codexgem2`，第一個候選移到備用。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
