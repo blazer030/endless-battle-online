@@ -265,4 +265,30 @@ public class MonsterTargetTests
             round.Where(battleEvent => battleEvent is PetDefeatEvent or SkillEvent { Caster: CombatSide.Monster })
                 .Select(battleEvent => battleEvent is SkillEvent cast ? cast.SkillId : "PetDefeat"));
     }
+
+    // 普通攻擊打中後追加的輔助技能：機率 100、冷卻 10，發動時削掉對手目前 HP 的 percent%
+    private static EquippedSkill FollowUpCut(double percent) =>
+        new(new SkillDefinition("follow-cut", "斷魂", SkillType.Active, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(percent, 0)])]) { Role = SkillRole.Support }, 1, 1);
+
+    // 缺陷：同一下的幾招追加出手先照寵物一起算好；迴響打倒寵物（普攻 80 → 剩 20，再 80），斷魂照寵物的 20 HP 算、套到主角身上
+    [Fact]
+    public void Second_follow_up_after_the_pet_falls_cuts_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(1), FollowUpCut(50)]);
+
+        var cut = Round(outcome, 1).OfType<SkillEvent>().Single(cast => cast.SkillId == "follow-cut");
+        Assert.Equal((CombatSide.Player, 5000, 5000), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
+    }
+
+    // 規格「The rest of the attack goes to the hero when the pet falls」：追加出手一招判定、結算（含出手清單）完才判定下一招；斷魂記在寵物倒下之後
+    [Fact]
+    public void Follow_up_skills_settle_one_at_a_time()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(1), FollowUpCut(50)]);
+
+        Assert.Equal(["echo:", "PetDefeat", "follow-cut:Player"],
+            Round(outcome, 1).Where(battleEvent => battleEvent is PetDefeatEvent or SkillEvent { Caster: CombatSide.Monster })
+                .Select(battleEvent => battleEvent is SkillEvent cast ? $"{cast.SkillId}:{cast.Opponent}" : "PetDefeat"));
+    }
 }

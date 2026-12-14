@@ -481,80 +481,88 @@ public static class WogBattle
 
         // 普通攻擊命中後的技能（規格 skill-strikes「Skills can follow the caster's normal attack」）：先記一筆觸發的技能事件，
         // 再馬上打那一級的出手清單，時間都跟著那一下普通攻擊；這些下照出手清單的規則，不再追加出手。kinds 是來源為普通攻擊的一下打的面
+        // 追加出手一招判定、結算（含它的出手清單）完才判定下一招，每招判定前取目前的對手（寵物倒下後是主角）。
+        // 有一方倒下後剩下的招照舊判定（擲骰、開始冷卻），但不結算
         void FollowUp(Fighter attacker, IReadOnlyList<AttackKind> kinds, double atSeconds)
         {
-            var defender = OpponentOf(attacker);
-            foreach (var cast in attacker.Caster.CastFollowUp(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
-                         ResistanceOf(defender, attacker)))
+            var stopped = false;
+            attacker.Caster.CastFollowUp(attacker.HealthPoints, attacker.ManaPoints, random, () => SkillOpponentOf(attacker), cast =>
             {
-                Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
-                ApplyModifiers();
-                var (landed, landedDamage, landedCritical) = (0, 0L, false);
-                var progress = new StrikeProgress();
-                foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
+                if (!stopped)
                 {
-                    if (!progress.Throws((strike, entry)))
-                    {
-                        continue;
-                    }
+                    stopped = FollowUpCast(attacker, kinds, atSeconds, cast);
+                }
+            });
+        }
 
-                    defender = OpponentOf(attacker);
-                    UpdateHealthPoints();
-                    var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
-                    var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strike, random,
-                        attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
-                    var damage = result.Damage;
-                    // 兩面的一下任一份打中就算打中
-                    var hitPart = result.Parts.Any(part => part.Hit);
-                    Damage(defender, damage);
-                    Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
-                    Execute(attacker, defender, result, atSeconds);
-                    if (Reflect(defender, attacker, result, atSeconds))
-                    {
-                        return;
-                    }
-
-                    if (EvadedPhysical(result) && defender.Caster.Evaded())
-                    {
-                        ApplyModifiers();
-                    }
-
-                    if (hitPart)
-                    {
-                        progress.Landed();
-                        landed++;
-                        landedDamage += damage;
-                        landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
-                        var affected = OpponentOf(attacker);
-                        if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
-                                affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), cast.Equipped) is { } triggered)
-                        {
-                            RecordTriggered(attacker, triggered, atSeconds);
-                            ApplyModifiers();
-                        }
-                    }
-
-                    HitSkills(attacker, result, atSeconds);
-                    // 只有主角或怪物倒下才停；寵物倒下時剩下的下打新的目標（主角）
-                    if (Over())
-                    {
-                        break;
-                    }
+        // 一招追加出手：記事件、打它的出手清單。回傳有一方倒下（含攻擊方被反射打倒）
+        bool FollowUpCast(Fighter attacker, IReadOnlyList<AttackKind> kinds, double atSeconds, SkillCast cast)
+        {
+            var defender = OpponentOf(attacker);
+            Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+            ApplyModifiers();
+            var (landed, landedDamage, landedCritical) = (0, 0L, false);
+            var progress = new StrikeProgress();
+            foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
+            {
+                if (!progress.Throws((strike, entry)))
+                {
+                    continue;
                 }
 
-                var waitedOn = OpponentOf(attacker);
-                if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
-                        waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), cast.Equipped) is { } waited)
+                defender = OpponentOf(attacker);
+                UpdateHealthPoints();
+                var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
+                var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strike, random,
+                    attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
+                var damage = result.Damage;
+                // 兩面的一下任一份打中就算打中
+                var hitPart = result.Parts.Any(part => part.Hit);
+                Damage(defender, damage);
+                Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
+                Execute(attacker, defender, result, atSeconds);
+                if (Reflect(defender, attacker, result, atSeconds))
                 {
-                    RecordTriggered(attacker, waited, atSeconds);
+                    return true;
+                }
+
+                if (EvadedPhysical(result) && defender.Caster.Evaded())
+                {
                     ApplyModifiers();
                 }
 
+                if (hitPart)
+                {
+                    progress.Landed();
+                    landed++;
+                    landedDamage += damage;
+                    landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
+                    var affected = OpponentOf(attacker);
+                    if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
+                            affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), cast.Equipped) is { } triggered)
+                    {
+                        RecordTriggered(attacker, triggered, atSeconds);
+                        ApplyModifiers();
+                    }
+                }
+
+                HitSkills(attacker, result, atSeconds);
+                // 只有主角或怪物倒下才停；寵物倒下時剩下的下打新的目標（主角）
                 if (Over())
                 {
-                    return;
+                    break;
                 }
             }
+
+            var waitedOn = OpponentOf(attacker);
+            if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
+                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), cast.Equipped) is { } waited)
+            {
+                RecordTriggered(attacker, waited, atSeconds);
+                ApplyModifiers();
+            }
+
+            return Over();
         }
 
         // 打中的一下之後：先給累加的效果加層（這一下自己不吃新的一層），再由物理判定打中的第一份試一次物理命中後的技能、
