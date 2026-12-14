@@ -4,7 +4,7 @@
 
 ## 2. 能力模型（Domain）
 
-- [ ] 2.1 實作「能力現算不存：物種在等級的樣子再乘親密度比例」（規格 `pet-combat`「A pet's abilities come from its species, level and intimacy」）：先寫失敗測試 `PetAbilitiesTests.Level_first_then_intimacy`（物種 Lv 1 HP 200、物理傷害 40，Lv 11、親密度 40 → HP 228、物理傷害 46），再加 `Ratio_by_intimacy`（0→50%、30→65%、100→100%）、`Element_stability_penetration_and_skill_levels_are_not_multiplied`、`Ratings_the_species_sets_are_multiplied`，每條綠了才寫下一條。完成時 `Domain/Pets` 有一個由 `Pet` 的等級、親密度與物種算出戰鬥用怪物定義的純函式。驗證：`dotnet test --filter-class "*PetAbilitiesTests"`。
+- [x] 2.1 實作「能力現算不存：物種在等級的樣子再乘親密度比例」（規格 `pet-combat`「A pet's abilities come from its species, level and intimacy」）：先寫失敗測試 `PetAbilitiesTests.Level_first_then_intimacy`（物種 Lv 1 HP 200、物理傷害 40，Lv 11、親密度 40 → HP 228、物理傷害 46），再加 `Ratio_by_intimacy`（0→50%、30→65%、100→100%）、`Element_stability_penetration_and_skill_levels_are_not_multiplied`、`Ratings_the_species_sets_are_multiplied`，每條綠了才寫下一條。完成時 `Domain/Pets` 有一個由 `Pet` 的等級、親密度與物種算出戰鬥用怪物定義的純函式。驗證：`dotnet test --filter-class "*PetAbilitiesTests"`。
 - [ ] 2.2 實作「登場率與「太強」的算法」（規格 `pet-combat`「The pet's entry is rolled once a round until it enters」的機率部分）：先寫失敗測試 `PetEntryChanceTests.Chance_by_intimacy`（0→20、35→26、100→40），再加 `Stronger_pet_enters_less_often`（平均 0.8、1.25、1.5、2.0 → 係數 1、0.5、0、0）、`Item_with_hero_value_zero_or_less_is_left_out`、`All_items_left_out_gives_average_zero`。驗證：`dotnet test --filter-class "*PetEntryChanceTests"`。
 
 ## 3. 資料與寵物的取得

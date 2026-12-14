@@ -1,0 +1,89 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Pets;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Domain.Pets;
+
+public class PetAbilitiesTests
+{
+    private static MonsterDefinition Species() =>
+        new("monster-x", "測試", HealthPoints: 200, ManaPoints: 0, Attack: 40, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0)
+        {
+            Experience = 1,
+        };
+
+    // 規格 pet-combat「Level first, then intimacy」：Lv 11 的物種 HP 326、物理傷害 65，親密度 40 的比例 70% → 228、46
+    [Fact]
+    public void Level_first_then_intimacy()
+    {
+        var pet = PetAbilities.Of(Species(), level: 11, intimacy: 40);
+
+        Assert.Equal((228, 46), (pet.HealthPoints, pet.Attack));
+    }
+
+    // 規格 pet-combat「The ratio by intimacy」：比例＝50%＋親密度 × 0.5%
+    [Theory]
+    [InlineData(0, 500)]
+    [InlineData(30, 650)]
+    [InlineData(100, 1000)]
+    public void Ratio_by_intimacy(int intimacy, int healthPoints)
+    {
+        var pet = PetAbilities.Of(Species() with { HealthPoints = 1000 }, level: 1, intimacy);
+
+        Assert.Equal(healthPoints, pet.HealthPoints);
+    }
+
+    // 量的欄位都乘比例：SP、魔法傷害、兩種護甲、四項能力（Lv 1、親密度 0 → 一半）
+    [Fact]
+    public void Every_amount_is_multiplied()
+    {
+        var species = new MonsterDefinition("monster-x", "測試", HealthPoints: 10, ManaPoints: 30, Attack: 0, MagicAttack: 50, Defense: 70, MagicDefense: 90, Agility: 110, Spirit: 130, Element: 0, Meet: 0, Strength: 150, Intelligence: 170)
+        {
+            Experience = 1,
+        };
+
+        var pet = PetAbilities.Of(species, level: 1, intimacy: 0);
+
+        Assert.Equal(
+            (15, 25, 35, 45, 55, 65, 75, 85),
+            (pet.ManaPoints, pet.MagicAttack, pet.Defense, pet.MagicDefense, pet.Agility, pet.Spirit, pet.Strength, pet.Intelligence));
+    }
+
+    // 規格 pet-combat 的表：物種自己寫的八個戰鬥值也乘比例；沒寫的仍是 null，由乘過的四項能力算
+    [Fact]
+    public void Ratings_the_species_sets_are_multiplied()
+    {
+        var species = Species() with
+        {
+            Hit = 10, Evasion = 20, PhysicalCritical = 30, MagicCritical = 40,
+            PhysicalCriticalResistance = 50, MagicCriticalResistance = 60, MagicResistance = 70,
+        };
+
+        var pet = PetAbilities.Of(species, level: 1, intimacy: 0);
+
+        Assert.Equal(
+            ((int?)5, (int?)10, (int?)15, (int?)20, (int?)25, (int?)30, (int?)35, (int?)null),
+            (pet.Hit, pet.Evasion, pet.PhysicalCritical, pet.MagicCritical, pet.PhysicalCriticalResistance, pet.MagicCriticalResistance, pet.MagicResistance, pet.StatusResistance));
+    }
+
+    // 規格 pet-combat「Element and skills are the species'」：屬性、穩定度、穿甲不乘，技能等級照寵物等級（Lv 21 → 設定 Lv 1 的技能用 Lv 3）
+    [Fact]
+    public void Element_stability_penetration_and_skill_levels_are_not_multiplied()
+    {
+        var skill = TestSkills.Create("burst", SkillType.Active);
+        var species = Species() with
+        {
+            Element = 3,
+            Stability = 80,
+            ArmorPenetration = 12,
+            Skills = [new EquippedSkill(skill, Level: 1, Slot: 0)],
+        };
+
+        var pet = PetAbilities.Of(species, level: 21, intimacy: 0);
+
+        Assert.Equal((3, (int?)80, (int?)12), (pet.Element, pet.Stability, pet.ArmorPenetration));
+        Assert.Equal(3, Assert.Single(pet.Skills).Level);
+    }
+}
