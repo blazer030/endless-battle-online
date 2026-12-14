@@ -2421,7 +2421,7 @@ public class JsonGameContentTests
 
     private const string ValidMissionList = $"{ValidHunt}, {ValidChiefHunt}, {ValidRival}, {ValidDaily}";
 
-    private static T WithMissionContent<T>(string missions, string monsters, Func<string, T> action, string encounters = MissionEncounters)
+    private static T WithMissionContent<T>(string missions, string monsters, Func<string, T> action, string encounters = MissionEncounters, string items = MissionItems)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
@@ -2430,7 +2430,7 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), ValidJobs);
             File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), MissionSkills);
             File.WriteAllText(Path.Combine(directory.FullName, "world.json"), MissionWorld);
-            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), MissionItems);
+            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), items);
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), $$"""{ "missions": [{{missions}}] }""");
             WriteCompanionContent(directory.FullName, jobSkills: MissionJobSkills, encounters: encounters);
@@ -2457,6 +2457,65 @@ public class JsonGameContentTests
 
     private static string MissionFieldRejection(string validField, string invalidField) =>
         MissionRejection(ReplaceOnce(ValidMissionList, validField, invalidField));
+
+    // 地區蛋：任務用的最小內容裡，地點 1 有可孵的 sprite 與任務怪 chief
+    private const string PlainEgg =
+        """{ "id": "plain-egg", "name": "甲的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 1 }""";
+
+    private static string ItemsWith(string extra) => MissionItems.Replace("] }", $", {extra}] }}");
+
+    // 地點 2 的遭遇列只有任務怪 chief
+    private const string ChiefAlsoInPlaceTwo = """
+        { "encounters": [
+          { "placeId": 1, "subPlace": 1, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 1, "subPlace": 1, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 2, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 0, "monsterId": "puff", "minimumLevel": 1, "maximumLevel": 1 }] }
+        """;
+
+    // 規格「The official eggs」：21 個地點各一顆，沒有舊的寵物蛋
+    [Fact]
+    public void Official_content_holds_one_egg_per_place()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        var eggs = content.AllItems.Where(item => item.Consumable == ConsumableKind.PetEgg).ToList();
+        Assert.Equal(Enumerable.Range(1, 21).Select(placeId => $"region-egg-{placeId}"), eggs.Select(egg => egg.Id));
+        Assert.All(eggs, egg => Assert.Equal((1, false, false, $"region-egg-{egg.EggPlaceId}"), (egg.Amount, egg.ShopSellable, egg.Bound, egg.Id)));
+        Assert.Equal(("中央平原的蛋", (int?)1), (content.GetItem("region-egg-1").Name, content.GetItem("region-egg-1").EggPlaceId));
+        Assert.Equal(("黑曜神廟的蛋", (int?)20), (content.GetItem("region-egg-20").Name, content.GetItem("region-egg-20").EggPlaceId));
+        Assert.DoesNotContain(content.AllItems, item => item.Name == "寵物蛋" || item.Id == "pet-egg");
+    }
+
+    [Fact]
+    public void Load_ReadsTheEggPlace()
+    {
+        var content = WithMissionContent(ValidMissionList, MissionMonsters, JsonGameContent.Load, items: ItemsWith(PlainEgg));
+
+        Assert.Equal(1, content.GetItem("plain-egg").EggPlaceId);
+        Assert.Null(content.GetItem("herb").EggPlaceId);
+    }
+
+    // 規格 region-eggs「Invalid egg content is rejected」的五種錯誤，例外要指出道具
+    public static TheoryData<string, string, string> InvalidEggs => new()
+    {
+        { PlainEgg.Replace(", \"eggPlaceId\": 1", ""), MissionEncounters, "plain-egg" },
+        { """{ "id": "tonic", "name": "補藥", "category": "Consumable", "consumable": "Supply", "supplyHealthPoints": 50, "price": 10, "shopLevel": 1, "shopSellable": true, "eggPlaceId": 1 }""", MissionEncounters, "tonic" },
+        { PlainEgg.Replace("\"eggPlaceId\": 1", "\"eggPlaceId\": 99"), MissionEncounters, "plain-egg" },
+        { PlainEgg.Replace("\"eggPlaceId\": 1", "\"eggPlaceId\": 2"), ChiefAlsoInPlaceTwo, "plain-egg" },
+        { $"{PlainEgg}, {PlainEgg.Replace("plain-egg", "second-egg")}", MissionEncounters, "second-egg" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidEggs))]
+    public void Load_RejectsInvalidEggContent(string eggs, string encounters, string offendingId)
+    {
+        var message = WithMissionContent(ValidMissionList, MissionMonsters,
+            directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message, encounters, ItemsWith(eggs));
+
+        Assert.Contains(offendingId, message);
+        Assert.Contains("eggPlaceId", message);
+    }
 
     [Fact]
     public void Missions_AcceptValidSample()

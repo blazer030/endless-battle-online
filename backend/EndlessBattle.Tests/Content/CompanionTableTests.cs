@@ -102,7 +102,6 @@ public class CompanionTableTests
         ("honour-stone-box", "stone-box", Cost((Continent, 1))),
         ("honour-large-stone-box", "large-stone-box", Cost((Silver, 1))),
         ("honour-refine-box", "refine-box", Cost((Kingdom, 1), (Rainforest, 1))),
-        ("honour-pet-egg", "pet-egg", Cost((Silver, 3))),
     ];
 
     [Fact]

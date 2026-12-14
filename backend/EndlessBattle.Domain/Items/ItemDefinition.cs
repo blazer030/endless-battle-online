@@ -123,6 +123,9 @@ public sealed record ItemDefinition(
 {
     public WeaponSkillSpec? WeaponSkill { get; init; }
 
+    // 寵物蛋孵得出哪個地點的怪（規格 region-eggs「Each place has one region egg」）；其他道具為 null
+    public int? EggPlaceId { get; init; }
+
     public bool IsEquipment => Category is ItemCategory.Weapon or ItemCategory.Head or ItemCategory.Body
         or ItemCategory.Hand or ItemCategory.Foot or ItemCategory.Accessory;
 

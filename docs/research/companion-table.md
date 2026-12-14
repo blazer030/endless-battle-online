@@ -98,7 +98,6 @@
 | `honour-stone-box` | 魔石寶箱 ×1 | 大陸 ×1 |
 | `honour-large-stone-box` | 大魔石寶箱 ×1 | 白銀 ×1 |
 | `honour-refine-box` | 精鍊寶盒 ×1 | 王國 ×1、雨林 ×1 |
-| `honour-pet-egg` | 寵物蛋 ×1 | 白銀 ×3 |
 | `honour-job-notes` | 職業心得書 ×1 | 大陸 ×1、王城 ×1 |
 | `honour-advanced-job-notes` | 高級心得書 ×1 | 白銀 ×2 |
 | `honour-exp-capsule` | 經驗膠囊 ×1 | 雨林 ×1、王城 ×1 |

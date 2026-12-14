@@ -84,6 +84,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         WeaponSkill = entry.WeaponSkill is { } skill
             ? new ItemWeaponSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }
             : null,
+        EggPlaceId = entry.EggPlaceId,
     };
 
     private static ItemEntry ToEntry(ItemRecord record) => new()
@@ -153,6 +154,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         WeaponSkill = record.WeaponSkill is { } skill
             ? new WeaponSkillEntry { SkillId = skill.SkillId, Level = skill.Level, Rate = skill.ActivationRate }
             : null,
+        EggPlaceId = record.EggPlaceId,
     };
 
     private static int? OmitZero(int value) => value == 0 ? null : value;
@@ -291,6 +293,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public WeaponSkillEntry? WeaponSkill { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? EggPlaceId { get; init; }
     }
 
     private sealed record StatsEntry

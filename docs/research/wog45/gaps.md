@@ -305,12 +305,11 @@
 - `stone-box` 魔石寶箱：原版寶石箱的分級對不上本作寶箱（只開 boxClass 1），沒有匯入
 - `large-stone-box` 大魔石寶箱：同上，一次開 2 顆
 - `refine-box` 精鍊寶盒：原版沒有開出精鍊石的道具
-- `pet-egg` 寵物蛋：原版沒有孵出寵物的道具
+- 地區蛋 `region-egg-1`、`region-egg-2`、`region-egg-3`、`region-egg-4`、`region-egg-5`、`region-egg-6`、`region-egg-7`、`region-egg-8`、`region-egg-9`、`region-egg-10`、`region-egg-11`、`region-egg-12`、`region-egg-13`、`region-egg-14`、`region-egg-15`、`region-egg-16`、`region-egg-17`、`region-egg-18`、`region-egg-19`、`region-egg-20`、`region-egg-21`：每個地點一顆、只孵得出該地點的怪，取代原版的捕捉（2026-12-14 pet-region-eggs）
 - `safe-refine-stone` 安全精鍊石：原版的 2284 不在匯出的資料裡
 - `bag-expansion-ticket` 背包擴充券：取代原版 2～6 格背包，指定分類 +5 格（2026-12-02 bag-expansion-rules）
 - `honour-stone-box`：兌換保留的自訂道具 `stone-box`
 - `honour-large-stone-box`：兌換保留的自訂道具 `large-stone-box`
 - `honour-refine-box`：兌換保留的自訂道具 `refine-box`
-- `honour-pet-egg`：兌換保留的自訂道具 `pet-egg`
 - `inn.json`：旅館房型與價格，原版沒有對應的資料表
 - `world.json` 的 `areas`、`recommended`、`startingPlaceId`、`startingSubPlace`：`wog_area_lv` 與地點 id 不同，只當參考

@@ -21,9 +21,9 @@ public partial class ItemTableTests
     [Fact]
     public void Items_KeepOnlyCustomItemsWithoutCounterpart()
     {
-        Assert.Equal(
-            ["bag-expansion-ticket", "large-stone-box", "pet-egg", "refine-box", "safe-refine-stone", "stone-box"],
-            CustomItems.Select(item => item.Id).Order());
+        string[] custom = ["bag-expansion-ticket", "large-stone-box", "refine-box", "safe-refine-stone", "stone-box", .. Enumerable.Range(1, 21).Select(placeId => $"region-egg-{placeId}")];
+
+        Assert.Equal(custom.Order(), CustomItems.Select(item => item.Id).Order());
     }
 
     // 背包擴充券：道具分類、一張 +5 格、商店道具 Lv4 賣 10,000
@@ -125,10 +125,10 @@ public partial class ItemTableTests
             ("stone-box", "魔石寶箱", ConsumableKind.StoneBox, 1, 1000),
             ("large-stone-box", "大魔石寶箱", ConsumableKind.StoneBox, 2, 3000),
             ("refine-box", "精鍊寶盒", ConsumableKind.RefineBox, 3, 1500),
-            ("pet-egg", "寵物蛋", ConsumableKind.PetEgg, 280, 10000),
         ];
 
-        var items = CustomItems.Where(item => item.Category == ItemCategory.Consumable && item.Consumable != ConsumableKind.BagExpansion).ToList();
+        // 地區蛋另見 JsonGameContentTests.Official_content_holds_one_egg_per_place
+        var items = CustomItems.Where(item => item.Category == ItemCategory.Consumable && item.Consumable is not (ConsumableKind.BagExpansion or ConsumableKind.PetEgg)).ToList();
 
         Assert.Equal(expected, items.Select(item => (item.Id, item.Name, item.Consumable, item.Amount, item.Price)));
         Assert.All(items, item => Assert.False(item.ShopSellable));

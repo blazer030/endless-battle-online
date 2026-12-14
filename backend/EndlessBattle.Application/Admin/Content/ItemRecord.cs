@@ -69,6 +69,10 @@ public sealed record ItemRecord : IContentRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ItemWeaponSkillRecord? WeaponSkill { get; init; }
 
+    // 寵物蛋孵得出哪個地點的怪；其他道具沒有
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? EggPlaceId { get; init; }
+
     [JsonIgnore]
     public string RecordId => Id;
 }

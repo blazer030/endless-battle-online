@@ -1697,6 +1697,8 @@ export interface components {
             key?: null | components["schemas"]["ItemKeyRecord"];
             elixir?: null | components["schemas"]["ItemElixirRecord"];
             weaponSkill?: null | components["schemas"]["ItemWeaponSkillRecord"];
+            /** Format: int32 */
+            eggPlaceId?: null | number;
         };
         ItemRefineRecord: {
             /** Format: int32 */

@@ -263,6 +263,8 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"地區 {emptyPlace.Id} 沒有任何怪物（含全域怪）");
         }
 
+        ValidateEggs(allItems, places, allEncounters, monsters);
+
         var allRecipes = recipeFile.Recipes.Select(ToRecipe).ToList();
         var recipeIds = new HashSet<string>();
         foreach (var recipe in allRecipes)
@@ -1003,6 +1005,15 @@ public sealed class JsonGameContent : IGameContent
             Require(item.Key is null, $"道具 {id} 不是鑰匙，不能有 key");
         }
 
+        if (item.Consumable == ConsumableKind.PetEgg)
+        {
+            Require(item.EggPlaceId is not null, $"寵物蛋 {id} 必須有 eggPlaceId");
+        }
+        else
+        {
+            Require(item.EggPlaceId is null, $"道具 {id} 不是寵物蛋，不能有 eggPlaceId");
+        }
+
         if (item.Consumable == ConsumableKind.Elixir)
         {
             Require(item.Elixir is not null, $"密藥 {id} 必須有 elixir");
@@ -1047,6 +1058,35 @@ public sealed class JsonGameContent : IGameContent
         if (missing.Count > 0)
         {
             throw new GameContentException($"禁區 {string.Join("、", missing)} 沒有鑰匙");
+        }
+    }
+
+    // 寵物蛋的地點要存在、遭遇列裡至少一隻可孵的怪（全域清單不算），一個地點至多一顆蛋
+    private static void ValidateEggs(
+        IReadOnlyList<ItemDefinition> items, Dictionary<int, PlaceDefinition> places, IReadOnlyList<EncounterRow> encounters, Dictionary<string, MonsterDefinition> monsters)
+    {
+        var egged = new HashSet<int>();
+        foreach (var item in items)
+        {
+            if (item.EggPlaceId is not { } placeId)
+            {
+                continue;
+            }
+
+            if (!places.ContainsKey(placeId))
+            {
+                throw new GameContentException($"寵物蛋 {item.Id} 的 eggPlaceId {placeId} 不是存在的地點");
+            }
+
+            if (!encounters.Any(row => row.PlaceId == placeId && monsters[row.MonsterId].Hatchable))
+            {
+                throw new GameContentException($"寵物蛋 {item.Id} 的 eggPlaceId {placeId} 沒有可孵的怪");
+            }
+
+            if (!egged.Add(placeId))
+            {
+                throw new GameContentException($"地點 {placeId} 的寵物蛋不只一顆（eggPlaceId）：{item.Id}");
+            }
         }
     }
 
@@ -2035,7 +2075,7 @@ public sealed class JsonGameContent : IGameContent
                     TryParseBuffKind(elixir.Kind, out var kind) ? kind : throw new GameContentException($"道具 {entry.Id} 的 elixir.kind 無法辨識：{elixir.Kind}"),
                     elixir.Multiplier,
                     elixir.Seconds)
-                : null) { WeaponSkill = entry.WeaponSkill };
+                : null) { WeaponSkill = entry.WeaponSkill, EggPlaceId = entry.EggPlaceId };
     }
 
     private static Recipe ToRecipe(RecipeEntry entry) =>
@@ -2229,7 +2269,8 @@ public sealed class JsonGameContent : IGameContent
         StoneEntry? Stone,
         AreaKeySpec? Key,
         ElixirEntry? Elixir,
-        WeaponSkillSpec? WeaponSkill) : StatKeysEntry;
+        WeaponSkillSpec? WeaponSkill,
+        int? EggPlaceId) : StatKeysEntry;
 
     private sealed record ElixirEntry(string Kind, double Multiplier, int Seconds);
 

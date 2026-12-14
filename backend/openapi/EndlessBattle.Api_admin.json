@@ -1989,6 +1989,13 @@
                 "$ref": "#/components/schemas/ItemWeaponSkillRecord"
               }
             ]
+          },
+          "eggPlaceId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
