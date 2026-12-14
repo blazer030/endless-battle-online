@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react"
-import { LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
+import { LevelUpText, potionTexts, StandOffText, StunnedText } from "../../game/adventureScreen"
 import {
   dropLabel,
   restPlate,
@@ -170,6 +170,8 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
   // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示
   const petName = state.petOnField || state.petDefeated ? state.petName : null
   const petRetired = state.petDefeated ? " adventure-pet--retired" : ""
+  // 這回合不動：只灰掉圖，不淡出，下一回合恢復
+  const petIdle = state.petIdle && !state.petDefeated ? " adventure-pet--idle" : ""
   return (
     <div
       className={`adventure-stage${petName === null ? "" : " adventure-stage--pet"}${standingOff ? " adventure-stage--stand-off" : ""}`}
@@ -195,7 +197,7 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       </div>
       {petName !== null && (
         <>
-          <div className={`adventure-pet${petRetired}`}>
+          <div className={`adventure-pet${petRetired}${petIdle}`}>
             <div
               key={`pet-${petAttack?.id ?? 0}`}
               className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
@@ -277,6 +279,27 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
               <span key={id} className="adventure-skill-plate">
                 {cue.name}
               </span>
+            )
+          // 寵物出手被暈掉：暈眩牌在寵物位置
+          case "stunned":
+            return (
+              <span key={id} className="adventure-skill-plate adventure-skill-plate--pet">
+                {StunnedText}
+              </span>
+            )
+          // 寵物自己回的 HP：喝藥的綠字，在寵物位置
+          case "petHeal":
+            return (
+              <div key={id} className="adventure-potion">
+                {potionTexts(cue.healthPoints, 0).map((text) => (
+                  <span
+                    key={text}
+                    className="adventure-potion__amount adventure-potion__amount--pet"
+                  >
+                    {text}
+                  </span>
+                ))}
+              </div>
             )
           // 喝藥：瓶子在主角頭上、綠色回復量
           case "potion":

@@ -586,6 +586,19 @@ describe("AdventureStage", () => {
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
   })
 
+  // 規格「The pet's attack lost to a stun」「The pet's skill」：暈眩牌在寵物位置、不演出手；寵物自己回的 HP 是綠字
+  it("AdventureStage_ShowsTheStunPlateAndTheHealAtThePet", () => {
+    const { container } = renderStage()
+    act(() => play([encounter(withPet), petEnter]))
+
+    act(() => play([attack({ attacker: "Pet", target: "Monster", stunned: true, parts: [] })]))
+    expect(screen.getByText("暈眩")).toBeInTheDocument()
+    expect(container.querySelector(".adventure-pet--attacking")).toBeNull()
+
+    act(() => play([heroSkill({ caster: "Pet", heal: 30, opponent: null })]))
+    expect(screen.getByText("+30 HP")).toBeInTheDocument()
+  })
+
   it("AdventureStage_ShowsASecondNumberOverTheMonster_WhenThePetAttacks", () => {
     renderStage()
     act(() => play([encounter(withPet), petEnter]))

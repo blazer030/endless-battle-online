@@ -635,6 +635,12 @@ img.adventure-hero--hit {
   animation: adventure-skill-plate var(--adventure-action-duration) forwards;
 }
 
+/* 寵物出手被暈掉：同一種牌子，疊在寵物圖上 */
+.adventure-skill-plate--pet {
+  left: 160px;
+  top: calc(var(--adventure-ground-line) - 50px);
+}
+
 @keyframes adventure-skill-plate {
   0% {
     opacity: 0;
@@ -846,6 +852,11 @@ img.adventure-pet--guarding {
   border-radius: 3px;
   background: linear-gradient(90deg, var(--adventure-guard-light), var(--adventure-guard));
   transition: width var(--adventure-plate-fade-duration);
+}
+
+/* 寵物這回合不動：只取倒下的灰，不淡出 */
+.adventure-pet--idle img {
+  filter: grayscale(1);
 }
 
 /* 寵物倒下：寵物與名牌灰掉、往下淡出 */
@@ -1160,6 +1171,12 @@ img.adventure-pet--guarding {
 }
 
 /* HP、SP 都回復時 SP 排在 HP 下面 */
+/* 寵物自己回的 HP：寵物位置 */
+.adventure-potion__amount--pet {
+  left: 166px;
+  top: calc(var(--adventure-ground-line) - 92px);
+}
+
 .adventure-potion__amount + .adventure-potion__amount {
   top: calc(var(--adventure-ground-line) - 132px);
 }

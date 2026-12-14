@@ -29,6 +29,9 @@ export const LevelUpText = "升級！"
 // 戰鬥超過回合上限時舞台中間的墨章
 export const StandOffText = "膠著"
 
+// 寵物出手被暈掉時寵物位置的牌子
+export const StunnedText = "暈眩"
+
 // 喝恢復道具時主角頭上的回復量；回復 0 的那項不寫
 export const potionTexts = (healthPoints: number, manaPoints: number) => [
   ...(healthPoints > 0 ? [`+${formatNumber(healthPoints)} HP`] : []),
