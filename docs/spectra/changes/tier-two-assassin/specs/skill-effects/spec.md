@@ -75,7 +75,7 @@ A `StatChange` effect on either target and a `Stun` effect, in a level without c
 
 ### Requirement: Guaranteeing the hits of the next action
 
-An effect of kind `GuaranteedStrike` SHALL have `alwaysHit` and `alwaysCritical`, at least one of them true, `rounds` 0 and the `trigger` `Evaded`. While it is in force, every hit of its holder's action — normal attack, skill strike, and a follow-up strike made in the same action — SHALL be treated as a hit with the strike adjustment `AlwaysHit` when `alwaysHit` is true and with the strike adjustment `AlwaysCritical` when `alwaysCritical` is true: a hit judged as physical always lands, and a critical is not limited by the critical chance cap or the opponent's critical resistance. A pet's hit SHALL NOT be changed.
+An effect of kind `GuaranteedStrike` SHALL have both `alwaysHit` and `alwaysCritical` written out as true or false, at least one of them true, `rounds` 0 and the `trigger` `Evaded`. While it is in force, every hit of its holder's action — normal attack, skill strike, and a follow-up strike made in the same action — SHALL be treated as a hit with the strike adjustment `AlwaysHit` when `alwaysHit` is true and with the strike adjustment `AlwaysCritical` when `alwaysCritical` is true: a hit judged as physical always lands, and a critical is not limited by the critical chance cap or the opponent's critical resistance. A pet's hit SHALL NOT be changed.
 
 #### Scenario: The next action cannot miss and is critical
 
@@ -211,7 +211,7 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 ### Requirement: The assassin parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Stun` in a level without conditions has no `openingRounds`; an effect with `openingRounds` is not a `StatChange` or a `Stun`, is in a level with conditions, has an `openingRounds` below 1, a `rounds` other than 0, a `trigger`, a `when` or a `whileHitPointsBelow`, or is among a strike's `onHit`; a `GuaranteedStrike` has both `alwaysHit` and `alwaysCritical` false or missing, has no `trigger`, has a `when`, or is among a strike's `onHit`; an `Execute` has an `opponentHitPointsBelow` below 1 or above 99, a `trigger` other than `CriticalHit`, a `rounds` other than 0 or a `when`, is among a strike's `onHit`, or is in a level that is not always-on; the `trigger` `CriticalHit` is on an effect that is not an `Execute`. The error SHALL be a `GameContentException` that names the skill and the level.
+Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Stun` in a level without conditions has no `openingRounds`; an effect with `openingRounds` is not a `StatChange` or a `Stun`, is in a level with conditions, has an `openingRounds` below 1, a `rounds` other than 0, a `trigger`, a `when` or a `whileHitPointsBelow`, or is among a strike's `onHit`; a `GuaranteedStrike` lacks `alwaysHit` or `alwaysCritical`, has both false, has no `trigger`, has a `when`, or is among a strike's `onHit`; an `Execute` has an `opponentHitPointsBelow` below 1 or above 99, a `trigger` other than `CriticalHit`, a `rounds` other than 0 or a `when`, is among a strike's `onHit`, or is in a level that is not always-on; the `trigger` `CriticalHit` is on an effect that is not an `Execute`. The error SHALL be a `GameContentException` that names the skill and the level.
 
 #### Scenario: Unsupported placements are refused
 
@@ -225,12 +225,14 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 | a `DamageReduction` with `openingRounds` 3 | refused |
 | a `StatChange` with `openingRounds` 3 in a level with a `Chance` condition | refused |
 | a `StatChange` with `openingRounds` 0 | refused |
-| a `StatChange` with `openingRounds` 3 and `trigger` `Evaded` | refused |
+| a `StatChange` on the caster with `openingRounds` 3 and `trigger` `Evaded` | refused |
 | a strike whose `onHit` holds a `Stun` with `openingRounds` 1 | refused |
 | an always-on `Stun` without `openingRounds` | refused |
 | a `GuaranteedStrike` with both values false | refused |
+| a `GuaranteedStrike` with `alwaysCritical` true and no `alwaysHit` key | refused |
 | a `GuaranteedStrike` without `trigger` | refused |
 | a `GuaranteedStrike` with `trigger` `Evaded` in an attack skill's level | refused |
+| a `GuaranteedStrike` with `trigger` `Evaded` in an attack skill's level beside a `StatChange` on the caster for 3 rounds | refused |
 | a `GuaranteedStrike` with `trigger` `Evaded` in a support skill's level that has no other lasting effect | refused |
 | an `Execute` with `opponentHitPointsBelow` 0 | refused |
 | an `Execute` with `opponentHitPointsBelow` 100 | refused |
