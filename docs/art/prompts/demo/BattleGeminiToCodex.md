@@ -322,6 +322,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 圖 1 是女術士的新現用待機格，只用來對畫風；她同樣約 2.5 頭身、長大波浪髮。圖 2 是女樂手立繪。完整版。FULL 表加了 bard-f：約 2.5 頭身、大頭、暗灰青長大波浪髮 (70,93,83)、酒紅貝雷帽插米白羽毛、米白襯衫與短披肩、芥末黃馬甲與長裙配酒紅側片；寫明貝雷帽每格都戴著。
   - 揮擊、閃避、勝利照男樂手（使用者對男樂手選 (a)），換成 she/her，長裙、披肩、長髮與羽毛往後飄；舉起照底稿雙手握琴頸扛到右肩後上方（男樂手也是）。
   - 武器規則同男樂手補「playing hold 或 BOTH hands」；倒下補「沒有手碰到琴、不在腿上」（現用圖琴抱在腿上）；行走補「整把琴要畫出來」；喝藥不畫塞子。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/bard-f-pose/`）使用者：「女樂手動作，我覺得沒什麼大問題，可以請 codex 畫」。喝藥格 Gemini 已畫成開心閉眼 ^ ^，說明照男樂手的寫法，沒另外改表情。
+  - Codex：`codexfromgem/run-bfd.sh`（bfdbrief-A/B/C、bfdtpl-*、bfdstyle-codex-idle.png），三張各一次，沒改任何動作。
+  - 後製：`post.py bfdcfg src=bard-f-pose` → `post11.py codexfromgem/bfdcfg-4x3.png bard-f-codexfromgem trial-bfdcfg-bard-f`（328×316，anchor 0.9272；待機人物高 270，現用 271）。對照 `compare4.py bfd` → `shots/cfg4bfd-*.png`。
+  - 素材庫 v579 在一階板放了候選列 `bard-f-codexgem`（blob 9a610c3299c1cfaba8bdbbff68932e5d），等使用者確認。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
