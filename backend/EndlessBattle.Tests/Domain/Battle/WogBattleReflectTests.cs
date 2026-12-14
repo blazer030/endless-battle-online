@@ -110,17 +110,16 @@ public class WogBattleReflectTests
         Assert.Empty(Reflections(outcome.Events));
     }
 
-    // 規格「What is not reflected」：寵物代擋的一下不反射
+    // 規格「What is not reflected」：打在持有者的寵物身上的一下不反射
     [Fact]
-    public void A_hit_taken_by_the_holders_pet_is_not_reflected()
+    public void A_hit_aimed_at_the_holders_pet_is_not_reflected()
     {
-        var pet = new PetCombatant("小狗", Attack: 10, Magic: 10, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗", Player(), [], EntryPercent: 100);
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 100), [Reflector(30)], null, new ScriptedRandom(0.5), pet);
 
         var round = FirstRound(outcome);
-        Assert.Contains(round, battleEvent => battleEvent is PetGuardEvent);
-        Assert.DoesNotContain(round, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster });
+        Assert.Contains(round, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster, Target: CombatSide.Pet } attack && attack.Parts.Any(part => part.Hit));
         Assert.DoesNotContain(Reflections(round), skill => skill.Caster == CombatSide.Player);
     }
 
@@ -130,7 +129,7 @@ public class WogBattleReflectTests
     {
         var pet = new BattlePet("小狗", Player() with { PhysicalDamage = Damage.Fixed(100) }, [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null, new ScriptedRandom(0.5), pet: null, monsterSkills: [Reflector(30)], battlePet: pet);
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null, new ScriptedRandom(0.5), monsterSkills: [Reflector(30)], pet: pet);
 
         var events = outcome.Events.ToList();
         var petHits = events.Select((battleEvent, index) => (battleEvent, index))

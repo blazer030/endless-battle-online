@@ -1419,7 +1419,7 @@ public class WogBattleSkillTests
         double[] round = [0.0, 0.0, 0.0, 0.99, 0.99, 0.99];
         var pet = new BattlePet("小雪", Monster(), [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet: null, battlePet: pet);
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet: pet);
 
         Assert.Equal(
         [

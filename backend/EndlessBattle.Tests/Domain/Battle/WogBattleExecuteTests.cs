@@ -179,26 +179,11 @@ public class WogBattleExecuteTests
             },
             [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(), Elusive(160), [Execution()], null, new ScriptedRandom(0.5), pet: null, battlePet: pet);
+        var outcome = WogBattle.Run(Player(), Elusive(160), [Execution()], null, new ScriptedRandom(0.5), pet: pet);
 
         var petHit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Pet);
         Assert.Equal((true, 100), (petHit.Parts.Single().Critical, petHit.TargetHealthPointsAfter));
         Assert.Empty(Executions(outcome));
-    }
-
-    // 規格「What does not execute」：持有者的暴擊被守方的寵物代擋（怪物帶斬殺、角色 100／1000）
-    [Fact]
-    public void A_critical_the_defenders_pet_takes_does_not_execute()
-    {
-        var pet = new PetCombatant("小狗", Attack: 10, Magic: 10, Guard: 100_000, Activation: 100);
-        var monsterAttack = Attack(Physical(100)) with { Skill = Attack(Physical(100)).Skill with { Id = "monster-snipe" } };
-
-        var outcome = WogBattle.Run(Player(hp: 100), Monster(100_000, at: 100) with { MaxHealthPoints = 100_000 }, [], null, new ScriptedRandom(0.5), pet,
-            monsterSkills: [monsterAttack, Execution(slot: 2, id: "monster-assassinate")]);
-
-        Assert.True(outcome.Events.OfType<PetGuardEvent>().Any());
-        Assert.DoesNotContain(Executions(outcome), skill => skill.Caster == CombatSide.Monster);
-        Assert.DoesNotContain(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster } attack && attack.Parts.Any(part => part.Hit));
     }
 
     // 規格「What does not execute」：持續傷害的一跳（力量 100 × 0.5 = 50，怪物 150 → 100）

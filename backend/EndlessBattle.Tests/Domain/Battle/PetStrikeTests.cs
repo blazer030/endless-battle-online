@@ -19,7 +19,7 @@ public class PetStrikeTests
             skills, EntryPercent: 100);
 
     private static BattleOutcome Run(CombatantState player, CombatantState monster, BattlePet pet, double fallback) =>
-        WogBattle.Run(player, monster, [], null, new ScriptedRandom(fallback), pet: null, battlePet: pet);
+        WogBattle.Run(player, monster, [], null, new ScriptedRandom(fallback), pet: pet);
 
     private static IEnumerable<CombatSide> FirstRoundAttackers(BattleOutcome outcome) =>
         outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().Select(attack => attack.Attacker);

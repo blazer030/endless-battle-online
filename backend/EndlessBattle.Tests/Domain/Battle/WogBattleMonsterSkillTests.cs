@@ -158,7 +158,7 @@ public class WogBattleMonsterSkillTests
         // 怪物物理護甲 50：玩家與寵物的 100 都減傷 50/150 → 67
         var outcome = WogBattle.Run(Player(), Monster() with { PhysicalArmor = 50 }, [], null,
             new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll),
-            pet: null, monsterSkills: [reduction], battlePet: pet);
+            monsterSkills: [reduction], pet: pet);
 
         // 兩者都是 67 減半四捨五入 34
         Assert.Equal(34, FirstAttackBy(outcome, CombatSide.Player).Damage);
@@ -396,22 +396,6 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(triggers, firstRound.Any(cast => cast.SkillName == "嗜血"));
     }
 
-    // 規格 skill-strikes：怪物出手的每一下跟普通攻擊一樣可能被寵物代擋。物理傷害 100 的 150% → 寵物擋下 150。
-    // 擲骰：先攻怪物 → 發動 → 命中、暴擊、傷害 → 代擋
-    [Fact]
-    public void Pet_guard_takes_a_hit_of_a_monster_strike()
-    {
-        var strike = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical, JudgedAs: null));
-        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
-
-        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null,
-            new ScriptedRandom(LastRoll, LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll), pet, monsterSkills: [strike]);
-
-        Assert.Equal(150, outcome.Events.OfType<PetGuardEvent>().First().Damage);
-        Assert.DoesNotContain(outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>(),
-            attack => attack.Attacker == CombatSide.Monster);
-    }
-
     // 機率 100、冷卻 10 的攻擊技能，一級另有 effects
     private static EquippedSkill StrikeSkillWith(IReadOnlyList<SkillEffect> effects, params SkillStrike[] strikes) =>
         new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
@@ -459,26 +443,6 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(10, outcome.Events.OfType<SkillEvent>().Single(cast => cast.Triggered).Heal);
     }
 
-    // 規格 skill-strikes「A guarded hit does not trigger」：2 下，第一下被寵物代擋 → 不觸發命中後效果（第二下仍是 100），
-    // 全部命中後的減傷也不成立（玩家接著的攻擊仍是 100）。
-    // 擲骰（備用 0.5）：先攻怪物 → 發動 → 第一下命中、暴擊、傷害、代擋成立 → 第二下命中、暴擊、傷害、代擋不成立 → 玩家命中、暴擊、傷害
-    [Fact]
-    public void Guarded_hit_does_not_trigger()
-    {
-        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, Percent: -50, Amount: null, Scaling: null, Rounds: 3) { When = SkillEffectWhen.AllStrikesHit };
-        var strike = StrikeSkillWith([weaken], new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, JudgedAs: null) { OnHit = [DoubleDamage] });
-        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
-
-        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null,
-            new ScriptedRandom(NoCritical, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, NoCritical, FirstRoll]),
-            pet, monsterSkills: [strike]);
-
-        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
-        Assert.Equal(100, Assert.Single(firstRound.OfType<PetGuardEvent>()).Damage);
-        Assert.Equal(100, firstRound.OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Monster).Damage);
-        Assert.Equal(100, firstRound.OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Player).Damage);
-    }
-
     // 規格 skill-strikes「A buff after every hit landed」也適用於怪物：2 下都中、全部命中後玩家物理傷害 −50% → 玩家接著的攻擊 50。
     // 擲骰（備用 0.5）：先攻怪物 → 發動 → 每下命中、暴擊、傷害 → 玩家命中、暴擊、傷害
     [Fact]
@@ -521,18 +485,20 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(FirstAttackBy(outcome, CombatSide.Monster).AtSeconds, cast.AtSeconds);
     }
 
+    // 規格「A hit on the pet triggers the after-hit skill」：怪物打在這回合有動的寵物身上 40 → 命中後技能回復 20
     [Fact]
-    public void Run_GuardedHit_TriggersNoAfterHitSkill()
+    public void Run_HitOnThePet_TriggersTheAfterHitSkill()
     {
         var bloodthirst = Timed(SkillTiming.AfterHit, "嗜血", new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0));
-        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
+        var pet = new BattlePet("小雪", Player(), [], EntryPercent: 100);
 
-        // 擲骰：先攻怪物 → 命中、不暴擊、傷害 → 寵物代擋；之後全部落空
-        var outcome = WogBattle.Run(Player(), Monster(hp: 500), [], null,
-            new ScriptedRandom(LastRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll), pet, monsterSkills: [bloodthirst]);
+        // 擲骰：寵物登場 → 先攻怪物 → 命中、不暴擊、傷害 40 打在寵物身上 → 命中後技能發動；之後全部落空
+        var outcome = WogBattle.Run(Player(), Monster(hp: 500, at: 40), [], null,
+            new ScriptedRandom(LastRoll, FirstRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll), pet, monsterSkills: [bloodthirst]);
 
-        Assert.NotEmpty(outcome.Events.OfType<PetGuardEvent>());
-        Assert.Empty(outcome.Events.OfType<SkillEvent>());
+        Assert.Equal((CombatSide.Pet, 40), (FirstAttackBy(outcome, CombatSide.Monster).Target, FirstAttackBy(outcome, CombatSide.Monster).Damage));
+        var cast = outcome.Events.OfType<SkillEvent>().First();
+        Assert.Equal((CombatSide.Monster, 20), (cast.Caster, cast.Heal));
     }
 
     [Fact]
@@ -548,19 +514,6 @@ public class WogBattleMonsterSkillTests
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
         Assert.Equal(CombatSide.Player, ((DefeatEvent)outcome.Events[^1]).Loser);
         Assert.Equal(CombatSide.Monster, outcome.Winner);
-    }
-
-    [Fact]
-    public void Run_MonsterSkillDamage_SkipsPetGuard()
-    {
-        var starlight = Skill("星芒", [], new PercentDamageEffect(10, 0));
-        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
-
-        // 全部擲 1：代擋（1 < 35）隨時都能成立，技能傷害仍然直接打在玩家身上
-        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(FirstRoll), pet, monsterSkills: [starlight]);
-
-        Assert.Equal(900, outcome.Events.OfType<SkillEvent>().First().OpponentHealthPointsAfter);
-        Assert.Empty(outcome.Events.TakeWhile(battleEvent => battleEvent is not AttackEvent).OfType<PetGuardEvent>());
     }
 
     // 回合結束玩家先、怪物後；持續傷害移到下一回合開頭，怪物身上的先（規格 monster-skills「Monster casts happen after the player's」）

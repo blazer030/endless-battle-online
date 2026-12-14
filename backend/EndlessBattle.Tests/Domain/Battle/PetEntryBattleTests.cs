@@ -26,7 +26,7 @@ public class PetEntryBattleTests
         var baseline = WogBattle.Run(Player(), Monster(), [], null, new SeededRandom(7), pet: null);
         var random = new PrefixedRandom([0.0], new SeededRandom(7));
 
-        var outcome = WogBattle.Run(Player(), Monster(), [], null, random, pet: null, battlePet: Pet(100));
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, random, pet: Pet(100));
 
         Assert.Equal([new RoundEvent(1.0, 1), new PetEnterEvent(1.0, "小白", 228, 228)], outcome.Events.Take(2));
         Assert.Single(outcome.Events.OfType<PetEnterEvent>());
@@ -44,7 +44,7 @@ public class PetEntryBattleTests
         var with = new ScriptedRandom(0.0);
 
         var escaped = WogBattle.Run(Player(hp: 500), Monster(hp: 5000, at: 0), [], null, without, pet: null, escapeHealthPointsPercent: 100);
-        var escapedWithPet = WogBattle.Run(Player(hp: 500), Monster(hp: 5000, at: 0), [], null, with, pet: null, escapeHealthPointsPercent: 100, battlePet: Pet(0));
+        var escapedWithPet = WogBattle.Run(Player(hp: 500), Monster(hp: 5000, at: 0), [], null, with, escapeHealthPointsPercent: 100, pet: Pet(0));
 
         Assert.True(escaped.Escaped && escapedWithPet.Escaped);
         Assert.Equal((2, 2), (escaped.Rounds, escapedWithPet.Rounds));
@@ -61,7 +61,7 @@ public class PetEntryBattleTests
         var monster = new CombatantState(100, 100, 0, 0, Damage.Part(0), Damage.Part(0), 0, 0, 10, 10, 0, Strength: 20, Intelligence: 10);
         var scripted = new ScriptedRandom(0.99, 0.695, 0.0, 0.99, 0.5);
 
-        var outcome = WogBattle.Run(player, monster, [], null, scripted, pet: null, battlePet: null);
+        var outcome = WogBattle.Run(player, monster, [], null, scripted, pet: null);
 
         Assert.Equal(4, scripted.Consumed);
         Assert.Equal(3, outcome.Events.Count);
@@ -69,7 +69,7 @@ public class PetEntryBattleTests
         var without = new ScriptedRandom(0.3);
         var with = new ScriptedRandom(0.3);
         var plain = WogBattle.Run(Player(), Monster(), [], null, without, pet: null);
-        var withPet = WogBattle.Run(Player(), Monster(), [], null, with, pet: null, battlePet: Pet(0));
+        var withPet = WogBattle.Run(Player(), Monster(), [], null, with, pet: Pet(0));
         Assert.Equal(plain.Events, withPet.Events);
         Assert.Equal(without.Consumed + plain.Rounds, with.Consumed);
     }

@@ -1909,9 +1909,6 @@
             "$ref": "#/components/schemas/BattleEventResponseNpcEncounterEventResponse"
           },
           {
-            "$ref": "#/components/schemas/BattleEventResponsePetGuardEventResponse"
-          },
-          {
             "$ref": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         ],
@@ -1931,7 +1928,6 @@
             "interval": "#/components/schemas/BattleEventResponseIntervalEventResponse",
             "mission": "#/components/schemas/BattleEventResponseMissionProgressEventResponse",
             "npc": "#/components/schemas/BattleEventResponseNpcEncounterEventResponse",
-            "petGuard": "#/components/schemas/BattleEventResponsePetGuardEventResponse",
             "escape": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         }
@@ -2017,7 +2013,6 @@
           "playerMaxManaPoints",
           "petName",
           "petMonsterId",
-          "petGuard",
           "atSeconds"
         ],
         "properties": {
@@ -2072,13 +2067,6 @@
               "null",
               "string"
             ]
-          },
-          "petGuard": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           },
           "atSeconds": {
             "type": "number",
@@ -2267,41 +2255,6 @@
               "null",
               "string"
             ]
-          },
-          "atSeconds": {
-            "type": "number",
-            "format": "double"
-          }
-        }
-      },
-      "BattleEventResponsePetGuardEventResponse": {
-        "required": [
-          "petName",
-          "damage",
-          "guardAfter",
-          "retired",
-          "atSeconds"
-        ],
-        "properties": {
-          "type": {
-            "enum": [
-              "petGuard"
-            ],
-            "type": "string"
-          },
-          "petName": {
-            "type": "string"
-          },
-          "damage": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "guardAfter": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "retired": {
-            "type": "boolean"
           },
           "atSeconds": {
             "type": "number",

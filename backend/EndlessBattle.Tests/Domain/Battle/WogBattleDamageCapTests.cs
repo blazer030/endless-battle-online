@@ -41,18 +41,6 @@ public class WogBattleDamageCapTests
         Assert.Equal(taken, hit.Parts.Sum(part => part.Damage));
     }
 
-    // 規格「The pet guards a capped blow」：最大 HP 2000、上限 25%，護甲後 1800 的一下由寵物代擋 → 代擋量 500
-    [Fact]
-    public void The_pet_guards_a_capped_blow()
-    {
-        var pet = new PetCombatant("小狗", Attack: 10, Magic: 10, Guard: 100_000, Activation: 100);
-
-        var outcome = WogBattle.Run(Player(2000, 2000), Monster(at: 1800), [Cap(25)], null, new ScriptedRandom(0.5), pet);
-
-        var guard = outcome.Events.OfType<PetGuardEvent>().First();
-        Assert.Equal((500, 100_000 - 500), (guard.Damage, guard.GuardAfter));
-    }
-
     // 規格「Every hit is capped on its own」：3 下各 900，每下 500，剩 500 HP
     [Fact]
     public void Every_hit_is_capped_on_its_own()
@@ -146,7 +134,7 @@ public class WogBattleDamageCapTests
         var monsterCap = new EquippedSkill(new SkillDefinition("monster-cap", "聖盾", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new DamageCapEffect(25)])]), 1, 1);
         var pet = new BattlePet("小狗", Player(1000, 1000) with { PhysicalDamage = Damage.Fixed(400) }, [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.5), pet: null, monsterSkills: [monsterCap], battlePet: pet);
+        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.5), monsterSkills: [monsterCap], pet: pet);
 
         Assert.Equal(250, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
         Assert.Equal(250, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Pet && attack.Parts.Any(part => part.Hit)).Damage);

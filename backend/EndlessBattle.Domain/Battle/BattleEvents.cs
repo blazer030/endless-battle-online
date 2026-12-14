@@ -17,8 +17,7 @@ public sealed record EncounterEvent(
     int PlayerManaPoints,
     int PlayerMaxManaPoints,
     string? PetName = null,
-    string? PetMonsterId = null,
-    int? PetGuard = null) : BattleEvent(AtSeconds)
+    string? PetMonsterId = null) : BattleEvent(AtSeconds)
 {
     // 帶著的寵物的等級、最大 HP 與是否在場（每場從場外開始，false）；沒帶寵物時都是 null
     public int? PetLevel { get; init; }
@@ -58,9 +57,6 @@ public sealed record AttackEvent(
 
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
 }
-
-// 寵物代擋怪物的這一下（取代那一下的怪物 AttackEvent，玩家 HP 不變）；Retired 表示代擋量用完、寵物退出這一場
-public sealed record PetGuardEvent(double AtSeconds, string PetName, int Damage, int GuardAfter, bool Retired) : BattleEvent(AtSeconds);
 
 // Heal、ManaPointsGain 是實際回復的 HP 與 MP，沒有回復時為 0
 // Damage 是對對手造成的傷害（削減 HP、持續傷害），OpponentHealthPointsAfter 是對手剩下的 HP（沒有傷害時為 null）；OpponentManaPointsLoss 是削減對手的 MP；

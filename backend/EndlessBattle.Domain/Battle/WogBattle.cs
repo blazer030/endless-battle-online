@@ -28,11 +28,10 @@ public static class WogBattle
         IReadOnlyList<EquippedSkill> skills,
         SupplyState? supply,
         IRandomSource random,
-        PetCombatant? pet,
+        BattlePet? pet,
         int escapeHealthPointsPercent = 0,
         long? money = null,
-        IReadOnlyList<EquippedSkill>? monsterSkills = null,
-        BattlePet? battlePet = null)
+        IReadOnlyList<EquippedSkill>? monsterSkills = null)
     {
         var events = new List<BattleEvent>();
         var damageDealt = 0;
@@ -40,20 +39,23 @@ public static class WogBattle
         var playerFighter = new Fighter(CombatSide.Player, player, new SkillCaster(player, skills, monster, money) { Target = CombatSide.Monster });
         var monsterFighter = new Fighter(CombatSide.Monster, monster, new SkillCaster(monster, monsterSkills ?? [], player) { Target = CombatSide.Player });
         // 寵物每場從場外、滿 HP 滿 SP 開始（規格 pet-combat「A fight with a carried pet starts with the pet off the field」）
-        var petState = battlePet?.State is { } state ? state with { HealthPoints = state.MaxHealthPoints, ManaPoints = state.MaxManaPoints } : null;
-        var petFighter = battlePet is null ? null : new Fighter(CombatSide.Pet, petState!, new SkillCaster(petState!, battlePet.Skills, monster) { Target = CombatSide.Monster });
+        var petState = pet?.State is { } state ? state with { HealthPoints = state.MaxHealthPoints, ManaPoints = state.MaxManaPoints } : null;
+        var petFighter = pet is null ? null : new Fighter(CombatSide.Pet, petState!, new SkillCaster(petState!, pet.Skills, monster) { Target = CombatSide.Monster });
         var petOnField = false;
+        // 寵物 HP 到 0 就退出這一場：不再登場、牠的持續效果結束
+        var petFallen = false;
+        // 怪物這回合的目標：寵物步驟決定（寵物有動就是寵物，否則主角）；寵物中途倒下時這回合剩下的改成主角
+        var monsterTarget = playerFighter;
         // 寵物這回合有沒有動：寵物步驟決定，整回合不變
         var petActs = false;
         var potionsUsed = 0;
-        // 代擋量 ≤ 0 表示寵物不在場（退出這一場），不再代擋也不再出手
-        var guard = pet?.Guard ?? 0;
         // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
         var clock = BattleTiming.EncounterLeadSeconds;
 
         for (var round = 1; round <= MaxRounds; round++)
         {
             Record(new RoundEvent(clock, round));
+            monsterTarget = playerFighter;
 
             // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
             if (DamageOverTime())
@@ -77,6 +79,7 @@ public static class WogBattle
             }
 
             petActs = PetStep();
+            monsterTarget = petActs ? petFighter! : playerFighter;
 
             RecordCasts(playerFighter, playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
                 monster.MaxManaPoints, ResistanceOf(monsterFighter, playerFighter)));
@@ -98,9 +101,9 @@ public static class WogBattle
                 }
             }
 
-            // 怪物接在我方之後施放
-            RecordCasts(monsterFighter, monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, playerFighter.HealthPoints, playerFighter.ManaPoints,
-                player.MaxManaPoints, ResistanceOf(playerFighter, monsterFighter)));
+            // 怪物接在我方之後施放，對手是這回合的目標
+            RecordCasts(monsterFighter, monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, monsterTarget.HealthPoints, monsterTarget.ManaPoints,
+                monsterTarget.Initial.MaxManaPoints, ResistanceOf(monsterTarget, monsterFighter)));
             if (playerFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
@@ -142,20 +145,20 @@ public static class WogBattle
         // 回傳寵物這回合有沒有動。沒帶寵物時不擲
         bool PetStep()
         {
-            if (battlePet is null || petFighter is null)
+            if (pet is null || petFighter is null || petFallen)
             {
                 return false;
             }
 
             if (!petOnField)
             {
-                if (!CombatFormulas.Roll(battlePet.EntryPercent, random))
+                if (!CombatFormulas.Roll(pet.EntryPercent, random))
                 {
                     return false;
                 }
 
                 petOnField = true;
-                Record(new PetEnterEvent(Act(), battlePet.Name, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints));
+                Record(new PetEnterEvent(Act(), pet.Name, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints));
                 return true;
             }
 
@@ -164,7 +167,7 @@ public static class WogBattle
                 return true;
             }
 
-            Record(new PetIdleEvent(clock, battlePet.Name, Stunned: false));
+            Record(new PetIdleEvent(clock, pet.Name, Stunned: false));
             return false;
         }
 
@@ -175,8 +178,8 @@ public static class WogBattle
             _ => monsterFighter,
         };
 
-        // 玩家與寵物的對手是怪物；怪物的對手（這一步）是玩家
-        Fighter OpponentOf(Fighter fighter) => fighter == monsterFighter ? playerFighter : monsterFighter;
+        // 玩家與寵物的對手是怪物；怪物的對手是這回合的目標
+        Fighter OpponentOf(Fighter fighter) => fighter == monsterFighter ? monsterTarget : monsterFighter;
 
         // fighter 面對 facing 時的技能修正：本回合算好的，是對主要對手的；對其他人時只取落在 facing 身上的那些
         BattleModifiers ModifiersOf(Fighter fighter, Fighter facing) =>
@@ -193,6 +196,19 @@ public static class WogBattle
                     fighter.Endured = null;
                     events.Add(new SkillEvent(battleEvent.AtSeconds, fighter.Side, skill.Skill.Id, skill.Skill.Name, skill.Level, fighter.ManaPoints, Heal: 0,
                         Triggered: true, TriggerKind: SkillTriggerKind.Endured));
+                }
+            }
+
+            // 寵物 HP 到 0：在造成它的事件之後記倒下，退出這一場；是怪物的目標時，這回合剩下的改打主角
+            if (petFighter is not null && !petFallen && petFighter.HealthPoints == 0)
+            {
+                petFallen = true;
+                petOnField = false;
+                events.Add(new PetDefeatEvent(battleEvent.AtSeconds, pet!.Name));
+                if (monsterTarget == petFighter)
+                {
+                    monsterTarget = playerFighter;
+                    ApplyModifiers();
                 }
             }
         }
@@ -226,8 +242,8 @@ public static class WogBattle
         void ApplyModifiers()
         {
             playerFighter.Modifiers = playerFighter.Caster.Against(CombatSide.Monster);
-            monsterFighter.Modifiers = monsterFighter.Caster.Against(CombatSide.Player);
-            playerFighter.State = monsterFighter.Modifiers.ApplyToOpponent(playerFighter.Modifiers.ApplyToCaster(player));
+            monsterFighter.Modifiers = monsterFighter.Caster.Against(monsterTarget.Side);
+            playerFighter.State = monsterFighter.Caster.Against(CombatSide.Player).ApplyToOpponent(playerFighter.Modifiers.ApplyToCaster(player));
             monsterFighter.State = playerFighter.Modifiers.ApplyToOpponent(monsterFighter.Modifiers.ApplyToCaster(monster));
             if (petFighter is not null)
             {
@@ -324,6 +340,8 @@ public static class WogBattle
                     continue;
                 }
 
+                // 怪物的每一下打這回合的目標：寵物在這次出手中倒下，剩下的打主角
+                defender = OpponentOf(attacker);
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
@@ -347,14 +365,9 @@ public static class WogBattle
                 var landedPart = result.Parts.FirstOrDefault(part => part.Hit);
                 var hitPart = landedPart is not null;
 
-                if (attacker == monsterFighter && Guarded(hitPart, damage, hitSeconds))
-                {
-                    continue;
-                }
-
                 Damage(defender, damage);
                 Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
-                Execute(attacker, result, hitSeconds);
+                Execute(attacker, defender, result, hitSeconds);
                 if (Reflect(defender, attacker, result, hitSeconds))
                 {
                     break;
@@ -436,6 +449,7 @@ public static class WogBattle
                         continue;
                     }
 
+                    defender = OpponentOf(attacker);
                     UpdateHealthPoints();
                     var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                     var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strike, random,
@@ -443,14 +457,9 @@ public static class WogBattle
                     var damage = result.Damage;
                     // 兩面的一下任一份打中就算打中
                     var hitPart = result.Parts.Any(part => part.Hit);
-                    if (attacker == monsterFighter && Guarded(hitPart, damage, atSeconds))
-                    {
-                        continue;
-                    }
-
                     Damage(defender, damage);
                     Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
-                    Execute(attacker, result, atSeconds);
+                    Execute(attacker, defender, result, atSeconds);
                     if (Reflect(defender, attacker, result, atSeconds))
                     {
                         return;
@@ -494,19 +503,6 @@ public static class WogBattle
                     return;
                 }
             }
-        }
-
-        // 怪物打中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能與命中後效果，不算打中
-        bool Guarded(bool hitPart, int damage, double atSeconds)
-        {
-            if (!hitPart || pet is null || guard <= 0 || !PetBattle.Activates(pet, random))
-            {
-                return false;
-            }
-
-            guard -= damage;
-            Record(new PetGuardEvent(atSeconds, pet.Name, damage, GuardAfter: Math.Max(0, guard), Retired: guard <= 0));
-            return true;
         }
 
         // 打中的一下之後：先給累加的效果加層（這一下自己不吃新的一層），再由物理判定打中的第一份試一次物理命中後的技能、
@@ -575,14 +571,13 @@ public static class WogBattle
 
         // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：
         // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；這一下本身就致命、靠撐住才沒倒下時不斬殺；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
-        void Execute(Fighter attacker, StrikeResult result, double atSeconds)
+        void Execute(Fighter attacker, Fighter defender, StrikeResult result, double atSeconds)
         {
             if (!result.Parts.Any(part => part.Hit && part.Critical) || attacker.Caster.Execution() is not { } execution)
             {
                 return;
             }
 
-            var defender = OpponentOf(attacker);
             var (skill, effect) = execution;
             var healthPoints = defender.HealthPoints;
             if (healthPoints == 0 || defender.LastDamageEndured || healthPoints * 100.0 >= effect.OpponentHitPointsBelow * defender.Initial.MaxHealthPoints)
@@ -667,8 +662,8 @@ public static class WogBattle
                 }
             }
 
-            RecordCasts(monsterFighter, monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, playerFighter.HealthPoints, playerFighter.ManaPoints,
-                player.MaxManaPoints, ResistanceOf(playerFighter, monsterFighter)));
+            RecordCasts(monsterFighter, monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, monsterTarget.HealthPoints, monsterTarget.ManaPoints,
+                monsterTarget.Initial.MaxManaPoints, ResistanceOf(monsterTarget, monsterFighter)));
             return playerFighter.HealthPoints == 0;
         }
 
@@ -731,7 +726,7 @@ public static class WogBattle
             SilenceRounds = cast.SilenceRounds,
         };
 
-    // 這一下有照物理判定的一份沒打中（守方迴避）；寵物代擋的那一下是打中的，不算
+    // 這一下有照物理判定的一份沒打中（守方迴避）
     private static bool EvadedPhysical(StrikeResult result) => result.Parts.Any(part => part.Kind == AttackKind.Physical && !part.Hit);
 
     // 一下的傷害可以超過對手剩下的 HP，整次出手的總和用 long 累加，交出去前夾回 int
@@ -742,7 +737,7 @@ public static class WogBattle
         cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0;
 
     // 一次發動的出手清單打到哪：等前面全部命中的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
-    //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記，代擋的那一下不算打中
+    //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記
     private sealed class StrikeProgress
     {
         private int thrown;

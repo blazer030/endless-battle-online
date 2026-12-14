@@ -18,7 +18,6 @@ namespace EndlessBattle.Api.Endpoints;
 [JsonDerivedType(typeof(IntervalEventResponse), "interval")]
 [JsonDerivedType(typeof(MissionProgressEventResponse), "mission")]
 [JsonDerivedType(typeof(NpcEncounterEventResponse), "npc")]
-[JsonDerivedType(typeof(PetGuardEventResponse), "petGuard")]
 [JsonDerivedType(typeof(EscapeEventResponse), "escape")]
 public abstract record BattleEventResponse(double AtSeconds)
 {
@@ -36,8 +35,7 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.PlayerManaPoints,
             encounter.PlayerMaxManaPoints,
             encounter.PetName,
-            encounter.PetMonsterId,
-            encounter.PetGuard),
+            encounter.PetMonsterId),
         RoundEvent round => new RoundEventResponse(round.AtSeconds, round.Round),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
@@ -103,7 +101,6 @@ public abstract record BattleEventResponse(double AtSeconds)
             mission.Completed,
             mission.SkillTooLow),
         NpcEncounterEvent npc => new NpcEncounterEventResponse(npc.AtSeconds, npc.MonsterId, npc.Name, npc.Message),
-        PetGuardEvent guard => new PetGuardEventResponse(guard.AtSeconds, guard.PetName, guard.Damage, guard.GuardAfter, guard.Retired),
         EscapeEvent escape => new EscapeEventResponse(escape.AtSeconds),
         _ => throw new ArgumentOutOfRangeException(nameof(battleEvent), battleEvent.GetType().Name, "沒有對應的事件回應"),
     };
@@ -122,8 +119,7 @@ public sealed record EncounterEventResponse(
     int PlayerManaPoints,
     int PlayerMaxManaPoints,
     string? PetName,
-    string? PetMonsterId,
-    int? PetGuard) : BattleEventResponse(AtSeconds);
+    string? PetMonsterId) : BattleEventResponse(AtSeconds);
 
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 
@@ -209,8 +205,5 @@ public sealed record MissionProgressEventResponse(
     bool SkillTooLow) : BattleEventResponse(AtSeconds);
 
 public sealed record NpcEncounterEventResponse(double AtSeconds, string MonsterId, string Name, string? Message) : BattleEventResponse(AtSeconds);
-
-// Retired 表示代擋量用完、寵物退出這一場
-public sealed record PetGuardEventResponse(double AtSeconds, string PetName, int Damage, int GuardAfter, bool Retired) : BattleEventResponse(AtSeconds);
 
 public sealed record EscapeEventResponse(double AtSeconds) : BattleEventResponse(AtSeconds);

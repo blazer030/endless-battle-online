@@ -77,19 +77,20 @@ public class WogBattleGuaranteedStrikeTests
         Assert.False(attacks[1].Parts.Single().Hit);
     }
 
-    // 必定命中與暴擊只給持有者（規格 pet-combat「Effects stay with the combatant they belong to」）：全部擲 0.99——寵物照樣登場（登場率 100）、
-    // 怪物先攻、落空 → 玩家的必定命中與暴擊待命，玩家接著打中又暴擊；寵物在玩家之後出手，擲 0.99 照常落空
+    // 規格「A pet's hit SHALL NOT be changed」：必定命中與暴擊只給持有者。登場率 99.5 的寵物：第 1 回合擲 0.999 沒登場，先攻 0.0 玩家先、
+    // 之後一律 0.99——玩家落空、怪物打主角落空（主角迴避）→ 主角的必定命中與暴擊等下一次出手；第 2 回合寵物登場（99 < 99.5）、怪物先攻打寵物落空，
+    // 主角打中又暴擊，寵物接著出手照常擲 0.99 落空
     [Fact]
     public void A_pets_hit_is_not_guaranteed()
     {
-        var pet = new BattlePet("小狗", Player(), [], EntryPercent: 100);
+        var pet = new BattlePet("小狗", Player(), [], EntryPercent: 99.5);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.99), pet: null, battlePet: pet);
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.99, 0.999, 0.0), pet: pet);
 
-        var roundOne = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
-        Assert.False(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster).Parts.Single().Hit);
-        Assert.True(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Player).Parts.Single().Critical);
-        Assert.False(Assert.Single(roundOne.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet).Parts.Single().Hit);
+        var roundTwo = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent).ToList();
+        Assert.Contains(roundTwo, battleEvent => battleEvent is PetEnterEvent);
+        Assert.True(Assert.Single(roundTwo.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Player).Parts.Single().Critical);
+        Assert.False(Assert.Single(roundTwo.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet).Parts.Single().Hit);
     }
 
     // 規格「Inside a lasting support skill only evasions during the skill count」：自己迴避 +20%、3 回合，加上迴避觸發的必定命中與暴擊，

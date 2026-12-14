@@ -85,17 +85,16 @@ public class OpponentHitPointsMultiplierTests
         Assert.Equal([100, 150], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => attack.Damage));
     }
 
-    // 需求文字：怪物的技能同樣成立；寵物代擋時看的仍是主人的 HP（主人 200／1000 → ×2；500／1000 → 不加）
-    [Theory]
-    [InlineData(200, 200)]
-    [InlineData(500, 100)]
-    public void A_guarded_hit_reads_the_masters_hit_points(int playerHealthPoints, int guarded)
+    // 需求文字：怪物的技能同樣成立；打在寵物身上的一下看寵物的 HP（主人 200／1000 會 ×2，滿 HP 的寵物不加）
+    [Fact]
+    public void A_hit_on_the_pet_reads_the_pets_hit_points()
     {
-        var pet = new PetCombatant("小狗", Attack: 10, Magic: 10, Guard: 100_000, Activation: 100);
+        var pet = new BattlePet("小狗", Player(), [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Player(playerHealthPoints), Monster(100_000, 100_000, at: 100), [], null, new ScriptedRandom(0.5), pet,
+        var outcome = WogBattle.Run(Player(200), Monster(100_000, 100_000, at: 100), [], null, new ScriptedRandom(0.5), pet,
             monsterSkills: [Strike(100, 1, Below(200, 30), "monster-snipe")]);
 
-        Assert.Equal(guarded, outcome.Events.OfType<PetGuardEvent>().First().Damage);
+        var hit = AttacksBy(outcome, CombatSide.Monster).First();
+        Assert.Equal((CombatSide.Pet, 100), (hit.Target, hit.Damage));
     }
 }
