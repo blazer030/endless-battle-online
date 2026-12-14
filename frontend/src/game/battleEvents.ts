@@ -48,7 +48,7 @@ export type AttackEvent = EventBase<"attack"> & {
 }
 
 // 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住；其他為 null
-export const skillTriggerKinds = ["FollowUp", "Endured", "Reflected"] as const
+export const skillTriggerKinds = ["FollowUp", "Endured", "Reflected", "Executed"] as const
 export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
 
 // opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續效果（持續傷害、每回合回復）的結算

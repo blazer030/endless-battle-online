@@ -122,6 +122,13 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
         kind: "normal",
       },
     ]
+  if (event.triggerKind === "Executed")
+    return [
+      {
+        text: `${monster}的${event.skillName}直取要害，你受到 ${formatNumber(event.damage)} 點傷害。`,
+        kind: "normal",
+      },
+    ]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -156,6 +163,13 @@ const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
     return [
       {
         text: `${event.skillName}反射，${monster}受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, "你")}。`,
+        kind: "normal",
+      },
+    ]
+  if (event.triggerKind === "Executed")
+    return [
+      {
+        text: `${event.skillName}直取要害，${monster}受到 ${formatNumber(event.damage)} 點傷害。`,
         kind: "normal",
       },
     ]

@@ -15,7 +15,7 @@
 
 ## 3. 戰報與後台
 
-- [ ] 3.1 [after: 1.4] 斬殺的戰報（design「戰報與畫面」；adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」）：重新產生 OpenAPI 與前端 `schema.ts`；前端轉換層認得 `Executed`；戰報照表寫出玩家與怪物的兩句，斬殺打倒怪物時戰鬥照致命一擊結束，對手撐住時先寫斬殺再寫撐住；舞台照現有技能持續傷害的方式顯示數字，不播技能發動的演出。每一句與兩個新情境各有前端測試。
+- [x] 3.1 [after: 1.4] 斬殺的戰報（design「戰報與畫面」；adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」）：重新產生 OpenAPI 與前端 `schema.ts`；前端轉換層認得 `Executed`；戰報照表寫出玩家與怪物的兩句，斬殺打倒怪物時戰鬥照致命一擊結束，對手撐住時先寫斬殺再寫撐住；舞台照現有技能持續傷害的方式顯示數字，不播技能發動的演出。每一句與兩個新情境各有前端測試。
 - [ ] 3.2 [after: 1.6] 後台技能紀錄與表單（content-draft「Skill records carry the assassin parts」；admin-console「The skill form edits the assassin parts」）：紀錄帶 `openingRounds`、`GuaranteedStrike`、`Execute`、`trigger` `CriticalHit`、`DamageMultiplier` 的 `opponentHitPointsBelow`，讀出再寫回不變、壞掉的零件回 400 且草稿不變；表單可以設定這些欄位，預覽顯示產生的文字。重新產生 admin 的 OpenAPI 與 `schema.ts`。規格的五個情境各有測試。
 
 ## 4. 圖示

@@ -618,6 +618,26 @@ describe("stageCuesFor", () => {
     ).toBe(true)
   })
 
+  // 規格 adventure-screen：斬殺照持續傷害的方式顯示數字、不演施展技能；打到 0 之後照致命一擊一樣結束
+  it("stageCuesFor_Execution_ShowsOnlyItsDamageAndCanEndTheFight", () => {
+    const executed = skill({
+      triggered: true,
+      triggerKind: "Executed",
+      trueDamage: true,
+      damage: 140,
+      opponentHealthPointsAfter: 0,
+    })
+
+    expect(stageCuesFor(executed)).toEqual([
+      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 140 })] },
+    ])
+    const after = applyToStage(midFight, executed)
+    expect(after).toMatchObject({ monsterHp: 0 })
+    expect(
+      applyToStage(after, { type: "defeat", loser: "Monster", atSeconds: 2 }).monsterDefeated,
+    ).toBe(true)
+  })
+
   it("stageCuesFor_LevelUpEscapeAndTimeout", () => {
     const levelUp: BattleEvent = {
       type: "levelUp",

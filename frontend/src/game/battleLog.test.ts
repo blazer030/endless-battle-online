@@ -347,6 +347,22 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的反擊反射，你受到 45 點傷害，史萊姆回復 30 點 HP。", "normal"]],
   ],
   [
+    "player executed",
+    skill({ skillName: "致命暗殺", triggered: true, triggerKind: "Executed", damage: 140 }),
+    [["致命暗殺直取要害，史萊姆受到 140 點傷害。", "normal"]],
+  ],
+  [
+    "monster executed",
+    skill({
+      caster: "Monster",
+      skillName: "斷喉",
+      triggered: true,
+      triggerKind: "Executed",
+      damage: 140,
+    }),
+    [["史萊姆的斷喉直取要害，你受到 140 點傷害。", "normal"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -1187,6 +1203,48 @@ test("describePlaybackItem_WritesTheFollowUpBeforeItsHit", () => {
   expect([followUp, hit].flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
     { text: "迴響追擊！", kind: "trigger" },
     { text: "你攻擊史萊姆，造成 30 點傷害。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「An execution that ends the fight」：斬殺打倒怪物時先寫斬殺，再照致命一擊之後一樣結束
+test("describePlaybackItem_WritesALethalExecutionBeforeTheDefeat", () => {
+  const executed = skill({
+    skillName: "致命暗殺",
+    triggered: true,
+    triggerKind: "Executed",
+    damage: 140,
+    opponentHealthPointsAfter: 0,
+  })
+
+  expect(
+    [executed, event({ type: "defeat", loser: "Monster" })].flatMap((item) =>
+      describePlaybackItem(item, "史萊姆"),
+    ),
+  ).toEqual([
+    { text: "致命暗殺直取要害，史萊姆受到 140 點傷害。", kind: "normal" },
+    { text: "史萊姆倒下了。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「An execution the opponent endures」：先寫斬殺，再寫撐住
+test("describePlaybackItem_WritesTheExecutionBeforeTheEnduring", () => {
+  const executed = skill({
+    skillName: "致命暗殺",
+    triggered: true,
+    triggerKind: "Executed",
+    damage: 139,
+    opponentHealthPointsAfter: 1,
+  })
+  const endured = skill({
+    caster: "Monster",
+    skillName: "死撐",
+    triggered: true,
+    triggerKind: "Endured",
+  })
+
+  expect([executed, endured].flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
+    { text: "致命暗殺直取要害，史萊姆受到 139 點傷害。", kind: "normal" },
+    { text: "史萊姆以死撐撐住了。", kind: "trigger" },
   ])
 })
 
