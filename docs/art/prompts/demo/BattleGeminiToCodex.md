@@ -332,6 +332,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 圖 1 是男刺客的新現用待機格，只用來對畫風；同是二階約 3 頭身、武器不同。圖 2 是男劍士立繪。完整版。FULL 表加了 swordsman-m：約 3 頭身、暗灰青短亂髮 (81,94,94)、暗紅菱格棉甲、銀胸甲單邊肩甲與護臂、紅腰帶、炭灰長褲、銀脛甲；REFS 加了 assassin-m。
   - 三格使用者照推薦選：舉起 (b) 照男女戰士，雙手握劍柄舉在頭旁、劍尖朝前上、臉露出來（另一個是底稿的高舉過頭、劍尖朝後上）；揮擊 (a) 照戰士往前下劈到底，拳頭在腰的高度、劍尖低於胸口（現用圖把劍水平伸出像刺）；閃避 (a) 照男女戰士往後跳在半空、雙膝收起、身體和臉朝右、劍豎在胸前（另一個是刺客那類的後仰抬膝）。
   - 照慣例：倒下補「沒有手碰到劍」（現用圖劍插在地上還被手握著）；勝利（`VICTORY`）左手伸直把劍舉過頭；喝藥不畫塞子。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/swordsman-m-pose/`）使用者：「看起來動作都正常，應該可以直接請 codex 產」。
+  - Codex：`codexfromgem/run-swm.sh`（swmbrief-A/B/C、swmtpl-*、swmstyle-codex-idle.png），三張各一次，沒改任何動作。外觀寫約 3 頭身、尖翹短亂髮、暗紅菱格棉甲高領、銀胸甲肩甲護臂護膝脛甲、紅腰帶垂尾、炭棕長褲；B 受擊 > <、C 倒下漩渦眼劍平放兩手空、喝藥 ^ ^ 沒塞子。
+  - 後製：`post.py swmcfg src=swordsman-m-pose` → `post11.py codexfromgem/swmcfg-4x3.png swordsman-m-codexfromgem trial-swmcfg-swordsman-m`（348×327，anchor 0.9327；待機人物高 271，現用 272）。對照 `compare4.py swm` → `shots/cfg4swm-*.png`。
+  - 素材庫 v585 在二階板放了候選列 `swordsman-m-codexgem`（blob 8fcbe2075803a8b27b1a4e01b72bcfab），二階板高 4936 → 5174，等使用者確認。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
