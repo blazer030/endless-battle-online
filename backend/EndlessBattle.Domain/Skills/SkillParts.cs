@@ -201,11 +201,11 @@ public static class SkillPartRules
 
     // 效果自己的機率在 1～100（能力增減不分對象都可以帶）；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     // 一級裡效果零件的規則，依序檢查、回傳第一個違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null；
-    // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查
-    public static string? LevelPartsProblem(SkillLevel level) =>
+    // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
+    public static string? LevelPartsProblem(SkillLevel level, SkillRole role) =>
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
-        ?? TriggerProblem(level)
+        ?? TriggerProblem(level, role)
         ?? ResetCooldownProblem(level)
         ?? ReduceCooldownProblem(level)
         ?? ExtensionProblem(level)
@@ -248,7 +248,7 @@ public static class SkillPartRules
     // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減；
     // 普通攻擊命中後生效（「Reducing cooldowns when a normal attack lands」）：只放在常駐技能裡的減少冷卻。
     // 兩者都 rounds 0、不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
-    public static string? TriggerProblem(SkillLevel level)
+    public static string? TriggerProblem(SkillLevel level, SkillRole role)
     {
         if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.Trigger is not null))
         {

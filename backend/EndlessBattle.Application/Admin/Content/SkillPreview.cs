@@ -32,7 +32,7 @@ public static class SkillPreviewText
         }
 
         var level = SkillEffectRecordConversion.ToLevel(record);
-        if (SkillPartRules.LevelPartsProblem(level) is { } problem)
+        if (SkillPartRules.LevelPartsProblem(level, request.Role) is { } problem)
         {
             return new SkillPreview(null, $"第 {record.Level} 級{problem}");
         }
