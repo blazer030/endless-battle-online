@@ -111,6 +111,34 @@ public class WogBattleExecuteTests
         Assert.Single(Executions(outcome));
     }
 
+    // 規格「A lethal critical that is endured does not execute」：暴擊 200（傷害 100 × 200%），剩 100 → 不屈撐住剩 1 HP，同一下不斬殺
+    [Fact]
+    public void A_lethal_critical_that_is_endured_does_not_execute()
+    {
+        var outcome = WogBattle.Run(Player(criticalDamage: 200), Monster(100), [Attack(Physical(100)), Execution()], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [AlwaysOn(new EndureEffect(1), "monster-endure")]);
+
+        var hit = FirstAttackBy(outcome, CombatSide.Player);
+        Assert.Equal((200, 1), (hit.Damage, hit.TargetHealthPointsAfter));
+        Assert.Single(outcome.Events.OfType<SkillEvent>(), skill => skill.TriggerKind == SkillTriggerKind.Endured && skill.AtSeconds == hit.AtSeconds);
+        Assert.DoesNotContain(Executions(outcome), skill => skill.AtSeconds == hit.AtSeconds);
+    }
+
+    // 怪物同樣成立：怪物必定暴擊的一下打穿角色的 100 HP，角色以不屈撐住，同一下不斬殺
+    [Fact]
+    public void A_lethal_monster_critical_that_is_endured_does_not_execute()
+    {
+        var monsterAttack = Attack(Physical(200)) with { Skill = Attack(Physical(200)).Skill with { Id = "monster-snipe" } };
+
+        var outcome = WogBattle.Run(Player(hp: 100), Monster(100_000, at: 100) with { MaxHealthPoints = 100_000 }, [AlwaysOn(new EndureEffect(1), "endure")], null,
+            new ScriptedRandom(0.5), null, monsterSkills: [monsterAttack, Execution(id: "monster-assassinate")]);
+
+        var hit = FirstAttackBy(outcome, CombatSide.Monster);
+        Assert.Equal(1, hit.TargetHealthPointsAfter);
+        Assert.Contains(outcome.Events.OfType<SkillEvent>(), skill => skill.Caster == CombatSide.Player && skill.TriggerKind == SkillTriggerKind.Endured && skill.AtSeconds == hit.AtSeconds);
+        Assert.DoesNotContain(Executions(outcome), skill => skill.AtSeconds == hit.AtSeconds);
+    }
+
     // 規格「A damage cap limits the hit, not the execution」：上限 10% = 100
     [Theory]
     [InlineData(300, 200, false)]

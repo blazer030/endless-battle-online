@@ -47,6 +47,9 @@ public static class WogBattle
         // 這一下傷害讓某一方撐住了，等傷害的事件記下後接著記
         EquippedSkill? playerEndured = null;
         EquippedSkill? monsterEndured = null;
+        // 最近一次受到的傷害是否靠撐住才沒倒下；那一下本身就致命時不斬殺
+        var playerLastDamageEndured = false;
+        var monsterLastDamageEndured = false;
 
         // 本回合雙方的技能修正與套用後的能力值；每回合開頭都會重新指定，這裡的初值只是讓區域函式能捕捉
         var playerModifiers = playerCaster.Current;
@@ -146,9 +149,11 @@ public static class WogBattle
         int PlayerAfterDamage(int damage)
         {
             var after = Math.Max(0, playerHealthPoints - damage);
+            playerLastDamageEndured = false;
             if (after == 0 && playerHealthPoints > 0 && playerCaster.Endure() is { } skill)
             {
                 playerEndured = skill;
+                playerLastDamageEndured = true;
                 return 1;
             }
 
@@ -158,9 +163,11 @@ public static class WogBattle
         int MonsterAfterDamage(int damage)
         {
             var after = Math.Max(0, monsterHealthPoints - damage);
+            monsterLastDamageEndured = false;
             if (after == 0 && monsterHealthPoints > 0 && monsterCaster.Endure() is { } skill)
             {
                 monsterEndured = skill;
+                monsterLastDamageEndured = true;
                 return 1;
             }
 
@@ -703,7 +710,7 @@ public static class WogBattle
         }
 
         // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：
-        // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
+        // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；這一下本身就致命、靠撐住才沒倒下時不斬殺；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
         void Execute(CombatSide attacker, StrikeResult result, double atSeconds)
         {
             var playerAttacks = attacker == CombatSide.Player;
@@ -714,7 +721,8 @@ public static class WogBattle
 
             var (skill, effect) = execution;
             var (healthPoints, maxHealthPoints) = playerAttacks ? (monsterHealthPoints, monster.MaxHealthPoints) : (playerHealthPoints, player.MaxHealthPoints);
-            if (healthPoints == 0 || healthPoints * 100.0 >= effect.OpponentHitPointsBelow * maxHealthPoints)
+            var enduredThisHit = playerAttacks ? monsterLastDamageEndured : playerLastDamageEndured;
+            if (healthPoints == 0 || enduredThisHit || healthPoints * 100.0 >= effect.OpponentHitPointsBelow * maxHealthPoints)
             {
                 return;
             }
