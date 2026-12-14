@@ -1085,6 +1085,48 @@ public class AdventureSimulatorTests
         Assert.True(expected > Sprite.HealthPoints * 0.7);
     }
 
+    // 規格 pets「The fiftieth win」：親密度 40、已累計 49 勝，打贏一場 → 親密度 41、累計歸零
+    [Fact]
+    public void Fiftieth_win_raises_pet_intimacy()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 40) with { IntimacyWins = 49 };
+
+        var run = RunWithPet(Hero(), seconds: 1, pet, new ScriptedRandom(0.0), Dummy);
+
+        Assert.Equal(1, run.Summary.Wins);
+        Assert.Equal((41, 0), (run.CarriedPet!.Intimacy, run.CarriedPet.IntimacyWins));
+    }
+
+    // 規格 pets「Idle time counts」：離線結算 120 勝 → 親密度 10 → 12、累計 20；勝場逐場累加、結算結束時一次交回
+    [Fact]
+    public void Idle_settlement_of_120_wins_adds_two_intimacy_and_keeps_20()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 10);
+
+        var run = AdventureSimulator.Settle(
+            Hero(), Warrior, [], Rows(Dummy), ItemOf, [], settledAt: From, idleFrom: From, idleUntil: From.AddSeconds(IdleSecondsForWins), openAt: null, new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null, Armor, companions: new AdventureCompanions(new CarriedPet(pet, Sprite)));
+
+        Assert.Equal(120, run.Summary.Wins);
+        Assert.Equal((12, 20), (run.CarriedPet!.Intimacy, run.CarriedPet.IntimacyWins));
+    }
+
+    // 擲 0.0 打 Dummy 每場加間隔約 9.5 秒：1140 秒剛好 120 勝
+    private const int IdleSecondsForWins = 1140;
+
+    // 規格 pets「A loss does not count」：打不贏的怪（rock 每下 5000）→ 累計維持 49
+    [Fact]
+    public void A_loss_does_not_count()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 40) with { IntimacyWins = 49 };
+
+        var run = RunWithPet(Hero(), seconds: 60, pet, new ScriptedRandom(0.0), Monster("rock", hp: 1_000_000, at: 5000));
+
+        Assert.True(run.Summary.Losses > 0);
+        Assert.Equal(0, run.Summary.Wins);
+        Assert.Equal((40, 49), (run.CarriedPet!.Intimacy, run.CarriedPet.IntimacyWins));
+    }
+
     [Fact]
     public void Encounter_without_a_pet_has_no_pet_fields()
     {

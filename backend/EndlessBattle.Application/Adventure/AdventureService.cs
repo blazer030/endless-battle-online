@@ -176,8 +176,9 @@ public sealed class AdventureService(
             content.GetPlace(character.PlaceId).Drops);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
-        // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
-        var hungryPet = carriedPet is null ? null : PetCare.Hunger(carriedPet, now, random);
+        // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
+        var afterRun = run.CarriedPet ?? carriedPet;
+        var hungryPet = afterRun is null ? null : PetCare.Hunger(afterRun, now, random);
 
         return await unitOfWork.RunAsync(async cancellationToken =>
         {

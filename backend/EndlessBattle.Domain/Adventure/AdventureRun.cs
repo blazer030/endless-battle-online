@@ -1,6 +1,7 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Missions;
+using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Domain.Adventure;
 
@@ -32,6 +33,9 @@ public sealed record AdventureRun(
     IReadOnlyList<ActiveMission>? Missions = null)
 {
     public IReadOnlyList<ActiveMission> Missions { get; init; } = Missions ?? [];
+
+    // 攜帶中的寵物算進這段的勝場之後的樣子（親密度與累計勝場）；沒帶寵物時 null
+    public Pet? CarriedPet { get; init; }
 
     // 整段結算最後的間隔或住宿（沒有輸出事件的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }

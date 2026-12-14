@@ -424,6 +424,7 @@ public static class AdventureSimulator
                 Origin = origin,
                 ClosingWait = closingWait,
                 LevelUps = levelUps,
+                CarriedPet = carriedPet is null ? null : PetCare.AfterWins(carriedPet.Pet, wins),
             };
         }
     }

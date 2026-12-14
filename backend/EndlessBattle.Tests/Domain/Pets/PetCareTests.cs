@@ -8,6 +8,22 @@ public class PetCareTests
 {
     private static readonly DateTimeOffset Now = new(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
 
+    // 規格 pets「Winning fights with a carried pet raises intimacy」：每 50 勝親密度 +1、累計重新開始；到 100 為止，滿了累計維持 0
+    [Theory]
+    [InlineData(40, 49, 1, 41, 0)]
+    [InlineData(10, 0, 120, 12, 20)]
+    [InlineData(99, 30, 120, 100, 0)]
+    [InlineData(100, 0, 75, 100, 0)]
+    [InlineData(40, 49, 0, 40, 49)]
+    public void Wins_raise_intimacy_every_fifty(int intimacy, int counted, int wins, int expectedIntimacy, int expectedCount)
+    {
+        var pet = TestPets.Create(intimacy: intimacy) with { IntimacyWins = counted };
+
+        var after = PetCare.AfterWins(pet, wins);
+
+        Assert.Equal((expectedIntimacy, expectedCount), (after.Intimacy, after.IntimacyWins));
+    }
+
     private static PetFood Food(string id) => PetCare.Foods.Single(food => food.Id == id);
 
     private static Pet Fed(int attack = 10, int magic = 10, int defense = 10, int spirit = 1, int satiety = 50) =>

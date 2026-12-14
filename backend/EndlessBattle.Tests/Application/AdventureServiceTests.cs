@@ -1142,7 +1142,7 @@ public class AdventureServiceTests
         Assert.True(log.IndexOf($"pet:update:{carriedId}") > log.IndexOf($"pet:add:{carriedId}"));
     }
 
-    // 沒到 900 秒：寵物不寫
+    // 沒到 900 秒：不結算飢餓，飽腹與計時起點不變（打贏的場數照樣寫回親密度累計）
     [Fact]
     public async Task Advance_LeavesFedPetAlone()
     {
@@ -1150,9 +1150,11 @@ public class AdventureServiceTests
         await pets.AddAsync(character.Id, TestPets.Create() with { HungerSince = Start }, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(20));
 
-        await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.DoesNotContain(log, entry => entry.StartsWith("pet:update:", StringComparison.Ordinal));
+        var pet = (await pets.ListAsync(character.Id, CancellationToken)).Single();
+        Assert.Equal((80, Start), (pet.Satiety, pet.HungerSince));
+        Assert.Equal(result.Summary.Wins, pet.IntimacyWins);
     }
 
     // 版本衝突：飢餓也不寫

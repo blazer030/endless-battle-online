@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Adventure;
@@ -424,6 +425,33 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var watched = await AdvanceAsync(client);
         Assert.NotEmpty(watched.GetProperty("events").EnumerateArray());
         Assert.DoesNotContain(watched.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() == "capture");
+    }
+
+    // 規格 pets「Winning fights with a carried pet raises intimacy」：離開一小時（上百場勝場）進場，攜帶中的寵物的親密度與累計勝場照勝場數寫回；
+    // 獸欄裡的寵物不變
+    [Fact]
+    public async Task Pet_intimacy_wins_are_saved_after_advance()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var characterId = (await StoredCharacterAsync(factory, client)).Id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IPetRepository>();
+            await repository.AddAsync(characterId, TestPets.Create("小雪", "test-sprite", intimacy: 10, carried: true) with { IntimacyWins = 30 }, CancellationToken);
+            await repository.AddAsync(characterId, TestPets.Create("小狼", "test-sprite", intimacy: 10, carried: false) with { IntimacyWins = 30 }, CancellationToken);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(3600));
+        var body = await OfflineAsync(client);
+
+        var wins = body.GetProperty("summary").GetProperty("wins").GetInt32();
+        Assert.True(wins > 100);
+        using var check = factory.Services.CreateScope();
+        var saved = await check.ServiceProvider.GetRequiredService<IPetRepository>().ListAsync(characterId, CancellationToken);
+        var carried = saved.Single(pet => pet.Carried);
+        Assert.Equal((10 + (30 + wins) / 50, (30 + wins) % 50), (carried.Intimacy, carried.IntimacyWins));
+        Assert.Equal((10, 30), (saved.Single(pet => !pet.Carried).Intimacy, saved.Single(pet => !pet.Carried).IntimacyWins));
     }
 
     // offline 的頂層欄位＝advance 的全部頂層欄位＋offline；advance 多了欄位而 offline 沒跟上時這條會失敗

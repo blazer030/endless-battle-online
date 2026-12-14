@@ -10,7 +10,7 @@ public sealed record PetFood(string Id, string Name, int Intimacy, long Cost, in
 // 餵食（wog_act_pet.php）、飢餓（wog_etc_peo.php）與歲數
 public static class PetCare
 {
-    public const int FeedCooldownSeconds = 10, SatietyFull = 100, IntimacyMax = 100, HungerIntervalSeconds = 900, SecondsPerYear = 864_000;
+    public const int FeedCooldownSeconds = 10, SatietyFull = 100, IntimacyMax = 100, HungerIntervalSeconds = 900, SecondsPerYear = 864_000, WinsPerIntimacy = 50;
 
     private const int HungerSatietyMin = 8, HungerSatietyMax = 12;
 
@@ -72,6 +72,19 @@ public static class PetCare
     }
 
     // 只顯示，不影響任何數值
+    // 帶著打贏的冒險戰鬥：每 50 勝親密度 +1（上限 100）、累計重新開始；親密度 100 時累計維持 0（規格 pets「Winning fights with a carried pet raises intimacy」）
+    public static Pet AfterWins(Pet pet, int wins)
+    {
+        if (wins == 0)
+        {
+            return pet;
+        }
+
+        var total = pet.IntimacyWins + wins;
+        var intimacy = Math.Min(IntimacyMax, pet.Intimacy + total / WinsPerIntimacy);
+        return pet with { Intimacy = intimacy, IntimacyWins = intimacy == IntimacyMax ? 0 : total % WinsPerIntimacy };
+    }
+
     public static int Age(Pet pet, DateTimeOffset now) =>
         DerivedStats.RoundLikePhp((now - pet.BornAt).TotalSeconds / SecondsPerYear);
 
