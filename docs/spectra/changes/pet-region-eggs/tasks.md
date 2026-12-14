@@ -46,5 +46,5 @@
 
 ## 8. 收尾
 
-- [x] 8.1 [after: 6.3, 7.3] 確認「交指定種類的任務維持不變」：`missions.json` 剩下的 28 個 `deliverPet` 與 2 份 `dailyPets` 沒有被改動，指到的物種在新規則下全部孵得出來；`mission-objectives`、`missions` 的既有測試全綠。驗證：`git diff backend/content/missions.json` 只有 `mission-341` 與 `mission-268` 刪除、`mission-269` 的前置、`mission-223` 的標題。
+- [x] 8.1 [after: 6.3, 7.3] 確認「交指定種類的任務維持不變」：`missions.json` 剩下的 27 個 `deliverPet`（原本 29 個，`mission-341` 與 `mission-268` 都是交寵物任務） 與 2 份 `dailyPets` 沒有被改動，指到的物種在新規則下全部孵得出來；`mission-objectives`、`missions` 的既有測試全綠。驗證：`git diff backend/content/missions.json` 只有 `mission-341` 與 `mission-268` 刪除、`mission-269` 的前置、`mission-223` 的標題。
 - [x] 8.2 [after: 8.1] `./scripts/check.sh` exit code 0（含 OpenAPI 與兩份 `schema.ts` 是最新的）。
