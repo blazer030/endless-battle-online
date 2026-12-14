@@ -86,4 +86,16 @@ public class PetAbilitiesTests
         Assert.Equal((3, (int?)80, (int?)12), (pet.Element, pet.Stability, pet.ArmorPenetration));
         Assert.Equal(3, Assert.Single(pet.Skills).Level);
     }
+
+    // 由寵物本身的等級與親密度算：同「Level first, then intimacy」
+    [Fact]
+    public void A_pet_uses_its_own_level_and_intimacy()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Cold, 0, 0, 0, 0, Satiety: 80, Intimacy: 40, Carried: true, now, now) { Level = 11 };
+
+        var abilities = PetAbilities.Of(pet, Species());
+
+        Assert.Equal((228, 46), (abilities.HealthPoints, abilities.Attack));
+    }
 }

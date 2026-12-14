@@ -6,6 +6,8 @@ namespace EndlessBattle.Domain.Pets;
 // 寵物的能力現算不存：物種在寵物等級的樣子，再把「量」乘親密度比例（規格 pet-combat「A pet's abilities come from its species, level and intimacy」）
 public static class PetAbilities
 {
+    public static MonsterDefinition Of(Pet pet, MonsterDefinition species) => Of(species, pet.Level, pet.Intimacy);
+
     public static MonsterDefinition Of(MonsterDefinition species, int level, int intimacy)
     {
         var atLevel = species.AtLevel(level);
