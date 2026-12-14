@@ -20,7 +20,7 @@
 
 ## 4. 圖示
 
-- [ ] 4.1 [after: 2.2] 技能圖示（design「圖示」；tier-two-assassin-skills「The four assassin skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-731、732、733、609）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務，這一項留著並在回報註明。
+- [x] 4.1 [after: 2.2] 技能圖示（design「圖示」；tier-two-assassin-skills「The four assassin skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-731、732、733、609）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務，這一項留著並在回報註明。
 
 ## 5. 驗收
 
