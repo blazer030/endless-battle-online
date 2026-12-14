@@ -8,7 +8,11 @@ namespace EndlessBattle.Domain.Battle;
 // ManaPointsCost 是實際扣掉的 SP；SkillPointsSpent 是這次發動算出的 SP 消耗量（不耗 SP 生效時也照算），給依 SP 消耗量加傷害的調整
 public sealed record SkillCast(
     EquippedSkill Equipped, int HealthPointsAfter, int ManaPointsAfter, int Heal, int OpponentDamage = 0, int OpponentManaPointsLoss = 0,
-    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SilenceRounds = 0, int SkillPointsSpent = 0);
+    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SilenceRounds = 0, int SkillPointsSpent = 0)
+{
+    // 這次生效的效果裡有落在對手身上的持續效果（對手的能力增減、暈眩、持續傷害；沒擲中的不算）
+    public bool AfflictsOpponent { get; init; }
+}
 
 // 技能的施放與持續（研究 §3.3），玩家與怪物共用。主動與被動規則相同，只看每級的條件、消耗與效果：
 // 沒有發動條件的技能常駐：裝上就生效、不擲骰、不扣消耗；攻擊後時機的常駐技能（嗜血）每次命中都觸發。
@@ -505,7 +509,10 @@ public sealed class SkillCaster
         inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target)));
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-            ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds);
+            ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
+        {
+            AfflictsOpponent = effects.Where((_, index) => !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
+        };
     }
 
     // 回合結束時嘗試施放
@@ -613,8 +620,12 @@ public sealed class SkillCaster
             var silenceRounds = RollSilence(atActivation, random, opponent.Resistance);
             StartCooldown(equipped, level);
             recompute = true;
+            var missed = missedEffects[equipped];
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost));
+                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost)
+            {
+                AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
+            });
         }
 
         if (recompute)

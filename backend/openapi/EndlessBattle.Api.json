@@ -2824,7 +2824,8 @@
       "CombatSide": {
         "enum": [
           "Player",
-          "Monster"
+          "Monster",
+          "Pet"
         ]
       },
       "CombatWeightsResponse": {

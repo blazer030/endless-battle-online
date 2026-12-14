@@ -226,7 +226,7 @@ public static class WogBattle
             if (defender.Modifiers.StunChance > 0
                 && CombatFormulas.Roll(CombatFormulas.Resist(defender.Modifiers.StunChance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, defender.State.Spirit)), random))
             {
-                Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true));
+                Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true) { Target = defender.Side });
                 return false;
             }
 
@@ -284,7 +284,7 @@ public static class WogBattle
                 }
 
                 Damage(defender, damage);
-                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints));
+                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
                 Execute(attacker, result, hitSeconds);
                 if (Reflect(defender, result, hitSeconds))
                 {
@@ -322,7 +322,7 @@ public static class WogBattle
                 {
                     foreach (var cast in attacker.Caster.NormalAttackLanded(attacker.HealthPoints, attacker.ManaPoints))
                     {
-                        Record(SkillEventOf(cast, attacker.Side, defender.HealthPoints, hitSeconds) with { Triggered = true });
+                        Record(SkillEventOf(cast, attacker.Side, defender, hitSeconds) with { Triggered = true });
                     }
                 }
 
@@ -356,7 +356,7 @@ public static class WogBattle
             foreach (var cast in attacker.Caster.CastFollowUp(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
                          ResistanceOf(defender.Side)))
             {
-                Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender.HealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+                Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
                 var (landed, landedDamage, landedCritical) = (0, 0L, false);
                 var progress = new StrikeProgress();
@@ -379,7 +379,7 @@ public static class WogBattle
                     }
 
                     Damage(defender, damage);
-                    Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints));
+                    Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
                     Execute(attacker, result, atSeconds);
                     if (Reflect(defender, result, atSeconds))
                     {
@@ -498,7 +498,7 @@ public static class WogBattle
                 var heal = Math.Clamp(restore, 0, holder.Initial.MaxHealthPoints - holder.HealthPoints);
                 holder.HealthPoints += heal;
                 Record(new SkillEvent(atSeconds, holder.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, holder.ManaPoints, heal, damage, attacker.HealthPoints,
-                    TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected));
+                    TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected) { Opponent = attacker.Side });
             }
 
             return attacker.HealthPoints == 0;
@@ -528,7 +528,7 @@ public static class WogBattle
             }
 
             Record(new SkillEvent(atSeconds, attacker.Side, skill.Skill.Id, skill.Skill.Name, skill.Level, attacker.ManaPoints, Heal: 0, healthPoints - defender.HealthPoints, defender.HealthPoints,
-                TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed));
+                TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed) { Opponent = defender.Side });
         }
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害
@@ -569,7 +569,7 @@ public static class WogBattle
         {
             foreach (var cast in casts)
             {
-                Record(SkillEventOf(Apply(caster, cast), caster.Side, OpponentOf(caster).HealthPoints, atSeconds ?? Act()));
+                Record(SkillEventOf(Apply(caster, cast), caster.Side, OpponentOf(caster), atSeconds ?? Act()));
             }
         }
 
@@ -579,7 +579,7 @@ public static class WogBattle
             cast = Apply(caster, cast);
             if (HasAmount(cast))
             {
-                Record(SkillEventOf(cast, caster.Side, OpponentOf(caster).HealthPoints, atSeconds) with { Triggered = true });
+                Record(SkillEventOf(cast, caster.Side, OpponentOf(caster), atSeconds) with { Triggered = true });
             }
         }
 
@@ -622,7 +622,7 @@ public static class WogBattle
                     var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target.Side)), target.Initial.MaxHealthPoints);
                     Damage(target, damage);
                     Record(new SkillEvent(Act(), caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true));
+                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true) { Opponent = target.Side });
                     if (target.HealthPoints == 0)
                     {
                         return true;
@@ -658,11 +658,15 @@ public static class WogBattle
                 MoneySpent: money - playerFighter.Caster.Money ?? 0, DurationSeconds: clock);
     }
 
-    // 發動當下對對手的傷害只有削減目前 HP 的百分比，是真實傷害
-    private static SkillEvent SkillEventOf(SkillCast cast, CombatSide side, int opponentHealthPoints, double atSeconds) =>
+    // 發動當下對對手的傷害只有削減目前 HP 的百分比，是真實傷害；對對手做了任何事（傷害、削減 SP、封鎖、持續效果）時記下對手是哪一方
+    private static SkillEvent SkillEventOf(SkillCast cast, CombatSide side, Fighter opponent, double atSeconds) =>
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
-            cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
-            cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
+            cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponent.HealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
+            cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0)
+        {
+            Opponent = cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0 || cast.SilenceRounds > 0 || cast.AfflictsOpponent ? opponent.Side : null,
+            SilenceRounds = cast.SilenceRounds,
+        };
 
     // 這一下有照物理判定的一份沒打中（守方迴避）；寵物代擋的那一下是打中的，不算
     private static bool EvadedPhysical(StrikeResult result) => result.Parts.Any(part => part.Kind == AttackKind.Physical && !part.Hit);

@@ -18,7 +18,15 @@ public sealed record EncounterEvent(
     int PlayerMaxManaPoints,
     string? PetName = null,
     string? PetMonsterId = null,
-    int? PetGuard = null) : BattleEvent(AtSeconds);
+    int? PetGuard = null) : BattleEvent(AtSeconds)
+{
+    // 帶著的寵物的等級、最大 HP 與是否在場（每場從場外開始，false）；沒帶寵物時都是 null
+    public int? PetLevel { get; init; }
+
+    public int? PetMaxHealthPoints { get; init; }
+
+    public bool? PetOnField { get; init; }
+}
 
 public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSeconds);
 
@@ -33,6 +41,9 @@ public sealed record AttackEvent(
     int TargetHealthPointsAfter,
     bool Stunned = false) : BattleEvent(AtSeconds)
 {
+    // 被打的一方（規格 pet-combat「Battle events report the pet」）；TargetHealthPointsAfter 是它的 HP
+    public CombatSide Target { get; init; }
+
     // 各份逐一比對，不比清單的參照
     public bool Equals(AttackEvent? other) =>
         other is not null
@@ -41,10 +52,11 @@ public sealed record AttackEvent(
         && Parts.SequenceEqual(other.Parts)
         && Damage == other.Damage
         && ElementMultiplier.Equals(other.ElementMultiplier)
+        && Target == other.Target
         && TargetHealthPointsAfter == other.TargetHealthPointsAfter
         && Stunned == other.Stunned;
 
-    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
 }
 
 // 寵物代擋怪物的這一下（取代那一下的怪物 AttackEvent，玩家 HP 不變）；Retired 表示代擋量用完、寵物退出這一場
@@ -62,7 +74,24 @@ public sealed record SkillEvent(
     double AtSeconds, CombatSide Caster, string SkillId, string SkillName, int Level, int ManaPointsAfter, int Heal, int Damage = 0, int? OpponentHealthPointsAfter = null,
     int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false, bool Triggered = false,
     SkillTriggerKind? TriggerKind = null)
-    : BattleEvent(AtSeconds);
+    : BattleEvent(AtSeconds)
+{
+    // 這次對哪一方做了事（傷害、削減 SP、封鎖、落在對手身上的持續效果，持續傷害的結算也算）；什麼都沒對對手做時 null。
+    // OpponentHealthPointsAfter 是這一方的 HP
+    public CombatSide? Opponent { get; init; }
+
+    // 這次對 Opponent 掛上的封鎖回合數，沒有時 0
+    public int SilenceRounds { get; init; }
+}
+
+// 寵物這回合登場（登場的擲骰擲中）
+public sealed record PetEnterEvent(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEvent(AtSeconds);
+
+// 寵物這回合不動：活力沒過（Stunned false），或延續到這回合的暈眩在寵物步驟暈住（Stunned true、不擲活力）
+public sealed record PetIdleEvent(double AtSeconds, string PetName, bool Stunned) : BattleEvent(AtSeconds);
+
+// 寵物的 HP 到 0、這一場退場；戰鬥的輸贏仍只看主角與怪物
+public sealed record PetDefeatEvent(double AtSeconds, string PetName) : BattleEvent(AtSeconds);
 
 // 觸發的技能事件是哪一種：普通攻擊命中後追加的出手、撐住致命的一下、把打中自己的一下反射回去、暴擊後斬殺
 public enum SkillTriggerKind { FollowUp, Endured, Reflected, Executed }

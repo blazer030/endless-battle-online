@@ -4,4 +4,5 @@ public enum CombatSide
 {
     Player,
     Monster,
+    Pet,
 }
