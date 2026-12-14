@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pets are monsters the character has captured. The character keeps at most three, carries at most one into adventure, and raises them by feeding fruits. These requirements describe the stable that the companions screen shows and acts on; capture and the pets' part in battle are described elsewhere.
+Pets are monsters the character has hatched from region eggs or received as mission rewards. The character keeps at most three, carries at most one into adventure, and raises them by feeding fruits. These requirements describe the stable that the companions screen shows and acts on; hatching (`region-eggs`) and the pets' part in battle are described elsewhere.
 
 ## Requirements
 

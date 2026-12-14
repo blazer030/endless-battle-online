@@ -8,7 +8,7 @@ Defines how monsters without sub-places appear, and how NPC encounters work. An 
 
 ### Requirement: An NPC encounter is not a fight
 
-Meeting an NPC during an adventure SHALL NOT start a battle. It SHALL NOT give experience, money, drops or a capture, SHALL NOT change HP or SP, and SHALL NOT count as a fight, win or loss. It SHALL add 1 to the matching target of open missions when that target is not full, and SHALL take one fight interval. It SHALL NOT use additional random rolls. The event stream SHALL contain an NPC event with the NPC's id, name and message, followed by the mission progress event when progress was added.
+Meeting an NPC during an adventure SHALL NOT start a battle. It SHALL NOT give experience, money or drops, SHALL NOT change HP or SP, and SHALL NOT count as a fight, win or loss. It SHALL add 1 to the matching target of open missions when that target is not full, and SHALL take one fight interval. It SHALL NOT use additional random rolls. The event stream SHALL contain an NPC event with the NPC's id, name and message, followed by the mission progress event when progress was added.
 
 #### Scenario: Meeting an NPC advances its mission
 
@@ -21,6 +21,135 @@ Meeting an NPC during an adventure SHALL NOT start a battle. It SHALL NOT give e
 - **GIVEN** `mission-307` with a full target for the NPC `monster-486` and another target not full
 - **WHEN** the encounter picks `monster-486`
 - **THEN** the events contain an NPC event and no mission progress event, and the summary's `MissionKills` does not increase
+
+
+<!-- @trace
+source: pet-region-eggs
+updated: 2026-12-14
+code:
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
+-->
 
 ---
 ### Requirement: A mercenary can meet an NPC

@@ -388,7 +388,7 @@ tests:
 ---
 ### Requirement: Equipping an item
 
-`POST /api/inventory/equip` with an `inventoryId` SHALL equip that bag item and return the inventory. An equipment item SHALL go to the slot of its category; the item previously in that slot SHALL return to the bag, so the category's used slots do not change. The request SHALL be refused with HTTP 400 and SHALL change nothing when: `inventoryId` is missing (`REQUEST_INVALID`); the item is equipped (`ALREADY_EQUIPPED`); the item is not in the character's bag (`ITEM_NOT_FOUND`); the item is neither equipment nor a supply or capture item (`NOT_EQUIPMENT`); the item's job id differs from the character's job (`JOB_MISMATCH`), and each of strength, intelligence, agility and charisma below the requirement (`STAT_TOO_LOW:<stat>`), reported together in that order.
+`POST /api/inventory/equip` with an `inventoryId` SHALL equip that bag item and return the inventory. An equipment item SHALL go to the slot of its category; the item previously in that slot SHALL return to the bag, so the category's used slots do not change. The request SHALL be refused with HTTP 400 and SHALL change nothing when: `inventoryId` is missing (`REQUEST_INVALID`); the item is equipped (`ALREADY_EQUIPPED`); the item is not in the character's bag (`ITEM_NOT_FOUND`); the item is neither equipment nor a supply item (`NOT_EQUIPMENT`); the item's job id differs from the character's job (`JOB_MISMATCH`), and each of strength, intelligence, agility and charisma below the requirement (`STAT_TOO_LOW:<stat>`), reported together in that order.
 
 #### Scenario: Swapping a weapon in a full category
 
@@ -400,104 +400,144 @@ tests:
 - **WHEN** a character with strength 10 equips a weapon requiring strength 15
 - **THEN** the request is refused with `STAT_TOO_LOW:strength` and nothing is equipped
 
+#### Scenario: A pet egg cannot be equipped
+
+- **WHEN** a character equips a region egg from the bag
+- **THEN** the request is refused with `NOT_EQUIPMENT` and the supply slot is unchanged
+
 
 <!-- @trace
-source: bag-screen
-updated: 2026-12-03
+source: pet-region-eggs
+updated: 2026-12-14
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
   - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
 tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
   - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
 -->
 
 ---
 ### Requirement: Filling the supply slot
 
-Equipping a Supply or Capture item SHALL place `quantity` of its stack in the supply slot, the whole stack when `quantity` is omitted; the quantity SHALL be 1 to 99 and not more than the stack, otherwise the request is refused with `INVALID_QUANTITY`. The item previously in the supply slot SHALL return to the bag's Consumable category; when it does not fit the request SHALL be refused with `BAG_FULL` and SHALL change nothing.
+Equipping a Supply item SHALL place `quantity` of its stack in the supply slot, the whole stack when `quantity` is omitted; the quantity SHALL be 1 to 99 and not more than the stack, otherwise the request is refused with `INVALID_QUANTITY`. The item previously in the supply slot SHALL return to the bag's Consumable category; when it does not fit the request SHALL be refused with `BAG_FULL` and SHALL change nothing.
 
 #### Scenario: Whole stack to the supply slot
 
@@ -506,101 +546,136 @@ Equipping a Supply or Capture item SHALL place `quantity` of its stack in the su
 
 #### Scenario: Previous supply returns to the bag
 
-- **WHEN** a character with 5 capture nets in the supply slot equips 20 small potions
-- **THEN** the supply slot holds 20 small potions and the bag lists 5 capture nets
+- **WHEN** a character with 5 large potions in the supply slot equips 20 small potions
+- **THEN** the supply slot holds 20 small potions and the bag lists 5 large potions
 
 
 <!-- @trace
-source: bag-screen
-updated: 2026-12-03
+source: pet-region-eggs
+updated: 2026-12-14
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
   - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
 tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
   - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
 -->
 
 ---

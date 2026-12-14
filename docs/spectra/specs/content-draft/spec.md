@@ -2179,3 +2179,439 @@ tests:
   - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/stageModel.test.ts
 -->
+
+---
+### Requirement: Monster records carry rarity and the hatchable flag
+
+The admin monster record SHALL carry `rarity` (one of `Common`, `Uncommon`, `Rare`, `Legendary`, or null when the content does not state it) and `hatchable` (true, false, or null when the content does not state it), next to the effective rarity and hatchable flag that the game uses. Saving a draft SHALL write `rarity` and `hatchable` to `monsters.json` only when they are not null, so a monster that never stated them keeps a byte-identical record. Saving SHALL be refused, with the same error path as other invalid monster drafts, when a monster with a mission id has `hatchable` true or when the draft leaves a region egg's place without a hatchable monster.
+
+#### Scenario: Untouched monsters keep their records
+
+- **WHEN** the official monsters are read into a draft and saved without edits
+- **THEN** the draft `monsters.json` is byte-identical to the official file
+
+#### Scenario: Stating a rarity
+
+- **WHEN** an editor sets `monster-2` to `rarity` "Rare" and `hatchable` false and saves
+- **THEN** the draft record of `monster-2` has `"rarity": "Rare"` and `"hatchable": false`, and reading it back reports the effective rarity Rare and not hatchable
+
+#### Scenario: A mission monster cannot be made hatchable
+
+- **WHEN** an editor sets `hatchable` true on a monster whose mission id is `mission-267` and saves
+- **THEN** the save is refused and the draft is unchanged
+
+
+<!-- @trace
+source: pet-region-eggs
+updated: 2026-12-14
+code:
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
+-->
+
+---
+### Requirement: Item records carry the egg place
+
+The admin item record SHALL carry `eggPlaceId` (a place id, or null). Saving a draft SHALL write `eggPlaceId` only for items whose consumable kind is `PetEgg`, and SHALL be refused when a `PetEgg` item has no `eggPlaceId`, when another item has one, or when two eggs name the same place. The consumable kind `Capture` SHALL NOT be offered or accepted.
+
+#### Scenario: A region egg round-trips
+
+- **WHEN** the official items are read into a draft and saved without edits
+- **THEN** the draft `items.json` is byte-identical to the official file, and `region-egg-3` reads back with `eggPlaceId` 3
+
+#### Scenario: An egg without a place is refused
+
+- **WHEN** an editor clears `eggPlaceId` on `region-egg-3` and saves
+- **THEN** the save is refused and the draft is unchanged
+
+
+<!-- @trace
+source: pet-region-eggs
+updated: 2026-12-14
+code:
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
+-->
+
+---
+### Requirement: The content sheet carries the new fields
+
+`tools/content-sheet` SHALL export `rarity` and `hatchable` as columns of the monsters sheet and `eggPlaceId` as a column of the items sheet, and SHALL write them back on import, leaving the field out of a record whose cell is empty.
+
+#### Scenario: Export and import without edits
+
+- **WHEN** the official content is exported to a workbook and imported back without edits
+- **THEN** every content file is byte-identical to before
+
+#### Scenario: A rarity typed in the sheet
+
+- **WHEN** the `rarity` cell of `monster-2` is set to Rare and the workbook is imported
+- **THEN** the record of `monster-2` in `monsters.json` gains `"rarity": "Rare"` and no other record changes
+
+<!-- @trace
+source: pet-region-eggs
+updated: 2026-12-14
+code:
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
+-->

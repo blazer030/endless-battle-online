@@ -275,9 +275,8 @@ tests:
 | `items` | The items this settlement put into the bag, from the character's and the mercenary's battles together, one entry per item with `itemId`, `name` and `quantity`, in the order each item first dropped. |
 | `discardedItems` | The number of dropped items thrown away because the bag had no room. |
 | `missions` | One entry for each mission whose kill progress grew during this settlement, with `missionId`, `title`, `progress` (the sum of its targets' progress afterwards), `required` (the sum of its targets' required counts) and `targetsMet` (true when every target is full). |
-| `captured` | The pets captured during this settlement, one entry per monster with `monsterId`, `name` and `quantity`, in capture order. |
 
-When the settlement simulates nothing (no time elapsed, or the character was moved out of a removed place), `offline` SHALL report `capped` false, `levelBefore` equal to the current level, and empty `items`, `missions` and `captured` with `discardedItems` 0. The server SHALL NOT decide whether the report is shown; the client compares `awaySeconds` with its own threshold. `POST /api/adventure/advance` SHALL keep its response without `offline`.
+When the settlement simulates nothing (no time elapsed, or the character was moved out of a removed place), `offline` SHALL report `capped` false, `levelBefore` equal to the current level, and empty `items` and `missions` with `discardedItems` 0. The `offline` object SHALL NOT have a `captured` field, and the summary SHALL NOT have a `petsCaptured` field. The server SHALL NOT decide whether the report is shown; the client compares `awaySeconds` with its own threshold. `POST /api/adventure/advance` SHALL keep its response without `offline`.
 
 #### Scenario: Returning after an hour
 
@@ -292,7 +291,7 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 #### Scenario: Nothing to settle
 
 - **WHEN** a character requests `POST /api/adventure/offline` twice at the same moment
-- **THEN** the second response has no events, an empty summary, `offline.awaySeconds` 0, `offline.capped` false, `offline.levelBefore` equal to the character's level, and empty `items`, `missions` and `captured`
+- **THEN** the second response has no events, an empty summary, `offline.awaySeconds` 0, `offline.capped` false, `offline.levelBefore` equal to the character's level, and empty `items` and `missions`
 
 #### Scenario: Level before the settlement
 
@@ -315,10 +314,10 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 - **WHEN** an offline request settles kills that raise one active mission from 15 to 17 of 30 and another from 8 to 10 of 10, while a third active mission gains nothing
 - **THEN** `offline.missions` has two entries: the first mission with `progress` 17, `required` 30 and `targetsMet` false, and the second with `progress` 10, `required` 10 and `targetsMet` true
 
-#### Scenario: Captured pets are grouped by monster
+#### Scenario: Nothing is captured while away
 
-- **WHEN** an offline request settles battles in which the character captures 飛兔, 史萊姆 and 飛兔 in that order
-- **THEN** `offline.captured` is 飛兔 with `quantity` 2 then 史萊姆 with `quantity` 1
+- **WHEN** an offline request settles 200 won battles for a character whose supply slot holds potions and who carries no pet
+- **THEN** the response has no `offline.captured` field and no `summary.petsCaptured` field, and the character's pet count is unchanged
 
 #### Scenario: Entering opens no encounter
 
@@ -332,61 +331,131 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 
 
 <!-- @trace
-source: adventure-entry-without-replay
-updated: 2026-12-10
+source: pet-region-eggs
+updated: 2026-12-14
 code:
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - admin/src/api/schema.ts
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/content/missions.json
+  - docs/research/item-table.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/content/items.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/game/bagText.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
   - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/useAdventureLoop.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - README.md
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - admin/src/content/items/ItemVo.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - docs/research/companion-table.md
+  - docs/research/wog45/gaps.md
+  - backend/content/encounters.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/rarity.ts
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
 tests:
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - tools/content-sheet/src/tables.test.ts
   - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/rebirthData.test.ts
 -->
 
 ---
