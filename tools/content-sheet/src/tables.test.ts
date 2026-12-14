@@ -61,23 +61,16 @@ describe("real content", () => {
     )
   })
 
-  // 地點的掉落拆成子表，跟怪物的掉落一樣一列一個道具
+  // 每個地區都掉自己的地區蛋（pet-region-eggs）
   test("ToTables_PlaceDropsBecomeAChildTable", () => {
-    const world = realFiles.get("world.json") ?? ""
-    const withDrops = world.replace(
-      /("id": 1, "name": "中央平原".*?)\}/,
-      '$1, "drops": [{"itemId": "item-204", "dropRarity": 90}]}',
-    )
-    expect(withDrops).not.toBe(world)
-    const files: ContentFiles = new Map([...realFiles, ["world.json", withDrops]])
-
-    const tables = toTables(files)
+    const tables = toTables(realFiles)
     const drops = tableOf(tables, "world.places.drops")
-    const row = rowWhere(drops, "itemId", "item-204")
+    const row = rowWhere(drops, "itemId", "region-egg-1")
 
-    expect(row[column(drops, "itemId（名稱）")]).toBe("錢包")
-    expect(row[column(drops, "dropRarity")]).toBe(90)
-    expect(fromTables(tables, files).get("world.json")).toBe(withDrops)
+    expect(row[column(drops, "$parent")]).toBe("#1")
+    expect(row[column(drops, "itemId（名稱）")]).toBe("中央平原的蛋")
+    expect(row[column(drops, "dropRarity")]).toBe(112)
+    expect(fromTables(tables, realFiles).get("world.json")).toBe(realFiles.get("world.json"))
   })
 
   // 沒有原檔時欄位順序照工作表，值要完全一樣
