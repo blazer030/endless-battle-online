@@ -1,3 +1,30 @@
+# 刺客技能圖示（tier-two-assassin，2026-12-14）
+
+- **工具與流程**：同騎士。`.design-work/work/skill-icons/codex/gen.sh skill-codex-assassin brief-assassin.txt`，純文字、2×2 一次產（約 50 秒，一次就用），`split-grid.py` 切開；原圖 `.design-work/raw/skill-codex-assassin.png`。
+- **配色**：刺客戰鬥圖是深色衣服＋暗紫紅腰帶，底色用近黑到深酒紅，主體配血紅與冷銀白光；奧義照慣例加金光。
+- **現用**：`.design-work/out/skill-codex/skill-731.png`、`skill-732.png`、`skill-733.png`、`skill-609.png`（約 582～584 的不透明方圖），匯入 `skills/<技能編號>`。素材庫在職業板（v569）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-731 要害狙擊 | 短刀刺進紅色同心圓靶心，命中點白色爆光（瞄準要害、必定暴擊） |
+| skill-732 煙霧彈 | 黑色煙霧彈炸開、灰紫濃煙，煙裡露出一截刀光（提高迴避） |
+| skill-733 奇襲（被動） | 短刀從黑影裡刺出，刀尖繞一圈黃色暈眩星星（開場壓制、第一回合暈眩） |
+| skill-609 致命暗殺（奧義） | 發紅光的短刀往下刺，背後血紅撕裂斬痕＋金光（暴擊後殘血直接擊倒） |
+
+### 提示詞（Codex，原文：brief-assassin.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a near-black to deep plum-wine gradient background (the assassin color), with blood-crimson and cold silver-white light on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers.
+
+Row 1:
+1) a sharp steel dagger thrusting point-first to the right into the exact center of a glowing crimson target mark of thin concentric rings, a bright white critical-hit flash bursting at the point of impact
+2) a small round black smoke bomb bursting open, thick rolling clouds of grey-violet smoke billowing out to both sides and swallowing the tile, a faint silver glint of a dagger half hidden in the smoke
+
+Row 2:
+1) a dagger lunging out of a pitch-black shadow toward the right, a bright yellow ring of small spinning stars (a dazed, stunned effect) circling at its tip
+2) a dagger plunging straight down, its blade glowing blood crimson, a huge sharp crimson slash mark tearing across the tile behind it, radiant golden light rays bursting behind it
+```
+
 # 騎士技能圖示（tier-two-knight，2026-12-14）
 
 - **工具與流程**：同劍士。`.design-work/work/skill-icons/codex/gen.sh skill-codex-knight brief-knight.txt`，純文字、2×2 一次產（約 2 分鐘，一次就用），`split-grid.py` 切開；原圖 `.design-work/raw/skill-codex-knight.png`。
