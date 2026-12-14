@@ -17,9 +17,6 @@ public sealed record PetOverview(IReadOnlyList<PetView> Pets, int MaxPets, IRead
 public sealed class PetService(
     ICharacterRepository characters,
     IPetRepository pets,
-    IEquipmentRepository equipment,
-    IJobProficiencyRepository proficiencies,
-    IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork)
@@ -78,10 +75,8 @@ public sealed class PetService(
             var pet = FindPet(await pets.ListAsync(character.Id, cancellationToken), petId);
             var food = PetCare.Foods.FirstOrDefault(food => food.Id == foodId)
                 ?? throw new InputValidationException("沒有這種食物", [ErrorCodes.FoodUnknown]);
-            var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
-            var owner = PetOwnerLimits.From(character, await equipment.LoadBonusAsync(character, levelBonuses, content, cancellationToken));
             var now = clock.UtcNow;
-            Check(PetCare.CanFeed(pet, food, owner, character.Money, now), "無法餵食");
+            Check(PetCare.CanFeed(pet, food, character.Money, now), "無法餵食");
 
             var fed = PetCare.Feed(pet, food, now, randomFactory.Create());
             await characters.UpdateAsync(character with { Money = character.Money - food.Cost }, cancellationToken);

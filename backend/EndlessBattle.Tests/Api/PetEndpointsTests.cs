@@ -56,9 +56,10 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         var foods = body.GetProperty("foods").EnumerateArray().ToList();
         Assert.Equal(8, foods.Count);
         Assert.Equal(
-            ("fruit-vigor-small", "初級活力果實", "Attack", 2, 20L),
-            (foods[0].GetProperty("id").GetString(), foods[0].GetProperty("name").GetString(), foods[0].GetProperty("stat").GetString(),
-                foods[0].GetProperty("amount").GetInt32(), foods[0].GetProperty("cost").GetInt64()));
+            ("fruit-vigor-small", "初級活力果實", 1, 20L),
+            (foods[0].GetProperty("id").GetString(), foods[0].GetProperty("name").GetString(), foods[0].GetProperty("intimacy").GetInt32(),
+                foods[0].GetProperty("cost").GetInt64()));
+        Assert.False(foods[0].TryGetProperty("stat", out _));
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
         Assert.Equal(id, pet.GetProperty("id").GetInt64());
         Assert.Equal("test-sprite", pet.GetProperty("monsterId").GetString());
@@ -113,7 +114,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(1980, body.GetProperty("character").GetProperty("money").GetInt64());
         var pet = Assert.Single(body.GetProperty("pets").GetProperty("pets").EnumerateArray());
-        Assert.Equal(3, pet.GetProperty("spirit").GetInt32());
+        Assert.Equal((1, 1), (pet.GetProperty("intimacy").GetInt32(), pet.GetProperty("spirit").GetInt32()));
         Assert.Equal(factory.Clock.UtcNow.AddSeconds(10), pet.GetProperty("nextFeedAt").GetDateTimeOffset());
 
         var again = await client.PostAsJsonAsync("/api/pets/feed", new { petId = id, foodId = "fruit-wild-small" }, CancellationToken);

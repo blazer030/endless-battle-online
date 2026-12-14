@@ -15,7 +15,7 @@
 
 ## 4. 親密度、果實與飢餓
 
-- [ ] 4.1 [after: 3.1] 實作設計「親密度與果實的過渡規則」的餵食部分（規格 `pets`「Fruit menu」「Feeding a pet」）：果實選單回報 `intimacy`（初級 1、中級 2）、不再有 `stat` 與 `amount`；餵食加親密度到 100 為止、加飽腹、不改任何能力；拒絕順序 `TOO_SOON`、`FULL`、`NOT_ENOUGH_MONEY`；`OVER_OWNER`（`ErrorCodes`）與 `PetOwnerLimits` 移除。先改寫 `PetCareTests` 的失敗測試：`Feeding_raises_intimacy_by_the_fruit_amount`、`Intimacy_stops_at_100`、`Pet_stronger_than_owner_can_be_fed`。驗證：`dotnet test --filter-class "*PetCareTests"`，且全專案搜尋不到 `OverOwner`。 同一項把前端同伴頁台詞表的 `OVER_OWNER` 那一句與對應測試拿掉（規格 `companions-screen`「Keepers speak feedback and errors」）。
+- [x] 4.1 [after: 3.1] 實作設計「親密度與果實的過渡規則」的餵食部分（規格 `pets`「Fruit menu」「Feeding a pet」）：果實選單回報 `intimacy`（初級 1、中級 2）、不再有 `stat` 與 `amount`；餵食加親密度到 100 為止、加飽腹、不改任何能力；拒絕順序 `TOO_SOON`、`FULL`、`NOT_ENOUGH_MONEY`；`OVER_OWNER`（`ErrorCodes`）與 `PetOwnerLimits` 移除。先改寫 `PetCareTests` 的失敗測試：`Feeding_raises_intimacy_by_the_fruit_amount`、`Intimacy_stops_at_100`、`Pet_stronger_than_owner_can_be_fed`。驗證：`dotnet test --filter-class "*PetCareTests"`，且全專案搜尋不到 `OverOwner`。 同一項把前端同伴頁台詞表的 `OVER_OWNER` 那一句與對應測試拿掉（規格 `companions-screen`「Keepers speak feedback and errors」）。
 - [ ] 4.2 [after: 4.1] 實作規格 `pets`「Hunger lowers satiety only」：攜帶超過 900 秒餓一次，只扣飽腹 8～12、親密度不變。先把 `PetCareTests` 的飢餓測試改成失敗的 `Hunger_keeps_intimacy`。驗證：同上測試類別綠。
 - [ ] 4.3 [after: 6.7] 實作規格 `pets`「Winning fights with a carried pet raises intimacy」：冒險戰鬥打贏一場、攜帶中的寵物 `IntimacyWins` +1，滿 50 親密度 +1（上限 100）並歸零；離線結算逐場累加、結束時一次寫回；輸、平手、逃跑與傭兵戰鬥不算。先寫失敗測試 `AdventureSimulatorTests.Fiftieth_win_raises_pet_intimacy`、`Idle_settlement_of_120_wins_adds_two_intimacy_and_keeps_20`、`A_loss_does_not_count`，再寫 Testcontainers 的 API 測試 `AdventureEndpointsTests.Pet_intimacy_wins_are_saved_after_advance`。驗證：這四條測試綠。
 

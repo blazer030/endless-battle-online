@@ -209,18 +209,6 @@ test("FruitsDisabledWhenPoor", async () => {
   expect(fruit("中級活力果實")).toHaveAttribute("data-short", "true")
 })
 
-// 規格 companions-screen：lines 表的 OVER_OWNER
-test("FeedingRejectedOverOwnerIsSpoken", async () => {
-  const api = await renderStable({ pets: [{ ...rabbit, satiety: 40 }] })
-  vi.mocked(api.feedPet).mockRejectedValue(new ApiError(400, ["OVER_OWNER"]))
-
-  fireEvent.click(fruit("中級活力果實"))
-  await flush()
-
-  expect(failedSay()).toHaveTextContent("再吃下去，牠就要比你還強了呢。")
-  expect(failedSay()).toHaveClass("keeper-say--failed")
-})
-
 // 規格 companions-screen：Keepers speak——錢不夠時重讀角色
 test("NotEnoughMoneyReloadsTheCharacter", async () => {
   const api = await renderStable({ pets: [{ ...rabbit, satiety: 40 }] })

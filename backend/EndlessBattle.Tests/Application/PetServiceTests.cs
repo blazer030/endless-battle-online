@@ -31,7 +31,7 @@ public class PetServiceTests
         pets = new InMemoryPetRepository(log);
         equipment = new InMemoryEquipmentRepository(inventory);
         unitOfWork = new InMemoryUnitOfWork(characters, pets, inventory);
-        service = new PetService(characters, pets, equipment, new InMemoryJobProficiencyRepository(), Content, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
+        service = new PetService(characters, pets, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -68,7 +68,7 @@ public class PetServiceTests
         Assert.Equal(PetCare.Foods, overview.Foods);
     }
 
-    // 主人的物理護甲、魔法護甲只來自裝備：沒穿裝備時防禦 0，要餵食成功的寵物理護甲禦也設 0
+    // 半數亂數：飽腹 rand(10,20) → 15（80 → 95）；初級果實親密度 +1；能力不變
     [Fact]
     public async Task Feed_ChargesMoneyAndWritesCharacterFirst()
     {
@@ -81,7 +81,7 @@ public class PetServiceTests
         Assert.Equal(["begin", "commit"], unitOfWork.Log);
         Assert.Equal(1980, (await StoredAsync())!.Money);
         var fed = await FindPetAsync(character, id);
-        Assert.Equal((12, 95, 4, Now), (fed.Attack, fed.Satiety, fed.Intimacy, fed.HungerSince));
+        Assert.Equal((10, 95, 1, Now), (fed.Attack, fed.Satiety, fed.Intimacy, fed.HungerSince));
         Assert.Equal(fed, Assert.Single(overview.Pets).Pet);
     }
 
@@ -96,36 +96,6 @@ public class PetServiceTests
         await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
         Assert.Equal(80, Assert.IsType<Character>(await StoredAsync()).Money);
-    }
-
-    [Fact]
-    public async Task Feed_OverOwnerChangesNothing()
-    {
-        var character = await AddCharacterAsync();
-        var id = await AddPetAsync(character, TestPets.Create(attack: 11));
-        var before = await FindPetAsync(character, id);
-
-        var error = await Assert.ThrowsAsync<InputValidationException>(
-            () => service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken));
-
-        Assert.Equal(["OVER_OWNER"], error.Reasons);
-        Assert.Empty(log);
-        Assert.Equal(character, await StoredAsync());
-        Assert.Equal(before, await FindPetAsync(character, id));
-    }
-
-    // 主人能力含裝備：裝上 test-sword（at +8）後 At 20，Attack 11 + 2 = 13 可以
-    [Fact]
-    public async Task Feed_OwnerCapIncludesEquipment()
-    {
-        var character = await AddCharacterAsync();
-        var sword = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
-        var id = await AddPetAsync(character, TestPets.Create(attack: 11, defense: 0));
-
-        await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
-
-        Assert.Equal(13, (await FindPetAsync(character, id)).Attack);
     }
 
     [Fact]

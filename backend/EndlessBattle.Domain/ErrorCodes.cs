@@ -91,7 +91,6 @@ public static partial class ErrorCodes
     // 同伴（寵物、傭兵）
     public const string Full = "FULL";
     public const string TooSoon = "TOO_SOON";
-    public const string OverOwner = "OVER_OWNER";
     public const string NameInvalid = "NAME_INVALID";
     public const string PetUnknown = "PET_UNKNOWN";
     public const string FoodUnknown = "FOOD_UNKNOWN";

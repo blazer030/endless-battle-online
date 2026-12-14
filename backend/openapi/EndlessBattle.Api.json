@@ -5814,8 +5814,7 @@
         "required": [
           "id",
           "name",
-          "stat",
-          "amount",
+          "intimacy",
           "cost"
         ],
         "type": "object",
@@ -5826,10 +5825,7 @@
           "name": {
             "type": "string"
           },
-          "stat": {
-            "$ref": "#/components/schemas/PetStat"
-          },
-          "amount": {
+          "intimacy": {
             "type": "integer",
             "format": "int32"
           },
@@ -5978,14 +5974,6 @@
             }
           }
         }
-      },
-      "PetStat": {
-        "enum": [
-          "Attack",
-          "Magic",
-          "Defense",
-          "Spirit"
-        ]
       },
       "PlaceMonsterResponse": {
         "required": [

@@ -24,7 +24,6 @@ const MiraFailed = "咦，剛剛沒弄好……再試一次吧？"
 const BartonFailed = "嘖，文書出了點差錯，再來一次。"
 
 const miraRejections: Record<string, string> = {
-  OVER_OWNER: "再吃下去，牠就要比你還強了呢。",
   NOT_ENOUGH_MONEY: "哎呀，這顆果實的錢好像不太夠。",
   NAME_INVALID: "這名字牠好像記不住呢。",
   FULL: "牠已經吃得飽飽的了。",

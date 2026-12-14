@@ -46,7 +46,6 @@ test.each<[KeeperEvent, "mira" | "barton", string, boolean]>([
   [{ kind: "stored", name: "小風" }, "mira", "小風回欄裡休息囉。", false],
   [{ kind: "petRenamed", name: "小風" }, "mira", "「小風」，牠很喜歡喔！", false],
   [{ kind: "released", name: "小風" }, "mira", "小風回到野外去了，要保重喔。", false],
-  [{ kind: "petRejected", reason: "OVER_OWNER" }, "mira", "再吃下去，牠就要比你還強了呢。", true],
   [
     { kind: "petRejected", reason: "NOT_ENOUGH_MONEY" },
     "mira",

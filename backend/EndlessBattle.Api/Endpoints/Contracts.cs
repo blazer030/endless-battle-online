@@ -759,7 +759,8 @@ public sealed record PetResponse(
     DateTimeOffset NextFeedAt,
     double ActivationPercent);
 
-public sealed record PetFoodResponse(string Id, string Name, PetStat Stat, int Amount, long Cost);
+// Intimacy 是餵一次加的親密度
+public sealed record PetFoodResponse(string Id, string Name, int Intimacy, long Cost);
 
 // Character 已扣餵食的金錢
 public sealed record PetFeedResponse(PetsResponse Pets, CharacterResponse Character);

@@ -66,5 +66,5 @@ public static class PetEndpoints
             view.NextFeedAt,
             Math.Round(PetBattle.EstimatedActivation(view.Pet), 1))).ToList(),
         overview.MaxPets,
-        overview.Foods.Select(food => new PetFoodResponse(food.Id, food.Name, food.Stat, food.Amount, food.Cost)).ToList());
+        overview.Foods.Select(food => new PetFoodResponse(food.Id, food.Name, food.Intimacy, food.Cost)).ToList());
 }
