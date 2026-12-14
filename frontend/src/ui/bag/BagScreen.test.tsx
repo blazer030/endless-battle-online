@@ -898,10 +898,16 @@ test.each<[string, InventoryItem, string, string[]]>([
   ],
   ["補給藥劑", smallSupply, "道具", ["賣出", "放進補給欄"]],
   [
-    "捕捉器",
-    makeBagItem({ inventoryId: 51, name: "捕獸網", category: "Consumable", consumable: "Capture" }),
+    "地區蛋",
+    makeBagItem({
+      inventoryId: 51,
+      name: "中央平原的蛋",
+      category: "Consumable",
+      consumable: "PetEgg",
+      eggPlaceName: "中央平原",
+    }),
     "道具",
-    ["賣出", "放進補給欄"],
+    ["賣出", "使用"],
   ],
   [
     "經驗膠囊",
@@ -1460,6 +1466,33 @@ test("Actions_FailureShowsThePopupAndKeepsTheCard", async () => {
   })
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   expect(details()).toHaveTextContent("魔石寶箱")
+})
+
+// 規格 bag-screen「Hatching with a full stable keeps the egg」：寵物已滿，用蛋 → 失敗彈窗是 PETS_FULL 的文字，說明卡留著、蛋數不變
+test("Actions_FullStableKeepsTheEgg", async () => {
+  const egg = makeBagItem({
+    inventoryId: 61,
+    name: "中央平原的蛋",
+    category: "Consumable",
+    consumable: "PetEgg",
+    quantity: 2,
+    eggPlaceName: "中央平原",
+  })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([egg])),
+    useItem: vi.fn().mockRejectedValue(new ApiError(400, ["PETS_FULL"])),
+  })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "中央平原的蛋" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("牧場已滿，最多只能擁有3隻寵物")
+  expect(details()).toHaveTextContent("中央平原的蛋")
+  expect(details()).toHaveTextContent("持有 2")
+  expect(details()).toHaveTextContent("孵出一隻「中央平原」的寵物")
 })
 
 // 提示停 2.4 秒；換分類時清掉

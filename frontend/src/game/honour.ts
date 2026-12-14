@@ -228,14 +228,10 @@ export const effectText = (item: HonourItemDetail): string | null => {
       return item.elixir === null
         ? null
         : `${buffLabel(item.elixir.kind)} ×${item.elixir.multiplier}，${durationText(item.elixir.seconds)}`
-    case "Capture":
-      return `捕捉寵物用（捕捉力 ${item.amount}）`
     case "StoneBox":
       return `打開隨機獲得魔石 ×${item.amount}`
     case "RefineBox":
       return `打開隨機獲得精鍊石 ×${item.amount}`
-    case "PetEgg":
-      return "孵出一隻隨機寵物"
     default:
       return null
   }

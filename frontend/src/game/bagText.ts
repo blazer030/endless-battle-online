@@ -69,9 +69,9 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
     case "RefineBox":
       return { label: "效果", text: `打開獲得 1 顆 Lv ${item.amount} 精鍊石` }
     case "PetEgg":
-      return { label: "效果", text: `孵出一隻寵物・能力 ×${item.amount}` }
-    case "Capture":
-      return { label: "效果", text: `捕捉寵物・能力 ×${item.amount}` }
+      return item.eggPlaceName === null
+        ? null
+        : { label: "效果", text: `孵出一隻「${item.eggPlaceName}」的寵物` }
     case "BagExpansion":
       return { label: "效果", text: `背包任一分類 +${item.amount} 格` }
     case "None":

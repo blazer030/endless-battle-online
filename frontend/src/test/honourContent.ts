@@ -124,7 +124,6 @@ const rows: Row[] = [
   ["honour-113", "破銀面罩", "Head", 1, [["item-1306", 4]]],
   ["honour-133", "90000HP回復劑", "Consumable", 10, [["item-2222", 1]]],
   ["honour-134", "110000HP回復劑", "Consumable", 10, [["item-2222", 3]]],
-  ["honour-135", "魔法捕捉器", "Consumable", 5, [["item-2222", 2]]],
   ["honour-136", "1500SP藥水", "Consumable", 10, [["item-2222", 2]]],
   ["honour-137", "3000SP藥水", "Consumable", 10, [["item-2222", 4]]],
   ["honour-138", "神力秘藥LV1", "Consumable", 1, [["item-2222", 6]]],
@@ -155,7 +154,6 @@ const rows: Row[] = [
       ["item-1306", 1],
     ],
   ],
-  ["honour-pet-egg", "寵物蛋", "Consumable", 1, [["item-2222", 3]]],
 ]
 
 export const rainforestAndSilverExchanges: HonourExchange[] = rows.map(

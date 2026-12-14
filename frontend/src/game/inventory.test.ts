@@ -277,12 +277,9 @@ describe("isUsable", () => {
   })
 
   // 擴充券要在分類最後的「＋」格用，不從「使用」
-  it.each(["Supply", "Capture", "BagExpansion", "None"] as const)(
-    "%s 不能從背包使用",
-    (consumable) => {
-      expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(false)
-    },
-  )
+  it.each(["Supply", "BagExpansion", "None"] as const)("%s 不能從背包使用", (consumable) => {
+    expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(false)
+  })
 })
 
 describe("itemUseResultLines", () => {

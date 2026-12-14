@@ -266,11 +266,11 @@ describe("itemActions", () => {
       { sell: true, main: { kind: "supply", disabled: false, note: null } },
     ],
     [
-      "捕捉器",
-      makeItem({ category: "Consumable", consumable: "Capture" }),
+      "地區蛋",
+      makeItem({ category: "Consumable", consumable: "PetEgg", eggPlaceName: "中央平原" }),
       "bag",
       true,
-      { sell: true, main: { kind: "supply", disabled: false, note: null } },
+      { sell: true, main: { kind: "use", disabled: false, note: null } },
     ],
     [
       "可以使用的消耗品",
@@ -434,7 +434,6 @@ describe("isBox", () => {
     ["Supply", false],
     ["StatPotion", false],
     ["BagExpansion", false],
-    ["Capture", false],
     ["PetEgg", false],
     ["ExperienceCapsule", false],
     ["Elixir", false],

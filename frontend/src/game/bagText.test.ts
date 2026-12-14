@@ -59,12 +59,11 @@ describe("effectRow", () => {
       "打開獲得 1 顆 Lv 3 精鍊石",
     ],
     [
-      "寵物蛋",
-      consumable({ consumable: "PetEgg", amount: 280 }),
+      "地區蛋",
+      consumable({ consumable: "PetEgg", amount: 1, eggPlaceName: "中央平原" }),
       "效果",
-      "孵出一隻寵物・能力 ×280",
+      "孵出一隻「中央平原」的寵物",
     ],
-    ["捕捉器", consumable({ consumable: "Capture", amount: 8 }), "效果", "捕捉寵物・能力 ×8"],
     [
       "背包擴充券",
       consumable({ consumable: "BagExpansion", amount: 5 }),

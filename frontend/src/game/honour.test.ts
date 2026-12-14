@@ -123,7 +123,7 @@ describe("rackSections", () => {
     ])
   })
 
-  // 規格 honour-screen：Display rack 的 silver rack order（正式內容）
+  // 規格 honour-screen：Display rack 的 silver rack order（正式內容；變更 pet-region-eggs 拿掉了魔法捕捉器與寵物蛋）
   it("orders the silver rack from the real content", () => {
     const tags = rackSections(rainforestAndSilverExchanges, "item-2222").flatMap(
       (section) => section.exchanges,
@@ -132,15 +132,27 @@ describe("rackSections", () => {
     expect(tags.slice(0, 4).map((exchange) => exchange.rewardName)).toEqual([
       "90000HP回復劑",
       "大魔石寶箱",
-      "魔法捕捉器",
       "1500SP藥水",
+      "110000HP回復劑",
     ])
-    expect(tags).toHaveLength(12)
-    expect([tags[11]!.rewardName, tags[11]!.quantity, tags[11]!.item?.category]).toEqual([
+    expect(tags).toHaveLength(10)
+    expect([tags[9]!.rewardName, tags[9]!.quantity, tags[9]!.item?.category]).toEqual([
       "劣質打孔石",
       3,
       "Material",
     ])
+  })
+
+  // 規格 region-eggs 的 honour-screen「No capture item or pet egg on the racks」（正式內容）
+  it("offers no capture item or pet egg on any rack", () => {
+    const names = ["item-1306", "item-2222"].flatMap((medalId) =>
+      rackSections(rainforestAndSilverExchanges, medalId).flatMap((section) =>
+        section.exchanges.map((exchange) => exchange.rewardName),
+      ),
+    )
+
+    expect(names).not.toContain("魔法捕捉器")
+    expect(names).not.toContain("寵物蛋")
   })
 
   it("lists an exchange paid with several medals on each of their racks", () => {
@@ -223,10 +235,9 @@ describe("effectText", () => {
       { consumable: "Elixir", elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 } },
       "物理傷害 ×1.05，2 小時",
     ],
-    [{ consumable: "Capture", amount: 5 }, "捕捉寵物用（捕捉力 5）"],
     [{ consumable: "StoneBox", amount: 1 }, "打開隨機獲得魔石 ×1"],
     [{ consumable: "RefineBox", amount: 1 }, "打開隨機獲得精鍊石 ×1"],
-    [{ consumable: "PetEgg" }, "孵出一隻隨機寵物"],
+    [{ consumable: "PetEgg" }, null],
     [{ category: "Weapon" }, null],
   ] as const)("%o", (overrides, text) => {
     expect(
