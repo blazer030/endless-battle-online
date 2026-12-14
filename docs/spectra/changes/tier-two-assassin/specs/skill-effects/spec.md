@@ -105,7 +105,7 @@ An effect of kind `GuaranteedStrike` SHALL have both `alwaysHit` and `alwaysCrit
 
 The effect field `trigger` SHALL accept the value `CriticalHit` on an effect of kind `Execute` in a level without conditions. An `Execute` effect SHALL have `opponentHitPointsBelow`, a number from 1 to 99, and `rounds` 0. After a hit of its holder — a normal attack or a skill strike, follow-up strikes included — has landed as a critical and its damage has been applied, when the defender is still alive and the defender's HP × 100 is below `opponentHitPointsBelow` × its maximum HP, the rest of the defender's HP SHALL be removed. A hit with a physical and a magic part SHALL count as a critical when either part is one.
 
-The removed amount SHALL NOT pass armor, magic resistance or damage reduction, SHALL NOT be limited by a `DamageCap`, SHALL NOT be reflected, and SHALL NOT count as a hit: it starts no on-hit effect, layer, extension or follow-up. An `Endure` of the defender SHALL hold against it as against any damage. The execution SHALL be checked before the hit is reflected: a defender left at 0 HP by it SHALL NOT reflect the hit, and a defender that endures SHALL reflect the hit as usual. When the defender is left at 0 HP, the strikes left in the same action SHALL NOT be thrown. A hit that a pet takes for the player, a pet's hit, damage over time and reflected damage SHALL NOT execute. While the holder is silenced the effect SHALL NOT come into force. Each execution SHALL be recorded as a skill event of the skill with `triggered` true and `triggerKind` `Executed`, carrying the HP removed as its damage and the defender's remaining HP.
+The removed amount SHALL NOT pass armor, magic resistance or damage reduction, SHALL NOT be limited by a `DamageCap`, SHALL NOT be reflected, and SHALL NOT count as a hit: it starts no on-hit effect, layer, extension or follow-up. An `Endure` of the defender SHALL hold against it as against any damage. A hit whose own damage the defender endured — the hit alone would have left it at 0 HP — SHALL NOT execute: the effects of one hit are settled together, the hit was lethal by itself, and the `Endure` answers it. The execution SHALL be checked before the hit is reflected: a defender left at 0 HP by it SHALL NOT reflect the hit, and a defender that endures SHALL reflect the hit as usual. When the defender is left at 0 HP, the strikes left in the same action SHALL NOT be thrown. A hit that a pet takes for the player, a pet's hit, damage over time and reflected damage SHALL NOT execute. While the holder is silenced the effect SHALL NOT come into force. Each execution SHALL be recorded as a skill event of the skill with `triggered` true and `triggerKind` `Executed`, carrying the HP removed as its damage and the defender's remaining HP.
 
 #### Scenario: The threshold is read after the critical's damage
 
@@ -127,6 +127,12 @@ The removed amount SHALL NOT pass armor, magic resistance or damage reduction, S
 - **GIVEN** the same holder, and a defender with maximum HP 1000, 300 HP and an always-on `Endure` with `uses` 1
 - **WHEN** the holder's critical hit of 160 after armor lands, and later another critical hit of 1 after armor lands
 - **THEN** after the first hit the defender has 1 HP and the `Executed` skill event carries damage 139, and after the second hit the defender is at 0 HP
+
+#### Scenario: A lethal critical that is endured does not execute
+
+- **GIVEN** the same holder, and a defender with maximum HP 1000, 100 HP and an always-on `Endure` with `uses` 1
+- **WHEN** the holder's critical hit of 200 after armor lands
+- **THEN** the defender has 1 HP, its `Endure` has no use left, and no skill event with `triggerKind` `Executed` is recorded
 
 #### Scenario: A damage cap limits the hit, not the execution
 
