@@ -70,6 +70,23 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(now.AddSeconds(6), pet.GetProperty("nextFeedAt").GetDateTimeOffset());
     }
 
+    // 變更 tier-two-assassin 移除 monster-476（鵺）：存檔裡這個物種的寵物照樣列出、能改名，物種名稱以編號代替
+    [Fact]
+    public async Task Pets_OfASpeciesNoLongerInTheContentStillWork()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var id = await GivePetAsync(factory, client, TestPets.Create(name: "小鵺", monsterId: "monster-476"));
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal(("monster-476", "monster-476", "小鵺"),
+            (pet.GetProperty("monsterId").GetString(), pet.GetProperty("species").GetString(), pet.GetProperty("name").GetString()));
+
+        var renamed = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/rename", new { petId = id, name = "阿鵺" }, CancellationToken));
+        Assert.Equal("monster-476", renamed.GetProperty("pets")[0].GetProperty("species").GetString());
+    }
+
     // 親密 10、出擊 10 → 10/255×10 × 2 + 1 = 1.784… → 1.8
     [Fact]
     public async Task Pets_ReportActivationPercent()
