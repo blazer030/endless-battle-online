@@ -236,4 +236,33 @@ public class MonsterTargetTests
         var cut = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), cast => cast.Triggered);
         Assert.Equal((CombatSide.Player, 5000), (cut.Opponent, cut.Damage));
     }
+
+    // 輔助階段的技能：機率 100、冷卻 10，發動時削掉對手目前 HP percent%
+    private static EquippedSkill SupportCut(string id, double percent) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(percent, 0)])]) { Role = SkillRole.Support }, 1, 1);
+
+    // 缺陷：同一個時機的幾招先照寵物的 HP 一起算好，第一招打倒寵物後，第二招照寵物剩下的 0 HP 算、套到主角身上
+    [Fact]
+    public void Second_support_skill_after_the_pet_falls_cuts_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [SupportCut("cut-all", 100), SupportCut("cut-half", 50)]);
+
+        var cut = Round(outcome, 1).OfType<SkillEvent>().Single(cast => cast.SkillId == "cut-half");
+        Assert.Equal((CombatSide.Player, 5000, 5000), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
+    }
+
+    // 規格「The monster's effects on an opponent fall on its target of that round」：一招結算完才判下一招；第一招落在寵物、第二招落在主角
+    [Fact]
+    public void Support_skills_settle_one_at_a_time()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [SupportCut("cut-all", 100), SupportCut("cut-half", 50)]);
+
+        var round = Round(outcome, 1);
+        Assert.Equal([(CombatSide.Pet, 1000), (CombatSide.Player, 5000)],
+            round.OfType<SkillEvent>().Where(cast => cast.Caster == CombatSide.Monster).Select(cast => (cast.Opponent!.Value, cast.Damage)));
+        Assert.Equal(["cut-all", "PetDefeat", "cut-half"],
+            round.Where(battleEvent => battleEvent is PetDefeatEvent or SkillEvent { Caster: CombatSide.Monster })
+                .Select(battleEvent => battleEvent is SkillEvent cast ? cast.SkillId : "PetDefeat"));
+    }
 }

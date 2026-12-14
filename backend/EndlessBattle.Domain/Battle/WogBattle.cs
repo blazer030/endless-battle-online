@@ -84,8 +84,7 @@ public static class WogBattle
             petActs = PetStep();
             AimAt(petActs ? petFighter! : playerFighter);
 
-            RecordCasts(playerFighter, playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
-                monster.MaxManaPoints, ResistanceOf(monsterFighter, playerFighter)));
+            CastEach(playerFighter, (opponent, settle) => playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, opponent, settle));
             if (monsterFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -95,8 +94,7 @@ public static class WogBattle
             // 寵物這回合有動時接在玩家之後施放
             if (petActs)
             {
-                RecordCasts(petFighter!, petFighter!.Caster.CastBeforeAttack(petFighter.HealthPoints, petFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
-                    monster.MaxManaPoints, ResistanceOf(monsterFighter, petFighter)));
+                CastEach(petFighter!, (opponent, settle) => petFighter!.Caster.CastBeforeAttack(petFighter.HealthPoints, petFighter.ManaPoints, random, opponent, settle));
                 if (monsterFighter.HealthPoints == 0)
                 {
                     Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -105,8 +103,7 @@ public static class WogBattle
             }
 
             // 怪物接在我方之後施放，對手是這回合的目標
-            RecordCasts(monsterFighter, monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, monsterTarget.HealthPoints, monsterTarget.ManaPoints,
-                monsterTarget.Initial.MaxManaPoints, ResistanceOf(monsterTarget, monsterFighter)));
+            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, opponent, settle));
             if (playerFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
@@ -358,8 +355,7 @@ public static class WogBattle
 
             // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手。
             // 打倒的是寵物時戰鬥沒有結束，這次出手剩下的改打新的目標（主角）
-            RecordCasts(attacker, attacker.Caster.CastAttack(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
-                ResistanceOf(defender, attacker)));
+            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAttack(attacker.HealthPoints, attacker.ManaPoints, random, opponent, settle));
             if (Over())
             {
                 return true;
@@ -578,9 +574,7 @@ public static class WogBattle
 
         void AfterHitSkills(Fighter attacker, SkillTiming timing, int damage, bool critical, double hitSeconds)
         {
-            var defender = OpponentOf(attacker);
-            RecordCasts(attacker, attacker.Caster.CastAfterHit(timing, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), critical), hitSeconds);
+            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAfterHit(timing, damage, attacker.HealthPoints, attacker.ManaPoints, random, opponent, settle, critical), hitSeconds);
         }
 
         // 有一方倒下了（攻擊方也可能被反射打倒）
@@ -663,13 +657,16 @@ public static class WogBattle
             Record(new PotionEvent(Act(), supply.ItemId, supply.Name, healthPointsGained, manaPointsGained, supply.Quantity));
         }
 
+        // 一招一招施放：每一招判定前取對手目前的樣子（怪物的目標寵物中途倒下後是主角），發動的那一招馬上結算、記事件，才判定下一招
+        //（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）。
         // 出手前與回合結束的每一招各佔一個動作；命中後觸發的技能帶那一下的時間（atSeconds），不佔時間
-        void RecordCasts(Fighter caster, IReadOnlyList<SkillCast> casts, double? atSeconds = null)
+        void CastEach(Fighter caster, Action<Func<SkillCaster.SkillOpponent>, Action<SkillCast>> cast, double? atSeconds = null) =>
+            cast(() => SkillOpponentOf(caster), settled => Record(SkillEventOf(Apply(caster, settled), caster.Side, OpponentOf(caster), atSeconds ?? Act())));
+
+        SkillCaster.SkillOpponent SkillOpponentOf(Fighter caster)
         {
-            foreach (var cast in casts)
-            {
-                Record(SkillEventOf(Apply(caster, cast), caster.Side, OpponentOf(caster), atSeconds ?? Act()));
-            }
+            var opponent = OpponentOf(caster);
+            return new(opponent.HealthPoints, opponent.ManaPoints, opponent.Initial.MaxManaPoints, ResistanceOf(opponent, caster));
         }
 
         // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間
@@ -705,16 +702,14 @@ public static class WogBattle
                     continue;
                 }
 
-                RecordCasts(fighter, fighter.Caster.CastAtRoundEnd(fighter.HealthPoints, fighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
-                    monster.MaxManaPoints, ResistanceOf(monsterFighter, fighter)));
+                CastEach(fighter, (opponent, settle) => fighter.Caster.CastAtRoundEnd(fighter.HealthPoints, fighter.ManaPoints, random, opponent, settle));
                 if (monsterFighter.HealthPoints == 0)
                 {
                     return true;
                 }
             }
 
-            RecordCasts(monsterFighter, monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, monsterTarget.HealthPoints, monsterTarget.ManaPoints,
-                monsterTarget.Initial.MaxManaPoints, ResistanceOf(monsterTarget, monsterFighter)));
+            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, opponent, settle));
             return playerFighter.HealthPoints == 0;
         }
 
