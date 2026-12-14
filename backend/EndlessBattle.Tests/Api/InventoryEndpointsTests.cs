@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Items;
+using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Rest;
@@ -277,6 +278,28 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == book).Select(row => row.Quantity).SingleAsync(CancellationToken));
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
+    }
+
+    // 規格 region-eggs「Three pets」：已有 3 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 3 隻
+    [Fact]
+    public async Task Use_EggWithThreePetsIsRefused()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var egg = await GiveAsync(characterId, "test-pet-egg");
+        using var scope = factory.Services.CreateScope();
+        var pets = scope.ServiceProvider.GetRequiredService<IPetRepository>();
+        for (var index = 0; index < 3; index++)
+        {
+            await pets.AddAsync(characterId, TestPets.Create(carried: false), CancellationToken);
+        }
+
+        var response = await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = egg }, CancellationToken);
+
+        Assert.Equal(["PETS_FULL"], await ReasonsOf400Async(response));
+        await using var context = database.CreateDbContext();
+        Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == egg).Select(row => row.Quantity).SingleAsync(CancellationToken));
+        Assert.Equal(3, (await pets.ListAsync(characterId, CancellationToken)).Count);
     }
 
     // 規格 item-use「A use that grants nothing」
