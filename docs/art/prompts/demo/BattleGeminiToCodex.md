@@ -233,6 +233,13 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 第一版留在同一個資料夾：`gemini-pose-v1.webp`、`prompt-pose-v1.txt`、`prompts-v1.md`。切格在 `gemini/warrior-f-pose/`。
     - 用第一版跑過的 Codex A、C 兩張（`codex/fcfg-A.png`、`fcfg-C.png`）沒放素材庫。新圖回來後要不要沿用，先問使用者。
     - `run-f.sh` 曾把「A C」當成同一個參數，送出一次沒有提示詞的請求。已改成 `(( $# )) || set -- A C`。
+  - **Codex 重畫**（第二版 Gemini 圖）：
+    - 使用者：「揮擊還是有點太高，閃避還是拿在左手 / 閃避可能比較還好，揮擊的部份請codex產的時候改好了」。
+    - B 張：`fbrief-B.txt`，用 `run-f2.sh` 跑，版型是 `ftpl2-B`。揮擊改成往前下砍到底，寫法跟男戰士相同。閃避照 Gemini 畫，劍在遠側那隻手（畫面右邊）。
+    - A、C 張先沿用第一版跑出的 `fcfg-A`、`fcfg-C`。兩版 Gemini 圖這幾格動作相同；舉起格在 Codex 那步已經改成雙手握劍。要不要重畫由使用者決定。
+    - 組合：`post.py fcfg src=warrior-f-pose2` → `post11.py`（prep 名 `trial-fcfg-warrior-f`）。待機身高 267，現用是 268。
+    - 對照圖：`compare4.py wf` → `shots/cfg4f-*`。模式名 `f` 是女刺客的。
+    - 素材庫：v565 在一階板放了候選列 `warrior-f-codexgem`。`build.py` 的候選列改成查 `CANDS` 表。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
