@@ -65,7 +65,7 @@ public static class MissionRewards
         var rewarded = character with { Experience = character.Experience + objective.Experience, Money = character.Money + reward.Money };
         // 獎勵不是戰鬥中取得，升級事件的時間點沒有意義
         var levelUp = LevelUp.Apply(rewarded, job, random, atSeconds: 0, proficiency, jobExperienceMultiplier, masterySkillName);
-        var newPet = reward.Pet is { } pet ? PetCapture.NewPet(monsters(pet.MonsterId), pet.Level, now, random) : null;
+        var newPet = reward.Pet is { } pet ? PetCapture.NewPet(monsters(pet.MonsterId), pet.Level, PetCapture.MissionIntimacy, now, random) : null;
         return new MissionRewardOutcome(
             levelUp.Character,
             levelUp.Events.Count,

@@ -58,7 +58,7 @@ public static class ConsumableUse
             }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
-            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggEncounters, item.Amount, now, random), 0),
+            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggEncounters, now, random), 0),
             ConsumableKind.ExperienceCapsule => GainExperience(context, item.Amount, random),
             ConsumableKind.Elixir when item.Elixir is { } elixir => new UseOutcome(character, [], null, 0, Buffs.Start(item.Id, elixir, now)),
             _ => throw new InvalidOperationException($"道具 {item.Id} 不能使用"),
@@ -104,9 +104,15 @@ public static class ConsumableUse
         return candidates[random.NextInt(candidates.Count)].Id;
     }
 
-    // 物種照孵化規則（EggHatching）選，再以 PetCapture.NewPet 擲能力與個性
-    private static CapturedPet Hatch(IReadOnlyList<EggEncounter> encounters, int multiplier, DateTimeOffset now, IRandomSource random) =>
-        PetCapture.NewPet(EggHatching.Choose([.. encounters.Select(row => row.Monster)], random), multiplier, now, random);
+    // 物種照孵化規則（EggHatching）選；等級在這個地點列了該物種的遭遇列裡，最低的下限到最高的上限之間均勻擲；再擲個性。
+    // 蛋的 amount 不讀（規格 region-eggs「An egg hatches a monster of its place by rarity」）
+    private static CapturedPet Hatch(IReadOnlyList<EggEncounter> encounters, DateTimeOffset now, IRandomSource random)
+    {
+        var species = EggHatching.Choose([.. encounters.Select(row => row.Monster)], random);
+        var rows = encounters.Where(row => row.Monster.Id == species.Id).ToList();
+        var level = PhpRandom.Between(random, rows.Min(row => row.MinimumLevel), rows.Max(row => row.MaximumLevel));
+        return PetCapture.NewPet(species, level, PetCapture.HatchedIntimacy, now, random);
+    }
 
     // 加經驗後立刻升級
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)

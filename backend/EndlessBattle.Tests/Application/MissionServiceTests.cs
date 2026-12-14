@@ -630,9 +630,8 @@ public class MissionServiceTests
         var reward = Assert.Single(await PetsAsync(character), pet => pet.MonsterId == "test-wolf");
         Assert.False(reward.Carried);
         Assert.Equal("測試寒狼", reward.Name);
-        Assert.Equal((1, 80, 0), (reward.Spirit, reward.Satiety, reward.Intimacy));
+        Assert.Equal((2, 80, 30), (reward.Level, reward.Satiety, reward.Intimacy));
         Assert.Equal(clock.UtcNow, reward.BornAt);
-        Assert.All(new[] { reward.Attack, reward.Magic, reward.Defense }, stat => Assert.True(stat is >= 2 and <= 20 && stat % 2 == 0));
         Assert.Equal(new PetReward("test-wolf", 2), completion.Pet);
         Assert.Equal(["update", $"pet:add:{reward.Id}", "mission:complete:test-pet-reward"], log);
     }

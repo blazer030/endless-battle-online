@@ -119,35 +119,34 @@ public class MissionRewardsTests
         Assert.Equal((Hero.Experience + 190, Hero.Money + 250), (outcome.Character.Experience, outcome.Character.Money));
     }
 
-    // ScriptedRandom 的 rand(1, n) = ⌊擲骰 × n⌋ + 1：0.45 → rand(1,10) 5、0.0 → 個性 1 積極；不升級所以不擲成長
+    // 規格 pets「A mission pet」：等級照獎勵的 level、親密度 30；只擲個性 rand(1,4)，0.3 → 2 冷酷；不升級所以不擲成長
     [Fact]
-    public void Apply_PetRewardRollsStatsTimesLevel()
+    public void Mission_pet_has_reward_level_and_intimacy_30()
     {
-        var random = new ScriptedRandom(0.0, 0.45, 0.45, 0.45, 0.0);
+        var random = new ScriptedRandom(0.0, 0.3);
 
         var outcome = Apply(Hero, Objective(level: 1, money: 0, pet: new PetReward("test-wolf", 2)), random: random);
 
         Assert.Empty(outcome.Reasons);
         var pet = outcome.NewPet!;
-        Assert.Equal(("test-wolf", "測試寒狼", PetPersonality.Aggressive), (pet.MonsterId, pet.Name, pet.Personality));
-        Assert.Equal((10, 10, 10), (pet.Attack, pet.Magic, pet.Defense));
+        Assert.Equal(("test-wolf", "測試寒狼", PetPersonality.Cold), (pet.MonsterId, pet.Name, pet.Personality));
+        Assert.Equal((2, 30), (pet.Level, pet.Intimacy));
         Assert.Equal(Now, pet.CapturedAt);
-        Assert.Equal(4, random.Consumed);
+        Assert.Equal(1, random.Consumed);
     }
 
-    // 900 + 190 > 1000 升一級：先擲 4 個能力與 HP、SP 上限共 6 個成長（0.95，範圍都是 1～1），再擲寵物 at／mt／def 與個性（fallback 0.0 → 1 × 等級 2 = 2）。
-    // 順序反過來的話寵物會拿到 0.95 → rand(1,10) = 10
+    // 900 + 190 > 1000 升一級：先擲 4 個能力與 HP、SP 上限共 6 個成長（0.95，範圍都是 1～1），再擲寵物的個性（fallback 0.0 → 1 積極）。
+    // 順序反過來的話個性會拿到 0.95 → 4 危急
     [Fact]
-    public void Reward_RollsLevelUpBeforePetStats()
+    public void Reward_RollsLevelUpBeforePetPersonality()
     {
         var random = new ScriptedRandom(0.0, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95);
 
         var outcome = Apply(Hero with { Experience = 900 }, Objective(level: 1, money: 0, pet: new PetReward("test-wolf", 2)), random: random);
 
         Assert.Equal(1, outcome.LevelsGained);
-        var pet = outcome.NewPet!;
-        Assert.Equal((2, 2, 2, PetPersonality.Aggressive), (pet.Attack, pet.Magic, pet.Defense, pet.Personality));
-        Assert.Equal(10, random.Consumed);
+        Assert.Equal(PetPersonality.Aggressive, outcome.NewPet!.Personality);
+        Assert.Equal(7, random.Consumed);
     }
 
     [Fact]

@@ -115,20 +115,37 @@ public class ConsumableUseTests
         Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: PetRules.MaxPets - 1), egg));
     }
 
-    // EggMonsters 是蛋的地點的遭遇怪。物種照孵化規則：任務怪不算，候選都是 Common，稀有度擲 rand(1,70)、⌊2 × 0.5⌋ = 1 → 第二隻；
-    // 接著 NewPet：攻 rand(1,10) = 1、魔 10、防 5 各 ×280，個性 rand(1,4) = 2
+    // EggEncounters 是蛋的地點的遭遇列。物種照孵化規則：任務怪不算，候選都是 Common，稀有度擲 rand(1,70)、⌊2 × 0.5⌋ = 1 → 第二隻；
+    // 接著等級 rand(1,1)、個性 rand(1,4) 擲 0.3 → 2
     [Fact]
     public void PetEgg_HatchesByRarityAmongThePlacesMonsters()
     {
         MonsterDefinition[] monsters = [Monster("first"), Monster("quest", missionId: "hunt"), Monster("second")];
-        var random = new ScriptedRandom(0.0, 0.0, 0.5, 0.0, 0.95, 0.45, 0.3);
+        var random = new ScriptedRandom(0.0, 0.0, 0.5, 0.0, 0.3);
 
         var outcome = ConsumableUse.Apply(Full(Hero, monsters: monsters), Usable(ConsumableKind.PetEgg, 280), Now, random);
 
-        Assert.Equal(new CapturedPet("second", "怪物second", PetPersonality.Cold, 280, 2800, 1400, Now), outcome.Pet);
-        Assert.Equal(6, random.Consumed);
+        Assert.Equal(new CapturedPet("second", "怪物second", PetPersonality.Cold, Level: 1, Intimacy: 0, Now), outcome.Pet);
+        Assert.Equal(4, random.Consumed);
         Assert.Equal(Hero, outcome.Character);
         Assert.Empty(outcome.GrantedItemIds);
+    }
+
+    // 規格 region-eggs「The level is rolled after the species」：唯一候選史萊姆、遭遇列 3–5 與 4–8 → 等級在 3～8 擲；
+    // 稀有度 rand(1,70) 擲 0.0、物種 NextInt(1)、等級 rand(3,8) 擲 0.5 → 6、個性 rand(1,4) 擲 0.3 → 2 冷酷；蛋的 amount 不影響寵物
+    [Fact]
+    public void Hatching_rolls_level_inside_the_place_range()
+    {
+        var slime = Monster("slime");
+        EggEncounter[] rows = [new(slime, 3, 5), new(slime, 4, 8)];
+        var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.5, 0.3);
+
+        var hatched = ConsumableUse.Apply(Full(Hero) with { EggEncounters = rows }, Usable(ConsumableKind.PetEgg, 280), Now, random).Pet!.ToPet();
+        var fromAmountOne = ConsumableUse.Apply(Full(Hero) with { EggEncounters = rows }, Usable(ConsumableKind.PetEgg, 1), Now, new ScriptedRandom(0.0, 0.0, 0.0, 0.5, 0.3)).Pet!.ToPet();
+
+        Assert.Equal(("slime", 6, 0, PetPersonality.Cold), (hatched.MonsterId, hatched.Level, hatched.Intimacy, hatched.Personality));
+        Assert.Equal(4, random.Consumed);
+        Assert.Equal(fromAmountOne, hatched);
     }
 
     // Lv1（exp 0／1000）加 20000 → 立刻升級，剩下的經驗小於下一級所需

@@ -592,7 +592,8 @@ public class InventoryServiceTests
     }
 
     // 規格 region-eggs「The egg is consumed and the pet goes to the stable」：已有 1 隻寵物、2 顆測試平原的蛋，用一顆 → 2 隻、新的放獸欄、剩 1 顆。
-    // 一律擲 0.99：測試平原可孵的是 Common 測試雪精與 Uncommon 測試寒狼，稀有度擲 92 → Uncommon；能力 10 × 280
+    // 一律擲 0.99：測試平原可孵的是 Common 測試雪精與 Uncommon 測試寒狼，稀有度擲 92 → Uncommon；
+    // 測試寒狼在測試平原的遭遇列都是 Lv 1 → 等級 1、親密度 0（蛋的 amount 280 不影響）
     [Fact]
     public async Task Use_PetEggStoresPetInPen()
     {
@@ -608,7 +609,7 @@ public class InventoryServiceTests
         var pet = owned[^1];
         Assert.False(pet.Carried);
         Assert.Equal("test-wolf", pet.MonsterId);
-        Assert.Equal((2800, 2800, 2800, Now), (pet.Attack, pet.Magic, pet.Defense, pet.BornAt));
+        Assert.Equal((1, 0, Now), (pet.Level, pet.Intimacy, pet.BornAt));
         Assert.Equal(pet.Name, result.PetName);
         Assert.Equal([("test-pet-egg", 1)], BagOf(result.Inventory, ItemCategory.Consumable));
     }
