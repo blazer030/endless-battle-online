@@ -230,7 +230,8 @@ public class MonsterEffectTargetTests
         Assert.DoesNotContain(Round(outcome, 3).Concat(Round(outcome, 4)), battleEvent => battleEvent is SkillEvent { Lasting: true });
     }
 
-    // 沒帶寵物時每一樣對手效果都落在主角，擲骰順序與改版前相同（用掉的亂數與事件數在改版前量得）
+    // 沒帶寵物時每一樣對手效果都落在主角，擲骰順序與改版前相同（用掉的亂數與事件數在改版前量得；
+    // 改版前 173 筆事件，之後撕咬命中後只留下毒與暈眩的觸發也記一筆，多 4 筆）
     [Fact]
     public void No_pet_resolves_every_effect_against_the_hero_with_the_same_random_numbers()
     {
@@ -251,7 +252,8 @@ public class MonsterEffectTargetTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, Lasting: true });
         Assert.Contains(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player, Stunned: true });
         Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, SilenceRounds: > 0 });
-        Assert.Equal((276, 173, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
+        Assert.Equal(4, outcome.Events.Count(battleEvent => battleEvent is SkillEvent { Triggered: true, SkillId: "bite", Damage: 0 }));
+        Assert.Equal((276, 177, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
     }
 
     // 怪物 HP 低於 99% 才放的輔助技能：暈 1 回合（第 1 回合輔助階段時怪物滿 HP，不會放）
@@ -281,5 +283,25 @@ public class MonsterEffectTargetTests
         Assert.DoesNotContain(second, battleEvent => battleEvent is PetIdleEvent);
         Assert.Contains(second, battleEvent => battleEvent is SkillEvent { SkillId: "daze", Opponent: CombatSide.Pet });
         Assert.False(Assert.Single(AttacksBy(Round(outcome, 1), CombatSide.Pet)).Stunned);
+    }
+
+    // 缺陷：命中後只有沉默的效果沒有回復或傷害，不記事件，戰鬥紀錄看不到寵物被沉默
+    [Fact]
+    public void Silence_on_hit_is_recorded_on_the_pet()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [Bite(1, 100, new SilenceEffect(100, Rounds: 2))]);
+
+        var silence = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), skill => skill.Triggered);
+        Assert.Equal((CombatSide.Monster, CombatSide.Pet, 2, 0), (silence.Caster, silence.Opponent, silence.SilenceRounds, silence.Damage));
+    }
+
+    // 規格「The monster's effects on an opponent fall on its target of that round」：命中後只留下持續效果（破甲）也記一筆，記在受影響的寵物
+    [Fact]
+    public void Lasting_effect_on_hit_is_recorded_on_the_pet()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [Bite(1, 100, new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -50, null, null, Rounds: 2))]);
+
+        var broken = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), skill => skill.Triggered);
+        Assert.Equal((CombatSide.Pet, 0), (broken.Opponent, broken.Damage));
     }
 }

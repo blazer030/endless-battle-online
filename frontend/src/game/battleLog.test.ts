@@ -1311,6 +1311,24 @@ describe("pet lines", () => {
     ])
   })
 
+  // 命中後觸發的沉默只寫結果，不寫施展；只留下持續效果的觸發沒有句子
+  test("a triggered silence on the pet only says the pet is silenced", () => {
+    expect(
+      lines(
+        skill({
+          caster: "Monster",
+          skillName: "封印",
+          opponent: "Pet",
+          silenceRounds: 2,
+          triggered: true,
+        }),
+      ),
+    ).toEqual([["小白被沉默了。", "muted"]])
+    expect(
+      lines(skill({ caster: "Monster", skillName: "破甲", opponent: "Pet", triggered: true })),
+    ).toEqual([])
+  })
+
   // 怪物的技能打在寵物身上時「你」換成寵物名；寵物的技能用怪物技能的句子，施放者是寵物、受影響的是怪物
   test("skills between the pet and the monster", () => {
     expect(

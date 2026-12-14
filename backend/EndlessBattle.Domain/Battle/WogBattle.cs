@@ -798,9 +798,9 @@ public static class WogBattle
     // 一下的傷害可以超過對手剩下的 HP，整次出手的總和用 long 累加，交出去前夾回 int
     private static int ClampToInt(long value) => (int)Math.Min(value, int.MaxValue);
 
-    // 觸發的效果有沒有要記的量：回復 HP、SP，對對手造成傷害或減少 SP
+    // 觸發的效果有沒有要記的：回復 HP、SP，對對手造成傷害、減少 SP、封鎖，或在對手身上留下持續效果
     private static bool HasAmount(SkillCast cast) =>
-        cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0;
+        cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0 || cast.SilenceRounds > 0 || cast.AfflictsOpponent;
 
     // 一次發動的出手清單打到哪：等前面全部命中的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
     //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記
