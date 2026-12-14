@@ -285,6 +285,13 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 後製：`post.py sfcfg src=thief-f-pose` → `post11.py codexfromgem/sfcfg-4x3.png thief-f-codexfromgem trial-sfcfg-thief-f`（373×322，anchor 0.9317；待機人物高 274，現用 276）。對照 `compare4.py tf` → `shots/cfg4tf-*.png`。
   - 素材庫 v571 在一階板放了候選列 `thief-f-codexgem`（blob 80ef336c422f6b330e107bc126257e00），等使用者確認。
   - **上線**（使用者：「換成現用」，素材庫 v572）：`heroes/thief-f-*` ← `trial-sfcfg-thief-f`，`extra/drink-thief-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-tf/`、`extra-before-codexgem-tf/`。`prep_extra.py` 加 `SHEETS.pop('thief-f', None)`（備份 `prep_extra-before-codexgem-tf.py`）。`strips.py` 重做後只有 `thief-f.webp` 變，跟候選逐位元相同。舊現用 blob 578c2e762658fe215de262f095c2b2b4 移到備用（`patch-thief-f-old-spare.py`）。格子 373×322（原 369×353）。
+- **男術士**（`make_posepack.py sorcerer-m 男術士 --ref=warrior-m`，2026-12-14 出包）：
+  - 圖 1 是男戰士的現用待機格（只照畫風），圖 2 是男術士立繪。完整版。FULL 表加了 sorcerer-m：約 2.5 頭身、大頭、暗灰青短亂髮、深藍長袍。
+  - 第一個拿法杖的職業，舉起、揮擊、閃避先列選項給使用者選，他「三個都選 a」：
+    - 舉起：照底稿，單手舉杖過頭往後。
+    - 揮擊（`STRIKE`）：往前下敲到底、收在低處，水晶敲向敵人腳邊，不像長槍水平刺出。現用圖是水平刺出。杖算鈍器，照劈砍類的原則寫低。
+    - 閃避（`DODGE`）：照刺客、盜賊的後仰抬膝，雙手橫握杖擋在胸前。
+  - 照慣例補的：倒下補「沒有手碰到杖」（現用圖杖立在地上還被握著）、勝利（`VICTORY`）手伸直、拳頭高過頭頂、喝藥不畫塞子。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
