@@ -108,7 +108,8 @@ public class AdminEncounterTests(MySqlDatabaseFixture database)
 
         Assert.True(monster.TryGetProperty("money", out _));
         Assert.All(new[] { "level", "placeId", "subPlaceIndexes" }, field => Assert.False(monster.TryGetProperty(field, out _), field));
-        Assert.Equal(0, place.GetProperty("drops").GetArrayLength());
+        var drop = Assert.Single(place.GetProperty("drops").EnumerateArray());
+        Assert.Equal(("region-egg-1", 112), (drop.GetProperty("itemId").GetString(), drop.GetProperty("dropRarity").GetInt32()));
         Assert.Equal(1, areas[0].GetProperty("experienceMultiplier").GetDouble());
     }
 }

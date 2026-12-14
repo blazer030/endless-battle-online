@@ -2487,12 +2487,22 @@ public class JsonGameContentTests
         Assert.DoesNotContain(content.AllItems, item => item.Name == "寵物蛋" || item.Id == "pet-egg");
     }
 
+    // 規格「Every official place drops its own egg」：每個地點的掉落剛好是自己的蛋、dropRarity 112，怪物都不掉蛋
+    [Fact]
+    public void Official_places_drop_only_their_own_egg()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.Equal(21, content.AllPlaces.Count);
+        Assert.All(content.AllPlaces, place => Assert.Equal([new DropEntry($"region-egg-{place.Id}", 112)], place.Drops));
+        Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), drop => drop.ItemId.StartsWith("region-egg-", StringComparison.Ordinal));
+    }
+
     // 規格「Another place's egg is rejected」：試鍊洞窟（地點 2）掉中央平原的蛋
     [Fact]
     public void Load_RejectsAPlaceDroppingAnotherPlacesEgg()
     {
-        var exception = LoadShippedContentWith("world.json", "\"recommended\": [6, 15], \"restricted\": false}",
-            "\"recommended\": [6, 15], \"restricted\": false, \"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}]}");
+        var exception = LoadShippedContentWith("world.json", "{\"itemId\": \"region-egg-2\", \"dropRarity\": 112}", "{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}");
 
         Assert.Contains("region-egg-1", exception.Message);
         Assert.Contains("地區 2", exception.Message);

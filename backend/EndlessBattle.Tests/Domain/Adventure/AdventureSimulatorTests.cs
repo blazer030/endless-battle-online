@@ -654,6 +654,21 @@ public class AdventureSimulatorTests
         Assert.Equal(["ore", "herb"], run.DroppedItemIds);
     }
 
+    // 規格 region-eggs「Winning in a place can drop that place's egg」與「The roll usually gives nothing」：蛋 dropRarity 112 → 擲 rand(1,100)；
+    // 一律擲 0.0 時是 1、掉蛋，一律擲 0.015 時是 2、不掉（兩種擲法都打贏）
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(0.015, false)]
+    public void Adventure_DropsThePlacesEggOnARollOfOne(double roll, bool dropped)
+    {
+        var run = AdventureSimulator.Run(
+            Hero(), Warrior, [], Place with { Drops = [new DropEntry("region-egg-1", 112)] }, Rows(Dummy with { Drops = [] }), ItemOf, [], From, From.AddSeconds(1),
+            new ScriptedRandom(roll), proficiency: 0, masterySkillName: null);
+
+        var reward = run.Events.OfType<RewardEvent>().Single();
+        Assert.Equal(dropped ? ["region-egg-1"] : [], reward.Drops.Select(drop => drop.ItemId));
+    }
+
     // 規格 monster-levels「A monster without drops still gives the place's」
     [Fact]
     public void Adventure_AMonsterWithoutDropsStillGivesThePlaces()
