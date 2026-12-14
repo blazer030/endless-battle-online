@@ -605,6 +605,12 @@ public sealed class JsonGameContent : IGameContent
             {
                 throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
+
+            // 地區蛋只從地點掉落取得
+            if (items[drop.ItemId].EggPlaceId is not null)
+            {
+                throw new GameContentException($"怪物 {monster.Id} 的掉落不能有地區蛋：{drop.ItemId}");
+            }
         }
     }
 
@@ -620,6 +626,11 @@ public sealed class JsonGameContent : IGameContent
             if (drop.Topr < 1)
             {
                 throw new GameContentException($"地區 {place.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
+            }
+
+            if (items[drop.ItemId].EggPlaceId is { } eggPlaceId && eggPlaceId != place.Id)
+            {
+                throw new GameContentException($"地區 {place.Id} 的掉落只能有自己的地區蛋：{drop.ItemId} 是地點 {eggPlaceId} 的");
             }
         }
     }

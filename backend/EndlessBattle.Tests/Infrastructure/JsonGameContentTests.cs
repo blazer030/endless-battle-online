@@ -2487,6 +2487,28 @@ public class JsonGameContentTests
         Assert.DoesNotContain(content.AllItems, item => item.Name == "寵物蛋" || item.Id == "pet-egg");
     }
 
+    // 規格「Another place's egg is rejected」：試鍊洞窟（地點 2）掉中央平原的蛋
+    [Fact]
+    public void Load_RejectsAPlaceDroppingAnotherPlacesEgg()
+    {
+        var exception = LoadShippedContentWith("world.json", "\"recommended\": [6, 15], \"restricted\": false}",
+            "\"recommended\": [6, 15], \"restricted\": false, \"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}]}");
+
+        Assert.Contains("region-egg-1", exception.Message);
+        Assert.Contains("地區 2", exception.Message);
+    }
+
+    // 怪物的掉落不能放任何地區蛋：史萊姆（monster-1）掉中央平原的蛋
+    [Fact]
+    public void Load_RejectsAMonsterDroppingAnEgg()
+    {
+        var exception = LoadShippedContentWith("monsters.json", "\"drops\": [{\"itemId\": \"item-2",
+            "\"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}, {\"itemId\": \"item-2");
+
+        Assert.Contains("region-egg-1", exception.Message);
+        Assert.Contains("monster-1", exception.Message);
+    }
+
     [Fact]
     public void Load_ReadsTheEggPlace()
     {
