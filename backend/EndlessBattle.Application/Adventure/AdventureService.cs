@@ -129,8 +129,9 @@ public sealed class AdventureService(
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
         var supply = SupplyOf(equipped, character.Settings);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
-        // 戰鬥用的寵物由物種、等級、親密度現算
-        var carried = carriedPet is null ? null : new CarriedPet(carriedPet, content.GetMonster(carriedPet.MonsterId));
+        // 戰鬥用的寵物由物種、等級、親密度現算；物種已從內容移除時當作沒帶寵物
+        var species = carriedPet is null ? null : content.AllMonsters.FirstOrDefault(monster => monster.Id == carriedPet.MonsterId);
+        var carried = carriedPet is null || species is null ? null : new CarriedPet(carriedPet, species);
         var contract = await mercenaries.FindAsync(character.Id, cancellationToken);
         var job = content.GetJob(character.JobId);
         var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, levelBonuses, mastered, equipped, cancellationToken);

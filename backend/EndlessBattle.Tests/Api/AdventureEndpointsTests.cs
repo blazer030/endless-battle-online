@@ -460,6 +460,24 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((10, 30), (saved.Single(pet => !pet.Carried).Intimacy, saved.Single(pet => !pet.Carried).IntimacyWins));
     }
 
+    // 缺陷：攜帶中的寵物的物種從內容移除後，推進冒險整個失敗。改成當作沒帶寵物：照常回 200，遭遇不帶寵物
+    [Fact]
+    public async Task Advance_with_a_carried_pet_of_a_removed_species_fights_without_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var characterId = (await StoredCharacterAsync(factory, client)).Id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IPetRepository>()
+                .AddAsync(characterId, TestPets.Create("小白", "removed-species", carried: true), CancellationToken);
+        }
+
+        var encounter = EventsOfType(await WatchAsync(factory, client, 10), "encounter")[0];
+
+        Assert.Equal(JsonValueKind.Null, encounter.GetProperty("petName").ValueKind);
+    }
+
     // 規格 pet-combat「Battle events report the pet」例子「Encounter with a pet」「Encounter without a pet」：
     // 帶 Lv 11 的寵物，遭遇事件帶名字、物種、等級、最大 HP（物種在那一級乘親密度比例）與 petOnField false；沒帶寵物時五欄都是 null
     [Fact]

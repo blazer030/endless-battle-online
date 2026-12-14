@@ -1102,6 +1102,21 @@ public class AdventureServiceTests
         Assert.Equal(expected.Summary, result.Summary);
     }
 
+    // 攜帶中的寵物的物種已從內容移除：當作沒帶寵物，事件與完全沒有寵物的角色相同
+    [Fact]
+    public async Task Advance_WithCarriedPetOfRemovedSpeciesMatchesNoPets()
+    {
+        var character = await AddCharacterAsync();
+        await pets.AddAsync(character.Id, TestPets.Create("小白", "removed-species", carried: true), CancellationToken);
+        var baseline = new AdventureServiceTests();
+        await baseline.AddCharacterAsync();
+
+        var result = await WatchAsync(20);
+        var expected = await baseline.WatchAsync(20);
+
+        Assert.Equivalent(expected.Events, result.Events, strict: true);
+    }
+
     // 規格 region-eggs「A win rolls no capture」：補給欄有補給品 ×20、看著 20 秒 4 場勝場：沒有新寵物，也沒有寫寵物
     [Fact]
     public async Task Advance_CapturesNoPetsWithSupplyInTheSlot()
