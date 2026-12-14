@@ -1118,7 +1118,7 @@ public class AdventureServiceTests
         Assert.DoesNotContain(log, entry => entry.StartsWith("pet:", StringComparison.Ordinal));
     }
 
-    // 攜帶的寵物 HungerSince 1 小時前（超過 900 秒四次）：模擬之後擲 rand(8,12) = 8，只扣一次；獸欄的寵物不扣。
+    // 攜帶的寵物 HungerSince 1 小時前（超過 900 秒四次）：模擬之後擲 rand(8,12) = 8，只扣一次飽腹、親密度不變；獸欄的寵物不扣。
     // 寫入在角色之後
     [Fact]
     public async Task Advance_TicksCarriedPetHunger()
@@ -1135,7 +1135,7 @@ public class AdventureServiceTests
 
         var stored = await pets.ListAsync(character.Id, CancellationToken);
         var carried = stored.Single(pet => pet.Id == carriedId);
-        Assert.Equal((4, 72, clock.UtcNow), (carried.Intimacy, carried.Satiety, carried.HungerSince));
+        Assert.Equal((5, 72, clock.UtcNow), (carried.Intimacy, carried.Satiety, carried.HungerSince));
         Assert.Equal(stabled with { Id = stabledId }, stored.Single(pet => pet.Id == stabledId));
         Assert.Equal([$"pet:update:{carriedId}"], log.Where(entry => entry.StartsWith("pet:update:", StringComparison.Ordinal)));
         Assert.True(log.IndexOf($"pet:update:{carriedId}") > log.IndexOf("update"));

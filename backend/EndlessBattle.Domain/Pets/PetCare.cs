@@ -55,7 +55,7 @@ public static class PetCare
         };
     }
 
-    // 只看攜帶中的寵物；超過 900 秒扣一次（不論離開多久），飽腹與親密度下限 0
+    // 只看攜帶中的寵物；超過 900 秒扣一次（不論離開多久），只扣飽腹、下限 0；親密度不變
     public static Pet Hunger(Pet pet, DateTimeOffset now, IRandomSource random)
     {
         if (!pet.Carried || (now - pet.HungerSince).TotalSeconds <= HungerIntervalSeconds)
@@ -66,7 +66,6 @@ public static class PetCare
         var satietyLoss = PhpRandom.Between(random, HungerSatietyMin, HungerSatietyMax);
         return pet with
         {
-            Intimacy = Math.Max(0, pet.Intimacy - 1),
             Satiety = Math.Max(0, pet.Satiety - satietyLoss),
             HungerSince = now,
         };

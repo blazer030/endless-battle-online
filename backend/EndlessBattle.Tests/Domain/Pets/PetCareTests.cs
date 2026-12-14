@@ -150,7 +150,7 @@ public class PetCareTests
 
         var hungry = PetCare.Hunger(pet, Now, random);
 
-        Assert.Equal(pet with { Intimacy = 4, Satiety = 42, HungerSince = Now }, hungry);
+        Assert.Equal(pet with { Satiety = 42, HungerSince = Now }, hungry);
         Assert.Equal(1, random.Consumed);
 
         var exactly = pet with { HungerSince = Now.AddSeconds(-900) };
@@ -162,7 +162,7 @@ public class PetCareTests
         Assert.Equal(0, untouched.Consumed);
     }
 
-    // 飽腹與親密度都不低於 0
+    // 飽腹不低於 0
     [Fact]
     public void Hunger_FloorsAtZero()
     {
@@ -171,6 +171,17 @@ public class PetCareTests
         var hungry = PetCare.Hunger(pet, Now, new ScriptedRandom(0.99));
 
         Assert.Equal((0, 0), (hungry.Satiety, hungry.Intimacy));
+    }
+
+    // 規格 pets「Hunger lowers satiety only」：攜帶超過 900 秒，飽腹扣 8～12、親密度不變
+    [Fact]
+    public void Hunger_keeps_intimacy()
+    {
+        var pet = Fed(satiety: 50) with { Intimacy = 40, HungerSince = Now.AddHours(-1) };
+
+        var hungry = PetCare.Hunger(pet, Now, new ScriptedRandom(0.0));
+
+        Assert.Equal(pet with { Satiety = 42, HungerSince = Now }, hungry);
     }
 
     [Theory]
