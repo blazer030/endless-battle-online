@@ -63,11 +63,16 @@ public sealed record MonsterDefinition(
 
     public bool? StatedHatchable { get; init; }
 
-    // 沒寫稀有度時：遇敵率 0 是 Common、其他 Uncommon
-    public MonsterRarity Rarity => StatedRarity ?? (Meet == 0 ? MonsterRarity.Common : MonsterRarity.Uncommon);
+    public MonsterRarity Rarity => RarityOf(StatedRarity, Meet);
 
-    // 任務怪與 NPC 一律孵不出來；其他沒寫時可孵
-    public bool Hatchable => MissionId is null && (StatedHatchable ?? true);
+    public bool Hatchable => CanHatch(MissionId, StatedHatchable);
+
+    // 沒寫稀有度時：遇敵率 0 是 Common、其他 Uncommon
+    public static MonsterRarity RarityOf(MonsterRarity? stated, int encounterRate) =>
+        stated ?? (encounterRate == 0 ? MonsterRarity.Common : MonsterRarity.Uncommon);
+
+    // 任務怪一律孵不出來；其他沒寫時可孵
+    public static bool CanHatch(string? missionId, bool? stated) => missionId is null && (stated ?? true);
 
     // 技能與發動率來自 monster-skills.json，載入時解析好；沒有技能時為空
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = [];
