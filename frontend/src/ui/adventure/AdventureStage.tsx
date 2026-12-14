@@ -304,7 +304,7 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
                 ))}
               </div>
             )
-          // 任務達成、捕捉成功：舞台中間的紅緞帶
+          // 任務達成：舞台中間的紅緞帶
           case "ribbon":
             return (
               <div key={id} className="adventure-ribbon" role="status">

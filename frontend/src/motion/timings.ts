@@ -97,7 +97,7 @@ export const NextFightFadeInMilliseconds = 300
 export const PetRetireMilliseconds = 2_400
 // 後端兩場戰鬥的間隔：膠著的墨章與雙方後退、逃跑的主角都留到下一場遭遇
 export const FightIntervalMilliseconds = 2_000
-// 任務達成、捕捉成功的紅緞帶
+// 任務達成的紅緞帶
 export const RibbonMilliseconds = 3_000
 // 戰報讀取中的骨架行一明一暗的週期
 export const LogSkeletonPulseMilliseconds = 1_000

@@ -225,9 +225,9 @@ export type StageCue =
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petGuard"; blocked: number; retired: boolean }
   // 掉落逐一飄起（丟掉的不算，同種合併）：delayMilliseconds 是交給舞台後過多久才飄起，
-  // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成與捕捉成功
+  // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成
   | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
-  | { type: "ribbon"; title: "任務達成" | "捕捉成功"; detail: string }
+  | { type: "ribbon"; title: "任務達成"; detail: string }
   | { type: "skill"; skillId: string; name: string }
   | { type: "levelUp" | "escape" | "timeout" }
 
