@@ -46,7 +46,7 @@ public class BalanceReportServiceTests
         Assert.Equal(before, after);
     }
 
-    // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒。
+    // 戰士的被動技能「硬甲」改成整場（開場 40 回合＝回合上限）每次都讓怪物暈眩（常駐的暈眩必須有 openingRounds），測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒。
     // 怪物精神改成 0：異常狀態抵抗 0，暈眩不會被抵抗掉（原本精神 6 時有機率抵抗，要靠擲骰運氣才打不到）
     [Fact]
     public void Matchups_WinRateIsOneAndRoundsSurvivedIsAbsentAgainstAHarmlessMonster()
@@ -57,7 +57,7 @@ public class BalanceReportServiceTests
             var ironSkin = root["skills"]!.AsArray().Single(skill => skill!["id"]!.GetValue<string>() == "iron-skin")!;
             foreach (var level in ironSkin["levels"]!.AsArray())
             {
-                level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Stun", ["chance"] = 100, ["rounds"] = 0 });
+                level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Stun", ["chance"] = 100, ["rounds"] = 0, ["openingRounds"] = WogBattle.MaxRounds });
             }
         });
         var plainMonsters = JsonGameContent.Load(directories.Official).EncountersOf(1).Select(encounter => encounter.Monster.Id).ToHashSet();

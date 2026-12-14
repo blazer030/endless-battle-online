@@ -185,6 +185,11 @@ public static class WogBattle
             }
         }
 
+        // 套用修正後的雙方帶上目前的 HP，給看對手 HP 的出手調整判斷（寵物代擋時看的仍是主人）
+        CombatantState PlayerNow() => fighter with { HealthPoints = playerHealthPoints };
+
+        CombatantState MonsterNow() => opponent with { HealthPoints = monsterHealthPoints };
+
         // 動作發生在目前的時鐘，之後時鐘往前走一個動作
         double Act()
         {
@@ -260,7 +265,7 @@ public static class WogBattle
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
                 var result = strikeHits.Count > 0
-                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers, playerCaster.AttackSkillPointsSpent,
+                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(MonsterNow()), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers, playerCaster.AttackSkillPointsSpent,
                         normalAttackKinds: kinds)
                     : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
                         kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
@@ -269,6 +274,7 @@ public static class WogBattle
                 monsterHealthPoints = MonsterAfterDamage(damage);
                 damageDealt += damage;
                 Record(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                Execute(CombatSide.Player, result, hitSeconds);
                 if (Reflect(CombatSide.Monster, result, hitSeconds))
                 {
                     break;
@@ -350,12 +356,13 @@ public static class WogBattle
                     }
 
                     UpdateHealthPoints();
-                    var result = RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers,
+                    var result = RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(MonsterNow()), strike, random, playerModifiers, monsterModifiers,
                         cast.SkillPointsSpent, normalAttackKinds: kinds);
                     var damage = result.Damage;
                     monsterHealthPoints = MonsterAfterDamage(damage);
                     damageDealt += damage;
                     Record(new AttackEvent(atSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                    Execute(CombatSide.Player, result, atSeconds);
                     if (Reflect(CombatSide.Monster, result, atSeconds))
                     {
                         return;
@@ -478,7 +485,7 @@ public static class WogBattle
                         _ => strikeHits[hit].Strike.JudgedSide,
                     };
                 var result = normalKind is null
-                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers, monsterCaster.AttackSkillPointsSpent,
+                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(PlayerNow()), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers, monsterCaster.AttackSkillPointsSpent,
                         normalAttackKinds: [monsterKind])
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);
@@ -501,6 +508,7 @@ public static class WogBattle
 
                 playerHealthPoints = PlayerAfterDamage(damage);
                 Record(new AttackEvent(hitSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                Execute(CombatSide.Monster, result, hitSeconds);
                 if (Reflect(CombatSide.Player, result, hitSeconds))
                 {
                     break;
@@ -580,7 +588,7 @@ public static class WogBattle
                     }
 
                     UpdateHealthPoints();
-                    var result = RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers,
+                    var result = RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(PlayerNow()), strike, random, monsterModifiers, playerModifiers,
                         cast.SkillPointsSpent, normalAttackKinds: [kind]);
                     var damage = result.Damage;
                     // 同怪物的出手：兩面的一下任一份打中就算打中
@@ -594,6 +602,7 @@ public static class WogBattle
 
                     playerHealthPoints = PlayerAfterDamage(damage);
                     Record(new AttackEvent(atSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                    Execute(CombatSide.Monster, result, atSeconds);
                     if (Reflect(CombatSide.Player, result, atSeconds))
                     {
                         return;
@@ -691,6 +700,37 @@ public static class WogBattle
             }
 
             return (playerHolds ? monsterHealthPoints : playerHealthPoints) == 0;
+        }
+
+        // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：
+        // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
+        void Execute(CombatSide attacker, StrikeResult result, double atSeconds)
+        {
+            var playerAttacks = attacker == CombatSide.Player;
+            if (!result.Parts.Any(part => part.Hit && part.Critical) || (playerAttacks ? playerCaster : monsterCaster).Execution() is not { } execution)
+            {
+                return;
+            }
+
+            var (skill, effect) = execution;
+            var (healthPoints, maxHealthPoints) = playerAttacks ? (monsterHealthPoints, monster.MaxHealthPoints) : (playerHealthPoints, player.MaxHealthPoints);
+            if (healthPoints == 0 || healthPoints * 100.0 >= effect.OpponentHitPointsBelow * maxHealthPoints)
+            {
+                return;
+            }
+
+            if (playerAttacks)
+            {
+                monsterHealthPoints = MonsterAfterDamage(healthPoints);
+                damageDealt += healthPoints - monsterHealthPoints;
+                Record(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Level, playerManaPoints, Heal: 0, healthPoints - monsterHealthPoints, monsterHealthPoints,
+                    TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed));
+                return;
+            }
+
+            playerHealthPoints = PlayerAfterDamage(healthPoints);
+            Record(new SkillEvent(atSeconds, CombatSide.Monster, skill.Skill.Id, skill.Skill.Name, skill.Level, monsterManaPoints, Heal: 0, healthPoints - playerHealthPoints, playerHealthPoints,
+                TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed));
         }
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害

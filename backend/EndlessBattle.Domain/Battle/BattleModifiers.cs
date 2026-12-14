@@ -53,6 +53,11 @@ public sealed record BattleModifiers(
 
     public double EnemyMagicCriticalDamageBonus { get; init; }
 
+    // 迴避觸發的必定命中、必定暴擊生效中：自己這一次行動的每一下照出手調整 AlwaysHit、AlwaysCritical（寵物不算）
+    public bool GuaranteedHit { get; init; }
+
+    public bool GuaranteedCritical { get; init; }
+
     // 技能對自己與對手八個戰鬥值的百分比與固定值
     public RatingPercents RatingPercent { get; init; } = RatingPercents.Zero;
 

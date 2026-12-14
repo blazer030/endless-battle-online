@@ -5101,6 +5101,7 @@
         "enum": [
           "Evaded",
           "NormalAttackHit",
+          "CriticalHit",
           null
         ]
       },

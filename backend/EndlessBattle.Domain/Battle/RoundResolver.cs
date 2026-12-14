@@ -107,7 +107,7 @@ public static class RoundResolver
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
-        var modifiers = RollModifiers(strike, random);
+        var modifiers = RollModifiers(strike, defender, random);
         var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent);
         var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
             HitAdjustments.Of(modifiers));
@@ -127,7 +127,7 @@ public static class RoundResolver
         double elementMultiplier,
         int skillPointsSpent)
     {
-        var modifiers = RollModifiers(strike, random);
+        var modifiers = RollModifiers(strike, defender, random);
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent ?? 100;
         var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent ?? 0;
         var share = strike.SinglePercent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
@@ -166,7 +166,7 @@ public static class RoundResolver
         int skillPointsSpent)
     {
         IReadOnlyList<AttackKind> kinds = [AttackKind.Physical, AttackKind.Magic];
-        var modifiers = RollModifiers(strike, random);
+        var modifiers = RollModifiers(strike, defender, random);
         var parts = kinds.Select(kind =>
         {
             var physical = kind == AttackKind.Physical;
@@ -225,8 +225,12 @@ public static class RoundResolver
         return (attackerModifiers.Capped(damage, attacker.MaxHealthPoints), landed.Count > 0 && landed.All(entry => entry.part.DamageType == DamageType.True));
     }
 
-    private static List<StrikeModifier> RollModifiers(SkillStrike strike, IRandomSource random) =>
-        [.. strike.Modifiers.Where(modifier => modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random))];
+    // 這一下實際有的調整：看對手 HP 的照守方目前的 HP 判斷（規格 skill-strikes「A damage adjustment can depend on the opponent's HP」），
+    // 有機率的照清單順序擲
+    private static List<StrikeModifier> RollModifiers(SkillStrike strike, CombatantState defender, IRandomSource random) =>
+        [.. strike.Modifiers.Where(modifier =>
+            (modifier.OpponentHitPointsBelow is not { } below || defender.HealthPoints * 100.0 < below * defender.MaxHealthPoints)
+            && (modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random)))];
 
     // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度
     private static DamageRange StrikeRange(CombatantState attacker, SkillStrike strike)
@@ -291,7 +295,7 @@ public static class RoundResolver
     {
         var adjusted = adjustments ?? HitAdjustments.None;
         var physical = judged == AttackKind.Physical;
-        if (physical && !adjusted.AlwaysHit)
+        if (physical && !adjusted.AlwaysHit && !attackerSkills.GuaranteedHit)
         {
             var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate + adjusted.HitPoints);
             if (!CombatFormulas.Roll(hitChance, random))
@@ -304,7 +308,7 @@ public static class RoundResolver
             ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints)
             : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints);
         // 必定暴擊不擲骰，也不受上限與對手的暴擊抵抗影響
-        var critical = adjusted.AlwaysCritical || CombatFormulas.Roll(criticalChance, random);
+        var critical = adjusted.AlwaysCritical || attackerSkills.GuaranteedCritical || CombatFormulas.Roll(criticalChance, random);
         // 守方的技能壓低攻方的暴擊傷害時，結果不低於 100（規格 skill-effects「Lowering the opponent's critical damage」）
         var criticalDamage = attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged);
         if (defenderSkills.EnemyCriticalDamageFor(judged) is var lowered and not 0)

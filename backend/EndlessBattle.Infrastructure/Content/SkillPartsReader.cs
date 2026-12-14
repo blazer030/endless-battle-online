@@ -50,7 +50,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         return new SkillCost(kind, amount ?? 0) { Percent = percent, All = all, PercentOfCurrent = percentOfCurrent, Maximum = maximum };
     }
 
-    // 每一種效果都可以有 when、trigger、whileHitPointsBelow、extension（能不能用由 SkillPartRules 檢查）
+    // 每一種效果都可以有 when、trigger、whileHitPointsBelow、extension、openingRounds（能不能用由 SkillPartRules 檢查）
     public SkillEffect Effect(JsonElement element)
     {
         var effect = EffectOfKind(element);
@@ -67,6 +67,11 @@ internal sealed class SkillPartsReader(string skillId, int level)
         if (element.TryGetProperty("extension", out var extension))
         {
             effect = effect with { Extension = Extension(extension) };
+        }
+
+        if (OptionalInt(element, "openingRounds") is { } opening)
+        {
+            effect = effect with { OpeningRounds = opening };
         }
 
         return OptionalInt(element, "whileHitPointsBelow") is { } threshold ? effect with { WhileHitPointsBelow = threshold } : effect;
@@ -208,6 +213,12 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "Reflect":
                 AllowEffect(element, kind, "kind", "rounds", "percent", "restore");
                 return new ReflectEffect(Double(element, "percent"), rounds) { RestorePercentOfMaximumHitPoints = OptionalReflectRestore(element) };
+            case "Execute":
+                AllowEffect(element, kind, "kind", "rounds", "opponentHitPointsBelow");
+                return new ExecuteEffect(Double(element, "opponentHitPointsBelow"), rounds);
+            case "GuaranteedStrike":
+                AllowEffect(element, kind, "kind", "rounds", "alwaysHit", "alwaysCritical");
+                return new GuaranteedStrikeEffect(OptionalBool(element, "alwaysHit") ?? false, OptionalBool(element, "alwaysCritical") ?? false, rounds);
             default:
                 throw Rejected($"的效果種類無法辨識：{kind}");
         }
@@ -276,7 +287,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         })];
     }
 
-    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when", "trigger", "whileHitPointsBelow", "extension"]);
+    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when", "trigger", "whileHitPointsBelow", "extension", "openingRounds"]);
 
     private void Allow(JsonElement element, string kind, params string[] names)
     {
@@ -317,6 +328,11 @@ internal sealed class SkillPartsReader(string skillId, int level)
         !element.TryGetProperty(name, out var value) ? null
         : value.ValueKind == JsonValueKind.Number ? value.GetDouble()
         : throw Rejected($"的 {name} 必須是數字");
+
+    private bool? OptionalBool(JsonElement element, string name) =>
+        !element.TryGetProperty(name, out var value) ? null
+        : value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean()
+        : throw Rejected($"的 {name} 必須是 true 或 false");
 
     private GameContentException Rejected(string detail) => new($"{Where}{detail}");
 }

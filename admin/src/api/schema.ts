@@ -2418,7 +2418,7 @@ export interface components {
             extension?: null | components["schemas"]["EffectExtensionRecord"];
         };
         /** @enum {unknown} */
-        SkillEffectTrigger: "Evaded" | "NormalAttackHit" | null;
+        SkillEffectTrigger: "Evaded" | "NormalAttackHit" | "CriticalHit" | null;
         /** @enum {unknown} */
         SkillEffectWhen: "AnyStrikeHit" | "AllStrikesHit" | "AnyStrikeCritical" | null;
         SkillLevelRecord: {

@@ -83,7 +83,11 @@ public enum StrikeModifierKind
 
 // 出手一筆的一項調整（規格 skill-strikes「Strike entries can carry adjustments」）：Percent 給 DamageMultiplier、IgnoreArmor，
 // Amount 給 HitRate、CriticalChance（百分點）；Chance 是每一下各擲一次的機率，null 是一定有、不擲骰
-public sealed record StrikeModifier(StrikeModifierKind Kind, double? Percent, double? Amount, int? Chance);
+public sealed record StrikeModifier(StrikeModifierKind Kind, double? Percent, double? Amount, int? Chance)
+{
+    // 只在那一下結算前、對手的 HP×100 低於這個值×最大 HP 時才算；null 是不看對手的 HP（只有 DamageMultiplier 可以有）
+    public double? OpponentHitPointsBelow { get; init; }
+}
 
 // 出手設定違反的規則：Message 接在「技能 編號 」之後；Level 是出問題的那一級，整個技能的問題時是 null
 public sealed record SkillStrikeProblem(int? Level, string Message);

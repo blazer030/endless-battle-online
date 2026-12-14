@@ -95,7 +95,7 @@ public static class SkillSummary
         }
         + string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
-            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
+            .Concat(level.Effects.Select(effect => OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
@@ -104,6 +104,9 @@ public static class SkillSummary
     // 只有一筆時寫「命中後 」，兩筆以上寫「第 n 筆命中後 」
     private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes) =>
         strikes.SelectMany((strike, index) => strike.OnHit.Select(effect => (strikes.Count > 1 ? $"第 {index + 1} 筆命中後 " : "命中後 ") + Effect(effect)));
+
+    // 只在開場幾回合有效的效果（規格 skill-effects「Effect text describes the assassin parts」）
+    private static string OpeningPrefix(SkillEffect effect) => effect.OpeningRounds is { } rounds ? $"開場 {rounds} 回合 " : "";
 
     // 只在 HP 低時生效的效果（規格 skill-effects「Effect text describes the new parts」）
     private static string HealthPointsPrefix(SkillEffect effect) => effect.WhileHitPointsBelow is { } threshold ? $"HP 低於 {threshold}% 時 " : "";
@@ -117,6 +120,8 @@ public static class SkillSummary
         null => "",
         SkillEffectTrigger.Evaded => "迴避後下一次出手 ",
         SkillEffectTrigger.NormalAttackHit => "普通攻擊命中後 ",
+        // 斬殺的效果文字自己寫「暴擊後」
+        SkillEffectTrigger.CriticalHit => "",
         _ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, "未知的生效事件"),
     };
 
@@ -134,7 +139,7 @@ public static class SkillSummary
 
     private static string ModifierText(StrikeModifier modifier) => modifier.Kind switch
     {
-        StrikeModifierKind.DamageMultiplier => $"傷害 ×{Number(modifier.Percent!.Value / 100)}",
+        StrikeModifierKind.DamageMultiplier => (modifier.OpponentHitPointsBelow is { } below ? $"對手 HP 低於 {Number(below)}% 時" : "") + $"傷害 ×{Number(modifier.Percent!.Value / 100)}",
         StrikeModifierKind.HitRate => $"命中率 {Signed(modifier.Amount!.Value)}%",
         StrikeModifierKind.CriticalChance => $"暴擊率 {Signed(modifier.Amount!.Value)}%",
         StrikeModifierKind.AlwaysHit => "必定命中",
@@ -206,6 +211,8 @@ public static class SkillSummary
             EndureEffect endure => $"HP 歸零時以 1 HP 撐住（每場 {endure.Uses} 次）",
             ReflectEffect reflect => $"受到攻擊時反射減傷前傷害的 {Number(reflect.Percent)}%",
             DamageCapEffect cap => $"單次受到的傷害不超過最大 HP 的 {Number(cap.PercentOfMaximumHitPoints)}%",
+            GuaranteedStrikeEffect guaranteed => string.Join("、", new[] { guaranteed.AlwaysHit ? "必定命中" : null, guaranteed.AlwaysCritical ? "必定暴擊" : null }.OfType<string>()),
+            ExecuteEffect execute => $"暴擊後對手 HP 低於 {Number(execute.OpponentHitPointsBelow)}% 時直接擊倒",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
         // 反射的回復寫在回合數之後

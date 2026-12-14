@@ -1108,6 +1108,26 @@ public class JsonGameContentTests
     public void Accepted_strike_modifiers(string entry, int modifiers) =>
         Assert.Equal(modifiers, Assert.Single(LoadSkills(SecondLevelStrike(entry)).GetSkill("pierce").LevelAt(2).Strikes).Modifiers.Count);
 
+    // 規格 skill-strikes「A damage adjustment can depend on the opponent's HP」的「Placements that are refused」例表
+    [Theory]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 130, "opponentHitPointsBelow": 0 }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 130, "opponentHitPointsBelow": 100 }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 130, "opponentHitPointsBelow": 30, "chance": 50 }]""", false)]
+    [InlineData("""[{ "kind": "IgnoreArmor", "percent": 30, "opponentHitPointsBelow": 30 }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 130, "opponentHitPointsBelow": 30 }]""", true)]
+    public void A_multiplier_on_the_opponents_hit_points_is_checked_at_load(string modifiers, bool loads)
+    {
+        var skill = SecondLevelStrike(ModifiedStrike(modifiers));
+        if (loads)
+        {
+            Assert.Equal(30, Assert.Single(Assert.Single(LoadSkills(skill).GetSkill("pierce").LevelAt(2).Strikes).Modifiers).OpponentHitPointsBelow);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "pierce 第 2 級");
+        }
+    }
+
     // 規格 skill-strikes「Strike entries can carry effects on hit」：onHit 用 effects 的寫法，照順序
     [Fact]
     public void Strike_on_hit_effects_are_loaded()
@@ -3993,12 +4013,71 @@ public class JsonGameContentTests
         }
     }
 
+    private const string OpeningHitDown = """{ "kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 3 }""";
+
+    private const string GuaranteedBoth = """{ "kind": "GuaranteedStrike", "alwaysHit": true, "alwaysCritical": true, "rounds": 0, "trigger": "Evaded" }""";
+
+    private const string SmokeEvasion = """{ "kind": "StatChange", "target": "Caster", "stat": "EvasionRating", "percent": 20, "rounds": 3 }""";
+
+    private const string ExecuteFifteen = """{ "kind": "Execute", "opponentHitPointsBelow": 15, "rounds": 0, "trigger": "CriticalHit" }""";
+
+    private const string OpeningStun = """{ "kind": "Stun", "chance": 100, "rounds": 0, "openingRounds": 1 }""";
+
+    // 規格 skill-effects「The assassin parts are refused where they are not supported」：例表的每一列
+    public static TheoryData<string, string, bool> AssassinParts => new()
+    {
+        { AlwaysOnEffect("assassin", """{ "kind": "DamageReduction", "attackKind": "Any", "percent": 10, "rounds": 0, "openingRounds": 3 }"""), "a DamageReduction with openingRounds 3", false },
+        { ChanceSkill("assassin", OpeningHitDown), "a StatChange with openingRounds 3 in a level with a Chance condition", false },
+        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("\"openingRounds\": 3", "\"openingRounds\": 0")), "a StatChange with openingRounds 0", false },
+        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("}", ", \"trigger\": \"Evaded\" }")), "a StatChange with openingRounds 3 and trigger Evaded", false },
+        { StrikeWithOnHit("assassin", OpeningStun), "a strike whose onHit holds a Stun with openingRounds 1", false },
+        { AlwaysOnEffect("assassin", """{ "kind": "Stun", "chance": 100, "rounds": 0 }"""), "an always-on Stun without openingRounds", false },
+        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace("true", "false")), "a GuaranteedStrike with both values false", false },
+        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a GuaranteedStrike without trigger", false },
+        { SkillJson("assassin", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + GuaranteedBoth + "]")),
+            "a GuaranteedStrike with trigger Evaded in an attack skill's level", false },
+        { ChanceSkill("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level that has no other lasting effect", false },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "0")), "an Execute with opponentHitPointsBelow 0", false },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "100")), "an Execute with opponentHitPointsBelow 100", false },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "an Execute without trigger", false },
+        { ChanceSkill("assassin", ExecuteFifteen), "an Execute in a level with a Chance condition", false },
+        { AlwaysOnEffect("assassin", """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "rounds": 0, "trigger": "CriticalHit" }"""), "a StatChange with trigger CriticalHit", false },
+        // 需求文字列出的其他限制
+        { FollowUpSkillWith("assassin", GuaranteedBoth.Replace("}", ", \"when\": \"AnyStrikeHit\" }")), "a GuaranteedStrike with when", false },
+        { StrikeWithOnHit("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a strike whose onHit holds a GuaranteedStrike", false },
+        { StrikeWithOnHit("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "a strike whose onHit holds an Execute", false },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("\"rounds\": 0", "\"rounds\": 2")), "an Execute with rounds 2", false },
+        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("}", ", \"whileHitPointsBelow\": 30 }")), "a StatChange with openingRounds and whileHitPointsBelow", false },
+        { AlwaysOnEffect("assassin", OpeningHitDown), "an always-on StatChange with openingRounds 3", true },
+        { AlwaysOnEffect("assassin", OpeningStun), "an always-on Stun of chance 100 with openingRounds 1", true },
+        { AlwaysOnEffect("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in an always-on level", true },
+        { ChanceSkill("assassin", SmokeEvasion + ", " + GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level beside a StatChange for 3 rounds", true },
+        { AlwaysOnEffect("assassin", ExecuteFifteen), "an always-on Execute 15 with trigger CriticalHit", true },
+    };
+
+    [Theory]
+    [MemberData(nameof(AssassinParts))]
+    public void Assassin_parts_are_checked_at_load(string skill, string row, bool loads)
+    {
+        Assert.NotEmpty(row);
+        if (loads)
+        {
+            Assert.NotEmpty(LoadSkills(skill).GetSkill("assassin").LevelAt(1).Effects);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "assassin 第 1 級");
+        }
+    }
+
     // 規格 skill-effects「Lowering the opponent's critical damage」與凜然的常駐、對手、百分比的戰鬥值：前三列可以載入，其餘各違反一項
     public static TheoryData<string, bool> OpponentCriticalEffects => new()
     {
         { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalCriticalDamage", "amount": -15, "rounds": 0 }"""), true },
         { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "MagicCriticalDamage", "amount": -15, "rounds": 0 }"""), true },
         { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -20, "rounds": 0 }"""), true },
+        // 奇襲用到的前提（tier-two-assassin 設計「奇襲：常駐效果加開場回合」）：對手的迴避值也能用百分比
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "EvasionRating", "percent": -15, "rounds": 0 }"""), true },
         { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalCriticalDamage", "percent": -15, "rounds": 0 }"""), false },
         { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "MagicCriticalDamage", "scaling": [{ "basis": "Level", "ratio": 0.1 }], "rounds": 0 }"""), false },
     };

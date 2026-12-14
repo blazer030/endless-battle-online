@@ -172,6 +172,14 @@ public class SkillSummaryTests
             "造成 100% 魔法傷害（傷害 ×1.5（機率 50%））"
         },
         {
+            // 規格 skill-strikes「The strike line names the condition」
+            [StrikeOf(StrikeSource.PhysicalDamage, 210, 1, DamageType.Physical) with
+            {
+                Modifiers = [ModifierOf(StrikeModifierKind.AlwaysCritical), ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 130) with { OpponentHitPointsBelow = 30 }],
+            }],
+            "造成 210% 物理傷害（必定暴擊、對手 HP 低於 30% 時傷害 ×1.3）"
+        },
+        {
             // 規格 skill-effects「The new parts are written out」
             [StrikeOf(StrikeSource.MagicDamage, 100, 1, DamageType.Magic) with { Modifiers = [ModifierOf(StrikeModifierKind.DamagePerSkillPointSpent, percent: 1.4)] }],
             "造成 100% 魔法傷害（每消耗 1 SP 傷害 +1.4%）"
@@ -405,6 +413,21 @@ public class SkillSummaryTests
     [Fact]
     public void Opponent_critical_damage_part() =>
         Assert.EndsWith("對手物理暴擊傷害 -15%", SkillSummary.Of(Level([], [], [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalCriticalDamage, null, -15, null, Rounds: 0)])));
+
+    // 規格 skill-effects「Effect text describes the assassin parts」
+    public static TheoryData<SkillEffect, string> AssassinPartTexts => new()
+    {
+        { new StatChangeEffect(SkillTarget.Opponent, SkillStat.HitRating, -15, null, null, 0) { OpeningRounds = 3 }, "開場 3 回合 對手命中 -15%" },
+        { new StunEffect(100, 0) { OpeningRounds = 1 }, "開場 1 回合 對手無法行動 機率 100%" },
+        { new GuaranteedStrikeEffect(AlwaysHit: true, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded }, "迴避後下一次出手 必定命中、必定暴擊" },
+        { new GuaranteedStrikeEffect(AlwaysHit: false, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded }, "迴避後下一次出手 必定暴擊" },
+        { new ExecuteEffect(15) { Trigger = SkillEffectTrigger.CriticalHit }, "暴擊後對手 HP 低於 15% 時直接擊倒" },
+    };
+
+    [Theory]
+    [MemberData(nameof(AssassinPartTexts))]
+    public void Assassin_parts_are_written_out(SkillEffect effect, string text) =>
+        Assert.Contains(text, SkillSummary.Of(Level([], [], [effect])));
 
     [Fact]
     public void Damage_cap_part() =>

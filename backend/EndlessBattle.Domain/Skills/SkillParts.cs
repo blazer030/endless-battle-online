@@ -77,6 +77,9 @@ public abstract record SkillEffect(int Rounds)
 
     // 持續期間依戰鬥中的事件延長回合；null 是不延長（規格 skill-effects「Lasting effects can be extended by attack skill hits」）
     public EffectExtension? Extension { get; init; }
+
+    // 只在戰鬥的第 1～N 回合有效；null 是整場有效（規格 skill-effects「Effects limited to the opening rounds」）
+    public int? OpeningRounds { get; init; }
 }
 
 // Trigger 每發生一次剩餘回合加 Rounds，同一次發動累計最多加 Maximum
@@ -86,8 +89,9 @@ public sealed record EffectExtension(EffectExtensionTrigger Trigger, int Rounds,
 public enum EffectExtensionTrigger { AttackSkillHit }
 
 // 效果在戰鬥中的事件發生後才生效：Evaded 是對手照物理判定的一下沒打中自己，生效到自己下一次出手結束
-// NormalAttackHit 是施放者的普通攻擊打中（同時機 AfterNormalAttackHit 算的一次），當場生效
-public enum SkillEffectTrigger { Evaded, NormalAttackHit }
+// NormalAttackHit 是施放者的普通攻擊打中（同時機 AfterNormalAttackHit 算的一次），當場生效；
+// CriticalHit 是施放者的一下攻擊打中而且暴擊（只有斬殺可以用）
+public enum SkillEffectTrigger { Evaded, NormalAttackHit, CriticalHit }
 
 // 效果等出手打完後的生效條件：至少一下打中、每一下都打中、至少一下打中且暴擊
 public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit, AnyStrikeCritical }
@@ -165,6 +169,14 @@ public sealed record ReflectEffect(double Percent, int Rounds) : SkillEffect(Rou
 // 最多是最大 HP × PercentOfMaximumHitPoints%（規格 skill-effects「Capping the damage of a single blow」）
 public sealed record DamageCapEffect(double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
 
+// 迴避觸發後，持有者下一次行動的每一下照出手調整 AlwaysHit、AlwaysCritical 處理；一定有 trigger Evaded、rounds 0
+//（規格 skill-effects「Guaranteeing the hits of the next action」）
+public sealed record GuaranteedStrikeEffect(bool AlwaysHit, bool AlwaysCritical, int Rounds = 0) : SkillEffect(Rounds);
+
+// 常駐：持有者的一下攻擊打中而且暴擊、結算之後，守方還站著且 HP×100 低於 OpponentHitPointsBelow×最大 HP 時，剩下的 HP 全部扣掉；
+// 一定有 trigger CriticalHit、rounds 0（規格 skill-effects「Executing a weakened opponent on a critical hit」）
+public sealed record ExecuteEffect(double OpponentHitPointsBelow, int Rounds = 0) : SkillEffect(Rounds);
+
 // 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
 public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 
@@ -212,7 +224,9 @@ public static class SkillPartRules
         ?? RestoreOverTimeProblem(level)
         ?? FreeSkillPointsProblem(level)
         ?? ReflectProblem(level)
-        ?? AlwaysOnEffectProblem(level);
+        ?? AlwaysOnEffectProblem(level)
+        ?? OpeningRoundsProblem(level)
+        ?? AssassinEffectProblem(level);
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>
         effects.All(effect => EffectChance(effect) is null or >= 1 and <= 100) ? null : "的效果機率必須在 1～100";
@@ -245,9 +259,9 @@ public static class SkillPartRules
         return null;
     }
 
-    // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減；
-    // 普通攻擊命中後生效（「Reducing cooldowns when a normal attack lands」）：只放在常駐技能裡的減少冷卻。
-    // 兩者都 rounds 0、不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減與必定命中／暴擊，
+    // 必定命中／暴擊也可以放在有持續效果的輔助技能一級；普通攻擊命中後生效（「Reducing cooldowns when a normal attack lands」）：只放在常駐技能裡的減少冷卻；
+    // 暴擊後生效：只放在常駐技能裡的斬殺。都 rounds 0、不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? TriggerProblem(SkillLevel level, SkillRole role)
     {
         if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.Trigger is not null))
@@ -255,13 +269,17 @@ public static class SkillPartRules
             return "的 onHit 效果不能有 trigger";
         }
 
+        // 同一級另有持續至少 1 回合的效果，迴避觸發才有「持續期間」可看
+        var lasting = role == SkillRole.Support && level.Effects.Any(other => other is not GuaranteedStrikeEffect && other.Rounds >= 1);
         foreach (var effect in level.Effects.Where(effect => effect.Trigger is not null))
         {
             var problem = (effect.Trigger, effect) switch
             {
-                (SkillEffectTrigger.Evaded, not StatChangeEffect { Target: SkillTarget.Caster }) => "只能放在自己的能力增減",
+                (SkillEffectTrigger.Evaded, not (StatChangeEffect { Target: SkillTarget.Caster } or GuaranteedStrikeEffect)) => "只能放在自己的能力增減與 GuaranteedStrike",
                 (SkillEffectTrigger.NormalAttackHit, not ReduceCooldownEffect) => "NormalAttackHit 只能放在 ReduceCooldown",
-                _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
+                (SkillEffectTrigger.CriticalHit, not ExecuteEffect) => "CriticalHit 只能放在 Execute",
+                (_, GuaranteedStrikeEffect) when level.Conditions is not [] && !lasting => "的 GuaranteedStrike 只能放在常駐的一級，或有持續效果的輔助技能一級",
+                (_, not GuaranteedStrikeEffect) when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
                 (_, { When: not null }) => "不能和 when 一起用",
                 (_, { Rounds: not 0 }) => "的 rounds 必須是 0",
                 _ => null,
@@ -427,6 +445,62 @@ public static class SkillPartRules
         }
 
         return null;
+    }
+
+    // 開場回合（規格 skill-effects「Effects limited to the opening rounds」）：只放在常駐一級的能力增減與 Stun、至少 1、rounds 0，
+    // 不和 trigger、when、whileHitPointsBelow 一起，不在命中後效果裡；常駐一級的 Stun 一定要有。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? OpeningRoundsProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.OpeningRounds is not null))
+        {
+            return "的 onHit 效果不能有 openingRounds";
+        }
+
+        if (level.Conditions is [] && level.Effects.Any(effect => effect is StunEffect { OpeningRounds: null }))
+        {
+            return "的常駐 Stun 必須有 openingRounds";
+        }
+
+        foreach (var effect in level.Effects.Where(effect => effect.OpeningRounds is not null))
+        {
+            var problem = effect switch
+            {
+                not (StatChangeEffect or StunEffect) => "只能放在能力增減與 Stun",
+                { OpeningRounds: < 1 } => "至少要 1",
+                _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
+                { Rounds: not 0 } => "的 rounds 必須是 0",
+                { Trigger: not null } => "不能和 trigger 一起用",
+                { When: not null } => "不能和 when 一起用",
+                { WhileHitPointsBelow: not null } => "不能和 whileHitPointsBelow 一起用",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 openingRounds {problem}";
+            }
+        }
+
+        return null;
+    }
+
+    // 必定命中／暴擊與斬殺本身的欄位（規格 skill-effects「The assassin parts are refused where they are not supported」）：
+    // 不在命中後效果裡、一定有各自的 trigger、必定命中與必定暴擊至少一個、斬殺門檻 1～99；放在哪一級由 trigger 的規則擋下。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? AssassinEffectProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).FirstOrDefault(effect => effect is GuaranteedStrikeEffect or ExecuteEffect) is { } onHit)
+        {
+            return $"的 onHit 效果不能是 {(onHit is ExecuteEffect ? "Execute" : "GuaranteedStrike")}";
+        }
+
+        return level.Effects.Select(effect => effect switch
+        {
+            GuaranteedStrikeEffect { AlwaysHit: false, AlwaysCritical: false } => "的 GuaranteedStrike 的 alwaysHit、alwaysCritical 至少要有一個是 true",
+            GuaranteedStrikeEffect { Trigger: not SkillEffectTrigger.Evaded } => "的 GuaranteedStrike 必須有 trigger Evaded",
+            ExecuteEffect { OpponentHitPointsBelow: < 1 or > 99 } => "的 Execute 的 opponentHitPointsBelow 必須是 1～99",
+            ExecuteEffect { Trigger: not SkillEffectTrigger.CriticalHit } => "的 Execute 必須有 trigger CriticalHit",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
     }
 
     // 不耗 SP（規格 skill-effects「Free skill point costs」）：只放在一級的效果清單、至少持續 1 回合；
@@ -599,6 +673,9 @@ public static class SkillPartRules
             var problem = modifier switch
             {
                 { Chance: < 1 or > 100 } => "的 chance 必須是 1～100",
+                { OpponentHitPointsBelow: not null, Kind: not StrikeModifierKind.DamageMultiplier } => "不能有 opponentHitPointsBelow",
+                { OpponentHitPointsBelow: < 1 or > 99 } => "的 opponentHitPointsBelow 必須是 1～99",
+                { OpponentHitPointsBelow: not null, Chance: not null } => "的 opponentHitPointsBelow 不能和 chance 一起用",
                 { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Amount: not null } => "不能有 amount",
                 { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Percent: null } => "缺少 percent",
                 { Kind: StrikeModifierKind.DamageMultiplier, Percent: <= 0 or > MaximumStrikePercent } => $"的 percent 必須大於 0、不能超過 {MaximumStrikePercent}",

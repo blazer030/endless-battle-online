@@ -1772,7 +1772,10 @@ public sealed class JsonGameContent : IGameContent
                 throw Problem($"的 modifiers 的 chance 必須是整數：{chance}");
             }
 
-            return new StrikeModifier(Name<StrikeModifierKind>(modifier.Kind, "modifiers 的 kind"), modifier.Percent, modifier.Amount, (int?)modifier.Chance);
+            return new StrikeModifier(Name<StrikeModifierKind>(modifier.Kind, "modifiers 的 kind"), modifier.Percent, modifier.Amount, (int?)modifier.Chance)
+            {
+                OpponentHitPointsBelow = modifier.OpponentHitPointsBelow,
+            };
         }
 
         return new SkillStrike(
@@ -2124,7 +2127,7 @@ public sealed class JsonGameContent : IGameContent
     }
 
     // 種類以外的欄位都可省略，哪一種要哪些欄位由 SkillPartRules 檢查
-    private sealed record StrikeModifierEntry(string? Kind, double? Percent, double? Amount, double? Chance)
+    private sealed record StrikeModifierEntry(string? Kind, double? Percent, double? Amount, double? Chance, double? OpponentHitPointsBelow)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }

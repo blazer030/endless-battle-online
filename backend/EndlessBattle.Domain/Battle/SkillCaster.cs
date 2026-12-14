@@ -74,6 +74,7 @@ public sealed class SkillCaster
         healthPoints = caster.HealthPoints;
         hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
+        hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
         layerLimit = this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects).OfType<ArmorIgnoreEffect>().Max(effect => effect.Stacking?.Maximum) ?? 0;
         Recompute();
     }
@@ -109,9 +110,16 @@ public sealed class SkillCaster
     // 發動當下（扣消耗前）的 SP，給以 SP 為基準的效果用
     private readonly Dictionary<EquippedSkill, int> castSkillPoints = new(ByReference);
 
+    // 目前是第幾回合（回合開頭加一）；開戰前是 0，開場回合的效果那時也算有效
+    private int round;
+
+    // 有沒有只在開場幾回合有效的效果；沒有時回合開頭不必為它重算
+    private readonly bool hasOpeningRounds;
+
     // 持續 n 回合含施放回合：第 n + 1 回合開頭失效。每回合出手一次，所以冷卻也在回合開頭倒數
     public void ExpireAtRoundStart()
     {
+        round++;
         silencedRounds = Math.Max(0, silencedRounds - 1);
         foreach (var skill in cooldowns.Keys.ToList())
         {
@@ -121,7 +129,7 @@ public sealed class SkillCaster
             }
         }
 
-        var expired = ages.Count > 0;
+        var expired = ages.Count > 0 || hasOpeningRounds;
         foreach (var skill in ages.Keys.ToList())
         {
             ages[skill]++;
@@ -152,20 +160,41 @@ public sealed class SkillCaster
     // 迴避後生效的效果正在生效：從迴避到自己下一次出手結束
     private bool evaded;
 
+    // 迴避觸發、生效中的必定命中與必定暴擊；迴避的當下決定，持續到自己下一次出手結束（技能的持續先結束也一樣）
+    private (bool Hit, bool Critical)? guaranteedStrike;
+
     // 有沒有迴避後生效的效果；沒有時迴避不必重算
     private readonly bool hasEvasionTriggers;
 
     // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true
     public bool Evaded()
     {
-        if (evaded || !hasEvasionTriggers)
+        if (!hasEvasionTriggers)
+        {
+            return false;
+        }
+
+        var guaranteed = guaranteedStrike ?? GuaranteedStrikeOnEvasion();
+        if (evaded && guaranteed == guaranteedStrike)
         {
             return false;
         }
 
         evaded = true;
+        guaranteedStrike = guaranteed;
         Recompute();
         return true;
+    }
+
+    // 這次迴避觸發的必定命中與必定暴擊：常駐技能裡的都算；有條件的輔助技能只在這次發動還在持續（同一級另有效果生效中）時算。沒有時 null
+    private (bool Hit, bool Critical)? GuaranteedStrikeOnEvasion()
+    {
+        var effects = skills
+            .Where(equipped => equipped.Skill.IsAlwaysOn || (remainingRounds.ContainsKey(equipped) && ActiveEffects(equipped).Any(effect => effect is not GuaranteedStrikeEffect)))
+            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.OfType<GuaranteedStrikeEffect>())
+            .Where(effect => effect.Trigger == SkillEffectTrigger.Evaded)
+            .ToList();
+        return effects.Count == 0 ? null : (effects.Any(effect => effect.AlwaysHit), effects.Any(effect => effect.AlwaysCritical));
     }
 
     // 自己這一次出手結束（被暈眩的那一次也算）：攻擊技能作用在自己身上的效果失效，作用在對手身上的照回合數持續；迴避後生效的效果失效
@@ -183,6 +212,7 @@ public sealed class SkillCaster
         }
 
         evaded = false;
+        guaranteedStrike = null;
         Recompute();
     }
 
@@ -227,6 +257,15 @@ public sealed class SkillCaster
 
         return null;
     }
+
+    // 暴擊後的斬殺（規格 skill-effects「Executing a weakened opponent on a critical hit」）：常駐技能裡門檻最高的一個；被封鎖或沒有時 null
+    public (EquippedSkill Skill, ExecuteEffect Effect)? Execution() =>
+        silencedRounds > 0 ? null
+        : skills.Where(equipped => equipped.Skill.IsAlwaysOn)
+            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.OfType<ExecuteEffect>()
+                .Where(effect => effect.Trigger == SkillEffectTrigger.CriticalHit)
+                .Select(effect => ((EquippedSkill Skill, ExecuteEffect Effect)?)(equipped, effect)))
+            .MaxBy(entry => entry!.Value.Effect.OpponentHitPointsBelow);
 
     // 生效中的反射，照生效的順序（規格 skill-effects「Reflecting damage back」）
     public IReadOnlyList<(EquippedSkill Skill, ReflectEffect Effect)> Reflects() =>
@@ -695,7 +734,11 @@ public sealed class SkillCaster
         equipped.Skill.IsAlwaysOn || remainingRounds.ContainsKey(equipped);
 
     private void Recompute() =>
-        Current = skills.Where(IsInEffect).Aggregate(new BattleModifiers(), ApplyComposed);
+        Current = skills.Where(IsInEffect).Aggregate(new BattleModifiers(), ApplyComposed) with
+        {
+            GuaranteedHit = guaranteedStrike?.Hit ?? false,
+            GuaranteedCritical = guaranteedStrike?.Critical ?? false,
+        };
 
     // 同一技能裡同一項能力的百分比相加後才乘進修正值；不同技能之間相乘；固定值與 scaling 一律相加
     // 正在生效的效果：常駐全部生效；持續中的照各自 rounds，發動時沒擲中機率的不算
@@ -707,7 +750,7 @@ public sealed class SkillCaster
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
+            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
