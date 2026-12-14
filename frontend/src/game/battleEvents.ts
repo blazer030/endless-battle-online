@@ -193,6 +193,10 @@ export const strikeHit = (event: AttackEvent) => event.parts.some((part) => part
 export const strikeCritical = (event: AttackEvent) => event.parts.some((part) => part.critical)
 export const strikeKind = (event: AttackEvent): AttackKind => event.parts[0]?.kind ?? "Physical"
 
+// 技能對誰做了事；舊資料沒有 opponent 時，主角的對手是怪物，其他是主角
+export const skillOpponent = (event: SkillEvent): CombatSide =>
+  event.opponent ?? (event.caster === "Player" ? "Monster" : "Player")
+
 export type BattleEvent =
   | EncounterEvent
   | RoundEvent

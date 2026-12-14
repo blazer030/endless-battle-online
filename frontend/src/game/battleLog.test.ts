@@ -1198,3 +1198,165 @@ test("describePlaybackItem_WritesALethalReflectionBeforeTheDefeat", () => {
     { text: "史萊姆倒下了。", kind: "normal" },
   ])
 })
+
+// 規格 adventure-screen「The battle log names the pet」：寵物 小白、怪物 史萊姆
+describe("pet lines", () => {
+  const lines = (item: PlaybackItem) =>
+    describePlaybackItem(item, "史萊姆", "你", "小白").map((entry) =>
+      "text" in entry ? [entry.text, entry.kind] : [],
+    )
+  const petStrike = (overrides: Parameters<typeof attack>[0]) =>
+    attack({ attacker: "Pet", target: "Monster", damage: 30, ...overrides })
+  const onPet = (overrides: Parameters<typeof attack>[0]) =>
+    attack({ attacker: "Monster", target: "Pet", damage: 12, ...overrides })
+
+  test.each<[string, PlaybackItem, string, LogLineKind]>([
+    [
+      "pet enters",
+      event({ type: "petEnter", petName: "小白", healthPoints: 228, maxHealthPoints: 228 }),
+      "小白登場！",
+      "trigger",
+    ],
+    [
+      "pet idle",
+      event({ type: "petIdle", petName: "小白", stunned: false }),
+      "小白提不起勁。",
+      "muted",
+    ],
+    ["pet defeated", event({ type: "petDefeat", petName: "小白" }), "小白倒下了。", "muted"],
+    ["pet's physical hit", petStrike({}), "小白攻擊史萊姆，造成 30 點傷害。", "normal"],
+    [
+      "pet's magic hit",
+      petStrike({ kind: "Magic" }),
+      "小白施放魔法，史萊姆受到 30 點傷害。",
+      "normal",
+    ],
+    [
+      "pet's critical hit",
+      petStrike({ critical: true }),
+      "小白暴擊！史萊姆受到 30 點傷害！",
+      "trigger",
+    ],
+    ["pet's attack with no part landing", petStrike({ hit: false }), "小白的攻擊落空了。", "muted"],
+    [
+      "pet idle with a stun",
+      event({ type: "petIdle", petName: "小白", stunned: true }),
+      "小白暈眩中，無法行動。",
+      "muted",
+    ],
+    [
+      "pet's attack lost to a stun",
+      petStrike({ stunned: true, parts: [] }),
+      "小白暈眩中，無法行動。",
+      "muted",
+    ],
+    ["monster's hit on the pet", onPet({}), "史萊姆攻擊，小白受到 12 點傷害。", "normal"],
+    [
+      "monster's critical hit on the pet",
+      onPet({ critical: true }),
+      "史萊姆暴擊！小白受到 12 點傷害！",
+      "normal",
+    ],
+    [
+      "monster's attack on the pet with no part landing",
+      onPet({ hit: false }),
+      "史萊姆對小白的攻擊落空了。",
+      "normal",
+    ],
+  ])("%s", (_name, item, text, kind) => {
+    expect(lines(item)).toEqual([[text, kind]])
+  })
+
+  // 例子「The pet's lines」
+  test("a fight with the pet in order", () => {
+    const items = [
+      event({ type: "petEnter", petName: "小白", healthPoints: 228, maxHealthPoints: 228 }),
+      petStrike({}),
+      onPet({}),
+      event({ type: "petDefeat", petName: "小白" }),
+    ]
+    expect(items.flatMap(lines).map(([text]) => text)).toEqual([
+      "小白登場！",
+      "小白攻擊史萊姆，造成 30 點傷害。",
+      "史萊姆攻擊，小白受到 12 點傷害。",
+      "小白倒下了。",
+    ])
+  })
+
+  // 例子「Poison, stun and silence on the pet」
+  test("poison, stun and silence on the pet", () => {
+    const poison = skill({
+      caster: "Monster",
+      skillName: "毒牙",
+      lasting: true,
+      trueDamage: true,
+      damage: 25,
+      opponent: "Pet",
+      opponentHealthPointsAfter: 163,
+    })
+    const silence = skill({
+      caster: "Monster",
+      skillName: "封印",
+      opponent: "Pet",
+      silenceRounds: 2,
+    })
+
+    expect(lines(poison)).toEqual([["毒牙持續作用，小白受到 25 點傷害。", "normal"]])
+    expect(lines(petStrike({ stunned: true, parts: [] }))).toEqual([
+      ["小白暈眩中，無法行動。", "muted"],
+    ])
+    expect(lines(silence)).toEqual([
+      ["史萊姆施展了封印！", "trigger"],
+      ["小白被沉默了。", "muted"],
+    ])
+  })
+
+  // 怪物的技能打在寵物身上時「你」換成寵物名；寵物的技能用怪物技能的句子，施放者是寵物、受影響的是怪物
+  test("skills between the pet and the monster", () => {
+    expect(
+      lines(
+        skill({
+          caster: "Monster",
+          skillName: "咬",
+          damage: 40,
+          opponent: "Pet",
+          opponentHealthPointsAfter: 188,
+        }),
+      ),
+    ).toEqual([
+      ["史萊姆施展了咬！", "trigger"],
+      ["小白受到 40 點傷害。", "normal"],
+    ])
+    expect(
+      lines(
+        skill({
+          caster: "Pet",
+          skillName: "撕咬",
+          damage: 50,
+          heal: 10,
+          opponent: "Monster",
+          opponentHealthPointsAfter: 5,
+        }),
+      ),
+    ).toEqual([
+      ["小白施展了撕咬！", "trigger"],
+      ["小白回復了 10 點 HP。", "normal"],
+      ["史萊姆受到 50 點傷害。", "normal"],
+    ])
+  })
+
+  // 例子「The player's lines are unchanged」
+  test("player lines are unchanged", () => {
+    expect(lines(attack({ attacker: "Monster", target: "Player", damage: 45 }))).toEqual([
+      ["史萊姆攻擊，你受到 45 點傷害。", "normal"],
+    ])
+    expect(
+      lines(
+        skill({ caster: "Monster", skillName: "咬", damage: 40, opponentHealthPointsAfter: 188 }),
+      ),
+    ).toEqual([
+      ["史萊姆施展了咬！", "trigger"],
+      ["你受到 40 點傷害。", "normal"],
+    ])
+  })
+})

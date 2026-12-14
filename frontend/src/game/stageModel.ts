@@ -1,5 +1,11 @@
 import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
-import { strikeHit, type AttackEvent, type CombatSide, type SkillEvent } from "./battleEvents"
+import {
+  skillOpponent,
+  strikeHit,
+  type AttackEvent,
+  type CombatSide,
+  type SkillEvent,
+} from "./battleEvents"
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
@@ -120,10 +126,6 @@ const casterHealed = (state: StageState, event: SkillEvent): StageState => {
         : { ...state, petHp: Math.min(state.petHpMax, state.petHp + change) }
   }
 }
-
-// 技能對誰做了事；舊資料沒有 opponent 時，主角的對手是怪物，其他是主角
-export const skillOpponent = (event: SkillEvent): CombatSide =>
-  event.opponent ?? (event.caster === "Player" ? "Monster" : "Player")
 
 export const applyToStage = (state: StageState, event: BattleEvent): StageState => {
   switch (event.type) {

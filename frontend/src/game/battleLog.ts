@@ -4,6 +4,7 @@ import type { PlaybackItem } from "./battlePlayback"
 import { baseStatLabels } from "./stats"
 import type {
   AttackEvent,
+  CombatSide,
   Drop,
   LevelUpEvent,
   MercenaryReport,
@@ -11,7 +12,7 @@ import type {
   RewardEvent,
   SkillEvent,
 } from "./battleEvents"
-import { strikeCritical, strikeHit, strikeKind } from "./battleEvents"
+import { skillOpponent, strikeCritical, strikeHit, strikeKind } from "./battleEvents"
 
 export type LogLineKind = "normal" | "muted" | "drop" | "trigger"
 
@@ -38,22 +39,37 @@ export type LogTab = "all" | "drop" | "trigger" | "level"
 export const logLinesForTab = (lines: readonly LogLine[], tab: LogTab): readonly LogLine[] =>
   tab === "all" ? lines : lines.filter((line) => line.kind === tab)
 
+// 戰報裡的三方：主角寫「你」，怪物與寵物寫名字
+type Names = { readonly monster: string; readonly pet: string }
+
+const nameOf = (side: CombatSide, names: Names) =>
+  side === "Player" ? "你" : side === "Monster" ? names.monster : names.pet
+
 // 魔法被抵抗：傷害那句後面另起一句灰字
-const describeResisted = (event: AttackEvent, monster: string): LogEntry[] =>
+const describeResisted = (event: AttackEvent, names: Names): LogEntry[] =>
   event.parts.some((part) => part.resisted)
-    ? [
-        {
-          text: `${event.attacker === "Player" ? monster : "你"}抵抗了魔法，傷害減半。`,
-          kind: "muted",
-        },
-      ]
+    ? [{ text: `${nameOf(event.target, names)}抵抗了魔法，傷害減半。`, kind: "muted" }]
     : []
 
-const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
+// 寵物出手：句型同主角，主詞換成寵物名
+const describePetAttack = (event: AttackEvent, { monster, pet }: Names): LogEntry => {
+  const damage = formatNumber(event.damage)
+  if (event.stunned) return { text: `${pet}暈眩中，無法行動。`, kind: "muted" }
+  if (!strikeHit(event)) return { text: `${pet}的攻擊落空了。`, kind: "muted" }
+  if (strikeCritical(event))
+    return { text: `${pet}暴擊！${monster}受到 ${damage} 點傷害！`, kind: "trigger" }
+  return strikeKind(event) === "Magic"
+    ? { text: `${pet}施放魔法，${monster}受到 ${damage} 點傷害。`, kind: "normal" }
+    : { text: `${pet}攻擊${monster}，造成 ${damage} 點傷害。`, kind: "normal" }
+}
+
+const describeAttack = (event: AttackEvent, names: Names): LogEntry => {
+  const { monster } = names
   const damage = formatNumber(event.damage)
   const hit = strikeHit(event)
   const critical = strikeCritical(event)
   const kind = strikeKind(event)
+  if (event.attacker === "Pet") return describePetAttack(event, names)
   if (event.attacker === "Player") {
     if (event.stunned) return { text: "你暈眩中，無法行動。", kind: "muted" }
     if (!hit) return { text: "你的攻擊落空了。", kind: "muted" }
@@ -66,11 +82,16 @@ const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
       ? { text: `你施放魔法，${monster}受到 ${damage} 點傷害。`, kind: "normal" }
       : { text: `你攻擊${monster}，造成 ${damage} 點傷害。`, kind: "normal" }
   }
+  // 怪物出手：打寵物時「你」換成寵物名
+  const target = nameOf(event.target, names)
   if (event.stunned) return { text: `${monster}暈眩中，無法行動。`, kind: "muted" }
-  if (!hit) return { text: `${monster}的攻擊落空了。`, kind: "normal" }
+  if (!hit)
+    return event.target === "Pet"
+      ? { text: `${monster}對${target}的攻擊落空了。`, kind: "normal" }
+      : { text: `${monster}的攻擊落空了。`, kind: "normal" }
   return critical
-    ? { text: `${monster}暴擊！你受到 ${damage} 點傷害！`, kind: "normal" }
-    : { text: `${monster}攻擊，你受到 ${damage} 點傷害。`, kind: "normal" }
+    ? { text: `${monster}暴擊！${target}受到 ${damage} 點傷害！`, kind: "normal" }
+    : { text: `${monster}攻擊，${target}受到 ${damage} 點傷害。`, kind: "normal" }
 }
 
 // 持續效果每回合的結算：回復（HP、SP）或持續傷害；target 是受到效果的一方（「你」或怪物名）
@@ -105,9 +126,21 @@ const describeLasting = (event: SkillEvent, healed: string, damaged: string): Lo
 const reflectedHeal = (event: SkillEvent, holder: string): string =>
   event.heal > 0 ? `，${holder}回復 ${formatNumber(event.heal)} 點 HP` : ""
 
-// 怪物的施放：回復與對玩家造成的傷害、削減的 SP，不寫消耗
-const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] => {
-  if (event.lasting) return describeLasting(event, monster, "你")
+// 怪物與寵物的施放：回復與對對手造成的傷害、削減的 SP、封鎖，不寫消耗；
+// caster 是施放者的名字，affected 是被做了事的一方（怪物的對手是「你」或寵物名，寵物的對手是怪物）
+const describeMonsterSkill = (event: SkillEvent, caster: string, affected: string): LogEntry[] => [
+  ...describeCreatureSkill(event, caster, affected),
+  ...(event.opponent === "Pet" && event.silenceRounds > 0
+    ? [{ text: `${affected}被沉默了。`, kind: "muted" as const }]
+    : []),
+]
+
+const describeCreatureSkill = (
+  event: SkillEvent,
+  monster: string,
+  affected: string,
+): LogEntry[] => {
+  if (event.lasting) return describeLasting(event, monster, affected)
   if (event.triggerKind === "FollowUp")
     return [{ text: `${monster}的${event.skillName}追擊！`, kind: "trigger" }]
   if (event.triggerKind === "Endured")
@@ -115,14 +148,14 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
   if (event.triggerKind === "Reflected")
     return [
       {
-        text: `${monster}的${event.skillName}反射，你受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, monster)}。`,
+        text: `${monster}的${event.skillName}反射，${affected}受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, monster)}。`,
         kind: "normal",
       },
     ]
   if (event.triggerKind === "Executed")
     return [
       {
-        text: `${monster}的${event.skillName}直取要害，你受到 ${formatNumber(event.damage)} 點傷害。`,
+        text: `${monster}的${event.skillName}直取要害，${affected}受到 ${formatNumber(event.damage)} 點傷害。`,
         kind: "normal",
       },
     ]
@@ -138,10 +171,10 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
       kind: "normal",
     })
   if (event.damage > 0)
-    lines.push({ text: `你受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" })
+    lines.push({ text: `${affected}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" })
   if (event.opponentManaPointsLoss > 0)
     lines.push({
-      text: `你失去 ${formatNumber(event.opponentManaPointsLoss)} 點 SP。`,
+      text: `${affected}失去 ${formatNumber(event.opponentManaPointsLoss)} 點 SP。`,
       kind: "normal",
     })
   return lines
@@ -149,8 +182,11 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
 
 // 玩家的施放：回復、對怪物造成的傷害（削減 HP）與削減的 SP；
 // 已發動技能每回合的持續傷害只寫結果，不算再施展一次
-const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
-  if (event.caster !== "Player") return describeMonsterSkill(event, monster)
+const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
+  const { monster } = names
+  if (event.caster === "Pet") return describeMonsterSkill(event, names.pet, monster)
+  if (event.caster === "Monster")
+    return describeMonsterSkill(event, monster, nameOf(skillOpponent(event), names))
   if (event.lasting) return describeLasting(event, "你", monster)
   if (event.triggerKind === "FollowUp")
     return [{ text: `${event.skillName}追擊！`, kind: "trigger" }]
@@ -297,11 +333,13 @@ export const levelUpRows = (events: readonly LevelUpEvent[]): LevelUpRows => {
   }
 }
 
-// currentMonsterName 是目前對戰的怪物（沒有對戰時為 null）；playerName 只用於 WOG 原文帶角色名的句子（逃跑）
+// currentMonsterName 是目前對戰的怪物（沒有對戰時為 null）；playerName 只用於 WOG 原文帶角色名的句子（逃跑）；
+// currentPetName 是帶著的寵物（沒帶時為 null）
 export const describePlaybackItem = (
   item: PlaybackItem,
   currentMonsterName: string | null,
   playerName = "你",
+  currentPetName: string | null = null,
 ): LogEntry[] => {
   if (item.kind === "mercenary") return describeMercenaryReport(item.report)
   if (item.kind === "levelUp") return [{ kind: "level", level: levelUpRows(item.events) }]
@@ -314,6 +352,7 @@ export const describePlaybackItem = (
 
   const event = item.event
   const current = currentMonsterName ?? ""
+  const names: Names = { monster: current, pet: currentPetName ?? "" }
   switch (event.type) {
     case "encounter":
       return [{ text: `遭遇 ${event.monsterName}！`, kind: "normal" }]
@@ -321,9 +360,9 @@ export const describePlaybackItem = (
     case "interval":
       return []
     case "attack":
-      return [describeAttack(event, current), ...describeResisted(event, current)]
+      return [describeAttack(event, names), ...describeResisted(event, names)]
     case "skill":
-      return describeSkill(event, current)
+      return describeSkill(event, names)
     case "defeat":
       return [
         event.loser === "Monster"
@@ -343,9 +382,15 @@ export const describePlaybackItem = (
         },
       ]
     case "petEnter":
+      return [{ text: `${event.petName}登場！`, kind: "trigger" }]
     case "petIdle":
+      return [
+        event.stunned
+          ? { text: `${event.petName}暈眩中，無法行動。`, kind: "muted" }
+          : { text: `${event.petName}提不起勁。`, kind: "muted" },
+      ]
     case "petDefeat":
-      return []
+      return [{ text: `${event.petName}倒下了。`, kind: "muted" }]
     case "reward":
       return describeReward(event)
     case "mission":

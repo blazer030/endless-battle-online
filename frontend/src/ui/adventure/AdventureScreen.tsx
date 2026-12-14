@@ -314,6 +314,7 @@ export const AdventureScreen = ({
                   item,
                   state.monsterId === null ? null : state.monsterName,
                   playback.displayedCharacter.name,
+                  state.petName,
                 ),
               )
             }
