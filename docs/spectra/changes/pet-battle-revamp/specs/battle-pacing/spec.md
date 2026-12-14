@@ -8,7 +8,7 @@ Each of these SHALL be one action: a supply potion drunk at the start of a round
 
 The hits of a multi-hit attack SHALL be spread evenly within its 0.5 seconds, the first at the start of the action.
 
-These SHALL take no time and SHALL carry the time of the action they follow: a skill event triggered by a hit, the pet-defeat event, and the defeat event. A pet-idle event SHALL take no time, whether the pet failed its vigor roll or was stunned, and SHALL carry the time at which the next action begins; a stunned pet SHALL NOT record an attack lost to a stun. A damage-over-time skill event SHALL be one action whichever combatant takes the damage. A timeout event SHALL carry the time at which the last action ends.
+These SHALL take no time and SHALL carry the time of the action they follow: a skill event triggered by a hit, the pet-defeat event, and the defeat event. A pet-idle event SHALL take no time, whether the pet failed its vigor roll or was already stunned, and SHALL carry the time at which the next action begins. A pet's attack lost to a stun SHALL be one action, as the player's and the monster's is. A damage-over-time skill event SHALL be one action whichever combatant takes the damage. A timeout event SHALL carry the time at which the last action ends.
 
 #### Scenario: Actions of two rounds
 

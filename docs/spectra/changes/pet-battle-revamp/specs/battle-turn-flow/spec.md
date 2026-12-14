@@ -9,9 +9,9 @@ Each round of a battle SHALL run these steps in order, and the battle SHALL end 
 3. Lasting effects, silence and cooldowns count down by one round; effects that run out stop.
 4. The player drinks a supply potion when the supply rule says so.
 5. From round 2 on, the escape check.
-6. The pet step (capability `pet-combat`): a pet off the field rolls its entry, a pet on the field rolls its vigor and, when that passes, the monster's stun on it if there is one, and the result decides whether the pet acts in this round. Without a carried pet, and after the pet has fallen, this step does nothing and rolls nothing.
-7. The support phase: the player, then the pet when it acts in this round, then the monster.
-8. The first attacker is decided between the player and the monster — a side that alone has `ActsFirst` in force (capability `skill-effects`) is the first attacker without a roll — then the first attacker's side acts, then the other side acts if it is still standing. On the player's side the player acts first and the pet, when it acts in this round, strikes right after.
+6. The pet step (capability `pet-combat`): a pet off the field rolls its entry; a pet on the field first rolls a stun of the monster that is still in force on it and, only when that does not stun, rolls its vigor, once. The result decides whether the pet acts in this round and, with it, the monster's target for this round: the pet when it acts, the player otherwise. Without a carried pet, and after the pet has fallen, this step does nothing and rolls nothing, and the target is the player.
+7. The support phase: the player, then the pet when it acts in this round, then the monster, whose effects on the opponent fall on its target of this round.
+8. The first attacker is decided between the player and the monster — a side that alone has `ActsFirst` in force (capability `skill-effects`) is the first attacker without a roll — then the first attacker's side acts, then the other side acts if it is still standing. On the player's side the player acts first and the pet, when it acts in this round, strikes right after, unless a stun of the monster on it takes that strike. The monster's hits are resolved against its target of this round, and against the player once the pet has fallen.
 9. Skills whose timing is `RoundEnd`: the player's, then the pet's when it acts in this round, then the monster's.
 
 In round 1 there is no damage over time and no restore over rounds, so steps 2 and 3 change nothing.
@@ -51,6 +51,12 @@ In round 1 there is no damage over time and no restore over rounds, so steps 2 a
 - **GIVEN** a carried pet off the field and a player who escapes in round 2
 - **WHEN** round 2 runs
 - **THEN** the escape is recorded and no entry roll is made in round 2
+
+#### Scenario: The target is decided before the support phase
+
+- **GIVEN** a pet on the field whose vigor roll passes in the pet step and a monster support skill that weakens the opponent
+- **WHEN** the support phase runs
+- **THEN** the weakening falls on the pet and no further vigor roll is made in that round
 
 #### Scenario: The pet strikes inside the player's turn
 

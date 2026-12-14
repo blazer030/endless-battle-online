@@ -13,7 +13,7 @@ The battle log SHALL write the pet's events with the pet's name, in the sentence
 | pet's magic hit of 30 | 小白施放魔法，史萊姆受到 30 點傷害。 | normal |
 | pet's critical hit of 30 | 小白暴擊！史萊姆受到 30 點傷害！ | trigger |
 | pet's attack with no part landing | 小白的攻擊落空了。 | muted |
-| pet idle with `stunned` true | 小白暈眩中，無法行動。 | muted |
+| pet idle with `stunned` true, or the pet's attack event with `stunned` true | 小白暈眩中，無法行動。 | muted |
 | a monster's skill event with `lasting` true, `opponent` `Pet` and damage 25 | `<skill>`持續作用，小白受到 25 點傷害。 | normal |
 | a monster's skill event with `opponent` `Pet` and `silenceRounds` above 0 | 小白被沉默了。 (after the line of the skill itself) | muted |
 | monster's hit of 12 on the pet | 史萊姆攻擊，小白受到 12 點傷害。 | normal |
@@ -27,7 +27,7 @@ The battle log SHALL write the pet's events with the pet's name, in the sentence
 
 #### Scenario: Poison, stun and silence on the pet
 
-- **WHEN** a monster's skill event 毒牙 with `lasting` true, `opponent` `Pet` and damage 25 is played, then a pet-idle event with `stunned` true, then a monster's skill event with `opponent` `Pet` and `silenceRounds` 2
+- **WHEN** a monster's skill event 毒牙 with `lasting` true, `opponent` `Pet` and damage 25 is played, then a pet's attack event with `stunned` true, then a monster's skill event with `opponent` `Pet` and `silenceRounds` 2
 - **THEN** the log has 毒牙持續作用，小白受到 25 點傷害。, 小白暈眩中，無法行動。 and, after the line of the third event's skill, 小白被沉默了。
 
 #### Scenario: The player's lines are unchanged
@@ -62,7 +62,8 @@ The stage SHALL show the battle background of the current place, one shared hero
 | The pet's hit | Right after the hero's action the pet lunges toward the monster; the monster reacts and the damage numbers show as for the hero's hit. |
 | The monster's hit on the pet | The pet jumps in front of the hero and takes the hit there: it shakes and flashes, the damage number floats up above the pet, its HP bar drops to `targetHealthPointsAfter`, and it goes back behind the hero. |
 | The pet's skill | A small dark plate with the skill's name above the pet; HP it restores to itself shows as a green "+N HP" above the pet. |
-| Pet idle | The pet lies flat and grey for that round and stands up again when the next round begins, the same for a failed vigor roll and for a stun. |
+| Pet idle | The pet lies flat and grey for that round and stands up again when the next round begins, the same for a failed vigor roll and for a stun carried into the round. |
+| The pet's attack lost to a stun | The pet does not lunge and the 暈眩 plate shows over it, as over a stunned hero or monster. |
 | A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up above the pet and its HP bar drops to `opponentHealthPointsAfter`; the pet stays behind the hero. |
 | Pet defeated | The pet fades out with its name and HP bar, and its place stays empty for the rest of the fight. |
 | The fight ends | A pet still on the field fades away; it is not shown between fights. |

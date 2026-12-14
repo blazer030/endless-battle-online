@@ -2,7 +2,7 @@
 
 ### Requirement: Skill effects work in both directions
 
-A monster's skills SHALL use the same casting rules as a player's, with the monster as the caster and the player as the opponent. A monster's effects on itself SHALL change its own attack, defence, speed, hit rate, critical rate, damage, damage taken and elements, and its effects on the opponent SHALL change the player's; in a fight with a carried pet, each thing a monster's skill does to the opponent SHALL fall on the one of the player and the pet that was hit, by the rules of capability `pet-combat`, and on the player when it was not started by a hit. Monster skills SHALL be used in adventure fights and mercenary fights. A monster with no skills SHALL fight exactly as before and SHALL consume the same random numbers.
+A monster's skills SHALL use the same casting rules as a player's, with the monster as the caster and the player as the opponent. A monster's effects on itself SHALL change its own attack, defence, speed, hit rate, critical rate, damage, damage taken and elements, and its effects on the opponent SHALL change the player's; in a fight with a carried pet, each thing a monster's skill does to the opponent SHALL fall on the monster's target of that round — the pet when the pet acts in that round, the player otherwise — by the rules of capability `pet-combat`. Monster skills SHALL be used in adventure fights and mercenary fights. A monster with no skills SHALL fight exactly as before and SHALL consume the same random numbers.
 
 #### Scenario: A monster's buff raises its damage
 
@@ -42,7 +42,7 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 
 #### Scenario: A hit on the pet triggers the after-hit skill
 
-- **GIVEN** the same monster and a carried pet that the hit is aimed at
+- **GIVEN** the same monster and a carried pet that acts in that round
 - **WHEN** the monster's physical hit deals 40 to the pet
 - **THEN** the monster recovers 20 HP
 
@@ -64,7 +64,7 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 - **WHEN** the next round begins
 - **THEN** a skill event with caster `Monster` and lasting true is recorded, followed by a defeat event for the player, and the monster wins
 
-#### Scenario: A monster's attack skill damage follows its first aim
+#### Scenario: A monster's attack skill damage falls on its target of the round
 
 - **GIVEN** a carried pet at 1000 of 1000 HP that acts this round and a monster attack skill with `PercentDamage` 10
 - **WHEN** the skill activates with the player at 1000 HP
@@ -75,6 +75,12 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 - **GIVEN** a monster's `DamageOverTime` in force on a carried pet whose HP is below that damage
 - **WHEN** the next round begins
 - **THEN** a skill event with caster `Monster`, lasting true and opponent `Pet` is recorded, followed by a pet-defeat event, and the fight goes on
+
+#### Scenario: A monster's support debuff falls on the pet that acts
+
+- **GIVEN** a monster with a skill lowering the opponent's attack by 50% for 3 rounds at rate 100, and a carried pet that acts in the round the skill activates
+- **WHEN** the pet and the player hit in that round
+- **THEN** the pet's damage is computed from its halved attack and the player's from the player's full attack
 
 #### Scenario: A debuff from a hit on the pet does not lower the player's stat
 

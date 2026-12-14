@@ -1,6 +1,6 @@
 ## Purpose
 
-How a pet is raised beyond intimacy: the four fruit bonuses and the personality bonus, its level and experience, and how a pet's level-up is reported.
+How a pet is raised beyond intimacy: the four fruit bonuses and the personality bonus, and how a pet gains levels by absorbing other pets.
 
 ## ADDED Requirements
 
@@ -50,73 +50,93 @@ A pet's physical damage, magic damage and maximum HP in battle SHALL be the valu
 - **WHEN** a `Desperate` pet whose activation rate before bonuses is 30% has 40 wild points
 - **THEN** its activation rate is 44%
 
-### Requirement: A carried pet gains experience from won fights
+### Requirement: A pet gains experience only by absorbing another pet
 
-When the character wins a fight in adventure while carrying a pet, the pet SHALL gain the same experience the character is awarded for that fight, whether or not the pet appeared or was knocked out in it. Fights fought by a deployed mercenary SHALL give the pet no experience. The experience a pet needs to go from level L to L+1 SHALL be `6 × L × L + 1080 × L` (the character's experience curve, used from level 1). When the pet's experience reaches the amount needed, the pet SHALL go up one level and keep the remainder, repeating while the remainder is still enough and the pet is below level 200. A pet at level 200 SHALL gain no experience and SHALL hold 0 experience.
+A pet SHALL gain experience only when another pet of the same character is fed to it. Fights (played, catch-up, offline or a mercenary's) SHALL NOT change a pet's level or experience. The pet that is fed SHALL be removed from the stable for good, and the pet that absorbs it SHALL gain `100 × the absorbed pet's level × its rarity multiplier` experience, where the multiplier is 1 for Common, 2 for Uncommon, 4 for Rare and 10 for Legendary, taken from the rarity of the absorbed pet's species. The absorbed pet's own experience, bonuses, intimacy and personality SHALL NOT carry over. Absorbing SHALL NOT depend on satiety, SHALL have no wait, SHALL cost no money and SHALL NOT change intimacy.
+
+#### Scenario: Absorbing removes the other pet and gives its worth
+
+- **WHEN** a level 1 pet with 0 experience absorbs a level 1 Common pet
+- **THEN** the absorbed pet is gone and the absorbing pet is level 2 with 0 experience
+
+#### Scenario: Fights give a pet no experience
+
+- **WHEN** a character wins a fight while carrying a level 3 pet with 50 experience
+- **THEN** the pet is still level 3 with 50 experience
+
+##### Example: worth of an absorbed pet
+
+| Absorbed pet's level | Species rarity | Experience given |
+| --- | --- | --- |
+| 1 | Common | 100 |
+| 5 | Common | 500 |
+| 5 | Uncommon | 1000 |
+| 30 | Rare | 12000 |
+| 200 | Legendary | 200000 |
+
+### Requirement: Pet levels and the experience they need
+
+The experience a pet needs to go from level L to L+1 SHALL be `100 × L`. When a pet's experience reaches the amount needed, the pet SHALL go up one level and keep the remainder, repeating while the remainder is still enough and the pet is below level 200. A pet's highest level SHALL be 200, the highest level a monster can have; a pet that reaches level 200 SHALL hold 0 experience and the rest SHALL be discarded. A pet's level SHALL NOT be limited by its owner's level.
 
 #### Scenario: Gaining a level keeps the remainder
 
-- **WHEN** a level 1 pet with 1000 experience gains 100 experience
-- **THEN** it is level 2 with 14 experience
+- **WHEN** a level 2 pet with 150 experience gains 100 experience
+- **THEN** it is level 3 with 50 experience
 
-#### Scenario: Several levels from one fight
+#### Scenario: Several levels from one absorbed pet
 
-- **WHEN** a level 1 pet with 0 experience gains 4000 experience
-- **THEN** it is level 3 with 730 experience
-
-#### Scenario: A pet at level 200 gains nothing
-
-- **WHEN** a level 200 pet wins a fight worth 500 experience
-- **THEN** it stays level 200 with 0 experience
+- **WHEN** a level 1 pet with 0 experience absorbs a level 5 Uncommon pet
+- **THEN** it is level 5 with 0 experience
 
 #### Scenario: Reaching level 200 discards the rest
 
-- **WHEN** a level 199 pet with 0 experience gains 500000 experience
+- **WHEN** a level 199 pet with 0 experience gains 50000 experience
 - **THEN** it is level 200 with 0 experience
+
+#### Scenario: A pet may pass its owner
+
+- **WHEN** a level 2 character's level 2 pet with 0 experience absorbs a level 3 Common pet
+- **THEN** the pet is level 3 with 100 experience
 
 ##### Example: experience needed
 
 | Level | Needed for the next level |
 | --- | --- |
-| 1 | 1086 |
-| 2 | 2184 |
-| 10 | 11400 |
-| 50 | 69000 |
-| 199 | 452526 |
+| 1 | 100 |
+| 2 | 200 |
+| 10 | 1000 |
+| 50 | 5000 |
+| 199 | 19900 |
 
-### Requirement: A pet's level stops only at 200
+### Requirement: Absorbing a pet is refused in four cases
 
-A pet's highest level SHALL be 200, the highest level a monster can have. A pet's level SHALL NOT be limited by its owner's level: a pet whose level is equal to or above its owner's SHALL keep gaining experience and levels.
+`POST /api/pets/absorb` SHALL take the absorbing pet's id and the absorbed pet's id and SHALL be rejected, checking in this order and reporting only the first reason: `PET_UNKNOWN` when either id is not a pet of the character, `SAME_PET` when both ids are the same pet, `PET_CARRIED` when the absorbed pet is the carried one, and `MAX_LEVEL` when the absorbing pet is level 200. A rejected request SHALL change nothing. A carried pet SHALL be allowed to absorb another pet. On success the response SHALL be the updated pet listing.
 
-#### Scenario: A pet above its owner keeps growing
+#### Scenario: A carried pet cannot be fed away
 
-- **WHEN** a level 20 character carries a level 25 pet with 0 experience and wins a fight worth 100 experience
-- **THEN** the pet is level 25 with 100 experience
+- **WHEN** a character asks its stored pet to absorb its carried pet
+- **THEN** the request is rejected with `PET_CARRIED` and both pets are unchanged
 
-#### Scenario: A pet passes its owner
+#### Scenario: A level 200 pet absorbs nothing
 
-- **WHEN** a level 2 character carries a level 2 pet with 2000 experience and wins a fight worth 200 experience
-- **THEN** the pet is level 3 with 16 experience
+- **WHEN** a level 200 pet is asked to absorb a level 1 pet
+- **THEN** the request is rejected with `MAX_LEVEL` and the level 1 pet is still in the stable
+
+##### Example: refusals
+
+| Absorbing pet | Absorbed pet | Reason |
+| --- | --- | --- |
+| not the character's | stored pet | PET_UNKNOWN |
+| stored pet A | not the character's | PET_UNKNOWN |
+| stored pet A | the same pet A | SAME_PET |
+| stored pet A | the carried pet | PET_CARRIED |
+| level 200 pet | stored pet B | MAX_LEVEL |
 
 ### Requirement: Pet listing carries growth values
 
-Each pet returned by `GET /api/pets` SHALL also carry its level, experience, the experience needed for the next level (0 at level 200), the highest level of 200, and its four bonuses as total points (fruit plus personality) together with the fruit points alone for each.
+Each pet returned by `GET /api/pets` SHALL also carry its level, experience, the experience needed for the next level (0 at level 200), the highest level of 200, the experience it would give when absorbed, and its four bonuses as total points (fruit plus personality) together with the fruit points alone for each.
 
 #### Scenario: Growth values of a pet
 
-- **WHEN** a character lists a level 8 `Cold` pet with 300 experience and 40 aroma points
-- **THEN** the pet has level 8, experience 300, next-level experience 9024, highest level 200, magic damage bonus 140 points with 40 fruit points, and the other three bonuses 0
-
-### Requirement: A pet's level-up is reported as a battle event
-
-When a pet goes up one or more levels from a fight, the events of that fight SHALL include one pet level-up event after the reward event, carrying the pet's name, its level before and its level after. Fights that were not played (catch-up and offline) SHALL add the levels the pet gained to their report as the pet's name with its level before and after the whole report, or nothing when it gained none.
-
-#### Scenario: One event for several levels
-
-- **WHEN** a pet named 小風 goes from level 1 to level 3 in one fight
-- **THEN** that fight has one pet level-up event with name 小風, level before 1 and level after 3
-
-#### Scenario: No event without a level-up
-
-- **WHEN** a pet gains experience without reaching the next level
-- **THEN** the fight has no pet level-up event
+- **WHEN** a character lists a level 8 `Cold` pet of an Uncommon species with 300 experience and 40 aroma points
+- **THEN** the pet has level 8, experience 300, next-level experience 800, highest level 200, absorb worth 1600, magic damage bonus 140 points with 40 fruit points, and the other three bonuses 0

@@ -11,8 +11,8 @@ The stable SHALL show every pet the character has, up to ten, each with its name
 
 #### Scenario: Growth values of the selected pet
 
-- **WHEN** the selected pet is level 8 with 300 of 9024 experience and a magic damage bonus of 140 points
-- **THEN** the stable shows level 8, an experience bar about 3% full and a magic damage bonus of 14.0%
+- **WHEN** the selected pet is level 8 with 300 of 800 experience and a magic damage bonus of 140 points
+- **THEN** the stable shows level 8, an experience bar about 38% full and a magic damage bonus of 14.0%
 
 #### Scenario: More than three pets
 
@@ -32,3 +32,25 @@ The trough SHALL show the eight fruits with the bonus each raises and its price.
 
 - **WHEN** the selected pet has satiety 100
 - **THEN** all eight fruits are disabled
+
+## ADDED Requirements
+
+### Requirement: Feeding a pet to the selected pet
+
+The stable SHALL let the player feed another pet to the selected pet. It SHALL list the character's other pets as candidates, each with its name, level and the experience it gives; the carried pet SHALL appear disabled, and the whole action SHALL be disabled while the selected pet is level 200 or the character has no other pet. Choosing a candidate SHALL show the level and experience the selected pet would have afterwards and SHALL ask for confirmation before anything is sent, because the fed pet cannot be recovered. After a confirmed feeding the fed pet SHALL be gone from the stable and the selected pet SHALL show its new level and experience. The stable SHALL add no instruction text for this action.
+
+#### Scenario: Preview before confirming
+
+- **WHEN** the selected pet is level 1 with 0 experience and the player chooses a level 5 Uncommon candidate worth 1000
+- **THEN** the confirmation shows that the selected pet becomes level 5 with 0 experience, and nothing is sent until the player confirms
+
+#### Scenario: The carried pet cannot be chosen
+
+- **WHEN** the candidates include the carried pet
+- **THEN** that candidate is disabled
+
+#### Scenario: After feeding
+
+- **WHEN** the player confirms feeding one of 4 pets to the selected pet
+- **THEN** the stable holds 3 pets and the selected pet shows its new level
+

@@ -40,9 +40,9 @@ When an attack skill activates and its level has strikes, the attack of that act
 
 An entry of a level's `strikes` list SHALL accept an optional `onHit` list of effects. Each element SHALL be an effect of any kind allowed in a level's `effects` except `MultiHit`, written with the same fields, and SHALL NOT have `when`. An omitted `onHit` and an empty list SHALL mean the same. Content loading SHALL apply to each element the checks it applies to an effect of a level, and SHALL fail with a `GameContentException` that names the skill and the level for a `MultiHit`, a `when`, a `null` element or an effect that fails those checks.
 
-The effects of an entry's `onHit` SHALL be triggered once per activation, by the first hit of that entry that lands; later hits of the entry SHALL NOT trigger them again, and an entry of which no hit lands SHALL NOT trigger them. A hit lands when it hits, whether it was aimed at the player or at the player's pet. The trigger SHALL happen right after the attack event of that hit and before any after-hit skill of that hit, also when that hit defeats the defender.
+The effects of an entry's `onHit` SHALL be triggered once per activation, by the first hit of that entry that lands; later hits of the entry SHALL NOT trigger them again, and an entry of which no hit lands SHALL NOT trigger them. A hit lands when it hits, whether it was resolved against the player or against the player's pet. The trigger SHALL happen right after the attack event of that hit and before any after-hit skill of that hit, also when that hit defeats the defender.
 
-When triggered, each effect SHALL come into force at once: an effect with its own chance SHALL be rolled then, `Silence` SHALL be rolled then, and effects resolved once (`Restore`, `PercentDamage`, `ReduceSkillPoints`) SHALL be resolved then; a `Restore` by percentage of damage SHALL use the damage of the triggering hit. Effects in force SHALL count for the later hits of the same action. An `onHit` effect of a monster's entry that acts on the opponent SHALL fall on the target of the triggering hit, the player or the player's pet, and on that one only (capability `pet-combat`): for the later hits of the action it SHALL count for those aimed at the same target.
+When triggered, each effect SHALL come into force at once: an effect with its own chance SHALL be rolled then, `Silence` SHALL be rolled then, and effects resolved once (`Restore`, `PercentDamage`, `ReduceSkillPoints`) SHALL be resolved then; a `Restore` by percentage of damage SHALL use the damage of the triggering hit. Effects in force SHALL count for the later hits of the same action. An `onHit` effect of a monster's entry that acts on the opponent SHALL fall on the target of the triggering hit, which is the monster's target of that round, the player or the player's pet, and on that one only (capability `pet-combat`): for the later hits of the action it SHALL count for those resolved against the same target, and SHALL NOT count for the hits resolved against the player after the pet fell.
 
 #### Scenario: The first hit breaks armor for the later hits
 
@@ -64,9 +64,9 @@ When triggered, each effect SHALL come into force at once: an effect with its ow
 
 #### Scenario: Armor broken on the pet does not count for a hit on the player
 
-- **GIVEN** a monster's entry of 3 hits whose `onHit` lowers the opponent's physical armor by 20% for 3 rounds, a pet and a player with physical armor 100 each, the first hit aimed at the pet and landing, the second aimed at the pet and the third at the player
+- **GIVEN** a monster's entry of 3 hits whose `onHit` lowers the opponent's physical armor by 20% for 3 rounds, a pet that acts this round and a player with physical armor 100 each, the first hit landing on the pet and the second bringing the pet to 0 HP
 - **WHEN** the action is resolved
-- **THEN** the first hit is reduced by armor 100, the second by armor 80 and the third by armor 100
+- **THEN** the first hit is reduced by armor 100, the second by armor 80, and the third is resolved against the player and reduced by armor 100
 
 #### Scenario: Each entry triggers its own effects
 
@@ -76,7 +76,7 @@ When triggered, each effect SHALL come into force at once: an effect with its ow
 
 #### Scenario: A hit on the pet triggers
 
-- **GIVEN** a monster's entry with an `onHit` and a hit that is aimed at the player's pet and lands
+- **GIVEN** a monster's entry with an `onHit` and a hit that is resolved against the player's pet and lands
 - **WHEN** the action is resolved
 - **THEN** the effects are triggered by that hit
 

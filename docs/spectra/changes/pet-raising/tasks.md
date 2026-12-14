@@ -16,32 +16,26 @@
 
 ## 4. 等級與經驗（Domain）
 
-- [ ] 4.1 [after: 2.2] 經驗與升級：依序一次一條——`Gaining_a_level_keeps_the_remainder`（Lv 1、1000＋100 → Lv 2、14）、`Several_levels_from_one_gain`（4000 → Lv 3、730）、`A_pet_at_level_200_gains_nothing`、`Reaching_level_200_discards_the_rest`（Lv 199、0＋500000 → Lv 200、0）；所需經驗用 `ExperienceCurve.NextLevelExperienceFor`，並有一條測試逐列對規格的「experience needed」表；上限用 `MonsterLevel.MaximumLevel`，不另外寫 200。 對應規格「A carried pet gains experience from won fights」。
-- [ ] 4.2 [after: 4.1] 等級不受主人限制：先寫 `A_pet_above_its_owner_keeps_gaining_experience`（主人 Lv 20、寵物 Lv 25、0＋100 → Lv 25、100）與 `A_pet_passes_its_owner`（主人 Lv 2、寵物 Lv 2、2000＋200 → Lv 3、16）。對應規格「A pet's level stops only at 200」與 design「等級上限只有 200，不看主人的等級」。
+- [ ] 4.1 [after: 2.2] 經驗與升級：依序一次一條——`Gaining_a_level_keeps_the_remainder`（Lv 2、150＋100 → Lv 3、50）、`Several_levels_from_one_gain`（Lv 1、0＋1000 → Lv 5、0）、`Reaching_level_200_discards_the_rest`（Lv 199、0＋50000 → Lv 200、0）；所需經驗 `100 × 等級`，有一條測試逐列對規格的「experience needed」表；上限用 `MonsterLevel.MaximumLevel`，不另外寫 200。對應規格「Pet levels and the experience they need」。 對應 design「等級上限只有 200，不看主人的等級」。
+- [ ] 4.2 [after: 4.1] 被餵掉的寵物值多少：先寫 `PetGrowthTests.Worth_is_100_times_level_times_the_rarity_multiplier`，逐列對規格「worth of an absorbed pet」表（稀有度取物種的有效 `rarity`）。對應 design「升級靠餵其他寵物，戰鬥不給經驗」。
+- [ ] 4.3 [after: 4.2] 餵寵物的規則（Domain，沒有亂數）：先寫 `Absorbing_gives_the_worth_and_removes_the_other_pet`，再依序 `…_is_refused_for_the_same_pet`（`SAME_PET`）、`…_is_refused_when_the_absorbed_pet_is_carried`（`PET_CARRIED`）、`…_is_refused_at_level_200`（`MAX_LEVEL`）、`A_carried_pet_may_absorb`、`A_pet_may_pass_its_owner`；被餵掉那隻的經驗、加成、親密度不帶過來各有斷言。`ErrorCodes` 的同伴區加 `SamePet`、`PetCarried`。對應規格「A pet gains experience only by absorbing another pet」「Absorbing a pet is refused in four cases」。
+- [ ] 4.4 [after: 4.3] 戰鬥不改寵物的等級與經驗：寫 `AdventureSimulatorTests.A_won_fight_leaves_the_carried_pets_level_and_experience`（Lv 3、50 打贏後不變）。對應情境「Fights give a pet no experience」。
 
-## 5. 冒險裡的寵物經驗與事件
+## 5. API
 
-- [ ] 5.1 [after: 4.2] 帶著的寵物在打贏的冒險戰鬥得到主角同量的經驗：先寫 `AdventureSimulatorTests.A_carried_pet_gains_the_characters_experience_on_a_win`，再寫 `…_even_when_it_did_not_appear`、`A_lost_fight_gives_the_pet_nothing`、`A_mercenary_fight_gives_the_pet_no_experience`；補算與離線的戰鬥各一條測試證明照算。 對應規格「A carried pet gains experience from won fights」。
-- [ ] 5.2 [after: 5.1] 升級出事件：先寫 `A_pet_level_up_adds_one_event_after_the_reward`（Lv 1 → 3 只有一筆，帶名稱與前後等級）與 `No_pet_level_up_event_without_a_level_up`；沒有播放的戰鬥的報告帶寵物名稱與整份報告前後的等級（沒升就沒有），各一條測試。對應「A pet's level-up is reported as a battle event」。
+- [ ] 5.1 [after: 3.2, 4.2] `GET /api/pets` 多回養成欄位：先寫 API 測試 `PetEndpointsTests.Listing_carries_growth_values`（用規格「Growth values of a pet」的數字：下一級所需 800、最高等級 200、被餵掉的值 1600、加成 140／40）與 `Next_level_experience_is_0_at_level_200`；數值由 Domain 算，端點只轉型。對應規格「Pet listing carries growth values」與 design「寵物清單一次回齊同伴頁要的東西」。
+- [ ] 5.2 [after: 4.3, 5.1] `POST /api/pets/absorb`（`petId`、`absorbedPetId`）：`PetService` 在同一次儲存裡刪掉被餵掉的寵物並寫回吃的那隻；先寫 API 測試 `Absorbing_returns_the_updated_listing`（清單少一隻、等級與經驗照規格例子），再逐列對規格「refusals」表（拒絕後兩隻都不變），另一條 `PetServiceTests` 用 Testcontainers 證明資料庫裡被餵掉的那一列不見、吃的那一列更新。`dotnet build` 產生 OpenAPI 後跑 `cd frontend && pnpm generate:api`，`schema.ts` 不手改。驗證：`./scripts/check.sh` 的 API 文件與型別檢查通過。對應 design「餵寵物是新端點 `POST /api/pets/absorb`」。
+- [ ] 5.3 [after: 5.2] 前端 `frontend/src/api` 的寵物轉換補上新欄位與 absorb 呼叫（DTO→VO），`frontend/src/game/pets.ts` 加「吃掉某隻之後的等級與經驗」純函式：先寫測試對規格的例子（Lv 1、0 吃值 1000 → Lv 5、0；Lv 199 吃 50000 → Lv 200、0），`errorText` 補 `SAME_PET`、`PET_CARRIED` 的文字。這一項不依賴設計稿。
 
-## 6. API
+## 6. 同伴頁（依賴 EBO-design 出稿；稿出來並 `/spectra-ingest pet-raising` 之後才做）
 
-- [ ] 6.1 [after: 3.2, 4.2] `GET /api/pets` 多回養成欄位：先寫 API 測試 `PetEndpointsTests.Listing_carries_growth_values`（用規格「Growth values of a pet」的數字，含下一級所需 9024、最高等級 200、加成 140／40）與 `Next_level_experience_is_0_at_level_200`；下一級所需與點數由 Domain 算，端點只轉型。 對應規格「Pet listing carries growth values」與 design「寵物清單一次回齊同伴頁要的東西」。
-- [ ] 6.2 [after: 5.2, 6.1] 戰鬥事件的回應帶寵物升級事件，離線與補算的報告帶寵物的等級變化：各一條 API 測試；`dotnet build` 產生 OpenAPI 後跑 `cd frontend && pnpm generate:api`，`schema.ts` 不手改。驗證：`./scripts/check.sh` 的 API 文件與型別檢查通過。
+- [ ] 6.1 [after: 5.3] 取得 EBO-design 的獸欄新稿（10 隻的排法、養成數值、果實效果的標法、餵寵物的操作與確認彈窗），主對話 ingest 後 design.md 的 Design Source 有版本號、快取路徑與數值表。沒有稿就停在這裡，不猜版面。驗證：design.md 的 Design Source 不再寫「還沒有設計稿」。
+- [ ] 6.2 [after: 6.1] 獸欄上限改成 10 並顯示全部寵物：先寫 `PetRulesTests`／`PetServiceTests` 的 `The_tenth_pet_is_kept_and_the_eleventh_is_refused`，前端先寫 `StablePage.test.tsx` 的 `shows all seven pets and three empty places`，再照稿實作。對應 `pets`「Pet listing」與 `companions-screen`「Stable」的「More than three pets」。 對應 design「獸欄上限 10 跟著畫面一起上」。
+- [ ] 6.3 [after: 6.2] 選中的寵物顯示等級、經驗條、四項加成百分比、個性與它的加成、三條量表的新滿格：`frontend/src/game/companions.ts` 先寫純函式的測試（規格「Growth values of the selected pet」「Bars for a pet」的數字），再照稿排版。樣式不寫測試，做完在瀏覽器逐項對稿截圖。
+- [ ] 6.4 [after: 6.3] 果實槽顯示新的效果與餵食飄字（滿了的部分不飄）：先寫 `StablePage.test.tsx` 的 `floats the bonus and intimacy gained` 與 `leaves out a part that is already full`。
+- [ ] 6.5 [after: 6.3] 餵寵物的操作：照稿與 ingest 後的規格實作；先寫 `StablePage.test.tsx` 的 `previews the level after feeding and sends nothing before confirming`、`disables the carried pet as a candidate`、`removes the fed pet after confirming`，確認彈窗照專案的彈窗紙慣例、不加說明句。對應 `companions-screen`「Feeding a pet to the selected pet」。
+- [ ] 6.6 [after: 6.2, 6.3, 6.4, 6.5] 實機確認：啟動 API 與前端，在 390×780 看獸欄 10 隻、選取、餵果實的飄字、餵寵物（預覽、確認、那隻消失、等級更新）；每一項截圖，沒有整頁捲動、沒有頁面錯誤。
 
-## 7. 戰報（不依賴設計稿）
+## 7. 收尾
 
-- [ ] 7.1 [after: 6.2] 戰報多一行寵物升級：先寫 `battleLog.test.ts` 的 `describes a pet level-up as one line under 升級`（`小風 升到 Lv 3！`，排在獎勵與主角升級之後），再實作；事件從 API 轉成 VO 的地方（`frontend/src/api`）補上轉換與測試。對應 `adventure-screen`「Battle log line for a pet's level-up」。
-
-## 8. 同伴頁與離線摘要（依賴 EBO-design 出稿；稿出來並 `/spectra-ingest pet-raising` 之後才做）
-
-- [ ] 8.1 [after: 6.2] 取得 EBO-design 的獸欄新稿（10 隻的排法、養成數值、果實效果的標法、離線摘要的寵物項目），主對話 ingest 後 design.md 的 Design Source 有版本號、快取路徑與數值表。沒有稿就停在這裡，不猜版面。驗證：design.md 的 Design Source 不再寫「還沒有設計稿」。
-- [ ] 8.2 [after: 8.1] 獸欄上限改成 10 並顯示全部寵物：先寫 `PetRulesTests`／`PetServiceTests` 的 `The_tenth_pet_is_kept_and_the_eleventh_is_refused`，前端先寫 `StablePage.test.tsx` 的 `shows all seven pets and three empty places`，再照稿實作。對應 `pets`「Pet listing」與 `companions-screen`「Stable」的「More than three pets」。 對應 design「獸欄上限 10 跟著畫面一起上」。
-- [ ] 8.3 [after: 8.2] 選中的寵物顯示等級、經驗條、四項加成百分比、個性與它的加成、三條量表的新滿格：`frontend/src/game/companions.ts` 先寫純函式的測試（規格「Growth values of the selected pet」「Bars for a pet」的數字），再照稿排版。樣式不寫測試，做完在瀏覽器逐項對稿截圖。
-- [ ] 8.4 [after: 8.3] 果實槽顯示新的效果與餵食飄字（滿了的部分不飄）：先寫 `StablePage.test.tsx` 的 `floats the bonus and intimacy gained` 與 `leaves out a part that is already full`。
-- [ ] 8.5 [after: 8.1] 離線摘要顯示寵物升了幾級：照稿與 ingest 後補上的規格實作，先寫對應的元件測試。
-- [ ] 8.6 [after: 8.2, 8.3, 8.4, 8.5] 實機確認：啟動 API 與前端，在 390×780 看獸欄 10 隻、選取、餵果實的飄字、帶寵物打到升級時戰報那一行；每一項截圖，沒有整頁捲動、沒有頁面錯誤。
-
-## 9. 收尾
-
-- [ ] 9.1 [after: 7.1, 8.6] `./scripts/check.sh` exit code 0。
+- [ ] 7.1 [after: 5.3, 6.6] `./scripts/check.sh` exit code 0。
