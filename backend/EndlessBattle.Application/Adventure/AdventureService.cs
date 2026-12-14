@@ -127,7 +127,7 @@ public sealed class AdventureService(
         var tracked = KillCounter.Track(
             await missions.ListAsync(character.Id, cancellationToken), content.AllMissions, character.Id, await skillBook.ListAsync(character.Id, cancellationToken));
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
-        var supplySlot = SupplySlotOf(equipped, character.Settings);
+        var supply = SupplyOf(equipped, character.Settings);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
         var contract = await mercenaries.FindAsync(character.Id, cancellationToken);
         var job = content.GetJob(character.JobId);
@@ -165,9 +165,9 @@ public sealed class AdventureService(
             jobProficiency + (mercenaryRun?.Proficiency ?? 0),
             masterySkillName,
             bonus,
-            supplySlot.Supply,
+            supply,
             mercenaryRun?.Missions ?? tracked,
-            new AdventureCompanions(carriedPet, ownedPets.Count, supplySlot.Capture),
+            new AdventureCompanions(carriedPet, ownedPets.Count),
             characterBuffs,
             lodging,
             ExperienceMultiplierOf(character.PlaceId),
@@ -208,12 +208,6 @@ public sealed class AdventureService(
             var drops = await StoreDropsAsync(updated, run, mercenaryDrops, cancellationToken);
             await StoreSupplyAsync(updated.Id, equipped, run.SupplyRemaining, cancellationToken);
 
-            // 捕到的寵物依捕捉順序寫入，之後才寫攜帶寵物的飢餓
-            foreach (var captured in run.Captured)
-            {
-                await pets.AddAsync(updated.Id, captured.ToPet(), cancellationToken);
-            }
-
             if (hungryPet is not null && !ReferenceEquals(hungryPet, carriedPet))
             {
                 await pets.UpdateAsync(updated.Id, hungryPet, cancellationToken);
@@ -225,7 +219,7 @@ public sealed class AdventureService(
                 [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
             // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
             return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions), CapturedByMonster(run.Captured)), report, pass?.ExpiresAt)
+                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions), []), report, pass?.ExpiresAt)
             {
                 LevelUp = levelUp,
             };
@@ -272,14 +266,6 @@ public sealed class AdventureService(
             Dismissed: run.Contract is null);
     }
 
-    // 依怪物彙總、照捕捉順序；內容裡已經沒有的怪物以 id 代替名稱
-    private IReadOnlyList<OfflineCapture> CapturedByMonster(IReadOnlyList<CapturedPet> captured) =>
-        captured
-            .GroupBy(pet => pet.MonsterId)
-            .Select(group => new OfflineCapture(
-                group.Key, content.AllMonsters.FirstOrDefault(monster => monster.Id == group.Key)?.Name ?? group.Key, group.Count()))
-            .ToList();
-
     // 結算前後比對，擊殺進度有增加的任務才列（傭兵帶回的進度也算在這次結算裡）
     private static IReadOnlyList<OfflineMission> AdvancedMissions(IReadOnlyList<ActiveMission> before, IReadOnlyList<ActiveMission> after)
     {
@@ -301,22 +287,22 @@ public sealed class AdventureService(
         }
     }
 
-    // 補給欄放的是補給品或捕捉道具（至多一種）；捕捉道具不會被當成補給品喝。補給門檻取自角色設定
-    private (SupplyState? Supply, CaptureState? Capture) SupplySlotOf(Loadout equipped, AdventureSettings settings)
+    // 補給欄只有補給品會喝（舊存檔留在補給欄的其他道具不喝）。補給門檻取自角色設定
+    private SupplyState? SupplyOf(Loadout equipped, AdventureSettings settings)
     {
         if (!equipped.Equipped.TryGetValue(EquipmentSlot.Supply, out var entry))
         {
-            return (null, null);
+            return null;
         }
 
         var item = content.GetItem(entry.ItemId);
-        return item.Consumable == ConsumableKind.Capture
-            ? (null, new CaptureState(item.Id, item.Name, item.Amount, equipped.SupplyQuantity))
-            : (new SupplyState(item.Id, item.Name, item.SupplyHealthPoints, item.SupplyManaPoints, equipped.SupplyQuantity)
+        return item.Consumable != ConsumableKind.Supply
+            ? null
+            : new SupplyState(item.Id, item.Name, item.SupplyHealthPoints, item.SupplyManaPoints, equipped.SupplyQuantity)
             {
                 HealthPointsPercent = settings.PotionHealthPointsPercent,
                 ManaPointsPercent = settings.PotionManaPointsPercent,
-            }, null);
+            };
     }
 
     // 地點所在大區的經驗倍率

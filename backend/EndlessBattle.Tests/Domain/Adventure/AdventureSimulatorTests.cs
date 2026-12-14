@@ -1147,126 +1147,21 @@ public class AdventureSimulatorTests
         Assert.Equal(baseline.Character, withoutPet.Character);
     }
 
-    private static CaptureState Net(int quantity) => new("capture-net", "捕獸網", Multiplier: 1, quantity);
+    // 規格 region-eggs「A win rolls no capture」：補給欄空著或放補給品，勝場用掉的亂數一樣多（補給品只在要喝時才用，不擲骰）
+    [Fact]
+    public void Adventure_WinsRollTheSameWhateverTheSupplySlotHolds()
+    {
+        var empty = new ScriptedRandom(0.0);
+        var supplied = new ScriptedRandom(0.0);
+        var hero = Hero() with { NextLevelExperience = 1_000_000 };
 
-    private static AdventureRun RunWithCapture(
-        Character character, double seconds, CaptureState? capture, IRandomSource random, int petCount = 0, Pet? carried = null,
-        IReadOnlyList<ActiveMission>? missions = null, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
+        var bare = AdventureSimulator.Run(hero, Warrior, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(30), empty, proficiency: 0, masterySkillName: null);
         AdventureSimulator.Run(
-            character, Warrior, [], Place, Rows(monsters.Length == 0 ? [Dummy] : monsters), ItemOf, [], From, From.AddSeconds(seconds), random,
-            proficiency: 0,
-            masterySkillName: null,
-            equipment, missions: missions, companions: new AdventureCompanions(carried, petCount, capture));
+            hero, Warrior, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(30), supplied, proficiency: 0, masterySkillName: null,
+            supply: new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20));
 
-    // 同 Adventure_DropsNothingOnLossesAndTimeouts 的敗場與超限：擲骰 0.0 若有擲捕捉一定損壞，但兩者都不擲
-    [Fact]
-    public void Adventure_CapturesOnWinsOnly()
-    {
-        var brute = Monster("brute", hp: 60, at: 80, df: 1000);
-        var rock = Monster("rock", hp: 60, at: 40, df: 1000);
-
-        var lost = RunWithCapture(Hero(), seconds: 1, Net(5), new ScriptedRandom(0.0), monsters: brute);
-        var timedOut = RunWithCapture(Holdout(), seconds: 1, Net(5), new ScriptedRandom(0.0), equipment: Fortress, monsters: rock);
-
-        Assert.Equal((1, 1), (lost.Summary.Losses, timedOut.Summary.Timeouts));
-        foreach (var run in new[] { lost, timedOut })
-        {
-            Assert.Empty(run.Events.OfType<CaptureEvent>());
-            Assert.Equal(5, run.SupplyRemaining);
-            Assert.Empty(run.Captured);
-            Assert.Equal(0, run.Summary.PetsCaptured);
-        }
-    }
-
-    // 沒有捕捉道具（或數量 0）：擲骰與事件都和計畫 8 相同
-    [Fact]
-    public void Adventure_NoCaptureDiceWithoutItem()
-    {
-        var baseline = Run(Hero(), seconds: 60, new SeededRandom(7));
-        var withoutItem = RunWithCapture(Hero(), seconds: 60, capture: null, new SeededRandom(7));
-        var emptyItem = RunWithCapture(Hero(), seconds: 60, Net(0), new SeededRandom(7));
-
-        Assert.True(baseline.Summary.Wins > 0);
-        foreach (var run in new[] { withoutItem, emptyItem })
-        {
-            Assert.Equivalent(baseline.Events, run.Events, strict: true);
-            Assert.Equal(baseline.Summary, run.Summary);
-            Assert.Equal(baseline.Character, run.Character);
-            Assert.Empty(run.Captured);
-        }
-    }
-
-    // 攜帶寵物時不捕捉：事件與只帶寵物、沒裝捕捉道具時相同，道具不減
-    [Fact]
-    public void Adventure_NoCaptureWhileCarryingPet()
-    {
-        var pet = TestPets.Create("小雪", "test-sprite");
-
-        var petOnly = RunWithCapture(Hero(), seconds: 60, capture: null, new SeededRandom(7), carried: pet);
-        var withItem = RunWithCapture(Hero(), seconds: 60, Net(5), new SeededRandom(7), carried: pet);
-
-        Assert.True(petOnly.Summary.Wins > 0);
-        Assert.Equivalent(petOnly.Events, withItem.Events, strict: true);
-        Assert.Equal(petOnly.Summary, withItem.Summary);
-        Assert.Empty(withItem.Captured);
-        Assert.Equal(5, withItem.SupplyRemaining);
-    }
-
-    // 擲骰 0.0：每個勝場都損壞（−1）且捕捉擲 1 必中；30 秒 5 場全勝。寵物數加上這次捕到的不超過 3：
-    // 0 隻 → 前 3 場各捕一隻；2 隻 → 只捕第一場；3 隻 → 照擲但不捕。道具 20 − 每場損壞 − 捕到的數量
-    [Theory]
-    [InlineData(0, 3)]
-    [InlineData(2, 1)]
-    [InlineData(3, 0)]
-    public void Adventure_CaptureSkipsWhenPetsFull(int petCount, int expectedCaptures)
-    {
-        var run = RunWithCapture(Hero() with { NextLevelExperience = 1_000_000 }, seconds: 30, Net(20), new ScriptedRandom(0.0), petCount);
-
-        Assert.Equal(5, run.Summary.Wins);
-        Assert.Equal(expectedCaptures, run.Captured.Count);
-        Assert.Equal(expectedCaptures, run.Summary.PetsCaptured);
-        Assert.Equal(20 - run.Summary.Wins - expectedCaptures, run.SupplyRemaining);
-        var captures = run.Events.OfType<CaptureEvent>().ToList();
-        Assert.Equal(run.Summary.Wins, captures.Count);
-        Assert.All(captures, capture => Assert.True(capture.ItemBroken));
-        Assert.Equal(expectedCaptures, captures.Count(capture => capture.CapturedMonsterId is not null));
-        Assert.All(captures.Take(expectedCaptures), capture => Assert.Equal("dummy", capture.CapturedMonsterId));
-    }
-
-    // 先量出沒有捕捉道具時一場勝場消耗的亂數數 N（dummy 沒有掉落、不升級），再讓緊接的兩擲是 0.5：
-    // 損壞擲 21、捕捉擲 51 → 兩擲都消耗了，但沒損壞也沒捕到，所以沒有 CaptureEvent、數量不變
-    [Fact]
-    public void Adventure_NoCaptureEventWhenNothingHappens()
-    {
-        var baseline = new ScriptedRandom(0.0);
-        Run(Hero(), seconds: 1, baseline);
-        var random = new ScriptedRandom(0.0, [.. Enumerable.Repeat(0.0, baseline.Consumed), 0.5, 0.5]);
-
-        var run = RunWithCapture(Hero(), seconds: 1, Net(5), random);
-
-        Assert.Equal(1, run.Summary.Wins);
-        Assert.Equal(baseline.Consumed + 2, random.Consumed);
-        Assert.Empty(run.Events.OfType<CaptureEvent>());
-        Assert.Empty(run.Captured);
-        Assert.Equal(5, run.SupplyRemaining);
-    }
-
-    // 第一場就升級（Exp 999 + 146 > 1000）且有任務：同一場是 RewardEvent → CaptureEvent → MissionProgressEvent → LevelUpEvent。
-    // 擲骰 0.0：損壞 −1、捕到 −1 → 剩 3；能力 rand(1,10) = 1 × 倍率 1、個性 1 積極，捕捉時刻 = 擊殺時刻
-    [Fact]
-    public void Adventure_CaptureEventFollowsReward()
-    {
-        var run = RunWithCapture(Hero() with { Experience = 999 }, seconds: 1, Net(5), new ScriptedRandom(0.0), missions: [Hunt()], monsters: Sprite);
-
-        Assert.Equal(
-            [typeof(RewardEvent), typeof(CaptureEvent), typeof(MissionProgressEvent), typeof(LevelUpEvent)],
-            run.Events.Where(battleEvent => battleEvent is RewardEvent or CaptureEvent or MissionProgressEvent or LevelUpEvent)
-                .Select(battleEvent => battleEvent.GetType()));
-        Assert.Equal(new CaptureEvent(1.0, "捕獸網", ItemBroken: true, CapturedMonsterId: "test-sprite", CapturedMonsterName: "test-sprite", Remaining: 3), run.Events.OfType<CaptureEvent>().Single());
-        Assert.Equal(run.Events.OfType<RewardEvent>().Single().AtSeconds, run.Events.OfType<CaptureEvent>().Single().AtSeconds);
-        Assert.Equal([new CapturedPet("test-sprite", "test-sprite", PetPersonality.Aggressive, 1, 1, 1, From.AddSeconds(1))], run.Captured);
-        Assert.Equal(1, run.Summary.PetsCaptured);
-        Assert.Equal(3, run.SupplyRemaining);
+        Assert.Equal(5, bare.Summary.Wins);
+        Assert.Equal(empty.Consumed, supplied.Consumed);
     }
 
     private static AdventureRun RunWithBuffs(
@@ -1635,11 +1530,7 @@ public class AdventureSimulatorTests
             idle.Character, CostedWarrior, [], Rows(Wolf), ItemOf, [], openAt, random, proficiency: 100 + idle.Summary.Proficiency, masterySkillName: null, Armor,
             supply is null ? null : supply with { Quantity = remaining!.Value },
             idle.Missions,
-            companions is null ? null : companions with
-            {
-                PetCount = companions.PetCount + idle.Captured.Count,
-                Capture = companions.Capture is null ? null : companions.Capture with { Quantity = remaining!.Value },
-            });
+            companions);
         return (idle, opened);
     }
 
@@ -1650,7 +1541,6 @@ public class AdventureSimulatorTests
         Assert.Equal(opened.Character, joined.Character);
         Assert.Equal([.. idle.DroppedItemIds, .. opened.DroppedItemIds], joined.DroppedItemIds);
         Assert.Equal([.. idle.LevelUps, .. opened.LevelUps], joined.LevelUps);
-        Assert.Equal([.. idle.Captured, .. opened.Captured], joined.Captured);
         TrackedMissions.AssertSame(opened.Missions, joined.Missions);
         Assert.Equal(opened.SupplyRemaining, joined.SupplyRemaining);
         Assert.Equal([new JobGain("warrior", idle.Summary.Proficiency + opened.Summary.Proficiency)], joined.JobGains);
@@ -1700,19 +1590,6 @@ public class AdventureSimulatorTests
         Assert.Empty(SettleAt(From.AddSeconds(5), idleUntil: From, From.AddSeconds(4.9)).Events);
         Assert.Single(SettleAt(From.AddSeconds(5), idleUntil: From, From.AddSeconds(5)).Events.OfType<EncounterEvent>());
         Assert.Null(SettleAt(From, idleUntil: From, openAt: From.AddSeconds(-1)).ClosingWait);
-    }
-
-    [Fact]
-    public void Settle_joins_captures_across_the_two_parts()
-    {
-        var companions = new AdventureCompanions(CarriedPet: null, PetCount: 3, Net(40));
-        var (idleUntil, openAt) = (From.AddSeconds(600), From.AddSeconds(700));
-
-        var joined = SettleThenEncounter(Hero(), new SeededRandom(5), supply: null, companions, idleUntil, openAt);
-        var (idle, opened) = Separately(Hero(), new SeededRandom(5), supply: null, companions, idleUntil, openAt);
-
-        Assert.True(idle.Summary.PetsCaptured > 0 || idle.SupplyRemaining < 40);
-        AssertJoined(joined, idle, opened);
     }
 
     // 每場第一下就打倒 dummy：1 秒開場延遲、出手 1.0、打完 1.5，再隔 5 秒 → 下一個遭遇在 6.5

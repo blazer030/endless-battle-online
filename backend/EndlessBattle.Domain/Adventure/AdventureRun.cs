@@ -1,11 +1,10 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Missions;
-using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Domain.Adventure;
 
-public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeouts, long Experience, long Money, long Proficiency, int LevelsGained, int SkillsCast, int Drops = 0, int PotionsUsed = 0, int MissionKills = 0, int PetsCaptured = 0, int Escapes = 0, int Rests = 0, long RestCost = 0, int RestPenalties = 0)
+public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeouts, long Experience, long Money, long Proficiency, int LevelsGained, int SkillsCast, int Drops = 0, int PotionsUsed = 0, int MissionKills = 0, int Escapes = 0, int Rests = 0, long RestCost = 0, int RestPenalties = 0)
 {
     public static AdvanceSummary Empty { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
@@ -20,8 +19,7 @@ public sealed record JobGain(string JobId, long Proficiency);
 // Events 只含要輸出事件的場次（看著的玩家開的那一次遭遇）；EventsCoverAll 表示沒有任何戰鬥被略去（略去的住宿不算）。
 // DroppedItemIds 是所有勝場（含沒有輸出事件的）擲到的道具，依順序，尚未套用到背包。
 // ConsumedSeconds 是實際用掉的時間，最後一場會打完，所以可能超過可用時間
-// SupplyRemaining 是推進結束時補給欄（補給品或捕捉道具）的剩餘數量，補給欄空著時為 null；Missions 是推進結束時各擊殺任務的狀態；
-// Captured 是這次捕到的寵物，依捕捉順序
+// SupplyRemaining 是推進結束時補給欄補給品的剩餘數量，補給欄空著時為 null；Missions 是推進結束時各擊殺任務的狀態
 public sealed record AdventureRun(
     IReadOnlyList<BattleEvent> Events,
     AdvanceSummary Summary,
@@ -31,12 +29,9 @@ public sealed record AdventureRun(
     bool EventsCoverAll,
     IReadOnlyList<string> DroppedItemIds,
     int? SupplyRemaining = null,
-    IReadOnlyList<ActiveMission>? Missions = null,
-    IReadOnlyList<CapturedPet>? Captured = null)
+    IReadOnlyList<ActiveMission>? Missions = null)
 {
     public IReadOnlyList<ActiveMission> Missions { get; init; } = Missions ?? [];
-
-    public IReadOnlyList<CapturedPet> Captured { get; init; } = Captured ?? [];
 
     // 整段結算最後的間隔或住宿（沒有輸出事件的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }

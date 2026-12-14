@@ -12,7 +12,7 @@ public sealed record SkillReward(string SkillId, int Level);
 
 public sealed record RequiredSkill(string SkillId, int Level);
 
-// Level 是能力倍率（WOG g_pet_lv）：新寵物同捕捉的初始值，Attack、Magic、Defense 各 rand(1,10) × Level
+// Level 是能力倍率（WOG g_pet_lv）：新寵物同孵蛋的擲法，Attack、Magic、Defense 各 rand(1,10) × Level
 public sealed record PetReward(string MonsterId, int Level);
 
 public sealed record MissionReward(long Money, IReadOnlyList<ItemQuantity> Items, SkillReward? Skill = null, PetReward? Pet = null);

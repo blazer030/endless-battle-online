@@ -51,6 +51,6 @@ public static class TestSummaries
         first.Fights + second.Fights, first.Wins + second.Wins, first.Losses + second.Losses, first.Timeouts + second.Timeouts,
         first.Experience + second.Experience, first.Money + second.Money, first.Proficiency + second.Proficiency, first.LevelsGained + second.LevelsGained,
         first.SkillsCast + second.SkillsCast, first.Drops + second.Drops, first.PotionsUsed + second.PotionsUsed, first.MissionKills + second.MissionKills,
-        first.PetsCaptured + second.PetsCaptured, first.Escapes + second.Escapes, first.Rests + second.Rests, first.RestCost + second.RestCost,
+        first.Escapes + second.Escapes, first.Rests + second.Rests, first.RestCost + second.RestCost,
         first.RestPenalties + second.RestPenalties);
 }

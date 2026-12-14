@@ -54,10 +54,6 @@ public sealed record PetGuardEvent(double AtSeconds, string PetName, int Damage,
 public sealed record PetAttackEvent(double AtSeconds, string PetName, AttackKind Kind, bool Hit, bool Critical, int Damage, int TargetHealthPointsAfter)
     : BattleEvent(AtSeconds);
 
-// 捕捉道具損壞或捕到寵物時才產生，緊接在同一場的 RewardEvent 之後；CapturedMonsterId 為 null 表示沒捕到，Remaining 是擲完後的剩餘數量
-public sealed record CaptureEvent(
-    double AtSeconds, string ItemName, bool ItemBroken, string? CapturedMonsterId, string? CapturedMonsterName, int Remaining) : BattleEvent(AtSeconds);
-
 // Heal、ManaPointsGain 是實際回復的 HP 與 MP，沒有回復時為 0
 // Damage 是對對手造成的傷害（削減 HP、持續傷害），OpponentHealthPointsAfter 是對手剩下的 HP（沒有傷害時為 null）；OpponentManaPointsLoss 是削減對手的 MP；
 // HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗；Lasting 表示這是已發動技能的持續傷害結算，不是新的發動

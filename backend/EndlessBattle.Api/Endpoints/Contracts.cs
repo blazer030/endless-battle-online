@@ -192,7 +192,7 @@ public sealed record AdvanceSummaryResponse(
         summary.Drops,
         summary.PotionsUsed,
         summary.MissionKills,
-        summary.PetsCaptured,
+        0,
         summary.Escapes,
         summary.Rests,
         summary.RestCost,

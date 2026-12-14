@@ -108,8 +108,6 @@ public abstract record BattleEventResponse(double AtSeconds)
         PetGuardEvent guard => new PetGuardEventResponse(guard.AtSeconds, guard.PetName, guard.Damage, guard.GuardAfter, guard.Retired),
         PetAttackEvent petAttack => new PetAttackEventResponse(
             petAttack.AtSeconds, petAttack.PetName, petAttack.Kind, petAttack.Hit, petAttack.Critical, petAttack.Damage, petAttack.TargetHealthPointsAfter),
-        CaptureEvent capture => new CaptureEventResponse(
-            capture.AtSeconds, capture.ItemName, capture.ItemBroken, capture.CapturedMonsterId, capture.CapturedMonsterName, capture.Remaining),
         EscapeEvent escape => new EscapeEventResponse(escape.AtSeconds),
         _ => throw new ArgumentOutOfRangeException(nameof(battleEvent), battleEvent.GetType().Name, "沒有對應的事件回應"),
     };

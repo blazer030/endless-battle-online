@@ -4,42 +4,13 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Pets;
 
-// ScriptedRandom 的 rand(1, n) = ⌊擲骰 × n⌋ + 1：0.0 → 1、0.5 → 損壞 21／捕捉 51、0.115 → 12、0.125 → 13
+// ScriptedRandom 的 rand(1, n) = ⌊擲骰 × n⌋ + 1
 public class PetCaptureTests
 {
     private static readonly DateTimeOffset At = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly MonsterDefinition Sprite = new(
         "test-sprite", "雪精", HealthPoints: 60, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0) { Experience = 14 };
-
-    private static CaptureState Net(int quantity = 5) => new("capture-net", "捕獸網", Multiplier: 1, quantity);
-
-    // 損壞擲 1 → 數量 −1，接著照擲捕捉（51 > 12 沒捕到）；損壞擲 21 → 不損壞
-    [Fact]
-    public void Roll_BreaksOneInForty()
-    {
-        var broken = new ScriptedRandom(0.5, 0.0, 0.5);
-        var roll = PetCapture.Roll(Net(), Sprite, petCount: 0, At, broken);
-
-        Assert.Equal(new CaptureRoll(Net(4), ItemBroken: true, Captured: null), roll);
-        Assert.Equal(2, broken.Consumed);
-
-        var intact = PetCapture.Roll(Net(), Sprite, petCount: 0, At, new ScriptedRandom(0.5));
-        Assert.Equal(new CaptureRoll(Net(5), ItemBroken: false, Captured: null), intact);
-    }
-
-    // 不損壞（21）；捕捉擲 12 → 捕到、數量 −1；擲 13 → 沒捕到、數量不變
-    [Theory]
-    [InlineData(0.115, true)]
-    [InlineData(0.125, false)]
-    public void Roll_CapturesAtTwelvePercent(double chanceRoll, bool captured)
-    {
-        var roll = PetCapture.Roll(Net(), Sprite, petCount: 2, At, new ScriptedRandom(0.0, 0.5, chanceRoll));
-
-        Assert.False(roll.ItemBroken);
-        Assert.Equal(captured, roll.Captured is not null);
-        Assert.Equal(captured ? 4 : 5, roll.Capture.Quantity);
-    }
 
     // 倍率 8：擲 3、10、1 → Attack 24、Magic 80、Defense 8；個性擲 4 → 危急
     [Fact]
@@ -68,33 +39,5 @@ public class PetCaptureTests
 
         Assert.Equal("一二三四五六七八九十甲😀", captured.Name);
         Assert.Empty(PetRules.CanRename(captured.Name));
-    }
-
-    // 寵物已有 3 隻：照擲損壞（21）與捕捉（1），但不建立寵物、不扣道具
-    [Fact]
-    public void Roll_SkipsWhenPetsFull()
-    {
-        var random = new ScriptedRandom(0.0, 0.5, 0.0);
-
-        var roll = PetCapture.Roll(Net(), Sprite, petCount: 3, At, random);
-
-        Assert.Equal(new CaptureRoll(Net(5), ItemBroken: false, Captured: null), roll);
-        Assert.Equal(2, random.Consumed);
-    }
-
-    // 最後一個道具損壞 → 數量 0，不再擲捕捉；數量 0 時一個亂數都不擲
-    [Fact]
-    public void Roll_StopsAfterLastItemBreaks()
-    {
-        var random = new ScriptedRandom(0.0);
-
-        var roll = PetCapture.Roll(Net(1), Sprite, petCount: 0, At, random);
-
-        Assert.Equal(new CaptureRoll(Net(0), ItemBroken: true, Captured: null), roll);
-        Assert.Equal(1, random.Consumed);
-
-        var empty = new ScriptedRandom(0.0);
-        Assert.Equal(new CaptureRoll(Net(0), ItemBroken: false, Captured: null), PetCapture.Roll(Net(0), Sprite, petCount: 0, At, empty));
-        Assert.Equal(0, empty.Consumed);
     }
 }

@@ -288,31 +288,6 @@ public class AdventureServiceTests
             result.Offline.Missions);
     }
 
-    // 雪精改名飛兔；雪精首領改名史萊姆、遇敵率 0、排到最前面。首領的任務在 Start + 2 秒才接：0 秒那場只有飛兔，
-    // 離開 19 秒、沒在看的節奏：9 秒那場首領入選（候選第一個），打一隻任務就滿、不再出現，18 秒那場又是飛兔。捕獸網每個勝場都捕到 → 飛兔、史萊姆、飛兔
-    [Fact]
-    public async Task AdvanceAsync_CapturedPets_AreGroupedByMonster()
-    {
-        var content = ContentWith(("monsters.json", monsters =>
-        {
-            NodeOf(monsters, "test-sprite")["name"] = "飛兔";
-            var chief = NodeOf(monsters, "test-sprite-chief");
-            chief["name"] = "史萊姆";
-            chief["encounterRate"] = 0;
-            monsters.Remove(chief);
-            monsters.Insert(0, chief);
-        }));
-        var character = await AddCharacterAsync();
-        await AddMissionAsync(character, ActiveRecord("test-chief-hunt") with { AcceptedAt = Start.AddSeconds(2) });
-        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
-        clock.Advance(TimeSpan.FromSeconds(19));
-
-        var result = await ServiceWith(content).SettleAsync(AccountId, CancellationToken);
-
-        Assert.Equal(3, result.Summary.Fights);
-        Assert.Equal([new OfflineCapture("test-sprite", "飛兔", 2), new OfflineCapture("test-sprite-chief", "史萊姆", 1)], result.Offline.Captured);
-    }
-
     // 看著 20 秒。經驗密藥從 Start 起 1 小時：4 場勝場各 round(14 × 1.5) = 21；熟練密藥已在 Start 到期，熟練度仍是 4 × 12。
     // NextExp 設得很大，避免升級改變每場經驗
     [Fact]
@@ -1135,64 +1110,20 @@ public class AdventureServiceTests
         return id;
     }
 
-    // 補給欄裝測試捕獸網（倍率 2）×20，擲骰 0.0：每個勝場都損壞，前 3 場再各捕到一隻（之後寵物已滿）。20 秒 4 場 → 20 − 4 − 3 = 13。
-    // 寵物在獸欄、能力 rand(1,10) = 1 × 2、個性 1 積極、名字＝怪物名，出生於擊殺時刻（1、7.5、14 秒）。
-    // 背包共用 log 以確認寫入順序：寵物在補給欄寫回之後
+    // 規格 region-eggs「A win rolls no capture」：補給欄留著舊的捕獸網 ×20、看著 20 秒 4 場勝場：沒有新寵物、捕獸網沒有減少，也沒有寫寵物
     [Fact]
-    public async Task Advance_PersistsCapturedPetsAndItemCount()
-    {
-        var loggedInventory = new InMemoryInventoryRepository(log);
-        var loggedEquipment = new InMemoryEquipmentRepository(loggedInventory);
-        var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, loggedInventory, loggedEquipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock, new ScriptedRandomFactory(), unitOfWork);
-        var character = await AddCharacterAsync();
-        var netId = await EquipCaptureNetAsync(loggedInventory, loggedEquipment, character, quantity: 20);
-        log.Clear();
-
-        var result = await WatchAsync(20, advance);
-
-        Assert.Equal(4, result.Summary.Wins);
-        Assert.Equal(3, result.Summary.PetsCaptured);
-        var stored = await pets.ListAsync(character.Id, CancellationToken);
-        Assert.Equal(3, stored.Count);
-        Assert.All(stored, pet =>
-        {
-            Assert.Equal(
-                ("test-sprite", "測試雪精", PetPersonality.Aggressive, 2, 2, 2, 1, 80, 0, false),
-                (pet.MonsterId, pet.Name, pet.Personality, pet.Attack, pet.Magic, pet.Defense, pet.Spirit, pet.Satiety, pet.Intimacy, pet.Carried));
-            Assert.Equal(pet.BornAt.AddSeconds(-20), pet.HungerSince);
-        });
-        Assert.Equal([1.0, 7.5, 14.0], stored.Select(pet => Math.Round((pet.BornAt - Start).TotalSeconds, 3)));
-        var slots = await loggedEquipment.GetAsync(character.Id, CancellationToken);
-        Assert.Equal(13, slots.SupplyQuantity);
-        Assert.Equal(13, slots.Equipped[EquipmentSlot.Supply].Quantity);
-        // 每次推進一場：第一場的掉落新增一格，之後的疊在那一格上
-        var supplyStack = (await loggedInventory.ListAsync(character.Id, CancellationToken)).Single(entry => entry.ItemId == "test-supply").Id;
-        Assert.Equal(
-            [
-                "update", "add:test-supply", $"quantity:{netId}", "pet:add:1",
-                "update", $"quantity:{supplyStack}", $"quantity:{netId}", "pet:add:2",
-                "update", $"quantity:{supplyStack}", $"quantity:{netId}", "pet:add:3",
-                "update", $"quantity:{supplyStack}", $"quantity:{netId}",
-            ],
-            log);
-    }
-
-    // 已有 2 隻獸欄寵物：同上的 4 場只有第一場捕到（2 + 1 = 3 隻），之後照擲但不捕 → 補給欄 20 − 4 − 1 = 15
-    [Fact]
-    public async Task Advance_CountsExistingPetsAgainstTheCap()
+    public async Task Advance_CapturesNoPetsWithACaptureItemInTheSupplySlot()
     {
         var character = await AddCharacterAsync();
-        await pets.AddAsync(character.Id, TestPets.Create("小狼", "test-wolf", carried: false), CancellationToken);
-        await pets.AddAsync(character.Id, TestPets.Create("小雪", "test-sprite", carried: false), CancellationToken);
         await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
+        log.Clear();
 
         var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Summary.Wins);
-        Assert.Equal(1, result.Summary.PetsCaptured);
-        Assert.Equal(3, (await pets.ListAsync(character.Id, CancellationToken)).Count);
-        Assert.Equal(15, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.Empty(await pets.ListAsync(character.Id, CancellationToken));
+        Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.DoesNotContain(log, entry => entry.StartsWith("pet:", StringComparison.Ordinal));
     }
 
     // 同 Adventure_WritesBackRemainingQuantity 的弱角色（HP 低於 15% 而且輸掉）：補給欄是捕捉道具時不會喝
@@ -1210,24 +1141,8 @@ public class AdventureServiceTests
         Assert.Equal(5, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
     }
 
-    // 版本衝突：捕到的寵物與道具數量都不寫
-    [Fact]
-    public async Task Advance_WritesNoPets_WhenCharacterUpdateConflicts()
-    {
-        var character = await AddCharacterAsync();
-        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
-        repository.FailNextUpdate = true;
-        clock.Advance(TimeSpan.FromSeconds(20));
-
-        await Assert.ThrowsAsync<ConflictException>(() => service.AdvanceAsync(AccountId, CancellationToken));
-
-        Assert.DoesNotContain(log, entry => entry.StartsWith("pet:", StringComparison.Ordinal));
-        Assert.Empty(await pets.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
-    }
-
     // 攜帶的寵物 HungerSince 1 小時前（超過 900 秒四次）：模擬之後擲 rand(8,12) = 8，只扣一次；獸欄的寵物不扣。
-    // 寫入在角色之後、捕到的寵物之後
+    // 寫入在角色之後
     [Fact]
     public async Task Advance_TicksCarriedPetHunger()
     {
@@ -1464,13 +1379,12 @@ public class AdventureServiceTests
         Assert.Equal(notDue, await mercenaries.FindAsync(character.Id, CancellationToken));
     }
 
-    // 推進讀到出擊中的合約、捕獸網與飢餓到期的攜帶寵物之後，玩家同時解僱了傭兵（刪除合約、角色版本 +1）：
-    // 推進 409，捕到的寵物、飢餓、合約次數都不寫，合約也不會被重建
+    // 推進讀到出擊中的合約與飢餓到期的攜帶寵物之後，玩家同時解僱了傭兵（刪除合約、角色版本 +1）：
+    // 推進 409，飢餓、合約次數都不寫，合約也不會被重建
     [Fact]
     public async Task Advance_WritesNoCompanionState_WhenCharacterUpdateConflicts()
     {
         var character = await AddCharacterAsync();
-        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
         await pets.AddAsync(character.Id, TestPets.Create() with { HungerSince = Start.AddHours(-1) }, CancellationToken);
         var petsBefore = await pets.ListAsync(character.Id, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(20));
@@ -1490,7 +1404,6 @@ public class AdventureServiceTests
         Assert.DoesNotContain(log, entry => entry.StartsWith("pet:", StringComparison.Ordinal) || entry.StartsWith("mercenary:", StringComparison.Ordinal));
         Assert.Null(await mercenaries.FindAsync(character.Id, CancellationToken));
         Assert.Equal(petsBefore, await pets.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
     }
 
     // 合約沒被動過、只有角色版本衝突：合約次數與下一場時刻都不寫（在交易回滾之前就不能有寫入）

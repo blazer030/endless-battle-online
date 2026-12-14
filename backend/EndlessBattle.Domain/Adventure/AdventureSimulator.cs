@@ -149,14 +149,12 @@ public static class AdventureSimulator
         private readonly EquipmentBonus bonus;
         private readonly bool usesSkillPoints;
         private readonly long startingProficiency;
-        private readonly List<CapturedPet> captured = [];
         private readonly List<BattleEvent> events = [];
         private readonly List<string> droppedItemIds = [];
         private readonly List<LevelUpEvent> levelUps = [];
         private Character character;
         private SupplyState? supply;
         private IReadOnlyList<ActiveMission> missions;
-        private CaptureState? capture;
         private long proficiency;
         private bool eventsCoverAll = true;
         private int fights, wins, losses, timeouts, escapes, levelsGained, skillsCast, potionsUsed, missionKills, rests, restPenalties;
@@ -202,7 +200,6 @@ public static class AdventureSimulator
             this.experienceMultiplier = experienceMultiplier;
             this.placeDrops = placeDrops;
             carriedPet = companions?.CarriedPet;
-            capture = companions?.Capture;
             petCount = companions?.PetCount ?? 0;
             // 裝備在整段推進中不變；null 表示沒有裝備
             bonus = equipment ?? EquipmentBonus.Zero;
@@ -365,23 +362,6 @@ public static class AdventureSimulator
 
                 droppedItemIds.AddRange(dropped);
 
-                // 捕捉在掉落之後、任務與升級之前；攜帶寵物時不捕捉。這次捕到的也算進寵物上限
-                if (outcome.Winner == CombatSide.Player && carriedPet is null && capture is { Quantity: > 0 })
-                {
-                    var roll = PetCapture.Roll(capture, definition, petCount + captured.Count, origin.AddSeconds(fightEnd), random);
-                    capture = roll.Capture;
-                    if (roll.Captured is not null)
-                    {
-                        captured.Add(roll.Captured);
-                    }
-
-                    if (keepEvents && (roll.ItemBroken || roll.Captured is not null))
-                    {
-                        events.Add(new CaptureEvent(
-                            fightEnd, capture.Name, roll.ItemBroken, roll.Captured?.MonsterId, roll.Captured is null ? null : definition.Name, capture.Quantity));
-                    }
-                }
-
                 // 只有勝場計入任務；擊殺時刻以打完的時間判斷每日任務是否過期
                 if (outcome.Winner == CombatSide.Player)
                 {
@@ -431,11 +411,11 @@ public static class AdventureSimulator
 
         public AdventureRun Result()
         {
-            var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, proficiency - startingProficiency, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
+            var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, proficiency - startingProficiency, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, Escapes: escapes,
                 Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
             IReadOnlyList<JobGain> jobGains = proficiency > startingProficiency ? [new JobGain(job.Id, proficiency - startingProficiency)] : [];
             return new AdventureRun(
-                events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
+                events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, supply?.Quantity, missions)
             {
                 Origin = origin,
                 ClosingWait = closingWait,

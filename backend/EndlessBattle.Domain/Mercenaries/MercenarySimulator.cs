@@ -37,7 +37,7 @@ public sealed record MercenaryRun(
     public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
 }
 
-// WOG fire_mercenary：每 100 秒一場，以角色當下的能力滿 HP／SP 出戰，不用補給、不住宿、不捕捉
+// WOG fire_mercenary：每 100 秒一場，以角色當下的能力滿 HP／SP 出戰，不用補給、不住宿
 public static class MercenarySimulator
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
