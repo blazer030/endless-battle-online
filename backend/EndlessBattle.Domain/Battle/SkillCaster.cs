@@ -259,13 +259,29 @@ public sealed class SkillCaster
     }
 
     // 暴擊後的斬殺（規格 skill-effects「Executing a weakened opponent on a critical hit」）：常駐技能裡門檻最高的一個；被封鎖或沒有時 null
-    public (EquippedSkill Skill, ExecuteEffect Effect)? Execution() =>
-        silencedRounds > 0 ? null
-        : skills.Where(equipped => equipped.Skill.IsAlwaysOn)
-            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.OfType<ExecuteEffect>()
-                .Where(effect => effect.Trigger == SkillEffectTrigger.CriticalHit)
-                .Select(effect => ((EquippedSkill Skill, ExecuteEffect Effect)?)(equipped, effect)))
-            .MaxBy(entry => entry!.Value.Effect.OpponentHitPointsBelow);
+    // 門檻相同時取先裝的那一個
+    public (EquippedSkill Skill, ExecuteEffect Effect)? Execution()
+    {
+        if (silencedRounds > 0)
+        {
+            return null;
+        }
+
+        (EquippedSkill Skill, ExecuteEffect Effect)? highest = null;
+        foreach (var equipped in skills.Where(equipped => equipped.Skill.IsAlwaysOn))
+        {
+            foreach (var effect in equipped.Skill.LevelAt(equipped.Level).Effects.OfType<ExecuteEffect>())
+            {
+                if (effect.Trigger == SkillEffectTrigger.CriticalHit
+                    && (highest is not { } current || effect.OpponentHitPointsBelow > current.Effect.OpponentHitPointsBelow))
+                {
+                    highest = (equipped, effect);
+                }
+            }
+        }
+
+        return highest;
+    }
 
     // 生效中的反射，照生效的順序（規格 skill-effects「Reflecting damage back」）
     public IReadOnlyList<(EquippedSkill Skill, ReflectEffect Effect)> Reflects() =>
