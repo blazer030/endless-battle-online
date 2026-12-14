@@ -576,22 +576,48 @@ public class InventoryServiceTests
         Assert.Equal(["update"], log);
     }
 
-    // 寵物蛋：放獸欄、能力 ×280，回傳寵物名
+    // 規格 region-eggs「The egg is consumed and the pet goes to the stable」：已有 1 隻寵物、2 顆測試平原的蛋，用一顆 → 2 隻、新的放獸欄、剩 1 顆。
+    // 一律擲 0.99：測試平原可孵的是 Common 測試雪精與 Uncommon 測試寒狼，稀有度擲 92 → Uncommon；能力 10 × 280
     [Fact]
     public async Task Use_PetEggStoresPetInPen()
     {
         var character = await AddCharacterAsync();
-        var egg = await GiveAsync(character, "test-pet-egg");
-        random.Next = new ScriptedRandom(0.0);
+        var egg = await GiveAsync(character, "test-pet-egg", 2);
+        await pets.AddAsync(character.Id, TestPets.Create(carried: true), CancellationToken);
+        random.Next = new ScriptedRandom(0.99);
 
         var result = await service.UseAsync(AccountId, egg, CancellationToken);
 
-        var pet = Assert.Single(await pets.ListAsync(character.Id, CancellationToken));
+        var owned = await pets.ListAsync(character.Id, CancellationToken);
+        Assert.Equal(2, owned.Count);
+        var pet = owned[^1];
         Assert.False(pet.Carried);
-        Assert.Equal(Content.AllMonsters.First(monster => monster.MissionId is null).Id, pet.MonsterId);
-        Assert.Equal((280, 280, 280, Now), (pet.Attack, pet.Magic, pet.Defense, pet.BornAt));
+        Assert.Equal("test-wolf", pet.MonsterId);
+        Assert.Equal((2800, 2800, 2800, Now), (pet.Attack, pet.Magic, pet.Defense, pet.BornAt));
         Assert.Equal(pet.Name, result.PetName);
-        Assert.Empty(BagOf(result.Inventory, ItemCategory.Consumable));
+        Assert.Equal([("test-pet-egg", 1)], BagOf(result.Inventory, ItemCategory.Consumable));
+    }
+
+    // 規格「Only monsters of the egg's place hatch」：測試平原的蛋用 300 次（不同亂數種子），孵出的都是在測試平原有遭遇列、沒有任務的怪
+    //（測試洞窟的測試蝙蝠、任務怪測試信使與測試雪精首領都孵不出來）
+    [Fact]
+    public async Task Use_PetEggHatchesOnlyMonstersOfItsPlace()
+    {
+        var character = await AddCharacterAsync();
+        var hatched = new HashSet<string>();
+        for (var seed = 0; seed < 300; seed++)
+        {
+            var egg = await GiveAsync(character, "test-pet-egg");
+            random.Next = new SeededRandom(seed);
+
+            await service.UseAsync(AccountId, egg, CancellationToken);
+
+            var pet = Assert.Single(await pets.ListAsync(character.Id, CancellationToken));
+            hatched.Add(pet.MonsterId);
+            await pets.RemoveAsync(character.Id, pet.Id, CancellationToken);
+        }
+
+        Assert.Equal(["test-sprite", "test-wolf"], hatched.Order());
     }
 
     // 喝下時（上次結算就是現在，不必推進）：以版本鎖寫角色 → 扣密藥 → 存密藥，從現在起 1 小時

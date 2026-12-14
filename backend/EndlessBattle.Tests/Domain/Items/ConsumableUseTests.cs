@@ -115,17 +115,18 @@ public class ConsumableUseTests
         Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: PetRules.MaxPets - 1), egg));
     }
 
-    // 物種先擲：任務怪不算，⌊2 × 0.5⌋ = 1 → 第二隻非任務怪；接著 NewPet：攻 rand(1,10) = 1、魔 10、防 5 各 ×280，個性 rand(1,4) = 2
+    // EggMonsters 是蛋的地點的遭遇怪。物種照孵化規則：任務怪不算，候選都是 Common，稀有度擲 rand(1,70)、⌊2 × 0.5⌋ = 1 → 第二隻；
+    // 接著 NewPet：攻 rand(1,10) = 1、魔 10、防 5 各 ×280，個性 rand(1,4) = 2
     [Fact]
-    public void PetEgg_UsesWogMultiplier()
+    public void PetEgg_HatchesByRarityAmongThePlacesMonsters()
     {
         MonsterDefinition[] monsters = [Monster("first"), Monster("quest", missionId: "hunt"), Monster("second")];
-        var random = new ScriptedRandom(0.0, 0.5, 0.0, 0.95, 0.45, 0.3);
+        var random = new ScriptedRandom(0.0, 0.0, 0.5, 0.0, 0.95, 0.45, 0.3);
 
         var outcome = ConsumableUse.Apply(Full(Hero, monsters: monsters), Usable(ConsumableKind.PetEgg, 280), Now, random);
 
         Assert.Equal(new CapturedPet("second", "怪物second", PetPersonality.Cold, 280, 2800, 1400, Now), outcome.Pet);
-        Assert.Equal(5, random.Consumed);
+        Assert.Equal(6, random.Consumed);
         Assert.Equal(Hero, outcome.Character);
         Assert.Empty(outcome.GrantedItemIds);
     }

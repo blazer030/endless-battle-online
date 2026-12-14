@@ -7,7 +7,8 @@ using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Items;
 
-// 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、寵物蛋的物種候選；
+// 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、
+// EggMonsters 是寵物蛋的地點遭遇列上的怪（照列的順序，可重複）；
 // Proficiency 是現職目前的熟練度、JobExperienceMultiplier 是請求當下的 JobExperience 倍率（膠囊升級給熟練度用）
 public sealed record UseContext(
     Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters,
@@ -100,12 +101,9 @@ public static class ConsumableUse
         return candidates[random.NextInt(candidates.Count)].Id;
     }
 
-    // 物種從非任務怪中 NextInt 抽，再以 PetCapture.NewPet 擲能力與個性
-    private static CapturedPet Hatch(IReadOnlyList<MonsterDefinition> monsters, int multiplier, DateTimeOffset now, IRandomSource random)
-    {
-        var candidates = monsters.Where(monster => monster.MissionId is null).ToList();
-        return PetCapture.NewPet(candidates[random.NextInt(candidates.Count)], multiplier, now, random);
-    }
+    // 物種照孵化規則（EggHatching）選，再以 PetCapture.NewPet 擲能力與個性
+    private static CapturedPet Hatch(IReadOnlyList<MonsterDefinition> monsters, int multiplier, DateTimeOffset now, IRandomSource random) =>
+        PetCapture.NewPet(EggHatching.Choose(monsters, random), multiplier, now, random);
 
     // 加經驗後立刻升級
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)
