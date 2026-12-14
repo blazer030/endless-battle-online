@@ -2268,11 +2268,12 @@ export interface components {
             /** Format: int32 */
             spirit: number;
         };
-        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
+        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePetEnterEventResponse"] | components["schemas"]["BattleEventResponsePetIdleEventResponse"] | components["schemas"]["BattleEventResponsePetDefeatEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
         BattleEventResponseAttackEventResponse: {
             /** @enum {string} */
             type?: "attack";
             attacker: components["schemas"]["CombatSide"];
+            target: components["schemas"]["CombatSide"];
             parts: components["schemas"]["StrikePartResponse"][];
             /** Format: int32 */
             damage: number;
@@ -2313,7 +2314,10 @@ export interface components {
             petName: null | string;
             petMonsterId: null | string;
             /** Format: int32 */
-            petGuard: null | number;
+            petLevel: null | number;
+            /** Format: int32 */
+            petMaxHealthPoints: null | number;
+            petOnField: null | boolean;
             /** Format: double */
             atSeconds: number;
         };
@@ -2378,29 +2382,29 @@ export interface components {
             /** Format: double */
             atSeconds: number;
         };
-        BattleEventResponsePetAttackEventResponse: {
+        BattleEventResponsePetDefeatEventResponse: {
             /** @enum {string} */
-            type?: "petAttack";
+            type?: "petDefeat";
             petName: string;
-            kind: components["schemas"]["AttackKind"];
-            hit: boolean;
-            critical: boolean;
-            /** Format: int32 */
-            damage: number;
-            /** Format: int32 */
-            targetHealthPointsAfter: number;
             /** Format: double */
             atSeconds: number;
         };
-        BattleEventResponsePetGuardEventResponse: {
+        BattleEventResponsePetEnterEventResponse: {
             /** @enum {string} */
-            type?: "petGuard";
+            type?: "petEnter";
             petName: string;
             /** Format: int32 */
-            damage: number;
+            healthPoints: number;
             /** Format: int32 */
-            guardAfter: number;
-            retired: boolean;
+            maxHealthPoints: number;
+            /** Format: double */
+            atSeconds: number;
+        };
+        BattleEventResponsePetIdleEventResponse: {
+            /** @enum {string} */
+            type?: "petIdle";
+            petName: string;
+            stunned: boolean;
             /** Format: double */
             atSeconds: number;
         };
@@ -2479,6 +2483,9 @@ export interface components {
             trueDamage: boolean;
             triggered: boolean;
             triggerKind: null | components["schemas"]["SkillTriggerKind"];
+            opponent: null | components["schemas"]["CombatSide"];
+            /** Format: int32 */
+            silenceRounds: number;
             /** Format: double */
             atSeconds: number;
         };
@@ -2550,7 +2557,7 @@ export interface components {
             settings: components["schemas"]["AdventureSettingsResponse"];
         };
         /** @enum {unknown} */
-        CombatSide: "Player" | "Monster";
+        CombatSide: "Player" | "Monster" | "Pet";
         CombatWeightsResponse: {
             hit: components["schemas"]["StatWeightsResponse"];
             evasion: components["schemas"]["StatWeightsResponse"];
@@ -3322,9 +3329,8 @@ export interface components {
         PetFoodResponse: {
             id: string;
             name: string;
-            stat: components["schemas"]["PetStat"];
             /** Format: int32 */
-            amount: number;
+            intimacy: number;
             /** Format: int64 */
             cost: number;
         };
@@ -3344,13 +3350,7 @@ export interface components {
             name: string;
             personality: components["schemas"]["PetPersonality"];
             /** Format: int32 */
-            attack: number;
-            /** Format: int32 */
-            magic: number;
-            /** Format: int32 */
-            defense: number;
-            /** Format: int32 */
-            spirit: number;
+            level: number;
             /** Format: int32 */
             satiety: number;
             /** Format: int32 */
@@ -3360,6 +3360,24 @@ export interface components {
             age: number;
             /** Format: date-time */
             nextFeedAt: string;
+            /** Format: int32 */
+            maxHealthPoints: null | number;
+            /** Format: int32 */
+            maxManaPoints: null | number;
+            /** Format: int32 */
+            physicalDamage: null | number;
+            /** Format: int32 */
+            magicDamage: null | number;
+            /** Format: int32 */
+            physicalArmor: null | number;
+            /** Format: int32 */
+            magicArmor: null | number;
+            /** Format: int32 */
+            agility: null | number;
+            /** Format: int32 */
+            spirit: null | number;
+            /** Format: int32 */
+            element: null | number;
             /** Format: double */
             activationPercent: number;
         };
@@ -3369,8 +3387,6 @@ export interface components {
             maxPets: number;
             foods: components["schemas"]["PetFoodResponse"][];
         };
-        /** @enum {unknown} */
-        PetStat: "Attack" | "Magic" | "Defense" | "Spirit";
         PlaceMonsterResponse: {
             monsterId: string;
             name: string;

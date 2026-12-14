@@ -40,7 +40,7 @@
 ## 7. API
 
 - [x] 7.1 [after: 6.10] 實作規格 `pets`「Pet listing」：`GET /api/pets` 的寵物回報 `level`、換算後的能力（`maxHealthPoints`、`maxManaPoints`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`agility`、`spirit`、`element`）與以主人目前能力算的 `activationPercent`（登場率，上限 40、一位小數），不再有 `attack`、`magic`、`defense`；果實回報 `intimacy`；任務獎勵回應的 `level` 是真正的等級。計算在 Domain／Application，endpoint 只轉型別。先寫失敗的 Testcontainers API 測試 `PetEndpointsTests.Listing_reports_level_abilities_and_entry_chance`、`Feeding_returns_raised_intimacy`。驗證：兩條測試綠。
-- [ ] 7.2 [after: 6.9] 戰鬥事件回應（規格 `pet-combat`「Battle events report the pet」）：遭遇事件回應帶五個寵物欄位、沒有 `petGuard`；攻擊事件帶 `attacker`、`target`，技能事件帶 `caster`、`opponent`（值 `Player`、`Monster`、`Pet`）與 `silenceRounds`；事件種類加 `petEnter`、`petIdle`（帶 `stunned`）、`petDefeat`，拿掉 `petGuard`、`petAttack`。先寫失敗的 API 測試 `AdventureEndpointsTests.Encounter_with_pet_reports_level_and_max_health`、`Events_use_the_three_new_pet_kinds`。驗證：測試綠；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 重新產生 `schema.ts`（不手改）。
+- [x] 7.2 [after: 6.9] 戰鬥事件回應（規格 `pet-combat`「Battle events report the pet」）：遭遇事件回應帶五個寵物欄位、沒有 `petGuard`；攻擊事件帶 `attacker`、`target`，技能事件帶 `caster`、`opponent`（值 `Player`、`Monster`、`Pet`）與 `silenceRounds`；事件種類加 `petEnter`、`petIdle`（帶 `stunned`）、`petDefeat`，拿掉 `petGuard`、`petAttack`。先寫失敗的 API 測試 `AdventureEndpointsTests.Encounter_with_pet_reports_level_and_max_health`、`Events_use_the_three_new_pet_kinds`。驗證：測試綠；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 重新產生 `schema.ts`（不手改）。
 
 ## 8. 前端：事件、戰報、舞台的最小呈現與同伴頁
 

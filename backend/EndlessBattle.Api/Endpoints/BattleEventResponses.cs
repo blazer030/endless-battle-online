@@ -9,6 +9,9 @@ namespace EndlessBattle.Api.Endpoints;
 [JsonDerivedType(typeof(RoundEventResponse), "round")]
 [JsonDerivedType(typeof(AttackEventResponse), "attack")]
 [JsonDerivedType(typeof(SkillEventResponse), "skill")]
+[JsonDerivedType(typeof(PetEnterEventResponse), "petEnter")]
+[JsonDerivedType(typeof(PetIdleEventResponse), "petIdle")]
+[JsonDerivedType(typeof(PetDefeatEventResponse), "petDefeat")]
 [JsonDerivedType(typeof(PotionEventResponse), "potion")]
 [JsonDerivedType(typeof(DefeatEventResponse), "defeat")]
 [JsonDerivedType(typeof(TimeoutEventResponse), "timeout")]
@@ -35,11 +38,15 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.PlayerManaPoints,
             encounter.PlayerMaxManaPoints,
             encounter.PetName,
-            encounter.PetMonsterId),
+            encounter.PetMonsterId,
+            encounter.PetLevel,
+            encounter.PetMaxHealthPoints,
+            encounter.PetOnField),
         RoundEvent round => new RoundEventResponse(round.AtSeconds, round.Round),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
+            attack.Target,
             attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.DamageType, part.Hit, part.Critical, part.Resisted, part.Damage)).ToList(),
             attack.Damage,
             attack.ElementMultiplier,
@@ -63,7 +70,12 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.Lasting,
             skill.TrueDamage,
             skill.Triggered,
-            skill.TriggerKind),
+            skill.TriggerKind,
+            skill.Opponent,
+            skill.SilenceRounds),
+        PetEnterEvent enter => new PetEnterEventResponse(enter.AtSeconds, enter.PetName, enter.HealthPoints, enter.MaxHealthPoints),
+        PetIdleEvent idle => new PetIdleEventResponse(idle.AtSeconds, idle.PetName, idle.Stunned),
+        PetDefeatEvent defeat => new PetDefeatEventResponse(defeat.AtSeconds, defeat.PetName),
         PotionEvent potion => new PotionEventResponse(potion.AtSeconds, potion.ItemId, potion.Name, potion.HealthPoints, potion.ManaPoints, potion.Remaining),
         DefeatEvent defeat => new DefeatEventResponse(defeat.AtSeconds, defeat.Loser),
         TimeoutEvent timeout => new TimeoutEventResponse(timeout.AtSeconds, timeout.Rounds, timeout.DamageDealt),
@@ -106,7 +118,7 @@ public abstract record BattleEventResponse(double AtSeconds)
     };
 }
 
-// PetName、PetMonsterId 只在帶寵物出戰時才有值
+// 寵物的五欄只在帶寵物出戰時才有值；寵物每場從場外開始，PetOnField 是 false
 public sealed record EncounterEventResponse(
     double AtSeconds,
     string MonsterId,
@@ -119,14 +131,19 @@ public sealed record EncounterEventResponse(
     int PlayerManaPoints,
     int PlayerMaxManaPoints,
     string? PetName,
-    string? PetMonsterId) : BattleEventResponse(AtSeconds);
+    string? PetMonsterId,
+    int? PetLevel,
+    int? PetMaxHealthPoints,
+    bool? PetOnField) : BattleEventResponse(AtSeconds);
 
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 
 // Parts 是這一下的各份（一份或兩份），Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
+// TargetHealthPointsAfter 是被打的一方（Target）的 HP
 public sealed record AttackEventResponse(
     double AtSeconds,
     CombatSide Attacker,
+    CombatSide Target,
     IReadOnlyList<StrikePartResponse> Parts,
     int Damage,
     double ElementMultiplier,
@@ -139,7 +156,9 @@ public sealed record StrikePartResponse(AttackKind Kind, DamageType DamageType, 
 
 // Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算；
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷；
-// Triggered 表示這筆是出手命中後或出手打完後觸發的效果結算，不是技能的發動；TriggerKind 是特別的觸發（追加出手），其他為 null
+// Triggered 表示這筆是出手命中後或出手打完後觸發的效果結算，不是技能的發動；TriggerKind 是特別的觸發（追加出手），其他為 null；
+// Opponent 是這次被做了事的一方（OpponentHealthPointsAfter 是它的 HP），什麼都沒對對手做時 null；SilenceRounds 是對它掛上的封鎖回合數；
+// ManaPointsAfter、Heal 是施放者的
 public sealed record SkillEventResponse(
     double AtSeconds,
     CombatSide Caster,
@@ -158,7 +177,18 @@ public sealed record SkillEventResponse(
     bool Lasting,
     bool TrueDamage,
     bool Triggered,
-    SkillTriggerKind? TriggerKind) : BattleEventResponse(AtSeconds);
+    SkillTriggerKind? TriggerKind,
+    CombatSide? Opponent,
+    int SilenceRounds) : BattleEventResponse(AtSeconds);
+
+// 寵物登場（登場的擲骰擲中）
+public sealed record PetEnterEventResponse(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEventResponse(AtSeconds);
+
+// 寵物這回合不動：活力沒過（Stunned false），或延續的暈眩在寵物步驟暈住（Stunned true）
+public sealed record PetIdleEventResponse(double AtSeconds, string PetName, bool Stunned) : BattleEventResponse(AtSeconds);
+
+// 寵物的 HP 到 0、這一場退場；戰鬥的輸贏仍只看主角與怪物
+public sealed record PetDefeatEventResponse(double AtSeconds, string PetName) : BattleEventResponse(AtSeconds);
 
 // HealthPoints／ManaPoints 是實際回復量；Remaining 是喝完後的剩餘數量
 public sealed record PotionEventResponse(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEventResponse(AtSeconds);

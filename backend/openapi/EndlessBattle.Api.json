@@ -1882,6 +1882,15 @@
             "$ref": "#/components/schemas/BattleEventResponseSkillEventResponse"
           },
           {
+            "$ref": "#/components/schemas/BattleEventResponsePetEnterEventResponse"
+          },
+          {
+            "$ref": "#/components/schemas/BattleEventResponsePetIdleEventResponse"
+          },
+          {
+            "$ref": "#/components/schemas/BattleEventResponsePetDefeatEventResponse"
+          },
+          {
             "$ref": "#/components/schemas/BattleEventResponsePotionEventResponse"
           },
           {
@@ -1919,6 +1928,9 @@
             "round": "#/components/schemas/BattleEventResponseRoundEventResponse",
             "attack": "#/components/schemas/BattleEventResponseAttackEventResponse",
             "skill": "#/components/schemas/BattleEventResponseSkillEventResponse",
+            "petEnter": "#/components/schemas/BattleEventResponsePetEnterEventResponse",
+            "petIdle": "#/components/schemas/BattleEventResponsePetIdleEventResponse",
+            "petDefeat": "#/components/schemas/BattleEventResponsePetDefeatEventResponse",
             "potion": "#/components/schemas/BattleEventResponsePotionEventResponse",
             "defeat": "#/components/schemas/BattleEventResponseDefeatEventResponse",
             "timeout": "#/components/schemas/BattleEventResponseTimeoutEventResponse",
@@ -1935,6 +1947,7 @@
       "BattleEventResponseAttackEventResponse": {
         "required": [
           "attacker",
+          "target",
           "parts",
           "damage",
           "elementMultiplier",
@@ -1950,6 +1963,9 @@
             "type": "string"
           },
           "attacker": {
+            "$ref": "#/components/schemas/CombatSide"
+          },
+          "target": {
             "$ref": "#/components/schemas/CombatSide"
           },
           "parts": {
@@ -2013,6 +2029,9 @@
           "playerMaxManaPoints",
           "petName",
           "petMonsterId",
+          "petLevel",
+          "petMaxHealthPoints",
+          "petOnField",
           "atSeconds"
         ],
         "properties": {
@@ -2066,6 +2085,26 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "petLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "petMaxHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "petOnField": {
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "atSeconds": {
@@ -2262,6 +2301,83 @@
           }
         }
       },
+      "BattleEventResponsePetDefeatEventResponse": {
+        "required": [
+          "petName",
+          "atSeconds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "petDefeat"
+            ],
+            "type": "string"
+          },
+          "petName": {
+            "type": "string"
+          },
+          "atSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BattleEventResponsePetEnterEventResponse": {
+        "required": [
+          "petName",
+          "healthPoints",
+          "maxHealthPoints",
+          "atSeconds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "petEnter"
+            ],
+            "type": "string"
+          },
+          "petName": {
+            "type": "string"
+          },
+          "healthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxHealthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BattleEventResponsePetIdleEventResponse": {
+        "required": [
+          "petName",
+          "stunned",
+          "atSeconds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "petIdle"
+            ],
+            "type": "string"
+          },
+          "petName": {
+            "type": "string"
+          },
+          "stunned": {
+            "type": "boolean"
+          },
+          "atSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "BattleEventResponsePotionEventResponse": {
         "required": [
           "itemId",
@@ -2412,6 +2528,8 @@
           "trueDamage",
           "triggered",
           "triggerKind",
+          "opponent",
+          "silenceRounds",
           "atSeconds"
         ],
         "properties": {
@@ -2491,6 +2609,20 @@
                 "$ref": "#/components/schemas/SkillTriggerKind"
               }
             ]
+          },
+          "opponent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CombatSide"
+              }
+            ]
+          },
+          "silenceRounds": {
+            "type": "integer",
+            "format": "int32"
           },
           "atSeconds": {
             "type": "number",

@@ -5,13 +5,19 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
+using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.World;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -452,6 +458,80 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var carried = saved.Single(pet => pet.Carried);
         Assert.Equal((10 + (30 + wins) / 50, (30 + wins) % 50), (carried.Intimacy, carried.IntimacyWins));
         Assert.Equal((10, 30), (saved.Single(pet => !pet.Carried).Intimacy, saved.Single(pet => !pet.Carried).IntimacyWins));
+    }
+
+    // 規格 pet-combat「Battle events report the pet」例子「Encounter with a pet」「Encounter without a pet」：
+    // 帶 Lv 11 的寵物，遭遇事件帶名字、物種、等級、最大 HP（物種在那一級乘親密度比例）與 petOnField false；沒帶寵物時五欄都是 null
+    [Fact]
+    public async Task Encounter_with_pet_reports_level_and_max_health()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var withoutPet = EventsOfType(await WatchAsync(factory, client, 10), "encounter")[0];
+        foreach (var field in new[] { "petName", "petMonsterId", "petLevel", "petMaxHealthPoints", "petOnField" })
+        {
+            Assert.Equal(JsonValueKind.Null, withoutPet.GetProperty(field).ValueKind);
+        }
+
+        var characterId = (await StoredCharacterAsync(factory, client)).Id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IPetRepository>()
+                .AddAsync(characterId, TestPets.Create("小白", "test-sprite", intimacy: 40, carried: true) with { Level = 11 }, CancellationToken);
+        }
+
+        var encounter = EventsOfType(await WatchAsync(factory, client, 10), "encounter")[0];
+
+        var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
+        var maxHealthPoints = PetAbilities.Of(content.GetMonster("test-sprite"), 11, 40).HealthPoints;
+        Assert.Equal(
+            ("小白", "test-sprite", 11, maxHealthPoints, false),
+            (encounter.GetProperty("petName").GetString(), encounter.GetProperty("petMonsterId").GetString(), encounter.GetProperty("petLevel").GetInt32(),
+                encounter.GetProperty("petMaxHealthPoints").GetInt32(), encounter.GetProperty("petOnField").GetBoolean()));
+        Assert.False(encounter.TryGetProperty("petGuard", out _));
+    }
+
+    // 規格 pet-combat「Battle events report the pet」：寵物用登場、不動、倒下三種事件；攻擊事件帶 attacker 與 target、技能事件帶 caster、opponent 與 silenceRounds；
+    // 沒有 petGuard、petAttack。測試用的亂數每場重來，看實際戰鬥湊不齊三種事件，所以用 API 的序列化設定把領域事件轉成回應來比對，再看 OpenAPI 文件
+    [Fact]
+    public async Task Events_use_the_three_new_pet_kinds()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var options = factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        JsonElement Serialized(BattleEvent battleEvent) =>
+            JsonSerializer.SerializeToElement(BattleEventResponse.From(battleEvent), options);
+
+        var enter = Serialized(new PetEnterEvent(1.5, "小白", 228, 228));
+        Assert.Equal(("petEnter", "小白", 228, 228),
+            (enter.GetProperty("type").GetString(), enter.GetProperty("petName").GetString(), enter.GetProperty("healthPoints").GetInt32(), enter.GetProperty("maxHealthPoints").GetInt32()));
+        var idle = Serialized(new PetIdleEvent(2, "小白", Stunned: true));
+        Assert.Equal(("petIdle", "小白", true), (idle.GetProperty("type").GetString(), idle.GetProperty("petName").GetString(), idle.GetProperty("stunned").GetBoolean()));
+        var defeat = Serialized(new PetDefeatEvent(3, "小白"));
+        Assert.Equal(("petDefeat", "小白"), (defeat.GetProperty("type").GetString(), defeat.GetProperty("petName").GetString()));
+
+        // 例子「A hit on the pet」：怪物的 40 打在 228 的寵物上 → 188
+        var hit = Serialized(new AttackEvent(4, CombatSide.Monster, [], 40, 1, 188) { Target = CombatSide.Pet });
+        Assert.Equal(("Monster", "Pet", 188),
+            (hit.GetProperty("attacker").GetString(), hit.GetProperty("target").GetString(), hit.GetProperty("targetHealthPointsAfter").GetInt32()));
+        // 例子「A tick of poison on the pet」「A silence on the pet」
+        var poison = Serialized(new SkillEvent(5, CombatSide.Monster, "poison", "毒", 1, 10, 0, Damage: 25, OpponentHealthPointsAfter: 163, Lasting: true)
+        {
+            Opponent = CombatSide.Pet,
+        });
+        Assert.Equal(("Monster", true, "Pet", 25, 163, 0),
+            (poison.GetProperty("caster").GetString(), poison.GetProperty("lasting").GetBoolean(), poison.GetProperty("opponent").GetString(),
+                poison.GetProperty("damage").GetInt32(), poison.GetProperty("opponentHealthPointsAfter").GetInt32(), poison.GetProperty("silenceRounds").GetInt32()));
+        var silence = Serialized(new SkillEvent(6, CombatSide.Monster, "seal", "封印", 1, 10, 0, Triggered: true) { Opponent = CombatSide.Pet, SilenceRounds = 2 });
+        Assert.Equal(("Pet", 2), (silence.GetProperty("opponent").GetString(), silence.GetProperty("silenceRounds").GetInt32()));
+        var buff = Serialized(new SkillEvent(7, CombatSide.Pet, "guard", "守護", 1, 10, 5));
+        Assert.Equal(("Pet", JsonValueKind.Null), (buff.GetProperty("caster").GetString(), buff.GetProperty("opponent").ValueKind));
+
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", CancellationToken);
+        Assert.Contains("\"petEnter\"", document);
+        Assert.Contains("\"petIdle\"", document);
+        Assert.Contains("\"petDefeat\"", document);
+        Assert.DoesNotContain("\"petGuard\"", document);
+        Assert.DoesNotContain("\"petAttack\"", document);
     }
 
     // offline 的頂層欄位＝advance 的全部頂層欄位＋offline；advance 多了欄位而 offline 沒跟上時這條會失敗
