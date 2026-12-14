@@ -398,6 +398,10 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasMaxLength(6)
                 .HasColumnName("hunger_since");
             entity.Property(e => e.Intimacy).HasColumnName("intimacy");
+            entity.Property(e => e.IntimacyWins).HasColumnName("intimacy_wins");
+            entity.Property(e => e.Level)
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("level");
             entity.Property(e => e.Magic).HasColumnName("magic");
             entity.Property(e => e.MonsterId)
                 .HasMaxLength(32)

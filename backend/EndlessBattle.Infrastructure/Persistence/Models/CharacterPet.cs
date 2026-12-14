@@ -33,5 +33,9 @@ public partial class CharacterPet
 
     public DateTime HungerSince { get; set; }
 
+    public int Level { get; set; }
+
+    public int IntimacyWins { get; set; }
+
     public virtual Character Character { get; set; } = null!;
 }

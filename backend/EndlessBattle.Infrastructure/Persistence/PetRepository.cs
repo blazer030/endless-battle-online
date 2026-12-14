@@ -15,7 +15,11 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
             .ToListAsync(cancellationToken);
         return rows.Select(row => new Pet(
             row.Id, row.MonsterId, row.Name, (PetPersonality)row.Personality, row.Attack, row.Magic, row.Defense,
-            row.Spirit, row.Satiety, row.Intimacy, row.Carried, ToUtc(row.BornAt), ToUtc(row.HungerSince))).ToList();
+            row.Spirit, row.Satiety, row.Intimacy, row.Carried, ToUtc(row.BornAt), ToUtc(row.HungerSince))
+        {
+            Level = row.Level,
+            IntimacyWins = row.IntimacyWins,
+        }).ToList();
     }
 
     public async Task<long> AddAsync(long characterId, Pet pet, CancellationToken cancellationToken)
@@ -65,6 +69,8 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
         row.Spirit = pet.Spirit;
         row.Satiety = pet.Satiety;
         row.Intimacy = pet.Intimacy;
+        row.Level = pet.Level;
+        row.IntimacyWins = pet.IntimacyWins;
         row.Carried = pet.Carried;
         row.BornAt = pet.BornAt.UtcDateTime;
         row.HungerSince = pet.HungerSince.UtcDateTime;
