@@ -1567,6 +1567,18 @@ public sealed class JsonGameContent : IGameContent
 
         RejectRemovedStatKeys($"怪物 {entry.Id}", entry);
 
+        MonsterRarity? rarity = entry.Rarity switch
+        {
+            null => null,
+            var value when Enum.TryParse<MonsterRarity>(value, ignoreCase: true, out var stated) && Enum.IsDefined(stated) => stated,
+            var value => throw new GameContentException($"怪物 {entry.Id} 的 rarity 無法辨識：{value}"),
+        };
+
+        if (entry.MissionId is not null && entry.Hatchable == true)
+        {
+            throw new GameContentException($"怪物 {entry.Id} 是任務 {entry.MissionId} 的怪物，hatchable 不能是 true");
+        }
+
         return new MonsterDefinition(
             entry.Id,
             entry.Name,
@@ -1599,6 +1611,8 @@ public sealed class JsonGameContent : IGameContent
             MagicCriticalResistance = entry.MagicCriticalResistance,
             MagicResistance = entry.MagicResistance,
             StatusResistance = entry.StatusResistance,
+            StatedRarity = rarity,
+            StatedHatchable = entry.Hatchable,
         };
     }
 
@@ -2076,7 +2090,9 @@ public sealed class JsonGameContent : IGameContent
         int? PhysicalCriticalResistance,
         int? MagicCriticalResistance,
         int? MagicResistance,
-        int? StatusResistance) : StatKeysEntry;
+        int? StatusResistance,
+        string? Rarity,
+        bool? Hatchable) : StatKeysEntry;
 
     private sealed record DropContentEntry(string ItemId, int DropRarity);
 

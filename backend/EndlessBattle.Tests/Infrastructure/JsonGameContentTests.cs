@@ -563,6 +563,65 @@ public class JsonGameContentTests
             strict: true);
     }
 
+    // 規格 region-eggs「Defaults follow the encounter rate」：沒寫 rarity、hatchable 時，出現率 0 是 Common、其他 Uncommon；有任務（含 NPC）不可孵
+    [Theory]
+    [InlineData("test-sprite", MonsterRarity.Common, true)]
+    [InlineData("test-wolf", MonsterRarity.Uncommon, true)]
+    [InlineData("test-herald", MonsterRarity.Common, false)]
+    [InlineData("test-sprite-chief", MonsterRarity.Uncommon, false)]
+    public void Load_DerivesRarityAndHatchableWhenNotStated(string monsterId, MonsterRarity rarity, bool hatchable)
+    {
+        var monster = JsonGameContent.Load(TestContentDirectory).GetMonster(monsterId);
+
+        Assert.Equal((rarity, hatchable), (monster.Rarity, monster.Hatchable));
+    }
+
+    // 規格「Stated values win over the defaults」
+    [Fact]
+    public void Load_StatedRarityAndHatchableWinOverTheDefaults()
+    {
+        var monster = ValidMonster.Replace("\"money\": 5", "\"money\": 5, \"rarity\": \"Legendary\", \"hatchable\": false");
+
+        var sprite = LoadMonsters($$"""{ "monsters": [{{monster}}] }""").GetMonster("sprite");
+
+        Assert.Equal((MonsterRarity.Legendary, false), (sprite.Rarity, sprite.Hatchable));
+    }
+
+    // 規格「A mission monster cannot be marked hatchable」：第一隻 mission-267 的任務怪是 monster-434
+    [Fact]
+    public void Load_RejectsAHatchableMissionMonster()
+    {
+        var exception = LoadShippedContentWith("monsters.json", "\"missionId\": \"mission-267\"", "\"missionId\": \"mission-267\", \"hatchable\": true");
+
+        Assert.Contains("monster-434", exception.Message);
+        Assert.Contains("hatchable", exception.Message);
+    }
+
+    // 稀有度只能是四個值之一
+    [Fact]
+    public void Load_RejectsAnUnknownRarity()
+    {
+        var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", "\"rarity\": \"Epic\", \"encounterRate\":");
+
+        Assert.Contains("monster-1", exception.Message);
+        Assert.Contains("rarity", exception.Message);
+    }
+
+    // 規格「The official content states neither field」：355 隻可孵（354 隻在 21 個地點有遭遇列、不死小白只在全域清單），都是 Common 或 Uncommon
+    [Fact]
+    public void Official_monsters_state_no_rarity_and_355_hatch()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+        var text = File.ReadAllText(Path.Combine(ShippedContentDirectory, "monsters.json"));
+
+        Assert.DoesNotContain("\"rarity\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"hatchable\"", text, StringComparison.Ordinal);
+        var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
+        Assert.Equal(355, hatchable.Count);
+        Assert.All(hatchable, monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
+        Assert.Contains(hatchable, monster => monster.Id == "monster-192");
+    }
+
     [Fact]
     public void Load_Rejects_DuplicateMonsterId()
     {

@@ -58,6 +58,17 @@ public sealed record MonsterDefinition(
 
     public int? ArmorPenetration { get; init; }
 
+    // 內容寫的稀有度與可否孵化，沒寫時為 null（規格 region-eggs「Monsters carry a rarity and a hatchable flag」）
+    public MonsterRarity? StatedRarity { get; init; }
+
+    public bool? StatedHatchable { get; init; }
+
+    // 沒寫稀有度時：遇敵率 0 是 Common、其他 Uncommon
+    public MonsterRarity Rarity => StatedRarity ?? (Meet == 0 ? MonsterRarity.Common : MonsterRarity.Uncommon);
+
+    // 任務怪與 NPC 一律孵不出來；其他沒寫時可孵
+    public bool Hatchable => MissionId is null && (StatedHatchable ?? true);
+
     // 技能與發動率來自 monster-skills.json，載入時解析好；沒有技能時為空
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = [];
 }
