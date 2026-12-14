@@ -334,8 +334,9 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 照慣例：倒下補「沒有手碰到劍」（現用圖劍插在地上還被手握著）；勝利（`VICTORY`）左手伸直把劍舉過頭；喝藥不畫塞子。
   - Gemini 圖（`gemini-pose.webp`，切格 `gemini/swordsman-m-pose/`）使用者：「看起來動作都正常，應該可以直接請 codex 產」。
   - Codex：`codexfromgem/run-swm.sh`（swmbrief-A/B/C、swmtpl-*、swmstyle-codex-idle.png），三張各一次，沒改任何動作。外觀寫約 3 頭身、尖翹短亂髮、暗紅菱格棉甲高領、銀胸甲肩甲護臂護膝脛甲、紅腰帶垂尾、炭棕長褲；B 受擊 > <、C 倒下漩渦眼劍平放兩手空、喝藥 ^ ^ 沒塞子。
-  - 後製：`post.py swmcfg src=swordsman-m-pose` → `post11.py codexfromgem/swmcfg-4x3.png swordsman-m-codexfromgem trial-swmcfg-swordsman-m`（348×327，anchor 0.9327；待機人物高 271，現用 272）。對照 `compare4.py swm` → `shots/cfg4swm-*.png`。
-  - 素材庫 v585 在二階板放了候選列 `swordsman-m-codexgem`（blob 8fcbe2075803a8b27b1a4e01b72bcfab），二階板高 4936 → 5174，等使用者確認。
+  - 後製：`post.py swmcfg src=swordsman-m-pose` → `post11.py codexfromgem/swmcfg-4x3.png swordsman-m-codexfromgem trial-swmcfg-swordsman-m`（353×332，anchor 0.9337；待機人物高 272，現用 272）。對照 `compare4.py swm` → `shots/cfg4swm-*.png`。
+  - 使用者：「只有待機的手套不見了一隻」（A 張待機握劍的手是空手）→ `run-swm.sh A2`（swmbrief-A2 補一句每格兩手都戴棕色皮手套、待機握劍的手也是），`post.py swmcfg src=swordsman-m-pose 0=A2` 只換待機格，其他 10 格逐位元不變；第一版合成留在 `swmcfg-4x3-v1.png`。
+  - 素材庫 v585 在二階板放了候選列 `swordsman-m-codexgem`（第一版 blob 8fcbe2075803a8b27b1a4e01b72bcfab），v586 換成補手套版（blob e6ad46041449989980e91d369765c621），二階板高 4936 → 5207，等使用者確認。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
