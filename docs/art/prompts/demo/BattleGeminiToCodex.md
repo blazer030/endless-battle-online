@@ -325,7 +325,8 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Gemini 圖（`gemini-pose.webp`，切格 `gemini/bard-f-pose/`）使用者：「女樂手動作，我覺得沒什麼大問題，可以請 codex 畫」。喝藥格 Gemini 已畫成開心閉眼 ^ ^，說明照男樂手的寫法，沒另外改表情。
   - Codex：`codexfromgem/run-bfd.sh`（bfdbrief-A/B/C、bfdtpl-*、bfdstyle-codex-idle.png），三張各一次，沒改任何動作。
   - 後製：`post.py bfdcfg src=bard-f-pose` → `post11.py codexfromgem/bfdcfg-4x3.png bard-f-codexfromgem trial-bfdcfg-bard-f`（328×316，anchor 0.9272；待機人物高 270，現用 271）。對照 `compare4.py bfd` → `shots/cfg4bfd-*.png`。
-  - 素材庫 v579 在一階板放了候選列 `bard-f-codexgem`（blob 9a610c3299c1cfaba8bdbbff68932e5d），等使用者確認。
+  - 使用者：「倒下的那個琴變型了」——C 張倒下格 Codex 把琴畫成兩頭都有琴頭。只重畫 C（`run-bfd.sh C2`，`bfdbrief-C2.txt` 補寫「琴身那端沒有弦軸、只有一個琴頸和一個琴頭」），`post.py bfdcfg src=bard-f-pose 8=C2` 只換倒下格，其他格不動（第一版組合留在 `bfdcfg-4x3-v1.png`）。
+  - 素材庫 v580 一階板的候選列 `bard-f-codexgem` 換成修好的版本（blob 5d5c9a25bda11907559871535e7b5c43；v579 的第一版 9a610c3299c1cfaba8bdbbff68932e5d 不再使用），等使用者確認。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
