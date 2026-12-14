@@ -2923,3 +2923,119 @@ tests:
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillEffect.test.tsx
 -->
+
+---
+### Requirement: A damage adjustment can depend on the opponent's HP
+
+A `DamageMultiplier` modifier SHALL accept an optional `opponentHitPointsBelow`, a number from 1 to 99. Such a modifier SHALL apply to a hit only when, just before that hit is resolved, the opposing combatant's HP × 100 is below `opponentHitPointsBelow` × its maximum HP; each hit of an entry with several hits SHALL be judged on its own. When a pet takes the hit for the player, the player's HP SHALL still be the one that is read. The modifier SHALL behave the same in a monster's skill. Content loading SHALL fail with a `GameContentException` that names the skill and the level when `opponentHitPointsBelow` is below 1 or above 99, is on a modifier of another kind, or is on a modifier that also has `chance`. The strike line of the effect summary SHALL write such a modifier as `對手 HP 低於 <value>% 時傷害 ×<percent ÷ 100>`.
+
+#### Scenario: The multiplier counts only below the threshold
+
+- **GIVEN** a caster with physical damage 100 to 100 whose skill has one entry `PhysicalDamage` 200% `Physical` with `DamageMultiplier` 130 and `opponentHitPointsBelow` 30, and the hit lands without a critical
+
+##### Example: damage before armor
+
+| Opponent HP / maximum HP | Damage |
+| --- | --- |
+| 300 / 1000 | 200 |
+| 299 / 1000 | 260 |
+| 1000 / 1000 | 200 |
+
+- **WHEN** the skill is activated against the opponent of a row
+- **THEN** the hit's damage before armor is the value of the row
+
+#### Scenario: Each hit is judged on its own
+
+- **GIVEN** the same caster with an entry `PhysicalDamage` 100% `Physical` of 2 hits with `DamageMultiplier` 150 and `opponentHitPointsBelow` 50, an opponent with armor 0, maximum HP 1000 and 550 HP, and both hits land without a critical
+- **WHEN** the skill is activated
+- **THEN** the first hit deals 100 and the second 150
+
+#### Scenario: Placements that are refused
+
+##### Example: modifiers
+
+| Modifier | Result |
+| --- | --- |
+| `DamageMultiplier` 130 with `opponentHitPointsBelow` 0 | refused |
+| `DamageMultiplier` 130 with `opponentHitPointsBelow` 100 | refused |
+| `DamageMultiplier` 130 with `opponentHitPointsBelow` 30 and `chance` 50 | refused |
+| `IgnoreArmor` 30 with `opponentHitPointsBelow` 30 | refused |
+| `DamageMultiplier` 130 with `opponentHitPointsBelow` 30 | loads |
+
+- **WHEN** the content is loaded with the modifier of a row
+- **THEN** the result is as the row says
+
+#### Scenario: The strike line names the condition
+
+- **WHEN** the summary is generated for an entry `PhysicalDamage` 210% with `AlwaysCritical` and `DamageMultiplier` 130 with `opponentHitPointsBelow` 30
+- **THEN** the strike line is `造成 210% 物理傷害（必定暴擊、對手 HP 低於 30% 時傷害 ×1.3）`
+
+<!-- @trace
+source: tier-two-assassin
+updated: 2026-12-14
+code:
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AssassinPremiseTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/content/missions.json
+  - frontend/src/api/schema.ts
+  - backend/content/job-skills.json
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AssassinPartsForMonstersTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/content/encounters.json
+  - backend/content/monster-skills.json
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpeningRoundsTests.cs
+  - backend/content/skills.json
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
+tests:
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/stageModel.test.ts
+-->
