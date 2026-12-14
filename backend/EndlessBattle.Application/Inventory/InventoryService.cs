@@ -107,7 +107,7 @@ public sealed class InventoryService(
             var petCount = item.Consumable == ConsumableKind.PetEgg ? (await pets.ListAsync(character.Id, cancellationToken)).Count : 0;
             // 熟練度相關的值只有經驗膠囊用得到，結算後才讀（見下方）
             var context = new UseContext(
-                character, content.GetJob(character.JobId), petCount, content.AllItems, EggMonsters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
+                character, content.GetJob(character.JobId), petCount, content.AllItems, EggEncounters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
             var reasons = ConsumableUse.CanUse(context, item);
             if (reasons.Count > 0)
             {
@@ -298,10 +298,11 @@ public sealed class InventoryService(
     private Task<InventoryState> LoadAsync(long characterId, CancellationToken cancellationToken) =>
         BagReader.LoadAsync(inventory, equipment, characterId, cancellationToken);
 
-    // 寵物蛋的地點遭遇列上的怪，照列的順序；全域清單（placeId 0）不算。其他道具用不到
-    private IReadOnlyList<MonsterDefinition> EggMonsters(ItemDefinition item) =>
+    // 寵物蛋的地點遭遇列，照列的順序；全域清單（placeId 0）不算。其他道具用不到
+    private IReadOnlyList<EggEncounter> EggEncounters(ItemDefinition item) =>
         item.EggPlaceId is { } placeId
-            ? content.AllEncounters.Where(row => row.PlaceId == placeId).Select(row => content.GetMonster(row.MonsterId)).ToList()
+            ? content.AllEncounters.Where(row => row.PlaceId == placeId)
+                .Select(row => new EggEncounter(content.GetMonster(row.MonsterId), row.MinimumLevel, row.MaximumLevel)).ToList()
             : [];
 
     private static InventoryEntry FindInBag(InventoryState state, long inventoryId)

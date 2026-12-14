@@ -63,7 +63,7 @@ public class ConsumableUseTests
         new(id, $"怪物{id}", HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 1, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, Meet: 0, MissionId: missionId) { Experience = 10 };
 
     private static UseContext Full(Character character, int petCount = 0, IReadOnlyList<MonsterDefinition>? monsters = null) =>
-        new(character, Warrior, petCount, AllItems, monsters ?? [], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
+        new(character, Warrior, petCount, AllItems, [.. (monsters ?? []).Select(monster => new EggEncounter(monster, 1, 1))], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
 
     private static ItemDefinition Usable(ConsumableKind kind, int amount) => TestItems.Consumable($"use-{kind}", kind) with { Amount = amount };
 

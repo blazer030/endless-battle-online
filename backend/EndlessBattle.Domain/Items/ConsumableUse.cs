@@ -8,11 +8,14 @@ using EndlessBattle.Domain.Randomness;
 namespace EndlessBattle.Domain.Items;
 
 // 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、
-// EggMonsters 是寵物蛋的地點遭遇列上的怪（照列的順序，可重複）；
+// EggEncounters 是寵物蛋的地點遭遇列（照列的順序，同一隻怪可重複）；
 // Proficiency 是現職目前的熟練度、JobExperienceMultiplier 是請求當下的 JobExperience 倍率（膠囊升級給熟練度用）
 public sealed record UseContext(
-    Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters,
+    Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<EggEncounter> EggEncounters,
     long Proficiency, double JobExperienceMultiplier, string? MasterySkillName);
+
+// 蛋的地點的一條遭遇列：怪與遇到的等級範圍
+public sealed record EggEncounter(MonsterDefinition Monster, int MinimumLevel, int MaximumLevel);
 
 // GrantedItemIds 依抽出順序、各 1 個；Pet 放獸欄；Buff 以同種覆蓋寫入
 public sealed record UseOutcome(
@@ -55,7 +58,7 @@ public static class ConsumableUse
             }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
-            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggMonsters, item.Amount, now, random), 0),
+            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggEncounters, item.Amount, now, random), 0),
             ConsumableKind.ExperienceCapsule => GainExperience(context, item.Amount, random),
             ConsumableKind.Elixir when item.Elixir is { } elixir => new UseOutcome(character, [], null, 0, Buffs.Start(item.Id, elixir, now)),
             _ => throw new InvalidOperationException($"道具 {item.Id} 不能使用"),
@@ -102,8 +105,8 @@ public static class ConsumableUse
     }
 
     // 物種照孵化規則（EggHatching）選，再以 PetCapture.NewPet 擲能力與個性
-    private static CapturedPet Hatch(IReadOnlyList<MonsterDefinition> monsters, int multiplier, DateTimeOffset now, IRandomSource random) =>
-        PetCapture.NewPet(EggHatching.Choose(monsters, random), multiplier, now, random);
+    private static CapturedPet Hatch(IReadOnlyList<EggEncounter> encounters, int multiplier, DateTimeOffset now, IRandomSource random) =>
+        PetCapture.NewPet(EggHatching.Choose([.. encounters.Select(row => row.Monster)], random), multiplier, now, random);
 
     // 加經驗後立刻升級
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)
