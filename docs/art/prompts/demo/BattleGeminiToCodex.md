@@ -284,6 +284,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex：`codexfromgem/run-sf.sh`（sfbrief-A/B/C、sftpl-*、sfstyle-codex-idle.png），三張各一次（130、60、60 秒）。C 張只改喝藥表情：開心閉眼 ^ ^＋臉紅。
   - 後製：`post.py sfcfg src=thief-f-pose` → `post11.py codexfromgem/sfcfg-4x3.png thief-f-codexfromgem trial-sfcfg-thief-f`（373×322，anchor 0.9317；待機人物高 274，現用 276）。對照 `compare4.py tf` → `shots/cfg4tf-*.png`。
   - 素材庫 v571 在一階板放了候選列 `thief-f-codexgem`（blob 80ef336c422f6b330e107bc126257e00），等使用者確認。
+  - **上線**（使用者：「換成現用」，素材庫 v572）：`heroes/thief-f-*` ← `trial-sfcfg-thief-f`，`extra/drink-thief-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-tf/`、`extra-before-codexgem-tf/`。`prep_extra.py` 加 `SHEETS.pop('thief-f', None)`（備份 `prep_extra-before-codexgem-tf.py`）。`strips.py` 重做後只有 `thief-f.webp` 變，跟候選逐位元相同。舊現用 blob 578c2e762658fe215de262f095c2b2b4 移到備用（`patch-thief-f-old-spare.py`）。格子 373×322（原 369×353）。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
