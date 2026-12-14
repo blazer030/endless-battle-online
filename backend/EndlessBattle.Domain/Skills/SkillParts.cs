@@ -519,6 +519,9 @@ public static class SkillPartRules
     public static bool ActsOnCaster(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Caster }
         or BonusDamageEffect or MultiHitEffect or DamageReductionEffect or AttackElementEffect or DefenseElementEffect or ElementAdvantageEffect;
 
+    // 持續期間落在對手身上的效果：對手的能力增減、暈眩、持續傷害（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）
+    public static bool LandsOnOpponent(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Opponent } or StunEffect or DamageOverTimeEffect;
+
     // 攻擊技能的限制（規格 battle-turn-flow「Roles are checked at load」）：主動欄、出手前、每一級都有條件且冷卻至少 1、
     // 作用在自己身上的效果最多持續 1 回合；回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null。輔助技能沒有限制
     public static string? RoleProblem(SkillDefinition skill)

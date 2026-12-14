@@ -53,8 +53,14 @@ public sealed class SkillCaster
     // 這次發動裡已經觸發過命中後效果的筆（第幾筆）
     private readonly Dictionary<EquippedSkill, HashSet<int>> triggeredEntries = new(ByReference);
 
-    // 觸發後生效中的效果（沒擲中自己機率的不算）：照各自的回合數持續，出手結束也不失效
-    private readonly Dictionary<EquippedSkill, List<SkillEffect>> triggeredEffects = new(ByReference);
+    // 觸發後生效中的效果（沒擲中自己機率的不算）與它落在哪一方：照各自的回合數持續，出手結束也不失效
+    private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted)>> triggeredEffects = new(ByReference);
+
+    // 這次發動的效果落在哪一方（發動當下的 Target）；常駐技能沒有發動，不屬於哪一方
+    private readonly Dictionary<EquippedSkill, CombatSide?> afflicted = new(ByReference);
+
+    // 依對手取的修正值，重算時清空
+    private readonly Dictionary<CombatSide, BattleModifiers> against = [];
 
     // 技能這次發動是這一場的第幾次發動，給反射照生效的順序排
     private readonly Dictionary<EquippedSkill, long> activations = new(ByReference);
@@ -80,6 +86,20 @@ public sealed class SkillCaster
     }
 
     public BattleModifiers Current { get; private set; } = new();
+
+    // 對手的效果這時開始會落在哪一方，由戰鬥指定；null 表示不分（直接建立的施放者），之後對哪一方都算
+    public CombatSide? Target { get; set; }
+
+    // 面對 side 時的修正值：自己身上的效果全部算，落在對手身上的效果只算落在 side 的（以及不屬於哪一方的）
+    public BattleModifiers Against(CombatSide side)
+    {
+        if (!against.TryGetValue(side, out var modifiers))
+        {
+            against[side] = modifiers = Composed(side);
+        }
+
+        return modifiers;
+    }
 
     // 施放者的一下攻擊打中（普通攻擊或技能出手；寵物、持續傷害、反射不算），在那一下結算之後：累加的效果加一層。
     // 層數有變、修正要重新套用時回傳 true（規格 skill-effects「Ignoring armor as a standing effect」）
@@ -147,6 +167,7 @@ public sealed class SkillCaster
                 attacksDone.Remove(skill);
                 triggeredEntries.Remove(skill);
                 triggeredEffects.Remove(skill);
+                afflicted.Remove(skill);
                 expired = true;
             }
         }
@@ -291,9 +312,14 @@ public sealed class SkillCaster
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
     public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => entry.Damage);
 
-    public IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeBySkill() =>
+    public IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeBySkill() => DamageOverTimeBySkill(facing: null);
+
+    // 落在 side 身上的持續傷害
+    public IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeOn(CombatSide side) => DamageOverTimeBySkill(side);
+
+    private IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeBySkill(CombatSide? facing) =>
         [.. skills.Where(IsInEffect)
-            .Select(equipped => (equipped, ActiveEffects(equipped).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
+            .Select(equipped => (equipped, ActiveEffects(equipped, facing).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
             .Where(entry => entry.Item2 > 0)];
 
     // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開；增益放大在四捨五入前乘
@@ -476,7 +502,7 @@ public sealed class SkillCaster
             triggeredEffects[equipped] = inForce = [];
         }
 
-        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)));
+        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target)));
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
             ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds);
@@ -519,6 +545,7 @@ public sealed class SkillCaster
                 // 常駐的追加出手每次都發動；命中後效果照這次發動重新算，觸發的效果照各自回合數、從這一回合算起
                 remainingRounds[equipped] = LastingRounds(level);
                 ages[equipped] = 0;
+                afflicted[equipped] = Target;
                 extendedRounds.Remove(equipped);
                 triggeredEntries[equipped] = [];
                 triggeredEffects.Remove(equipped);
@@ -570,6 +597,7 @@ public sealed class SkillCaster
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
+            afflicted[equipped] = Target;
             activations[equipped] = ++activationCount;
             extendedRounds.Remove(equipped);
             attacksDone.Remove(equipped);
@@ -749,8 +777,15 @@ public sealed class SkillCaster
     private bool IsInEffect(EquippedSkill equipped) =>
         equipped.Skill.IsAlwaysOn || remainingRounds.ContainsKey(equipped);
 
-    private void Recompute() =>
-        Current = skills.Where(IsInEffect).Aggregate(new BattleModifiers(), ApplyComposed) with
+    private void Recompute()
+    {
+        against.Clear();
+        Current = Composed(facing: null);
+    }
+
+    // facing 為 null 時落在對手身上的效果全部算
+    private BattleModifiers Composed(CombatSide? facing) =>
+        skills.Where(IsInEffect).Aggregate(new BattleModifiers(), (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing)) with
         {
             GuaranteedHit = guaranteedStrike?.Hit ?? false,
             GuaranteedCritical = guaranteedStrike?.Critical ?? false,
@@ -758,15 +793,22 @@ public sealed class SkillCaster
 
     // 同一技能裡同一項能力的百分比相加後才乘進修正值；不同技能之間相乘；固定值與 scaling 一律相加
     // 正在生效的效果：常駐全部生效；持續中的照各自 rounds，發動時沒擲中機率的不算
-    private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped)
+    private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped) => ActiveEffects(equipped, facing: null);
+
+    // facing 不為 null 時，落在對手身上、而且落在另一方的效果不算
+    private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped, CombatSide? facing)
     {
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
         var extended = extendedRounds.GetValueOrDefault(equipped);
         var attackDone = attacksDone.Contains(equipped);
-        var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
+        var activation = afflicted.GetValueOrDefault(equipped);
+        bool Lands(SkillEffect effect, CombatSide? on) => facing is null || on is null || on == facing || !SkillPartRules.LandsOnOpponent(effect);
+        var triggered = triggeredEffects.GetValueOrDefault(equipped, [])
+            .Where(entry => age < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, entry.Afflicted))
+            .Select(entry => entry.Effect);
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
+            .Where((effect, index) => effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
@@ -774,9 +816,9 @@ public sealed class SkillCaster
     private bool HealthPointsAllow(SkillEffect effect) =>
         effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
-    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped)
+    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped, CombatSide? facing)
     {
-        var effects = ActiveEffects(equipped).ToList();
+        var effects = ActiveEffects(equipped, facing).ToList();
         var amplify = AmplifyOf(equipped);
         var percents = new Dictionary<(SkillTarget, SkillStat), double>();
         var flats = new Dictionary<(SkillTarget, SkillStat), double>();

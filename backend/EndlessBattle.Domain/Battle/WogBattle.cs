@@ -35,8 +35,9 @@ public static class WogBattle
     {
         var events = new List<BattleEvent>();
         var damageDealt = 0;
-        var playerFighter = new Fighter(CombatSide.Player, player, new SkillCaster(player, skills, monster, money));
-        var monsterFighter = new Fighter(CombatSide.Monster, monster, new SkillCaster(monster, monsterSkills ?? [], player));
+        // 對手的效果落在誰身上：這一步每一方只有一個對手
+        var playerFighter = new Fighter(CombatSide.Player, player, new SkillCaster(player, skills, monster, money) { Target = CombatSide.Monster });
+        var monsterFighter = new Fighter(CombatSide.Monster, monster, new SkillCaster(monster, monsterSkills ?? [], player) { Target = CombatSide.Player });
         var potionsUsed = 0;
         // 代擋量 ≤ 0 表示寵物不在場（退出這一場），不再代擋也不再出手
         var guard = pet?.Guard ?? 0;
@@ -156,11 +157,11 @@ public static class WogBattle
             }
         }
 
-        // 雙方目前的技能修正與套用後的能力值
+        // 雙方目前的技能修正與套用後的能力值；對手側的修正只取落在對方身上的
         void ApplyModifiers()
         {
-            playerFighter.Modifiers = playerFighter.Caster.Current;
-            monsterFighter.Modifiers = monsterFighter.Caster.Current;
+            playerFighter.Modifiers = playerFighter.Caster.Against(CombatSide.Monster);
+            monsterFighter.Modifiers = monsterFighter.Caster.Against(CombatSide.Player);
             playerFighter.State = monsterFighter.Modifiers.ApplyToOpponent(playerFighter.Modifiers.ApplyToCaster(player));
             monsterFighter.State = playerFighter.Modifiers.ApplyToOpponent(monsterFighter.Modifiers.ApplyToCaster(monster));
         }
@@ -185,8 +186,10 @@ public static class WogBattle
         // target 對異常狀態的抵抗率（%）：守方的異常狀態抵抗含目前的技能修正，攻方看精神本身
         double ResistanceOf(CombatSide target)
         {
-            var playerState = monsterFighter.Caster.Current.ApplyToOpponent(playerFighter.Caster.Current.ApplyToCaster(player));
-            var monsterState = playerFighter.Caster.Current.ApplyToOpponent(monsterFighter.Caster.Current.ApplyToCaster(monster));
+            var playerModifiers = playerFighter.Caster.Against(CombatSide.Monster);
+            var monsterModifiers = monsterFighter.Caster.Against(CombatSide.Player);
+            var playerState = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
+            var monsterState = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
             return target == CombatSide.Player
                 ? CombatFormulas.StatusResistance(playerState.StatusResistance, monsterState.Spirit)
                 : CombatFormulas.StatusResistance(monsterState.StatusResistance, playerState.Spirit);
@@ -194,8 +197,8 @@ public static class WogBattle
 
         bool Escapes()
         {
-            var playerModifiers = playerFighter.Caster.Current;
-            var monsterModifiers = monsterFighter.Caster.Current;
+            var playerModifiers = playerFighter.Caster.Against(CombatSide.Monster);
+            var monsterModifiers = monsterFighter.Caster.Against(CombatSide.Player);
             var escaping = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
             var chasing = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
             return EscapeRules.Succeeds(random, escaping.Agility, chasing.Agility, playerModifiers.EscapeBonus);
@@ -614,7 +617,7 @@ public static class WogBattle
             foreach (var caster in (Fighter[])[playerFighter, monsterFighter])
             {
                 var target = OpponentOf(caster);
-                foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeBySkill())
+                foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
                     var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target.Side)), target.Initial.MaxHealthPoints);
                     Damage(target, damage);
