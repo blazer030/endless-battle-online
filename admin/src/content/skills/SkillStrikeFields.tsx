@@ -6,6 +6,7 @@ import { skillBasisLabels } from "./skillLabels"
 import {
   blankStrikeRow,
   hasChance,
+  hasOpponentThreshold,
   modifierValueField,
   type ModifierRow,
   type SkillFormValues,
@@ -317,6 +318,19 @@ function ModifierFields({ path, rowName, label, kinds, onRemove }: ModifierField
             >
               <InputNumber
                 aria-label={valueField === "percent" ? "百分比" : "百分點"}
+                addonAfter="%"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+        )}
+        {kind !== undefined && hasOpponentThreshold(kind) && (
+          <Col span={5}>
+            <Form.Item label="對手 HP 低於（可不填）" name={[rowName, "opponentHitPointsBelow"]}>
+              <InputNumber
+                aria-label="對手 HP 低於"
+                min={1}
+                max={99}
                 addonAfter="%"
                 style={{ width: "100%" }}
               />

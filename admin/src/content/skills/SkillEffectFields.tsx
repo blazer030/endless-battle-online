@@ -1,11 +1,12 @@
 import { DeleteOutlined } from "@ant-design/icons"
-import { Button, Col, Form, InputNumber, Row, Select } from "antd"
+import { Button, Checkbox, Col, Form, InputNumber, Row, Select } from "antd"
 import type { ReactNode } from "react"
 import { contentElements, elementLabels, type ContentElement } from "../shared/elements"
 import { requiredNumber } from "../shared/rules"
 import {
   defaultEffectRow,
   extendable as extendableKind,
+  openable,
   withoutRounds,
   type EffectKind,
   type EffectMode,
@@ -48,6 +49,8 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "ReduceCooldown", label: "減少冷卻" },
   { value: "Reflect", label: "反射" },
   { value: "DamageCap", label: "傷害上限" },
+  { value: "GuaranteedStrike", label: "必定命中暴擊" },
+  { value: "Execute", label: "斬殺" },
 ]
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
@@ -198,6 +201,18 @@ const normalAttackTriggerChoices = [
   { value: "NormalAttackHit", label: "普通攻擊命中後" },
 ]
 
+const criticalHitTriggerChoices = [
+  { value: untriggered, label: "不需要" },
+  { value: "CriticalHit", label: "暴擊後" },
+]
+
+const triggerChoicesOf = (kind: EffectKind | undefined) =>
+  kind === "ReduceCooldown"
+    ? normalAttackTriggerChoices
+    : kind === "Execute"
+      ? criticalHitTriggerChoices
+      : evadedTriggerChoices
+
 // 不累加、不延長時不寫 stacking、extension；表單裡用這個值代表
 const none = "None"
 
@@ -229,6 +244,8 @@ const levelOnlyKinds: EffectKind[] = [
   "ReduceCooldown",
   "Reflect",
   "DamageCap",
+  "GuaranteedStrike",
+  "Execute",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -261,10 +278,14 @@ export function EffectRowFields({
   const target = Form.useWatch([...path, "target"], form) as SkillTarget | undefined
   const stacking = Form.useWatch([...path, "stacking", "trigger"], form) as string | undefined
   const extension = Form.useWatch([...path, "extension", "trigger"], form) as string | undefined
-  // HP 門檻給作用在自己身上的能力增減與減傷，觸發只給作用在自己身上的能力增減；命中後的效果都沒有
+  // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
+  // 開場回合給能力增減與暈眩；命中後的效果都沒有
   const onCaster = kind === "StatChange" && target === "Caster"
   const threshold = !onHit && (onCaster || kind === "DamageReduction")
-  const trigger = !onHit && (onCaster || kind === "ReduceCooldown")
+  const trigger =
+    !onHit &&
+    (onCaster || kind === "ReduceCooldown" || kind === "GuaranteedStrike" || kind === "Execute")
+  const opening = !onHit && kind !== undefined && openable(kind)
   const extendable = !onHit && kind !== undefined && extendableKind(kind)
   const nestedNumber = (name: string[], text: string) => (
     <Field>
@@ -463,6 +484,21 @@ export function EffectRowFields({
         )}
         {kind === "Reflect" && number("percent", "百分比")}
         {kind === "DamageCap" && number("percentOfMaximumHitPoints", "最大 HP %")}
+        {kind === "GuaranteedStrike" && (
+          <>
+            <Field>
+              <Form.Item name={[rowName, "alwaysHit"]} valuePropName="checked" label=" ">
+                <Checkbox aria-label={`${label} 必定命中`}>必定命中</Checkbox>
+              </Form.Item>
+            </Field>
+            <Field>
+              <Form.Item name={[rowName, "alwaysCritical"]} valuePropName="checked" label=" ">
+                <Checkbox aria-label={`${label} 必定暴擊`}>必定暴擊</Checkbox>
+              </Form.Item>
+            </Field>
+          </>
+        )}
+        {kind === "Execute" && number("opponentHitPointsBelow", "對手 HP 低於")}
         {kind !== undefined && !withoutRounds(kind) && number("rounds", "回合", true)}
         {kind === "Reflect" && (
           <Field>
@@ -494,6 +530,7 @@ export function EffectRowFields({
         )}
         {threshold &&
           optionalNumber("whileHitPointsBelow", "HP 低於（%，可不填）", "HP 低於", true)}
+        {opening && optionalNumber("openingRounds", "開場回合（可不填）", "開場回合", true)}
         {trigger && (
           <Field>
             <Form.Item
@@ -502,12 +539,7 @@ export function EffectRowFields({
               getValueProps={(value: unknown) => ({ value: value ?? untriggered })}
               normalize={(value: string) => (value === untriggered ? undefined : value)}
             >
-              <Select
-                aria-label={`${label} 觸發`}
-                options={
-                  kind === "ReduceCooldown" ? normalAttackTriggerChoices : evadedTriggerChoices
-                }
-              />
+              <Select aria-label={`${label} 觸發`} options={triggerChoicesOf(kind)} />
             </Form.Item>
           </Field>
         )}

@@ -42,6 +42,51 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
   })
 
+  // 規格 content-draft「Skill records carry the assassin parts」：開場回合、必定命中／暴擊、斬殺、傷害倍率的門檻原樣往返
+  it("keeps the assassin parts through toVo, the form values and toDto", () => {
+    const dto = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            {
+              kind: "StatChange",
+              target: "Opponent",
+              stat: "HitRating",
+              percent: -15,
+              rounds: 0,
+              openingRounds: 3,
+            },
+            { kind: "Stun", chance: 100, rounds: 0, openingRounds: 1 },
+            {
+              kind: "GuaranteedStrike",
+              alwaysHit: true,
+              alwaysCritical: false,
+              rounds: 0,
+              trigger: "Evaded",
+            },
+            { kind: "Execute", opponentHitPointsBelow: 15, rounds: 0, trigger: "CriticalHit" },
+          ],
+          strikes: [
+            {
+              source: "PhysicalDamage",
+              percent: 210,
+              damageType: "Physical",
+              modifiers: [
+                { kind: "AlwaysCritical" },
+                { kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 30 },
+              ],
+            },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+  })
+
   // 規格 content-draft「Skill records carry the swordsman parts」：出手的 when、延長、無視護甲（含累加）、減少冷卻原樣往返
   it("keeps the swordsman parts through toVo, the form values and toDto", () => {
     const dto = skillDto({

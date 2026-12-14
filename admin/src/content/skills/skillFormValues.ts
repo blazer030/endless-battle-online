@@ -37,12 +37,13 @@ export type CostRow = {
   maximum?: number
 }
 
-// 調整的一列：數值依種類放在 percent 或 amount；清空的機率是 null
+// 調整的一列：數值依種類放在 percent 或 amount；清空的機率與對手 HP 門檻是 null
 export type ModifierRow = {
   kind: StrikeModifierKind
   percent?: number
   amount?: number
   chance?: number | null
+  opponentHitPointsBelow?: number | null
 }
 
 // 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整、命中後效果時不存那個清單
@@ -108,6 +109,9 @@ export const modifierValueField = (kind: StrikeModifierKind): "percent" | "amoun
 // 每消耗 1 SP 加傷害沒有機率
 export const hasChance = (kind: StrikeModifierKind) => kind !== "DamagePerSkillPointSpent"
 
+// 只有傷害倍率可以看對手的 HP
+export const hasOpponentThreshold = (kind: StrikeModifierKind) => kind === "DamageMultiplier"
+
 const modifierFromRow = (row: ModifierRow): StrikeModifierVo => {
   const field = modifierValueField(row.kind)
   return {
@@ -116,6 +120,11 @@ const modifierFromRow = (row: ModifierRow): StrikeModifierVo => {
     ...(row.chance === undefined || row.chance === null || !hasChance(row.kind)
       ? {}
       : { chance: row.chance }),
+    ...(row.opponentHitPointsBelow === undefined ||
+    row.opponentHitPointsBelow === null ||
+    !hasOpponentThreshold(row.kind)
+      ? {}
+      : { opponentHitPointsBelow: row.opponentHitPointsBelow }),
   }
 }
 

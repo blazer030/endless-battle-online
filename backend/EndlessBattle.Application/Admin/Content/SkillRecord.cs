@@ -114,6 +114,10 @@ public sealed record StrikeModifierRecord
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Chance { get; init; }
+
+    // 只在對手 HP 低於這個百分比時才算（只有 DamageMultiplier）；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? OpponentHitPointsBelow { get; init; }
 }
 
 // 每個部分以 kind 區分種類，內容檔與 API 都一樣；屬性的宣告順序就是內容檔的欄位順序
@@ -212,6 +216,8 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ReduceCooldownEffectRecord), "ReduceCooldown")]
 [JsonDerivedType(typeof(ReflectEffectRecord), "Reflect")]
 [JsonDerivedType(typeof(DamageCapEffectRecord), "DamageCap")]
+[JsonDerivedType(typeof(GuaranteedStrikeEffectRecord), "GuaranteedStrike")]
+[JsonDerivedType(typeof(ExecuteEffectRecord), "Execute")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -233,6 +239,11 @@ public abstract record SkillEffectRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyOrder(4)]
     public EffectExtensionRecord? Extension { get; init; }
+
+    // 只在戰鬥的第 1～N 回合有效；沒有時不寫這個鍵，寫在最後（不會和 when、trigger、whileHitPointsBelow、extension 一起）
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(5)]
+    public int? OpeningRounds { get; init; }
 }
 
 public sealed record EffectExtensionRecord
@@ -280,6 +291,24 @@ public sealed record ReflectRestoreRecord
 public sealed record DamageCapEffectRecord : SkillEffectRecord
 {
     public required double PercentOfMaximumHitPoints { get; init; }
+}
+
+// 迴避觸發的必定命中、必定暴擊：由 trigger Evaded 觸發
+public sealed record GuaranteedStrikeEffectRecord : SkillEffectRecord
+{
+    public required bool AlwaysHit { get; init; }
+
+    public required bool AlwaysCritical { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+// 暴擊後的斬殺：由 trigger CriticalHit 觸發
+public sealed record ExecuteEffectRecord : SkillEffectRecord
+{
+    public required double OpponentHitPointsBelow { get; init; }
+
+    public required int Rounds { get; init; }
 }
 
 // 減少冷卻：由 trigger NormalAttackHit 觸發

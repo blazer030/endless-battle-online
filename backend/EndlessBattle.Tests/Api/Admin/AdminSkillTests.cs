@@ -1009,6 +1009,91 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the assassin parts」：開場回合、必定命中／暴擊、斬殺，存進草稿、讀回、再存不變
+    [Theory]
+    [InlineData("iron-skin", """{"kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 3}""")]
+    [InlineData("iron-skin", """{"kind": "Stun", "chance": 100, "rounds": 0, "openingRounds": 1}""")]
+    [InlineData("iron-skin", """{"kind": "GuaranteedStrike", "alwaysHit": true, "alwaysCritical": true, "rounds": 0, "trigger": "Evaded"}""")]
+    [InlineData("iron-skin", """{"kind": "Execute", "opponentHitPointsBelow": 15, "rounds": 0, "trigger": "CriticalHit"}""")]
+    public async Task Assassin_effects_round_trip(string skillId, string effect)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        var first = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var second = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A broken part is rejected」：常駐一級的能力增減帶 openingRounds 0 → 400、訊息點名技能與等級，草稿不變
+    [Fact]
+    public async Task A_broken_opening_is_rejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 0}"""));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 iron-skin 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 admin-console 的三個情境的預覽：開場回合、門檻、斬殺的文字與遊戲相同
+    [Theory]
+    [InlineData("""{"kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 4}""", "開場 4 回合 對手命中 -15%")]
+    [InlineData("""{"kind": "Execute", "opponentHitPointsBelow": 15, "rounds": 0, "trigger": "CriticalHit"}""", "暴擊後對手 HP 低於 15% 時直接擊倒")]
+    public async Task Preview_writes_the_assassin_texts(string effect, string text)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(effect), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Contains(text, preview.GetProperty("effects").GetString());
+    }
+
+    // 規格 admin-console「Change the threshold of 要害狙擊」的預覽：門檻 40 的傷害倍率
+    [Fact]
+    public async Task Preview_writes_the_threshold_text()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = PreviewOf("""{"kind": "StatChange", "target": "Caster", "stat": "HitRating", "percent": -6, "rounds": 1}""");
+        skill["role"] = "Attack";
+        skill["level"]!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+        skill["level"]!["strikes"] = JsonNode.Parse("""
+            [{ "source": "PhysicalDamage", "percent": 210, "damageType": "Physical",
+               "modifiers": [{ "kind": "AlwaysCritical" }, { "kind": "DamageMultiplier", "percent": 130, "opponentHitPointsBelow": 40 }] }]
+            """);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Contains("對手 HP 低於 40% 時傷害 ×1.3", preview.GetProperty("effects").GetString());
+    }
+
     // 規格 admin-console「The skill form edits the knight parts」：skill-722 第 9 級的反射加上 restore 3，存檔後的效果帶 restore
     [Fact]
     public async Task A_restore_can_be_added_to_a_reflect()

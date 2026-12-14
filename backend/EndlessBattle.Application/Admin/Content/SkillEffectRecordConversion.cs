@@ -27,7 +27,10 @@ public static class SkillEffectRecordConversion
         {
             PhysicalPercent = strike.PhysicalPercent,
             MagicPercent = strike.MagicPercent,
-            Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance))],
+            Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance)
+            {
+                OpponentHitPointsBelow = modifier.OpponentHitPointsBelow,
+            })],
             OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
             When = strike.When,
         };
@@ -62,6 +65,8 @@ public static class SkillEffectRecordConversion
             ReduceCooldownEffectRecord reduction => new ReduceCooldownEffect(reduction.Role, reduction.Amount),
             ReflectEffectRecord reflect => new ReflectEffect(reflect.Percent, reflect.Rounds) { RestorePercentOfMaximumHitPoints = reflect.Restore?.PercentOfMaximumHitPoints },
             DamageCapEffectRecord cap => new DamageCapEffect(cap.PercentOfMaximumHitPoints),
+            GuaranteedStrikeEffectRecord guaranteed => new GuaranteedStrikeEffect(guaranteed.AlwaysHit, guaranteed.AlwaysCritical, guaranteed.Rounds),
+            ExecuteEffectRecord execute => new ExecuteEffect(execute.OpponentHitPointsBelow, execute.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with
@@ -70,6 +75,7 @@ public static class SkillEffectRecordConversion
             Trigger = effect.Trigger,
             WhileHitPointsBelow = effect.WhileHitPointsBelow,
             Extension = effect.Extension is { } extension ? new EffectExtension(extension.Trigger, extension.Rounds, extension.Maximum) : null,
+            OpeningRounds = effect.OpeningRounds,
         };
     }
 

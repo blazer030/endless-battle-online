@@ -3,6 +3,7 @@ import { contentElements } from "../shared/elements"
 import {
   ContentParseError,
   parseArray,
+  parseBoolean,
   parseNumber,
   parseObject,
   parseOneOf,
@@ -100,7 +101,7 @@ function parseCost(item: unknown, path: string): SkillCostVo {
 // 沒寫的選填鍵不放進 VO，寫回時才不會多出鍵
 function parseEffect(item: unknown, path: string): SkillEffectVo {
   const effect = parseEffectPart(item, path)
-  const { when, trigger, whileHitPointsBelow, extension } = parseObject(item, path)
+  const { when, trigger, whileHitPointsBelow, extension, openingRounds } = parseObject(item, path)
   return {
     ...effect,
     ...(when === undefined || when === null
@@ -117,6 +118,9 @@ function parseEffect(item: unknown, path: string): SkillEffectVo {
     ...(extension === undefined || extension === null
       ? {}
       : { extension: parseExtension(extension, `${path}.extension`) }),
+    ...(openingRounds === undefined || openingRounds === null
+      ? {}
+      : { openingRounds: parseNumber(openingRounds, `${path}.openingRounds`) }),
   }
 }
 
@@ -250,6 +254,15 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       }
     case "DamageCap":
       return { kind, percentOfMaximumHitPoints: number("percentOfMaximumHitPoints") }
+    case "GuaranteedStrike":
+      return {
+        kind,
+        alwaysHit: parseBoolean(part.alwaysHit, `${path}.alwaysHit`),
+        alwaysCritical: parseBoolean(part.alwaysCritical, `${path}.alwaysCritical`),
+        rounds: rounds(),
+      }
+    case "Execute":
+      return { kind, opponentHitPointsBelow: number("opponentHitPointsBelow"), rounds: rounds() }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }
@@ -266,6 +279,7 @@ function parseModifier(item: unknown, path: string): StrikeModifierVo {
     ...optional("percent"),
     ...optional("amount"),
     ...optional("chance"),
+    ...optional("opponentHitPointsBelow"),
   }
 }
 

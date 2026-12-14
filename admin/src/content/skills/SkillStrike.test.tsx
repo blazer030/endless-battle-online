@@ -225,6 +225,50 @@ describe("skill level strikes", () => {
     ])
   })
 
+  // 規格 admin-console「Change the threshold of 要害狙擊」：傷害倍率的門檻改成 40，存成帶 opponentHitPointsBelow 的調整；清空就不寫
+  it("SkillForm_SavesTheOpponentHitPointsThresholdOfAMultiplier", async () => {
+    const multiplied: StrikeDto = {
+      ...strike,
+      modifiers: [{ kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 30 }],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
+    const dialog = await openSkillEdit()
+    const row = adjustment(entry(activeLevel(dialog), 1), 1)
+
+    await setNumber(row, "對手 HP 低於", "40")
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
+      { kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 40 },
+    ])
+  })
+
+  it("SkillForm_DropsAClearedOpponentHitPointsThreshold", async () => {
+    const multiplied: StrikeDto = {
+      ...strike,
+      modifiers: [{ kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 30 }],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
+    const dialog = await openSkillEdit()
+    const row = adjustment(entry(activeLevel(dialog), 1), 1)
+
+    await userEvent.clear(within(row).getByLabelText("對手 HP 低於"))
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
+      { kind: "DamageMultiplier", percent: 130 },
+    ])
+  })
+
+  // 門檻只給傷害倍率
+  it("SkillForm_OffersTheThresholdOnlyOnAMultiplier", async () => {
+    const critical: StrikeDto = { ...strike, modifiers: [{ kind: "CriticalChance", amount: 10 }] }
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [critical] })]))
+    const dialog = await openSkillEdit()
+
+    expect(
+      within(adjustment(entry(activeLevel(dialog), 1), 1)).queryByLabelText("對手 HP 低於"),
+    ).toBeNull()
+  })
+
   // 規格 admin-console「Kinds that do not fit are not offered」：魔法傷害、已有必定暴擊 → 不給命中率、必定命中、必定暴擊
   it("SkillForm_OffersOnlyKindsThatFit", async () => {
     const magic: StrikeDto = {

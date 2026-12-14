@@ -104,6 +104,8 @@ export type StrikeModifierVo = {
   readonly percent?: number
   readonly amount?: number
   readonly chance?: number
+  // 只在對手 HP 低於這個百分比時才算（只有傷害倍率）
+  readonly opponentHitPointsBelow?: number
 }
 
 // 出手清單的一筆；hits 沒寫是 1
@@ -159,8 +161,8 @@ export type SkillCostVo =
 export const skillEffectWhens = ["AnyStrikeHit", "AllStrikesHit", "AnyStrikeCritical"] as const
 export type SkillEffectWhen = (typeof skillEffectWhens)[number]
 
-// 戰鬥中的事件發生後才生效：迴避後到下一次出手結束；普通攻擊命中後（只給減少冷卻）
-export const skillEffectTriggers = ["Evaded", "NormalAttackHit"] as const
+// 戰鬥中的事件發生後才生效：迴避後到下一次出手結束；普通攻擊命中後（只給減少冷卻）；暴擊後（只給斬殺）
+export const skillEffectTriggers = ["Evaded", "NormalAttackHit", "CriticalHit"] as const
 export type SkillEffectTrigger = (typeof skillEffectTriggers)[number]
 
 // 持續效果每次攻擊技能命中延長 rounds 回合，一次發動最多延長 maximum 回合
@@ -177,12 +179,13 @@ export const effectStackingTriggers = ["AttackHit"] as const
 export type EffectStackingTrigger = (typeof effectStackingTriggers)[number]
 export type EffectStackingVo = { readonly trigger: EffectStackingTrigger; readonly maximum: number }
 
-// whileHitPointsBelow：施放者 HP 低於最大 HP 的這個百分比時才算
+// whileHitPointsBelow：施放者 HP 低於最大 HP 的這個百分比時才算；openingRounds：只在戰鬥的第 1～N 回合有效
 export type SkillEffectVo = SkillEffectPartVo & {
   readonly when?: SkillEffectWhen
   readonly trigger?: SkillEffectTrigger
   readonly whileHitPointsBelow?: number
   readonly extension?: EffectExtensionVo
+  readonly openingRounds?: number
 }
 
 type SkillEffectPartVo =
@@ -277,6 +280,15 @@ type SkillEffectPartVo =
     }
   // 單次受到的傷害不超過最大 HP 的百分比（只放在常駐的一級）
   | { readonly kind: "DamageCap"; readonly percentOfMaximumHitPoints: number }
+  // 迴避後的下一次出手必定命中、必定暴擊（trigger Evaded）
+  | {
+      readonly kind: "GuaranteedStrike"
+      readonly alwaysHit: boolean
+      readonly alwaysCritical: boolean
+      readonly rounds: number
+    }
+  // 暴擊後對手 HP 低於 opponentHitPointsBelow% 時直接擊倒（trigger CriticalHit，只放在常駐的一級）
+  | { readonly kind: "Execute"; readonly opponentHitPointsBelow: number; readonly rounds: number }
 
 export type SkillLevelVo = {
   readonly level: number

@@ -56,13 +56,25 @@ describe("skill level effects", () => {
   it.each([
     [
       "能力增減",
-      ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "延長", "HP 低於", "觸發"],
+      [
+        "種類",
+        "對象",
+        "能力",
+        "方式",
+        "百分比",
+        "機率",
+        "回合",
+        "延長",
+        "HP 低於",
+        "觸發",
+        "開場回合",
+      ],
     ],
     ["追加傷害", ["種類", "攻擊方式", "基準 1", "倍率 1", "機率", "回合", "延長"]],
     ["連擊", ["種類", "攻擊方式", "連擊次數", "回合", "延長"]],
     ["減傷", ["種類", "攻擊方式", "百分比", "回合", "延長", "HP 低於"]],
     ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合", "延長"]],
-    ["暈眩", ["種類", "機率", "回合", "延長"]],
+    ["暈眩", ["種類", "機率", "回合", "延長", "開場回合"]],
     ["封鎖", ["種類", "機率", "回合", "延長"]],
     ["百分比傷害", ["種類", "百分比", "回合", "延長"]],
     ["屬性剋制", ["種類", "百分比", "回合", "延長"]],
@@ -77,6 +89,8 @@ describe("skill level effects", () => {
     ["增益放大", ["種類", "百分比", "回合", "延長"]],
     ["無視護甲", ["種類", "百分比", "累加"]],
     ["減少冷卻", ["種類", "技能種類", "減少", "觸發"]],
+    ["必定命中暴擊", ["種類", "必定命中", "必定暴擊", "觸發"]],
+    ["斬殺", ["種類", "對手 HP 低於", "觸發"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -215,13 +229,14 @@ describe("skill level effects of the tier-one parts", () => {
     expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange])
   })
 
+  // 開場回合不分對象（規格 tier-two-assassin 的開場回合）
   it("offers no low-HP threshold or trigger for an effect on the opponent", async () => {
     renderSkillPage(skillWith([{ ...statChange, target: "Opponent" }]))
     const dialog = await openSkillEdit()
 
     await waitFor(() =>
       expect(effectFields(dialog).toSorted()).toEqual(
-        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "延長"].toSorted(),
+        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "延長", "開場回合"].toSorted(),
       ),
     )
   })
@@ -560,6 +575,127 @@ describe("skill level effects of the knight parts", () => {
     const offered = visibleOptions()
     expect(offered).not.toContain("反射")
     expect(offered).not.toContain("傷害上限")
+  })
+})
+
+describe("skill level effects of the assassin parts", () => {
+  const opening = (stat: string) => ({
+    kind: "StatChange",
+    target: "Opponent",
+    stat,
+    percent: -15,
+    rounds: 0,
+    openingRounds: 3,
+  })
+
+  // 規格 admin-console「Lengthen the opening of 奇襲」：兩個效果的開場回合 3 → 4，預覽顯示產生的文字
+  it("lengthens the opening rounds and previews the text", async () => {
+    const calls = renderSkillPage(skillWith([opening("HitRating"), opening("EvasionRating")]), {
+      "POST /admin/content/skills/preview": (body: {
+        level: { effects: { openingRounds?: number }[] }
+      }) => ({
+        effects: body.level.effects.every((effect) => effect.openingRounds === 4)
+          ? "開場 4 回合 對手命中 -15%、開場 4 回合 對手迴避 -15%"
+          : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 開場回合", "4")
+    await setNumber(dialog, "效果 2 開場回合", "4")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "開場 4 回合 對手命中 -15%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { ...opening("HitRating"), openingRounds: 4 },
+      { ...opening("EvasionRating"), openingRounds: 4 },
+    ])
+  })
+
+  it("drops the opening rounds when they are cleared", async () => {
+    const calls = renderSkillPage(
+      skillWith([{ kind: "Stun", chance: 100, rounds: 0, openingRounds: 1 }]),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 開場回合"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "Stun", chance: 100, rounds: 0 },
+    ])
+  })
+
+  // 規格 admin-console「Add an execution」：常駐一級加上 15 的斬殺，存成帶 trigger CriticalHit 的效果，預覽顯示產生的文字
+  it("saves and previews an execution", async () => {
+    const execute = {
+      kind: "Execute",
+      opponentHitPointsBelow: 15,
+      rounds: 0,
+      trigger: "CriticalHit",
+    }
+    const calls = renderSkillPage(skillWith([statChange]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects) === JSON.stringify([execute])
+            ? "暴擊後對手 HP 低於 15% 時直接擊倒"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "斬殺")
+    await setNumber(dialog, "效果 1 對手 HP 低於", "15")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "暴擊後對手 HP 低於 15% 時直接擊倒",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([execute])
+  })
+
+  // 必定命中與必定暴擊各自可以取消；觸發預設迴避後
+  it("saves a guaranteed strike with only the critical", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 種類" }),
+      "必定命中暴擊",
+    )
+    await userEvent.click(within(dialog).getByLabelText("效果 1 必定命中"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      {
+        kind: "GuaranteedStrike",
+        alwaysHit: false,
+        alwaysCritical: true,
+        rounds: 0,
+        trigger: "Evaded",
+      },
+    ])
+  })
+
+  it("offers neither assassin kind after a hit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    const offered = visibleOptions()
+    expect(offered).not.toContain("必定命中暴擊")
+    expect(offered).not.toContain("斬殺")
+    expect(within(dialog).queryByLabelText("命中後效果 1 開場回合")).toBeNull()
   })
 })
 

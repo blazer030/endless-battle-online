@@ -47,6 +47,11 @@ export type EffectRow = {
   // 反射的回復；清空時是 null，存檔時不寫
   restore?: { percentOfMaximumHitPoints?: number | null }
   percentOfMaximumHitPoints?: number
+  alwaysHit?: boolean
+  alwaysCritical?: boolean
+  opponentHitPointsBelow?: number
+  // 開場回合；清空時是 null，存檔時不寫
+  openingRounds?: number | null
 }
 
 // 沒有回合的種類：不顯示回合欄，也不能延長
@@ -54,7 +59,12 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "ResetCooldown" ||
   kind === "ArmorIgnore" ||
   kind === "ReduceCooldown" ||
-  kind === "DamageCap"
+  kind === "DamageCap" ||
+  kind === "GuaranteedStrike" ||
+  kind === "Execute"
+
+// 可以只在開場幾回合有效的種類（命中後的效果不行）
+export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
 
 // 有回合但不能延長的種類
 export const extendable = (kind: EffectKind) => !withoutRounds(kind) && kind !== "Reflect"
@@ -104,6 +114,10 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, percent: 0 }
     case "DamageCap":
       return { kind, rounds, percentOfMaximumHitPoints: 0 }
+    case "GuaranteedStrike":
+      return { kind, rounds: 0, alwaysHit: true, alwaysCritical: true, trigger: "Evaded" }
+    case "Execute":
+      return { kind, rounds: 0, opponentHitPointsBelow: 0, trigger: "CriticalHit" }
   }
 }
 
@@ -137,17 +151,20 @@ const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...te
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
 
-// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow、extension 有值、
+// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow、extension、openingRounds 有值、
 // 而且這一列的種類與對象有那個欄位時才寫（表單只對這些列顯示）
 export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
   const onCaster = row.kind === "StatChange" && row.target === "Caster"
   const extension = row.extension
+  const triggered =
+    onCaster ||
+    row.kind === "ReduceCooldown" ||
+    row.kind === "GuaranteedStrike" ||
+    row.kind === "Execute"
   return {
     ...effectFromRow(row),
     ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
-    ...(row.trigger === undefined ||
-    row.trigger === null ||
-    !(onCaster || row.kind === "ReduceCooldown")
+    ...(row.trigger === undefined || row.trigger === null || !triggered
       ? {}
       : { trigger: row.trigger }),
     ...(row.whileHitPointsBelow === undefined ||
@@ -164,6 +181,9 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
             maximum: extension.maximum ?? 0,
           },
         }),
+    ...(row.openingRounds === undefined || row.openingRounds === null || !openable(row.kind)
+      ? {}
+      : { openingRounds: row.openingRounds }),
   }
 }
 
@@ -263,5 +283,15 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     }
     case "DamageCap":
       return { kind, percentOfMaximumHitPoints: row.percentOfMaximumHitPoints ?? 0 }
+    // 回合一定是 0（觸發後只到下一次出手、暴擊當下）
+    case "GuaranteedStrike":
+      return {
+        kind,
+        alwaysHit: row.alwaysHit ?? false,
+        alwaysCritical: row.alwaysCritical ?? false,
+        rounds: 0,
+      }
+    case "Execute":
+      return { kind, opponentHitPointsBelow: row.opponentHitPointsBelow ?? 0, rounds: 0 }
   }
 }

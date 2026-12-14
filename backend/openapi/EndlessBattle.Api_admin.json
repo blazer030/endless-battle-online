@@ -3624,6 +3624,12 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordGuaranteedStrikeEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordExecuteEffectRecord"
           }
         ],
         "discriminator": {
@@ -3651,7 +3657,9 @@
             "ArmorIgnore": "#/components/schemas/SkillEffectRecordArmorIgnoreEffectRecord",
             "ReduceCooldown": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord",
             "Reflect": "#/components/schemas/SkillEffectRecordReflectEffectRecord",
-            "DamageCap": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord"
+            "DamageCap": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord",
+            "GuaranteedStrike": "#/components/schemas/SkillEffectRecordGuaranteedStrikeEffectRecord",
+            "Execute": "#/components/schemas/SkillEffectRecordExecuteEffectRecord"
           }
         }
       },
@@ -3706,6 +3714,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3770,6 +3785,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3828,6 +3850,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3900,6 +3929,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3959,6 +3995,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4013,6 +4056,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4074,6 +4124,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4137,6 +4194,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4195,6 +4259,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4254,6 +4325,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4313,6 +4391,79 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordExecuteEffectRecord": {
+        "required": [
+          "opponentHitPointsBelow",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "Execute"
+            ],
+            "type": "string"
+          },
+          "opponentHitPointsBelow": {
+            "type": "number",
+            "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4367,6 +4518,82 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordGuaranteedStrikeEffectRecord": {
+        "required": [
+          "alwaysHit",
+          "alwaysCritical",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "GuaranteedStrike"
+            ],
+            "type": "string"
+          },
+          "alwaysHit": {
+            "type": "boolean"
+          },
+          "alwaysCritical": {
+            "type": "boolean"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4430,6 +4657,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4489,6 +4723,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4547,6 +4788,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4615,6 +4863,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4684,6 +4939,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4731,6 +4993,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4819,6 +5088,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4884,6 +5160,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4943,6 +5226,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5035,6 +5325,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5094,6 +5391,13 @@
                 "$ref": "#/components/schemas/EffectExtensionRecord"
               }
             ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5593,6 +5897,13 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "opponentHitPointsBelow": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
