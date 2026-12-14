@@ -308,6 +308,11 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 後製：`post.py sofcfg src=sorcerer-f-pose` → `post11.py codexfromgem/sofcfg-4x3.png sorcerer-f-codexfromgem trial-sofcfg-sorcerer-f`（366×332，anchor 0.9337；待機人物高 270，現用 272）。對照 `compare4.py sof` → `shots/cfg4sof-*.png`。
   - 素材庫 v575 在一階板放了候選列 `sorcerer-f-codexgem`（blob 2e716109eca794dd582e8b5669b341ba），等使用者確認。
   - **上線**（使用者：「換成現有」，即現用；素材庫 v576）：`heroes/sorcerer-f-*` ← `trial-sofcfg-sorcerer-f`，`extra/drink-sorcerer-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-sof/`、`extra-before-codexgem-sof/`。`prep_extra.py` 加 `SHEETS.pop('sorcerer-f', None)`（備份 `prep_extra-before-codexgem-sof.py`）。`strips.py` 重做後只有 `sorcerer-f.webp` 變，跟候選逐位元相同。舊現用 blob 8cf99bb41e5c0cf3de12acd14b109a08 移到備用（`patch-sorcerer-f-old-spare.py`）。格子 366×332（原 314×339）。
+- **男樂手**（`make_posepack.py bard-m 男樂手 --ref=thief-m`，2026-12-14 出包；使用者：「可以出」）：
+  - 圖 1 是男盜賊的現用待機格，只用來對畫風；他一樣約 2.5 頭身、暗灰青短亂髮。圖 2 是男樂手立繪。完整版。FULL 表加了 bard-m：約 2.5 頭身、大頭、暗灰青短亂髮 (80,90,88)、酒紅貝雷帽插米白羽毛、芥末黃與酒紅直條紋上衣、米白短披肩；寫明貝雷帽每格都戴著。
+  - 舉起、揮擊、閃避使用者選 (a)（「三個都a」）：舉起照底稿雙手像握球棒握琴頸、扛到右肩後上方（現用圖是單手）；揮擊（`STRIKE`）雙手往前下砸到底，拳頭在腰的高度；閃避（`DODGE`）照刺客、盜賊、術士往左後仰、前膝抬高，雙手抱琴在胸前。
+  - 底稿武器規則寫「左手只在 playing hold 才加入」，跟舉起、揮擊的雙手衝突（現用圖這兩格因此只畫單手），補成「playing hold 或 BOTH hands」。
+  - 照慣例：倒下補「沒有手碰到琴、不在腿上」（現用圖琴抱在腿上）；行走補「整把琴要畫出來」（男術士第一版漏杖的教訓）；勝利（`VICTORY`）左手伸直把琴舉過頭；喝藥不畫塞子。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
@@ -316,8 +321,3 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 鏡射：Gemini 可能照貼鏡射版，還會搞混朝向。
     - 完全不附圖 1：Gemini 會照立繪畫成寫實比例，四肢長度和手的位置換到大頭身上會走樣。
   - 其他檔名：正式檔是 `hero-plain.webp`，格子資料在 `meta.json` 的 `hero`；立繪是 `out/tier2-fig/m-warrior.png`。產生器都已處理。
-- **男樂手**（`make_posepack.py bard-m 男樂手 --ref=thief-m`，2026-12-14 出包；使用者：「可以出」）：
-  - 圖 1 是男盜賊的現用待機格，只用來對畫風；他一樣約 2.5 頭身、暗灰青短亂髮。圖 2 是男樂手立繪。完整版。FULL 表加了 bard-m：約 2.5 頭身、大頭、暗灰青短亂髮 (80,90,88)、酒紅貝雷帽插米白羽毛、芥末黃與酒紅直條紋上衣、米白短披肩；寫明貝雷帽每格都戴著。
-  - 舉起、揮擊、閃避使用者選 (a)（「三個都a」）：舉起照底稿雙手像握球棒握琴頸、扛到右肩後上方（現用圖是單手）；揮擊（`STRIKE`）雙手往前下砸到底，拳頭在腰的高度；閃避（`DODGE`）照刺客、盜賊、術士往左後仰、前膝抬高，雙手抱琴在胸前。
-  - 底稿武器規則寫「左手只在 playing hold 才加入」，跟舉起、揮擊的雙手衝突（現用圖這兩格因此只畫單手），補成「playing hold 或 BOTH hands」。
-  - 照慣例：倒下補「沒有手碰到琴、不在腿上」（現用圖琴抱在腿上）；行走補「整把琴要畫出來」（男術士第一版漏杖的教訓）；勝利（`VICTORY`）左手伸直把琴舉過頭；喝藥不畫塞子。
