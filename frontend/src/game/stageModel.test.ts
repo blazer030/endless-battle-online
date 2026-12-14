@@ -15,8 +15,6 @@ import type {
   BattleEvent,
   EncounterEvent,
   MissionProgressEvent,
-  PetAttackEvent,
-  PetGuardEvent,
   RestEvent,
   SkillEvent,
   StrikePart,
@@ -35,7 +33,9 @@ const encounter: EncounterEvent = {
   playerMaxManaPoints: 20,
   petName: null,
   petMonsterId: null,
-  petGuard: null,
+  petLevel: null,
+  petMaxHealthPoints: null,
+  petOnField: null,
   atSeconds: 0,
 }
 
@@ -51,6 +51,7 @@ const attack = ({
   return {
     type: "attack",
     attacker: "Player",
+    target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
     parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
@@ -80,6 +81,8 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   trueDamage: false,
   triggered: false,
   triggerKind: null,
+  opponent: null,
+  silenceRounds: 0,
   atSeconds: 1,
   ...overrides,
 })
@@ -101,30 +104,28 @@ const withPet = (event: EncounterEvent): EncounterEvent => ({
   ...event,
   petName: "小狼",
   petMonsterId: "wolf",
-  petGuard: 10,
+  petLevel: 11,
+  petMaxHealthPoints: 228,
+  petOnField: false,
 })
 
-const petGuard = (overrides: Partial<PetGuardEvent> = {}): BattleEvent => ({
-  type: "petGuard",
-  petName: "小狼",
-  damage: 12,
-  guardAfter: 30,
-  retired: false,
+const round = (number: number): BattleEvent => ({ type: "round", atSeconds: 1, round: number })
+const petEnter: BattleEvent = {
+  type: "petEnter",
   atSeconds: 1,
-  ...overrides,
+  petName: "小狼",
+  healthPoints: 228,
+  maxHealthPoints: 228,
+}
+const petIdle = (stunned = false): BattleEvent => ({
+  type: "petIdle",
+  atSeconds: 1,
+  petName: "小狼",
+  stunned,
 })
+const petDefeat: BattleEvent = { type: "petDefeat", atSeconds: 1, petName: "小狼" }
 
-const petAttack = (overrides: Partial<PetAttackEvent> = {}): BattleEvent => ({
-  type: "petAttack",
-  petName: "小狼",
-  kind: "Physical",
-  hit: true,
-  critical: false,
-  damage: 20,
-  targetHealthPointsAfter: 60,
-  atSeconds: 1,
-  ...overrides,
-})
+const play = (events: readonly BattleEvent[]) => events.reduce(applyToStage, initialStageState)
 
 describe("stageModel", () => {
   it("applyToStage_EncounterSetsBothHealthBarsFromEvent", () => {
@@ -142,47 +143,93 @@ describe("stageModel", () => {
     })
   })
 
-  it("applyToStage_Encounter_BringsNameLevelManaAndPetGuard", () => {
-    const met = applyToStage(midFight, { ...withPet(encounter), monsterLevel: 2, petGuard: 42 })
+  it("applyToStage_Encounter_BringsNameLevelManaAndPetHealth", () => {
+    const met = applyToStage(midFight, { ...withPet(encounter), monsterLevel: 2 })
 
     expect(met).toMatchObject({
       monsterName: "雪精",
       monsterLevel: 2,
       playerMp: 10,
       playerMpMax: 20,
-      petGuard: 42,
-      petGuardMax: 42,
-    })
-  })
-
-  it("applyToStage_EncounterWithPet_ShowsPet", () => {
-    expect(applyToStage(midFight, withPet(encounter))).toMatchObject({
       petName: "小狼",
       petMonsterId: "wolf",
-      petActive: true,
+      petHp: 228,
+      petHpMax: 228,
     })
   })
 
-  it("applyToStage_PetGuard_KeepsPlayerHealthAndRetiresPetWhenBroken", () => {
-    const started = applyToStage(initialStageState, withPet(encounter))
-    const guarded = applyToStage(started, petGuard())
-    expect(guarded.playerHp).toBe(150)
-    expect(guarded.petActive).toBe(true)
-    expect(applyToStage(started, petGuard({ retired: true })).petActive).toBe(false)
-  })
-
-  it("applyToStage_PetGuard_SetsGuardToGuardAfter", () => {
-    const started = applyToStage(initialStageState, { ...withPet(encounter), petGuard: 42 })
-
-    expect(applyToStage(started, petGuard({ damage: 12, guardAfter: 30 }))).toMatchObject({
-      petGuard: 30,
-      petGuardMax: 42,
+  // 規格 adventure-screen「Battle presentation」例子「Before the pet enters」「The pet enters」
+  it("pet is hidden until it enters", () => {
+    expect(play([withPet(encounter), round(1)])).toMatchObject({
+      petName: "小狼",
+      petOnField: false,
+    })
+    expect(play([withPet(encounter), round(1), petEnter])).toMatchObject({
+      petOnField: true,
+      petHp: 228,
+      petHpMax: 228,
     })
   })
 
-  it("applyToStage_PetAttack_SetsMonsterHealth", () => {
-    const started = applyToStage(initialStageState, withPet(encounter))
-    expect(applyToStage(started, petAttack()).monsterHp).toBe(60)
+  // 例子「An idle round」：活力沒過與暈眩都一樣，到下一回合恢復
+  it("pet idle lasts until the next round", () => {
+    const entered = [withPet(encounter), round(1), petEnter]
+    expect(play([...entered, petIdle()]).petIdle).toBe(true)
+    expect(play([...entered, petIdle(true)]).petIdle).toBe(true)
+    expect(play([...entered, petIdle(), round(2)])).toMatchObject({
+      petIdle: false,
+      petOnField: true,
+    })
+  })
+
+  // 例子「The pet is defeated」：倒下時標記退場（淡出），下一回合起整場不顯示；下一場遭遇重設
+  it("pet defeat retires the pet for the rest of the fight", () => {
+    const fallen = play([withPet(encounter), round(1), petEnter, petDefeat])
+    expect(fallen).toMatchObject({ petOnField: false, petDefeated: true })
+    const nextRound = applyToStage(fallen, round(2))
+    expect(nextRound).toMatchObject({ petOnField: false, petDefeated: false })
+    expect(applyToStage(nextRound, withPet(encounter))).toMatchObject({
+      petOnField: false,
+      petHp: 228,
+    })
+  })
+
+  // 例子「Pet HP bar」：怪物打寵物，寵物的 HP 降、主角不變
+  it("applyToStage_HitOnThePet_ChangesOnlyThePetsHealth", () => {
+    const entered = play([withPet(encounter), round(1), petEnter])
+    const hit = applyToStage(
+      entered,
+      attack({ attacker: "Monster", target: "Pet", damage: 40, targetHealthPointsAfter: 188 }),
+    )
+    expect(hit).toMatchObject({ petHp: 188, playerHp: 150 })
+  })
+
+  it("applyToStage_PetsHit_SetsMonsterHealth", () => {
+    const entered = play([withPet(encounter), round(1), petEnter])
+    expect(
+      applyToStage(
+        entered,
+        attack({ attacker: "Pet", target: "Monster", targetHealthPointsAfter: 60 }),
+      ).monsterHp,
+    ).toBe(60)
+  })
+
+  // 例子「A tick of poison on the pet」：怪物的持續傷害落在寵物身上；寵物自己回 HP 不超過上限
+  it("applyToStage_SkillOnThePet_ChangesThePetsHealth", () => {
+    const entered = play([withPet(encounter), round(1), petEnter])
+    const poisoned = applyToStage(
+      entered,
+      skill({
+        caster: "Monster",
+        lasting: true,
+        trueDamage: true,
+        damage: 25,
+        opponent: "Pet",
+        opponentHealthPointsAfter: 163,
+      }),
+    )
+    expect(poisoned).toMatchObject({ petHp: 163, playerHp: 150 })
+    expect(applyToStage(poisoned, skill({ caster: "Pet", heal: 500 })).petHp).toBe(228)
   })
 
   it("applyToStage_AttackUpdatesTargetHealth", () => {
@@ -469,7 +516,7 @@ describe("damage lines", () => {
     ])
 
     expect(stageCuesFor(mixed)).toEqual([
-      { type: "heroAttack", damage: 110 },
+      { type: "heroAttack", target: "monster", damage: 110 },
       {
         type: "damage",
         target: "monster",
@@ -511,7 +558,7 @@ describe("damage lines", () => {
     const missed = strike("Monster", [part({ hit: false })])
 
     expect(stageCuesFor(missedThenMagic)).toEqual([
-      { type: "heroAttack", damage: 321 },
+      { type: "heroAttack", target: "monster", damage: 321 },
       {
         type: "damage",
         target: "monster",
@@ -519,7 +566,7 @@ describe("damage lines", () => {
       },
     ])
     expect(stageCuesFor(missed)).toEqual([
-      { type: "monsterAttack", damage: null },
+      { type: "monsterAttack", target: "hero", damage: null },
       { type: "damage", target: "hero", lines: [line({ missed: true })] },
     ])
   })
@@ -541,22 +588,24 @@ describe("damage lines", () => {
 describe("stageCuesFor", () => {
   it("stageCuesFor_HeroAttack_LungesWithDamageOrMiss", () => {
     expect(stageCuesFor(attack({ damage: 74 }))).toEqual([
-      { type: "heroAttack", damage: 74 },
+      { type: "heroAttack", target: "monster", damage: 74 },
       { type: "damage", target: "monster", lines: [line({ damage: 74 })] },
     ])
     expect(stageCuesFor(attack({ hit: false, damage: 0 }))[0]).toEqual({
       type: "heroAttack",
+      target: "monster",
       damage: null,
     })
   })
 
   it("stageCuesFor_MonsterAttack_LungesAtTheHeroAndStunsShowNothing", () => {
     expect(stageCuesFor(attack({ attacker: "Monster", damage: 12, critical: true }))).toEqual([
-      { type: "monsterAttack", damage: 12 },
+      { type: "monsterAttack", target: "hero", damage: 12 },
       { type: "damage", target: "hero", lines: [line({ damage: 12, critical: true })] },
     ])
     expect(stageCuesFor(attack({ attacker: "Monster", hit: false, damage: 0 }))[0]).toEqual({
       type: "monsterAttack",
+      target: "hero",
       damage: null,
     })
     expect(stageCuesFor(attack({ hit: false, damage: 0, stunned: true }))).toEqual([])
@@ -664,22 +713,40 @@ describe("stageCuesFor", () => {
     }
 
     expect(stageCuesFor(potion)).toEqual([{ type: "potion", healthPoints: 50, manaPoints: 0 }])
-    expect(stageCuesFor(petGuard({ damage: 12 }))).toEqual([
-      { type: "petGuard", blocked: 12, retired: false },
-    ])
-    expect(stageCuesFor(petGuard({ damage: 12, retired: true }))).toEqual([
-      { type: "petGuard", blocked: 12, retired: true },
-    ])
-    expect(stageCuesFor(petAttack({ damage: 20 }))).toEqual([
-      { type: "petAttack", damage: 20 },
+    // 寵物打怪物：怪物頭上的數字照各份上色，跟主角出手一樣
+    expect(stageCuesFor(attack({ attacker: "Pet", target: "Monster", damage: 20 }))).toEqual([
+      { type: "petAttack", target: "monster", damage: 20 },
       { type: "damage", target: "monster", lines: [line({ damage: 20 })] },
     ])
-    expect(stageCuesFor(petAttack({ kind: "Magic", damage: 20 }))[1]).toMatchObject({
-      lines: [{ kind: "Magic" }],
-    })
-    expect(stageCuesFor(petAttack({ hit: false, damage: 0 }))).toEqual([
-      { type: "petAttack", damage: null },
+    // 怪物打寵物：數字浮在寵物位置
+    expect(stageCuesFor(attack({ attacker: "Monster", target: "Pet", damage: 40 }))).toEqual([
+      { type: "monsterAttack", target: "pet", damage: 40 },
+      { type: "damage", target: "pet", lines: [line({ damage: 40 })] },
     ])
+    // 寵物出手被暈掉：寵物位置的暈眩牌；主角與怪物被暈掉仍然沒有舞台提示
+    expect(
+      stageCuesFor(attack({ attacker: "Pet", target: "Monster", stunned: true, parts: [] })),
+    ).toEqual([{ type: "stunned", target: "pet" }])
+    // 寵物身上的持續傷害是白字；寵物自己回的 HP 是綠字
+    expect(
+      stageCuesFor(
+        skill({
+          caster: "Monster",
+          lasting: true,
+          trueDamage: true,
+          damage: 25,
+          opponent: "Pet",
+          opponentHealthPointsAfter: 163,
+        }),
+      ),
+    ).toEqual([{ type: "damage", target: "pet", lines: [line({ kind: "True", damage: 25 })] }])
+    expect(stageCuesFor(skill({ caster: "Pet", heal: 30 }))).toEqual([
+      { type: "petHeal", healthPoints: 30 },
+    ])
+    // 登場、不動、倒下看 StageState
+    expect(stageCuesFor(petEnter)).toEqual([])
+    expect(stageCuesFor(petIdle())).toEqual([])
+    expect(stageCuesFor(petDefeat)).toEqual([])
   })
 
   it("stageCuesFor_RewardDrops_FloatEachKeptItemInOrder", () => {

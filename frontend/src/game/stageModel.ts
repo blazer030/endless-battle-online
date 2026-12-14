@@ -1,5 +1,5 @@
 import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
-import { strikeHit, type AttackEvent, type SkillEvent } from "./battleEvents"
+import { strikeHit, type AttackEvent, type CombatSide, type SkillEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
@@ -14,12 +14,15 @@ export type StageState = {
   playerHpMax: number
   playerMp: number
   playerMpMax: number
+  // 帶著的寵物：每場從場外開始，登場後 petOnField；petIdle 是這回合不動、到下一回合；
+  // petDefeated 是這一場倒下（淡出），下一回合起整場不顯示
   petName: string | null
   petMonsterId: string | null
-  petActive: boolean
-  // 寵物的代擋量，遭遇時是滿的；沒帶寵物為 null
-  petGuard: number | null
-  petGuardMax: number | null
+  petOnField: boolean
+  petIdle: boolean
+  petDefeated: boolean
+  petHp: number
+  petHpMax: number
   // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，持續到下一場遭遇或 NPC；
   // 逃跑後住宿時主角回來站著
   playerDown: boolean
@@ -50,9 +53,11 @@ export const initialStageState: StageState = {
   playerMpMax: 0,
   petName: null,
   petMonsterId: null,
-  petActive: false,
-  petGuard: null,
-  petGuardMax: null,
+  petOnField: false,
+  petIdle: false,
+  petDefeated: false,
+  petHp: 0,
+  petHpMax: 0,
   playerDown: false,
   monsterDefeated: false,
   playerEscaped: false,
@@ -83,6 +88,43 @@ export const restPlate = (
     ? { title: "倒下了", note: `休息後回到 ${location.subPlace ?? location.place}` }
     : { title: "旅館休息", note: rest.payment }
 
+// 某一方的 HP 改成 hp
+const withHealth = (state: StageState, side: CombatSide, hp: number): StageState => {
+  switch (side) {
+    case "Player":
+      return { ...state, playerHp: hp }
+    case "Monster":
+      return { ...state, monsterHp: hp }
+    case "Pet":
+      return { ...state, petHp: hp }
+  }
+}
+
+// 施放者回 HP（扣掉 HP 消耗），不超過上限；主角另外把 SP 改成施放後的值
+const casterHealed = (state: StageState, event: SkillEvent): StageState => {
+  const change = event.heal - event.healthPointsCost
+  switch (event.caster) {
+    case "Player":
+      return {
+        ...state,
+        playerHp: Math.min(state.playerHpMax, state.playerHp + change),
+        playerMp: event.manaPointsAfter,
+      }
+    case "Monster":
+      return change === 0
+        ? state
+        : { ...state, monsterHp: Math.min(state.monsterHpMax, state.monsterHp + change) }
+    case "Pet":
+      return change === 0
+        ? state
+        : { ...state, petHp: Math.min(state.petHpMax, state.petHp + change) }
+  }
+}
+
+// 技能對誰做了事；舊資料沒有 opponent 時，主角的對手是怪物，其他是主角
+export const skillOpponent = (event: SkillEvent): CombatSide =>
+  event.opponent ?? (event.caster === "Player" ? "Monster" : "Player")
+
 export const applyToStage = (state: StageState, event: BattleEvent): StageState => {
   switch (event.type) {
     case "encounter":
@@ -98,9 +140,11 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerMpMax: event.playerMaxManaPoints,
         petName: event.petName,
         petMonsterId: event.petMonsterId,
-        petActive: event.petName != null,
-        petGuard: event.petGuard,
-        petGuardMax: event.petGuard,
+        petOnField: event.petOnField ?? false,
+        petIdle: false,
+        petDefeated: false,
+        petHp: event.petMaxHealthPoints ?? 0,
+        petHpMax: event.petMaxHealthPoints ?? 0,
         playerDown: false,
         monsterDefeated: false,
         playerEscaped: false,
@@ -109,31 +153,29 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         nextFight: null,
       }
     case "attack":
-      return event.attacker === "Player"
-        ? { ...state, monsterHp: event.targetHealthPointsAfter }
-        : { ...state, playerHp: event.targetHealthPointsAfter }
-    case "petGuard":
-      return { ...state, petGuard: event.guardAfter, petActive: state.petActive && !event.retired }
-    case "petAttack":
-      return { ...state, monsterHp: event.targetHealthPointsAfter }
+      return withHealth(state, event.target, event.targetHealthPointsAfter)
     case "skill": {
-      // 施放者扣消耗、加回復；主角的 SP 改成施放後的值；削減 HP、持續傷害時對手改成剩下的 HP
-      const change = event.heal - event.healthPointsCost
-      const casterChanged =
-        event.caster === "Player"
-          ? {
-              ...state,
-              playerHp: Math.min(state.playerHpMax, state.playerHp + change),
-              playerMp: event.manaPointsAfter,
-            }
-          : change === 0
-            ? state
-            : { ...state, monsterHp: Math.min(state.monsterHpMax, state.monsterHp + change) }
+      // 施放者扣消耗、加回復；削減 HP、持續傷害時被做了事的一方改成剩下的 HP
+      const casterChanged = casterHealed(state, event)
       if (event.opponentHealthPointsAfter === null) return casterChanged
-      return event.caster === "Player"
-        ? { ...casterChanged, monsterHp: event.opponentHealthPointsAfter }
-        : { ...casterChanged, playerHp: event.opponentHealthPointsAfter }
+      return withHealth(casterChanged, skillOpponent(event), event.opponentHealthPointsAfter)
     }
+    case "petEnter":
+      return {
+        ...state,
+        petOnField: true,
+        petHp: event.healthPoints,
+        petHpMax: event.maxHealthPoints,
+      }
+    case "petIdle":
+      return { ...state, petIdle: true }
+    case "petDefeat":
+      return { ...state, petOnField: false, petIdle: false, petDefeated: true, petHp: 0 }
+    case "round":
+      // 不動到下一回合為止；倒下的寵物淡出後，從下一回合起整場不顯示
+      return state.petIdle || state.petDefeated
+        ? { ...state, petIdle: false, petDefeated: false }
+        : state
     case "potion":
       return {
         ...state,
@@ -166,7 +208,6 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
       return { ...state, playerEscaped: true }
     case "interval":
       return { ...state, nextFight: { seconds: event.waitSeconds } }
-    case "round":
     case "timeout":
     case "reward":
     case "mission":
@@ -215,15 +256,27 @@ export type DamageLine = {
   missed: boolean
 }
 
+// 舞台上的三個位置
+export type StageTarget = "hero" | "monster" | "pet"
+
+export const stageTarget = (side: CombatSide): StageTarget =>
+  side === "Player" ? "hero" : side === "Monster" ? "monster" : "pet"
+
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
-// 出手的 damage 是各份合計，null 表示全部沒中（目標不閃）；暈眩沒有動作，只寫進戰報
-// 傷害數字疊在受擊方頭上，由上到下物理、魔法；怪物的技能沒有舞台動作，只有真實傷害的數字
+// 出手的 target 是被打的位置，damage 是各份合計，null 表示全部沒中（目標不閃）；
+// 主角與怪物的暈眩沒有動作，只寫進戰報；寵物出手被暈掉時寵物位置出暈眩牌
+// 傷害數字疊在受擊方頭上，由上到下物理、魔法；怪物與寵物的技能沒有舞台動作，只有真實傷害的數字與寵物自己回的 HP
 export type StageCue =
-  | { type: "heroAttack" | "monsterAttack" | "petAttack"; damage: number | null }
-  | { type: "damage"; target: "hero" | "monster"; lines: DamageLine[] }
-  // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害，retired 時寵物淡出
+  | {
+      type: "heroAttack" | "monsterAttack" | "petAttack"
+      target: StageTarget
+      damage: number | null
+    }
+  | { type: "damage"; target: StageTarget; lines: DamageLine[] }
+  // 喝藥的實際回復量（0 的那項不顯示）
   | { type: "potion"; healthPoints: number; manaPoints: number }
-  | { type: "petGuard"; blocked: number; retired: boolean }
+  | { type: "petHeal"; healthPoints: number }
+  | { type: "stunned"; target: "pet" }
   // 掉落逐一飄起（丟掉的不算，同種合併）：delayMilliseconds 是交給舞台後過多久才飄起，
   // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成
   | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
@@ -289,7 +342,7 @@ const trueDamageCue = (event: SkillEvent): StageCue[] =>
     ? [
         {
           type: "damage",
-          target: event.caster === "Player" ? "monster" : "hero",
+          target: stageTarget(skillOpponent(event)),
           lines: [
             { kind: "True", damage: event.damage, critical: false, resisted: false, missed: false },
           ],
@@ -297,17 +350,24 @@ const trueDamageCue = (event: SkillEvent): StageCue[] =>
       ]
     : []
 
+const attackCueOf = {
+  Player: "heroAttack",
+  Monster: "monsterAttack",
+  Pet: "petAttack",
+} as const satisfies Record<CombatSide, StageCue["type"]>
+
 const eventCues = (event: BattleEvent): StageCue[] => {
   switch (event.type) {
     case "attack": {
-      if (event.stunned) return []
-      const hero = event.attacker === "Player"
+      if (event.stunned) return event.attacker === "Pet" ? [{ type: "stunned", target: "pet" }] : []
+      const target = stageTarget(event.target)
       return [
         {
-          type: hero ? "heroAttack" : "monsterAttack",
+          type: attackCueOf[event.attacker],
+          target,
           damage: strikeHit(event) ? event.damage : null,
         },
-        { type: "damage", target: hero ? "monster" : "hero", lines: attackLines(event) },
+        { type: "damage", target, lines: attackLines(event) },
       ]
     }
     case "skill":
@@ -317,6 +377,9 @@ const eventCues = (event: BattleEvent): StageCue[] => {
           ? [{ type: "skill" as const, skillId: event.skillId, name: event.skillName }]
           : []),
         ...trueDamageCue(event),
+        ...(event.caster === "Pet" && event.heal > 0
+          ? [{ type: "petHeal" as const, healthPoints: event.heal }]
+          : []),
       ]
     case "levelUp":
     case "escape":
@@ -324,30 +387,6 @@ const eventCues = (event: BattleEvent): StageCue[] => {
       return [{ type: event.type }]
     case "potion":
       return [{ type: "potion", healthPoints: event.healthPoints, manaPoints: event.manaPoints }]
-    case "petGuard":
-      return [{ type: "petGuard", blocked: event.damage, retired: event.retired }]
-    // 寵物打怪物：怪物頭上的數字照那一擊的種類上色，沒中沒有數字
-    case "petAttack":
-      return [
-        { type: "petAttack", damage: event.hit ? event.damage : null },
-        ...(event.hit
-          ? [
-              {
-                type: "damage" as const,
-                target: "monster" as const,
-                lines: [
-                  {
-                    kind: event.kind,
-                    damage: event.damage,
-                    critical: event.critical,
-                    resisted: false,
-                    missed: false,
-                  },
-                ],
-              },
-            ]
-          : []),
-      ]
     // 掉落要照整批排先後，由 stageCuesForBatch 處理
     case "reward":
       return []
@@ -355,7 +394,10 @@ const eventCues = (event: BattleEvent): StageCue[] => {
       return missionAchieved(event)
         ? [{ type: "ribbon", title: "任務達成", detail: event.title }]
         : []
-    // 遭遇、NPC、戰敗、住宿、等下一場看 StageState
+    // 遭遇、NPC、戰敗、住宿、等下一場與寵物的登場、不動、倒下看 StageState
+    case "petEnter":
+    case "petIdle":
+    case "petDefeat":
     case "encounter":
     case "round":
     case "defeat":

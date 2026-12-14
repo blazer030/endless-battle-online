@@ -8,8 +8,6 @@ import type {
   LevelUpEvent,
   MercenaryReport,
   MissionProgressEvent,
-  PetAttackEvent,
-  PetGuardEvent,
   RewardEvent,
   SkillEvent,
 } from "./battleEvents"
@@ -230,28 +228,6 @@ const describeMission = (event: MissionProgressEvent, monster: string): LogEntry
   return lines
 }
 
-const PetMissFlavors = [" 沒有擊中目標", " 發呆", " 東張西望", " 失去鬥志"]
-
-const describePetGuard = (event: PetGuardEvent): LogEntry[] => {
-  const lines: LogEntry[] = [
-    { text: `${event.petName}替你擋下了 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" },
-  ]
-  if (event.retired) lines.push({ text: `${event.petName} 戰敗，退出了戰鬥。`, kind: "muted" })
-  return lines
-}
-
-const describePetAttack = (event: PetAttackEvent, monster: string): LogEntry => {
-  const damage = formatNumber(event.damage)
-  if (!event.hit)
-    return {
-      text: `${event.petName}${PetMissFlavors[Math.floor(event.atSeconds) % PetMissFlavors.length]}`,
-      kind: "muted",
-    }
-  return event.critical
-    ? { text: `${event.petName}會心一擊！對${monster}造成 ${damage} 點傷害。`, kind: "trigger" }
-    : { text: `${event.petName}發動攻擊，對${monster}造成 ${damage} 點傷害。`, kind: "normal" }
-}
-
 // 報告的 recent 只帶最後 5 場，超過就改成一行彙總（WOG wog_etc_mercenary_mg1～mg3）
 const MercenaryFightsListed = 5
 
@@ -366,10 +342,10 @@ export const describePlaybackItem = (
           kind: "normal",
         },
       ]
-    case "petGuard":
-      return describePetGuard(event)
-    case "petAttack":
-      return [describePetAttack(event, current)]
+    case "petEnter":
+    case "petIdle":
+    case "petDefeat":
+      return []
     case "reward":
       return describeReward(event)
     case "mission":

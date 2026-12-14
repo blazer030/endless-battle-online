@@ -11,7 +11,6 @@ import {
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
-  PetRetireMilliseconds,
   RibbonMilliseconds,
   FightIntervalMilliseconds,
 } from "../../motion/timings"
@@ -527,73 +526,74 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("5")
   })
 
-  // 規格 Pet guard bar
-  it("AdventureStage_DropsThePetGuardBar_WhenThePetGuards", () => {
+  const withPet = {
+    petName: "飛兔",
+    petMonsterId: "monster-9",
+    petLevel: 11,
+    petMaxHealthPoints: 228,
+    petOnField: false,
+  }
+  const petEnter: BattleEvent = {
+    type: "petEnter",
+    atSeconds: 1,
+    petName: "飛兔",
+    healthPoints: 228,
+    maxHealthPoints: 228,
+  }
+  const petHealth = () =>
+    within(screen.getByRole("group", { name: "飛兔" })).getByRole("meter", { name: "飛兔 HP" })
+
+  // 規格 adventure-screen「Battle presentation」例子「Before the pet enters」「The pet enters」
+  it("AdventureStage_ShowsThePetOnlyAfterItEnters", () => {
     renderStage()
-    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 42 })]))
-    const guard = () =>
-      within(screen.getByRole("group", { name: "飛兔" })).getByRole("meter", { name: "飛兔 代擋" })
-    expect(guard()).toHaveAttribute("aria-valuenow", "42")
-    expect(guard()).toHaveAttribute("aria-valuemax", "42")
+    act(() => play([encounter(withPet)]))
+    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
 
-    act(() =>
-      play([
-        {
-          type: "petGuard",
-          atSeconds: 1,
-          petName: "飛兔",
-          damage: 12,
-          guardAfter: 30,
-          retired: false,
-        },
-      ]),
-    )
+    act(() => play([petEnter]))
 
-    expect(screen.getByText("擋 12")).toBeInTheDocument()
-    expect(guard()).toHaveAttribute("aria-valuenow", "30")
-    expect(guard()).toHaveAttribute("aria-valuemax", "42")
+    expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
+    expect(petHealth()).toHaveAttribute("aria-valuenow", "228")
+    expect(petHealth()).toHaveAttribute("aria-valuemax", "228")
   })
 
-  it("AdventureStage_FadesThePetOut_WhenItRetires", () => {
-    renderStage()
-    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 10 })]))
+  // 例子「Pet HP bar」：怪物打寵物，數字浮在寵物位置、不在主角頭上，量條降到 188
+  it("damage on the pet floats at the pet and not over the hero", () => {
+    const { container } = renderStage()
+    act(() => play([encounter(withPet), petEnter]))
 
     act(() =>
       play([
-        {
-          type: "petGuard",
-          atSeconds: 1,
-          petName: "飛兔",
-          damage: 10,
-          guardAfter: 0,
-          retired: true,
-        },
+        attack({ attacker: "Monster", target: "Pet", damage: 40, targetHealthPointsAfter: 188 }),
       ]),
     )
 
-    expect(screen.getByRole("group", { name: "飛兔" })).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(PetRetireMilliseconds))
+    expect(container.querySelector(".adventure-damage-stack--pet")).toHaveTextContent("40")
+    expect(container.querySelector(".adventure-damage-stack--hero")).toBeNull()
+    expect(petHealth()).toHaveAttribute("aria-valuenow", "188")
+  })
+
+  // 例子「The pet is defeated」：倒下時灰掉淡出，下一回合起不顯示
+  it("AdventureStage_FadesThePetOut_WhenItIsDefeated", () => {
+    const { container } = renderStage()
+    act(() => play([encounter(withPet), petEnter]))
+
+    act(() => play([{ type: "petDefeat", atSeconds: 2, petName: "飛兔" }]))
+    expect(container.querySelector("div.adventure-pet")).toHaveClass("adventure-pet--retired")
+
+    act(() => play([{ type: "round", atSeconds: 3, round: 2 }]))
     expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
   })
 
   it("AdventureStage_ShowsASecondNumberOverTheMonster_WhenThePetAttacks", () => {
     renderStage()
-    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 42 })]))
+    act(() => play([encounter(withPet), petEnter]))
 
     act(() =>
       play([
         attack({ damage: 74, targetHealthPointsAfter: 46 }),
-        {
-          type: "petAttack",
-          atSeconds: 1,
-          petName: "飛兔",
-          kind: "Physical",
-          hit: true,
-          critical: false,
-          damage: 30,
-          targetHealthPointsAfter: 16,
-        },
+        attack({ attacker: "Pet", target: "Monster", damage: 30, targetHealthPointsAfter: 16 }),
       ]),
     )
 
@@ -609,26 +609,16 @@ describe("AdventureStage", () => {
         encounter({
           monsterHealthPoints: 9000,
           monsterMaxHealthPoints: 9000,
-          petName: "飛兔",
-          petMonsterId: "monster-9",
-          petGuard: 42,
+          ...withPet,
         }),
+        petEnter,
       ]),
     )
 
     act(() =>
       play([
         attack({ damage: 1234, targetHealthPointsAfter: 7766 }),
-        {
-          type: "petAttack",
-          atSeconds: 1,
-          petName: "飛兔",
-          kind: "Physical",
-          hit: true,
-          critical: false,
-          damage: 5678,
-          targetHealthPointsAfter: 2088,
-        },
+        attack({ attacker: "Pet", target: "Monster", damage: 5678, targetHealthPointsAfter: 2088 }),
       ]),
     )
 
@@ -709,16 +699,12 @@ describe("AdventureStage", () => {
   })
 
   // 出手提示 0.8 秒後過期，帶倒下、逃跑、退場的那一層不能重掛，否則淡出會從頭再播一次
-  const petAttack: BattleEvent = {
-    type: "petAttack",
-    atSeconds: 1,
-    petName: "飛兔",
-    kind: "Physical",
-    hit: true,
-    critical: false,
+  const petAttack = attack({
+    attacker: "Pet",
+    target: "Monster",
     damage: 10,
     targetHealthPointsAfter: 50,
-  }
+  })
   it.each<[string, string, BattleEvent[]]>([
     [
       "the monster's defeat",
@@ -733,21 +719,11 @@ describe("AdventureStage", () => {
     [
       "the pet's retirement",
       "div.adventure-pet--retired:not(.adventure-pet-plate)",
-      [
-        petAttack,
-        {
-          type: "petGuard",
-          atSeconds: 1,
-          petName: "飛兔",
-          damage: 10,
-          guardAfter: 0,
-          retired: true,
-        },
-      ],
+      [petAttack, { type: "petDefeat", atSeconds: 1, petName: "飛兔" }],
     ],
   ])("AdventureStage_KeepsTheSameNode_AfterTheAttackCueExpires %s", (_, selector, events) => {
     const { container } = renderStage()
-    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 10 })]))
+    act(() => play([encounter(withPet), petEnter]))
 
     act(() => play(events))
     const before = container.querySelector(selector)

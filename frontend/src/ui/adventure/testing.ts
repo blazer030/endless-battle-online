@@ -102,7 +102,9 @@ export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEve
   playerMaxManaPoints: 106,
   petName: null,
   petMonsterId: null,
-  petGuard: null,
+  petLevel: null,
+  petMaxHealthPoints: null,
+  petOnField: null,
   ...overrides,
 })
 
@@ -110,7 +112,7 @@ export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEve
 export type SinglePartAttack = Partial<AttackEvent> &
   Partial<Pick<StrikePart, "kind" | "hit" | "critical">>
 
-// 主角砍史萊姆 74；怪物出手改 attacker
+// 主角砍史萊姆 74；怪物出手改 attacker（沒給 target 時打主角）
 export const attack = ({
   kind = "Physical",
   hit = true,
@@ -122,6 +124,7 @@ export const attack = ({
     type: "attack",
     atSeconds: 1,
     attacker: "Player",
+    target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
     parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
@@ -180,6 +183,8 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   trueDamage: false,
   triggered: false,
   triggerKind: null,
+  opponent: null,
+  silenceRounds: 0,
   ...overrides,
 })
 

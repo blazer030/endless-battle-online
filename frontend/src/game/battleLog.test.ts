@@ -16,7 +16,6 @@ import type {
   EncounterEvent,
   LevelUpEvent,
   MercenaryReport,
-  PetAttackEvent,
   SkillEvent,
   StrikePart,
 } from "./battleEvents"
@@ -43,7 +42,9 @@ const encounter = (overrides: Partial<EncounterEvent> = {}) =>
     playerMaxManaPoints: 5,
     petName: null,
     petMonsterId: null,
-    petGuard: null,
+    petLevel: null,
+    petMaxHealthPoints: null,
+    petOnField: null,
     ...overrides,
   })
 
@@ -58,6 +59,7 @@ const attack = ({
   return event({
     type: "attack",
     attacker: "Player",
+    target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
     parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
@@ -65,21 +67,6 @@ const attack = ({
     stunned: false,
     ...overrides,
   })
-}
-
-const petAttack = (overrides: Partial<PetAttackEvent & { atSeconds: number }>) => {
-  const { atSeconds = 0, ...rest } = overrides
-  const base = event({
-    type: "petAttack",
-    petName: "小狼",
-    kind: "Physical",
-    hit: true,
-    critical: false,
-    damage: 77,
-    targetHealthPointsAfter: 5,
-    ...rest,
-  })
-  return base.kind === "event" ? { ...base, event: { ...base.event, atSeconds } } : base
 }
 
 const skill = (overrides: Partial<SkillEvent>) =>
@@ -102,6 +89,8 @@ const skill = (overrides: Partial<SkillEvent>) =>
     trueDamage: false,
     triggered: false,
     triggerKind: null,
+    opponent: null,
+    silenceRounds: 0,
     ...overrides,
   })
 
@@ -632,30 +621,6 @@ const cases: [string, PlaybackItem, Line[]][] = [
     ],
   ],
   [
-    "describes a pet guard",
-    event({ type: "petGuard", petName: "小狼", damage: 1234, guardAfter: 50, retired: false }),
-    [["小狼替你擋下了 1,234 點傷害。", "normal"]],
-  ],
-  [
-    "adds the retire line when the guard breaks",
-    event({ type: "petGuard", petName: "小狼", damage: 8, guardAfter: 0, retired: true }),
-    [
-      ["小狼替你擋下了 8 點傷害。", "normal"],
-      ["小狼 戰敗，退出了戰鬥。", "muted"],
-    ],
-  ],
-  ["describes a pet attack", petAttack({}), [["小狼發動攻擊，對史萊姆造成 77 點傷害。", "normal"]]],
-  [
-    "describes a pet critical",
-    petAttack({ critical: true }),
-    [["小狼會心一擊！對史萊姆造成 77 點傷害。", "trigger"]],
-  ],
-  [
-    "describes a pet miss by the second",
-    petAttack({ hit: false, atSeconds: 5.4 }),
-    [["小狼 發呆", "muted"]],
-  ],
-  [
     "summary without level ups",
     {
       kind: "summary",
@@ -684,6 +649,7 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     type: "attack",
     atSeconds: 0,
     attacker,
+    target: attacker === "Player" ? "Monster" : "Player",
     parts: [
       { kind: "Magic", damageType: "Magic", hit: true, critical: false, resisted: true, damage },
     ],
@@ -1091,7 +1057,9 @@ test("兩場各自升級是兩筆", () => {
     playerMaxManaPoints: 50,
     petName: null,
     petMonsterId: null,
-    petGuard: null,
+    petLevel: null,
+    petMaxHealthPoints: null,
+    petOnField: null,
   })
   const playback = new BattlePlayback(makeCharacter({ level: 3 }))
   playback.enqueue(

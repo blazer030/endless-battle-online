@@ -34,6 +34,3 @@ export const potionTexts = (healthPoints: number, manaPoints: number) => [
   ...(healthPoints > 0 ? [`+${formatNumber(healthPoints)} HP`] : []),
   ...(manaPoints > 0 ? [`+${formatNumber(manaPoints)} SP`] : []),
 ]
-
-// 寵物代擋時擋下的傷害
-export const guardText = (blocked: number) => `擋 ${formatNumber(blocked)}`

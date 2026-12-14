@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import type { DamageLine } from "../../game/stageModel"
+import type { DamageLine, StageTarget } from "../../game/stageModel"
 import {
   DamageCycleMilliseconds,
   DamageLineStaggerMilliseconds,
@@ -7,7 +7,7 @@ import {
   MagicResistMotesMilliseconds,
 } from "../../motion/timings"
 
-type Target = "hero" | "monster"
+type Target = StageTarget
 
 const lineDelay = (index: number) =>
   DamageNumberDelayMilliseconds + DamageLineStaggerMilliseconds * index

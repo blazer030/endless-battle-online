@@ -42,7 +42,9 @@ const wolfEncounter: BattleEvent = {
   playerMaxManaPoints: 10,
   petName: null,
   petMonsterId: null,
-  petGuard: null,
+  petLevel: null,
+  petMaxHealthPoints: null,
+  petOnField: null,
 }
 
 // 進場時還在等（還要 4 秒）：不會立刻送 advance，由輪詢或時間線決定下一個請求
@@ -497,6 +499,7 @@ test("asks for the next fight only when the received one and its wait are played
         type: "attack",
         atSeconds: 1,
         attacker: "Player",
+        target: "Monster",
         parts: [],
         damage: 60,
         elementMultiplier: 1,

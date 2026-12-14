@@ -21,6 +21,7 @@ const strike = (parts: StrikePart[]): AttackEvent => ({
   type: "attack",
   atSeconds: 0,
   attacker: "Player",
+  target: "Monster",
   parts,
   damage: parts.reduce((total, each) => total + each.damage, 0),
   elementMultiplier: 1,

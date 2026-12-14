@@ -3,6 +3,7 @@ import type {
   AdvanceSummary,
   AdvanceVo,
   BattleEvent,
+  EncounterEvent,
   LevelUpEvent,
   MercenaryReport,
   WaitEvent,
@@ -10,10 +11,11 @@ import type {
 import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary } from "../test/fixtures"
 import { BattlePlayback, gainsMastery, stageEventsOf, type PlaybackItem } from "./battlePlayback"
+import { applyToStage, initialStageState, type StageState } from "./stageModel"
 
 const startCharacter: CharacterVo = makeCharacter({ name: "test" })
 
-function encounter(atSeconds: number): BattleEvent {
+function encounter(atSeconds: number): EncounterEvent {
   return {
     type: "encounter",
     atSeconds,
@@ -28,7 +30,9 @@ function encounter(atSeconds: number): BattleEvent {
     playerMaxManaPoints: 10,
     petName: null,
     petMonsterId: null,
-    petGuard: null,
+    petLevel: null,
+    petMaxHealthPoints: null,
+    petOnField: null,
   }
 }
 
@@ -161,6 +165,72 @@ describe("BattlePlayback", () => {
     playback.enqueue(response([next]), 1000)
 
     expect(playback.takeDue(1000)).toEqual([{ kind: "event", event: next }])
+  })
+
+  // 規格 adventure-screen「Battle presentation」例子「Pet HP bar」「The pet is defeated」：寵物登場、被怪物打在自己的 HP 上、倒下
+  it("pet enters, takes a hit on its own HP and falls", () => {
+    const playback = new BattlePlayback(startCharacter)
+    const met: BattleEvent = {
+      ...encounter(0),
+      petName: "小白",
+      petMonsterId: "monster-3",
+      petLevel: 11,
+      petMaxHealthPoints: 228,
+      petOnField: false,
+    }
+    const hit: BattleEvent = {
+      type: "attack",
+      atSeconds: 2,
+      attacker: "Monster",
+      target: "Pet",
+      parts: [
+        {
+          kind: "Physical",
+          damageType: "Physical",
+          hit: true,
+          critical: false,
+          resisted: false,
+          damage: 40,
+        },
+      ],
+      damage: 40,
+      elementMultiplier: 1,
+      targetHealthPointsAfter: 188,
+      stunned: false,
+    }
+    playback.enqueue(
+      response([
+        met,
+        { type: "round", atSeconds: 0.5, round: 1 },
+        {
+          type: "petEnter",
+          atSeconds: 1,
+          petName: "小白",
+          healthPoints: 228,
+          maxHealthPoints: 228,
+        },
+        hit,
+        { type: "petIdle", atSeconds: 2.5, petName: "小白", stunned: false },
+        { type: "round", atSeconds: 3, round: 2 },
+        { type: "petDefeat", atSeconds: 4, petName: "小白" },
+        { type: "round", atSeconds: 5, round: 3 },
+      ]),
+      0,
+    )
+    let stage: StageState = initialStageState
+    const playUntil = (milliseconds: number) => {
+      for (const event of stageEventsOf(playback.takeDue(milliseconds)))
+        stage = applyToStage(stage, event)
+      return stage
+    }
+
+    expect(playUntil(500)).toMatchObject({ petName: "小白", petOnField: false, petHpMax: 228 })
+    expect(playUntil(1000)).toMatchObject({ petOnField: true, petHp: 228, petHpMax: 228 })
+    expect(playUntil(2000)).toMatchObject({ petHp: 188, playerHp: 120 })
+    expect(playUntil(2500)).toMatchObject({ petIdle: true })
+    expect(playUntil(3000)).toMatchObject({ petIdle: false, petOnField: true })
+    expect(playUntil(4000)).toMatchObject({ petOnField: false, petDefeated: true })
+    expect(playUntil(5000)).toMatchObject({ petOnField: false, petDefeated: false })
   })
 
   it("takeDue_ReleasesEventsAtTheirOffsets", () => {

@@ -8,7 +8,6 @@ import {
   DamageNumberMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
-  PetRetireMilliseconds,
   RibbonMilliseconds,
   SkillSealGlowMilliseconds,
   FightIntervalMilliseconds,
@@ -34,9 +33,6 @@ const markMilliseconds = (cue: StageCue) => {
       return FightIntervalMilliseconds
     case "ribbon":
       return RibbonMilliseconds
-    // 退場的那一下留到寵物淡出完
-    case "petGuard":
-      return cue.retired ? PetRetireMilliseconds : AdventureActionMilliseconds
     default:
       return AdventureActionMilliseconds
   }

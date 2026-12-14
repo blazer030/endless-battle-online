@@ -43,8 +43,9 @@ const eventTypes = [
   "interval",
   "mission",
   "npc",
-  "petGuard",
-  "petAttack",
+  "petEnter",
+  "petIdle",
+  "petDefeat",
   "escape",
 ] as const
 
@@ -67,7 +68,6 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
   const number = (key: string) => parseNumber(dto[key], `${path}.${key}`)
   const flag = (key: string) => parseBoolean(dto[key], `${path}.${key}`)
   const side = (key: string) => parseOneOf(dto[key], combatSides, `${path}.${key}`)
-  const attackKind = () => parseOneOf(dto.kind, attackKinds, `${path}.kind`)
   const atSeconds = number("atSeconds")
   const type = parseOneOf(dto.type, eventTypes, `${path}.type`)
   switch (type) {
@@ -86,7 +86,12 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         playerMaxManaPoints: number("playerMaxManaPoints"),
         petName: nullableText("petName"),
         petMonsterId: nullableText("petMonsterId"),
-        petGuard: parseNullableNumber(dto.petGuard, `${path}.petGuard`),
+        petLevel: parseNullableNumber(dto.petLevel, `${path}.petLevel`),
+        petMaxHealthPoints: parseNullableNumber(
+          dto.petMaxHealthPoints,
+          `${path}.petMaxHealthPoints`,
+        ),
+        petOnField: dto.petOnField === null ? null : flag("petOnField"),
       }
     case "round":
       return { type, atSeconds, round: number("round") }
@@ -95,6 +100,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         type,
         atSeconds,
         attacker: side("attacker"),
+        target: side("target"),
         parts: parseArray(dto.parts, `${path}.parts`, toStrikePart),
         damage: number("damage"),
         elementMultiplier: number("elementMultiplier"),
@@ -128,6 +134,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
           dto.triggerKind === null
             ? null
             : parseOneOf(dto.triggerKind, skillTriggerKinds, `${path}.triggerKind`),
+        opponent: dto.opponent === null ? null : side("opponent"),
+        silenceRounds: number("silenceRounds"),
       }
     case "potion":
       return {
@@ -206,26 +214,18 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         name: text("name"),
         message: nullableText("message"),
       }
-    case "petGuard":
+    case "petEnter":
       return {
         type,
         atSeconds,
         petName: text("petName"),
-        damage: number("damage"),
-        guardAfter: number("guardAfter"),
-        retired: flag("retired"),
+        healthPoints: number("healthPoints"),
+        maxHealthPoints: number("maxHealthPoints"),
       }
-    case "petAttack":
-      return {
-        type,
-        atSeconds,
-        petName: text("petName"),
-        kind: attackKind(),
-        hit: flag("hit"),
-        critical: flag("critical"),
-        damage: number("damage"),
-        targetHealthPointsAfter: number("targetHealthPointsAfter"),
-      }
+    case "petIdle":
+      return { type, atSeconds, petName: text("petName"), stunned: flag("stunned") }
+    case "petDefeat":
+      return { type, atSeconds, petName: text("petName") }
     case "escape":
       return { type, atSeconds }
   }

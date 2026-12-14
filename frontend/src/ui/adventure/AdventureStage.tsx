@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react"
-import { guardText, LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
+import { LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
 import {
   dropLabel,
   restPlate,
   type StageCue,
+  type StageTarget,
   type StageNextFight,
   type StageRest,
   type StageState,
@@ -45,6 +46,19 @@ const latest = (marks: readonly StageMark[], type: StageCue["type"]) =>
 
 const landed = (mark: StageMark | null) =>
   mark !== null && "damage" in mark.cue && mark.cue.damage !== null ? mark : null
+
+// 打在某個位置上的最近一下出手（主角、怪物、寵物的出手都算）
+const latestHitOn = (marks: readonly StageMark[], target: StageTarget) =>
+  marks.reduce<StageMark | null>(
+    (found, mark) =>
+      (mark.cue.type === "heroAttack" ||
+        mark.cue.type === "monsterAttack" ||
+        mark.cue.type === "petAttack") &&
+      mark.cue.target === target
+        ? mark
+        : found,
+    null,
+  )
 
 type Location = { place: string; subPlace: string | null }
 
@@ -137,9 +151,10 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
   const heroAttack = latest(marks, "heroAttack")
   const monsterAttack = latest(marks, "monsterAttack")
   const petAttack = latest(marks, "petAttack")
-  const heroHit = landed(monsterAttack)
-  // 怪物被主角或寵物打中，取最近的那一下
-  const monsterHit = landed((heroAttack?.id ?? 0) > (petAttack?.id ?? 0) ? heroAttack : petAttack)
+  const heroHit = landed(latestHitOn(marks, "hero"))
+  // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
+  const monsterHit = landed(latestHitOn(marks, "monster"))
+  const petHit = landed(latestHitOn(marks, "pet"))
   const leveledUp = latest(marks, "levelUp") !== null
   // 膠著時雙方往後退；喝藥時主角發綠光
   const standingOff = latest(marks, "timeout") !== null
@@ -152,11 +167,9 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       : 0
   const defeated = state.monsterDefeated ? " adventure-defeated" : ""
   const drops = marks.filter((mark) => mark.cue.type === "drop")
-  const petGuard = latest(marks, "petGuard")
-  // 代擋量用完時寵物灰掉淡出，名牌一起；淡出完就離場
-  const petRetiring = petGuard?.cue.type === "petGuard" && petGuard.cue.retired
-  const petName = state.petActive || petRetiring ? state.petName : null
-  const petRetired = state.petActive ? "" : " adventure-pet--retired"
+  // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示
+  const petName = state.petOnField || state.petDefeated ? state.petName : null
+  const petRetired = state.petDefeated ? " adventure-pet--retired" : ""
   return (
     <div
       className={`adventure-stage${petName === null ? "" : " adventure-stage--pet"}${standingOff ? " adventure-stage--stand-off" : ""}`}
@@ -188,8 +201,8 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
               className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
             >
               <img
-                key={`pet-guard-${petGuard?.id ?? 0}`}
-                className={petGuard === null ? undefined : "adventure-pet--guarding"}
+                key={`pet-hit-${petHit?.id ?? 0}`}
+                className={petHit === null ? undefined : "adventure-pet--guarding"}
                 src={petArt}
                 alt={petName}
               />
@@ -200,18 +213,12 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
             <div
               className="adventure-pet-plate__bar"
               role="meter"
-              aria-label={`${petName} 代擋`}
+              aria-label={`${petName} HP`}
               aria-valuemin={0}
-              aria-valuemax={state.petGuardMax ?? 0}
-              aria-valuenow={state.petGuard ?? 0}
+              aria-valuemax={state.petHpMax}
+              aria-valuenow={state.petHp}
             >
-              <i
-                style={
-                  {
-                    width: `${percent(state.petGuard ?? 0, state.petGuardMax ?? 0)}%`,
-                  } as CSSProperties
-                }
-              />
+              <i style={{ width: `${percent(state.petHp, state.petHpMax)}%` } as CSSProperties} />
             </div>
           </div>
         </>
@@ -265,12 +272,6 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
             return null
           case "damage":
             return <DamageNumbers key={id} target={cue.target} lines={cue.lines} />
-          case "petGuard":
-            return (
-              <span key={id} className="adventure-damage adventure-damage--pet">
-                {guardText(cue.blocked)}
-              </span>
-            )
           case "skill":
             return (
               <span key={id} className="adventure-skill-plate">

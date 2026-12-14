@@ -1,14 +1,14 @@
 // 冒險推進的結果（來自 /api/adventure/advance），由 api/adventureData.ts 轉換
 import type { AttackKind, BaseStats, CharacterVo, DamageType } from "./character"
 
-export const combatSides = ["Player", "Monster"] as const
+export const combatSides = ["Player", "Monster", "Pet"] as const
 
 export type CombatSide = (typeof combatSides)[number]
 
 // atSeconds 是相對於這批事件起點的秒數
 type EventBase<Type extends string> = { readonly type: Type; readonly atSeconds: number }
 
-// petName、petMonsterId、petGuard（剩餘代擋量）只在帶寵物出戰時才有值
+// 寵物的五欄只在帶寵物出戰時才有值；寵物每場從場外開始，petOnField 是 false
 export type EncounterEvent = EventBase<"encounter"> & {
   readonly monsterId: string
   readonly monsterName: string
@@ -21,7 +21,9 @@ export type EncounterEvent = EventBase<"encounter"> & {
   readonly playerMaxManaPoints: number
   readonly petName: string | null
   readonly petMonsterId: string | null
-  readonly petGuard: number | null
+  readonly petLevel: number | null
+  readonly petMaxHealthPoints: number | null
+  readonly petOnField: boolean | null
 }
 
 export type RoundEvent = EventBase<"round"> & { readonly round: number }
@@ -37,9 +39,10 @@ export type StrikePart = {
   readonly damage: number
 }
 
-// damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的
+// damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的；targetHealthPointsAfter 是 target 的 HP
 export type AttackEvent = EventBase<"attack"> & {
   readonly attacker: CombatSide
+  readonly target: CombatSide
   readonly parts: readonly StrikePart[]
   readonly damage: number
   readonly elementMultiplier: number
@@ -51,7 +54,9 @@ export type AttackEvent = EventBase<"attack"> & {
 export const skillTriggerKinds = ["FollowUp", "Endured", "Reflected", "Executed"] as const
 export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
 
-// opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續效果（持續傷害、每回合回復）的結算
+// opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續效果（持續傷害、每回合回復）的結算；
+// opponent 是這次被做了事的一方（opponentHealthPointsAfter 是它的 HP），什麼都沒對對手做時 null；
+// silenceRounds 是對它掛上的封鎖回合數；manaPointsAfter、heal 是施放者的
 export type SkillEvent = EventBase<"skill"> & {
   readonly caster: CombatSide
   readonly skillId: string
@@ -72,6 +77,8 @@ export type SkillEvent = EventBase<"skill"> & {
   // 出手命中後或打完後觸發的效果結算，不是技能的發動
   readonly triggered: boolean
   readonly triggerKind: SkillTriggerKind | null
+  readonly opponent: CombatSide | null
+  readonly silenceRounds: number
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量
@@ -163,22 +170,21 @@ export type NpcEncounterEvent = EventBase<"npc"> & {
   readonly message: string | null
 }
 
-// retired 表示代擋量用完、寵物退出這一場
-export type PetGuardEvent = EventBase<"petGuard"> & {
+// 寵物登場（登場的擲骰擲中）
+export type PetEnterEvent = EventBase<"petEnter"> & {
   readonly petName: string
-  readonly damage: number
-  readonly guardAfter: number
-  readonly retired: boolean
+  readonly healthPoints: number
+  readonly maxHealthPoints: number
 }
 
-export type PetAttackEvent = EventBase<"petAttack"> & {
+// 寵物這回合不動：活力沒過（stunned false），或延續的暈眩在寵物步驟暈住（stunned true）
+export type PetIdleEvent = EventBase<"petIdle"> & {
   readonly petName: string
-  readonly kind: AttackKind
-  readonly hit: boolean
-  readonly critical: boolean
-  readonly damage: number
-  readonly targetHealthPointsAfter: number
+  readonly stunned: boolean
 }
+
+// 寵物的 HP 到 0、這一場退場；戰鬥的輸贏仍只看主角與怪物
+export type PetDefeatEvent = EventBase<"petDefeat"> & { readonly petName: string }
 
 export type EscapeEvent = EventBase<"escape">
 
@@ -201,8 +207,9 @@ export type BattleEvent =
   | IntervalEvent
   | MissionProgressEvent
   | NpcEncounterEvent
-  | PetGuardEvent
-  | PetAttackEvent
+  | PetEnterEvent
+  | PetIdleEvent
+  | PetDefeatEvent
   | EscapeEvent
 
 export type AdvanceSummary = {

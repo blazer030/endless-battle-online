@@ -279,6 +279,12 @@ img.adventure-hero--hit {
   top: calc(var(--adventure-ground-line) - 150px);
 }
 
+/* 寵物受擊：數字浮在寵物位置（原本「擋 N」的位置），大小照主角受擊 */
+.adventure-damage-stack--pet {
+  left: 189px;
+  top: calc(var(--adventure-ground-line) - 92px);
+}
+
 .adventure-damage-line {
   --damage-size: 26px;
   --damage-line-height: 28px;
@@ -302,7 +308,8 @@ img.adventure-hero--hit {
     both;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line {
+.adventure-damage-stack--hero .adventure-damage-line,
+.adventure-damage-stack--pet .adventure-damage-line {
   --damage-size: 22px;
   --damage-line-height: 24px;
   --burst-size: 104px;
@@ -349,7 +356,8 @@ img.adventure-hero--hit {
   animation-name: adventure-damage-critical;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line--critical {
+.adventure-damage-stack--hero .adventure-damage-line--critical,
+.adventure-damage-stack--pet .adventure-damage-line--critical {
   --damage-size: 31px;
   --damage-line-height: 33px;
 }
@@ -542,6 +550,14 @@ img.adventure-hero--hit {
   top: calc(var(--adventure-ground-line) - 122px);
   width: 96px;
   height: 112px;
+}
+
+/* 寵物身上：照寵物圖的框 */
+.adventure-motes--pet {
+  left: 158px;
+  top: calc(var(--adventure-ground-line) - 58px);
+  width: 62px;
+  height: 62px;
 }
 
 .adventure-motes i {
@@ -751,7 +767,7 @@ img.adventure-hero--hit {
   object-position: 50% 100%;
 }
 
-/* 寵物出手撲上去 44；代擋時站到前面 22、閃白 */
+/* 寵物出手撲上去 44；被怪物打中時往前 22、閃白 */
 .adventure-pet--attacking {
   animation: adventure-pet-attack var(--adventure-action-duration) ease-out;
 }
@@ -832,7 +848,7 @@ img.adventure-pet--guarding {
   transition: width var(--adventure-plate-fade-duration);
 }
 
-/* 代擋量用完：寵物與名牌灰掉、往下淡出 */
+/* 寵物倒下：寵物與名牌灰掉、往下淡出 */
 .adventure-pet--retired {
   animation: adventure-pet-retire var(--adventure-pet-retire-duration) forwards;
 }
@@ -853,18 +869,6 @@ img.adventure-pet--guarding {
     transform: translateY(10px) scale(0.85);
     filter: grayscale(1);
   }
-}
-
-/* 「擋 N」綠字在寵物身上 */
-.adventure-damage--pet {
-  left: 166px;
-  top: calc(var(--adventure-ground-line) - 56px);
-  font-size: 18px;
-  color: var(--adventure-guard-text);
-  text-shadow:
-    0 0 2px var(--adventure-guard-edge),
-    0 0 2px var(--adventure-guard-edge),
-    0 2px 2px var(--adventure-guard-edge);
 }
 
 /* 倒下：主角灰階，以腳底為軸躺平 */
