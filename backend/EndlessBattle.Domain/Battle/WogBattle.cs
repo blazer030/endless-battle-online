@@ -48,6 +48,8 @@ public static class WogBattle
         var monsterTarget = playerFighter;
         // 寵物這回合有沒有動：寵物步驟決定，整回合不變
         var petActs = false;
+        // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）：這回合寵物出手前不再擲同一個
+        var petStunRolled = false;
         var potionsUsed = 0;
         // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
         var clock = BattleTiming.EncounterLeadSeconds;
@@ -55,7 +57,8 @@ public static class WogBattle
         for (var round = 1; round <= MaxRounds; round++)
         {
             Record(new RoundEvent(clock, round));
-            monsterTarget = playerFighter;
+            AimAt(playerFighter);
+            petStunRolled = false;
 
             // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
             if (DamageOverTime())
@@ -79,7 +82,7 @@ public static class WogBattle
             }
 
             petActs = PetStep();
-            monsterTarget = petActs ? petFighter! : playerFighter;
+            AimAt(petActs ? petFighter! : playerFighter);
 
             RecordCasts(playerFighter, playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
                 monster.MaxManaPoints, ResistanceOf(monsterFighter, playerFighter)));
@@ -162,6 +165,18 @@ public static class WogBattle
                 return true;
             }
 
+            // 怪物的暈眩延續到這回合、還在寵物身上：先擲它，暈了就不擲活力（規格 pet-combat「A pet on the field acts only when its vigor roll passes」）
+            if (monsterFighter.Caster.Against(CombatSide.Pet).StunChance > 0)
+            {
+                if (Stunned(petFighter, monsterFighter))
+                {
+                    Record(new PetIdleEvent(clock, pet.Name, Stunned: true));
+                    return false;
+                }
+
+                petStunRolled = true;
+            }
+
             if (PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
             {
                 return true;
@@ -169,6 +184,13 @@ public static class WogBattle
 
             Record(new PetIdleEvent(clock, pet.Name, Stunned: false));
             return false;
+        }
+
+        // 怪物這回合的目標；怪物之後開始的對手效果都落在牠身上（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）
+        void AimAt(Fighter target)
+        {
+            monsterTarget = target;
+            monsterFighter.Caster.Target = target.Side;
         }
 
         Fighter FighterOf(CombatSide side) => side switch
@@ -207,7 +229,7 @@ public static class WogBattle
                 events.Add(new PetDefeatEvent(battleEvent.AtSeconds, pet!.Name));
                 if (monsterTarget == petFighter)
                 {
-                    monsterTarget = playerFighter;
+                    AimAt(playerFighter);
                     ApplyModifiers();
                 }
             }
@@ -317,7 +339,8 @@ public static class WogBattle
         // 出手前擲暈眩：對主角或寵物出手看怪物的；對怪物出手先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
         bool Stunned(Fighter attacker, Fighter defender)
         {
-            Fighter[] stunners = attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            Fighter[] stunners = attacker == petFighter && petStunRolled ? []
+                : attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
             return stunners.Any(stunner => ModifiersOf(stunner, attacker).StunChance is var chance and > 0
                 && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, StateOf(stunner, attacker).Spirit)), random));
         }
@@ -686,13 +709,20 @@ public static class WogBattle
             return playerFighter.HealthPoints == 0;
         }
 
-        // 回合開頭結算持續傷害，玩家造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
+        // 回合開頭結算持續傷害，我方造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
         bool DamageOverTime()
         {
-            // 主角的、在場寵物的、怪物的依序結算
-            foreach (var caster in OnField())
+            // 主角的、在場寵物的、怪物對主角的、怪物對在場寵物的依序結算；寵物在這裡倒下時戰鬥繼續
+            var ticks = OnField().Where(caster => caster != monsterFighter).Select(caster => (caster, target: monsterFighter))
+                .Concat(OnField().Where(target => target != monsterFighter).Select(target => (caster: monsterFighter, target)))
+                .ToList();
+            foreach (var (caster, target) in ticks)
             {
-                var target = OpponentOf(caster);
+                if (target.HealthPoints == 0)
+                {
+                    continue;
+                }
+
                 foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
                     var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
@@ -701,6 +731,11 @@ public static class WogBattle
                         caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true) { Opponent = target.Side });
                     if (target.HealthPoints == 0)
                     {
+                        if (target == petFighter)
+                        {
+                            break;
+                        }
+
                         return true;
                     }
                 }
