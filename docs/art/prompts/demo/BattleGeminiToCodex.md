@@ -307,6 +307,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex：`codexfromgem/run-sof.sh`（sofbrief-A/B/C、softpl-*、sofstyle-codex-idle.png），三張各一次（60、60、70 秒）。C 張只把喝藥改成開心的 ^ ^，動作沒改。
   - 後製：`post.py sofcfg src=sorcerer-f-pose` → `post11.py codexfromgem/sofcfg-4x3.png sorcerer-f-codexfromgem trial-sofcfg-sorcerer-f`（366×332，anchor 0.9337；待機人物高 270，現用 272）。對照 `compare4.py sof` → `shots/cfg4sof-*.png`。
   - 素材庫 v575 在一階板放了候選列 `sorcerer-f-codexgem`（blob 2e716109eca794dd582e8b5669b341ba），等使用者確認。
+  - **上線**（使用者：「換成現有」，即現用；素材庫 v576）：`heroes/sorcerer-f-*` ← `trial-sofcfg-sorcerer-f`，`extra/drink-sorcerer-f-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-sof/`、`extra-before-codexgem-sof/`。`prep_extra.py` 加 `SHEETS.pop('sorcerer-f', None)`（備份 `prep_extra-before-codexgem-sof.py`）。`strips.py` 重做後只有 `sorcerer-f.webp` 變，跟候選逐位元相同。舊現用 blob 8cf99bb41e5c0cf3de12acd14b109a08 移到備用（`patch-sorcerer-f-old-spare.py`）。格子 366×332（原 314×339）。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
