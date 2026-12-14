@@ -31,13 +31,18 @@ public static class WogBattle
         PetCombatant? pet,
         int escapeHealthPointsPercent = 0,
         long? money = null,
-        IReadOnlyList<EquippedSkill>? monsterSkills = null)
+        IReadOnlyList<EquippedSkill>? monsterSkills = null,
+        BattlePet? battlePet = null)
     {
         var events = new List<BattleEvent>();
         var damageDealt = 0;
         // 對手的效果落在誰身上：這一步每一方只有一個對手
         var playerFighter = new Fighter(CombatSide.Player, player, new SkillCaster(player, skills, monster, money) { Target = CombatSide.Monster });
         var monsterFighter = new Fighter(CombatSide.Monster, monster, new SkillCaster(monster, monsterSkills ?? [], player) { Target = CombatSide.Player });
+        // 寵物每場從場外、滿 HP 滿 SP 開始（規格 pet-combat「A fight with a carried pet starts with the pet off the field」）
+        var petState = battlePet?.State is { } state ? state with { HealthPoints = state.MaxHealthPoints, ManaPoints = state.MaxManaPoints } : null;
+        var petFighter = battlePet is null ? null : new Fighter(CombatSide.Pet, petState!, new SkillCaster(petState!, battlePet.Skills, monster) { Target = CombatSide.Monster });
+        var petOnField = false;
         var potionsUsed = 0;
         // 代擋量 ≤ 0 表示寵物不在場（退出這一場），不再代擋也不再出手
         var guard = pet?.Guard ?? 0;
@@ -67,6 +72,8 @@ public static class WogBattle
                 Record(new EscapeEvent(Act()));
                 return Outcome(null, round) with { Escaped = true };
             }
+
+            PetStep();
 
             RecordCasts(playerFighter, playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
                 monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
@@ -112,6 +119,28 @@ public static class WogBattle
 
         Record(new TimeoutEvent(clock, MaxRounds, damageDealt));
         return Outcome(null, MaxRounds);
+
+        // 寵物步驟（流程第 6 步）：不在場時擲一次登場，擲中記登場事件、這回合有動；回傳寵物這回合有沒有動。沒帶寵物時不擲
+        bool PetStep()
+        {
+            if (battlePet is null || petFighter is null)
+            {
+                return false;
+            }
+
+            if (!petOnField)
+            {
+                if (!CombatFormulas.Roll(battlePet.EntryPercent, random))
+                {
+                    return false;
+                }
+
+                petOnField = true;
+                Record(new PetEnterEvent(Act(), battlePet.Name, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints));
+            }
+
+            return true;
+        }
 
         Fighter FighterOf(CombatSide side) => side == CombatSide.Player ? playerFighter : monsterFighter;
 
