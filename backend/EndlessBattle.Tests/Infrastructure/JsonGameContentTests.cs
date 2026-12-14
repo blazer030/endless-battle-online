@@ -2886,18 +2886,18 @@ public class JsonGameContentTests
     private static string WithPetReward(string monsterId, int level) =>
         ReplaceOnce(ValidMissionList, PetRewardField, $"{PetRewardField}, \"pet\": {{ \"monsterId\": \"{monsterId}\", \"level\": {level} }}");
 
-    // 每日任務的報酬池也可以有寵物；level 1～280（WOG 寵物蛋倍率 280 為上限）
+    // 每日任務的報酬池也可以有寵物；level 是寵物等級 1～200
     [Fact]
     public void Missions_AcceptPetReward()
     {
         var missions = ReplaceOnce(
-            WithPetReward("sprite", 280),
+            WithPetReward("sprite", 200),
             "\"dailyRewards\": [{ \"money\": 100,",
             "\"dailyRewards\": [{ \"money\": 0, \"pet\": { \"monsterId\": \"puff\", \"level\": 1 } }, { \"money\": 100,");
 
         var content = WithMissionContent(missions, MissionMonsters, JsonGameContent.Load);
 
-        Assert.Equal(new PetReward("sprite", 280), content.GetMission("hunt").Rewards.Pet);
+        Assert.Equal(new PetReward("sprite", 200), content.GetMission("hunt").Rewards.Pet);
         Assert.Equal(new PetReward("puff", 1), content.GetMission("daily").DailyRewards[0].Pet);
     }
 
@@ -2910,8 +2910,19 @@ public class JsonGameContentTests
         Assert.Contains("寵物", message);
 
         Assert.Contains("ghost-monster", MissionRejection(WithPetReward("ghost-monster", 1)));
-        Assert.Contains("level", MissionRejection(WithPetReward("sprite", 0)));
-        Assert.Contains("level", MissionRejection(WithPetReward("sprite", 531)));
+    }
+
+    // 規格 pets「A level outside the range is refused」、wog-content-import「A pet reward level above 200 is refused」：0、201、530 都載入失敗並指出任務
+    [Theory]
+    [InlineData(0)]
+    [InlineData(201)]
+    [InlineData(530)]
+    public void Pet_reward_level_outside_range_is_refused(int level)
+    {
+        var message = MissionRejection(WithPetReward("sprite", level));
+
+        Assert.Contains("hunt", message);
+        Assert.Contains("level", message);
     }
 
     [Fact]

@@ -160,10 +160,17 @@ public class WogImportTests
         Assert.DoesNotContain("| 174 | 剛龍巨斧．極 |", Gaps);
     }
 
-    [Fact]
-    public void Import_WritesPetRewardAboveOldLimit()
+    // 規格 wog-content-import「A pet reward keeps its species and takes a pet level」：四個給寵物的任務保留原版物種、等級 1，
+    // 原版的能力倍率不匯入、列在 gaps.md
+    [Theory]
+    [InlineData("mission-73", "monster-120", "| 73 | 寵物之夢 | 寵物獎勵的原版倍率 50 沒有匯入")]
+    [InlineData("mission-168", "monster-177", "| 168 | 遺忘之地 | 寵物獎勵的原版倍率 250 沒有匯入")]
+    [InlineData("mission-265", "monster-408", "| 265 | 末日的尾端(9) | 寵物獎勵的原版倍率 450 沒有匯入")]
+    [InlineData("mission-312", "monster-417", "| 312 | 血之監視者 | 寵物獎勵的原版倍率 530 沒有匯入")]
+    public void Import_WritesPetRewardWithPetLevel(string missionId, string monsterId, string gap)
     {
-        Assert.Equal(new PetReward("monster-417", 530), Content.GetMission("mission-312").Rewards.Pet);
+        Assert.Equal(new PetReward(monsterId, 1), Content.GetMission(missionId).Rewards.Pet);
+        Assert.Contains(gap, Gaps);
     }
 
     [Fact]

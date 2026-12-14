@@ -5,6 +5,9 @@ public static class PetRules
     // 攜帶＋獸欄
     public const int MaxPets = 3, NameMaxLength = 12;
 
+    // 寵物等級的範圍（規格 pets「A pet's level and starting intimacy are set when it is obtained」）
+    public const int MinimumLevel = 1, MaximumLevel = 200;
+
     // 同時只攜帶一隻：指定的攜帶，其餘全部放回獸欄
     public static IReadOnlyList<Pet> Carry(IReadOnlyList<Pet> pets, long petId) =>
         pets.Select(pet => pet with { Carried = pet.Id == petId }).ToList();

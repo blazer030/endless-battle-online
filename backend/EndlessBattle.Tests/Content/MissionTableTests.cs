@@ -109,13 +109,14 @@ public class MissionTableTests
             strict: true);
     }
 
+    // 寵物獎勵保留原版物種，level 是寵物等級 1（原版倍率 250 列在 gaps.md）
     [Fact]
-    public void MissionTable_PetRewardKeepsOriginalLevel()
+    public void MissionTable_PetRewardKeepsOriginalSpecies()
     {
         var mission = Content.GetMission("mission-168");
 
         Assert.Equal(("詩人 艾亞斯", "遺忘之地", 660), (mission.Giver, mission.Title, mission.Level));
-        Assert.Equal(new PetReward("monster-177", 250), mission.Rewards.Pet);
+        Assert.Equal(new PetReward("monster-177", 1), mission.Rewards.Pet);
     }
 
     [Theory]

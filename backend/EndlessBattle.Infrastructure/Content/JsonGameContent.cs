@@ -10,6 +10,7 @@ using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Mercenaries;
 using EndlessBattle.Domain.Missions;
+using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Rest;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.World;
@@ -36,8 +37,6 @@ public sealed class JsonGameContent : IGameContent
     private const int MaximumRefineKind = 18;
     private const int MaximumMissionIdLength = 32;
     private const int MaximumMissionQuantity = 99;
-    // WOG 寵物蛋的最大倍率
-    private const int MaximumPetRewardLevel = 530;
     private const int MaximumBirth = 4;
     private const int MaximumCompanionIdLength = 32;
     private const int MaximumMercenaryNameLength = 8;
@@ -1321,8 +1320,8 @@ public sealed class JsonGameContent : IGameContent
             if (reward.Pet is { } pet)
             {
                 RequirePetSpecies($"{field} pet", pet.MonsterId);
-                Require(pet.Level is >= 1 and <= MaximumPetRewardLevel,
-                    $"的 {field} 寵物 {pet.MonsterId} 的 level 必須在 1～{MaximumPetRewardLevel}");
+                Require(pet.Level is >= PetRules.MinimumLevel and <= PetRules.MaximumLevel,
+                    $"的 {field} 寵物 {pet.MonsterId} 的 level 必須在 {PetRules.MinimumLevel}～{PetRules.MaximumLevel}");
             }
         }
 
