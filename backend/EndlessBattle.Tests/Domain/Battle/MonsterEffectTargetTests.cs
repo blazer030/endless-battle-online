@@ -304,4 +304,48 @@ public class MonsterEffectTargetTests
         var broken = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), skill => skill.Triggered);
         Assert.Equal((CombatSide.Pet, 0), (broken.Opponent, broken.Damage));
     }
+
+    // 怪物 HP 低於 99% 才放的輔助技能：持續傷害 3 回合（落在這回合的目標）
+    private static EquippedSkill Seep() =>
+        new(new SkillDefinition("seep", "滲毒", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.HitPointsBelow, 99), new SkillCondition(SkillConditionKind.Chance, 100)], [], [Poison(0.01, 3)])]),
+            1, 1);
+
+    // 規格 battle-turn-flow「The pet's poison is settled after the player's」：第 1 回合咬寵物（600 → 剩 400）帶毒；第 2 回合寵物 40% 活力沒過、怪物打主角，
+    // 滲毒落在主角身上。第 3 回合開頭兩邊的毒都跳：先主角、再寵物（撕咬排在技能欄前面也一樣）
+    [Fact]
+    public void Poison_on_the_hero_ticks_before_poison_on_the_pet()
+    {
+        var outcome = Run(Hero(at: 2000), Monster(at: 600), Pet(), [Bite(1, 100, Poison(0.01, 3)), Seep()]);
+
+        Assert.Equal([CombatSide.Player, CombatSide.Pet],
+            Round(outcome, 3).OfType<SkillEvent>().Where(tick => tick is { Lasting: true, Caster: CombatSide.Monster }).Select(tick => tick.Opponent!.Value));
+    }
+
+    // 規格 monster-skills「A debuff from a hit on the pet does not lower the player's stat」：咬在寵物身上的物理傷害 -50% 只算寵物的，
+    // 主角這回合的一下跟沒有這個效果時一樣
+    [Fact]
+    public void Debuff_from_a_hit_on_the_pet_leaves_the_hero_attack_alone()
+    {
+        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, Rounds: 3);
+
+        var weakened = Run(Hero(at: 100), Monster(), Pet(), [Bite(1, 100, weaken)]);
+        var plain = Run(Hero(at: 100), Monster(), Pet(), [Bite(1, 100)]);
+
+        int HeroDamage(BattleOutcome outcome) => AttacksBy(Round(outcome, 1), CombatSide.Player).Single().Damage;
+        Assert.Equal(HeroDamage(plain), HeroDamage(weakened));
+        Assert.True(AttacksBy(Round(weakened, 1), CombatSide.Pet).Single().Damage < AttacksBy(Round(plain, 1), CombatSide.Pet).Single().Damage);
+    }
+
+    // 規格 skill-strikes「Armor broken on the pet does not count for a hit on the player」：3 下、每下破甲 20%；寵物與主角護甲都 100。
+    // 第一下照 100 算 600²÷700 = 514，第二下照 80 算 600²÷680 = 529、剛好打倒 1043 HP 的寵物，第三下改打主角、照主角的 100 算 514
+    [Fact]
+    public void Armor_broken_on_the_pet_does_not_count_for_the_hit_on_the_hero()
+    {
+        var outcome = Run(Hero(armor: 100), Monster(at: 600), Pet(hp: 1043, armor: 100),
+            [Bite(3, 100, new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, Rounds: 3))]);
+
+        Assert.Equal([(CombatSide.Pet, 514), (CombatSide.Pet, 529), (CombatSide.Player, 514)],
+            AttacksBy(Round(outcome, 1), CombatSide.Monster).Select(hit => (hit.Target, hit.Damage)));
+    }
 }

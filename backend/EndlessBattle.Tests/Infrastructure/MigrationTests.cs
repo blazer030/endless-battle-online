@@ -12,6 +12,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeTickets = 22;
     private const long VersionBeforeRoundGrowth = 33;
     private const long VersionBeforeCaptureRemoval = 35;
+    private const long VersionBeforePetAbilityModel = 37;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -169,6 +170,28 @@ public class MigrationTests(MySqlDatabaseFixture database)
             "SELECT item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetString(0), reader.GetInt32(1))));
         Assert.Equal([("Weapon", 4L)], await RowsAsync<(string, long)>(connectionString,
             "SELECT slot, inventory_id FROM character_equipment ORDER BY slot", reader => (reader.GetString(0), reader.GetInt64(1))));
+    }
+
+    // 規格 pets「Pets from before the ability model are removed」：兩個角色各有舊模型的寵物（攜帶中與獸欄各一）；套用之後的 migration，寵物全部刪掉，角色留著
+    [Fact]
+    public async Task PetsOfTheOldModel_AreRemoved()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforePetAbilityModel);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6)), (2, 'keeper', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at)
+            VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)), (2, 2, '養寵物', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_pets (character_id, monster_id, name, personality, attack, magic, defense, spirit, satiety, intimacy, carried, born_at, hunger_since)
+            VALUES (1, 'monster-5', '小白', 1, 120, 80, 60, 40, 100, 30, TRUE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)),
+                   (1, 'monster-9', '小灰', 2, 90, 70, 50, 30, 100, 10, FALSE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)),
+                   (2, 'monster-5', '小黑', 3, 100, 60, 80, 50, 100, 20, TRUE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforePetAbilityModel);
+
+        Assert.Empty(await RowsAsync(connectionString, "SELECT id FROM character_pets", reader => reader.GetInt64(0)));
+        Assert.Equal([1L, 2L], await RowsAsync(connectionString, "SELECT id FROM characters ORDER BY id", reader => reader.GetInt64(0)));
     }
 
     private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)
