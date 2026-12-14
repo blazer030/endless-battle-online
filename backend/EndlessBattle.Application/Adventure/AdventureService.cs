@@ -219,7 +219,7 @@ public sealed class AdventureService(
                 [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
             // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
             return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions), []), report, pass?.ExpiresAt)
+                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report, pass?.ExpiresAt)
             {
                 LevelUp = levelUp,
             };

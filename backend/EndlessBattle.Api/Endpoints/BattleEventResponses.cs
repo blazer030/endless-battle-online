@@ -20,7 +20,6 @@ namespace EndlessBattle.Api.Endpoints;
 [JsonDerivedType(typeof(NpcEncounterEventResponse), "npc")]
 [JsonDerivedType(typeof(PetGuardEventResponse), "petGuard")]
 [JsonDerivedType(typeof(PetAttackEventResponse), "petAttack")]
-[JsonDerivedType(typeof(CaptureEventResponse), "capture")]
 [JsonDerivedType(typeof(EscapeEventResponse), "escape")]
 public abstract record BattleEventResponse(double AtSeconds)
 {
@@ -219,10 +218,5 @@ public sealed record PetGuardEventResponse(double AtSeconds, string PetName, int
 
 public sealed record PetAttackEventResponse(
     double AtSeconds, string PetName, AttackKind Kind, bool Hit, bool Critical, int Damage, int TargetHealthPointsAfter) : BattleEventResponse(AtSeconds);
-
-// CapturedMonsterId、CapturedMonsterName 為 null 表示沒捕到
-public sealed record CaptureEventResponse(
-    double AtSeconds, string ItemName, bool ItemBroken, string? CapturedMonsterId, string? CapturedMonsterName, int Remaining)
-    : BattleEventResponse(AtSeconds);
 
 public sealed record EscapeEventResponse(double AtSeconds) : BattleEventResponse(AtSeconds);

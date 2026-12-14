@@ -1579,7 +1579,6 @@
           "drops",
           "potionsUsed",
           "missionKills",
-          "petsCaptured",
           "escapes",
           "rests",
           "restCost",
@@ -1632,10 +1631,6 @@
             "format": "int32"
           },
           "missionKills": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "petsCaptured": {
             "type": "integer",
             "format": "int32"
           },
@@ -1920,9 +1915,6 @@
             "$ref": "#/components/schemas/BattleEventResponsePetAttackEventResponse"
           },
           {
-            "$ref": "#/components/schemas/BattleEventResponseCaptureEventResponse"
-          },
-          {
             "$ref": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         ],
@@ -1944,7 +1936,6 @@
             "npc": "#/components/schemas/BattleEventResponseNpcEncounterEventResponse",
             "petGuard": "#/components/schemas/BattleEventResponsePetGuardEventResponse",
             "petAttack": "#/components/schemas/BattleEventResponsePetAttackEventResponse",
-            "capture": "#/components/schemas/BattleEventResponseCaptureEventResponse",
             "escape": "#/components/schemas/BattleEventResponseEscapeEventResponse"
           }
         }
@@ -1989,50 +1980,6 @@
           },
           "stunned": {
             "type": "boolean"
-          },
-          "atSeconds": {
-            "type": "number",
-            "format": "double"
-          }
-        }
-      },
-      "BattleEventResponseCaptureEventResponse": {
-        "required": [
-          "itemName",
-          "itemBroken",
-          "capturedMonsterId",
-          "capturedMonsterName",
-          "remaining",
-          "atSeconds"
-        ],
-        "properties": {
-          "type": {
-            "enum": [
-              "capture"
-            ],
-            "type": "string"
-          },
-          "itemName": {
-            "type": "string"
-          },
-          "itemBroken": {
-            "type": "boolean"
-          },
-          "capturedMonsterId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "capturedMonsterName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "remaining": {
-            "type": "integer",
-            "format": "int32"
           },
           "atSeconds": {
             "type": "number",
@@ -5744,26 +5691,6 @@
           }
         }
       },
-      "OfflineCaptureResponse": {
-        "required": [
-          "monsterId",
-          "name",
-          "quantity"
-        ],
-        "type": "object",
-        "properties": {
-          "monsterId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "OfflineItemResponse": {
         "required": [
           "itemId",
@@ -5820,8 +5747,7 @@
           "levelBefore",
           "items",
           "discardedItems",
-          "missions",
-          "captured"
+          "missions"
         ],
         "type": "object",
         "properties": {
@@ -5850,12 +5776,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OfflineMissionResponse"
-            }
-          },
-          "captured": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OfflineCaptureResponse"
             }
           }
         }

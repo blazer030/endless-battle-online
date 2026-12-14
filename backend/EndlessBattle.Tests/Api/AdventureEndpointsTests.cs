@@ -391,7 +391,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(offline.GetProperty("capped").GetBoolean());
         Assert.Equal(1, offline.GetProperty("levelBefore").GetInt32());
         Assert.Equal(JsonValueKind.Number, offline.GetProperty("discardedItems").ValueKind);
-        foreach (var name in new[] { "items", "missions", "captured" })
+        foreach (var name in new[] { "items", "missions" })
         {
             Assert.Equal(JsonValueKind.Array, offline.GetProperty(name).ValueKind);
         }
@@ -401,6 +401,29 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(item.GetProperty("quantity").GetInt32() > 0);
         Assert.False(string.IsNullOrEmpty(item.GetProperty("itemId").GetString()));
         Assert.False(string.IsNullOrEmpty(item.GetProperty("name").GetString()));
+    }
+
+    // 規格 region-eggs「Pets are not captured in battle」：離開一小時（上百場勝場）進場，摘要沒有 petsCaptured、離開期間報告沒有 captured，寵物數不變；
+    // 看著打一場，事件沒有 capture 類型
+    [Fact]
+    public async Task Offline_ReportsNoCaptures()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(3600));
+
+        var body = await OfflineAsync(client);
+
+        Assert.True(body.GetProperty("summary").GetProperty("wins").GetInt32() > 100);
+        Assert.False(body.GetProperty("summary").TryGetProperty("petsCaptured", out _));
+        Assert.False(body.GetProperty("offline").TryGetProperty("captured", out _));
+        var pets = await client.GetFromJsonAsync<JsonElement>("/api/pets", CancellationToken);
+        Assert.Empty(pets.GetProperty("pets").EnumerateArray());
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        var watched = await AdvanceAsync(client);
+        Assert.NotEmpty(watched.GetProperty("events").EnumerateArray());
+        Assert.DoesNotContain(watched.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() == "capture");
     }
 
     // offline 的頂層欄位＝advance 的全部頂層欄位＋offline；advance 多了欄位而 offline 沒跟上時這條會失敗
@@ -524,7 +547,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((0L, false), (offline.GetProperty("awaySeconds").GetInt64(), offline.GetProperty("capped").GetBoolean()));
         Assert.Equal(body.GetProperty("character").GetProperty("level").GetInt32(), offline.GetProperty("levelBefore").GetInt32());
         Assert.Equal(0, offline.GetProperty("discardedItems").GetInt32());
-        Assert.All(new[] { "items", "missions", "captured" }, name => Assert.Empty(offline.GetProperty(name).EnumerateArray()));
+        Assert.All(new[] { "items", "missions" }, name => Assert.Empty(offline.GetProperty(name).EnumerateArray()));
     }
 
     [Fact]
