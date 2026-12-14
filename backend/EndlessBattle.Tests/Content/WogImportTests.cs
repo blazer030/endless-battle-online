@@ -327,7 +327,7 @@ public class WogImportTests
         Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.Evasion, null, -80, null, 1), hiddenWeapon.Effects[2]);
     }
 
-    // 假死 7 級：預設 Chance 30 + 10·lv，Stun 機率 2·lv，持續 1 回合；由刺客（job-14）學。原版的智力比較已移除，改由精神抵抗
+    // 假死 7 級：預設 Chance 30 + 10·lv，Stun 機率 2·lv，持續 1 回合；沒有職業教、怪物照樣用。原版的智力比較已移除，改由精神抵抗
     [Fact]
     public void Import_ApparentDeath_MatchesOriginal()
     {
@@ -339,7 +339,8 @@ public class WogImportTests
         Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, 9)], first.Costs);
         Assert.Equal(new StunEffect(2, 1), Assert.Single(first.Effects));
         Assert.Equal(14, Assert.IsType<StunEffect>(Assert.Single(skill.LevelAt(7).Effects)).Chance);
-        Assert.True(Content.Teaches("job-14", "skill-235"));
+        Assert.DoesNotContain(Content.AllJobs, job => Content.Teaches(job.Id, "skill-235"));
+        Assert.Contains(Content.AllMonsters, monster => monster.Skills.Any(listed => listed.Skill.Id == "skill-235"));
         // 只剩「沒有搬的欄位」裡的說明，不在「沒有匯入的紀錄」
         Assert.DoesNotContain("智力比較會改變機率", Gaps);
     }

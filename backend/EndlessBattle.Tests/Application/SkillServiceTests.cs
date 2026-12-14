@@ -608,4 +608,28 @@ public class SkillServiceTests
         Assert.Equal(["skill-721", "skill-722", "skill-723"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
         Assert.Equal([new SkillSlot(2, "skill-153")], equipped.Slots);
     }
+
+    // 規格 tier-two-assassin-skills「Old skills stay learned」（正式內容）：學過 skill-242 Lv 2 的角色轉成刺客，
+    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；刺客教的是要害狙擊、煙霧彈、奇襲
+    [Fact]
+    public async Task An_old_skill_stays_learned_as_an_assassin()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var inventory = new InMemoryInventoryRepository();
+        var releasedAdventure = new AdventureService(
+            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
+        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
+        var assassin = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-14" }, CancellationToken);
+        await skillBook.UpsertAsync(assassin.Id, new LearnedSkill("skill-242", 2), CancellationToken);
+
+        var overview = await released.GetAsync(AccountId, CancellationToken);
+        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-242")], CancellationToken);
+
+        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-242");
+        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
+        Assert.Equal(["skill-731", "skill-732", "skill-733"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
+        Assert.Equal([new SkillSlot(1, "skill-242")], equipped.Slots);
+    }
 }

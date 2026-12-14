@@ -1009,6 +1009,65 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the assassin parts」的 Round trip：刺客的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
+    [Fact]
+    public async Task The_assassin_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        foreach (var skillId in new[] { "skill-731", "skill-732", "skill-733", "skill-609" })
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
+    // 規格 admin-console「Lengthen the opening of 奇襲」：skill-733 第 1 級兩個效果的 openingRounds 3 → 4，存檔後兩個都是 4
+    [Fact]
+    public async Task The_opening_of_the_surprise_attack_can_be_lengthened()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-733", CancellationToken);
+        foreach (var effect in skill!["levels"]![0]!["effects"]!.AsArray())
+        {
+            effect!["openingRounds"] = 4;
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-733", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-733", CancellationToken);
+        Assert.All(saved!["levels"]![0]!["effects"]!.AsArray(), effect => Assert.Equal(4, effect!["openingRounds"]!.GetValue<int>()));
+    }
+
+    // 規格 admin-console「Change the threshold of 要害狙擊」：skill-731 第 10 級的 DamageMultiplier 門檻 30 → 40
+    [Fact]
+    public async Task The_threshold_of_the_vital_snipe_can_be_changed()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-731", CancellationToken);
+        skill!["levels"]![9]!["strikes"]![0]!["modifiers"]![1]!["opponentHitPointsBelow"] = 40;
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-731", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-731", CancellationToken);
+        Assert.Equal("""{"kind":"DamageMultiplier","percent":130,"opponentHitPointsBelow":40}""", saved!["levels"]![9]!["strikes"]![0]!["modifiers"]![1]!.ToJsonString());
+    }
+
     // 規格 content-draft「Skill records carry the assassin parts」：開場回合、必定命中／暴擊、斬殺，存進草稿、讀回、再存不變
     [Theory]
     [InlineData("iron-skin", """{"kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 3}""")]
