@@ -50,7 +50,7 @@ The stage SHALL show the battle background of the current place, one shared hero
 | A magic part reduced by magic resistance | Its number is smaller and greyish blue without the outer glow, and pale blue motes scatter from the target and fade. A critical part that is also resisted keeps a smaller burst together with denser motes. |
 | A physical part that misses | Its line reads "MISS" in a lighter red, smaller than a damage number, drifting up and aside without a burst. When no part of the strike hits, the target does not flash. Magic parts never show "MISS". |
 | The hero's skill | A small dark plate with the skill's name above the hero, and the seal glow of the skill rail. |
-| Reward with drops | The monster fades out and each dropped item's name floats up from it, one after another. |
+| Reward with drops | The monster fades out and each dropped item's name floats up from it, one after another; a dropped region egg is shown the same way as any other drop. |
 | Level up | "升級！" above the hero and the level in the status box glows; the HP and SP bars are full. |
 | The hero is defeated, then rests | The monster is gone and the hero lies grey; a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
 | A rest without defeat | A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
@@ -69,7 +69,6 @@ The stage SHALL show the battle background of the current place, one shared hero
 | The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
 | Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
-| Capture | A red ribbon "捕捉成功" with the monster's name for 3 seconds. |
 
 When the area pass of the current restricted place has expired, or before the first encounter is played, the stage SHALL show no monster and no name plate.
 
