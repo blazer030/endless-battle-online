@@ -4023,50 +4023,78 @@ public class JsonGameContentTests
 
     private const string OpeningStun = """{ "kind": "Stun", "chance": 100, "rounds": 0, "openingRounds": 1 }""";
 
-    // 規格 skill-effects「The assassin parts are refused where they are not supported」：例表的每一列
-    public static TheoryData<string, string, bool> AssassinParts => new()
+    private const string OpeningCasterHitDown = """{ "kind": "StatChange", "target": "Caster", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 3 }""";
+
+    // 規格 skill-effects「The assassin parts are refused where they are not supported」：例表的每一列；
+    // 拒絕的列寫出該擋下它的規則的訊息，確認不是被別的規則先擋下
+    public static TheoryData<string, string, string?> AssassinParts => new()
     {
-        { AlwaysOnEffect("assassin", """{ "kind": "DamageReduction", "attackKind": "Any", "percent": 10, "rounds": 0, "openingRounds": 3 }"""), "a DamageReduction with openingRounds 3", false },
-        { ChanceSkill("assassin", OpeningHitDown), "a StatChange with openingRounds 3 in a level with a Chance condition", false },
-        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("\"openingRounds\": 3", "\"openingRounds\": 0")), "a StatChange with openingRounds 0", false },
-        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("}", ", \"trigger\": \"Evaded\" }")), "a StatChange with openingRounds 3 and trigger Evaded", false },
-        { StrikeWithOnHit("assassin", OpeningStun), "a strike whose onHit holds a Stun with openingRounds 1", false },
-        { AlwaysOnEffect("assassin", """{ "kind": "Stun", "chance": 100, "rounds": 0 }"""), "an always-on Stun without openingRounds", false },
-        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace("true", "false")), "a GuaranteedStrike with both values false", false },
-        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a GuaranteedStrike without trigger", false },
+        { AlwaysOnEffect("assassin", """{ "kind": "DamageReduction", "attackKind": "Any", "percent": 10, "rounds": 0, "openingRounds": 3 }"""), "a DamageReduction with openingRounds 3",
+            "的效果 openingRounds 只能放在能力增減與 Stun" },
+        { ChanceSkill("assassin", OpeningHitDown), "a StatChange with openingRounds 3 in a level with a Chance condition",
+            "的效果 openingRounds 只能放在沒有發動條件（常駐）的一級" },
+        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("\"openingRounds\": 3", "\"openingRounds\": 0")), "a StatChange with openingRounds 0",
+            "的效果 openingRounds 至少要 1" },
+        { AlwaysOnEffect("assassin", OpeningCasterHitDown.Replace("}", ", \"trigger\": \"Evaded\" }")), "a StatChange on the caster with openingRounds 3 and trigger Evaded",
+            "的效果 openingRounds 不能和 trigger 一起用" },
+        { StrikeWithOnHit("assassin", OpeningStun), "a strike whose onHit holds a Stun with openingRounds 1",
+            "的 onHit 效果不能有 openingRounds" },
+        { AlwaysOnEffect("assassin", """{ "kind": "Stun", "chance": 100, "rounds": 0 }"""), "an always-on Stun without openingRounds",
+            "的常駐 Stun 必須有 openingRounds" },
+        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace("true", "false")), "a GuaranteedStrike with both values false",
+            "的 GuaranteedStrike 的 alwaysHit、alwaysCritical 至少要有一個是 true" },
+        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace("\"alwaysHit\": true, ", "")), "a GuaranteedStrike with alwaysCritical true and no alwaysHit key",
+            "的效果 GuaranteedStrike 必須有 alwaysHit" },
+        { AlwaysOnEffect("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a GuaranteedStrike without trigger",
+            "的 GuaranteedStrike 必須有 trigger Evaded" },
         { SkillJson("assassin", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + GuaranteedBoth + "]")),
-            "a GuaranteedStrike with trigger Evaded in an attack skill's level", false },
-        { ChanceSkill("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level that has no other lasting effect", false },
-        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "0")), "an Execute with opponentHitPointsBelow 0", false },
-        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "100")), "an Execute with opponentHitPointsBelow 100", false },
-        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "an Execute without trigger", false },
-        { ChanceSkill("assassin", ExecuteFifteen), "an Execute in a level with a Chance condition", false },
-        { AlwaysOnEffect("assassin", """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "rounds": 0, "trigger": "CriticalHit" }"""), "a StatChange with trigger CriticalHit", false },
+            "a GuaranteedStrike with trigger Evaded in an attack skill's level", GuaranteedStrikeNeedsLasting },
+        { SkillJson("assassin", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + SmokeEvasion + ", " + GuaranteedBoth + "]")),
+            "a GuaranteedStrike with trigger Evaded in an attack skill's level beside a StatChange on the caster for 3 rounds", GuaranteedStrikeNeedsLasting },
+        { ChanceSkill("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level that has no other lasting effect", GuaranteedStrikeNeedsLasting },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "0")), "an Execute with opponentHitPointsBelow 0",
+            "的 Execute 的 opponentHitPointsBelow 必須是 1～99" },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("15", "100")), "an Execute with opponentHitPointsBelow 100",
+            "的 Execute 的 opponentHitPointsBelow 必須是 1～99" },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "an Execute without trigger",
+            "的 Execute 必須有 trigger CriticalHit" },
+        { ChanceSkill("assassin", ExecuteFifteen), "an Execute in a level with a Chance condition",
+            "的效果 trigger 只能放在沒有發動條件（常駐）的一級" },
+        { AlwaysOnEffect("assassin", """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "rounds": 0, "trigger": "CriticalHit" }"""), "a StatChange with trigger CriticalHit",
+            "的效果 trigger CriticalHit 只能放在 Execute" },
         // 需求文字列出的其他限制
-        { FollowUpSkillWith("assassin", GuaranteedBoth.Replace("}", ", \"when\": \"AnyStrikeHit\" }")), "a GuaranteedStrike with when", false },
-        { StrikeWithOnHit("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a strike whose onHit holds a GuaranteedStrike", false },
-        { StrikeWithOnHit("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "a strike whose onHit holds an Execute", false },
-        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("\"rounds\": 0", "\"rounds\": 2")), "an Execute with rounds 2", false },
-        { AlwaysOnEffect("assassin", OpeningHitDown.Replace("}", ", \"whileHitPointsBelow\": 30 }")), "a StatChange with openingRounds and whileHitPointsBelow", false },
-        { AlwaysOnEffect("assassin", OpeningHitDown), "an always-on StatChange with openingRounds 3", true },
-        { AlwaysOnEffect("assassin", OpeningStun), "an always-on Stun of chance 100 with openingRounds 1", true },
-        { AlwaysOnEffect("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in an always-on level", true },
-        { ChanceSkill("assassin", SmokeEvasion + ", " + GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level beside a StatChange for 3 rounds", true },
-        { AlwaysOnEffect("assassin", ExecuteFifteen), "an always-on Execute 15 with trigger CriticalHit", true },
+        { FollowUpSkillWith("assassin", GuaranteedBoth.Replace("}", ", \"when\": \"AnyStrikeHit\" }")), "a GuaranteedStrike with when",
+            "的效果 trigger 不能和 when 一起用" },
+        { StrikeWithOnHit("assassin", GuaranteedBoth.Replace(", \"trigger\": \"Evaded\"", "")), "a strike whose onHit holds a GuaranteedStrike",
+            "的 onHit 效果不能是 GuaranteedStrike" },
+        { StrikeWithOnHit("assassin", ExecuteFifteen.Replace(", \"trigger\": \"CriticalHit\"", "")), "a strike whose onHit holds an Execute",
+            "的 onHit 效果不能是 Execute" },
+        { AlwaysOnEffect("assassin", ExecuteFifteen.Replace("\"rounds\": 0", "\"rounds\": 2")), "an Execute with rounds 2",
+            "的效果 trigger 的 rounds 必須是 0" },
+        { AlwaysOnEffect("assassin", OpeningCasterHitDown.Replace("}", ", \"whileHitPointsBelow\": 30 }")), "a StatChange on the caster with openingRounds and whileHitPointsBelow",
+            "的效果 openingRounds 不能和 whileHitPointsBelow 一起用" },
+        { AlwaysOnEffect("assassin", OpeningHitDown), "an always-on StatChange with openingRounds 3", null },
+        { AlwaysOnEffect("assassin", OpeningStun), "an always-on Stun of chance 100 with openingRounds 1", null },
+        { AlwaysOnEffect("assassin", GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in an always-on level", null },
+        { ChanceSkill("assassin", SmokeEvasion + ", " + GuaranteedBoth), "a GuaranteedStrike with trigger Evaded in a support skill's level beside a StatChange for 3 rounds", null },
+        { AlwaysOnEffect("assassin", ExecuteFifteen), "an always-on Execute 15 with trigger CriticalHit", null },
     };
 
+    private const string GuaranteedStrikeNeedsLasting = "的效果 trigger 的 GuaranteedStrike 只能放在常駐的一級，或有持續效果的輔助技能一級";
+
+    // refusal 是 null 的列可以載入；其餘的列被拒絕，訊息指出第 1 級與擋下它的規則
     [Theory]
     [MemberData(nameof(AssassinParts))]
-    public void Assassin_parts_are_checked_at_load(string skill, string row, bool loads)
+    public void Assassin_parts_are_checked_at_load(string skill, string row, string? refusal)
     {
         Assert.NotEmpty(row);
-        if (loads)
+        if (refusal is null)
         {
             Assert.NotEmpty(LoadSkills(skill).GetSkill("assassin").LevelAt(1).Effects);
         }
         else
         {
-            AssertSkillsRejected(skill, "assassin 第 1 級");
+            AssertSkillsRejected(skill, "assassin 第 1 級" + refusal);
         }
     }
 

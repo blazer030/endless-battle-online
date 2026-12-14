@@ -218,7 +218,10 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 return new ExecuteEffect(Double(element, "opponentHitPointsBelow"), rounds);
             case "GuaranteedStrike":
                 AllowEffect(element, kind, "kind", "rounds", "alwaysHit", "alwaysCritical");
-                return new GuaranteedStrikeEffect(OptionalBool(element, "alwaysHit") ?? false, OptionalBool(element, "alwaysCritical") ?? false, rounds);
+                return new GuaranteedStrikeEffect(
+                    OptionalBool(element, "alwaysHit") ?? throw Rejected("的效果 GuaranteedStrike 必須有 alwaysHit"),
+                    OptionalBool(element, "alwaysCritical") ?? throw Rejected("的效果 GuaranteedStrike 必須有 alwaysCritical"),
+                    rounds);
             default:
                 throw Rejected($"的效果種類無法辨識：{kind}");
         }

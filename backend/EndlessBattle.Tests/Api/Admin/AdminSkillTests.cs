@@ -1114,6 +1114,22 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 skill-effects：GuaranteedStrike 的 alwaysHit、alwaysCritical 都要寫出來；草稿少一個鍵 → 400，草稿不變
+    [Fact]
+    public async Task A_guaranteed_strike_without_always_hit_is_rejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "GuaranteedStrike", "alwaysCritical": true, "rounds": 0, "trigger": "Evaded"}"""));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格 admin-console 的三個情境的預覽：開場回合、門檻、斬殺的文字與遊戲相同
     [Theory]
     [InlineData("""{"kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -15, "rounds": 0, "openingRounds": 4}""", "開場 4 回合 對手命中 -15%")]
