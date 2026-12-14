@@ -188,6 +188,16 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 修法：版型照舊用 `wtplmir-B`，提示詞改成「照版型畫，臉跟其他格一樣朝右」（`wbrief-B3.txt`）。只換閃避格，其他十格逐位元組不變。
     - 組合：`post.py wcfg src=warrior-m-pose 3=A2 7=B3` → `warrior-m-codexfromgem3`。素材庫 v563 只留這一列候選，第二輪 A、B 移到備用。
     - 教訓：判斷 Gemini 某格朝哪邊要看耳朵在臉的哪一邊，不要只看身體或劍。
+  - **v564 起是現用**（使用者：「戰士的戰鬥圖我也覺得ok了」）。候選列已拿掉；原本的 Codex 版（v563 為止的現用）和第一、二輪候選都在備用板，各寫了不用的原因。
+  - 正式檔：
+    - 男戰士是第一組，檔名和其他職業不同：`sticker/out/codex/hero-plain.webp`、`hero-rim.webp` 由 `heroes/trial-wcfg3-warrior-m-*` 覆蓋，`meta.json` 的 `hero` 換成新的格子資料（400×342，錨點 0.9357）。
+    - `extra/drink-warrior-*` 由 `gemini/warrior-m-codexfromgem3/drink-*` 覆蓋，`extra/meta.json` 的 `drink-warrior` 跟著改。
+    - 換掉的檔案留在 `heroes-before-codexgem-w/`、`extra-before-codexgem-w/`。
+  - **不要重跑**（會把男戰士蓋回原本的 Codex 版）：
+    - `sticker/prep.py`（codex 那組會重寫 `hero-plain.webp`）。
+    - 拿掉 `prep_extra.py` 裡的 `SHEETS.pop('warrior', None)`：12/14 已加上，喝藥格才不會被原本的 Codex 喝藥圖蓋回去。
+    - `strips.py` 可以重跑：重跑後 `out/warrior-m.webp` 和候選那張逐位元組相同。
+  - 注意：`make_posepack.py warrior-m` 的圖 1 讀的是 `hero-plain.webp`，換成現用後再產男戰士的包，圖 1 會變成新版的行走格。
 - **之後的包怎麼避免照貼：改用 `--ref=<別的職業鍵>`**（使用者：「或是拿其他職業的當參考」。先前拿女騎士當圖 1，沒有照貼的問題）。
   - 圖 1 換成另一個職業的現用待機格。提示詞寫明那是別的角色，只照畫風、線粗、黑點眼、頭身，不照服裝、頭髮、臉、配色、武器。
   - 這個角色自己的臉、配色、頭髮，改由 FULL 表的文字和圖 2 立繪決定。產生器會檢查 FULL 那三段沒有寫「image 1」。
