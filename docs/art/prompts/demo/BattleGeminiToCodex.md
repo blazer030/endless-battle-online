@@ -299,6 +299,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 素材庫 v573 在一階板放了候選列 `sorcerer-m-codexgem`（blob 1843f2ac390726478f16a8e9f43a066a），等使用者確認。
   - **上線**（使用者：「換成現用」，素材庫 v574）：`heroes/sorcerer-m-*` ← `trial-smcfg-sorcerer-m`，`extra/drink-sorcerer-m-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-sm/`、`extra-before-codexgem-sm/`。`prep_extra.py` 加 `SHEETS.pop('sorcerer-m', None)`（備份 `prep_extra-before-codexgem-sm.py`）。`strips.py` 重做後只有 `sorcerer-m.webp` 變，跟候選逐位元相同。舊現用 blob 0e518aac30aee5b7592f96b03feee8e1 移到備用（`patch-sorcerer-m-old-spare.py`）。格子 367×329（原 365×358）。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
+- **女術士**（`make_posepack.py sorcerer-f 女術士 --ref=thief-f`，2026-12-14 出包；使用者：「照草稿出包」）：
+  - 圖 1 是女盜賊的現用待機格，只用來對畫風；選她是因為同樣約 2.5 頭身、長大波浪髮，女戰士是 3 頭身。圖 2 是女術士立繪。完整版。FULL 表加了 sorcerer-f：約 2.5 頭身、大頭、暗灰青長大波浪髮到背中間、深藍長裙配米白內襯喇叭袖、棕皮束腰。
+  - 行走、揮擊、閃避、勝利照男術士（行走用第二版的加強寫法），把「他」換成「她」，再加上長裙、披肩和長髮往後飄。
+  - 舉起照底稿，單手舉杖過頭。倒下補「沒有手碰到杖」，因為現用圖的杖立在地上還被握著。底稿兩處 him 改成 her。舊的喝藥句本來就沒寫塞子。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
     - 半身對不上任何一格，Gemini 沒得貼；臉、頭髮、線條和配色還是看得到。
