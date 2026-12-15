@@ -558,13 +558,30 @@ The stage SHALL show the battle background of the current place, one shared hero
 | Escape | The hero turns and runs off the left edge. |
 | Timeout | Both step back and a red seal reads "膠著". |
 | Potion | A green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
-| Pet carried | The shared pet silhouette stands in front of the hero with its name and a guard bar that starts full at `petGuard`. |
-| Pet guard | The pet flashes and a green "擋 N" shows the blocked damage; the guard bar drops to `guardAfter`. When the pet retires it turns grey and fades out with its name. |
-| Pet attack | A second damage number above the monster, red for a physical strike and blue for a magic one. |
+| Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
+| Pet enters | The shared pet silhouette appears at the place the stage already uses for the pet, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
+| The pet's hit | The pet plays the existing pet-attack motion; the monster reacts and the damage numbers show as for the hero's hit. |
+| The monster's hit on the pet | The pet plays the existing flash it used for a guard and stays in its place; the damage numbers of the strike float up at the pet's place with the same colours, sizes and "MISS" rules as over the hero, nothing shows over the hero, and the pet's bar drops to `targetHealthPointsAfter`. |
+| The pet's skill | No plate on the stage (the battle log names the skill); HP it restores to itself shows as a green "+N HP" at the pet's place, in the style of the potion text. |
+| Pet idle | The pet's picture is greyed, with the grey of a retired pet and without fading, until the next round begins; the same for a failed vigor roll and for a stun carried into the round. |
+| An attack lost to a stun | The stunned attacker — the hero, the monster or the pet — does not play the attack motion and the 暈眩 plate shows at its own place for as long as a skill-name plate shows. |
+| A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up at the pet's place and the pet's bar drops to `opponentHealthPointsAfter`. |
+| Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
+| The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
 | Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
 
 When the area pass of the current restricted place has expired, or before the first encounter is played, the stage SHALL show no monster and no name plate.
+
+#### Scenario: A stunned attacker shows the 暈眩 plate at its own place
+
+##### Example: where the plate shows
+
+| Attack event | Plate | Attack motion |
+| ------------ | ----- | ------------- |
+| `attacker` `Player`, `stunned` true | 暈眩 at the hero's place | none |
+| `attacker` `Monster`, `stunned` true | 暈眩 at the monster's place | none |
+| `attacker` `Pet`, `stunned` true | 暈眩 at the pet's place | none |
 
 #### Scenario: A mixed strike shows two numbers
 
@@ -601,10 +618,30 @@ When the area pass of the current restricted place has expired, or before the fi
 - **WHEN** a rest that charged 120 money is played, and later a rest paid with experience is played
 - **THEN** the first plate reads "旅館休息" with "付了 120 金錢" and the second reads "旅館休息" with "付不起，經驗減少"
 
-#### Scenario: Pet guard bar
+#### Scenario: Pet HP bar
 
-- **WHEN** an encounter with `petGuard` 42 is played and then a pet guard event with damage 12 and `guardAfter` 30
-- **THEN** the guard bar starts full, "擋 12" appears, and the bar shows 30 of 42
+- **WHEN** a pet-enter event with 228 of 228 HP is played and then a monster's attack event with `target` `Pet`, damage 40 and `targetHealthPointsAfter` 188
+- **THEN** the pet's bar starts full, "40" floats up at the pet's place and not above the hero, and the bar shows 188 of 228
+
+#### Scenario: Before the pet enters
+
+- **WHEN** an encounter with `petName` 小白 and `petOnField` false is played
+- **THEN** no pet picture, name or bar is shown
+
+#### Scenario: The pet enters
+
+- **WHEN** a pet-enter event for 小白 with 228 of 228 HP is played
+- **THEN** the shared pet silhouette, the name 小白 and a full bar are shown
+
+#### Scenario: An idle round
+
+- **WHEN** a pet-idle event is played and then the next round event
+- **THEN** the pet is marked idle until the round event and is no longer marked idle after it
+
+#### Scenario: The pet is defeated
+
+- **WHEN** a pet-defeat event is played and then the next round event
+- **THEN** the pet is marked retired by the defeat, and no pet picture, name or bar is shown from the next round on
 
 #### Scenario: NPC without a message
 
@@ -618,131 +655,204 @@ When the area pass of the current restricted place has expired, or before the fi
 
 
 <!-- @trace
-source: pet-region-eggs
-updated: 2026-12-14
+source: pet-battle-revamp
+updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - admin/src/content/monsters/MonsterListPage.tsx
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - admin/src/content/items/itemFormValues.ts
-  - admin/src/content/items/ItemConverter.ts
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
-  - backend/content/missions.json
-  - docs/research/item-table.md
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/content/items.json
-  - frontend/src/api/schema.ts
   - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/db/dml/V000000036__remove_capture_items.sql
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - frontend/src/game/bagText.ts
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/content/honour-shop.json
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
-  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
-  - backend/content/world.json
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
-  - admin/src/content/items/ItemVo.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - docs/research/companion-table.md
-  - docs/research/wog45/gaps.md
-  - backend/content/encounters.json
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/monsters/rarity.ts
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - frontend/src/api/adventureData.ts
-  - admin/src/content/monsters/MonsterVo.ts
+  - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - docs/research/wog45/gaps.md
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - frontend/src/game/pets.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/PetStrikeTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - docs/research/companion-table.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Domain/Pets/PetCare.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/StablePage.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/content/encounters.json
+  - frontend/src/game/inventory.ts
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Pets/Pet.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetVigorTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - admin/src/content/items/itemFormValues.ts
+  - backend/EndlessBattle.Domain/Battle/BattlePet.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Domain/Pets/PetBattle.cs
+  - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleTimingTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageCapTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbilitiesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - backend/db/ddl/V000000037__add_pet_level_and_wins.sql
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/db/dml/V000000038__delete_pets_of_old_model.sql
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/content/items.json
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
+  - backend/EndlessBattle.Tests/Support/TestAttacks.cs
+  - docs/research/item-table.md
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleEventTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/adventureScreen.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/game/companions.ts
+  - admin/src/content/monsters/rarity.ts
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Pets/CarriedPet.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetVigor.cs
   - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Tests/Support/TestPets.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Battle/CombatSide.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/content/missions.json
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetEntryChanceTests.cs
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryBattleTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/api/adventureData.ts
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
 tests:
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/offlineSummary.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/bag.test.ts
-  - frontend/src/test/fixtures.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - admin/src/content/monsters/MonsterListPage.test.tsx
-  - frontend/src/test/honourContent.ts
   - frontend/src/ui/temple/TempleScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
   - frontend/src/game/keptOfflineReport.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/honour.test.ts
   - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
   - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/test/honourContent.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/pets.test.ts
+  - admin/src/content/monsters/MonsterListPage.test.tsx
   - frontend/src/api/rebirthData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/game/honour.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/battleEvents.test.ts
 -->
 
 ---
@@ -2893,4 +3003,241 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/stageModel.test.ts
+-->
+
+---
+### Requirement: The battle log names the pet
+
+The battle log SHALL write the pet's events with the pet's name, in the sentence forms of the table, and a monster's hit or skill damage whose target is the pet SHALL name the pet where the same line names 你 for the player. A pet's skill events SHALL use the lines a monster's skill events use, with the pet's name as the caster and the monster's name as the one affected. The former pet lines (替你擋下了, 戰敗，退出了戰鬥, 會心一擊, 發動攻擊 and the idle flavours of a missed pet attack) SHALL NOT be written.
+
+| Event | Line (pet 小白, monster 史萊姆) | Log kind |
+| --- | --- | --- |
+| pet enters | 小白登場！ | trigger |
+| pet idle with `stunned` false | 小白提不起勁。 | muted |
+| pet defeated | 小白倒下了。 | muted |
+| pet's physical hit of 30 | 小白攻擊史萊姆，造成 30 點傷害。 | normal |
+| pet's magic hit of 30 | 小白施放魔法，史萊姆受到 30 點傷害。 | normal |
+| pet's critical hit of 30 | 小白暴擊！史萊姆受到 30 點傷害！ | trigger |
+| pet's attack with no part landing | 小白的攻擊落空了。 | muted |
+| pet idle with `stunned` true, or the pet's attack event with `stunned` true | 小白暈眩中，無法行動。 | muted |
+| a monster's skill event with `lasting` true, `opponent` `Pet` and damage 25 | `<skill>`持續作用，小白受到 25 點傷害。 | normal |
+| a monster's skill event with `opponent` `Pet` and `silenceRounds` above 0 | 小白被沉默了。 (after the line of the skill itself) | muted |
+| monster's hit of 12 on the pet | 史萊姆攻擊，小白受到 12 點傷害。 | normal |
+| monster's critical hit of 12 on the pet | 史萊姆暴擊！小白受到 12 點傷害！ | normal |
+| monster's attack on the pet with no part landing | 史萊姆對小白的攻擊落空了。 | normal |
+
+#### Scenario: The pet's lines
+
+- **WHEN** a fight is played in which 小白 enters, hits 史萊姆 for 30, takes a hit of 12 from 史萊姆 and falls
+- **THEN** the log has, in order, 小白登場！, 小白攻擊史萊姆，造成 30 點傷害。, 史萊姆攻擊，小白受到 12 點傷害。 and 小白倒下了。
+
+#### Scenario: Poison, stun and silence on the pet
+
+- **WHEN** a monster's skill event 毒牙 with `lasting` true, `opponent` `Pet` and damage 25 is played, then a pet's attack event with `stunned` true, then a monster's skill event with `opponent` `Pet` and `silenceRounds` 2
+- **THEN** the log has 毒牙持續作用，小白受到 25 點傷害。, 小白暈眩中，無法行動。 and, after the line of the third event's skill, 小白被沉默了。
+
+#### Scenario: The player's lines are unchanged
+
+- **WHEN** a monster's attack event with `target` `Player` and damage 45 is played
+- **THEN** the log line is 史萊姆攻擊，你受到 45 點傷害。
+
+<!-- @trace
+source: pet-battle-revamp
+updated: 2026-12-15
+code:
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/ContentRecordBody.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - docs/research/wog45/gaps.md
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - frontend/src/game/pets.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/PetStrikeTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - docs/research/companion-table.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Domain/Pets/PetCare.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/MonsterRarityConverter.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/StablePage.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/content/encounters.json
+  - frontend/src/game/inventory.ts
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Pets/Pet.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
+  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetVigorTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - admin/src/content/items/itemFormValues.ts
+  - backend/EndlessBattle.Domain/Battle/BattlePet.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Domain/Pets/PetBattle.cs
+  - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/EggHatchingTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleTimingTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageCapTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/content/world.json
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbilitiesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - backend/db/ddl/V000000037__add_pet_level_and_wins.sql
+  - backend/EndlessBattle.Application/Admin/Content/ItemEggPlaceCheck.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/db/dml/V000000038__delete_pets_of_old_model.sql
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/content/items.json
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureCompanions.cs
+  - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
+  - backend/EndlessBattle.Tests/Support/TestAttacks.cs
+  - docs/research/item-table.md
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleEventTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - frontend/src/game/adventureScreen.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/game/companions.ts
+  - admin/src/content/monsters/rarity.ts
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterHatchCheck.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Pets/CarriedPet.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Domain/Pets/PetVigor.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Tests/Support/TestPets.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterRarity.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/db/dml/V000000036__remove_capture_items.sql
+  - backend/EndlessBattle.Domain/Battle/CombatSide.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/content/missions.json
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetEntryChanceTests.cs
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryBattleTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/api/adventureData.ts
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+tests:
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/test/honourContent.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/game/pets.test.ts
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/game/honour.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/battleEvents.test.ts
 -->
