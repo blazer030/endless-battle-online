@@ -2,9 +2,9 @@
 
 ### Requirement: Stacking a stat change on attack hits
 
-A `StatChange` effect on the caster with `percent` and `rounds` 0, in a level without conditions, SHALL accept `stacking` with `trigger` `AttackHit` and `maximum` (at least 1). Its value SHALL be `percent` × its current layers and SHALL be combined with other stat changes by the existing rules. The layers SHALL start at 0 in every battle, SHALL go up by one after each hit of the caster that lands — a normal attack, a hit of a skill's strikes or a follow-up hit; a two-sided hit lands when either part lands — and SHALL stop at `maximum`. The hit that adds a layer SHALL be computed with the layers before it. Damage over time, reflected damage, an execution and a pet's hits SHALL NOT add layers.
+A `StatChange` effect on the caster with `percent` (greater than 0) and `rounds` 0, in a level without conditions, SHALL accept `stacking` with `trigger` `AttackHit` and `maximum` (at least 1). Its value SHALL be `percent` × its current layers and SHALL be combined with other stat changes by the existing rules. The layers SHALL start at 0 in every battle, SHALL go up by one after each hit of the caster that lands — a normal attack, a hit of a skill's strikes or a follow-up hit; a two-sided hit lands when either part lands — and SHALL stop at `maximum`. The hit that adds a layer SHALL be computed with the layers before it. Damage over time, reflected damage, an execution and a pet's hits SHALL NOT add layers.
 
-A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional `rounds` (at least 1) and an optional `resetOnMiss` (true or false, taken as false when absent). With `rounds` N the layers SHALL stay through the N rounds that begin with the round of the caster's latest hit that landed (a hit that lands at the maximum counts too) and SHALL drop to 0 at the start of the round after them. With `resetOnMiss` true the layers SHALL drop to 0 right after a hit of the caster of which no part lands, so that the next hit of the same action is computed with 0 layers. An action lost to a stun, a strike entry skipped by its `when`, a magic part lowered by magic resistance and a pet's miss SHALL NOT drop the layers. Every effect with `stacking` SHALL keep its own layers.
+A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional `rounds` (at least 1) and an optional `resetOnMiss` (true or false, taken as false when absent). With `rounds` N the layers SHALL stay through the N rounds that begin with the round of the caster's latest hit that landed (a hit that lands at the maximum counts too) and SHALL drop to 0 at the start of the round after them. With `resetOnMiss` true the layers SHALL drop to 0 right after a hit of the caster of which no part lands, so that the next hit of the same action is computed with 0 layers; a follow-up hit of the caster of which no part lands SHALL drop them as any other hit of the caster does. An action lost to a stun, a strike entry skipped by its `when`, a magic part lowered by magic resistance and a pet's miss SHALL NOT drop the layers. A silence on the caster SHALL NOT change any of this: while the caster is silenced the layers go up, run out and drop as they do otherwise. Every effect with `stacking` SHALL keep its own layers.
 
 #### Scenario: Layers raise the value
 
@@ -54,7 +54,7 @@ A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional
 - **WHEN** a hit of the caster misses
 - **THEN** the caster still has 6 layers
 
-#### Scenario: What is not a miss
+#### Scenario: What is a miss and what is not
 
 ##### Example: with `resetOnMiss` true and 6 layers
 
@@ -64,9 +64,16 @@ A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional
 | a two-sided hit whose physical part misses and whose magic part lands | 7 |
 | a strike entry with `when` `AllPreviousStrikesHit` is skipped | 6 |
 | the caster's pet misses | 6 |
+| a follow-up hit of the caster, thrown by a skill of timing `AfterNormalAttackHit`, misses | 0 |
 
 - **WHEN** the event of a row happens
 - **THEN** the caster has the layers of the row
+
+#### Scenario: Silence does not touch the layers
+
+- **GIVEN** the same effect with `resetOnMiss` true, a caster with 3 layers who is silenced
+- **WHEN** a hit of the caster lands, and then a hit of the caster misses
+- **THEN** the caster has 4 layers after the first hit and 0 after the second
 
 #### Scenario: An armor ignore can use the same settings
 
@@ -105,7 +112,7 @@ The effect text generated for a skill level SHALL describe a `StatChange` with `
 
 ### Requirement: The fighter parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: an effect other than a `StatChange` or an `ArmorIgnore` has `stacking`; a `StatChange` with `stacking` targets the opponent, has `amount` or `scaling` instead of `percent`, has `rounds` other than 0, is in a level with conditions, is among a strike's `onHit` effects, or also has `chance`, `trigger`, `when`, `whileHitPointsBelow`, `openingRounds` or `extension`; a `stacking` has a `maximum` below 1, a `rounds` below 1, or a `resetOnMiss` that is neither true nor false.
+Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: an effect other than a `StatChange` or an `ArmorIgnore` has `stacking`; a `StatChange` with `stacking` targets the opponent, targets `OwnSide` (when the content accepts that target value), has `amount` or `scaling` instead of `percent`, has a `percent` of 0 or below, has `rounds` other than 0, is in a level with conditions, is among a strike's `onHit` effects, or also has `chance`, `trigger`, `when`, `whileHitPointsBelow`, `openingRounds` or `extension`; a `stacking` has a `maximum` below 1, a `rounds` below 1, or a `resetOnMiss` that is neither true nor false.
 
 #### Scenario: Unsupported placements are refused
 
@@ -116,11 +123,19 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 | `DamageReduction` with `stacking` | refused |
 | `StatChange` opponent `PhysicalArmor` −5 percent with `stacking` | refused |
 | `StatChange` caster `PhysicalCriticalDamage` amount 5 with `stacking` | refused |
+| `StatChange` `OwnSide` `PhysicalDamage` +5 percent with `stacking` (when the content accepts the target `OwnSide`) | refused |
+| `StatChange` caster `PhysicalDamage` with `scaling` and `stacking` | refused |
+| `StatChange` caster `PhysicalDamage` −5 percent with `stacking` | refused |
+| `StatChange` caster `PhysicalDamage` 0 percent with `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` +5 percent, `rounds` 3, with `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` +5 percent with `stacking`, in a level with the condition `Chance` 100 | refused |
 | a strike whose `onHit` holds a `StatChange` with `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `trigger` `Evaded` | refused |
 | `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `openingRounds` 3 | refused |
+| `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `chance` 50 | refused |
+| `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `when` `AnyStrikeHit` | refused |
+| `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `whileHitPointsBelow` 50 | refused |
+| `StatChange` caster `PhysicalDamage` +5 percent with `stacking` and `extension` | refused |
 | `stacking` with `maximum` 0 | refused |
 | `stacking` with `rounds` 0 | refused |
 | `stacking` with `resetOnMiss` 1 | refused |
@@ -134,7 +149,7 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 
 ### Requirement: Ignoring armor as a standing effect
 
-An always-on level SHALL accept the effect `ArmorIgnore` with `percent` (greater than 0, at most 100). Every hit of the caster — normal attack or skill strike, physical or magic — SHALL ignore that percent of the defender's armor of the hit's damage type, computed as the strike adjustment `IgnoreArmor` is; when the hit also has an `IgnoreArmor` adjustment the two percents SHALL add up, to at most 100. True damage SHALL NOT be affected. The effect SHALL accept an optional `stacking` with `trigger` `AttackHit` and `maximum` (at least 1): its value SHALL then be `percent` × the current layers, which start at 0 in every battle, go up by one after each hit of the caster that lands, stop at `maximum`, and last until the battle ends, unless the `stacking` has `rounds` or `resetOnMiss` (see 「Stacking a stat change on attack hits」). The hit that adds a layer SHALL be computed with the layers before it. Damage over time, reflected damage and a pet's hits SHALL NOT add layers. Loading SHALL fail, naming the skill and the level, for an `ArmorIgnore` on a level that is not always-on, a `percent` out of range, a `maximum` below 1, or `percent` × `maximum` above 100.
+An always-on level SHALL accept the effect `ArmorIgnore` with `percent` (greater than 0, at most 100). Every hit of the caster — normal attack or skill strike, physical or magic — SHALL ignore that percent of the defender's armor of the hit's damage type, computed as the strike adjustment `IgnoreArmor` is; when the hit also has an `IgnoreArmor` adjustment the two percents SHALL add up, to at most 100. True damage SHALL NOT be affected. The effect SHALL accept an optional `stacking` with `trigger` `AttackHit` and `maximum` (at least 1): its value SHALL then be `percent` × the current layers, which start at 0 in every battle, go up by one after each hit of the caster that lands, stop at `maximum`, and last until the battle ends, unless the `stacking` has `rounds` or `resetOnMiss` (see 「Stacking a stat change on attack hits」). The hit that adds a layer SHALL be computed with the layers before it. Damage over time, reflected damage, an execution and a pet's hits SHALL NOT add layers. Loading SHALL fail, naming the skill and the level, for an `ArmorIgnore` on a level that is not always-on, a `percent` out of range, a `maximum` below 1, or `percent` × `maximum` above 100.
 
 #### Scenario: A share of the armor is ignored
 

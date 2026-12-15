@@ -1,12 +1,12 @@
 ## Purpose
 
-The second-tier job 咒術師 (`job-19`): its job record and job change conditions, the skills it teaches, its mastery skill, and the images of the job and of its skills.
+The second-tier job 咒術師 (`job-19`): its job record and job change conditions, the skills it teaches, its mastery skill, its texts, and the images of the job and of its skills.
 
 ## ADDED Requirements
 
 ### Requirement: job-19 is 咒術師 and requires 術士 and 盜賊
 
-The released content SHALL define the job `job-19` named 咒術師 with the values of the table below. Its `proficiencyRequirements` SHALL be exactly two entries in this order: `job-7` at level 3 and `job-8` at level 3. A character SHALL be able to change to `job-19` only when both entries are met, by the rules of the `job-change` capability. The twelve jobs `job-6` to `job-17` SHALL keep their values.
+The released content SHALL define the job `job-19` named 咒術師 with the values of the table below. Its `proficiencyRequirements` SHALL be exactly two entries in this order: `job-7` at level 3 and `job-8` at level 3. A character SHALL be able to change to `job-19` only when both entries are met, by the rules of the `job-change` capability. Every other job of the released content SHALL keep its values.
 
 #### Scenario: The job record
 
@@ -29,7 +29,7 @@ The released content SHALL define the job `job-19` named 咒術師 with the valu
 | `masterySkillId` | `skill-614` |
 
 - **WHEN** the released content is loaded
-- **THEN** `job-19` has the values of the table and the content has 13 jobs
+- **THEN** `job-19` has the values of the table, and every job the content had before still has the values it had
 
 #### Scenario: Both jobs are needed
 
@@ -185,17 +185,43 @@ The job–skill relation SHALL pair `job-19` with exactly `skill-801`, `skill-80
 - **WHEN** a tick of `skill-434` is settled
 - **THEN** the tick is rolled for a critical with the 戰士's magic critical chance
 
-### Requirement: The hexer has job images and skill icons
+### Requirement: The job pages and the skill pages name the hexer
 
-The content manifest SHALL have the portraits `portraits/job-19-male` and `portraits/job-19-female`, the job icon `job-icons/job-19`, the job scene `job-scenes/job-19`, the job background `job-backgrounds/job-19` and a skill icon for `skill-801`, `skill-802`, `skill-803` and `skill-614`, each imported with the specification of its category in the `content-assets` capability. `job-19` SHALL use the seal of `job-7` and SHALL NOT have a seal of its own. Until an image is imported, every screen SHALL show the placeholder of its category in its place.
+The game frontend's job texts SHALL have an entry for `job-19` with the English name `Hexer` and the description of the table, and the four skills SHALL have the `description` of the table in the released content. The job list, the job detail and the skill pages SHALL show them as they do for the other jobs and skills.
 
-#### Scenario: Images are listed
+#### Scenario: Texts
 
-- **WHEN** `pnpm cli missing` is run in `tools/assets` after the imports
-- **THEN** none of the five job images of `job-19` and none of the four skill icons is reported missing
+##### Example: wording
+
+| Id | Text |
+| --- | --- |
+| `job-19` English name | `Hexer` |
+| `job-19` description | `用毒與詛咒磨垮對手的咒術師。` |
+| `skill-801` `description` | `把調好的毒隨著咒語送進對手體內，一次比一次更深。` |
+| `skill-802` `description` | `在對手身上烙下一道印記，力氣與魔力都從那裡一點一點流走。` |
+| `skill-803` `description` | `咒術師走到哪裡，厄運就跟到哪裡，對手總是差那麼一點沒能撐住。` |
+| `skill-614` `description` | `毒滲進骨頭裡，每一次發作都可能正中要害。` |
+
+- **WHEN** the player opens 咒術師's detail and the four skills
+- **THEN** each text of the table is shown
+
+### Requirement: The hexer's images are imported when they arrive
+
+The five job images of `job-19` — the portraits `portraits/job-19-male` and `portraits/job-19-female`, the job icon `job-icons/job-19`, the job scene `job-scenes/job-19` and the job background `job-backgrounds/job-19` — and the skill icons of `skill-801`, `skill-802`, `skill-803` and `skill-614` SHALL be content images of their categories in the `content-assets` capability: each SHALL be imported with the specification of its category when its source image is delivered, and the content manifest is not required to list any of them before that. As long as an image is not in the manifest, every screen SHALL show the placeholder of its category in its place and SHALL NOT report a load failure. `job-19` SHALL use the seal of `job-7` and SHALL NOT have a seal of its own.
 
 #### Scenario: The job is shown before its images arrive
 
 - **GIVEN** a manifest without any image of `job-19`
 - **WHEN** the player opens the job list on the second tier and then the detail of 咒術師
 - **THEN** the row and the detail are shown with the placeholders, the seal of 術士 is used, and no load failure is reported
+
+#### Scenario: The skills are shown before their icons arrive
+
+- **GIVEN** a manifest without an icon of `skill-801`, `skill-802`, `skill-803` and `skill-614`
+- **WHEN** the player opens the skill pages of a 咒術師
+- **THEN** each of the four skills is shown with the skill placeholder and no load failure is reported
+
+#### Scenario: A delivered image is imported with its category's specification
+
+- **WHEN** a source image of one of the nine images is imported with `pnpm cli import` in `tools/assets`
+- **THEN** `pnpm cli missing` no longer reports that image, and the images that were not delivered are still reported missing and still shown as placeholders

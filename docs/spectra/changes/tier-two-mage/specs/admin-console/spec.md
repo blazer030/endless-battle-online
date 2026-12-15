@@ -22,7 +22,7 @@ The skill form SHALL let the developer set or clear `strikeDelayRounds` on a lev
 #### Scenario: Make an entry wait for critical hits
 
 - **WHEN** the developer opens `skill-741` at level 10 and looks at the second strike entry
-- **THEN** its `when` shows `AllPreviousStrikesCritical`, and the preview shows `造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害`
+- **THEN** its `when` shows `AllPreviousStrikesCritical`, and the preview shows `造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合`
 
 #### Scenario: Shorten a cooldown
 

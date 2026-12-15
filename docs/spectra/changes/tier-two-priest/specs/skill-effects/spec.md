@@ -6,7 +6,7 @@ An effect of kind `RestoreOverTime` SHALL have `resource` (`HitPoints` or `Skill
 
 In a level with conditions `rounds` SHALL be an integer of 1 or more. The effect SHALL restore nothing when the skill is activated. At the start of each of the next `rounds` rounds, in the step of the round that resolves damage over time and after that damage, each skill with such an effect in force SHALL restore its caster the amount, limited to what the caster is missing; the player's skills SHALL be resolved before the monster's. A skill event with `lasting` true and the restored amount SHALL be recorded for each skill that restores more than 0, and each SHALL take one action of battle time; a skill that restores 0 SHALL record nothing and take no time. The skill SHALL NOT be activated again while the effect lasts.
 
-In a level without conditions `rounds` SHALL be 0. The effect SHALL then restore in that same step of every round of the battle, round 1 included, for as long as the skill is equipped, in the same order and with the same limit. A skill event with `lasting` true and the restored amount SHALL be recorded for each skill that restores more than 0, at the time the round starts, and it SHALL take no battle time; a skill that restores 0 SHALL record nothing. An effect that amplifies buffs SHALL NOT change the amount of an always-on restore.
+In a level without conditions `rounds` SHALL be 0. The effect SHALL then restore in that same step of every round of the battle, round 1 included, for as long as the skill is equipped, with the same limit. The order of the step SHALL be the hero's skills, then the skills of a pet that is on the field, then the monster's; a pet SHALL be restored only in a round whose restore step finds it on the field, so neither before it enters nor after it falls. A silence on the holder SHALL NOT stop an always-on restore. A skill event with `lasting` true and the restored amount SHALL be recorded for each skill that restores more than 0, at the battle time reached when it is resolved — after the damage over time of that round and after the restores resolved before it in the step — and it SHALL NOT advance the battle time; a skill that restores 0 SHALL record nothing. An effect that amplifies buffs SHALL NOT change the amount of an always-on restore. In a battle a skill SHALL count as always-on as it does for every other always-on part, by its first level having no conditions; the load check SHALL judge each level by that level's own conditions.
 
 A side brought to 0 HP by damage over time SHALL NOT be restored. Content loading SHALL fail with a `GameContentException` that names the skill and the level when `rounds` is less than 1 in a level with conditions or is not 0 in a level without conditions, when neither or both of `scaling` and `percentOfMaximum` are given, when `scaling` is empty, when `percentOfMaximum` is 0 or less or above 100, when `resource` is not one of the two values, or when the effect is in an `onHit` list or has `when`, `trigger` or `whileHitPointsBelow`.
 
@@ -45,8 +45,37 @@ A side brought to 0 HP by damage over time SHALL NOT be restored. Content loadin
 #### Scenario: An always-on restore takes no battle time
 
 - **GIVEN** the same caster at 300 SP
-- **WHEN** round 3 starts
-- **THEN** the skill event of the restore has the time of the round event of round 3, and the next event is not delayed by it
+
+##### Example: what is resolved at the start of round 3 before the restore
+
+| Resolved before the restore | Time of the restore's skill event | Time of the event after it |
+| --- | --- | --- |
+| nothing | the time of the round event of round 3 | that same time |
+| one tick of the opponent's damage over time on the caster, recorded at the time of the round event and taking one action | the time of the round event plus one action | that same time |
+
+- **WHEN** round 3 starts with the row's events before the restore
+- **THEN** the skill event of the restore and the event after it have the times of the row, and no event of the battle has a time earlier than the event before it
+
+#### Scenario: A silenced holder is still restored
+
+- **GIVEN** the same caster at 300 SP, silenced by the opponent for round 2
+- **WHEN** round 2 starts
+- **THEN** the caster is restored 10 SP with a skill event that has `lasting` true
+
+#### Scenario: A pet is restored only while it is on the field
+
+- **GIVEN** a carried pet with maximum HP 1000 and 500 HP that has an always-on `RestoreOverTime` of `HitPoints` with `percentOfMaximum` 5, and a hero and a monster that each have an always-on restore that restores more than 0
+
+##### Example: the pet when the restore step is reached
+
+| The pet | Result |
+| --- | --- |
+| has not entered yet | the pet is not restored and no skill event of the pet is recorded |
+| entered in an earlier round and is on the field | the pet is restored 50 HP, its skill event coming after the hero's and before the monster's |
+| has fallen | the pet is not restored and no skill event of the pet is recorded |
+
+- **WHEN** the restore step of a round is reached with the pet of a row
+- **THEN** the result is as the row says
 
 #### Scenario: An activated restore can use a share of the maximum
 
@@ -96,7 +125,7 @@ A `Restore` effect SHALL accept an optional `lowHitPoints` with `below`, a whole
 
 ### Requirement: Removing harmful effects from the caster
 
-An effect of kind `Cleanse` SHALL have `count`, a whole number from 1 to 10, and `rounds` 0, and SHALL be accepted only in the effect list of a level with conditions. When the skill is activated it SHALL end up to `count` harmful effects that are in force on its caster. A harmful effect SHALL be an effect of an opposing combatant's skill that lasts for rounds — it came into force from an activation, an `onHit` or a `when` with `rounds` of 1 or more — and is a `Stun`, a `DamageOverTime`, or a `StatChange` whose target is the opponent and whose `percent` or `amount` is negative. Whether such an effect is in force on the caster at that moment SHALL follow the rules of the `pet-combat` capability. An effect of a level without conditions (with or without `openingRounds`), a silence, and an effect an opposing combatant has on itself SHALL NOT be ended.
+An effect of kind `Cleanse` SHALL have `count`, a whole number from 1 to 10, and `rounds` 0, and SHALL be accepted only in the effect list of a level with conditions. When the skill is activated it SHALL end up to `count` harmful effects that are in force on its caster. A harmful effect SHALL be an effect of an opposing combatant's skill that lasts for rounds — it came into force from an activation, an `onHit` or a `when` with `rounds` of 1 or more — and is a `Stun`, a `DamageOverTime`, or a `StatChange` whose target is the opponent and whose value — its `percent`, its `amount`, or the amount its `scaling` works out to at that moment — is negative. An effect with a chance of its own whose roll failed is not in force and SHALL NOT count. Whether such an effect is in force on the caster at that moment SHALL follow the rules of the `pet-combat` capability. An effect of a level without conditions (with or without `openingRounds`), a silence, and an effect an opposing combatant has on itself SHALL NOT be ended.
 
 The effects SHALL be ended in this order: every `Stun` before any `DamageOverTime`, every `DamageOverTime` before any `StatChange`; within a kind the effect with more rounds left first; then, for equal rounds, the player's before the pet's, the earlier skill slot first, and the earlier effect of its list first. One effect of a skill SHALL count as one, also when the same activation put several effects on the caster. An ended effect SHALL stop at once: an ended `Stun` is not rolled again, an ended `DamageOverTime` deals no further damage, and an ended `StatChange` no longer counts from the next hit on. Ending an effect SHALL NOT change the other effects of that activation and SHALL NOT let the opposing skill be activated sooner than it would have been. When no harmful effect is in force the `Cleanse` SHALL do nothing and the other effects of the level SHALL resolve as usual. A `Cleanse` SHALL NOT add a field to the skill event of the activation.
 
@@ -133,6 +162,18 @@ The effects SHALL be ended in this order: every `Stun` before any `DamageOverTim
 - **WHEN** rounds 3 and 4 are fought
 - **THEN** the opponent's skill is not activated in round 3 or round 4, as it would not have been without the `Cleanse`
 
+#### Scenario: Scaled reductions count and failed rolls do not
+
+##### Example: the only effect an opponent's skill has put on the caster, for 3 rounds
+
+| Effect | Result |
+| --- | --- |
+| a `StatChange` of the caster's `PhysicalArmor` with `scaling` `Spirit` × −0.5 | ended |
+| a `StatChange` of the caster's `PhysicalArmor` −20 percent with `chance` 50, whose roll failed | nothing is ended, and the effect was never in force |
+
+- **WHEN** the caster's skill with a `Cleanse` of `count` 1 is activated with the effect of a row
+- **THEN** the result is as the row says
+
 #### Scenario: What is not ended
 
 ##### Example: effects on the caster
@@ -149,9 +190,9 @@ The effects SHALL be ended in this order: every `Stun` before any `DamageOverTim
 
 ### Requirement: Restoring once when HP falls low
 
-An effect of kind `Rescue` SHALL have `hitPointsBelow`, a whole number from 1 to 99, `percentOfMaximumHitPoints`, a number above 0 and at most 100, `uses`, an integer of 1 or more, and `rounds` 0, and SHALL be accepted only in the effect list of a level without conditions. After damage of any source — a hit, a tick of damage over time, a skill's damage to current HP, a reflection — has been applied to the side that has the effect in force, and everything that damage sets off at once (an `Endure`, an `Execute`, a `Reflect`) has been settled, when that side is still alive, its HP × 100 is below `hitPointsBelow` × its maximum HP and it has used the effect fewer than `uses` times in this battle, it SHALL be restored `percentOfMaximumHitPoints` percent of its maximum HP, rounded as other restored amounts and limited to what it is missing, and one use SHALL be counted. The count SHALL start at 0 in every battle.
+An effect of kind `Rescue` SHALL have `hitPointsBelow`, a whole number from 1 to 99, `percentOfMaximumHitPoints`, a number above 0 and at most 100, `uses`, an integer of 1 or more, and `rounds` 0, and SHALL be accepted only in the effect list of a level without conditions. After damage greater than 0 of any source — a hit, a tick of damage over time, a skill's damage to current HP, a reflection — has been applied to the side that has the effect in force, and everything that damage sets off at once (an `Endure`, an `Execute`, a `Reflect`) has been settled, when that side is still alive, its HP × 100 is below `hitPointsBelow` × its maximum HP and it has used the effect fewer than `uses` times in this battle, it SHALL be restored `percentOfMaximumHitPoints` percent of its maximum HP, rounded as other restored amounts and limited to what it is missing, and one use SHALL be counted. The count SHALL start at 0 in every battle.
 
-The effect SHALL be checked only after damage: entering a battle below the threshold or paying an HP cost SHALL NOT start it. It SHALL NOT hold against a lethal blow: a side brought to 0 HP falls. A side left at 1 HP by an `Endure` SHALL be restored, the `Endured` skill event coming first. In an action of several hits the check SHALL be made after each hit, so that a later hit lands on the restored HP. A silence on the holder SHALL NOT stop it. When several equipped skills have the effect, they SHALL be checked in slot order, each against the HP at its turn. Each restore SHALL be recorded as a skill event of the skill with `triggered` true, `triggerKind` `Rescued` and the restored amount as its heal, at the time of the damage, after the events that damage set off, and SHALL take no battle time.
+The effect SHALL be checked only after damage: entering a battle below the threshold or paying an HP cost SHALL NOT start it, and neither SHALL a hit that misses or a hit or tick whose damage is 0. The HP that is read SHALL include what the holder's own `Reflect` restored for that hit: a holder brought back to the threshold or above by it SHALL NOT be restored and SHALL keep its use. A pet SHALL be checked only for damage the pet itself takes while it is on the field; a pet that falls SHALL NOT be restored. It SHALL NOT hold against a lethal blow: a side brought to 0 HP falls. A side left at 1 HP by an `Endure` SHALL be restored, the `Endured` skill event coming first. In an action of several hits the check SHALL be made after each hit, so that a later hit lands on the restored HP. A silence on the holder SHALL NOT stop it. When several equipped skills have the effect, they SHALL be checked in slot order, each against the HP at its turn. Each restore SHALL be recorded as a skill event of the skill with `triggered` true, `triggerKind` `Rescued` and the restored amount as its heal, at the time of the damage, after the events that damage set off, and SHALL take no battle time.
 
 #### Scenario: The threshold is read after the damage
 
@@ -167,6 +208,40 @@ The effect SHALL be checked only after damage: entering a battle below the thres
 
 - **WHEN** the hit of a row lands
 - **THEN** the result is as the row says, and only the restored row records a skill event with `triggerKind` `Rescued`
+
+#### Scenario: Damage of 0 does not start it
+
+- **GIVEN** the same holder entering the battle at 200 HP
+
+##### Example: the opponent's first hit
+
+| The hit | Result |
+| --- | --- |
+| misses | not restored, the use is kept |
+| lands and deals 1 | restored 400, holder at 599 |
+
+- **WHEN** the hit of a row is resolved
+- **THEN** the result is as the row says
+
+#### Scenario: The holder's own reflection heal is counted first
+
+- **GIVEN** the same holder at 400 HP with a `Reflect` in force whose `restore` has `percentOfMaximumHitPoints` 10, and an opponent whose hit is reflected for more than 0 damage and survives it
+
+##### Example: a hit on the holder
+
+| Damage of the hit | HP after the hit and the reflection's restore | Result |
+| --- | --- | --- |
+| 160 | 340 | not restored, the use is kept |
+| 300 | 200 | restored 400, holder at 600, the `Reflected` skill event coming before the `Rescued` one |
+
+- **WHEN** the hit of a row lands
+- **THEN** the result is as the row says
+
+#### Scenario: A pet that falls is not restored
+
+- **GIVEN** a pet on the field with maximum HP 1000, 400 HP and the same always-on `Rescue`
+- **WHEN** the monster's hit of 400 lands on the pet
+- **THEN** the pet falls, no skill event with `triggerKind` `Rescued` is recorded, and the hero's HP is unchanged
 
 #### Scenario: One use per battle
 
@@ -284,20 +359,37 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 | a `Restore` with `lowHitPoints` below 0, multiplier 2 | refused |
 | a `Restore` with `lowHitPoints` below 100, multiplier 2 | refused |
 | a `Restore` with `lowHitPoints` below 50, multiplier 1 | refused |
+| a `Restore` with `lowHitPoints` below 50, multiplier 11 | refused |
 | a `Restore` with `lowHitPoints` below 50 and no `multiplier` | refused |
+| a `Restore` with `lowHitPoints` multiplier 2 and no `below` | refused |
 | a `RestoreOverTime` with `lowHitPoints` below 50, multiplier 2 | refused |
 | a `Cleanse` with `count` 0 | refused |
+| a `Cleanse` with `count` 11 | refused |
+| a `Cleanse` with a `when` | refused |
+| a `Cleanse` with a `trigger` | refused |
+| a `Cleanse` with a `whileHitPointsBelow` | refused |
+| a `Cleanse` with an `extension` | refused |
+| a `Cleanse` with an `openingRounds` | refused |
 | a `Cleanse` in a level without conditions | refused |
 | a strike whose `onHit` holds a `Cleanse` | refused |
 | a `Cleanse` with `rounds` 2 | refused |
 | an always-on `RestoreOverTime` with `rounds` 3 | refused |
 | a `RestoreOverTime` with `rounds` 0 in a level with a `Chance` condition | refused |
 | a `RestoreOverTime` with both `scaling` and `percentOfMaximum` | refused |
+| a `RestoreOverTime` with neither `scaling` nor `percentOfMaximum` | refused |
 | a `RestoreOverTime` with `percentOfMaximum` 0 | refused |
+| a `RestoreOverTime` with `percentOfMaximum` 101 | refused |
 | a `Rescue` with `hitPointsBelow` 0 | refused |
 | a `Rescue` with `hitPointsBelow` 100 | refused |
 | a `Rescue` with `percentOfMaximumHitPoints` 0 | refused |
+| a `Rescue` with `percentOfMaximumHitPoints` 101 | refused |
 | a `Rescue` with `uses` 0 | refused |
+| a `Rescue` with `rounds` 2 | refused |
+| a `Rescue` with a `when` | refused |
+| a `Rescue` with a `trigger` | refused |
+| a `Rescue` with a `whileHitPointsBelow` | refused |
+| a `Rescue` with an `extension` | refused |
+| a `Rescue` with an `openingRounds` | refused |
 | a `Rescue` in a level with a `Chance` condition | refused |
 | a strike whose `onHit` holds a `Rescue` | refused |
 | a `Restore` with `lowHitPoints` below 50, multiplier 2 in a strike's `onHit` | loads |

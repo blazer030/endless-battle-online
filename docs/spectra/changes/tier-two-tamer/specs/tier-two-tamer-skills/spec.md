@@ -6,7 +6,7 @@ The second-tier job 馴獸師 (`job-17`): its name, the skills it teaches, its m
 
 ### Requirement: job-17 is 馴獸師 and teaches three skills
 
-The job `job-17` of the released content SHALL be named 馴獸師; its tier, parent (`job-9`), growth, damage settings, combat weights, bonuses, proficiency costs and requirements (`job-9` at level 3) SHALL stay as they were. The job–skill relation SHALL pair `job-17` with exactly `skill-781`, `skill-782` and `skill-783`. Its mastery skill SHALL stay `skill-612`. The skills `skill-314`, `skill-500` and `skill-588` SHALL stay in the released content unchanged, `skill-314` SHALL stay usable by the weapons that list it, and a character who learned one of the three SHALL keep it and be able to upgrade and equip it.
+The job `job-17` of the released content SHALL be named 馴獸師; its tier, parent (`job-9`), growth, damage settings, combat weights, bonuses, proficiency costs and requirements (`job-9` at level 3) SHALL stay as they were. The job–skill relation SHALL pair `job-17` with exactly `skill-781`, `skill-782` and `skill-783`. Its mastery skill SHALL stay `skill-612`. The skills `skill-314`, `skill-500` and `skill-588` SHALL stay in the released content unchanged, `skill-314` SHALL stay usable by the weapons that list it, and a character who learned one of the three SHALL keep it and be able to upgrade and equip it. Every effect of `skill-781`, `skill-782`, `skill-783` and `skill-612` SHALL be written with its `rounds`, 0 for the parts that do not last (`PetAssist`, `PetEntry`, `PetRestore`, `PetRevive`).
 
 #### Scenario: The job list shows 馴獸師
 
@@ -157,7 +157,7 @@ The job `job-17` of the released content SHALL be named 馴獸師; its tier, par
 
 ### Requirement: 不離不棄
 
-`skill-612` 不離不棄 SHALL be a passive support skill with timing `BeforeAttack`, 1 level, money 0, no conditions, no costs, cooldown 0 and one effect: `PetRevive` with `uses` 1 and `percentOfMaximumHitPoints` 30.
+`skill-612` 不離不棄 SHALL be a passive support skill with timing `BeforeAttack`, 1 level, money 0, no conditions, no costs, cooldown 0 and one effect: `PetRevive` with `uses` 1, `percentOfMaximumHitPoints` 30 and `rounds` 0.
 
 #### Scenario: The pet comes back once
 
@@ -177,11 +177,17 @@ The job `job-17` of the released content SHALL be named 馴獸師; its tier, par
 - **WHEN** a fight is fought
 - **THEN** its events and the random numbers it consumes are the same as without the skill
 
-### Requirement: The four tamer skills have icons
+### Requirement: The tamer's skill icons are imported when they arrive
 
-The content manifest SHALL have a skill icon for `skill-781`, `skill-782`, `skill-783` and `skill-612`, imported with the skill icon specification of the `content-assets` capability.
+The skill icons of `skill-781`, `skill-782`, `skill-783` and `skill-612` SHALL be content images of the skill icon category in the `content-assets` capability: each SHALL be imported with the specification of that category when its source image is delivered, and the content manifest is not required to list any of them before that. As long as an icon is not in the manifest, every screen SHALL show the skill placeholder in its place and SHALL NOT report a load failure.
 
-#### Scenario: Icons are listed
+#### Scenario: The skills are shown before their icons arrive
 
-- **WHEN** `pnpm cli missing skills` is run in `tools/assets` after the import
-- **THEN** none of the four skills is reported missing
+- **GIVEN** a manifest without an icon of `skill-781`, `skill-782`, `skill-783` and `skill-612`
+- **WHEN** the player opens the skill pages of a 馴獸師
+- **THEN** each of the four skills is shown with the skill placeholder and no load failure is reported
+
+#### Scenario: A delivered icon is imported with the skill icon specification
+
+- **WHEN** a source image of one of the four icons is imported with `pnpm cli import skills` in `tools/assets`
+- **THEN** `pnpm cli missing skills` no longer reports that skill, and the icons that were not delivered are still reported missing and still shown as placeholders

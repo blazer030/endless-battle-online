@@ -31,7 +31,7 @@
 
 **新增職業會動到的地方**
 
-- 寫死 12 個職業的測試：`OfficialJobStatsTests` 的 `CombatWeights_CriticalValuesUseTheNewDefaults`、`Load_OfficialJobsCarryMasterySkills`（都是 `Assert.Equal(12, …)`），`TierOneJobSkillsTests.Only_these_jobs_teach_skills`（列出有教技能的職業）。
+- 寫死職業數量或清單的測試（審查時查到七處）：`OfficialJobStatsTests` 的 `CombatWeights_CriticalValuesUseTheNewDefaults`、`Load_OfficialJobsCarryMasterySkills`（都是 `Assert.Equal(12, …)`）；`JsonGameContentTests` 的 `Load_ShippedContent_IsValid`（`Assert.Equal(12, content.AllJobs.Count)`）與 `OfficialJobs_HaveTheDamageSettingsOfTheTable`（逐職業的傷害設定字典，少一個職業就不相等）；`TierOneJobSkillsTests.Only_these_jobs_teach_skills`（列出有教技能的職業）；`Tests/Support/CustomContent.cs` 的 `NewSkillIds`（新技能編號 701～708、711～713、721～723、731～733 的清單）；前端 `jobTexts.test.ts`（寫死 12 個職業編號，英文名要符合 `/^[A-Z][a-z]+$/`）。
 - 平衡報告對 `content.AllJobs` 每個職業各跑一份，job-19 會自動多一排；參考角色的能力總和是「所有職業的平均」（`BalanceReportService.StatTotal`），多一個二階職業平均會變，**其他職業的列也可能跟著變**。
 - 前端照職業編號查的表（`jobTexts.ts`、`jobPages.ts` 的 `headCenters`、`detailPortraitLefts`、`portraitFigure.ts`、`characterScreen.ts` 的 `feetOffsets`）查不到時都有預設值；職業列表一列一職、在 `.job-list__scroll` 裡捲動，職業詳細也是捲動頁，沒有寫死職業數量的版面。
 - 內容圖缺圖時用該類的佔位圖（`contentAssets.ts`）；現在二階職業的立繪只有 `job-11-female` 一張，其他都是佔位。
@@ -102,7 +102,7 @@
 | `proficiencyLevelBonuses` | 五級都是智力 +15（Flat） | 照劍士（力量 +15）的做法 |
 | `masterySkillId` | skill-614 | — |
 
-`frontend/src/game/jobTexts.ts` 加一筆 job-19：英文名 `Hexer`、一句描述（照其他職業的語氣，例如「以毒與詛咒把對手慢慢磨垮的咒術師。」）。
+`frontend/src/game/jobTexts.ts` 加一筆 job-19：英文名 `Hexer`、描述「用毒與詛咒磨垮對手的咒術師。」（Claude 擬的、可改；照現有「一擊致命的刺客。」的格式，一句、以職業名結尾）。`jobTexts.test.ts` 的職業清單一起加。
 
 ### 新零件一：持續傷害的疊層（`layers`）
 
@@ -113,7 +113,14 @@
 - **結算**：之後 `rounds` 個回合的開頭各結算一次，量＝`scaling` 算出的一層 × 層數（先乘再四捨五入），其餘照現有持續傷害：真實傷害、乘（1 − 抵抗率）、至少 1、套單次傷害上限、不屈撐得住。回合數到了，所有層一起消失。
 - **不佔「持續中」**：帶 `layers` 的持續傷害不算進技能的持續回合，冷卻好了就能再放——這是施毒冷卻 1 能一直疊的前提。
 - **層數是每招、每個對象各算**：主角的施毒與寵物的施毒各疊各的；怪物疊在主角身上的與疊在寵物身上的各有層數與回合數，不會搬（規格 pet-combat）。寵物倒下：牠身上的層與牠疊在怪物身上的層都立刻消失。
-- **抵抗算兩次**（Claude 的決定，見 Open Questions）：施加時擲一次，每一跳照舊再乘（1 − 抵抗率）。不為疊層另開「每跳不吃抵抗」的例外，現有持續傷害與規格 pet-combat 的條文都不用改；規格 combat-formulas「持續傷害一定生效」那一句改成排除帶 `layers` 的。
+- **抵抗算兩次**（Claude 的決定、可改，見 Open Questions）：施加時擲一次，每一跳照舊再乘（1 − 抵抗率）。不為疊層另開「每跳不吃抵抗」的例外；規格 combat-formulas「持續傷害一定生效」那一句改成排除帶 `layers` 的。
+- **要改兩條現有條文**（審查查到的矛盾）：「不佔持續中」和 skill-strikes「Triggered effects last their rounds」相反（那一條把 `onHit` 效果的回合數都算進技能的持續回合）；「怪物疊在主角與寵物身上的各算」和 pet-combat「The monster's effects on an opponent fall on its target of that round」的「落在一個對象身上時不會對另一個再發動」相反。兩條各做一份 MODIFIED：以主規格現在的全文為底，只加一句限疊層的例外與一個情境，其餘不動。
+- **以下邊界都是 Claude 的決定、可改**，原則是選最簡單、和現有程式一致的做法：
+  - **到期那一回合再施加**：最後一跳結算後，同一回合的倒數步驟就把層數清空；同一回合稍後施加成功，從 0 層起算（例：第 1 回合成功、第 3 回合被抵抗、第 5 回合成功 → 第 5 回合開頭是舊毒的最後一跳，第 6～9 回合是新的 1 層）。
+  - **施加時的事件**：照現有 `onHit` 的做法（`WogBattle.RecordTriggered`：有落在對手身上的效果生效就記一筆 `triggered` 的技能事件、帶 `opponent`、沒有數值）。施加成功算「生效」，被抵抗算「沒生效」、單獨不記事件。畫面照 adventure-screen「Triggered skill events are shown as results only」，這種事件沒有數值所以不寫句子。
+  - **擲骰順序**：接在 `SkillCaster.Trigger` 現有順序的後面——同一個 `onHit` 清單裡其他效果自己的 `chance` → 沉默 → 疊層的施加；不管前面擲出什麼都會擲。帶 `layers` 的持續傷害自己不能有 `chance`（載入拒絕），免得一次施加要擲兩次。
+  - **同一級不能同時有疊層與不疊層的持續傷害**（載入拒絕）：不疊層的那個會讓技能停在持續中，疊層就疊不起來，這種組合沒有意義。
+  - **`ResetCooldown`**：現有規則（skill-strikes：同一級另有 2 回合以上的效果就拒絕，`SkillPartRules.ResetCooldownProblem` 對 `onHit` 一律這樣擋）不為疊層開例外，照樣拒絕；這次沒有內容需要，也不用多改一條條文。
 - 沒有做成新的效果種類「中毒」：異常狀態的種類表還沒確認，先不在內容檔留下之後可能要改名的種類。
 
 ### 新零件二：強化持續傷害（`DamageOverTimeBoost`）
@@ -123,6 +130,8 @@
 - `percent`：持有者自己的技能造成的每一跳持續傷害（有沒有疊層都算）×（1 + 百分比合計 ÷ 100）；好幾招的百分比相加。
 - `critical`：每一跳擲一次暴擊，機率與暴擊傷害照持有者「照魔法判定的一下」打那個對象的算法（魔法暴擊值對魔法暴擊抵抗、含上限與雙方技能的加減）。暴擊的那一跳記在技能事件的 `critical`。
 - 計算順序：一層的量 × 層數 → × 強化 → 暴擊時 × 暴擊傷害 → ×（1 − 抵抗率）→ 四捨五入、至少 1 → 單次傷害上限。
+- **不疊層的持續傷害保留原本的先捨入**（Claude 的決定、可改）：現有程式在 `SkillCaster.DamageOverTimeBySkill` 先把 `scaling` 的量四捨五入成整數，再到 `WogBattle` 乘抵抗率捨入一次。不疊層的照舊從那個整數開始乘強化與暴擊，沒有強化時結果和現在一字不差；疊層的才是「一層的量不捨入、乘完層數與強化才捨入一次」。例：一層 12.6、強化 15%——不疊層 13 × 1.15 → 15；疊層 1 層 12.6 × 1.15 → 14。
+- **只有 `critical` 會讓一跳暴擊**（Claude 的決定、可改）：`RoundResolver` 給「一下攻擊」用的必定暴擊（出手調整的 `AlwaysCritical`、迴避後的必定暴擊 `GuaranteedCritical`）不套到持續傷害，每一跳一律照機率擲；也不會用掉那些必定暴擊。暴擊在結算那一跳時擲、每跳一次，沒有 `critical` 的持有者不擲（不耗亂數）。
 - 持續傷害的暴擊不是「一下攻擊的暴擊」：不觸發斬殺、不算命中、不觸發任何命中或暴擊後的效果（機制成品技能互動頁的方向：間接傷害什麼都不觸發，蝕骨是寫在那一招上的例外）。
 - 寵物的持續傷害不吃主角的強化，反過來也是（規格 pet-combat：各自的零件只管自己）。被沉默時照樣有效（它不是觸發型的效果，和常駐的無視護甲一樣）。
 - 兩個功能做成一個種類（Claude 的決定）：都是「常駐、改自己的持續傷害」，後台一個表單、載入一套限制；和 `GuaranteedStrike` 帶兩個開關同一個做法。
@@ -135,6 +144,8 @@
 - 怪物與武器技能的發動率就是 `Chance`，所以一起算。效果自己的 `chance`、暈眩與沉默的機率、常駐技能都不受影響。
 - 自己與對手都可以當對象；落在對手身上時照現有規則分主角與寵物。
 - 做成能力增減的一項、不做新的效果種類：對象、回合數、落在誰身上、說明文字、後台表單都沿用現有的。
+- **自己身上的正值照通用規則被合奏放大**（Claude 的決定、可改）：它就是一個落在施放者身上的 `StatChange`，`BuffAmplify` 放大「持續中的輔助技能在自己身上正值的能力增減」時一起算，不另外排除（例：合奏 10%、自己發動機率 +20% → 算 +22%）。這次的內容沒有這種技能。
+- **對手的發動機率不能放在常駐的一級**（Claude 的決定、可改；載入拒絕）：常駐等於整場把對手的技能壓掉一個比例，怪物的技能全靠發動率，先不開放；自己的可以常駐。
 
 ### 施毒：一筆出手，命中後疊毒
 
@@ -160,23 +171,47 @@
 
 ### 戰鬥事件與戰報
 
-技能事件多兩個欄位：`critical`（布林，預設 false）與 `layers`（整數或 null；帶 `layers` 的持續傷害結算時是當下的層數）。前端戰報在現有「`<技能>`持續作用，…受到 N 點傷害。」上加層數與暴擊（規格 adventure-screen 的表）；舞台照現有持續傷害的方式顯示數字，暴擊的那一跳用現有攻擊暴擊的數字樣式，不做新的動畫。施加成功或被抵抗不另外寫一句（Claude 的決定：暈眩、沉默被抵抗現在也沒有句子；層數從每回合的結算看得到）。兩個欄位會改到 OpenAPI 與 `schema.ts`。
+技能事件多兩個欄位：`critical`（布林，預設 false）與 `layers`（整數或 null；帶 `layers` 的持續傷害結算時是當下的層數）。前端戰報在現有「`<技能>`持續作用，…受到 N 點傷害。」上加層數與暴擊（規格 adventure-screen 的表）；舞台照現有持續傷害的方式顯示數字，暴擊的那一跳用現有攻擊暴擊的數字樣式，不做新的動畫。暴擊那一句的條目種類跟同一方「攻擊暴擊」的句子一樣（`battleLog.ts` 現在玩家與寵物的暴擊是 `trigger`、怪物的是 `normal`；Claude 的決定、可改），沒暴擊的句子維持 `normal`。施加成功或被抵抗不另外寫一句（Claude 的決定：暈眩、沉默被抵抗現在也沒有句子；層數從每回合的結算看得到）。兩個欄位會改到 OpenAPI 與 `schema.ts`。
 
 ### 說明文字
 
-新零件的句子寫在規格 skill-effects「Effect text describes the hexer parts」的表。句子以 `SkillSummary` 現有的寫法為準（例如持續傷害的「每回合造成 … 傷害」、對手能力增減的「對手命中 -15%」）；規格的例句若和現有格式不同，回報後改規格。技能的 `description`（一句情境文字）照機制成品咒術師頁的語氣寫，不寫操作說明。
+新零件的句子寫在規格 skill-effects「Effect text describes the hexer parts」的表。句子以 `SkillSummary` 現有的寫法為準（例如持續傷害的「每回合造成 … 傷害」、對手能力增減的「對手命中 -15%」）；規格的例句若和現有格式不同，回報後改規格。技能的 `description`（一句情境文字，不寫操作說明）是 Claude 擬的、可改，照現有技能的寫法（例如 skill-731「屏住氣息等那一瞬的破綻，一刀刺進對手的要害。」）：
+
+| 技能 | `description` |
+| --- | --- |
+| skill-801 施毒 | 把調好的毒隨著咒語送進對手體內，一次比一次更深。 |
+| skill-802 虛弱印記 | 在對手身上烙下一道印記，力氣與魔力都從那裡一點一點流走。 |
+| skill-803 厄運 | 咒術師走到哪裡，厄運就跟到哪裡，對手總是差那麼一點沒能撐住。 |
+| skill-614 蝕骨 | 毒滲進骨頭裡，每一次發作都可能正中要害。 |
+
+這四句與 job-19 的職業文字寫在規格 tier-two-hexer-skills「The job pages and the skill pages name the hexer」。
 
 ### 圖
 
 - 技能圖示四張（skill-801、802、803、614），由 EBO-design 照一階與前三個二階職業圖示的畫風產，用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入。
 - 職業圖：`portraits/job-19-male`、`portraits/job-19-female`、`job-icons/job-19`、`job-scenes/job-19`、`job-backgrounds/job-19`（規格與匯入流程見 `docs/art/README.md`）。浮水印章沿用術士的，不用新圖。立繪照現有流程（Gemini、女性版另外設計服裝身形）。匯入立繪後照 `docs/art/README.md` 量 `figureBounds`、`feetOffsets`、`headCenters`、`detailPortraitLefts` 補進前端的對照表。
 - 戰鬥圖（Q 版貼紙風、Gemini 動作圖→Codex 重畫的流程）只產出、收進素材庫，不接進遊戲。
-- 圖到之前畫面顯示該類的佔位圖（立繪是職業圖示加「立繪待補」），不擋其他任務。
+- 圖到之前畫面顯示該類的佔位圖（立繪是職業圖示加「立繪待補」），不擋其他任務，**也不擋封存**（Claude 的決定、可改）：規格條文寫成「圖交付時照該類規格匯入；清單裡沒有的時候顯示佔位圖」，不要求清單一定要有這九張。佔位圖的行為在職業內容的任務裡用測試確認（不放在等圖的任務裡）；驗收時還沒到的圖，由主對話在 `.spectra/todos.json` 記一筆，圖的任務就算完成。
 
 ### 平衡報告與寫死職業數量的測試
 
-- 寫死 12 的三個測試改成包含 job-19（數量 13、清單多一個）。元素劍士之後再加一個。
+- 寫死數量的測試不再寫數字（Claude 的決定、可改）：`OfficialJobStatsTests` 兩處與 `JsonGameContentTests.Load_ShippedContent_IsValid` 的 `Assert.Equal(12, …)` 改成「內容裡的每個職業都符合」加上「包含這些編號」的斷言，這樣咒術師與元素劍士誰先做都不用再改對方的數字。逐職業的對照（`OfficialJobs_HaveTheDamageSettingsOfTheTable` 的字典、`Only_these_jobs_teach_skills`、`CustomContent.NewSkillIds`、`jobTexts.test.ts` 的清單）各加 job-19 或 skill-801～803 一筆。這些都放在讓它們變紅的那一項任務裡一起改，不留到後面（每個 commit 都要全綠）。
+- job-19 的 `masterySkillId` 指到 skill-614，所以 skill-614 和 job-19 放在同一項任務、同一個 commit；skill-801～803 與 `job-skills.json` 是下一項。
 - 平衡報告重存基準。job-19 多一排；其他職業的列若有變，先確認是不是「所有職業的平均能力總和」變了造成的，回報變動的幅度。
+
+### 後台紀錄要排在正式內容之前
+
+後台讀內容是整檔轉換：`ContentCodec` 設了 `UnmappedMemberHandling.Disallow`、`SkillRecord` 的效果是固定的 `JsonDerivedType` 清單、列舉不收未知的值。所以 `skills.json` 一出現紀錄不認得的種類或鍵（`layers`、`DamageOverTimeBoost`、`critical`、`SkillActivationChance`），整份技能就讀不進後台：`SkillCodecTests.SkillCodec_RoundTripsContentFiles` 與所有用正式內容的 Admin 測試會紅；存職業時後台也會讀全部技能，所以連職業頁都存不了。
+
+因此後台紀錄的後端部分（`SkillRecord`、`SkillEffectRecordConversion`、codec、admin 的 OpenAPI 與 `schema.ts` 重產，admin 前端只補到 `pnpm check` 通過的最小標籤）獨立成任務 2.2，排在第一個用到新零件的正式內容（任務 2.3 的 skill-614）之前；表單欄位與預覽（任務 3.2）不影響載入，留在後面。
+
+### 實作順序：元素劍士先於咒術師
+
+主對話定的順序是元素劍士先做、先封存。它會先把寫死職業數量的斷言改成不寫數量、把 `Load_OfficialJobsCarryProficiencyRequirements` 改成對照表，並改主規格：job-proficiency-levels 改成通則「由兩個一階職業轉來的二階職業在上一階之後再要求另一個 Lv 3」、job-mastery-rewards 改成 every job。這份因此：
+
+- 測試與清單一律**以當時的檔案為底，各對照表加 job-19（或 skill-801～803）一筆**；只有動工時發現還沒改過（還寫著數字）才自己改成不寫數量。上一節「寫死數量的測試不再寫數字」是那個退路的做法。
+- 不改 job-proficiency-levels 與 job-mastery-rewards；job-19（上一階術士 Lv 3、另一個一階職業盜賊 Lv 3）要符合那條通則，任務 2.3 確認。
+- 動工前先做任務 1.1：以當時的主規格重併這份的三條 MODIFIED。
 
 ### 硬規則
 
@@ -191,7 +226,8 @@
 **行為**
 
 - 規格 tier-two-hexer-skills 的表是內容的依據：職業紀錄的每個欄位，四招的類型、時機、條件、消耗、冷卻、效果與每一級的數值。
-- 規格 skill-effects 新增的條文與 combat-formulas 修改的條文是三個新零件的依據；每個情境與例子都要有測試。
+- 規格 skill-effects 新增的條文與 combat-formulas、skill-strikes、pet-combat 修改的條文是三個新零件的依據；每個情境與例子都要有測試。
+- 動工的第一步是以當時的主規格重併三條 MODIFIED（任務 1.1），接著是結構性的重構（任務 1.2）：把「一招落在某個對象身上的持續傷害還剩幾回合」從「技能持續幾回合」裡分出來存，行為不變、前後測試全綠、單獨一個結構性 commit；之後的疊層才加在上面。
 - 新零件對怪物與寵物同樣成立；這次不在怪物內容裡使用。
 - 載入檢查照 skill-effects「The hexer parts are refused where they are not supported」的表；錯誤是 `GameContentException`，訊息點名技能與等級；後台存草稿共用同一套檢查。
 - 沒有帶新零件的戰鬥，事件與耗用的亂數和這次變更之前相同。
@@ -209,7 +245,7 @@
 
 - 內容不合規則：載入丟 `GameContentException`；後台存草稿回 400 與載入的訊息，草稿不變。
 - 轉職條件沒達成：`POST /api/jobs/change` 回 400，`reasons` 照內容順序列 `PROFICIENCY_LEVEL_TOO_LOW:job-7`、`PROFICIENCY_LEVEL_TOO_LOW:job-8`（現有行為）。
-- 圖還沒匯入：畫面顯示佔位圖，不算錯誤。
+- 圖還沒匯入：畫面顯示佔位圖，不算錯誤，也不擋封存。
 
 **驗收**
 
@@ -217,7 +253,7 @@
 - 平衡報告重存基準，回報 job-19 在各地點的四個數字與其他職業的變動。
 - 實機：術士與盜賊熟練度都是 Lv 3 的測試角色轉成咒術師，學三招並裝上，打一段冒險——施毒每 2 回合放一次、戰報的層數會往上疊、虛弱印記會發動、說明文字與表一致、沒有讀取失敗或頁面錯誤；只有一個前置職業達標的角色看得到咒術師但轉不了、條件各自打勾或打叉；後台打開 skill-801 能看到並修改 `layers`、打開 job-19 能看到兩筆熟練度條件。蝕骨要練滿才有，實機看不到就註明由戰鬥測試覆蓋。
 
-**範圍內**：job-19 的職業紀錄與技能關聯、四招的內容、三個新零件（Domain、載入、說明文字、後台）、技能事件的兩個欄位與戰報、寫死職業數量的測試、平衡報告基準、圖的匯入、`jobTexts.ts` 的一筆文字。
+**範圍內**：job-19 的職業紀錄與技能關聯、四招的內容、三個新零件（Domain、載入、說明文字、後台）、技能事件的兩個欄位與戰報、寫死職業數量或清單的測試（Context 列的七處）、平衡報告基準、已交付的圖的匯入、`jobTexts.ts` 的一筆文字與 `jobTexts.test.ts`。
 **範圍外**：其他職業與它們的數值、`parentId` 的形狀與職業頁版面、異常狀態的種類與特性、暈眩與沉默的規則、職業特性與同線加成、舊技能內容、存檔、戰鬥動畫、怪物內容、戰鬥圖接進遊戲。
 
 ## Risks / Trade-offs
@@ -231,17 +267,39 @@
 - **`parentId` 只有一個**：盜賊看不到自己能走到咒術師 → 轉職條件那一欄看得到兩個職業；要不要兩邊都列留給使用者決定。
 - **新增職業讓平衡報告其他職業的列跟著變**（平均能力總和）→ 重存基準時回報幅度，不當成回歸。
 - **同名的施毒** → 只有學過舊施毒的角色會同時看到兩招；等舊技能整理時處理。
-- **和元素劍士提案重複的工作**（寫死職業數量的測試、基準、`jobTexts.ts`、職業圖的任務）→ 後做的那一份把數字再加一、基準再存一次；兩份都不改主規格的職業對照表，封存時不會互相蓋掉。
+- **和元素劍士提案重複的工作**（寫死職業數量的測試、基準、`jobTexts.ts`、職業圖的任務）→ 這一份的規格與測試不寫職業數量，誰先做都成立；後做的那一份在逐職業的清單各加自己的一筆、基準再存一次。兩份都不改主規格的職業對照表，封存時不會互相蓋掉。元素劍士提案裡還寫著數量的句子列在「給主對話」。
+- **這次 MODIFIED 的三條現有條文會和別的變更排隊**：combat-formulas「Spirit resists stun, silence and damage over time」、skill-strikes「Triggered effects last their rounds」、pet-combat「The monster's effects on an opponent fall on its target of that round」都是以 2026-12-15 的主規格全文為底。目前其他待做的變更沒有改這三條；tier-two-tamer（六條）與 tier-two-bard（一條）改的是 pet-combat 的**其他**條文，不會互相蓋掉。但只要有別的變更先封存並動到這三條之一，後封存的那一份要先把自己的 MODIFIED 重新以當時的主規格為底（只留自己加的那一句與情境），否則會把對方的改動蓋回去。
 - **立繪、圖示還是佔位圖**的期間，咒術師在職業列表與角色頁顯示佔位。
 
 ## Open Questions
 
 需要使用者決定；這份提案先照括號裡的做法寫，改了要回來調整規格。
 
-1. **二階就給「疊層並重新計算回合」嗎？** 機制成品職業與技能頁的奧義段落有一條已定：「持續傷害『疊層並刷新時間』留給咒術師線的三階以後，二階先不給」，但同一份成品的施毒（二階）寫的就是疊層並重新計算回合。（照任務說明與技能表：二階的施毒就疊。）
+1. **二階就給「疊層並重新計算回合」嗎？** 機制成品裡兩處說法相反：
+   - 不給：`.design-work/work/mechanics/pages.py` 第 1387 行，標記是已定（`{DONE}`）：「持續傷害『疊層並刷新時間』留給咒術師線的三階以後，二階先不給，免得後面幾階沒有空間。」
+   - 給：`skilldata.py` 第 230～232 行咒術師（二階）的施毒，摘要「魔法攻擊並讓對手中毒，毒可以一直疊上去。」，說明「…並讓敵人中毒4回合，每次疊{1|2}層、最多{5|10}層：每層每回合造成相當於自身魔法傷害10%的真實傷害。施毒成功時重新計算回合數。」，備註「中毒被敵人抵抗時不疊層、也不重新計算回合數。」；`interactions.py` 第 166 行的表也把施毒列在「可以疊層…加層並重新計算回合」，第 172 行已定「中毒被抵抗時不疊層、也不重新計算回合。」同一頁註明「二階以上的內容是 2026-12-09 的暫訂版，還會調整」。
+   - 影響：照「給」做（**這份提案的預設，照施毒的技能資料**），這次要做新零件一（疊層）、改 combat-formulas／skill-strikes／pet-combat 三條、技能事件加 `layers`、戰報加層數的句子，施毒的冷卻 1 才有意義。照「不給」做，新零件一整個拿掉，施毒要重新設計（例如冷卻拉長、毒不疊只重新計算回合），這份提案大約三分之一的規格與任務 1.3、1.4 要重寫，三階以後再開疊層。請使用者定哪一句算數，定了之後 `pages.py` 那一條要跟著改（見「給主對話」）。
 2. **抵抗算一次還是兩次？**（施加時擲一次，每一跳再乘 1 − 抵抗率。另一個做法是疊層的毒只在施加時擲，每一跳不再打折，但要改規格 pet-combat 與 combat-formulas 的持續傷害條文。）
 3. **中毒要不要是有名字的異常狀態？** 技能互動頁的「中毒／疫病／灼燒／流血」與各自的特性都是示意。（這次不取名，只做通用的疊層。）
 4. **咒術師的 `parentId`**（術士；盜賊的進階路線不列咒術師）。要兩邊都列的話是職業頁的規格變更，元素劍士也會遇到，建議另開一個變更一起做。
 5. **職業數值表**整張是暫定值，尤其是補正拆成智力 +10%、敏捷 +5% 與熟練度獎勵用智力 +15。
 6. **層數寫在戰報裡**（「施毒持續作用（3 層），…」）；舞台上不另外顯示層數。
 7. **虛弱印記 Lv 10 的「發動機率減半」算不算怪物的技能發動率**（算：怪物的發動率就是 `Chance`）。
+8. **厄運的「異常狀態抵抗 −30%」降的是抵抗值，不是抵抗率。** 這份提案照現有零件做：對手的異常狀態抵抗「值」× 0.7，抵抗率照公式重算。例：抵抗值 1000 的怪物對上精神 1000 的咒術師，原本抵抗率 1000 ÷ 2000 × 60% ＝ 30%；厄運 Lv 5 之後是 700 ÷ 1700 × 60% ＝ 24.7%，只少 5.3 個百分點，不是從 30% 變成 0%（直接減 30 個百分點）也不是變成 21%（抵抗率 × 0.7）。玩家讀「降低 30%」可能以為是後兩種；要改成直接降抵抗率的話是新零件，請使用者定。（照抵抗值做，和騎士的凜然降命中值同一種。）
+9. **這次由 Claude 定的邊界**（都標在 Decisions 裡，可改）：到期那一回合再施加從 0 層起算、施加成功記一筆沒有數值的觸發事件而被抵抗不記、施加在同一清單其他效果之後擲、疊層的持續傷害不能有自己的 `chance`、同一級不能同時有疊層與不疊層、`ResetCooldown` 不為疊層開例外、不疊層的持續傷害吃強化時保留先捨入、必定暴擊不套到持續傷害、自己的發動機率加成會被合奏放大、對手的發動機率不能常駐、暴擊那一句用暴擊的條目種類、圖沒到不擋封存、測試不寫職業數量。
+
+## 給主對話
+
+封存前後要主對話處理、這份提案的任務做不到的事：
+
+1. **機制成品要回頭更新**（「EBO 遊戲機制」成品，來源 `.design-work/work/mechanics/`）：Open Question 1 定了之後，`pages.py` 第 1387 行「疊層並刷新時間留給咒術師線的三階以後，二階先不給」和施毒的資料只能留一邊；這次由 Claude 定的邊界（上面第 9 題）與厄運降的是抵抗值（第 8 題）定案後，補進技能互動頁（`interactions.py`）；咒術師的職業數值表是這次擬的，成品沒有。
+2. **記進 `.spectra/todos.json` 的待辦**：
+   - 同名的施毒：skill-434（舊、沒有職業教、monster-470 在用）與 skill-801 並存，學過舊施毒的角色技能頁會有兩招同名；等舊技能整理時處理。
+   - `parentId` 只有一個：盜賊的「進階路線」不列咒術師（元素劍士在術士那邊也一樣）；兩邊都列是職業頁的規格變更，建議兩個複合職業一起另開變更。
+   - 驗收時還沒到的圖（九張內容圖與戰鬥圖），逐張列。
+3. **元素劍士提案（tier-two-elemental-swordsman）要對齊的句子**（這份沒有去改它）：
+   - `specs/tier-two-elemental-swordsman/spec.md` 第 26 行附近「it has thirteen or more jobs」——還是寫了數量，建議和這份一樣改成「其他職業的值不變」。
+   - `design.md` 第 221 行附近「數量從 13 變 14」——假設咒術師先做；測試建議和這份一樣改成不寫數量。
+   - 規格「The four elemental swordsman skills have icons」與「元素劍士 has job images」寫的是「The content manifest SHALL have …」，情境是匯入後 `pnpm cli missing` 不再列出——圖沒到就驗不過、封存會卡住；這份改成「交付時匯入、沒到顯示佔位圖」。兩份要用同一種寫法。
+   - 它的任務若把佔位圖的測試放在等圖的任務裡，也要移出來。
+   - 兩份都會改 `jobTexts.test.ts` 的職業清單、`Only_these_jobs_teach_skills`、`CustomContent.NewSkillIds`、`OfficialJobs_HaveTheDamageSettingsOfTheTable` 的字典：後做的那一份以當時的檔案為底各加自己的一筆。

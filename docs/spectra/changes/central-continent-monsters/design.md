@@ -10,12 +10,12 @@
 - **引用這 84 隻一般怪的地方**（用腳本掃過內容檔、測試、規格）：
   - 一般任務 20 個直接引用（擊殺目標 16 個、要交的寵物 2 個、獎勵的寵物 2 個）；以它們為前置、一路連下去的另有 64 個。
   - 每日任務 5 個的目標池（mission-222、223、225、271、273）。目標池是照規則排的：指定地點裡遇敵率 0、不是任務怪的怪物，照內容順序（`MissionTableTests` 釘住這條規則）。
-  - 掉落：這 84 隻一共掉 348 種道具，其中 212 種沒有別的怪掉；23 種是配方材料、17 種是任務要交的東西。
+  - 掉落：這 84 隻一共掉 348 種道具，其中 212 種沒有別的怪掉。348 種裡有 68 種是配方材料、43 種是任務要交的東西；只算那 212 種的話是 23 種與 15 種（2026-12-16 重算；「配方材料」是 `recipes.json` 的 `materials`，「任務要交」是 `missions.json` 的 `deliver`）。
   - 地區蛋：四個地點各一顆，孵出該地點遭遇列裡可孵的怪。
   - 傭兵、勳章所、旅館的內容檔沒有引用怪物。
-  - 測試：API 與資料庫測試用 `EndlessBattle.Tests/TestContent/`（自己的 7 隻測試怪），不受影響；釘正式內容的是 `Tests/Content/` 與 `Tests/Infrastructure/` 的幾支（見「實作約定」）。前端、admin、`tools/` 的測試用自己的假資料，名字剛好叫史萊姆、飛兔，不受影響。
-  - 規格：多數例子是自己擺 GIVEN 的假資料（用 `monster-1` 當代號），不受影響；主張「正式內容裡有某筆紀錄」的只有 wog-content-import、monster-levels、mission-objectives、missions-screen 的幾個情境。
-- **存檔**：寵物存的是物種的怪物編號。`AdventureService` 遇到內容裡沒有的物種會當作沒帶寵物（已有測試）；`PetService` 列出寵物時同樣查不到就不給能力與登場率（沒有測試）。2026-12-15 的 migration `V000000038` 已經清過一次所有寵物，之後的寵物只存在開發環境。
+  - 測試：API 與資料庫測試用 `EndlessBattle.Tests/TestContent/`（自己的 7 隻測試怪），不受影響；釘正式內容的是 `Tests/Content/` 與 `Tests/Infrastructure/` 的幾支（見「實作約定」）。前端、admin、`tools/assets` 的測試用自己的假資料，名字剛好叫史萊姆、飛兔，不受影響；`tools/content-sheet/src/tables.test.ts` 的「real content」那一組讀的是正式內容（見「釘正式內容的測試全部跟著改」）。
+  - 規格：多數例子是自己擺 GIVEN 的假資料（用 `monster-1` 當代號），不受影響；主張「正式內容裡有某筆紀錄」的有 wog-content-import、monster-levels、mission-objectives、missions-screen 的幾個情境，以及 content-draft「Content files use complete names」的例子（正式內容的 monster-1 史萊姆的數值）。
+- **存檔**：寵物存的是物種的怪物編號。`AdventureService` 遇到內容裡沒有的物種會當作沒帶寵物（已有測試）；`PetService` 列出寵物時同樣查不到就不給能力與登場率（已有測試：`Tests/Api/PetEndpointsTests.cs` 的 `Pets_OfASpeciesNoLongerInTheContentStillWork`，用 monster-476）。2026-12-15 的 migration `V000000038` 已經清過一次所有寵物，之後的寵物只存在開發環境。
 - **怪物圖**：清單 `frontend/src/assets/content-manifest.json` 目前沒有任何 `monsters/` 的圖，所有怪物都顯示佔位圖。
 - **平衡報告**：每個地點只打「參考角色站在第一個分區遇得到的怪」，等級取區間中間值；參考角色是該地點建議等級下限的等級、四項能力平均分配、不穿裝備。
 
@@ -352,27 +352,55 @@
 
 替代方案：新怪各自帶掉落。不採用——和「掉落表跟著地區」的方向相反。
 
-### 任務：直接引用與連鎖的 83 個移出正式內容
+### 任務：主線三個換目標，其餘 39 個移出正式內容
 
-使用者先前對「任務要求的東西沒有來源了」的做法是相關任務先移掉、連同以它為前置的任務與只為它存在的任務怪（2026-12-13 的 mission-318、319，之後的騎士、刺客變更照做）。機制成品也寫明任務之後要跟著新名單重寫。這次比照，但範圍大很多，**動工前要使用者確認**（見「未定事項」）：
+使用者 2026-12-15 的決定：「喔 所以只要換成新怪物，連鎖的任務就不用刪，那可以換」「改主線那三個就好」。所以主線「末日的尾端」(1)(2)(5) 的擊殺目標換成同地點的新怪，主線與接在後面的任務都留著；其餘引用舊怪的任務照先前「任務要求的東西沒有來源了就先移掉、連同以它為前置的任務與只為它存在的任務怪」的做法移出。
 
-- 直接引用被移除的怪（19 個）：16、29、39、53、94、102、104、105、108、168、219、227、228、230、231、233、235、265、281
-- 以它們為前置、一路連下去（64 個）：106、107、109、110、120、121、122、123、124、125、162、163、164、165、166、169、170、171、172、173、174、183、192、194、195、196、201、202、203、204、205、206、207、212、213、214、215、216、217、218、226、229、232、234、236、237、261、262、263、264、275、276、277、278、279、280、282、283、284、285、342、343、344、345
-- 只為這些任務存在的任務怪與 NPC（26 隻，連同遭遇列與技能列）：257、258、259、262、263、264、293、295、296、297、298、313、314、315、326、334、336、338、410、429、430、431、432、439、440、441
+**換目標的三個任務**（數量、等級、報酬、前置都不變）：
 
-（以上是 `mission-`、`monster-` 後面的數字。26 隻任務怪裡 7 隻在中央大陸，19 隻在其他大區——它們只在任務進行中才遇得到，移除不改變其他大區平常遇到的怪。）
+| 任務 | 原本的目標 | 換成 | 理由 |
+| --- | --- | --- | --- |
+| mission-104 末日的尾端(1) | monster-50 邪法師 ×10（打魔法、水屬性；綠風草地、眠獸洞穴） | monster-1006 泥蟾 ×10 | 同樣打魔法、水屬性，而且在同樣的兩個分區 |
+| mission-105 末日的尾端(2) | monster-14 魔蝕精 ×10（打魔法、風屬性；白沙海灣、眠獸洞穴） | monster-1008 淺灣水妖 ×10 | 同樣打魔法，在白沙海灣；中央平原沒有風屬性又打魔法的新怪 |
+| mission-108 末日的尾端(5) | monster-23 昆蟲怪獸 ×10（打物理、毒屬性；腐植草原） | monster-1016 腐葉甲蟲 ×10 | 同樣打物理、毒屬性、同一個分區，也是蟲 |
 
-連鎖這麼長是因為主線「末日的尾端」(1)(2)(5)（mission-104、105、108）要打中央大陸的怪，後面 60 個任務都接在它後面。
+對應原則（Claude 的決定）：同一個地點、遇敵率 0 的一般怪（不對應到稀有怪，免得十隻要打幾百場）；先看攻擊方式相同，再看有沒有共同的分區，再看屬性；同一個地點的任務彼此用不同的怪。任務的敘述文字不改，所以文字提到的怪物名字會和實際目標對不上（任務板的目標欄顯示的是新怪的名字），等任務重寫時處理。
+
+**移出的任務**（重新算過，共 39 個）：
+
+- 直接引用被移除的怪（16 個）：16、29、39、53、94、102、168、219、227、228、230、231、233、235、265、281
+  - 擊殺目標 12 個（29、39、53、94、102、219、227、228、230、231、233、235）、要交的寵物 2 個（16、281）、獎勵的寵物 2 個（168、265）。
+- 以它們為前置、一路連下去（23 個）：183、192、234、236、237、261、262、263、264、275、276、277、278、279、280、282、283、284、285、342、343、344、345
+- 只為這些任務存在的任務怪（8 隻，連同 32 列遭遇列與 1 列技能列）：410、429、430、431、432、439、440、441
+
+（以上是 `mission-`、`monster-` 後面的數字。8 隻任務怪都在其他大區：monster-410 在地點 5，monster-439 在地點 14，其餘 6 隻在地點 16。它們只在任務進行中才遇得到，移除不改變那些地點平常遇到的怪。）
+
+連鎖裡最長的一條是 mission-265 末日的尾端(9)（獎勵的寵物是被移除的 monster-408）後面的 15 個任務（275～285、342～345，照 `requirements.prerequisiteId` 一路連下去）。主線 (1)～(8)（mission-104～110、201）與接在 201 後面、不經過 265 的任務都留著。
 
 存檔裡指到這些任務的紀錄不刪、不寫 migration（任務板與擊殺計數本來就略過內容裡沒有的任務）。
 
-**例外**：`mission-340` 新人入門1 留著，擊殺目標從 monster-1 史萊姆 ×5 改成 monster-1001 香茅史萊姆 ×5，其餘不變。理由：規格 wog-content-import 有一條「The first tutorial mission stays」，是 2026-12-14 才定的；它沒有前置也沒有後續，目標就是同一個概念的怪。這是 Claude 的判斷。
+**`mission-340` 新人入門1** 留著，擊殺目標從 monster-1 史萊姆 ×5 改成 monster-1001 香茅史萊姆 ×5，其餘不變。理由：規格 wog-content-import 有一條「The first tutorial mission stays」，是 2026-12-14 才定的；它沒有前置也沒有後續，目標就是同一個概念的怪。這是 Claude 的判斷。
 
-移除後內容剩 246 個任務（一般 238、每日 8）、76 隻任務怪。給寵物的任務從四個剩兩個（mission-73、mission-312）。
+移除後內容剩 290 個任務（一般 282、每日 8）、94 隻任務怪。給寵物的任務從四個剩兩個（mission-73、mission-312）。沒有配方以被移出的任務為條件。
+
+**因此失去來源的道具**（只有被移出的任務會給，商店不賣、沒有怪掉、不能製作；共 11 種，都不是配方材料）：
+
+| 道具 | 原本哪個任務給 | 還有誰需要 |
+| --- | --- | --- |
+| item-418 性感照片 | mission-53 | mission-35 終極的發明！要交 |
+| item-505 秘密文件(綠) | mission-102 | mission-98 機密文件調查要交 |
+| item-1335 石鬥士雙劍、item-1336 石鬥士頭盔 | mission-219 | 沒有 |
+| item-1832 海鳴角笛 | mission-235 | 沒有 |
+| item-2225 萬靈藥 | mission-279 | 沒有 |
+| item-2226 幻生素、item-2230 魔女手鍊 | mission-278 | 沒有 |
+| item-2232 災難的呢喃 | mission-285 | 沒有 |
+| item-3364 闇魔圖紋、item-3365 靈光圖紋 | mission-342、mission-343 | 沒有 |
+
+道具紀錄都留在 `items.json`（玩家背包裡可能已經有）。mission-35 與 mission-98 因此接得到但交不出來；這次不移它們（Claude 的決定）：現在的內容本來就有 27 筆「任務要交、但沒有來源」的道具（27 筆是「任務＋道具」的組合，合計 16 種道具、24 個任務；來源算怪物掉落、地點掉落、商店販售、配方成品、任務獎勵、勳章所兌換），這兩個任務也沒有後續，等任務重寫時一起處理。要不要連這兩個一起移出見「Open Questions」。
 
 ### 留下的任務怪與 NPC 不動
 
-四個地點另有 22 隻任務怪與 NPC 屬於留下來的任務（例如中央平原的風神獸 monster-283、黑暗沼澤的黑沼法師 monster-217）。它們的紀錄、遭遇列（Lv 1 到 1）、技能都不動，數值仍是原版的（風神獸 HP 148,803），只在任務進行中才遇得到，平衡報告不打任務怪。等任務重寫時處理。
+四個地點的 29 隻任務怪與 NPC 都屬於留下來的任務（被移出的任務的任務怪都在別的大區）（例如中央平原的風神獸 monster-283、黑暗沼澤的黑沼法師 monster-217）。它們的紀錄、遭遇列（Lv 1 到 1）、技能都不動，數值仍是原版的（風神獸 HP 148,803），只在任務進行中才遇得到，平衡報告不打任務怪。等任務重寫時處理。
 
 ### 每日任務的目標池照原本的規則重排
 
@@ -386,7 +414,7 @@
 | mission-273 資源追討(3) | 地點 7、13 | 30 隻舊怪換成 19 隻新怪 |
 | mission-222 治安維持 | 原版指定的 8 筆 | 4 筆換成同地點的新怪：史萊姆→香茅史萊姆、毒蜂→綠風蜂、巨釜戰士→鏽釜骷髏兵、變形狂獸→沼原餓狼，數量不變 |
 
-新怪物排在內容檔的最後，所以在池子裡也排在其他地點的舊怪後面。mission-222 的對應是 Claude 挑的。報酬與等級門檻不動（mission-273 要 Lv 350 才接得到，打的卻是 Lv 11～20 的怪——等任務重寫時處理）。
+新怪物排在內容檔的最後，所以在池子裡也排在其他地點的舊怪後面。池子變了，開發環境裡當天已經接下、還在進行的每日任務紀錄可能會對到不同的目標（每日任務照池子決定當天的目標）；只影響開發環境，隔天就照新池子重來，不處理。mission-222 的對應是 Claude 挑的。報酬與等級門檻不動（mission-273 要 Lv 350 才接得到，打的卻是 Lv 11～20 的怪——等任務重寫時處理）。
 
 ### 地區蛋不用改
 
@@ -394,7 +422,7 @@
 
 ### 存檔裡的舊物種寵物先不處理
 
-物種被移除的寵物留在存檔裡：冒險時當作沒帶寵物（已有測試）、同伴頁列得出來但沒有能力與登場率。這次不寫 migration，只補一條測試確認列表不會出錯。要不要清掉由使用者決定（見「未定事項」）。
+物種被移除的寵物留在存檔裡：冒險時當作沒帶寵物（已有測試）、同伴頁列得出來但沒有能力與登場率。這次不寫 migration，也不用補測試：列表那一邊已有 `Pets_OfASpeciesNoLongerInTheContentStillWork`，冒險那一邊已有 `Advance_WithCarriedPetOfRemovedSpeciesMatchesNoPets`，動工前確認兩條都是綠的即可。要不要清掉由使用者決定（見「未定事項」）。
 
 ### 規格只改主張「正式內容有某筆紀錄」的地方
 
@@ -402,13 +430,110 @@
 
 要改的：
 
-- wog-content-import：一般怪照原版的要求排除中央大陸；自訂內容多了新怪物與新技能；匯入例外多了這次移出的任務與怪物；五個情境的例子換成還在的紀錄（魔女 monster-7、怒神像 monster-190、mission-292、mission-85）；「第一個新手任務留著」改寫成目標是香茅史萊姆。
+- wog-content-import：一般怪照原版的要求排除中央大陸；自訂內容多了新怪物與新技能；匯入例外多了這次移出的任務與怪物、換了目標的四個任務；六個情境的例子換成還在的紀錄（魔女 monster-7、生化魔物 monster-137、怒神像 monster-190、mission-293、mission-73）。
 - monster-levels「Existing content keeps its strength」：排除中央大陸四個地點的一般怪，例子改用魔女。
-- mission-objectives、missions-screen：例子裡的 mission-29、mission-16 換成 mission-292、mission-85。
+- mission-objectives、missions-screen：例子裡的 mission-29、mission-16 換成 mission-293、mission-73。
+- content-draft「Content files use complete names」：例子「史萊姆 and 戰士」換成魔女 monster-7 與戰士（對應 `OfficialContentSnapshotTests`）。content-draft 其他提到 `monster-1`、`monster-2` 的情境是自己擺 GIVEN 的例子，規格不改；但它們對應的後台測試實際讀正式內容，測試要換怪（見下一節）。
+
+### 全域怪 monster-192 不死小白保留
+
+`encounters.json` 有一列全域的遭遇列（地點 0）：monster-192 不死小白，一般怪、遇敵率 80、Lv 1 到 1、HP 41。全域的列在每個地點、每個分區都算數（`MonsterPool.Candidates`），所以重做之後在中央大陸四個地點仍然遇得到牠——遇敵骰（0～100）擲到 80 以上時牠會進候選。
+
+這次不動牠（Claude 的決定、可改）：牠不是這四個地點的遭遇列，其他大區也靠同一列遇到牠；紀錄、遭遇列都和動工前相同。因此：
+
+- 「四個地點只剩新怪」指的是這四個地點自己的遭遇列；規格 central-continent-monsters 的條文寫的也是「places 1, 3, 7 and 13 的 encounter rows」，不含全域列。
+- 平衡報告第一個分區的對手本來就含牠（報告用同一個 `MonsterPool.Candidates`），動工前後都一樣；在黑暗沼澤之後的地點牠比同區的怪弱很多，會把報告的勝率與每秒傷害往好看的方向拉一點，回報數字時註明。
+- 實機驗收在香茅綠地看到的怪是香茅史萊姆、草帽菇、綠風蜂、草原飛兔，加上偶爾出現的不死小白（Lv 1）。
+- 牠不是地點 1～4 的遭遇列，本來就不在每日任務的目標池裡，地區蛋也不孵全域列的怪（規格 region-eggs），都不受影響。
+
+### 移出的紀錄只記在測試的移出清單，gaps.md 另開一節說明
+
+`WogImportTests.Imported_CountsMatchSourceMinusGaps` 的算法是「內容筆數＋移出清單的長度＝原版筆數 − `gaps.md` 該類『沒有匯入的紀錄』裡以數字開頭的列數」。同一筆紀錄只能算在一邊：現有的 monster-473、475、476 只在 `RemovedMonsters`，monster-435、mission-268 只在 `gaps.md` 的表。
+
+這次移出的 39 個任務、8 隻任務怪、84 隻舊一般怪都**只放進 `WogImportTests` 的 `RemovedMissions`、`RemovedMonsters`**（Claude 的決定、可改），不加進 `gaps.md` 任務與怪物的「沒有匯入的紀錄」表。理由：那兩張表記的是「原版有、從來沒匯入」的紀錄，這次的是「匯入過、後來移出」，和 473、475、476 同一類。
+
+`gaps.md` 另外加一節 `## 中央大陸怪物重做移出的紀錄`，放在 `## 保留的自訂內容` 的前面（`CustomContent_KeptRecordsAreListed` 讀的是「保留的自訂內容」到檔尾，新的一節不能排在它後面），用條列寫編號與原因，**不用表格、每一行不以 `| 數字` 開頭**；`ExcludedRows` 只數「道具／怪物／技能／任務／配方／勳章所」各節裡的表，不會數到這一節。
+
+新怪物不是原版紀錄，和原版對照的計數與逐隻比對都要把牠們排除，統一寫法（Claude 的決定、可改）：
+
+- `Tests/Support/CustomContent.cs` 加 `RedesignedMonsterIds`（`monster-1001`～`monster-1043`，43 個編號一次寫齊）與 `IsRedesignedMonster(string id)`。`IsCustom` 的規則不改（它照編號的樣子判斷，`monster-1001` 看起來像原版編號）。
+- 所有「拿內容裡的每一隻怪去查原版紀錄」的測試，一律先濾掉：`Content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id))`。計數的那一條寫成「不是重做怪的怪物數＋`RemovedMonsters.Length`」。
+- 怪物技能列的總數同理：只數原版怪的列，新怪的 12 列由 `CentralContinentMonstersTests` 另外核對。
+
+### 釘正式內容的測試全部跟著改
+
+範圍是「所有因為正式內容改變而失敗的測試」，不限下面這張表；表是 2026-12-16 用腳本掃過測試專案、前端、admin、`tools/` 之後列的，實作時若有漏掉的，照同樣的原則改並在回報列出。原則：
+
+1. 斷言本身是在講被移出的紀錄 → 換成留下來、同一種情況的紀錄。
+2. 只是借一隻正式內容的怪當樣本 → 換成 **monster-7 魔女**（Claude 的決定、可改）。牠是地點 2 的一般怪、移除後是 `monsters.json` 的第一筆、遇敵率 0、經驗 257（留下來的怪裡沒有第二隻是 257）、遭遇列兩列（`2:2:monster-7`、`2:4:monster-7`）、技能列正好一列（skill-107 暗月之曲 Lv 3、發動率 11）、掉落第一項 item-464（dropRarity 585）。進行中的其他變更（`tier-two-*`、`pet-raising`）都沒有移除或修改牠。需要第二隻時用 monster-8 石人（同樣是留下來的一般怪）。
+3. 總數 → 寫成相對動工時現況的差（見「和其他進行中的變更的先後」的表），不抄絕對值。
+4. 逐隻對照原版 → 排除重做的怪（上一節）。
+5. 測試名稱與它對應的規格情境不變；只改資料。用假資料或 `TestContent` 的測試（名字剛好叫史萊姆、`monster-1`）不動。
+
+| 測試檔 | 會壞的地方 | 改法 | 哪個任務 |
+| --- | --- | --- | --- |
+| `Tests/Content/WogImportTests.cs` | `RemovedMissions`、`RemovedMonsters`；`Import_WritesPetRewardWithPetLevel` 的四筆資料含 mission-168、265；`Imported_CountsMatchSourceMinusGaps`、`Import_WritesEveryMonsterExceptTheExcluded` 的怪物數 | 清單加上移出的編號；寵物獎勵剩 mission-73、312；怪物數排除重做怪 | 2.1（任務與任務怪）、3.1（排除重做怪）、各地點的 x.2（舊怪） |
+| 同上 | mission-29（多個目標）、mission-16（交寵物） | 換成 mission-293、mission-73 | 2.2 |
+| 同上 | monster-1 的原版數值、遭遇列、精神、技能列（6 處）；`OfficialMonsters_CarrySpirit` 逐隻查原版 | monster-1 → monster-7；逐隻的排除重做怪 | 3.2 |
+| 同上 `Import_MonsterSkills_MatchOriginal` | monster-1、88、95、139 與總數 `664 - 9` | 1 → 7（skill-107、Lv 3、11）；88 → monster-137 生化魔物（原版 魔盾-水 Lv2 rate 11，本作 skill-198 Lv 1 rate 11）；95 高級殺手的假死 → monster-114 幻獸 路行鳥（地點 8，唯一一列 skill-235 Lv 1 rate 7）；139 的重複技能 → monster-190 怒神像（爆氣 Lv 3 rate 17，`gaps.md` 有「爆氣 Lv1 rate 12」）；總數改成只數原版怪的列，並照移出的列數遞減 | 3.2（monster-1）、4.2（monster-139 在地點 3）、5.2（monster-88、95 都在地點 7） |
+| `Tests/Content/MissionTableTests.cs` | 一般任務數 321、任務怪數 102、mission-168 的寵物獎勵（monster-177） | 相對差；寵物獎勵的例子改用 mission-73 或 312 | 2.1 |
+| 同上 | `MissionTable_HasEightDailies` 釘的 mission-222 八筆（monster-1、49、22、26）；每日池的規則 | 照規格的對應換成 monster-1001、1003、1021、1015；池子的篩選把新怪算進去 | 3.2、4.2（222）；3.2～6.2（池） |
+| `Tests/Content/MonsterRosterTests.cs` | 一般怪數 355；每個分區都有遇敵率 0 的怪 | 相對差 | 各地點的 x.1、x.2 |
+| `Tests/Content/BalanceTests.cs` | 起始分區的怪一擊不超過最弱新角色一半 HP | 新怪最高是 19，預期不用改；壞了才看 | 3.2 |
+| `Tests/Infrastructure/EncounterContentTests.cs` | 遭遇列總數 844；`Every_monster_has_a_row_for_each_sub_place_it_was_in` 與 `Money_is_the_removed_formulas_average` 逐隻查原版；`A_converted_monster` 釘 monster-1 | 相對差；排除重做怪；monster-1 → monster-7（兩列：地點 2 的分區 2、4，Lv 1 到 1，照規格 monster-levels 改過的情境） | 2.1（−32）、3.1（排除）、3.2（monster-1）、各地點 |
+| `Tests/Infrastructure/OfficialContentSnapshotTests.cs` | 史萊姆的快照 | 換成 monster-7 的值（規格 content-draft 的例子一起改） | 3.2 |
+| `Tests/Infrastructure/JsonGameContentTests.cs` | `JsonGameContent_LoadsMonsterStatsFromContentKeys` 讀 monster-1 的十個數字；三條經驗的測試把檔案裡第一個 `"experience": 13, ` 換掉、並斷言訊息含 `monster-1` 或讀 monster-1 的經驗 | monster-1 → monster-7；尋找的字串改成 `"experience": 257, `（移除後它是檔案裡第一個、也只有魔女是 257） | 3.2 |
+| `Tests/Application/BalanceReportServiceTests.cs` | `Matchups_ReferenceCharacterMaximumsFollowTheJob` 用 `First(place => place.Recommended.Minimum == 20)`，現在只有王者之路是 20 | 改成直接指名一個不在這次範圍的地點（用編號取，不靠建議等級找），期望值照那個地點重算 | 5.1（建議等級在這一步改成 11～15；動工前先確認，若更早就壞就提前改） |
+| `Tests/Api/Admin/AdminMonsterTests.cs` | monster-1（讀取、改值、技能列 skill-1、經驗 13 等約 22 處）、monster-2（稀有度，4 處） | monster-1 → monster-7（技能列 skill-107、經驗 257）；monster-2 → monster-8 | 3.2 |
+| `Tests/Api/Admin/AdminEncounterTests.cs` | `1:1:monster-1` 那一列 | → `2:2:monster-7` | 3.2 |
+| `Tests/Api/Admin/AdminContentUpdateTests.cs` | monster-1 | → monster-7 | 3.2 |
+| `Tests/Api/Admin/AdminMissionTests.cs` | 任務總數 329 | 相對差 | 2.1 |
+| `Tests/Api/Admin/AdminWorldTests.cs` | 地點 1 的建議等級上限 10、草稿裡 `"recommended": [1, 12]` 那一行的差異 | 照新的 1～5 改期望值 | 3.1 |
+| `tools/content-sheet/src/tables.test.ts`（「real content」那一組） | monster-1（遭遇列的名稱對照「中央平原／史萊姆」、改 HP、經驗 13、掉落的 `$parent`）、monster-2（稀有度） | monster-1 → monster-7（名稱對照是「試鍊洞窟／魔女」，以 `world.json` 地點 2 的名稱為準）、monster-2 → monster-8 | 3.2 |
+
+不會壞、已確認過的：`Tests/Domain/Missions/MissionBoardTests.cs`、`KillCounterTests.cs`（自己組的假任務，或讀 `TestContent`）、`BattleEventResponsesTests`、`MigrationTests`、`PetRepositoryTests`、`CombatantStateTests`、`AdventureSimulatorTests`（假資料）；前端與 admin 的測試（假資料）；`tools/assets` 的測試（自己寫暫存檔）；`tools/content-sheet` 的 `cli.test.ts`、`workbook.test.ts`（假資料）。
+
+`tools/content-sheet` 的程式不用改：稀有度與可否孵化是它宣告的選填欄（`optionalColumns`），迴避值、物理暴擊值這類只有部分紀錄才有的數字欄照現有的做法（和 `missionId`、`npc` 一樣）處理，而且沒改的紀錄逐字保留。`FromTables_UnchangedTablesReproduceEveryFileExactly` 每次 `pnpm check` 都拿正式內容來回一次，新怪進內容後它就是來回的驗證；若它變紅，回報並停下（那就需要改工具，不在這次範圍）。
+
+### 和其他進行中的變更的先後
+
+這個變更只動內容與測試，不動 Domain、Application、Api 的程式，可以和職業線（`tier-two-bard`、`tier-two-elemental-swordsman`、`tier-two-fighter`、`tier-two-hexer`、`tier-two-mage`、`tier-two-priest`、`tier-two-tamer`）與 `pet-raising` 平行施作。但封存有先後，後封存的那一份要以**當時的主規格**為底重寫重疊的條文，不能直接套用現在寫好的整段文字（Spectra 的 MODIFIED 是整條取代）。
+
+重疊的主規格條文（2026-12-16 比對各變更的差異檔）：
+
+| 主規格條文 | 這個變更 | 也改它的變更 | 重疊的內容 |
+| --- | --- | --- | --- |
+| wog-content-import「Missions, monsters and recipes use the extended rules」 | 加上這次移出的任務與怪物、四個換目標的任務；給寵物的任務從四個改成兩個（mission-73、312） | `tier-two-bard`、`tier-two-fighter`、`tier-two-mage`、`tier-two-priest` | 那四份各自在「不匯入的任務怪」加自己的編號（485／490／479～481／483），內文都還寫「四個給寵物的任務（73、168、265、312）」；`tier-two-bard` 另外改了「A skill condition is imported」情境（mission-334） |
+| mission-objectives（同一份規格、不同條） | 「A mission can have several kill targets」「A regular mission can ask for a pet」 | `tier-two-bard` 改「A mission can require a skill level」 | 條文不同，不互相取代 |
+| missions-screen（同一份規格、不同條） | 「Notice board pages」 | `tier-two-bard` 改「Mission sheet」 | 條文不同，不互相取代 |
+| content-draft（同一份規格、不同條） | 「Content files use complete names」 | 七份 `tier-two-*` 各自 ADDED 一條，`tier-two-bard` 另外 MODIFIED 兩條（combat settings、normal attack and the strike） | 條文不同，不互相取代 |
+
+monster-levels「Existing content keeps its strength」與 wog-content-import 的另外三條，目前沒有其他變更在改。
+
+封存時的做法：封存前重新比對主規格；重疊的那一條若已經被別的變更改過，就以主規格當時的全文為底，把這個變更要加的句子加進去再封存。反過來，別的變更後封存時，它們的那一條也要保留這裡加的句子（「兩個給寵物的任務」、這次移出的紀錄）——封存這個變更時在回報提醒主 session。
+
+共用的檔案（不是規格衝突，但會有合併要處理）：`missions.json`、`monsters.json`、`encounters.json`、`monster-skills.json`、`skills.json`、`gaps.md`、`WogImportTests` 的移出清單與技能列總數、`CustomContent.cs`、`MissionTableTests` 與後台測試的總數、`backend/balance-baseline/report.json`（七份 `tier-two-*` 的 5.1 也都要重存基準）。兩邊移出的任務沒有交集（這次的 39 個和 `tier-two-*` 的 mission-328～339 不重疊，也沒有互為前置）。技能編號不重疊（這次 skill-1001～1011；職業線用到 skill-803 為止）。
+
+**總數一律寫成相對動工時現況的差**（Claude 的決定、可改）：任務 1.1 先記下動工時的數字，之後每個任務的斷言都是「動工時的數字＋差」。下表的「2026-12-15 的數字」只是提案當時讀到的值，供對照；動工時若別的變更已經先進來，數字會不同，差不會。
+
+| 數字 | 2026-12-15 的數字 | 2.1 之後 | 地點 1（3.1／3.2） | 地點 3（4.1／4.2） | 地點 7（5.1／5.2） | 地點 13（6.1／6.2） | 全部做完的差 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 任務（全部） | 329 | −39 | 0 | 0 | 0 | 0 | −39 |
+| 一般任務 | 321 | −39 | 0 | 0 | 0 | 0 | −39 |
+| 每日任務 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 任務怪 | 102 | −8 | 0 | 0 | 0 | 0 | −8 |
+| 怪物（全部） | 457 | −8 | ＋11／−17 | ＋11／−18 | ＋11／−27 | ＋10／−22 | −49 |
+| 一般怪（沒有 `missionId`） | 355 | 0 | ＋11／−17 | ＋11／−18 | ＋11／−27 | ＋10／−22 | −41 |
+| 遭遇列 | 844 | −32 | ＋17／−29 | ＋16／−25 | ＋13／−44 | ＋16／−46 | −114 |
+| 怪物技能列（全部） | 655 | −1 | ＋1／−19 | ＋4／−18 | ＋4／−38 | ＋3／−42 | −106 |
+| 其中原版怪的列 | 655 | −1 | −19 | −18 | −38 | −42 | −118 |
+| 技能 | 105 | 0（1.2 已 ＋11） | 0 | 0 | 0 | 0 | ＋11 |
+
+（每格是「x.1 加新怪／x.2 移除舊怪」。2026-12-16 用腳本從內容檔重算。）
 
 ### 分四個地點做，中間的狀態都載得起來
 
-先做不依賴新怪物的部分（新技能、任務清理、寵物列表的測試），再一個地點一組：加新怪與遭遇列、移除該地點的舊一般怪、改建議等級、併掉落表、重排用到該地點的每日目標池。每一組結束時內容載得起來、測試全綠。做到一半時（例如中央平原已換、黑暗沼澤還沒）兩個地點的強度對不上，這是預期的中間狀態。
+先做不依賴新怪物的部分（記下動工時的數字、新技能、移出任務；換目標要等新怪進內容，放在各地點那一組），再一個地點一組：加新怪與遭遇列、移除該地點的舊一般怪、改建議等級、併掉落表、重排用到該地點的每日目標池。每一組結束時內容載得起來、測試全綠。做到一半時（例如中央平原已換、黑暗沼澤還沒）兩個地點的強度對不上，這是預期的中間狀態。
 
 ## Implementation Contract
 
@@ -418,7 +543,7 @@
 - `GET /api/world` 的四個地點列出新怪物與等級區間，建議等級是 1～5、6～10、11～15、16～20；地圖的推薦標籤照新的區間判斷。
 - 有技能的 12 隻怪會在戰鬥中用牠的技能，戰報顯示技能名稱。
 - 打贏時照地點的掉落表擲；四隻稀有怪另外擲自己的掉落。
-- 任務板上不再有被移出的 83 個任務；新人入門1 的目標顯示香茅史萊姆。
+- 任務板上不再有被移出的 39 個任務；新人入門1 的目標顯示香茅史萊姆，末日的尾端(1)(2)(5) 的目標顯示泥蟾、淺灣水妖、腐葉甲蟲。
 - 四顆地區蛋孵出新怪物。
 - 怪物圖匯入前顯示怪物佔位圖。
 
@@ -433,7 +558,8 @@
 **怎麼確認**：
 
 - 新的測試類別 `CentralContinentMonstersTests`（讀 `backend/content`）逐列核對規格的三張表：43 隻的每個數值、62 列遭遇列、11 招技能每一級與 12 列技能列；另外核對四個地點除了任務怪以外只有這 43 隻、被移除的 84 隻都不在內容裡、它們掉過的每種道具仍然在同一個地點掉得到（地點的表或稀有怪）、建議等級。
-- 釘正式內容的既有測試要跟著改，動手前先讀：`MissionTableTests`（每日目標池的規則、任務怪數量 102→76、mission-168 的寵物獎勵）、`WogImportTests`（移出的任務與怪物清單、mission-29／mission-16／mission-340／monster-1／四個寵物獎勵任務的例子）、`EncounterContentTests`（每隻原版怪照原本的分區有一列、金錢是舊公式的平均、史萊姆那一條）、`OfficialContentSnapshotTests`（史萊姆的快照）、`MonsterRosterTests`（每個分區都有遇敵率 0 的怪）、`BalanceTests`（起始分區的怪一擊不超過最弱新角色一半 HP——新怪最高是 19，遠低於 125）、`CustomContent`（新技能的編號）。
+- 釘正式內容的既有測試要跟著改，動手前先讀「釘正式內容的測試全部跟著改」的表：`WogImportTests`、`MissionTableTests`、`MonsterRosterTests`、`BalanceTests`、`EncounterContentTests`、`OfficialContentSnapshotTests`、`JsonGameContentTests`、`BalanceReportServiceTests`、後台的五支（`AdminMonsterTests`、`AdminEncounterTests`、`AdminContentUpdateTests`、`AdminMissionTests`、`AdminWorldTests`）、`tools/content-sheet/src/tables.test.ts`，以及 `CustomContent`（新技能的編號、重做怪的編號）。總數的斷言照「和其他進行中的變更的先後」的表寫成相對差。
+- 新怪與新技能列在 `gaps.md`「保留的自訂內容」：`CentralContinentMonstersTests.RedesignedMonstersAndSkills_AreListedAsKeptCustomContent` 核對（`CustomContent_KeptRecordsAreListed` 照編號的樣子判斷，不會涵蓋 `monster-1001`、`skill-1001`）。
 - 每個地點做完跑平衡報告（後台的 `POST /admin/reports`，來源選正式內容），回報該地點的勝率、每秒傷害、能撐幾回合、每小時經驗，對照「數值怎麼估的」的預期。
 - 全部做完重存基準，`./scripts/check.sh` exit 0。
 
@@ -446,19 +572,24 @@
 - admin 路由（admin 硬規則 1～5）：不涉及；內容直接改正式內容檔，不經過草稿。
 - 內容圖只用 `tools/assets` 的 `import` 更新清單（硬規則 6）。
 
-**範圍**：只做上面列的內容與測試。發現需要改 Domain 規則才做得到的事（例如某個技能零件的寫法不被接受、而且最小調整也不行），回報、不擴大範圍。
+**範圍**：內容照上面列的；測試是「所有因為正式內容改變而失敗的測試」，逐一照「釘正式內容的測試全部跟著改」的原則改，表上沒列到的也算，改了哪些在回報列出。不為了讓測試通過而改正式內容以外的程式。發現需要改 Domain 規則才做得到的事（例如某個技能零件的寫法不被接受、而且最小調整也不行），回報、不擴大範圍。
 
 ## Risks / Trade-offs
 
 - [數值只用期望值試算，沒有模擬，也沒算技能] → 每個地點做完就跑平衡報告對照；超出預期範圍就回報。數值都在內容檔，之後調不用改程式。
 - [平衡報告只量第一個分區，稀有怪與後面的分區量不到] → 試算表列出每一隻；要讓報告能選分區是另一個變更。
 - [水晶王對剛到水晶之間的角色幾乎打不贏] → 牠只在第 4 分區、每 25～30 場出現一次；打輸的代價是照現有規則回去休息。太強就調表上的 HP 與傷害。
-- [移出 83 個任務，任務板少四分之一，主線整條不見] → 動工前要使用者確認；替代做法與各自的數量列在「未定事項」。
+- [移出 39 個任務] → 使用者 2026-12-15 已決定範圍；主線留著。
+- [末日的尾端(1)(2)(5) 的敘述文字提到的怪物和新目標對不上] → 文字不改，任務板的目標欄顯示新怪的名字；任務重寫時處理。
+- [11 種道具失去來源，mission-35、mission-98 因此交不出來] → 道具紀錄留著；兩個任務這次不動，見「Open Questions」。
 - [王者之路、水晶之間掉原版高等裝備，和 Lv 11～20 對不上] → 這次只保證道具不失去來源；掉落表另外設計。
 - [每場多擲 68～107 次掉落的亂數] → 只是整數比較；離線結算一次幾百場也只是幾萬次。真的慢再說。
 - [mission-273 等每日任務的門檻與報酬和新的強度對不上] → 不在這次，任務重寫時處理。
 - [做到一半時各地點強度不一致] → 預期的中間狀態；四組做完才算完成，而且完成後仍不部署。
-- [其他正在寫的變更（二階職業、寵物養成）也會動 `skills.json`、`missions.json` 與規格 wog-content-import] → 這次新增的技能在獨立的編號區段；任務的移除清單若和別的變更重疊，後做的那個以當時的內容為準重算。
+- [其他正在寫的變更（二階職業、寵物養成）也會動 `skills.json`、`missions.json` 與規格 wog-content-import 的同一條條文] → 見「和其他進行中的變更的先後」：可以平行施作，後封存的以當時的主規格為底重寫；總數的斷言寫成相對差。
+- [出手命中後附帶持續傷害（`onHit` 放 `DamageOverTime`）與照最大 HP 百分比回血，正式內容目前沒有任何技能這樣寫] → 讀取規則看起來接受，但沒有實際載入過；任務 1.2 第一步就先寫載入的測試，被擋下就照「範圍」回報，不換機制。
+- [持續傷害沒有「中毒」「灼傷」的區別（`DamageOverTimeEffect` 只有倍率與回合數），畫面上也沒有這兩個詞] → 名稱只存在技能的名稱與說明文字；實機驗收看的是技能名稱與每回合的持續傷害數字，不是「中毒」兩個字。
+- [全域怪不死小白在四個地點仍然遇得到，而且會出現在平衡報告的對手裡] → 這次不動，見「全域怪 monster-192 不死小白保留」。
 
 ## Migration Plan
 
@@ -466,11 +597,10 @@
 
 ## Open Questions
 
-1. **任務要移出多少**（動工前要定）。預設照先前的做法移出 83 個。替代做法：
-   - 把「末日的尾端」(1)(2)(5) 三個任務的擊殺目標換成同地點的新怪（敘述文字會和目標對不上），主線留著：移出 39 個。
-   - 16 個要打舊怪的任務全部換目標，只移出一定要舊物種的 4 個（交寵物的 mission-16、281，給寵物的 mission-168、265）與它們的後續：移出 20 個。
+1. **任務要移出多少**——已決定（使用者 2026-12-15：「喔 所以只要換成新怪物，連鎖的任務就不用刪，那可以換」「改主線那三個就好」）：只把末日的尾端(1)(2)(5) 換目標，其餘照原本做法移出，重算後是 39 個任務、8 隻任務怪。
 2. **存檔裡物種被移除的寵物**：留著（預設，列得出來但沒有能力、不上場），或加一支只用 `DELETE` 的 migration 清掉，或轉成同地點的新怪。目前只有開發環境有這種寵物。
 3. **稀有怪能不能孵**：預設四隻都可孵、稀有度 `Rare`。水晶王是頭目級，要不要改成孵不出來（`hatchable` false）或 `Legendary`？
-4. **留下的 22 隻任務怪**數值還是原版的（中央平原的任務怪 HP 十幾萬）：這次不動，任務重寫時處理——可以嗎？
+4. **留下的 29 隻任務怪**數值還是原版的（中央平原的任務怪 HP 十幾萬）：這次不動，任務重寫時處理——可以嗎？
 5. **升級速度**：試算假設整個中央大陸約 6 小時連續戰鬥練到 Lv 20。這個速度要不要另外定？
-6. **建議等級「幾等以下」**、**平衡報告選分區**、**怪物攻擊方式做成欄位**：都不在這次，要不要排進後面的變更？
+6. **mission-35、mission-98** 要交的道具只有被移出的任務會給，這次留著（接得到、交不出來）；要不要一起移出？（移出 mission-35 的話，要交它的獎勵的 mission-182 也會跟著沒有來源。）
+7. **建議等級「幾等以下」**、**平衡報告選分區**、**怪物攻擊方式做成欄位**：都不在這次，要不要排進後面的變更？

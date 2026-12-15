@@ -13,8 +13,11 @@
 - **4 隻稀有怪**：遇敵率 85、稀有度 `Rare`，自己帶掉落（沿用同地點原本那隻稀有怪的掉落）。
 - **地點掉落表**：四個地點原本一般怪的掉落併成地點的掉落表，每場的平均掉落率不變；新的一般怪自己不帶掉落。
 - **BREAKING（內容）移除原本的怪物**：四個地點原本的 84 隻一般怪從 `monsters.json` 移除，連同它們的遭遇列與技能列。任務怪與 NPC 不在這次的重新設計裡。
-- **BREAKING（內容）任務**：直接引用這 84 隻怪的一般任務 19 個，加上以它們為前置的 64 個，共 83 個移出正式內容，連同其中 26 隻只為這些任務存在的任務怪（照使用者 2026-12-13 對「沒有來源的任務先移掉」的做法；這個範圍需要使用者確認，見 design.md「未定事項」）。`mission-340` 新人入門1 留著，擊殺目標改成香茅史萊姆。五個每日任務的目標池照原本的規則（指定地點、遇敵率 0 的一般怪）重排。
+- **BREAKING（內容）任務**（使用者 2026-12-15 決定：只改主線三個）：主線「末日的尾端」(1)(2)(5)（mission-104、105、108）的擊殺目標換成同地點的新怪（泥蟾、淺灣水妖、腐葉甲蟲），主線與後面的任務留著；`mission-340` 新人入門1 的目標改成香茅史萊姆。其餘直接引用這 84 隻怪的一般任務 16 個，加上以它們為前置的 23 個，共 39 個移出正式內容，連同 8 隻只為這些任務存在的任務怪（照使用者 2026-12-13 對「沒有來源的任務先移掉」的做法）。任務的敘述文字不改。五個每日任務的目標池照原本的規則（指定地點、遇敵率 0 的一般怪）重排。
 - **規格**：新增一份中央大陸怪物名單的規格；改掉拿被移除的怪物與任務當正式內容例子的幾條。
+- **測試**：所有因為正式內容改變而失敗的測試都跟著改（清單與改法在 design.md「釘正式內容的測試全部跟著改」）；借史萊姆 monster-1 當樣本的改用留下來的魔女 monster-7，總數寫成相對動工時現況的差。
+- **不動的**：全域怪 monster-192 不死小白保留，重做後在四個地點仍然遇得到。
+- **和其他變更的關係**：只動內容與測試，可以和職業線（`tier-two-*`）、`pet-raising` 平行施作；規格 wog-content-import 有一條和四份 `tier-two-*` 重疊，後封存的要以當時的主規格為底重寫（design.md「和其他進行中的變更的先後」）。
 - **怪物圖**：43 張由 EBO-design 產，用 `tools/assets` 匯入；圖到之前顯示怪物佔位圖。
 - **平衡報告**：重存基準。
 
@@ -36,16 +39,17 @@
 - `monster-levels`: 「現有內容維持原本強度」不再涵蓋中央大陸四個地點的一般怪；例子改用還在的怪物。
 - `mission-objectives`: 例子改用還在的任務。
 - `missions-screen`: 例子改用還在的任務。
+- `content-draft`: 「內容檔用完整名稱」的例子從史萊姆 monster-1 改成魔女 monster-7。
 
 ## Impact
 
-- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen
+- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen、content-draft
 - Affected code:
   - Modified: backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json、backend/content/skills.json、backend/content/world.json、backend/content/missions.json
-  - Modified: backend/EndlessBattle.Tests/Content（MissionTableTests.cs、WogImportTests.cs、MonsterRosterTests.cs、BalanceTests.cs）、backend/EndlessBattle.Tests/Infrastructure（EncounterContentTests.cs、OfficialContentSnapshotTests.cs）、backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - Modified: backend/EndlessBattle.Tests/Content（MissionTableTests.cs、WogImportTests.cs、MonsterRosterTests.cs、BalanceTests.cs）、backend/EndlessBattle.Tests/Infrastructure（EncounterContentTests.cs、OfficialContentSnapshotTests.cs、JsonGameContentTests.cs）、backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs、backend/EndlessBattle.Tests/Api/Admin（AdminMonsterTests.cs、AdminEncounterTests.cs、AdminContentUpdateTests.cs、AdminMissionTests.cs、AdminWorldTests.cs）、backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - Modified: tools/content-sheet/src/tables.test.ts（讀正式內容的那一組測試換樣本）
   - New: backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
-  - Modified: backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs（補一條現有行為的測試）、backend/EndlessBattle.Tests/Domain/Missions（讀正式內容的例子才改）
   - Modified: docs/research/wog45/gaps.md
   - Modified: backend/balance-baseline/report.json
   - Modified: frontend/src/assets/content-manifest.json（由 tools/assets 匯入怪物圖時更新）
-  - 不動：Domain、Application、Infrastructure、Api 的程式；資料表；OpenAPI 與兩份 schema.ts；frontend 與 admin 的程式；tools/content-sheet
+  - 不動：Domain、Application、Infrastructure、Api 的程式；資料表；OpenAPI 與兩份 schema.ts；frontend 與 admin 的程式；tools/content-sheet 與 tools/assets 的程式；backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs 與 Tests/Domain/Missions（已有的測試就夠、用的是假資料）

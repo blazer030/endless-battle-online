@@ -61,13 +61,24 @@ A skill event of the battle API SHALL carry `triggerKind`: null, `FollowUp`, `En
 
 ### Requirement: Battle log shows damage taken from SP
 
-An attack event of the battle API SHALL carry `targetManaPointsLoss`, the part of that hit's damage that was taken from the target's SP, 0 when there is none. When it is above 0 the battle log SHALL write one more line right after the line of that hit: `你失去 <n> 點 SP。` when the target is the player, `<monster>失去 <n> 點 SP。` when it is the monster and `<pet>失去 <n> 點 SP。` when it is the pet, with the amount formatted as other amounts in the log; when the target is the player the SP in the status box SHALL go down by that amount. A skill event with `lasting` true or with `triggerKind` `Reflected` that carries `opponentManaPointsLoss` above 0 SHALL get the same extra line for the side it damaged. The stage SHALL show no number for the SP taken. With `targetManaPointsLoss` 0 the log and the stage SHALL be as before this requirement existed.
+An attack event of the battle API SHALL carry `targetManaPointsLoss`, the part of that hit's damage that was taken from the target's SP, 0 when there is none. When it is above 0 the battle log SHALL write one more line right after the line of that hit: `你失去 <n> 點 SP。` when the target is the player, `<monster>失去 <n> 點 SP。` when it is the monster and `<pet>失去 <n> 點 SP。` when it is the pet, with the amount formatted as other amounts in the log; when the target is the player the SP in the status box SHALL go down by that amount. A skill event with `lasting` true or with `triggerKind` `Reflected` that carries `opponentManaPointsLoss` above 0 SHALL get the same extra line for the side it damaged; other skill events already write that line. Every skill event whose `opponent` is the player and that carries `opponentManaPointsLoss` above 0 SHALL lower the SP in the status box by that amount, not below 0. The damage an attack event reports for a hit that landed is never 0 (the SP share is at most 99 percent, capability `skill-effects`), so the hit's own line SHALL be written as for any other hit. The stage SHALL show no number for the SP taken. With `targetManaPointsLoss` 0 the log and the stage SHALL be as before this requirement existed.
 
 #### Scenario: A hit partly taken from the player's SP
 
 - **GIVEN** the player at 80 SP in the status box
 - **WHEN** the log receives a monster's attack event on the player with damage 150 and `targetManaPointsLoss` 50
 - **THEN** the hit's line reports 150 damage as before, the next line is `你失去 50 點 SP。`, and the status box shows 30 SP
+
+#### Scenario: A lasting skill takes SP from the player
+
+- **GIVEN** the player at 80 SP in the status box
+- **WHEN** the log receives a monster's skill event with `lasting` true, `opponent` `Player`, damage 50 and `opponentManaPointsLoss` 50
+- **THEN** the line of the lasting damage is followed by `你失去 50 點 SP。` and the status box shows 30 SP
+
+#### Scenario: A hit almost wholly taken from SP
+
+- **WHEN** the log receives a monster's attack event on the player with damage 2 and `targetManaPointsLoss` 198
+- **THEN** the hit's line reports 2 damage with the wording of any hit, and the next line is `你失去 198 點 SP。`
 
 #### Scenario: The lines by target
 

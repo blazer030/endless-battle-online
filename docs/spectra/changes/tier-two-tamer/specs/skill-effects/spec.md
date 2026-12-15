@@ -4,7 +4,13 @@
 
 A `StatChange` effect SHALL accept the target `Pet`. With that target the effect SHALL change the abilities of the pet carried by the hero who has the effect, and SHALL NOT change the caster's or the opponent's. The stats accepted with target `Pet` SHALL be `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor` and the eight battle ratings, each with `percent` or `amount`, and `EntryRate`, a stat that exists for this target only, with `amount` in percentage points (capability `pet-combat`, requirement "The pet's entry is rolled once a round until it enters").
 
-While the effect is in force and the pet is on the field, the pet's abilities SHALL be computed in this order: the pet's own effects on itself, then the hero's changes with target `Pet` applied to that result the way a caster's own changes are applied, then the monster's changes on the pet. The change SHALL hold for every hit the pet throws and every hit it takes, whether or not the pet acts in that round. The effect SHALL count down with its skill whether or not the pet is on the field, and SHALL change nothing while the pet is off the field or has fallen (`EntryRate` excepted, which acts on a pet off the field). A change with target `Pet` SHALL NOT be multiplied by `BuffAmplify`; a lasting support skill that has only such changes SHALL still be counted by `BuffAmplify` as any lasting support skill is.
+While the effect is in force and the pet is on the field, the pet's abilities SHALL be computed in this order: the pet's own effects on itself, then the hero's changes with target `Pet` applied to that result the way a caster's own changes are applied, then — when the target `OwnSide` exists (change `tier-two-bard`) — the hero's changes with target `OwnSide`, then the monster's changes on the pet. The change SHALL hold for every hit the pet throws and every hit it takes, whether or not the pet acts in that round. The effect SHALL count down with its skill whether or not the pet is on the field, and SHALL change nothing while the pet is off the field or has fallen (`EntryRate` excepted, which acts on a pet off the field). The effect SHALL NOT end when the pet falls: it keeps counting down and acts again on a pet that a `PetRevive` returns. A change with target `Pet` SHALL NOT be multiplied by `BuffAmplify`, and SHALL NOT be raised by any other part that raises a caster's own buffs (the doubling reported as `Amplified` of change `tier-two-bard`, when that part exists); a lasting support skill that has only such changes SHALL still be counted by `BuffAmplify` as any lasting support skill is.
+
+#### Scenario: The order with a change on the own side
+
+- **GIVEN** the target `OwnSide` exists, a pet on the field with physical damage 100 to 100 whose own skill raises its physical damage by 50%, a hero's always-on `StatChange` with target `Pet` raising `PhysicalDamage` by 20%, and a hero's `StatChange` with target `OwnSide` raising `PhysicalDamage` by 10% in force
+- **WHEN** the pet's physical damage in force is computed
+- **THEN** it is 198 to 198, the three changes applied in the order the pet's own, the hero's on the pet, the hero's on the own side
 
 #### Scenario: The pet hits harder
 
@@ -30,7 +36,7 @@ While the effect is in force and the pet is on the field, the pet's abilities SH
 
 ### Requirement: The pet strikes along with an attack skill
 
-An effect of kind `PetAssist` SHALL have `percent`, a number greater than 0 and at most 10000, an optional `alwaysHit` and an optional `bonus` with `petHitPointsAbove` (1 to 99) and `percent` (greater than 0). When the hero's attack skill of that level has thrown its strikes, the effects waiting for the strikes have been settled, and neither the hero nor the monster has fallen, a pet that was on the field when the skill activated and is still on the field SHALL throw one extra hit at the monster, inside the hero's action.
+An effect of kind `PetAssist` SHALL have `percent`, a number greater than 0 and at most 10000, an optional `alwaysHit`, an optional `bonus` with `petHitPointsAbove` (1 to 99) and `percent` (greater than 0), and `rounds` 0. When the hero's attack skill of that level has thrown its strikes, the effects waiting for the strikes have been settled, and neither the hero nor the monster has fallen, a pet that was on the field when the skill activated and is still on the field SHALL throw one extra hit at the monster, inside the hero's action.
 
 The extra hit SHALL be resolved as one hit of a strike entry of source `NormalAttack` at `percent`, thrown by the pet: its side is chosen the way the pet's normal attack chooses it, and hit, critical, damage, element, armor and magic resistance SHALL come from the pet's own abilities and effects against the monster. With `alwaysHit` true the hit SHALL be resolved as with the strike adjustment `AlwaysHit`. With `bonus`, when the pet's HP × 100 is above `petHitPointsAbove` × its maximum HP at that moment, the damage before armor SHALL be multiplied by 1 + `bonus.percent` ÷ 100.
 
@@ -83,7 +89,7 @@ The extra hit SHALL NOT be the pet's action: no vigor roll and no stun roll SHAL
 
 ### Requirement: Bringing the pet onto the field
 
-An effect of kind `PetEntry` SHALL have `rolled`, true or false. When it takes effect and the hero carries a pet that is off the field and has not fallen: with `rolled` false the pet SHALL enter when its entry chance (capability `pet-combat`) is above 0, and SHALL stay off the field when it is 0, without a roll; with `rolled` true the entry chance SHALL be rolled once and the pet SHALL enter when the roll succeeds, a chance of 0 still consuming its roll. In every other case — no pet carried, the pet on the field, the pet fallen — the effect SHALL do nothing and SHALL consume no random number. The effect SHALL be allowed as a level effect of a support skill, taking effect at the activation, and as a level effect with `when` of an attack skill with strikes, taking effect when the strikes are done and the `when` holds. What entering means for the rest of the round SHALL be as capability `pet-combat` defines.
+An effect of kind `PetEntry` SHALL have `rolled`, true or false, and `rounds` 0. When it takes effect and the hero carries a pet that is off the field and has not fallen: with `rolled` false the pet SHALL enter when its entry chance (capability `pet-combat`) is above 0, and SHALL stay off the field when it is 0, without a roll; with `rolled` true the entry chance SHALL be rolled once and the pet SHALL enter when the roll succeeds, a chance of 0 still consuming its roll. In every other case — no pet carried, the pet on the field, the pet fallen, or the monster or the hero already at 0 HP when the effect would take effect — the effect SHALL do nothing and SHALL consume no random number. The effect SHALL be allowed as a level effect of a support skill, taking effect at the activation, and as a level effect with `when` of an attack skill with strikes, taking effect when the strikes are done and the `when` holds. What entering means for the rest of the round SHALL be as capability `pet-combat` defines.
 
 #### Scenario: The pet is called in
 
@@ -109,9 +115,15 @@ An effect of kind `PetEntry` SHALL have `rolled`, true or false. When it takes e
 - **WHEN** the strike misses
 - **THEN** no random number is consumed for the entry
 
+#### Scenario: No roll after the monster falls
+
+- **GIVEN** the same skill, a scripted random source and a pet off the field
+- **WHEN** the strike lands and brings the monster to 0 HP
+- **THEN** no random number is consumed for the entry, no pet-enter event is recorded and the fight is won
+
 ### Requirement: Restoring the pet
 
-An effect of kind `PetRestore` SHALL have `percentOfMaximumHitPoints`, greater than 0 and at most 100, and SHALL be allowed only as a level effect of a support skill's level that has conditions. When it takes effect and the hero's pet is on the field, the pet SHALL regain its maximum HP × the percent ÷ 100, rounded half away from zero, and not more than brings it to its maximum HP. When the amount regained is above 0, a skill event SHALL be recorded right after the skill event of the cast, at the same battle time, with `caster` `Pet`, the id, name and level of the hero's skill, `triggered` true, `triggerKind` null, `heal` the amount regained and `manaPointsAfter` the pet's SP. When the pet is not on the field or nothing is regained, no such event SHALL be recorded.
+An effect of kind `PetRestore` SHALL have `percentOfMaximumHitPoints`, greater than 0 and at most 100, and `rounds` 0, and SHALL be allowed only as a level effect of a support skill's level that has conditions. When it takes effect and the hero's pet is on the field, the pet SHALL regain its maximum HP × the percent ÷ 100, rounded half away from zero, and not more than brings it to its maximum HP. When the amount regained is above 0, a skill event SHALL be recorded right after the skill event of the cast, at the same battle time, with `caster` `Pet`, the id, name and level of the hero's skill, `triggered` true, `triggerKind` null, `heal` the amount regained and `manaPointsAfter` the pet's SP. When the pet is not on the field or nothing is regained, no such event SHALL be recorded.
 
 #### Scenario: The pet regains HP
 
@@ -141,9 +153,11 @@ An effect of kind `PetAlwaysActs` SHALL have `rounds` of at least 1 and SHALL be
 
 ### Requirement: Returning a fallen pet
 
-An effect of kind `PetRevive` SHALL have `uses`, at least 1, and `percentOfMaximumHitPoints`, greater than 0 and at most 100, and SHALL be allowed only in a level without conditions. When the hero's pet falls (capability `pet-combat`, requirement "A pet at 0 HP leaves the fight"), whatever brought it to 0 HP, and the hero has a `PetRevive` with a use left in that fight, one use SHALL be spent and the pet SHALL return to the field at once with its maximum HP × the percent ÷ 100, rounded half away from zero and at least 1. Right after the pet-defeat event and at the same battle time, a skill event of the hero SHALL be recorded with the skill's id, name and level, `triggered` true and `triggerKind` `PetRevived`, followed by a pet-enter event with the HP the pet returns with.
+An effect of kind `PetRevive` SHALL have `uses`, at least 1, `percentOfMaximumHitPoints`, greater than 0 and at most 100, and `rounds` 0, as `Endure` has, and SHALL be allowed only in a level without conditions. When the hero's pet falls (capability `pet-combat`, requirement "A pet at 0 HP leaves the fight"), whatever brought it to 0 HP, and the hero has a `PetRevive` with a use left in that fight, one use SHALL be spent and the pet SHALL return to the field at once with its maximum HP × the percent ÷ 100, rounded half away from zero and at least 1. Right after the pet-defeat event and at the same battle time, a skill event of the hero SHALL be recorded with the skill's id, name and level, `triggered` true and `triggerKind` `PetRevived`, followed by a pet-enter event with the HP the pet returns with.
 
-Everything else of the fall SHALL stand: the lasting effects the pet cast and the monster's effects on it have stopped, the pet SHALL NOT act for the rest of that round, and the hero SHALL be the monster's target for the rest of that round. From the next pet step on the returned pet SHALL be a pet on the field like any other and SHALL roll its vigor; its SP and its cooldowns SHALL be as they were. Uses SHALL be counted per skill in slot order and under the same conditions as the uses of `Endure`. With no use left the pet SHALL leave the fight.
+Everything else of the fall SHALL stand: the lasting effects the pet cast and the monster's effects on it have stopped, the pet SHALL NOT act for the rest of that round, and the hero SHALL be the monster's target for the rest of that round. A pet that falls in the middle of its own strike — to a reflection of the monster — SHALL throw no further hit of that strike after it returns, and a pet that falls to the reflection of its `PetAssist` hit SHALL NOT make its own strike in that round. From the next pet step on the returned pet SHALL be a pet on the field like any other: it SHALL roll its vigor, unless a `PetAlwaysActs` effect of the hero is in force, in which case it acts without the roll; its SP and its cooldowns SHALL be as they were. The hero's effects on the pet — a `StatChange` with target `Pet` and `PetAlwaysActs` — SHALL NOT end when the pet falls: they keep counting down and act on the returned pet. Uses SHALL be counted per skill in slot order and under the same conditions as the uses of `Endure`. With no use left the pet SHALL leave the fight.
+
+What the pet itself has against falling SHALL come first: a pet left at 1 HP by its own `Endure` has not fallen and no use of `PetRevive` is spent; when the part `Rescue` exists (change `tier-two-priest`), the pet's own `Rescue` restores it by its own rule first, and `PetRevive` is used only when the pet reaches 0 HP.
 
 #### Scenario: The pet returns once
 
@@ -153,9 +167,45 @@ Everything else of the fall SHALL stand: the lasting effects the pet cast and th
 
 #### Scenario: Vigor is rolled in the next round
 
-- **GIVEN** the pet of the previous scenario back on the field at 300 of 1000 HP
+- **GIVEN** the pet of the previous scenario back on the field at 300 of 1000 HP, and no `PetAlwaysActs` effect in force
 - **WHEN** the next round's pet step runs
 - **THEN** a vigor roll is made with a chance of 30%
+
+#### Scenario: A returned pet that is kept active does not roll
+
+- **GIVEN** a scripted random source, a hero's `PetAlwaysActs` effect with 2 rounds left, and a pet that fell and was returned at 300 of 1000 HP in this round
+- **WHEN** the next round's pet step runs
+- **THEN** no random number is consumed for vigor and the pet acts in that round
+
+#### Scenario: The hero's change on the pet outlasts the fall
+
+- **GIVEN** a hero with an always-on `StatChange` with target `Pet` raising `PhysicalDamage` by 20%, and a pet with physical damage 100 to 100 that fell and was returned
+- **WHEN** the returned pet's normal attack lands without a critical on a monster with physical armor 0 in a later round
+- **THEN** the monster loses 120 HP
+
+#### Scenario: What the pet cast and what was on the pet stay ended
+
+- **GIVEN** a pet whose skill lowering the opponent's physical armor by 50% has 2 rounds left on a monster with physical armor 100, a monster's `Stun` of chance 100 and a monster's lowering of the opponent's physical damage by 50%, both with 2 rounds left on the pet, and a hero with a `PetRevive` use left
+- **WHEN** the pet falls, returns, and the next round runs
+- **THEN** the hero's physical hit of that round is resolved against physical armor 100, no stun roll is made for the pet in the pet step, and the pet's physical damage is its own value
+
+#### Scenario: Felled by a reflection in its own strike
+
+- **GIVEN** a pet at 10 HP that acts in this round and whose attack skill has three strikes, a monster whose reflection returns 50 damage for the first strike, and a hero with a `PetRevive` use left
+- **WHEN** the pet's first strike lands
+- **THEN** the events are the pet's attack event, the monster's `Reflected` skill event, a pet-defeat event, the hero's `PetRevived` skill event and a pet-enter event, and no second or third attack event of the pet is recorded in that round
+
+#### Scenario: Felled by the reflection of the extra hit
+
+- **GIVEN** a pet at 10 HP that acts in this round, a hero's attack skill with a `PetAssist` that activates, a monster whose reflection returns 50 damage for the extra hit, and a hero with a `PetRevive` use left
+- **WHEN** the extra hit lands
+- **THEN** the pet falls and returns, and no attack event of the pet's own strike is recorded in that round
+
+#### Scenario: The pet's own endurance comes first
+
+- **GIVEN** a pet whose species has an always-on `Endure` of 1 use, and a hero with a `PetRevive` of 1 use
+- **WHEN** a hit would bring the pet to 0 HP, and a later hit brings it to 0 HP
+- **THEN** the first time the pet is left at 1 HP with a skill event of the pet with `triggerKind` `Endured` and no pet-defeat event, and the second time the pet falls and is returned by `PetRevive`
 
 #### Scenario: The second fall is final
 
@@ -229,11 +279,11 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 
 - a `StatChange` with target `Pet` names a stat other than `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor`, the eight battle ratings and `EntryRate`; has `scaling`, `chance`, `when`, `trigger`, `whileHitPointsBelow`, `openingRounds` or `extension`; is among a strike's `onHit`; or is in an attack skill;
 - a `StatChange` names `EntryRate` with a target other than `Pet`, or with `percent`;
-- a `PetAssist` has a `percent` of 0 or less or above 10000, a `bonus` whose `petHitPointsAbove` is outside 1 to 99 or whose `percent` is 0 or less, a `rounds` field, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without strikes or in a skill that is not an attack skill; or is the second `PetAssist` of its level;
-- a `PetEntry` has no `rolled`, has a `rounds` field or a `trigger`, is among a strike's `onHit`, is in a level without conditions, is in an attack skill without `when`, or is in a support skill with `when`;
-- a `PetRestore` has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` field, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without conditions; or is in an attack skill;
+- a `PetAssist` has a `percent` of 0 or less or above 10000, a `bonus` whose `petHitPointsAbove` is outside 1 to 99 or whose `percent` is 0 or less, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without strikes or in a skill that is not an attack skill; or is the second `PetAssist` of its level;
+- a `PetEntry` has no `rolled`, has a `rounds` other than 0 or a `trigger`, is among a strike's `onHit`, is in a level without conditions, is in an attack skill without `when`, or is in a support skill with `when`;
+- a `PetRestore` has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without conditions; or is in an attack skill;
 - a `PetAlwaysActs` has `rounds` below 1, a `when`, a `trigger` or an `extension`; is among a strike's `onHit`; is in a level without conditions; or is in an attack skill;
-- a `PetRevive` has `uses` below 1, a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` field, a `when` or a `trigger`; is among a strike's `onHit`; or is in a level with conditions;
+- a `PetRevive` has `uses` below 1, a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; or is in a level with conditions;
 - a `PetAbsentOrHitPointsBelow` condition has a `percent` outside 1 to 100.
 
 The error SHALL be a `GameContentException` that names the skill and the level.
@@ -265,11 +315,14 @@ The error SHALL be a `GameContentException` that names the skill and the level.
 | `PetAlwaysActs` with `rounds` 0 | refused |
 | `PetRevive` with `uses` 0 | refused |
 | `PetRevive` in a level with a `Chance` condition | refused |
+| `PetRevive` with `rounds` 3 | refused |
+| `PetRestore` 15 with `rounds` 2 | refused |
 | condition `PetAbsentOrHitPointsBelow` 0 | refused |
 | `StatChange` with target `Pet` on `PhysicalDamage` percent 10 in an always-on level | loads |
 | `PetAssist` 80 in an attack skill's level with strikes | loads |
 | `PetEntry` with `rolled` true and `when` `AnyStrikeHit` in an attack skill's level with strikes | loads |
-| `PetRevive` with 1 use and 30 percent in an always-on level | loads |
+| `PetRevive` with 1 use, 30 percent and `rounds` 0 in an always-on level | loads |
+| `PetRevive` with 1 use and 30 percent and no `rounds` written in an always-on level | loads |
 
 ## MODIFIED Requirements
 
@@ -336,6 +389,12 @@ Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `
 
 - **WHEN** a skill level lists no conditions and a `SkillPoints` cost of 3
 - **THEN** loading fails with a `GameContentException` that names the skill id and level
+
+#### Scenario: A stat change on the caster can have its own chance
+
+- **GIVEN** a skill level with condition `Chance` 100 and the effect `StatChange` caster physicalDamage +50% for 3 rounds with `chance` 50
+- **WHEN** the content is loaded
+- **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
 
 #### Scenario: The pet condition
 

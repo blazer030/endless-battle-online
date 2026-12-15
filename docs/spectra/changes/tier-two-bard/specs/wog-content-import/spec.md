@@ -18,9 +18,9 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 
 #### Scenario: A skill condition is imported
 
-- **GIVEN** an original mission that is imported and requires the skill row that is level 2 of an imported skill
-- **WHEN** the import converts that mission
-- **THEN** the mission has `requiredSkill` with that skill's id and level 2
+- **GIVEN** the original mission 337 requiring the skill row that is level 2 of 氣波
+- **WHEN** the import runs
+- **THEN** `mission-337` has `requiredSkill` with `skill-267` and level 2
 
 #### Scenario: A skill condition that cannot be used is listed
 

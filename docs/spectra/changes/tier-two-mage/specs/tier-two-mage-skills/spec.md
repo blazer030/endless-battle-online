@@ -15,7 +15,7 @@ The job `job-12` of the released content SHALL stay named 魔導師; its tier, p
 
 #### Scenario: Old skills stay learned
 
-- **GIVEN** a character who learned `skill-183` at level 2 before this change
+- **GIVEN** a character who learned `skill-165` at level 3 and `skill-183` at level 2 before this change
 - **WHEN** the character opens the skill overview as 魔導師
 - **THEN** `skill-183` is listed among the other learned skills at level 2 and can be upgraded and equipped
 
@@ -173,7 +173,7 @@ The job `job-12` of the released content SHALL stay named 魔導師; its tier, p
 
 - **GIVEN** a character with magic damage 100 to 100 and `skill-607` equipped, and a monster with magic armor 0 that survives
 - **WHEN** the skill is activated in round 1
-- **THEN** the character makes a normal attack in rounds 1 and 2, and at the beginning of round 3 a skill event of `skill-607` with `triggerKind` `Delayed` is followed by an attack event of 400 damage when the hit is neither critical nor resisted
+- **THEN** the character attacks in round 1 right after the skill event of the activation — an attack that does not count as a normal attack for skills that follow one — and makes a normal attack in round 2, and at the beginning of round 3 a skill event of `skill-607` with `triggerKind` `Delayed` is followed by an attack event of 400 damage when the hit is neither critical nor resisted
 
 #### Scenario: A critical fall halves the cooldown
 

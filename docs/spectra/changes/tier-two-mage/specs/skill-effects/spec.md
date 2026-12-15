@@ -61,9 +61,9 @@ Nothing else about the part SHALL change: a `Physical` part SHALL NOT be checked
 
 ### Requirement: Taking a share of damage from SP
 
-An effect of kind `DamageToSkillPoints` SHALL have `percent`, greater than 0 and at most 100, and `rounds` of 1 or more. While the effect is in force on a side (the holder), every single amount of damage to the holder — a hit (its parts added together), a tick of damage over time, a skill's damage to current HP, a reflection — SHALL be split after armor, magic resistance, `DamageReduction` and `DamageCap`: the SP share SHALL be the damage × `percent` ÷ 100, rounded down and at most the holder's SP at that moment, and SHALL be taken from the holder's SP; the rest SHALL be taken from the holder's HP. When several such effects are in force, their percents SHALL be added, to at most 100. The HP removed by an `Execute` SHALL NOT be split. An `Endure` of the holder SHALL be judged on the HP share. The damage before armor that a `Reflect` uses SHALL stay the same. An opponent's `Restore` by percentage of damage SHALL use the HP share. The SP taken SHALL NOT count as SP spent on a skill. The effect SHALL belong to the combatant that holds it and SHALL use that combatant's own SP.
+An effect of kind `DamageToSkillPoints` SHALL have `percent`, greater than 0 and at most 99, and `rounds` of 1 or more. While the effect is in force on a side (the holder), every single amount of damage to the holder — a hit (its parts added together), a tick of damage over time, a skill's damage to current HP, a reflection — SHALL be split after armor, magic resistance, `DamageReduction` and `DamageCap`: the SP share SHALL be the damage × `percent` ÷ 100, rounded down and at most the holder's SP at that moment, and SHALL be taken from the holder's SP; the rest SHALL be taken from the holder's HP. When several such effects are in force, their percents SHALL be added, to at most 99, so a damage of 1 or more always leaves an HP share of 1 or more. The HP removed by an `Execute` SHALL NOT be split. An `Endure` of the holder SHALL be judged on the HP share. The damage before armor that a `Reflect` uses SHALL stay the same. An opponent's `Restore` by percentage of damage SHALL use the HP share. The SP taken SHALL NOT count as SP spent on a skill. The effect SHALL belong to the combatant that holds it and SHALL use that combatant's own SP. Only the HP share SHALL count toward the damage dealt to the monster that the battle outcome and the timeout event report.
 
-An attack event SHALL report the HP share in `parts` and `damage` — the SP share taken off the magic part first, then off the physical part — and SHALL carry the SP share as `targetManaPointsLoss`, 0 when nothing was taken. A skill event that reports damage to the holder (a tick of damage over time, a skill's damage to current HP, a reflection) SHALL report the HP share as `damage` and the SP share as `opponentManaPointsLoss`.
+An attack event SHALL report the HP share in `parts` and `damage` — the SP share taken off the magic part first, then off the physical part — and SHALL carry the SP share as `targetManaPointsLoss`, 0 when nothing was taken. A skill event that reports damage to the holder (a tick of damage over time, a skill's damage to current HP, a reflection) SHALL report the HP share as `damage` and the SP share as `opponentManaPointsLoss`. When the same skill event also reports SP removed by a `ReduceSkillPoints` effect, that amount SHALL be taken from the holder's SP first, the SP share SHALL be limited by the SP that is left, and `opponentManaPointsLoss` SHALL be the sum of the two.
 
 #### Scenario: A share of a hit is taken from SP
 
@@ -114,7 +114,19 @@ An attack event SHALL report the HP share in `parts` and `damage` — the SP sha
 
 - **GIVEN** a holder with 500 SP and two `DamageToSkillPoints` effects of 50 and 70 in force
 - **WHEN** a hit of 200 after armor lands
-- **THEN** the holder loses 0 HP and 200 SP
+- **THEN** the holder loses 2 HP and 198 SP
+
+#### Scenario: Only the HP share counts as damage dealt
+
+- **GIVEN** a monster with 500 SP and `DamageToSkillPoints` 50 in force, in a battle that reaches the round limit
+- **WHEN** the player's only hit that lands is one of 300 after armor
+- **THEN** the timeout event reports 150 damage dealt
+
+#### Scenario: A skill that also removes SP
+
+- **GIVEN** a holder with 100 SP and `DamageToSkillPoints` 50 in force, and an opponent's skill that removes 80 SP and 100 of the holder's current HP in one activation
+- **WHEN** the skill activates
+- **THEN** the holder loses 80 HP and 100 SP, and the skill event has `damage` 80 and `opponentManaPointsLoss` 100
 
 ### Requirement: The mage parts work for both sides
 
@@ -169,7 +181,7 @@ The effect summary SHALL write `ArmorSubstitution` as `受到的<物理|魔法>�
 
 ### Requirement: The mage parts are refused where they are not supported
 
-Content loading SHALL fail with a `GameContentException` that names the skill and the level when an `ArmorSubstitution` or a `DamageToSkillPoints` effect is in an `onHit` list, is in a skill whose role is `Attack`, is in a level without conditions, has `rounds` below 1, or has `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`; when an `ArmorSubstitution` has an unknown `damageType` or `armor`, the damage type `True`, or the armor its damage type already uses; and when a `DamageToSkillPoints` has a `percent` of 0 or less or above 100. Saving a draft in the admin SHALL apply the same checks.
+Content loading SHALL fail with a `GameContentException` that names the skill and the level when an `ArmorSubstitution` or a `DamageToSkillPoints` effect is in an `onHit` list, is in a skill whose role is `Attack`, is in a level without conditions, has `rounds` below 1, or has `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`; when an `ArmorSubstitution` has an unknown `damageType` or `armor`, the damage type `True`, or the armor its damage type already uses; and when a `DamageToSkillPoints` has a `percent` of 0 or less or above 99. Saving a draft in the admin SHALL apply the same checks.
 
 #### Scenario: Placements
 
@@ -189,9 +201,9 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | `ArmorSubstitution` with `whileHitPointsBelow` 50 | refused |
 | `ArmorSubstitution` with `extension` | refused |
 | `DamageToSkillPoints` 50, `rounds` 4 in a support level with conditions | loads |
-| `DamageToSkillPoints` 100, `rounds` 1 in a support level with conditions | loads |
+| `DamageToSkillPoints` 99, `rounds` 1 in a support level with conditions | loads |
 | `DamageToSkillPoints` 0, `rounds` 4 | refused |
-| `DamageToSkillPoints` 101, `rounds` 4 | refused |
+| `DamageToSkillPoints` 100, `rounds` 4 | refused |
 | `DamageToSkillPoints` 50, `rounds` 0 | refused |
 | `DamageToSkillPoints` in an always-on level | refused |
 | `DamageToSkillPoints` in an `onHit` list | refused |

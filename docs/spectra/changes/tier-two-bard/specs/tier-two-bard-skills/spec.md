@@ -164,7 +164,7 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 - **GIVEN** a 吟遊詩人 with maximum HP 2000 at 1000 HP and maximum SP 500 at 100 SP, `skill-753` at level 5 equipped, and a buff lasting at the end of round 2
 - **WHEN** round 3 starts
-- **THEN** 60 HP and 10 SP are restored
+- **THEN** 60 HP and 10 SP are restored, and one skill event of `skill-753` with `lasting` true, heal 60 and SP gain 10 is recorded; the battle log writes it as two lines, `和聲持續作用，你回復 60 點 HP。` and `和聲持續作用，你回復 10 點 SP。`
 
 ### Requirement: 安可
 

@@ -2,7 +2,7 @@
 
 ### Requirement: Missions, monsters and recipes use the extended rules
 
-The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475`, `monster-476` and `monster-490`, the mission monsters of four of those missions. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: the four missions that give a pet (`mission-73`, `mission-168`, `mission-265`, `mission-312`) SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported.
+The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475`, `monster-476` and `monster-490`, the mission monsters of four of those missions. A skill condition SHALL be kept for an imported mission whose original data has one that can be used; while the `missions` capability keeps every such mission out of the content, the official content SHALL have no mission with `requiredSkill`. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: the four missions that give a pet (`mission-73`, `mission-168`, `mission-265`, `mission-312`) SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported.
 
 #### Scenario: Several kill targets are imported
 
@@ -16,11 +16,11 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 - **WHEN** the import runs
 - **THEN** `mission-16` has `deliverPet` set to `monster-1`
 
-#### Scenario: A skill condition is imported
+#### Scenario: No official mission has a skill condition for now
 
-- **GIVEN** the original mission 334 requiring the skill row that is level 2 of 葬心
-- **WHEN** the import runs
-- **THEN** `mission-334` has `requiredSkill` with `skill-384` and level 2
+- **GIVEN** the four original missions with a usable skill condition, `mission-328`, `mission-331`, `mission-334` and `mission-337`, are all kept out of the content by the `missions` capability
+- **WHEN** the official content is loaded
+- **THEN** no mission has `requiredSkill`
 
 #### Scenario: A skill condition that cannot be used is listed
 

@@ -6,7 +6,7 @@ A `StatChange` effect SHALL accept the `target` value `OwnSide`. For its caster 
 
 The rounds of the effect SHALL be counted for the caster only. A pet that enters the field while the effect is in force SHALL be changed from its entry for the rounds that are left. A pet leaving the field SHALL NOT end the effect on the hero. An effect cast by the pet SHALL stop changing the hero when the pet leaves the field. The value the companion receives SHALL be the value in force on the caster, with what the caster's amplifying effects add to it; the companion's own amplifying effects SHALL NOT change it and SHALL NOT count the skill.
 
-Such an effect SHALL have `percent` or `amount` and SHALL NOT have `scaling`. It SHALL be accepted in the effect list of a level with conditions and of a level without conditions.
+Such an effect SHALL have `percent` or `amount` and SHALL NOT have `scaling`. It SHALL be accepted only in a skill whose role is `Support`, in the effect list of a level with conditions and of a level without conditions; a skill whose role is `Attack` SHALL NOT have it anywhere. In a level with conditions a `chance` of its own SHALL be accepted and SHALL be rolled once at the activation, as the chance of any stat change is: on a miss neither the caster nor the companion SHALL be changed during that activation. In a level without conditions it SHALL NOT have a `chance`, as no always-on effect has.
 
 #### Scenario: The pet strikes harder while the hero's effect lasts
 
@@ -42,6 +42,12 @@ Such an effect SHALL have `percent` or `amount` and SHALL NOT have `scaling`. It
 - **WHEN** the hero's normal attack lands in round 4
 - **THEN** its physical damage before armor is 300
 
+#### Scenario: A missed chance leaves both unchanged
+
+- **GIVEN** a hero whose support skill has a `StatChange` of `OwnSide` `PhysicalDamage` +50% for 3 rounds with `chance` 30 whose roll fails at the activation, a hero with physical damage 200 to 200 and a pet on the field with physical damage 100 to 100
+- **WHEN** each makes a normal attack that lands while the skill lasts
+- **THEN** the physical damage before armor is 200 for the hero and 100 for the pet
+
 #### Scenario: The caster's amplifying carries to the companion
 
 - **GIVEN** a hero with an always-on `BuffAmplify` of 10 and the same skill as its only lasting support skill, and a pet with physical damage 100 to 100
@@ -52,7 +58,12 @@ Such an effect SHALL have `percent` or `amount` and SHALL NOT have `scaling`. It
 
 A `RestoreOverTime` effect in a level without conditions SHALL accept an optional `whileBuffed`; `false` SHALL equal leaving it out. With `whileBuffed` true the effect SHALL restore, in the restore step of a round, only when its holder is buffed, and SHALL otherwise follow the rules of an always-on restore over rounds.
 
-The holder SHALL be buffed in the restore step of a round when, at the end of the round before, at least one of these was true: one of the holder's skills with conditions was lasting after an activation and that level has a `StatChange` on the caster or on `OwnSide` with a positive value, a `DamageReduction`, a `RestoreOverTime` or a `Reflect`; or a positive `StatChange` on `OwnSide` cast by the holder's companion was changing the holder. Always-on skills, effects on the opponent, negative changes and elixirs SHALL NOT make the holder buffed. No holder SHALL be buffed in the restore step of round 1.
+The holder SHALL be buffed in the restore step of a round when, at the end of the round before (that is, at the restore step, before the effects that end in this round are ended), at least one positive effect on the holder was in force. The effects that count SHALL be judged one by one and SHALL be exactly these:
+
+- an effect of one of the holder's own skills with conditions, of either role, that is in force at that moment — within its own `rounds` and any extension, not missed by its own `chance`, and, when it has `whileHitPointsBelow`, with the holder's HP at the restore step below that share — and that is a `StatChange` on the caster or on `OwnSide` with a positive value, a `DamageReduction`, a `RestoreOverTime` or a `Reflect`. An effect that came into force from an `onHit` list or with a `when` SHALL count like any other while it is in force;
+- a positive `StatChange` on `OwnSide` cast by the holder's companion that is changing the holder at that moment.
+
+Nothing else SHALL make the holder buffed: not a skill that is still lasting when its counting effects have ended, not the effects on the caster of an attack skill that act for its own strikes only (they are no longer in force once that action is over), not effects of any other kind (`FreeSkillPoints`, `GuaranteedStrike`, `BonusDamage`, `MultiHit`, element effects and the rest), not always-on skills, not effects on the opponent, not negative changes and not elixirs. No holder SHALL be buffed in the restore step of round 1.
 
 #### Scenario: The restore follows the buff
 
@@ -87,6 +98,12 @@ The holder SHALL be buffed in the restore step of a round when, at the end of th
 | the pet's `StatChange` of `OwnSide` `PhysicalDamage` +10% changing the holder | 15 |
 | a lasting support skill that only lowers the opponent's armor | 0 |
 | a lasting skill that lowers the caster's hit rating and nothing else | 0 |
+| a support skill still lasting for its 5-round weakening of the opponent, whose 2-round raise of the caster's physical damage ended two rounds ago | 0 |
+| a lasting support skill whose only raise of the caster's physical damage has `chance` 30 and missed at the activation | 0 |
+| an attack skill used in the round before whose level raises the caster's physical damage for that strike (`rounds` 1) | 0 |
+| an attack skill whose `onHit` raised the caster's physical damage by 10% for 3 rounds one round ago | 15 |
+| a lasting support skill with `FreeSkillPoints` and nothing else | 0 |
+| a lasting support skill with `DamageReduction` 10% and `whileHitPointsBelow` 30, the holder at 500 of 1000 HP | 0 |
 | an always-on `StatChange` of the caster's physical damage +10% | 0 |
 | an elixir raising strength | 0 |
 
@@ -101,7 +118,7 @@ The holder SHALL be buffed in the restore step of a round when, at the end of th
 
 ### Requirement: A silence can be likelier against a healthy opponent
 
-A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPointsAbove` (1 to 99) and `amount` (an integer from 1 to 100, in percentage points). When the silence is rolled and the HP of the side it would silence, times 100, is above `opponentHitPointsAbove` times that side's maximum HP, `amount` SHALL be added to the chance of the effect, to at most 100, before the opponent's status resistance is applied as for any silence. A silence in an `onHit` list SHALL read the HP after the damage of the hit that triggers it.
+A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPointsAbove` (1 to 99) and `amount` (an integer from 1 to 100, in percentage points). When the silence is rolled and the HP of the side it would silence, times 100, is above `opponentHitPointsAbove` times that side's maximum HP, `amount` SHALL be added to the chance of the effect, to at most 100, before the opponent's status resistance is applied as for any silence. A silence in an `onHit` list SHALL read the HP that side has when the `onHit` effects are resolved: after the damage of the hit that triggers it and after whatever is settled with that hit before them (an execution, the restore of a reflection). A silence in the effect list of a level SHALL read the HP that side has when the skill is activated, before any damage the same activation does to it (`PercentDamage`).
 
 #### Scenario: The bonus applies above the threshold
 
@@ -124,6 +141,12 @@ A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPoint
 - **WHEN** the hit lands for 150
 - **THEN** the silence is rolled with chance 27
 
+#### Scenario: A silence of the effect list reads the HP at the activation
+
+- **GIVEN** a support skill with conditions whose effect list holds a `PercentDamage` of 20 and a `Silence` of chance 27 with `chanceBonus` above 50, amount 15, and an opponent at 600 of 1000 HP with status resistance rate 0
+- **WHEN** the skill is activated
+- **THEN** the silence is rolled with chance 42
+
 #### Scenario: The chance stops at 100
 
 - **GIVEN** a `Silence` of chance 90 with `chanceBonus` above 50, amount 15, and an opponent at full HP with status resistance rate 0
@@ -132,9 +155,9 @@ A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPoint
 
 ### Requirement: Amplifying a support skill when it is cast
 
-An effect of kind `CastAmplify` SHALL have `chance` (an integer from 1 to 100) and `percent` (a number greater than 0), and SHALL be allowed only in a level without conditions, with `rounds` 0; the rule that an always-on effect has no chance SHALL NOT apply to this `chance`. When its holder activates a skill that has role `Support` and has conditions, and that level has at least one value named below, the `chance` SHALL be rolled once, after the conditions have passed and the costs are paid. On success these values of that activation SHALL be multiplied by 1 + `percent` ÷ 100 for as long as that activation lasts: the `percent` or `amount` of a `StatChange` on the caster or on `OwnSide` when it is positive; the `percent` of a `DamageReduction`; and the amount of each restore of a `RestoreOverTime`, before rounding. Rounds, chances, effects on the opponent, negative changes and restores given at the activation SHALL NOT be changed. The multiplier SHALL combine with the multiplier of `BuffAmplify` by multiplication. When the holder has several `CastAmplify` effects each SHALL be rolled, and the `percent` of those that succeed SHALL be added.
+An effect of kind `CastAmplify` SHALL have `chance` (an integer from 1 to 100) and `percent` (a number greater than 0), and SHALL be allowed only in a level without conditions, with `rounds` 0; the rule that an always-on effect has no chance SHALL NOT apply to this `chance`. When its holder activates a skill that has role `Support` and has conditions, whatever the timing of that skill, and the effect list of that level has at least one value named below on an effect without `when`, the `chance` SHALL be rolled once. The roll SHALL be the last roll of that activation: after the conditions have passed, the costs are paid, the effects' own chances are rolled and the silences are rolled. Values in an `onHit` list or on an effect with `when` SHALL NOT make an activation eligible. The roll SHALL be made whether or not the eligible effects missed their own chance. On success these values of that activation SHALL be multiplied by 1 + `percent` ÷ 100 for as long as that activation lasts: the `percent` or `amount` of a `StatChange` on the caster or on `OwnSide` when it is positive; the `percent` of a `DamageReduction`; and the amount of each restore of a `RestoreOverTime`, before rounding. Rounds, chances, effects on the opponent, negative changes and restores given at the activation SHALL NOT be changed. The multiplier SHALL combine with the multiplier of `BuffAmplify` by multiplication. The multiplier SHALL apply to every such value of that activation, the same values `BuffAmplify` changes. When the holder has several `CastAmplify` effects each SHALL be rolled, in slot order and then in the order of the effect list, and the `percent` of those that succeed SHALL be added.
 
-On success a skill event of the skill that holds the `CastAmplify` SHALL be recorded right after the skill event of the activation, with `triggered` true and `triggerKind` `Amplified`, at the same time, with no cost and taking no battle time. Without success nothing SHALL be recorded. An activation without any of the values named above SHALL NOT be rolled for.
+On success a skill event of the skill that holds the `CastAmplify` SHALL be recorded right after the skill event of the activation, with `triggered` true and `triggerKind` `Amplified`, at the same time, with no cost and taking no battle time; when several succeed, one event SHALL be recorded for each skill that holds a successful one, in slot order. Without success nothing SHALL be recorded. An activation without any of the values named above SHALL NOT be rolled for.
 
 #### Scenario: The values of that cast are doubled
 
@@ -185,9 +208,24 @@ On success a skill event of the skill that holds the `CastAmplify` SHALL be reco
 | an attack skill with a `StatChange` on the caster | no |
 | an always-on skill | no |
 | a support skill with conditions raising the caster's evasion rating | yes |
+| a support skill of timing `RoundEnd` with conditions raising the caster's physical damage | yes |
+| a support skill of timing `AfterNormalAttackHit` with conditions whose only raise of the caster's physical damage is in an `onHit` list | no |
+| a support skill with conditions whose only raise of the caster's physical damage has `chance` 30 and missed | yes |
 
 - **WHEN** the activation of a row happens
 - **THEN** a roll is made or not as the row says, and no `Amplified` event is recorded for a row without a roll
+
+#### Scenario: The roll comes last
+
+- **GIVEN** a holder with an always-on `CastAmplify` of chance 25 and a support skill with a `Chance` condition of 80, a `StatChange` on the caster with `chance` 50 and a `Silence` of chance 30
+- **WHEN** the skill is activated
+- **THEN** the rolls are made in this order: the condition, the stat change's own chance, the silence, the `CastAmplify`
+
+#### Scenario: Two holders of a successful roll
+
+- **GIVEN** a holder with two always-on skills in slots 1 and 2, each with a `CastAmplify` of chance 100 and percent 50
+- **WHEN** the holder activates a support skill raising its physical damage by 20%
+- **THEN** the physical damage is raised by 40%, and two `Amplified` skill events follow the skill event of the activation, the one of slot 1 first
 
 ### Requirement: The bard parts work for both sides
 
@@ -225,7 +263,7 @@ A monster's skill and a pet's skill SHALL follow the same rules for `OwnSide`, `
 
 ### Requirement: Effect text describes the bard parts
 
-The effect text generated for a skill level SHALL describe the parts with the wording of the table, joined to the rest of the text by the existing rules. A `StatChange` on `OwnSide` SHALL be written as one on the caster with `自己與寵物` in place of `自己`. The text of `chanceBonus` SHALL come in full-width brackets right after the chance of its `Silence`. A `RestoreOverTime` with `whileBuffed` SHALL have the prefix `有增益時 `.
+The effect text generated for a skill level SHALL describe the parts with the wording of the table, joined to the rest of the text by the existing rules. A `StatChange` on `OwnSide` SHALL be written as one on the caster with `自己與寵物` in place of `自己`; the wording SHALL be the same whoever carries the skill, a monster or a pet included. The text of `chanceBonus` SHALL come in full-width brackets right after the chance of its `Silence`. A `RestoreOverTime` with `whileBuffed` SHALL have the prefix `有增益時 `.
 
 #### Scenario: The parts are written out
 
@@ -245,7 +283,7 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 ### Requirement: The bard parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: a `StatChange` on `OwnSide` has `scaling`, is in an `onHit` list, or has `trigger`, `when`, `whileHitPointsBelow`, `openingRounds`, `extension` or `stacking`; the `target` value `OwnSide` is on an effect that is not a `StatChange`; `whileBuffed` is true on an effect that is not a `RestoreOverTime` or in a level with conditions; a `chanceBonus` is on an effect that is not a `Silence`, lacks `opponentHitPointsAbove` or `amount`, has an `opponentHitPointsAbove` under 1 or above 99, or has an `amount` under 1 or above 100; a `CastAmplify` has a `chance` under 1 or above 100, has a `percent` of 0 or less, is in a level with conditions, has `rounds` other than 0, is in an `onHit` list, or has `when`, `trigger`, `whileHitPointsBelow` or `openingRounds`.
+Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: a `StatChange` on `OwnSide` has `scaling`, is in a skill whose role is `Attack`, is in an `onHit` list, or has `trigger`, `when`, `whileHitPointsBelow`, `openingRounds` or `extension`, or has `chance` in a level without conditions; the `target` value `OwnSide` is on an effect that is not a `StatChange`; `whileBuffed` is true on an effect that is not a `RestoreOverTime` or in a level with conditions; a `chanceBonus` is on an effect that is not a `Silence`, lacks `opponentHitPointsAbove` or `amount`, has an `opponentHitPointsAbove` under 1 or above 99, or has an `amount` under 1 or above 100; a `CastAmplify` has a `chance` under 1 or above 100, has a `percent` of 0 or less, is in a level with conditions, has `rounds` other than 0, is in an `onHit` list, or has `when`, `trigger`, `whileHitPointsBelow` or `openingRounds`.
 
 #### Scenario: Unsupported placements are refused
 
@@ -262,6 +300,9 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 | a `StatChange` on `OwnSide` with `whileHitPointsBelow` 30 | refused |
 | a `StatChange` on `OwnSide` with `openingRounds` 3 | refused |
 | a `StatChange` on `OwnSide` with `extension` | refused |
+| a `StatChange` on `OwnSide` with `when` | refused |
+| an attack skill whose level holds a `StatChange` on `OwnSide` | refused |
+| an always-on `StatChange` on `OwnSide` with `chance` 30 | refused |
 | a `DamageReduction` with `target` `OwnSide` | refused |
 | a `RestoreOverTime` with `whileBuffed` true in a level with a `Chance` condition | refused |
 | a `Restore` with `whileBuffed` true | refused |
@@ -278,6 +319,7 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 | a strike whose `onHit` holds a `CastAmplify` | refused |
 | a `StatChange` on `OwnSide` with `percent` 15 for 3 rounds in a support skill's level with a `Chance` condition | loads |
 | an always-on `StatChange` on `OwnSide` with `amount` 10 | loads |
+| a `StatChange` on `OwnSide` with `percent` 15 for 3 rounds and `chance` 30 in a support skill's level with a `Chance` condition | loads |
 | a strike whose `onHit` holds a `Silence` with `chanceBonus` above 50, amount 15 | loads |
 | a level with conditions holding a `Silence` with `chanceBonus` above 50, amount 15 | loads |
 | an always-on `RestoreOverTime` with `percentOfMaximum` 1 and `whileBuffed` true | loads |

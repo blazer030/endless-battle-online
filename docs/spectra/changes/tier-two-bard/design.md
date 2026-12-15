@@ -30,7 +30,7 @@
 - job-16 改名吟遊詩人，教葬心、戰歌、和聲，奧義是安可；每一級的內容照機制成品。
 - 戰歌真的加到在場的寵物身上；做成通用零件，怪物與寵物帶到時也成立。
 - 四個新零件都能在內容檔設定、後台表單可以編、說明文字會描述。
-- 舊名在程式、測試、規格例子裡清乾淨，或明列出來並說明為什麼留著。
+- 玩家看得到的舊名（職業名稱、英文副標、介紹）換掉；其餘出現舊名的地方明列出來並說明為什麼留著。
 
 **Non-Goals:**
 
@@ -42,6 +42,7 @@
 - 沉默機率的加成只開放給 `Silence`；暈眩的加成不做（暈眩是在對手行動時才擲，規則不同）。
 - 安可不加倍當下的回復、對手身上的削弱、反射、機率與持續回合（見 Open Questions 1）。
 - 不改任務標題「舞者修煉(…)」與道具名「舞者心得書LV1」（見 Open Questions 3）。
+- 不改主規格兩張職業表與其他例子裡的「舞者」，也不改測試裡對應這些例子的名稱（主對話的決定，和 tier-two-priest 一致：全部二階做完後一次整理，見「給主對話」）。
 - recipe-180 不處理（見 Risks）。
 - 完成後仍不部署 NAS（怪物重調之前都不部署）。
 
@@ -66,19 +67,21 @@
 
 ### 改名的影響範圍
 
-要改的（全部列出；改完用 `grep -rn "舞者\|Dancer"` 在 backend、frontend、admin、tools 下確認只剩下面「不改」的那幾處）：
+要改的（全部列出；改完用 `git grep -n "舞者\|Dancer"` 在 backend、frontend、admin、tools 下確認只剩下面「不改」的那幾處）：
 
 | 位置 | 現在 | 改成 |
 | --- | --- | --- |
 | `backend/content/jobs.json` job-16 的 `name` | 舞者 | 吟遊詩人 |
 | `frontend/src/game/jobTexts.ts` 的 job-16 | `Dancer`、「舞步中夾帶追擊的舞者。」 | `Minstrel`、「以歌聲鼓舞夥伴、讓對手忘了出招的吟遊詩人。」 |
 | `frontend/src/ui/character/testing.ts` 的二階名單 | `["job-16", "舞者", …]` | 吟遊詩人 |
-| 後端測試裡的名稱（結構性，行為不變）：`WogBattleSkillTests` 的 `Dancer()` 與註解、`RoundResolverTests`、`SkillEffectTests`、`CombatFormulasTests` 的 `Damage_OfADancerWithoutEquipment`、`StatBreakdownTests` 的變數、`AdminJobTests` 的註解與變數 `dancer` | Dancer／舞者 | Minstrel／吟遊詩人 |
 | `TierOneJobSkillsTests` 的「其他職業照舊」那一列 job-16 的七招 | 舊七招 | 拿掉這一列，改由新的內容測試檢查 |
-| 用 mission-334／skill-384 當資料的測試：`WogImportTests`、`MissionResponseTests`、前端 `MissionsScreen.test.tsx` | mission-334、skill-384 | 改用測試內容或自建的任務（見「規格裡的例子」） |
-| 主規格的例子 | 見「規格裡的例子」 | |
+| 讀正式內容 mission-334 的測試：`WogImportTests` 的 `Import_WritesSkillCondition`、`Import_RestoresPrerequisitesOfMissionsNowImported` | mission-334、skill-384 | 改指 mission-337／skill-267 Lv 2（前置同樣是 mission-317），見「規格裡的例子」 |
+| 讀正式內容 mission-334 的測試：`MissionResponseTests.RequiredSkill_CarriesTheLearnedLevel` | mission-334、skill-384 | 改用測試內容裡帶 `requiredSkill` 的任務（`test-order-gate`，要求 `burst` Lv 2） |
+| 前端 `MissionsScreen.test.tsx` 自建的任務資料 | 編號寫 mission-334、技能寫葬心 | 改成不像正式內容的編號與名稱（資料是測試自建的，不改也不會紅） |
 
-英文副標用 Minstrel（Claude 的決定）：`jobTexts.ts` 裡樂手（job-9）的副標已經是 Bard，兩個職業不能同名。見 Open Questions 2。
+英文副標用 Minstrel（Claude 的決定、可改）：`jobTexts.ts` 裡樂手（job-9）的副標已經是 Bard，兩個職業不能同名；戰鬥圖的產圖紀錄（`docs/art/prompts/demo/BattleCodexTier2.md`）也已經用 minstrel 稱吟遊詩人。見 Open Questions 2。
+
+職業介紹「以歌聲鼓舞夥伴、讓對手忘了出招的吟遊詩人。」是 Claude 擬的（可改），不是機制成品的原句；成品職業頁的句子是「歌聲所到之處，敵人忘了怎麼出招」與一段背景，`jobTexts.ts` 的介紹是一句話、其他職業都以職業名結尾，所以照那個格式另寫。
 
 不改、留著的：
 
@@ -86,13 +89,17 @@
 | --- | --- |
 | mission-253「舞者修煉(毀滅之舞)」、mission-254「舞者修煉(友情之舞)」的標題與敘述 | 原版任務文字；劍士、騎士、馴獸師的同類任務也沒有改。見 Open Questions 3 |
 | 道具「舞者心得書LV1」（item-1859），以及提到它的規格 bag-screen、item-use、測試 `inventory.test.ts`、`InventoryEndpointsTests`、`TestContent/items.json` | 道具名，不是職業名 |
-| `docs/research`、`docs/superpowers`、`docs/art/prompts/demo`（AssetsJBg.md、AssetsJJob.md、BattleCodex.md） | 歷史文件與產圖紀錄，圖也沒有換 |
+| 主規格拿舞者當例子的 10 處（character-stats 1、combat-formulas 6、content-draft 2、skill-strikes 1） | 主對話的決定：和 tier-two-priest 一致，這次不改，全部二階做完後一次整理。這些例子寫的是 job-16 的數值，數值沒有變，例子仍然成立 |
+| 後端測試裡對應上面例子的名稱：`WogBattleSkillTests` 的 `Dancer()` 與註解、`RoundResolverTests`、`SkillEffectTests`、`CombatFormulasTests` 的 `Damage_OfADancerWithoutEquipment`、`StatBreakdownTests` 的變數、`AdminJobTests` 的註解與變數 `dancer` | 跟著主規格的例子：註解引用的是規格情境的文字，規格沒改就不改；一次整理時一起改 |
+| `docs/research`、`docs/superpowers`、`docs/art/prompts/demo`（AssetsJBg.md、AssetsJJob.md、BattleCodex.md、generations.jsonl） | 歷史文件與產圖紀錄，圖也沒有換 |
 | 圖檔清單裡的 `job-backgrounds/job-16`、`job-icons/job-16`、`job-scenes/job-16` | 以編號為鍵，沿用舊圖 |
 
 ### 規格裡的例子
 
-- 拿舞者當例子的 10 條（character-stats 1 條、combat-formulas 6 條、content-draft 2 條、skill-strikes 1 條）：整條照抄，只把「舞者」換成「吟遊詩人」，數字不變（職業數值沒有動）。
-- 拿 mission-334／skill-384 當例子的 4 條：mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」改成不指名正式任務（「一個要求某技能 Lv 2 的任務」）；測試改用測試內容裡帶 `requiredSkill` 的任務。wog-content-import「A skill condition is imported」改成用匯入工具的測試資料說明規則，不再指名正式任務——同時在寫的魔導師、祈禱師、格鬥家變更會把剩下三個帶技能條件的正式任務（mission-328、331、337）也移掉，沒有可以指的了。
+- 拿舞者當例子的 10 處主規格條文：這次不改（見上表「不改、留著的」）。
+- 拿 mission-334／skill-384 當例子、而任務要移除的 4 條：
+  - mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」：改成不指名正式任務（「一個要求某技能 Lv 2 的任務」）。這三條講的是任務規則，不是正式內容有哪些任務；對應的後端測試改用測試內容裡帶 `requiredSkill` 的任務。
+  - wog-content-import「A skill condition is imported」：這條講的是正式內容照原版匯入了技能條件，只能指正式任務（匯入腳本已經退役，`WogImportTests` 釘的是正式內容檔）。改指 mission-337／skill-267（氣波）Lv 2：照實作順序，這個變更做完時 mission-337 還在。mission-337 之後由 tier-two-fighter 移除，這個情境的去留由那份變更決定（Claude 的決定、可改）。
 - missions「Completing a mission」的「The official missions grant no skill for now」與 wog-content-import 的例外清單各加上這次移除的編號。
 
 ### mission-334、335、336 與 monster-485 移出內容
@@ -118,7 +125,8 @@ monster-183 與 monster-484 是一般怪物，留著。item-3267 與 recipe-180 
 
 - `Silence` 可以帶 `chanceBonus`：`opponentHitPointsAbove`（1～99）與 `amount`（1～100 的整數，百分點）。
 - 擲封鎖的當下，被封鎖的那一方 HP × 100 大於 `opponentHitPointsAbove` × 最大 HP 時，機率加上 `amount`，最多 100；之後照舊乘上 1 − 對手的異常狀態抵抗。
-- 放在 `onHit` 時，看的是那一下傷害結算之後的 HP（Claude 的決定，和斬殺看暴擊之後的 HP 同一個原則）。
+- 放在 `onHit` 時，看的是命中後效果結算當下的 HP：那一下的傷害、斬殺、反射帶的回復都結算完之後（Claude 的決定、可改；和現有程式呼叫 `StrikeLanded` 的位置一致）。
+- 放在一級的效果清單時，看的是技能發動當下的 HP，同一次發動自己的削減目前 HP（`PercentDamage`）還沒扣（Claude 的決定、可改；現有程式是先擲封鎖、之後才把這次發動的傷害扣到對手身上）。
 - 可以放在一級的效果清單或出手的 `onHit`；玩家、怪物、寵物都一樣。
 - 說明文字：`命中後 封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +15），2 回合`。
 
@@ -132,8 +140,11 @@ monster-183 與 monster-484 是一般怪物，留著。item-3267 與 recipe-180 
 - 像光環：效果的回合數只跟著施放者算。寵物在效果期間才登場，登場後吃剩下的回合；寵物離場不影響主角身上的效果；施放者是寵物而牠倒下離場時，主角身上的那一份跟著結束。
 - 怪物沒有夥伴，`OwnSide` 對牠等於 `Caster`。平衡報告不帶寵物，也等於 `Caster`。
 - 施放者的放大（合奏、安可）會一起放大給夥伴的那一份（正值才放大）；夥伴自己的合奏不會放大收到的值，也不把它算進招數。
-- 只開放 `percent` 或 `amount`（不接受 `scaling`：照誰的能力算會有歧義）；可以放在有發動條件的一級或常駐的一級；不能放在 `onHit`，不能帶 `trigger`、`when`、`whileHitPointsBelow`、`openingRounds`、`extension`、`stacking`。
-- 說明文字把「自己」換成「自己與寵物」：`自己與寵物物理傷害 +15%，3 回合`。
+- 只開放 `percent` 或 `amount`（不接受 `scaling`：照誰的能力算會有歧義）；只能放在輔助技能，有發動條件的一級或常駐的一級都可以；不能放在 `onHit`，不能帶 `trigger`、`when`、`whileHitPointsBelow`、`openingRounds`、`extension`。
+- 攻擊技能不能有 `OwnSide`，載入拒絕（Claude 的決定、可改）：攻擊技能作用在自己身上的效果只算在那一次出手（battle-turn-flow 的規則），夥伴跟著吃一次出手的時間沒有意義，也避免繞過「攻擊技能自己身上的效果最多 1 回合」。
+- 效果自己的 `chance`：有發動條件的一級可以帶，照現有規則發動時擲一次，沒擲中時這次發動期間自己與夥伴都不吃；常駐的一級不能帶（現有規則「常駐效果不能有機率」）（Claude 的決定、可改）。
+- `stacking` 這次不處理：現在任何 `StatChange` 帶 `stacking` 都會在讀取時被拒。tier-two-fighter（排在後面）開放能力增減的 `stacking` 時，要在它的規格加上「`OwnSide` 不能帶 `stacking`」。
+- 說明文字把「自己」換成「自己與寵物」：`自己與寵物物理傷害 +15%，3 回合`。誰帶這一招都是同一句（Claude 的決定、可改）：說明文字跟著技能、不跟著持有者；孵成寵物的怪物帶這一招時，寵物頁看到的也是「自己與寵物」，實際是寵物與主角。目前正式內容沒有怪物帶 `OwnSide`，之後真的給怪物用再決定要不要分寫。
 - 規格 pet-combat「Effects stay with the combatant they belong to」跟著改：其他效果仍留在各自身上。
 - 沒有採用的做法：(a) 把效果複製一份掛到寵物的 `SkillCaster`——寵物後來才登場、回合數與放大要兩邊同步，容易不一致；(b) 只在戰歌寫死——不通用。
 
@@ -143,8 +154,12 @@ monster-183 與 monster-484 是一般怪物，留著。item-3267 與 recipe-180 
 
 ### 新零件三：每回合回復限定有增益時（`whileBuffed`）
 
-- 常駐一級的 `RestoreOverTime` 可以帶 `"whileBuffed": true`：回復那一步只有持有者「身上有增益」時才回復，其他規則照 tier-two-priest 的常駐回復（不佔戰鬥時間、有回復量才記一筆 `lasting` 的技能事件、合奏不放大）。戰報沿用現有句子「和聲持續作用，你回復 N 點 HP。」
-- 「身上有增益」的定義（依機制成品的草稿：有持續回合、加在自己身上的正面效果，常駐不算）：上一回合結束時，持有者有一招**有發動條件**的技能在持續中，而且那次發動帶著下面任何一種效果——對象是 `Caster` 或 `OwnSide`、值是正的 `StatChange`；`DamageReduction`；`RestoreOverTime`；`Reflect`。或者夥伴的 `OwnSide` 正值增減正落在持有者身上。常駐技能、對手身上的削弱、密藥都不算。
+- 常駐一級的 `RestoreOverTime` 可以帶 `"whileBuffed": true`：回復那一步只有持有者「身上有增益」時才回復，其他規則照 tier-two-priest 的常駐回復（不佔戰鬥時間、有回復量才記一筆 `lasting` 的技能事件、合奏不放大）。戰報沿用現有句子「和聲持續作用，你回復 N 點 HP。」和聲 Lv 5 同一步回 HP 也回 SP 時，照現有規則同一招合成一筆事件（帶 heal 與 SP gain），戰報寫成 HP、SP 兩行（現有的 `describeLasting`）。
+- 「身上有增益」的定義（Claude 的決定、可改；機制成品的草稿是「有持續回合、加在自己身上的正面效果，常駐不算」）：上一回合結束時，持有者身上有至少一個**仍在生效、作用在自己身上的正向效果**。逐個效果判斷，不是看技能還在不在持續：
+  - 算的效果種類只有四種：對象是 `Caster` 或 `OwnSide`、值是正的 `StatChange`；`DamageReduction`；`RestoreOverTime`；`Reflect`。來自持有者自己有發動條件的技能（攻擊或輔助都可以），而且那個效果當下仍在生效——還在自己的回合數（含延長）內、發動時自己的機率有擲中、帶 `whileHitPointsBelow` 的要當下 HP 低於門檻。`onHit` 或 `when` 觸發後生效的效果，生效期間一樣算。
+  - 或者夥伴的 `OwnSide` 正值增減正落在持有者身上。
+  - 不算的：技能還在持續、但算得上的效果已經結束（例如同一招的增益 2 回合、削弱 5 回合，第 3 回合起不算）；攻擊技能只在那一次出手生效的自己增減（出手結束就失效）；其他種類的效果（不耗 SP、必定命中／暴擊、追加傷害、連打、屬性等）；常駐技能；對手身上的削弱；負值；密藥。
+  - 這些答案都和現有程式判斷「效果是否生效」的方式（`SkillCaster` 的 `ActiveEffects`）一致，實作時直接沿用。
 - 用「上一回合結束時」是因為回復那一步排在到期處理之前（見 Context）：第 N 回合施放、持續 3 回合的戰歌，會在第 N+1、N+2、N+3 回合開頭各讓和聲回復一次；第 1 回合一定不回復。
 - 只能放在常駐一級的 `RestoreOverTime`；`false` 等同沒寫。
 - 說明文字前綴「有增益時 」：`有增益時 每回合回復 HP 最大值×1.5%`。
@@ -156,10 +171,11 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 ### 新零件四：施放時放大（`CastAmplify`）
 
 - 常駐效果，欄位 `chance`（1～100）與 `percent`（大於 0）。這個 `chance` 是零件自己的欄位，不是「常駐效果不能有機率」擋的那個通用機率。
-- 持有者發動一招**有發動條件、定位是輔助**的技能，而且那次發動至少有一個會被放大的值時，發動成立（條件通過、付完消耗）後擲一次。成功：那次發動在它持續的期間，會被放大的值乘上 1 + `percent` ÷ 100。
+- 持有者發動一招**有發動條件、定位是輔助**的技能（不分時機：出手前、命中後、回合結束、普通攻擊命中後都算），而且那一級的效果清單裡至少有一個會被放大的值（不看 `onHit` 與帶 `when` 的效果）時擲一次。成功：那次發動在它持續的期間，會被放大的值乘上 1 + `percent` ÷ 100。
+- 擲骰的位置（Claude 的決定、可改）：那次發動的最後一個骰——條件的機率、效果自己的機率、封鎖都擲完之後。可以放大的效果自己的機率沒擲中時照樣擲（看的是那一級有沒有這種值，不看擲骰結果），成功也照樣記事件。
 - 會被放大的值和合奏相同：對象是 `Caster` 或 `OwnSide` 的正值 `StatChange`、`DamageReduction` 的 `percent`、`RestoreOverTime` 每次的回復量。回合數、機率、對手身上的效果、當下的回復都不變（機制成品：「加倍的是效果的數值，不是持續回合」）。和合奏相乘。
 - 成功時緊接在那一招的技能事件後面記一筆技能事件：技能是帶 `CastAmplify` 的那一招、`triggered` 為真、`triggerKind` 是 `Amplified`，和那一招同一個時間、不佔戰鬥時間、沒有消耗。沒成功不記。
-- 持有者有好幾個 `CastAmplify` 時各擲各的，成功的 `percent` 相加。
+- 持有者有好幾個 `CastAmplify` 時各擲各的（照技能欄順序、同一招裡照效果順序），成功的 `percent` 相加；每一招有擲中的各記一筆 `Amplified` 事件，照技能欄順序。
 - 只能放在常駐一級的效果清單，`rounds` 0；不能放在 `onHit`，不能帶 `when`、`trigger`、`whileHitPointsBelow`、`openingRounds`。
 - 說明文字：`施放輔助技能時 25% 機率，這次的增益效果 +100%`。
 
@@ -174,8 +190,9 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 
 - 學習金額照前例：10 級的招 5,000／15,000／40,000／90,000／180,000／320,000／520,000／800,000／1,200,000／1,800,000；5 級的招 5,000／40,000／180,000／520,000／1,200,000；奧義 0。
 - 主動技能的發動條件是 `Chance` 100。
-- `description`（Claude 擬的文字，可在後台改）：葬心「一段叫人心頭發冷的旋律，聽見的人忘了怎麼出招。」、戰歌「唱給並肩作戰的夥伴聽，歌聲不停，鬥志不減。」、和聲「歌聲還在的時候，傷口也跟著慢慢癒合。」、安可「再來一次——這回唱得更響。」
-- 效果的說明文字由 `SkillSummary` 產生，例句見 skill-effects 的規格；例句和 `SkillSummary` 現有用字不合時停下回報，由主對話改規格。
+- 這份規格三張技能表與安可的所有數字都是機制成品的示意值（Claude 擬的，沒有模擬過），之後可以在後台改；規格的表只是這次內容的依據，不代表數值已經定案。
+- `description`（四句都是 Claude 擬的、可改，機制成品沒有這幾句；可在後台改）：葬心「一段叫人心頭發冷的旋律，聽見的人忘了怎麼出招。」、戰歌「唱給並肩作戰的夥伴聽，歌聲不停，鬥志不減。」、和聲「歌聲還在的時候，傷口也跟著慢慢癒合。」、安可「再來一次——這回唱得更響。」
+- 效果的說明文字由 `SkillSummary` 產生，例句見 skill-effects 的規格（2026-12-16 對過 `SkillSummary` 現有的用字與 tier-two-priest 的例句：「自己…」「封鎖對手技能 機率 N%」「每回合回復 HP 最大值×N%」「命中」都一致）；實作時發現不合就停下回報，由主對話改規格。
 
 ### 圖示
 
@@ -183,15 +200,25 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 
 ### 和其他二階變更的先後
 
-- **tier-two-priest 先做，由它定「每回合回復可以常駐、可以照最大值比例」的規則**（它的 skill-effects「Restoring over rounds」）。這個變更直接用它的欄位 `percentOfMaximum` 與常駐規則，不另外改那一條；`whileBuffed` 是加在它上面的新條文。要是順序必須反過來，先用 `/spectra-ingest` 把那一條的修改搬進這個變更再做。
-- tier-two-tamer 會加對象 `Pet`（只給寵物）並且也要改 pet-combat「Effects stay with the combatant they belong to」；`OwnSide`（自己與夥伴）和它不重複，但兩邊改同一條規格，後做的要以先做的條文為底再加自己的句子。
-- adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」的 `triggerKind` 清單：祈禱師加 `Rescued`、魔導師加 `Delayed`、馴獸師加 `PetRevived`、這次加 `Amplified`。後做的要保留先做的值與句子。
-- missions「Completing a mission」的移除清單、wog-content-import 的例外清單、combat-formulas 與 character-stats 的職業表（馴獸師改 job-17、格鬥家改 job-15、祈禱師改 job-13 的名稱）同樣是多個變更改同一條，後做的以當時的主規格為底。
+主對話定的實作順序：tier-two-priest → **tier-two-bard** → tier-two-mage → tier-two-fighter → tier-two-elemental-swordsman → tier-two-hexer → tier-two-tamer。
+
+- **tier-two-priest 先做，由它定「每回合回復可以常駐、可以照最大值比例」的規則**（它的 skill-effects「Restoring over rounds」）：常駐的回復每回合都回、順序是主角 → 在場的寵物 → 怪物、寵物只在場的回合回、被沉默照常、事件記在當下的戰鬥時間不推進時鐘、合奏不放大。這個變更直接用它的欄位 `percentOfMaximum` 與常駐規則，不另外改那一條；`whileBuffed` 是加在它上面的新條文。
+- **這個變更的 MODIFIED 條文是以 2026-12-15 的主規格為底寫的**。祈禱師封存後，下面三條主規格已經多了祈禱師的內容，動工前要以當時的主規格重併（tasks 1.1），不然封存時會把祈禱師加的內容蓋掉：
+  - adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」（祈禱師加 `Rescued` 與它的句子、情境）
+  - missions「Completing a mission」（祈禱師在移除清單加 mission-331～333 與 monster-483）
+  - wog-content-import「Missions, monsters and recipes use the extended rules」（祈禱師在例外清單加 monster-483）
+  其餘 MODIFIED（pet-combat「Effects stay with the combatant they belong to」、mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」）祈禱師沒有改，但同樣要對一次。
+- 排在後面的變更同樣以當時的主規格為底：adventure-screen 那一條的 `triggerKind`（魔導師加 `Delayed`、馴獸師加 `PetRevived`）、missions 與 wog-content-import 的清單（魔導師、格鬥家）都要保留這次加的 `Amplified` 與 mission-334～336、monster-485。
+- wog-content-import「A skill condition is imported」這次改指 mission-337；tier-two-fighter 移除 mission-337 時決定這個情境的去留。
+- tier-two-fighter 開放能力增減的 `stacking` 時，要加上「`OwnSide` 不能帶 `stacking`」。
+- tier-two-tamer（最後做）會加對象 `Pet`（只給寵物），並且也要改 pet-combat「Effects stay with the combatant they belong to」：它以這個變更封存後的條文為底，再加自己的句子。寵物身上各種增減的套用順序是「寵物自己的 → 主角 `target: Pet` 的 → 主角 `OwnSide` 的 → 怪物的」；這個變更實作時先照「寵物自己的 → 主角 `OwnSide` 的 → 怪物落在寵物身上的」做（主角那一邊是「主角自己的 → 寵物 `OwnSide` 的 → 怪物的」），留好中間插入 `Pet` 的位置。
+- 主規格兩張職業表與例子裡的舊職業名：這次不改，和 tier-two-priest、tier-two-fighter 一致。tier-two-tamer 的提案目前會改這兩張表與 item-use 的情境（把獸師改成馴獸師），和這個決定不一致，見「給主對話」。
 - 祈禱師的「解除減益」（`Cleanse`）解的是對手加在自己身上的減益，和這次的增益定義不相干。
 
 ### 硬規則
 
-- 遊戲規則只在 Domain：四個零件的結算在 `SkillCaster`、`WogBattle`；載入檢查在 `SkillPartRules`（內容載入與後台草稿共用）；Api 不做計算。
+- 遊戲規則只在 Domain：四個零件的結算在 `SkillCaster`、`WogBattle`；Api 不做計算。
+- 載入檢查分兩層（照現有做法）：放在哪裡、數值範圍、能不能和別的欄位一起用，寫在 Domain 的 `SkillPartRules.LevelPartsProblem`（內容載入與後台草稿共用）；欄位寫在不認得它的效果種類上（`DamageReduction` 帶 `target`、`Restore` 帶 `whileBuffed`、`Stun` 帶 `chanceBonus`），由 Infrastructure 的 `SkillPartsReader` 的欄位白名單擋下——Domain 的型別本來就放不進這些欄位，後台的紀錄型別也一樣。攻擊技能不能有 `OwnSide` 要看技能的定位，和現有的 `RoleProblem` 放在一起。
 - 內容只改 `backend/content/*.json`，用完整名稱：`OwnSide`、`chanceBonus`（`opponentHitPointsAbove`、`amount`）、`whileBuffed`、`CastAmplify`（`chance`、`percent`）。
 - `backend/openapi`、`frontend/src/api/schema.ts`、`admin/src/api/schema.ts` 是產生檔，用 `dotnet build` 與 `pnpm generate:api` 重新產生。
 - 後台只寫草稿；admin endpoint 不新增。
@@ -220,12 +247,12 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 
 **驗收**
 
-- 規格每個情境、每張例表的每一列都有通過的測試；`grep` 確認舊名只剩「不改、留著的」那幾處。
+- 規格每個情境、每張例表的每一列都有通過的測試；`git grep` 確認舊名只剩「不改、留著的」那幾處。
 - 平衡報告重存基準，job-16 以外的列若有變要找出原因。
 - 實機：轉成吟遊詩人、學三招、帶寵物打一段，逐格確認戰歌期間寵物的傷害數字變高、和聲的回復出現在有增益的回合、說明文字和規格的表一致；後台能打開並修改四招的新欄位。
 - `./scripts/check.sh` exit code 0。
 
-**範圍內**：job-16 的名稱與職業文字、三招與奧義的內容、四個新零件（Domain、載入、說明文字、後台）、`Amplified` 事件與戰報、pet-combat 的條文、移除三個任務與一隻任務怪、規格例子與對應的測試、圖示匯入。
+**範圍內**：job-16 的名稱與職業文字、三招與奧義的內容、四個新零件（Domain、載入、說明文字、後台）、`Amplified` 事件與戰報、pet-combat 的條文、移除三個任務與一隻任務怪、指名 mission-334 的四條規格例子與對應的測試、圖示匯入。
 
 **範圍外**：見 Non-Goals。
 
@@ -235,7 +262,8 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 - [我方效果讓寵物戰鬥的組合變多] 寵物登場的時機、離場、放大三者交錯 → 規格各寫一個情境，測試在 `WogBattle` 層級照情境寫。
 - [「有增益」看的是上一回合結束時] 戰歌到期的那個回合開頭和聲還會回復一次 → 這是照現有的回合順序定的，規格用例表寫死；使用者覺得不直覺時再改。
 - [安可的事件和施放事件同一時間] 兩筆事件擠在同一個時間點 → 前端測試與實機逐格確認播放順序；有問題就回報。
-- [多個變更改同一條規格] 見「和其他二階變更的先後」→ 套用前先看主規格當時的條文，以它為底。
+- [多個變更改同一條規格] 見「和其他二階變更的先後」→ tasks 1.1 在動工前以當時的主規格重併，封存前再對一次。
+- [主規格與測試裡還留著「舞者」] 玩家看不到，但讀規格的人會看到 job-16 兩個名字 → 列在「不改、留著的」，全部二階做完後一次整理。
 - [數字是示意值] 戰歌加到寵物、安可加倍可能偏強 → 平衡不在這次，報告只記錄變化。
 - [英文副標與樂手撞名的處理是 Claude 定的] → Open Questions 2。
 
@@ -247,3 +275,11 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 4. 戰歌 Lv 5 的命中值 +10% 預設只給自己，不給寵物，可以嗎？
 5. 和聲的「有增益」預設不含密藥與常駐效果、含夥伴給的我方增益，可以嗎？
 6. recipe-180 要不要另外給材料來源，或先不管？
+
+## 給主對話
+
+- **機制成品要回頭更新**（`.design-work/work/mechanics`，「EBO 遊戲機制」成品）：吟遊詩人做完後，把葬心、戰歌、和聲、安可標成已做進遊戲，並補上這次定下來、成品還沒寫的規則——「身上有增益」的逐效果定義（plan-interactions 的草稿是一句話）、安可的擲骰位置與放大範圍、沉默機率加成看哪個時間點的 HP、`OwnSide` 不能放在攻擊技能、戰歌的命中只給自己。Open Questions 有改動時一起更新。
+- **待辦：全部二階做完後一次整理舊職業名**。主規格 character-stats、combat-formulas 的職業表與其他例子、對應的測試名稱與註解，現在留著 job-10 狂戰士、job-13 風水師、job-15 武術家、job-16 舞者（這次留下的 10 處與測試見「改名的影響範圍」的「不改、留著的」）。`jobTexts.ts` 的 job-10 也還是 Berserker／狂戰士。
+- **tier-two-tamer 和這個決定不一致**（2026-12-16 查，沒有去改）：它的提案有 character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」、item-use「No item gives proficiency or skill points」三條 MODIFIED 把獸師改成馴獸師，design「改名」的表也寫「這次的規格差異改成馴獸師」。tier-two-fighter 是一致的（design 寫明主規格的表不改、等二階做完一次整理）。
+- **tier-two-mage、tier-two-fighter 的 wog-content-import 差異**目前還照抄「mission-334／skill-384」那個情境；這個變更封存後主規格會變成 mission-337／skill-267，它們重併時會跟著換，fighter 要決定情境的去留。
+- 數字都是示意值；安可擲中時戰歌 Lv 10 每回合回 20% 最大 SP、5 回合回滿（冷卻 7），平衡時留意。

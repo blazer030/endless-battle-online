@@ -1,12 +1,12 @@
 ## Purpose
 
-The second-tier job 元素劍士 (`job-18`), reached from 戰士 and 術士 together: its job record and change conditions, the skills it teaches, its mastery skill, its job text and its images.
+The second-tier job 元素劍士 (`job-18`), reached from 戰士 and 術士 together: its job record and change conditions, the skills it teaches, its mastery skill, its texts, and the images of the job and of its skills.
 
 ## ADDED Requirements
 
 ### Requirement: job-18 is 元素劍士, a second-tier job of 戰士 and 術士
 
-The released content SHALL define the job `job-18` named 元素劍士 with tier 2, `parentId` `job-6`, no stat requirements, and `proficiencyRequirements` of exactly two entries in this order: `job-6` at level 3 and `job-7` at level 3. Its other values SHALL be those of the table below, and it SHALL have no starting HP or SP. The job–skill relation SHALL pair `job-18` with exactly `skill-791`, `skill-792` and `skill-793`. The twelve jobs `job-6` to `job-17` SHALL stay as they were.
+The released content SHALL define the job `job-18` named 元素劍士 with tier 2, `parentId` `job-6`, no stat requirements, and `proficiencyRequirements` of exactly two entries in this order: `job-6` at level 3 and `job-7` at level 3. Its other values SHALL be those of the table below, and it SHALL have no starting HP or SP. The job–skill relation SHALL pair `job-18` with exactly `skill-791`, `skill-792` and `skill-793`. Every other job of the released content SHALL keep its values.
 
 | Field | Value |
 | --- | --- |
@@ -23,7 +23,7 @@ The released content SHALL define the job `job-18` named 元素劍士 with tier 
 #### Scenario: The released content loads with the new job
 
 - **WHEN** the released content is loaded
-- **THEN** it has thirteen or more jobs, `job-18` has the values of the table, and each of `job-6` to `job-17` has the name, tier, parent, requirements and values it had before
+- **THEN** `job-18` has the values of the table, and every job the content had before still has the values it had
 
 #### Scenario: The job list shows both requirements
 
@@ -213,14 +213,25 @@ The released content SHALL define the job `job-18` named 元素劍士 with tier 
 - **WHEN** a battle is fought
 - **THEN** the element roll and the damage increase apply as they do for a 元素劍士
 
-### Requirement: The job pages name 元素劍士
+### Requirement: The job pages and the skill pages name 元素劍士
 
-The game frontend's job texts SHALL have an entry for `job-18` with the English name `Spellblade` and the description `將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。`. The job list and the job detail SHALL show them as they do for the other jobs.
+The game frontend's job texts SHALL have an entry for `job-18` with the English name `Spellblade` and the description of the table, and the four skills SHALL have the `description` of the table in the released content. The job list, the job detail and the skill pages SHALL show them as they do for the other jobs and skills.
 
-#### Scenario: The job detail shows the text
+#### Scenario: Texts
 
-- **WHEN** the player opens 元素劍士's detail
-- **THEN** the English name reads `Spellblade` and the description is the sentence above
+##### Example: wording
+
+| Id | Text |
+| --- | --- |
+| `job-18` English name | `Spellblade` |
+| `job-18` description | `將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。` |
+| `skill-791` `description` | `劍鋒纏上元素魔力，斬擊與魔法在同一瞬間落下。` |
+| `skill-792` `description` | `魔力見底時向四周的元素借力，順勢灌進下一劍。` |
+| `skill-793` `description` | `讓元素在身邊流轉成一層護壁，每一刻的屬性都不相同。` |
+| `skill-613` `description` | `與元素的呼吸合而為一，每一劍都帶著不同的屬性。` |
+
+- **WHEN** the player opens 元素劍士's detail and the four skills
+- **THEN** each text of the table is shown
 
 #### Scenario: The detail lists both conditions
 
@@ -228,26 +239,28 @@ The game frontend's job texts SHALL have an entry for `job-18` with the English 
 - **WHEN** the player opens 元素劍士's detail
 - **THEN** `轉職條件` shows ✓ `戰士熟練度 Lv 3` and ✕ `術士熟練度 Lv 3`, the button is disabled with `還有 1 項條件未達成`, and `前一階職業` shows 戰士's row
 
-### Requirement: The four elemental swordsman skills have icons
+#### Scenario: 元素劍士 is on 戰士's advancement route only
 
-The content manifest SHALL have a skill icon for `skill-791`, `skill-792`, `skill-793` and `skill-613`, imported with the skill icon specification of the `content-assets` capability.
+- **WHEN** the player opens 戰士's detail and then 術士's detail
+- **THEN** 戰士's `進階路線` has a row for 元素劍士 and 術士's has none
 
-#### Scenario: Icons are listed
+### Requirement: The elemental swordsman's images are imported when they arrive
 
-- **WHEN** `pnpm cli missing skills` is run in `tools/assets` after the import
-- **THEN** none of the four skills is reported missing
+The five job images of `job-18` — the portraits `portraits/job-18-male` and `portraits/job-18-female`, the job icon `job-icons/job-18`, the job scene `job-scenes/job-18` and the job background `job-backgrounds/job-18` — and the skill icons of `skill-791`, `skill-792`, `skill-793` and `skill-613` SHALL be content images of their categories in the `content-assets` capability: each SHALL be imported with the specification of its category when its source image is delivered, and the content manifest is not required to list any of them before that. As long as an image is not in the manifest, every screen SHALL show the placeholder of its category in its place and SHALL NOT report a load failure. `job-18` SHALL use the seal of `job-6` and SHALL NOT have a seal of its own.
 
-### Requirement: 元素劍士 has job images
+#### Scenario: The job is shown before its images arrive
 
-The content manifest SHALL have the portraits `job-18-male` and `job-18-female`, the job icon `job-18`, the job scene `job-18` and the job background `job-18`, each imported with its category's specification of the `content-assets` capability. Until an image is imported, every screen that shows it SHALL show the placeholder of its category. `job-18` SHALL have no job seal of its own and SHALL use the seal of `job-6`.
+- **GIVEN** a manifest without any image of `job-18`
+- **WHEN** the player opens the job list on the second tier and then the detail of 元素劍士
+- **THEN** the row and the detail are shown with the placeholders, the seal of 戰士 is used, and no load failure is reported
 
-#### Scenario: Before the images arrive
+#### Scenario: The skills are shown before their icons arrive
 
-- **GIVEN** a content manifest without any `job-18` image
-- **WHEN** the player opens the job list at tier II and then 元素劍士's detail
-- **THEN** the row and the detail show the placeholders of their categories and the seal of 戰士, and no load failure is shown
+- **GIVEN** a manifest without an icon of `skill-791`, `skill-792`, `skill-793` and `skill-613`
+- **WHEN** the player opens the skill pages of a 元素劍士
+- **THEN** each of the four skills is shown with the skill placeholder and no load failure is reported
 
-#### Scenario: After the import
+#### Scenario: A delivered image is imported with its category's specification
 
-- **WHEN** `pnpm cli missing` is run in `tools/assets` after the five images are imported
-- **THEN** none of `portraits/job-18-male`, `portraits/job-18-female`, `job-icons/job-18`, `job-scenes/job-18` and `job-backgrounds/job-18` is reported missing
+- **WHEN** a source image of one of the nine images is imported with `pnpm cli import` in `tools/assets`
+- **THEN** `pnpm cli missing` no longer reports that image, and the images that were not delivered are still reported missing and still shown as placeholders

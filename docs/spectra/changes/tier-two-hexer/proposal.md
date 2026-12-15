@@ -16,11 +16,12 @@
   - 持續傷害的「疊層」：出手命中後的 `DamageOverTime` 可以帶 `layers`（每次幾層、最多幾層）；施加時擲一次異常狀態抵抗，成功才加層並重新計算回合；有疊層的持續傷害不會讓技能停在「持續中」，冷卻好了就能再放。
   - 效果「強化持續傷害」（`DamageOverTimeBoost`）：常駐，自己造成的持續傷害提高一個百分比，以及／或者讓每一跳可以暴擊。
   - 能力增減的新項目「技能發動機率」（`SkillActivationChance`）：讓一方技能的 `Chance` 條件（怪物的發動率也是）乘上一個百分比。
-- **抵抗的規則**：規格 combat-formulas 原本寫「持續傷害一定生效」，改成「疊層的持續傷害在施加時擲一次抵抗」；每一跳的傷害照舊乘（1 − 抵抗率）。
-- **戰鬥事件**：技能事件多兩個欄位 `critical`（這一跳持續傷害有沒有暴擊）與 `layers`（疊層持續傷害結算時的層數）；遊戲畫面的戰報多三句。
+- **抵抗的規則**：規格 combat-formulas 原本寫「持續傷害一定生效」，改成「疊層的持續傷害在施加時擲一次抵抗」；每一跳的傷害照舊乘（1 − 抵抗率）。這一條的末句同時從「players and monsters」改成「players, pets and monsters」：寵物本來就照 pet-combat 用同一條公式，這裡只是把字補齊，行為不變。
+- **兩條現有條文加例外**：skill-strikes「Triggered effects last their rounds」原本把出手 `onHit` 的效果都算進技能的持續回合（持續中不能再發動），pet-combat「The monster's effects on an opponent fall on its target of that round」原本規定怪物的一招「落在一個對象身上時不會對另一個再發動」。疊層的持續傷害和這兩句相反（它不讓技能停在持續中、主角與寵物各有層數），所以兩條各加一句只限疊層的例外，其餘文字不動。
+- **戰鬥事件**：技能事件多兩個欄位 `critical`（這一跳持續傷害有沒有暴擊）與 `layers`（疊層持續傷害結算時的層數）；遊戲畫面的戰報多了帶層數與暴擊的句子（四句）。
 - **技能說明文字、後台技能表單**跟著支援新零件。
 - **同名技能**：內容裡已有一招舊的施毒（skill-434，原刺客的技能，現在沒有職業教、怪物還在用）。新的施毒是另一筆（skill-801），兩招同名並存、舊的不改名不刪——和騎士的反擊（skill-722 與 skill-153）、一階的連擊、急影、祝福之曲同一個做法。
-- **圖**：職業立繪（男、女）、職業圖示、職業場景、職業詳細背景、戰鬥圖，以及四張技能圖示，由 EBO-design 產；圖到之前畫面顯示該類的佔位圖，不擋其他任務。
+- **圖**：職業立繪（男、女）、職業圖示、職業場景、職業詳細背景、戰鬥圖，以及四張技能圖示，由 EBO-design 產；圖到之前畫面顯示該類的佔位圖。圖沒到不擋其他任務、也不擋封存：規格只要求「圖到了照該類規格匯入、沒到顯示佔位圖」，驗收時還沒到的圖記進 `.spectra/todos.json`。
 - **不需要畫面設計稿**：職業列表一列一職、可以捲動；職業詳細的轉職條件本來就一行一個條件；職業數量與編號沒有寫死在版面裡（查證結果見 design.md）。
 
 ## Non-Goals (optional)
@@ -36,24 +37,26 @@
 ### Modified Capabilities
 
 - `skill-effects`: 新增疊層的持續傷害、強化持續傷害、技能發動機率的增減；它們的說明文字、載入限制，以及對怪物與寵物同樣成立。
-- `combat-formulas`: 異常狀態抵抗的條文：疊層的持續傷害在施加時擲一次抵抗，沒過就不加層、不重新計算回合。
+- `combat-formulas`: 異常狀態抵抗的條文：疊層的持續傷害在施加時擲一次抵抗，沒過就不加層、不重新計算回合；末句補上寵物。
+- `skill-strikes`: 「Triggered effects last their rounds」加例外：`onHit` 裡疊層的持續傷害不算進技能的持續回合。
+- `pet-combat`: 「The monster's effects on an opponent fall on its target of that round」加例外：怪物疊層的持續傷害不佔那一招的持續，主角與寵物各有層數與剩餘回合。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件。
 - `adventure-screen`: 技能事件多 `critical` 與 `layers`，戰報顯示層數與持續傷害的暴擊。
 
 ## Impact
 
-- Affected specs: tier-two-hexer-skills（新）、skill-effects、combat-formulas、content-draft、admin-console、adventure-screen
+- Affected specs: tier-two-hexer-skills（新）、skill-effects、combat-formulas、skill-strikes、pet-combat、content-draft、admin-console、adventure-screen
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - Modified: backend/EndlessBattle.Domain/Battle/SkillCaster.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs、backend/EndlessBattle.Domain/Battle/BattleModifiers.cs、backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - Modified: backend/EndlessBattle.Domain/Battle/SkillCaster.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs、backend/EndlessBattle.Domain/Battle/BattleModifiers.cs、backend/EndlessBattle.Domain/Battle/BattleEvents.cs、backend/EndlessBattle.Domain/Battle/RoundResolver.cs（持續傷害的暴擊要用它算魔法那一面的暴擊率與暴擊傷害）
   - Modified: backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs、backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - Modified: backend/EndlessBattle.Application/Skills/SkillSummary.cs、backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs、backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
   - Modified: backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs（技能事件的兩個欄位）
   - Modified: backend/openapi 兩份文件、frontend/src/api/schema.ts、admin/src/api/schema.ts（產生檔）
-  - Modified: frontend/src/api/adventureData.ts、frontend/src/game/battleEvents.ts、frontend/src/game/battleLog.ts、frontend/src/game/stageModel.ts、frontend/src/game/jobTexts.ts
+  - Modified: frontend/src/api/adventureData.ts、frontend/src/game/battleEvents.ts、frontend/src/game/battleLog.ts、frontend/src/game/stageModel.ts、frontend/src/game/jobTexts.ts、frontend/src/game/jobTexts.test.ts（寫死職業清單）
   - Modified: admin/src/content/skills 的技能表單與轉換
   - Modified: frontend/src/assets/content-manifest.json（由 tools/assets 匯入圖時更新）
-  - Modified: backend/EndlessBattle.Tests（含 backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs、backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs 裡寫死 12 個職業的地方）、frontend 與 admin 的測試、backend/balance-baseline/report.json
+  - Modified: backend/EndlessBattle.Tests（含 backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs、backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs、backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs 裡寫死職業數量或逐職業對照的地方，以及 backend/EndlessBattle.Tests/Support/CustomContent.cs 的 `NewSkillIds`）、frontend 與 admin 的測試、backend/balance-baseline/report.json
   - 不涉及：資料表與 migration、scaffold 產生檔、admin 路由、tools/content-sheet 的程式（只驗證來回轉換）

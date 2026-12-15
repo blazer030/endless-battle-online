@@ -13,7 +13,7 @@
   - 默契（skill-783，被動，5 級）：寵物的物理與魔法傷害 +10～30%；Lv 5 登場率再加 10 個百分點。
 - **奧義**：skill-612 從野性咆哮（主動）改成不離不棄（被動）：每場一次，寵物倒下時以最大 HP 的 30% 回到場上。
 - **六個新零件與一個新條件**（通用、內容檔可設定、後台可編、說明文字會描述）：
-  - 能力增減的對象多一個「寵物」（`target: Pet`），以及只給寵物用的「登場率」。
+  - 能力增減的對象多一個「寵物」（`target: Pet`），以及只給寵物用的「登場率」（點數加在乘強度係數之後；太強、係數 0 的寵物仍然叫不出來）。
   - 效果「寵物補一下」（`PetAssist`）。
   - 效果「寵物登場」（`PetEntry`，直接登場或擲一次登場率）。
   - 效果「替寵物回血」（`PetRestore`）。
@@ -24,8 +24,9 @@
 - **戰鬥規則**：寵物可以在寵物步驟以外登場（技能叫出來的當回合就行動，並成為怪物這回合剩下時間的目標）；寵物倒下後可以被奧義帶回場上一次。
 - **戰鬥事件**：寵物被回血記成一筆施放者是寵物的技能事件（沿用現有欄位）；奧義觸發記一筆技能事件，觸發種類多一個值 `PetRevived`，後面接現有的寵物登場事件。舞台沿用現有的寵物登場、回血、倒下呈現，不做新動畫。
 - **技能說明文字、後台技能表單**跟著支援新零件。
-- **規格裡的例子**：主規格裡寫著「獸師」的三處（character-stats 與 combat-formulas 的職業表、item-use 交心得書的情境）改成馴獸師。
-- **圖示**：四招的技能圖示由 EBO-design 產，匯入 R2。
+- **戰鬥規則的現況補實**：寵物倒下時「牠放的效果與怪物掛在牠身上的效果結束」現在只是被擋住、沒有真的清掉；回場前先把清除做實（行為不變）。
+- **規格裡的例子**：主規格裡寫著「獸師」的三處（character-stats 與 combat-formulas 的職業表、item-use 交心得書的情境）這次不改，全部二階職業做完後一次整理（主對話 2026-12-16 的決定，祈禱師、吟遊詩人、格鬥家也這樣處理）。
+- **圖示**：四招的技能圖示由 EBO-design 產，圖交付時匯入 R2；還沒到的顯示技能佔位圖，不擋封存。
 - 沒有任務或任務怪要移除：正式內容裡沒有任務要求或獎勵 job-17 的舊技能（要求 job-17 的七個任務都只看職業）。
 
 ## Non-Goals (optional)
@@ -43,7 +44,7 @@
 
 ### New Capabilities
 
-- `tier-two-tamer-skills`: 馴獸師（job-17）的名稱、三招技能與奧義每一級的內容，以及四張圖示。
+- `tier-two-tamer-skills`: 馴獸師（job-17）的名稱、三招技能與奧義每一級的內容，以及四張圖示（交付時匯入）。
 
 ### Modified Capabilities
 
@@ -53,24 +54,22 @@
 - `adventure-screen`: 技能事件的觸發種類多一個值 `PetRevived` 與它的戰報句子；寵物倒下後又登場時舞台把牠放回場上。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件。
-- `character-stats`: 職業表裡 job-17 的名稱改成馴獸師。
-- `combat-formulas`: 職業表裡 job-17 的名稱改成馴獸師。
-- `item-use`: 交心得書的情境改用馴獸師。
 
 ## Impact
 
-- Affected specs: tier-two-tamer-skills（新）、skill-effects、pet-combat、battle-turn-flow、adventure-screen、content-draft、admin-console、character-stats、combat-formulas、item-use
+- Affected specs: tier-two-tamer-skills（新）、skill-effects、pet-combat、battle-turn-flow、adventure-screen、content-draft、admin-console
 - Affected code:
   - Modified（content）: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json
   - Modified（Domain）: backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - Modified（Domain）: backend/EndlessBattle.Domain/Battle/WogBattle.cs、SkillCaster.cs、BattleModifiers.cs、BattleEvents.cs、BattlePet.cs
-  - Modified（Domain）: backend/EndlessBattle.Domain/Pets/PetEntryChance.cs、CarriedPet.cs
+  - Modified（Domain）: backend/EndlessBattle.Domain/Battle/WogBattle.cs、SkillCaster.cs、BattleModifiers.cs、BattleEvents.cs
+  - 沒有碰到（登場率點數在戰鬥中加，形狀不變）: backend/EndlessBattle.Domain/Battle/BattlePet.cs、backend/EndlessBattle.Domain/Pets/PetEntryChance.cs、CarriedPet.cs、backend/EndlessBattle.Application/Pets/PetService.cs（獸欄清單的登場率不含技能加成）
   - Modified（Infrastructure）: backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs、SkillCodec.cs、JsonGameContent.cs
   - Modified（Application）: backend/EndlessBattle.Application/Skills/SkillSummary.cs、backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs、SkillEffectRecordConversion.cs、SkillPartsCheck.cs
   - Modified（Api，產生檔）: backend/openapi 兩份文件、frontend/src/api/schema.ts、admin/src/api/schema.ts
-  - Modified（frontend）: frontend/src/game/battleEvents.ts、battleLog.ts、stageModel.ts、jobTexts.ts，frontend/src/api/adventureData.ts，frontend/src/ui/character/testing.ts
-  - Modified（admin）: admin/src/content/skills 的技能表單、轉換與預覽
+  - Modified（frontend）: frontend/src/game/battleEvents.ts、battleLog.ts、stageModel.ts、jobTexts.ts、jobTexts.test.ts，frontend/src/api/adventureData.ts，frontend/src/ui/character/testing.ts，frontend/src/ui/adventure/AdventureStage.tsx、AdventureStage.css
+  - Modified（admin）: admin/src/content/skills 的技能表單、轉換與預覽（SkillEffectFields.tsx 的對象與能力標籤在加 enum 值的任務當場補）
   - Modified（frontend，匯入圖示時由 tools/assets 更新）: frontend/src/assets/content-manifest.json
-  - Modified（Tests）: backend/EndlessBattle.Tests、frontend 與 admin 的測試、backend/balance-baseline/report.json
+  - Modified（Tests）: backend/EndlessBattle.Tests（含 Support/CustomContent.cs 與 Content/OfficialSkillTests.cs 的 NewSkillIds、Content/TierOneJobSkillsTests.cs）、frontend 與 admin 的測試、backend/balance-baseline/report.json
   - 沒有碰到：db（不需要 migration）、Api 的端點程式
-- 和進行中的變更 `pet-raising` 動到同一批寵物與戰鬥程式（backend/EndlessBattle.Domain/Pets、backend/EndlessBattle.Domain/Battle 裡寵物的登場率與戰鬥數值），兩者不能同時實作；先後見 design。
+- 實作順序排在職業線最後（priest → bard → mage → fighter → elemental-swordsman → hexer → tamer）；動工前要拿當時的主規格重併 MODIFIED 的條文（`tier-two-bard` 也改 pet-combat「Effects stay with the combatant they belong to」，priest、bard、mage 也改 adventure-screen 的戰報條文，mage 也改 battle-turn-flow 的回合步驟）。
+- 和進行中的變更 `pet-raising` 都動到寵物的登場率與戰鬥程式（backend/EndlessBattle.Domain/Battle 的寵物步驟），兩者不能同時實作、誰後做誰對齊；不等它。先後見 design。

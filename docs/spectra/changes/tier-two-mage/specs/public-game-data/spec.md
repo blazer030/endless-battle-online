@@ -11,9 +11,15 @@
 
 ##### Example: warrior skills
 
-- **GIVEN** the official content, where `job-6` (戰士) teaches `skill-701` 重斬 and `skill-702` 鐵壁 (each max level 5, no prerequisite), and `job-13` (風水師) teaches `skill-221` 星芒 (max level 7, prerequisite 暴雪 level 3)
+- **GIVEN** the official content, where `job-6` (戰士) teaches `skill-701` 重斬 and `skill-702` 鐵壁 (each max level 5, no prerequisite)
 - **WHEN** a client requests `GET /api/public/jobs`
-- **THEN** the `job-6` entry lists 重斬, 鐵壁 in that order, each with prerequisite null and 5 level entries; in the `job-13` entry 星芒 has `maxLevel` 7, prerequisite `{ "skillId": "skill-209", "name": "暴雪", "level": 3 }` and 7 level entries
+- **THEN** the `job-6` entry lists 重斬, 鐵壁 in that order, each with prerequisite null and 5 level entries
+
+##### Example: a skill with a prerequisite
+
+- **GIVEN** the test content (`backend/EndlessBattle.Tests/TestContent`), where `berserker` (測試狂戰士) teaches `advanced-burst` 狂暴爆氣 (max level 5, prerequisite 爆氣 `burst` level 3)
+- **WHEN** a client requests `GET /api/public/jobs`
+- **THEN** in the `berserker` entry 狂暴爆氣 has `maxLevel` 5, prerequisite `{ "skillId": "burst", "name": "爆氣", "level": 3 }` and 5 level entries
 
 #### Scenario: Level summary matches the skill page
 

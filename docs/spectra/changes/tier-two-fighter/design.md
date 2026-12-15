@@ -58,7 +58,8 @@
 | `backend/content/jobs.json` | job-15 的 `name` | 改成格鬥家 |
 | `frontend/src/game/jobTexts.ts` | job-15 的英文名 `Martialist`、介紹「以拳腳戰鬥、越戰越勇的武術家。」 | 英文名改 `Fighter`，介紹改寫成一句含「格鬥家」的話（照機制成品格鬥家頁的語氣） |
 | `frontend/src/ui/character/testing.ts`、`admin/src/content/jobs/testData.ts`、`admin/src/content/jobs/JobListPage.test.tsx` 的註解 | 測試用的假資料與註解 | 跟著改名 |
-| `backend/content/missions.json` | mission-251、252 的標題與說明（武術家修煉）；mission-337～339 的委託人「野獸之力武術家 疾風之影」 | 251、252 不改（規格 wog-content-import 規定任務保留原標題與說明，劍士那次 mission-240、241 也沒改）；337～339 整筆移除 |
+| `backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs`（170～174 行）、`admin/src/content/jobs/JobListPage.test.tsx`（171 行） | 指 job-15 的區域變數 `martialist` | 改成 `fighter`（命名用完整字詞、名實相符；只是變數名，行為不變） |
+| `backend/content/missions.json` | mission-251、252 的標題與說明（武術家修煉）；mission-337～339 的委託人「野獸之力武術家 疾風之影」 | 251、252 不改（規格 wog-content-import「Missions, monsters and recipes use the extended rules」：「The original values of content already imported SHALL NOT change」；劍士那次 mission-240、241 的標題也還是「狂戰士修煉」）；337～339 整筆移除 |
 | 主規格 combat-formulas、character-stats、admin-console | 用「job-15 武術家」標示的表格列與例子 | 不改（劍士那次同樣的「job-10 狂戰士」也留著；這幾條是全部職業共用的大表，等二階都做完一次整理） |
 | `backend/EndlessBattle.Tests/TestContent/jobs.json` | 測試內容裡編號 `martialist` 的職業 | 不改（測試內容，不是正式內容） |
 | `docs/art/`、`docs/research/`、`docs/superpowers/`、封存的變更 | 歷史紀錄與素材對照 | 不改 |
@@ -106,7 +107,9 @@ Lv 1～4 的「每下的命中值降低 30%」做成同一級的能力增減：�
 - 不會連鎖：追加出手的下不算普通攻擊（現有規則），而且載入拒絕在追加出手的技能（時機 `AfterNormalAttackHit`）上寫這個標記。所以一下帶標記的命中，最多讓每招裝著的追加出手技能各發動一次。
 - 追加出手照當下生效的修正計算，包含這一招作用在自己身上的效果（流星拳 Lv 1～4 的命中值 −30% 也算在途中的迴響上）。這是 Claude 的決定：追加出手夾在同一次出手裡，另外排除要多一套「暫時不算」的規則。
 - 追加出手的下不算這一招的下：不影響彗星拳的「全部命中」、不觸發這一招的命中後效果。
-- `MultiHit` 不改變這一筆的下數。機制成品寫的是「下數的強化也吃得到」，但那一列標的是五階再談；現有的 `MultiHit` 是「普通攻擊打幾下」，套到五下的一筆上要先定是相乘還是相加。這是 Claude 的決定，列在未定事項。
+- 追加出手打倒誰之後剩下的下怎麼辦（Claude 的決定、可改，照現有程式 `WogBattle.cs` 的 `Over()` 與「寵物倒下時剩下的下打新的目標」）：主角或怪物歸零、或攻擊方自己歸零（追加出手的那一下被反射打倒；攻擊方可能是寵物）時，剩下的下不打、也不擲骰；怪物的追加出手打倒的是寵物時，戰鬥繼續，剩下的下改打主角。現有程式在追加出手結束後只檢查主角與怪物，攻擊方是寵物、在追加出手裡被反射打倒時迴圈不會停——這次要補上並有一條測試。
+- 怪物與寵物帶標記時，追加出手（來源是普通攻擊）照「那一下打中的面」算，不另外擲普通攻擊的面（Claude 的決定、可改；和現有程式對普通攻擊後追加出手的做法一致）。玩家照職業的普通攻擊面。
+- `MultiHit` 不改變這一筆的下數（暫定）。機制成品寫的是「下數的強化也吃得到」，但那一列標的是五階再談；現有的 `MultiHit` 是「普通攻擊打幾下」，套到五下的一筆上要先定是相乘還是相加。這是 Claude 的決定，列在未定事項。使用者定的規則是「同時吃得到強化普通攻擊的效果」，照字面現有的 `MultiHit` 也算一種強化普通攻擊下數的效果，所以規格裡這條情境標「provisional」，使用者決定後再改。現有程式本來就是這個行為（出手清單的下數不看 `MultiHit`），那條測試預期一寫就通過，是確認用的，不是失敗測試。
 - 迴響追加的那一下照「施放者的普通攻擊」算（現有規則），不是照流星拳那一下的 40%。
 - 沒有做成整招的旗標，也沒有做成「發動後這回合視為普通攻擊」的效果：前者標不到單獨的一筆，後者會把同回合其他出手也算進去。
 
@@ -122,6 +125,10 @@ Lv 1～4 的「每下的命中值降低 30%」做成同一級的能力增減：�
 - 每個帶 `stacking` 的效果各自記層數（現在整個施放者共用一個計數；有了歸零與到期，斬鐵和氣貫一起裝時要分開）。
 - 加層的規則沿用現有的：普通攻擊、技能出手、追加出手的一下命中後加一層，加層的那一下自己不吃新的一層；持續傷害、反射、斬殺、寵物的出手不算。
 - 被暈眩（沒有出手）、被 `when` 略過的一筆、魔法被抵抗減半、寵物落空都不算落空。
+- 追加出手（迴響）的那一下落空也算落空、會歸零（Claude 的決定、可改）。依據只有機制成品互動規則頁標「示意」的來源表（追加攻擊算一下），不是使用者定的。格鬥家自己是兩面普通攻擊、迴響不會落空；物理職業帶著氣貫與迴響時才遇得到。
+- 沉默不影響累加與歸零（Claude 的決定、可改）：被沉默時層數照樣加、照樣到期、照樣歸零。現有的斬鐵累加本來就不看沉默（`AttackHitLanded` 不檢查），劍意的減少冷卻則會被沉默擋下，兩者不同是現況。
+- 對象是「我方」（`OwnSide`）的能力增減不能帶 `stacking`，載入拒絕（tier-two-bard 留下的備註：它加 `OwnSide` 時 `StatChange` 還不能帶 `stacking`，要這份開放時補上）。`OwnSide` 是 tier-two-bard 加的；照實作順序這份動工時它已經在主規格與程式裡，規格寫成「內容接受這個對象時」，測試照寫。萬一順序變了、動工時還沒有 `OwnSide`，這一列先不做並回報。
+- 累加的能力增減只接受正的 `percent`（Claude 的決定、可改）：負值乘上層數會把倍率推到 0 以下，目前沒有技能需要越疊越弱；0 或負值載入時拒絕。
 - 「持續 5 回合」機制成品沒有寫是每層各自倒數還是整疊一起算。這裡定成整疊一起、每次命中重新起算（Claude 的決定：每層各自倒數要記十個時間，說明也難寫）。
 - 載入只接受百分比（`percent`）；點數（`amount`）與 `scaling` 先不開放（Claude 的決定：目前沒有技能需要）。
 
@@ -136,10 +143,27 @@ skill-610 從主動變被動。舊存檔若把連環裝在主動欄，戰鬥時�
 ### 心眼與鐵布衫：用現有零件
 
 - 心眼：自己的 `HitRating` 百分比、該級回合數；Lv 5 起加自己的 `PhysicalCriticalRating` +15%；Lv 10 再加自己的 `PhysicalCriticalDamage` 與 `MagicCriticalDamage` 各 +25 點。機制成品寫「暴擊傷害提高 25%」，暴擊傷害在技能零件裡是點數，而且沒有寫哪一面；這裡照騎士凜然的前例做成點數、兩面都加（Claude 的決定）。
-- 鐵布衫：常駐、自己的 `PhysicalArmor` 百分比；Lv 5 再加 `MagicArmor` +25%。
+- 鐵布衫：常駐、自己的 `PhysicalArmor` 百分比；Lv 5 再加 `MagicArmor` +25%。最高 Lv 5 在機制成品標的是「暫定最高 Lv 5」，這次照 5 級做，之後可以在後台加級。
 - 同一個戰鬥值的百分比是相加的：心眼 Lv 1（+20%）期間放流星拳 Lv 1（−30%），命中值是 −10%。
 
 實作時先各寫一條測試確認這些現有零件如規格所寫；不是的話回報，在這個變更裡補上。
+
+### 後台紀錄要比內容先做
+
+後台是把整份 `skills.json` 轉成型別化的紀錄再寫回：`ContentCodec` 設了 `UnmappedMemberHandling.Disallow`，`SkillRecord` 的效果是固定的 `JsonDerivedType` 清單，列舉不收未知的值。正式內容一出現紀錄不認得的鍵（`countsAsNormalAttack`、`StatChange` 的 `stacking`、`stacking` 的 `rounds`／`resetOnMiss`），`SkillCodecTests.SkillCodec_RoundTripsContentFiles`（逐位元組比對正式內容）與拿正式內容當底的 Admin 測試（`AdminContentUpdateTests`、`AdminJobTests` 等）就會失敗，直到紀錄支援這些欄位。
+
+所以任務的先後是：新零件（第 1 組）→ 後台紀錄的後端部分（3.1：紀錄、轉換、寫回時鍵的順序、OpenAPI 與 `schema.ts`）→ 內容（2.2）。後台表單（3.2）只是畫面，不擋內容。3.1 用測試內容或測試自建的技能驗，正式四招的讀出寫回在內容之後另一項（3.4）。
+
+### wog-content-import「A skill condition is imported」改成「正式內容沒有技能條件」
+
+原版有可用技能條件的任務只有四個：mission-328（魔導師）、mission-331（風水師）、mission-334（舞者）、mission-337（武術家），正好各由 tier-two-mage、tier-two-priest、tier-two-bard 與這份移除。tier-two-bard 把這個情境從 mission-334 改指 mission-337，並註明去留由這份決定。這份做完後正式內容裡沒有任何任務帶 `requiredSkill`，情境沒有正式任務可指，所以改成「No official mission has a skill condition for now」（Claude 的決定、可改；另一個做法是整個拿掉）。技能條件本身的行為由 mission-objectives「A mission can require a skill level」用測試內容驗，不受影響。
+
+`WogImportTests` 裡兩條讀 mission-334（tier-two-bard 之後是 mission-337）的測試，實際驗的是：
+
+- `Import_WritesSkillCondition`：只有一個斷言——那個正式任務的 `RequiredSkill` 等於指定的技能與等級。改寫成 `OfficialContent_HasNoSkillConditionForNow`：正式內容的每個任務 `RequiredSkill` 都是 null。
+- `Import_RestoresPrerequisitesOfMissionsNowImported`：兩個斷言——mission-112 的前置是 mission-111、那個正式任務的前置是 mission-317。第一個不動；第二個改指 mission-325「背叛與憎恨(1)」（job-17，前置同樣是 mission-317，這份做完時還在內容裡）。mission-325 之後若被 tier-two-tamer 移除，由那份再換。
+
+動工時若前面三份有哪一份還沒做（它的任務還在、還帶 `requiredSkill`），這個情境與第一條測試就不成立：停下回報，不硬改。
 
 ### 學習金額與發動條件
 
@@ -205,7 +229,7 @@ skill-610 從主動變被動。舊存檔若把連環裝在主動欄，戰鬥時�
 - **格鬥家的普通攻擊不會讓氣貫歸零**（兩面、魔法必中）：見決策；落空的風險只在流星拳，Lv 1～4 的命中值 −30% 會讓這個風險變大。
 - **層數改成每個效果各自記**：斬鐵的行為要完全不變，現有的累加測試不能改期望值。
 - **recipe-175 做不出來**：見移除任務的決策。
-- **和其他二階職業的提案同時進行**：這次修改的 skill-effects、skill-strikes、missions、wog-content-import 四條既有規格條文，其他提案也可能修改同一條；後封存的那一份要以當時的主規格為底重新套用，不能直接蓋掉。兩邊都會重存平衡基準、重新產生 OpenAPI 與 `schema.ts`。
+- **和其他二階職業的提案同時進行**：實作順序由主對話定為 tier-two-priest → tier-two-bard → tier-two-mage → tier-two-fighter → 其餘，這份排第四。missions「Completing a mission」與 wog-content-import「Missions, monsters and recipes use the extended rules」兩條，priest、bard、mage（後者還有 central-continent-monsters）也各自修改；輪到這份實作時，要先以當時的主規格為底重寫這兩條的差異（把前面三份已經加進去的任務與任務怪保留，再加上 mission-337～339 與 monster-490；「four of those missions」之類的數量跟著改），不能拿現在這份的文字直接蓋掉。skill-effects、skill-strikes 的三條目前只有這份在改，動工前仍要對一次主規格。每一份都會重存平衡基準、重新產生 OpenAPI 與 `schema.ts`，以前一份完成後的狀態為底。
 - **立繪還是舊圖**：改名後畫面上的職業圖仍是現有的 job-15 圖。
 - 完成後仍不能部署 NAS（怪物重調前）。
 
@@ -215,7 +239,12 @@ skill-610 從主動變被動。舊存檔若把連環裝在主動欄，戰鬥時�
 
 - 複合線的轉職條件：格鬥家要不要加上戰士熟練度 Lv 3（一行內容）；`parentId` 只有一個，職業列表的上一階與進階路線要顯示盜賊還是戰士。騎士（戰士＋樂手）同樣還沒加。
 - 由普通攻擊觸發的效果「每回合最多觸發幾次」：方向已定（每個技能自己設、不填就是不限），欄位與數字還沒有；迴響、劍意各填多少，或劍意改成每命中 5 下減 1 回合。
-- `MultiHit`（與之後強化普通攻擊下數的技能）要不要影響視為普通攻擊的出手、怎麼算（機制成品標五階再談）。
+- `MultiHit`（與之後強化普通攻擊下數的技能）要不要影響視為普通攻擊的出手、怎麼算（機制成品標五階再談的是餘威、漸入佳境；現有的 `MultiHit` 沒有被談到）。這次：不影響，規格情境標 provisional。
+- 追加出手（迴響）落空算不算讓氣貫歸零的落空（這次：算）。
+- 沉默時累加要不要停（這次：不影響）。
+- 累加的能力增減要不要允許負值（這次：只接受正的 `percent`）。
+- 怪物的追加出手打倒寵物後，這次出手剩下的下要不要改打主角（這次：照現有規則改打主角）；怪物與寵物帶標記時追加出手照哪一面（這次：那一下打中的面）。
+- 鐵布衫的最高等級（機制成品：暫定 Lv 5；這次：5 級）。
 - 機制成品「技能互動的規則」頁標示意、待定的通則（四種傷害來源、追加攻擊一層為止的完整寫法、增益與削弱的數法、異常狀態的特性與暈眩免疫期）都沒有做進這次；這次只用到「追加出手不再引出追加出手」，那是現有規則。
 - 追加出手夾在流星拳中間時要不要吃流星拳的命中值 −30%（這次：吃）。
 - 氣貫的「持續 5 回合」是整疊一起算還是每層各自倒數（這次：整疊、每次命中重新起算）；落空的定義遇到兩面的一下（這次：任一份命中就不算落空）。
@@ -223,3 +252,11 @@ skill-610 從主動變被動。舊存檔若把連環裝在主動欄，戰鬥時�
 - 格鬥家的普通攻擊要不要從兩面改成物理（影響氣貫會不會被普通攻擊歸零）。
 - 任務 mission-251、252 的標題與說明還寫武術家與舊技能名；主規格幾張大表還用舊名標示 job-10、job-15。要不要改、什麼時候改。
 - recipe-174、175、176 的材料沒有來源，要不要補來源或先移出配方。
+
+## 給主對話
+
+不在這個變更的範圍、要另外處理的事：
+
+- `frontend/src/game/jobTexts.ts` 的 job-10 還是 `Berserker`／「捨棄防守換取破壞力的狂戰士。」，`jobTexts.test.ts` 也釘著這一筆；`jobs.json` 的 job-10 已經是劍士（tier-two-swordsman 沒有改到前端的職業介紹）。這次只改 job-15，job-10 另外補。
+- 這個變更完成後要回頭更新機制成品（「EBO 遊戲機制」，來源 `.design-work/work/mechanics`）：流程頁「連續命中累加、落空歸零：還沒」改成已做；這次定下來的做法寫回去——氣貫整疊一起計時、每次命中重新起算；追加出手落空也歸零；心眼 Lv 10 的暴擊傷害是 25 點、兩面；流星拳 Lv 1～4 的命中 −30% 也算在途中的迴響上；`MultiHit` 暫不影響視為普通攻擊的出手。使用者改了其中任何一項，規格與成品一起改。
+- 審查時讀程式的推測（沒有跑測試確認）：普通攻擊連打（`MultiHit`）的寵物，在追加出手裡被反射打倒後，現有迴圈可能同樣不會停。這次只要求帶標記的出手這條路要停並有測試；實作時若確認普通攻擊那條路也有，回報後另開修正。

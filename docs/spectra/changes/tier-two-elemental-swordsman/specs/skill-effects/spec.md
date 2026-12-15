@@ -2,7 +2,7 @@
 
 ### Requirement: A skill can wait for low skill points
 
-A condition of kind `SkillPointsBelow` SHALL have `percent`, a whole number from 1 to 100, and no other field. It SHALL hold when the caster's SP at the moment the skill is tried, before the skill's own costs are taken, × 100 is below `percent` × the caster's maximum SP. It SHALL be checked without a roll, together with the other conditions that need no roll and before any `Chance` condition is rolled: when it does not hold, the skill SHALL NOT be activated and no random number SHALL be consumed for it. The condition SHALL work for a player, a monster and a pet alike.
+A condition of kind `SkillPointsBelow` SHALL have `percent`, a whole number from 1 to 100, and no other field. It SHALL hold when the caster's SP at the moment the skill is tried, before the skill's own costs are taken, × 100 is below `percent` × the caster's maximum SP. It SHALL be checked without a roll, together with the other conditions that need no roll and before any `Chance` condition is rolled: when it does not hold, the skill SHALL NOT be activated and no random number SHALL be consumed for it. A level whose only condition is `SkillPointsBelow` SHALL be a level with conditions, not an always-on level. The condition SHALL work for a player, a monster and a pet alike.
 
 #### Scenario: The skill waits until SP is low
 
@@ -32,11 +32,11 @@ A condition of kind `SkillPointsBelow` SHALL have `percent`, a whole number from
 
 ### Requirement: Strengthening the next hit
 
-An effect of kind `NextHit` SHALL have at least one of `damagePercent`, a number above 0 and at most 1000, and `alwaysCritical` with the value true, and SHALL have `rounds` 0. It SHALL come into force when its skill is activated and SHALL stay in force until its holder throws its next hit: a hit of the holder's normal attack, or a hit of a strike of the holder's attack skill. It SHALL apply to that one hit and stop with it, whether the hit lands or not. A hit with a physical and a magic part SHALL count as one hit, and both parts SHALL take the effect. Of a skill of several hits only the first hit thrown SHALL take it.
+An effect of kind `NextHit` SHALL have at least one of `damagePercent`, a number above 0 and at most 1000, and `alwaysCritical` with the value true, and SHALL NOT have `rounds`. It SHALL come into force when its skill is activated and SHALL stay in force until its holder throws its next hit: a hit of the holder's normal attack, or a hit of a strike of the holder's attack skill. It SHALL apply to that one hit and stop with it, whether the hit lands or not. A hit with a physical and a magic part SHALL count as one hit, and both parts SHALL take the effect. Of an action of several hits — a skill of several hits, or a normal attack given several hits by a `MultiHit` effect — only the first hit thrown SHALL take it.
 
-With `damagePercent`, the minimum and maximum of each part of that hit — after the strike entry's percent and its `DamageMultiplier` adjustment — SHALL be multiplied by (1 + `damagePercent` ÷ 100) and rounded half away from zero; `BonusDamage` SHALL NOT be multiplied. With `alwaysCritical`, each part of that hit SHALL be treated as with the strike adjustment `AlwaysCritical`: a part that lands is a critical, not limited by the critical chance cap or the opponent's critical resistance.
+With `damagePercent`, the hit's damage SHALL be multiplied by (1 + `damagePercent` ÷ 100). For a normal attack, the minimum and maximum of each part SHALL be multiplied and rounded half away from zero before the roll, and `BonusDamage` SHALL NOT be multiplied. For a hit of a strike entry, the factor SHALL be multiplied together with the entry's `DamageMultiplier` and `DamagePerSkillPointSpent` adjustments and applied where and how those are applied for the entry's source. With `alwaysCritical`, each part of that hit SHALL be treated as with the strike adjustment `AlwaysCritical`: a part that lands is a critical, not limited by the critical chance cap or the opponent's critical resistance.
 
-An action in which the holder is stunned throws no hit and SHALL leave the effect in force. A follow-up strike, a pet's hit, reflected damage and damage over time SHALL neither take the effect nor stop it. Activating the skill again while its effect is still in force SHALL replace the effect, not add to it. When `NextHit` effects of several skills are in force on one holder, all SHALL apply to the same hit — their `damagePercent` values added together — and all SHALL stop with it. The effect SHALL NOT count as a lasting effect of its skill: the skill SHALL be activated again as soon as its cooldown and conditions allow. An effect still in force when the battle ends SHALL be dropped.
+An action in which the holder is stunned throws no hit and SHALL leave the effect in force. A silence on the holder SHALL NOT stop the effect: the normal attack the silenced holder throws SHALL take it. A follow-up strike, a pet's hit, reflected damage and damage over time SHALL neither take the effect nor stop it. Activating the skill again while its effect is still in force SHALL replace the effect, not add to it. When `NextHit` effects of several skills are in force on one holder, all SHALL apply to the same hit — their `damagePercent` values added together — and all SHALL stop with it. The effect SHALL NOT count as a lasting effect of its skill: the skill SHALL be activated again as soon as its cooldown and conditions allow, a `BuffAmplify` SHALL NOT change the effect, and a skill whose only effects are `NextHit` SHALL NOT be counted among the lasting skills of the `Amplifying buffs` requirement. An effect still in force when the battle ends SHALL be dropped.
 
 #### Scenario: Only the next hit is stronger
 
@@ -59,7 +59,9 @@ An action in which the holder is stunned throws no hit and SHALL leave the effec
 | a normal attack that lands | stopped; that hit was boosted |
 | a normal attack that misses | stopped |
 | an attack skill of 3 hits | stopped; only the first hit was boosted |
+| a normal attack of 2 hits from a `MultiHit` effect | stopped; the first hit is 130 before armor and the second 100 |
 | the holder is stunned | still in force; the first hit of the action after it is boosted |
+| the holder is silenced and makes a normal attack | stopped; that hit was boosted |
 
 - **WHEN** the holder's next action is that of a row
 - **THEN** the effect is as the row says
@@ -78,6 +80,21 @@ An action in which the holder is stunned throws no hit and SHALL leave the effec
 - **WHEN** the damage of a row happens
 - **THEN** it is as the row says
 
+#### Scenario: The boost multiplies with the strike's own adjustments
+
+##### Example: a holder with physical damage 100 to 100, a `NextHit` of `damagePercent` 30 in force, no critical
+
+| The hit | Damage before armor |
+| --- | --- |
+| a normal attack | 130 |
+| a normal attack with a `BonusDamage` of 20 | 150 |
+| a strike of 100 percent of the physical damage with `DamageMultiplier` 150 | 195 |
+| a strike of 100 percent of the physical damage with `DamagePerSkillPointSpent` 2 after spending 10 SP | 156 |
+| a strike of source `NormalAttack` with percent 50 | 65 |
+
+- **WHEN** the hit of a row lands
+- **THEN** its damage before armor is that of the row
+
 #### Scenario: A guaranteed critical
 
 - **GIVEN** a holder with physical damage 100 to 100 and physical critical damage 150, with a `NextHit` of `damagePercent` 30 and `alwaysCritical` true in force, and an opponent the holder would never hit critically
@@ -90,15 +107,21 @@ An action in which the holder is stunned throws no hit and SHALL leave the effec
 - **WHEN** the holder's normal attack lands in the third round
 - **THEN** the hit is boosted by 30 percent, not by 60
 
+#### Scenario: Amplifying buffs leaves it alone
+
+- **GIVEN** a holder with physical damage 100 to 100, an always-on `BuffAmplify` of 50 percent, and one support skill with conditions whose only effect is a `NextHit` with `damagePercent` 30, activated this round
+- **WHEN** the holder's normal attack lands without a critical
+- **THEN** the hit is 130 before armor, and the number of lasting skills counted by the `BuffAmplify` is 0
+
 ### Requirement: Element effects can roll a random element each round
 
-The `element` of an `AttackElement` or `DefenseElement` effect SHALL accept the value `Random`, and such an effect SHALL accept `excludeDisadvantaged`, true or false, false when left out. An effect with `element` `Random` SHALL be allowed only in a level without conditions and SHALL have `rounds` 0.
+The `element` of an `AttackElement` or `DefenseElement` effect SHALL accept the value `Random`, and an effect with `element` `Random` SHALL accept `excludeDisadvantaged`, true or false, false when left out. An effect with `element` `Random` SHALL be allowed only in a level without conditions of a skill with timing `BeforeAttack`, SHALL have `rounds` 0, and SHALL NOT have `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`. An effect with a fixed element SHALL NOT have `excludeDisadvantaged`.
 
-For every such effect in force, one element SHALL be rolled in each round, the first round included, after the pet step and before the support phase of the round order of the `battle-turn-flow` capability, in the order player, pet on the field, monster, and for one combatant its `AttackElement` effects before its `DefenseElement` effects, each in the combatant's skill order. The rolled element SHALL be the holder's attack element or defense element for the whole of that round, used exactly as the element of a fixed `AttackElement` or `DefenseElement` effect is.
+For every such effect of an equipped skill, one element SHALL be rolled in each round, the first round included, after the pet step and before the support phase of the round order of the `battle-turn-flow` capability, in the order player, pet on the field, monster, and for one combatant its `AttackElement` effects before its `DefenseElement` effects, each in the combatant's skill order. A pet that is not on the field at that moment SHALL NOT roll. A silence on the holder SHALL NOT stop the roll or the element, as for any always-on level. The rolled element SHALL be the holder's attack element or defense element for the whole of that round, used exactly as the element of a fixed `AttackElement` or `DefenseElement` effect is, and SHALL stay for the round even when the combatant it was rolled against falls during the round.
 
-The candidates SHALL be the six elements 1 to 6. With `excludeDisadvantaged` true, one element SHALL be left out when the opponent has an element: for an `AttackElement`, the element whose multiplier attacking the opponent's element is the disadvantage multiplier; for a `DefenseElement`, the element against which the opponent's element has the advantage multiplier. The opponent SHALL be the monster for a player and a pet, and the monster's target of the round for the monster. The opponent's element SHALL be the element it entered the battle with — the element of its definition for a monster, none for a player — and SHALL NOT be an element given by a skill effect. When the opponent has no element, no candidate SHALL be left out. The roll SHALL pick one candidate with equal chance from the battle's random source: with the candidates in ascending order of element number, a roll of k from 1 to the number of candidates picks the k-th.
+The candidates SHALL be the six elements 1 to 6. With `excludeDisadvantaged` true, one element SHALL be left out when the opponent has an element: for an `AttackElement`, the element whose multiplier attacking the opponent's element is the disadvantage multiplier; for a `DefenseElement`, the element against which the opponent's element has the advantage multiplier. The opponent SHALL be the monster for a player and a pet, and the monster's target of the round, decided in the pet step, for the monster. The opponent's element SHALL be the element it entered the battle with — the element of its definition for a monster, the element of its species for a pet, none for a player — and SHALL NOT be an element given by a skill effect. When the opponent has no element, no candidate SHALL be left out. The roll SHALL pick one candidate with equal chance from the battle's random source: with the candidates in ascending order of element number, a roll of k from 1 to the number of candidates picks the k-th.
 
-A battle in which no such effect is in force SHALL consume the same random numbers and record the same events as before this capability had the value. No event SHALL be recorded for a roll. When a fixed-element effect and a `Random` effect of the same kind are in force on one combatant, the precedence SHALL be that of two fixed-element effects.
+When several `AttackElement` effects, or several `DefenseElement` effects, are in force on one combatant, the one later in the combatant's skill order SHALL give the element, whether it is fixed or `Random`; every `Random` effect SHALL still make its roll. A battle in which no combatant has such an effect SHALL consume the same random numbers and record the same events as before this capability had the value. No event SHALL be recorded for a roll.
 
 #### Scenario: The defense element changes every round
 
@@ -122,9 +145,47 @@ A battle in which no such effect is in force SHALL consume the same random numbe
 
 #### Scenario: An opponent without an element
 
-- **GIVEN** a monster with an always-on `AttackElement` `Random` with `excludeDisadvantaged` true, fighting a player with no element effect
+- **GIVEN** a monster with an always-on `AttackElement` `Random` with `excludeDisadvantaged` true, fighting a player with no element effect and no pet on the field
 - **WHEN** the element is rolled
 - **THEN** there are six candidates, and every hit of the monster has `elementMultiplier` 1
+
+#### Scenario: The monster's candidates follow its target of the round
+
+##### Example: a monster with an always-on `AttackElement` `Random` with `excludeDisadvantaged` true
+
+| The monster's target of the round | Candidates |
+| --- | --- |
+| the player | 1, 2, 3, 4, 5, 6 |
+| a pet of element 2 (水) | 1, 2, 4, 5, 6 |
+| the player, in the round after that pet fell | 1, 2, 3, 4, 5, 6 |
+
+- **WHEN** the monster's element is rolled in a round with the target of a row
+- **THEN** the candidates are those of the row
+
+#### Scenario: The rolled element stays when the target falls
+
+- **GIVEN** a monster whose attack element of the round was rolled against a pet, and the pet falls before the monster's follow-up strike of that round
+- **WHEN** the follow-up strike lands on the player
+- **THEN** the monster attacks with the element rolled for the round
+
+#### Scenario: The later skill gives the element
+
+##### Example: a player with two always-on skills, a monster of element 2 (水)
+
+| Earlier skill | Later skill | Attack element of the round | Element rolls made |
+| --- | --- | --- | --- |
+| `AttackElement` 地 | `AttackElement` `Random`, rolled 3 | 3 (火) | 1 |
+| `AttackElement` `Random`, rolled 3 | `AttackElement` 地 | 1 (地) | 1 |
+| `AttackElement` `Random`, rolled 3 | `AttackElement` `Random`, rolled 5 | 5 (風) | 2 |
+
+- **WHEN** the round of a row is resolved
+- **THEN** the attack element and the number of rolls are those of the row
+
+#### Scenario: A silenced holder still rolls
+
+- **GIVEN** a silenced holder of an always-on `DefenseElement` `Random`, a monster of element 2 (水) and an element roll of 3
+- **WHEN** the monster's hit lands in that round
+- **THEN** the attack event has `elementMultiplier` 1.2
 
 #### Scenario: Battles without the effect are unchanged
 
@@ -166,6 +227,12 @@ The condition `SkillPointsBelow`, the effect `NextHit` and the `Random` value of
 - **WHEN** the pet's skill is activated and the player and then the pet strike
 - **THEN** the pet's hit is boosted and the player's hit is not
 
+#### Scenario: A pet rolls against the monster
+
+- **GIVEN** a pet on the field with an always-on `DefenseElement` `Random` with `excludeDisadvantaged` true, and a monster of element 2 (水)
+- **WHEN** the pet's element is rolled
+- **THEN** the candidates are 1, 2, 4, 5 and 6, and the roll is made after the player's rolls and before the monster's
+
 ### Requirement: Effect text describes the elemental swordsman parts
 
 The generated text of a skill level SHALL describe the new parts with these sentences, joined with the other parts as the existing text is.
@@ -205,24 +272,110 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | --- | --- |
 | `SkillPointsBelow` with `percent` 0 | refused |
 | `SkillPointsBelow` with `percent` 101 | refused |
+| `SkillPointsBelow` with `percent` 12.5 | refused |
 | `SkillPointsBelow` with `percent` 100 | accepted |
 | `NextHit` with neither `damagePercent` nor `alwaysCritical` | refused |
 | `NextHit` with `alwaysCritical` false and no `damagePercent` | refused |
 | `NextHit` with `damagePercent` 0 | refused |
 | `NextHit` with `damagePercent` 1001 | refused |
-| `NextHit` with `rounds` 2 | refused |
+| `NextHit` with `rounds` | refused |
 | `NextHit` in a level without conditions | refused |
 | `NextHit` in a skill of role `Attack` | refused |
 | `NextHit` in an `onHit` list | refused |
-| `NextHit` with `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds` | refused |
+| `NextHit` with `when` | refused |
+| `NextHit` with `trigger` | refused |
+| `NextHit` with `whileHitPointsBelow` | refused |
+| `NextHit` with `extension` | refused |
+| `NextHit` with `openingRounds` | refused |
 | `NextHit` with `damagePercent` 30 in a level with conditions of a `Support` skill | accepted |
+| `NextHit` with only `alwaysCritical` true in a level with conditions of a `Support` skill | accepted |
 | `DefenseElement` with `element` `Random` in a level with conditions | refused |
 | `AttackElement` with `element` `Random` and `rounds` 3 | refused |
 | `AttackElement` with `element` `Random` in an `onHit` list | refused |
+| `DefenseElement` with `element` `Random` and `when` | refused |
+| `DefenseElement` with `element` `Random` and `trigger` | refused |
+| `DefenseElement` with `element` `Random` and `whileHitPointsBelow` | refused |
+| `DefenseElement` with `element` `Random` and `extension` | refused |
+| `DefenseElement` with `element` `Random` and `openingRounds` | refused |
+| `AttackElement` with `element` `Random` in a level without conditions of a skill with timing `AfterNormalAttackHit` | refused |
 | `DefenseElement` with `element` 地 and `excludeDisadvantaged` true | refused |
+| `DefenseElement` with `element` 地 and `excludeDisadvantaged` false | refused |
+| `DefenseElement` with an `element` that is neither one of the six element names nor `Random` | refused |
 | `DefenseElement` with `element` `Random` and `rounds` 0 in a level without conditions | accepted |
 | `AttackElement` with `element` `Random`, `excludeDisadvantaged` true and `rounds` 0 in a level without conditions | accepted |
-| `DefenseElement` with an `element` that is neither one of the six element names nor `Random` | refused |
 
 - **WHEN** a skill with the content of a row is loaded
 - **THEN** the result is as in the row
+
+## MODIFIED Requirements
+
+### Requirement: Activation conditions are a list
+
+Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove` and `SkillPointsBelow`. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
+
+#### Scenario: Two conditions must both hold
+
+- **GIVEN** a skill level with conditions `HitPointsBelow` 30 and `Chance` 30
+- **WHEN** the player is at 50% HP
+- **THEN** the skill does not activate and no random number is drawn for it
+
+##### Example: combined conditions
+
+| Player HP | Roll (1–100) | Activates |
+| --------- | ------------ | --------- |
+| 50% | not drawn | no |
+| 20% | 25 | yes |
+| 20% | 31 | no |
+
+#### Scenario: Chance covers all effects
+
+- **GIVEN** 施毒 with condition `Chance` 25 and effects `StatChange` opponent attack −8% and `DamageOverTime` intelligence × 10%
+- **WHEN** the roll is 20
+- **THEN** both effects apply
+
+#### Scenario: An effect's own chance is rolled after activation
+
+- **GIVEN** 斯巴達 with conditions `StatAbove` strength and `Chance` 40, and effects `StatChange` caster physicalCriticalChance +20 and `Stun` chance 12
+- **WHEN** the player's strength is above the monster's, the activation roll is 30 and the stun roll is 50
+- **THEN** the critical chance rises by 20 and the monster is not stunned
+
+#### Scenario: A silenced side does not use skills
+
+- **GIVEN** a combatant hit by `Silence` lasting 2 rounds, whose own skill has condition `Chance` 100
+- **WHEN** the next two rounds are resolved
+- **THEN** that combatant's skill does not activate and no random number is drawn for it, and it activates again in the round after
+
+#### Scenario: A chance on an effect kind without chance support is rejected
+
+- **WHEN** a `MultiHit` effect has a `chance` value
+- **THEN** loading fails with a `GameContentException` that names the skill id and level
+
+#### Scenario: No conditions means always on
+
+- **GIVEN** a passive skill whose levels have no conditions
+- **WHEN** the player enters a battle with it equipped
+- **THEN** its effects apply from the first round without any roll
+
+#### Scenario: A lasting skill does not activate again
+
+- **GIVEN** a skill level with conditions `HitPointsBelow` 50 and `Chance` 100, and an effect lasting 3 rounds
+- **WHEN** it activates in round 1 and the player's HP stays below 50% through round 4
+- **THEN** it does not activate in rounds 2 and 3, no random number is drawn for it in those rounds, and it activates again in round 4
+
+#### Scenario: A stat condition blocks the skill
+
+- **GIVEN** 劍雨 with conditions `StatAbove` magicAttack and `Chance` 40
+- **WHEN** the player's magic attack is 50 and the monster's magic attack is 60
+- **THEN** the skill does not activate, no SP is spent, and no random number is drawn for it
+
+#### Scenario: An always-on level cannot have costs
+
+- **WHEN** a skill level lists no conditions and a `SkillPoints` cost of 3
+- **THEN** loading fails with a `GameContentException` that names the skill id and level
+
+#### Scenario: A stat change on the caster can have its own chance
+
+- **GIVEN** a skill level with condition `Chance` 100 and the effect `StatChange` caster physicalDamage +50% for 3 rounds with `chance` 50
+- **WHEN** the content is loaded
+- **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
+

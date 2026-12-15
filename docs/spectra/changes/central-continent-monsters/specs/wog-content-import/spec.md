@@ -79,9 +79,9 @@ The import SHALL write the original skills of each imported monster that is stil
 
 #### Scenario: A series skill uses level 1
 
-- **GIVEN** the original monster 88 with the skill 魔盾-水 Lv2 at rate 10, where 魔盾-水 is imported with one level
+- **GIVEN** the original monster 137 生化魔物 with the skill 魔盾-水 Lv2 at rate 11, where 魔盾-水 is imported with one level
 - **WHEN** the import runs
-- **THEN** `monster-skills.json` has that skill at level 1 with rate 10
+- **THEN** `monster-skills.json` has the row `monster-137`, `skill-198`, level 1, rate 11
 
 #### Scenario: A repeated skill keeps the higher level
 
@@ -119,7 +119,7 @@ The import SHALL write the original skills of each imported monster that is stil
 
 ### Requirement: Missions, monsters and recipes use the extended rules
 
-The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475` and `monster-476`, the mission monsters of three of those missions, and except the missions, ordinary monsters and mission monsters that the `central-continent-monsters` capability removes. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules, the kill target of `mission-340` and the daily pools, which the `central-continent-monsters` capability sets. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: the two missions that give a pet (`mission-73`, `mission-312`) SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported.
+The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475` and `monster-476`, the mission monsters of three of those missions, and except the missions, ordinary monsters and mission monsters that the `central-continent-monsters` capability removes. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules, the kill targets of `mission-104`, `mission-105`, `mission-108` and `mission-340` and the daily pools, which the `central-continent-monsters` capability sets. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: the two missions that give a pet (`mission-73`, `mission-312`) SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported.
 
 #### Scenario: Several kill targets are imported
 

@@ -2,9 +2,11 @@
 
 ### Requirement: Damage over time can build up in layers
 
-A `DamageOverTime` effect in the `onHit` list of a strike entry SHALL accept an optional `layers` object with `perApplication` and `maximum`, whole numbers with `perApplication` at least 1 and `maximum` from `perApplication` to 99; with it the effect is a layered damage over time and its `rounds` SHALL be at least 1. A level SHALL have at most one layered damage over time.
+A `DamageOverTime` effect in the `onHit` list of a strike entry SHALL accept an optional `layers` object with `perApplication` and `maximum`, whole numbers with `perApplication` at least 1 and `maximum` from `perApplication` to 99; with it the effect is a layered damage over time and its `rounds` SHALL be at least 1. A layered damage over time SHALL have no `chance` of its own. A level SHALL have at most one layered damage over time, and a level that has one SHALL have no `DamageOverTime` without `layers`, neither in its effects nor in an `onHit` list.
 
-Each time the effect starts — the first hit of its entry that lands in an activation — it SHALL be rolled once at 100 × (1 − the afflicted combatant's status resistance rate against the caster). When the roll passes, the layers this skill has on that combatant SHALL grow by `perApplication`, to at most `maximum`, and the effect SHALL tick at the start of each of the next `rounds` rounds, counted anew from this application. When the roll fails, the layers and the rounds left SHALL stay as they were. When the rounds run out, every layer SHALL be removed together.
+Each time the effect starts — the first hit of its entry that lands in an activation — it SHALL be rolled once at 100 × (1 − the afflicted combatant's status resistance rate against the caster). When the roll passes, the layers this skill has on that combatant SHALL grow by `perApplication`, to at most `maximum`, and the effect SHALL tick at the start of each of the next `rounds` rounds, counted anew from this application. When the roll fails, the layers and the rounds left SHALL stay as they were. The application roll SHALL be made after the rolls the other effects of the same `onHit` list make when they start (each effect's own `chance`, then `Silence`), and SHALL be made whatever those rolls gave. A passing application SHALL be reported as an `onHit` effect on the opponent that came into force is reported — a skill event with `triggered` true and `opponent` set, without an amount; a resisted application SHALL count as an effect that did not come into force and SHALL by itself record no event.
+
+When the rounds run out, every layer SHALL be removed together, in the countdown step of the round of the last tick. An application that passes later in that same round SHALL start from no layers.
 
 A tick SHALL be settled in the damage-over-time step of the round as any tick of damage over time is: its amount SHALL be the effect's `scaling` amount × the layers, multiplied before any rounding, then multiplied by (1 − the afflicted combatant's status resistance rate), rounded half away from zero and at least 1, as true damage, limited by a `DamageCap` and held by an `Endure` of that combatant. Its skill event SHALL have `lasting` true and SHALL carry the layers in `layers`.
 
@@ -34,6 +36,31 @@ A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be 
 - **WHEN** the battle runs through round 6
 - **THEN** the ticks at the start of rounds 2, 3, 4 and 5 each deal 20 with 1 layer, and there is no tick in round 6
 
+#### Scenario: An application in the round of the last tick starts from no layers
+
+- **GIVEN** the same skill with 1 layer per application, whose application passes in round 1, is resisted in round 3 and passes in round 5
+- **WHEN** the battle runs through round 10
+- **THEN** the ticks at the start of rounds 2, 3, 4 and 5 each deal 20 with 1 layer, the ticks at the start of rounds 6, 7, 8 and 9 each deal 20 with 1 layer, and there is no tick in round 10
+
+#### Scenario: Applications are reported as other on-hit effects are
+
+##### Example: the skill event of the application
+
+| Application | Other effects in the `onHit` list | Skill event with `triggered` true at the hit |
+| --- | --- | --- |
+| passes | none | one, with `opponent` set and no amount |
+| resisted | none | none |
+| resisted | a `StatChange` on the opponent that comes into force | one, for the `StatChange` |
+
+- **WHEN** the entry of a row lands
+- **THEN** the skill events are as the row says, and the battle log writes no line for the application
+
+#### Scenario: The application is rolled last
+
+- **GIVEN** an `onHit` list with a `Silence` of chance 50 and a layered damage over time, and an opponent with status resistance rate 0
+- **WHEN** the entry lands
+- **THEN** the silence roll is made first and the application roll second, and the application roll is made whether or not the silence passed
+
 #### Scenario: The skill is not held back by its own poison
 
 - **GIVEN** an attack skill with cooldown 1 whose only effect is a layered damage over time of 4 rounds in `onHit`
@@ -55,7 +82,7 @@ A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be 
 
 ### Requirement: Strengthening damage over time
 
-An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the status resistance rate and before the single rounding. A critical tick SHALL carry `critical` true in its skill event.
+An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the status resistance rate and before the rounding of the tick. For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
 
 A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no `Execute`, no on-hit effect, layer, extension or follow-up. The effect SHALL stay in force while its holder is silenced. It SHALL NOT change the ticks of another combatant's skills: a hero's boost SHALL NOT change the pet's damage over time, nor the pet's the hero's. A battle in which no combatant has the effect SHALL consume the same random numbers as before this requirement.
 
@@ -77,6 +104,25 @@ A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no
 - **WHEN** the tick of a row is settled
 - **THEN** it deals the damage of the row, and its skill event carries `critical` true only in the rows whose roll passes
 
+#### Scenario: Rounding with and without layers
+
+##### Example: `percent` 15, status resistance rate 0
+
+| Damage over time | Scaled amount | Tick |
+| --- | --- | --- |
+| without `layers` | 12.6, rounded to 13 before the boost | 15 |
+| layered, 1 layer | 12.6 per layer, not rounded before the boost | 14 |
+| layered, 3 layers | 12.6 per layer | 43 |
+
+- **WHEN** the tick of a row is settled
+- **THEN** it deals the damage of the row
+
+#### Scenario: A guaranteed critical does not reach a tick
+
+- **GIVEN** a holder with a `DamageOverTimeBoost` with `critical` true and a magic critical chance of 0 against the opponent, who in the same round has a guaranteed critical after an evasion
+- **WHEN** a tick of the holder's damage over time is settled
+- **THEN** the tick is not a critical, and the holder's hits of that round are critical exactly as they would be without the tick
+
 #### Scenario: A critical tick executes nothing
 
 - **GIVEN** a holder with a `DamageOverTimeBoost` with `critical` true and an always-on `Execute` with `opponentHitPointsBelow` 15
@@ -91,7 +137,7 @@ A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no
 
 ### Requirement: Changing the activation chance of skills
 
-A `StatChange` effect SHALL accept the stat `SkillActivationChance` on either target, with `percent` only. While such effects are in force on a combatant, the chance of every `Chance` condition of that combatant's skills — a monster's activation rate and a weapon skill's rate included — SHALL be the condition's percent × (1 + percent ÷ 100), with percents of one skill added together and those of different skills multiplied, and the result kept between 0 and 100. The condition SHALL still be rolled, with a roll from 1 to 100 passing when it is at most the changed chance. The change SHALL apply from the moment the effect comes into force, also to skills rolled later in the same round. An effect's own `chance`, the chance of a `Stun` or a `Silence`, and skills without a `Chance` condition SHALL NOT be changed.
+A `StatChange` effect SHALL accept the stat `SkillActivationChance` on either target, with `percent` only. While such effects are in force on a combatant, the chance of every `Chance` condition of that combatant's skills — a monster's activation rate and a weapon skill's rate included — SHALL be the condition's percent × (1 + percent ÷ 100), with percents of one skill added together and those of different skills multiplied, and the result kept between 0 and 100. The condition SHALL still be rolled, with a roll from 1 to 100 passing when it is at most the changed chance. The change SHALL apply from the moment the effect comes into force, also to skills rolled later in the same round. An effect's own `chance`, the chance of a `Stun` or a `Silence`, and skills without a `Chance` condition SHALL NOT be changed. A change on the caster itself SHALL be a `StatChange` on the caster like any other: a positive one in a lasting support skill SHALL be amplified by `BuffAmplify`. A change on the opponent SHALL NOT be allowed in a level without conditions.
 
 #### Scenario: The chance is scaled
 
@@ -108,6 +154,12 @@ A `StatChange` effect SHALL accept the stat `SkillActivationChance` on either ta
 
 - **WHEN** a skill with the condition of a row is rolled
 - **THEN** it activates only on the rolls of the row
+
+#### Scenario: A raise on the caster is amplified like any buff
+
+- **GIVEN** a caster with `BuffAmplify` 10 and one lasting support skill whose only effect is a `SkillActivationChance` change of +20 percent on the caster, and another skill of the caster with `Chance` 50
+- **WHEN** the other skill is rolled while the support skill lasts
+- **THEN** the change counts as +22 percent and the skill activates on a roll of 1 to 61 only
 
 #### Scenario: Always-on skills and effect chances are untouched
 
@@ -182,6 +234,9 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | `layers` without `perApplication` or without `maximum`, or with another key | refused |
 | a layered `DamageOverTime` with `rounds` 0 | refused |
 | two layered `DamageOverTime` in one level | refused |
+| a layered `DamageOverTime` with `chance` | refused |
+| a level with a layered `DamageOverTime` in an `onHit` list and a `DamageOverTime` without `layers` in its effects or in an `onHit` list | refused |
+| a level with a `ResetCooldown` and an `onHit` layered `DamageOverTime` with `rounds` 2 or more | refused, as any `onHit` effect of 2 or more rounds is |
 | an `onHit` `DamageOverTime` with `rounds` 4 and `layers` 1 and 5 | accepted |
 | an `onHit` `DamageOverTime` without `layers` | accepted, as before |
 | `DamageOverTimeBoost` in a level with conditions | refused |
@@ -194,6 +249,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | an always-on `DamageOverTimeBoost` with `critical` true | accepted |
 | `StatChange` of `SkillActivationChance` with `amount` or `scaling` | refused |
 | `StatChange` of `SkillActivationChance` with `percent` below −100 | refused |
+| a `StatChange` of the opponent's `SkillActivationChance` in a level without conditions | refused |
 | `StatChange` of the opponent's `SkillActivationChance` with `percent` −50 and `rounds` 5 | accepted |
 | an always-on `StatChange` of the caster's `SkillActivationChance` with `percent` 20 | accepted |
 

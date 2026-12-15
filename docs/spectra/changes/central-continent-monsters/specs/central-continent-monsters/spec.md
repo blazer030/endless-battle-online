@@ -335,28 +335,57 @@ Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drop
 
 ### Requirement: Missions that depended on the removed monsters leave the content
 
-The 19 regular missions that had a removed ordinary monster as a kill target, as the pet to hand in or as the pet reward SHALL be removed from the official content, together with the 64 missions that require one of them, directly or through other removed missions, as a prerequisite, and together with the 26 mission monsters and NPCs that belong only to those missions, with their encounter rows and skill rows. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`. The mission `mission-340` 新人入門1 SHALL stay, with the single kill target `monster-1001` 香茅史萊姆 ×5 and everything else unchanged. Every other remaining mission SHALL be unchanged apart from the daily pools. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The 16 regular missions that had a removed ordinary monster as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content, together with the 23 missions that require one of them, directly or through other removed missions, as a prerequisite, and together with the 8 mission monsters that belong only to those missions, with their encounter rows and skill rows. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`. Every other remaining mission SHALL be unchanged apart from the retargeted kill targets and the daily pools. The items that only the removed missions gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
 #### Scenario: Removed missions and mission monsters
 
 - **WHEN** the official content is loaded
-- **THEN** none of the missions and monsters below exists, loading succeeds, and the content has 246 missions, 8 of them daily
+- **THEN** none of the missions and monsters below exists, loading succeeds, the 8 daily missions are all still there, and the content has 39 fewer missions and 8 fewer mission monsters than before this change (290 missions and 94 mission monsters when counted from the content of 2026-12-15)
 
 ##### Example: removed records
 
-Missions (`mission-<n>`): 16, 29, 39, 53, 94, 102, 104, 105, 106, 107, 108, 109, 110, 120, 121, 122, 123, 124, 125, 162, 163, 164, 165, 166, 168, 169, 170, 171, 172, 173, 174, 183, 192, 194, 195, 196, 201, 202, 203, 204, 205, 206, 207, 212, 213, 214, 215, 216, 217, 218, 219, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345.
+Missions (`mission-<n>`): 16, 29, 39, 53, 94, 102, 168, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345.
 
-Mission monsters and NPCs (`monster-<n>`): 257, 258, 259, 262, 263, 264, 293, 295, 296, 297, 298, 313, 314, 315, 326, 334, 336, 338, 410, 429, 430, 431, 432, 439, 440, 441.
+Mission monsters (`monster-<n>`): 410, 429, 430, 431, 432, 439, 440, 441.
 
-#### Scenario: The first tutorial mission asks for the new slime
+#### Scenario: The main quest chain stays
 
 - **WHEN** the official content is loaded
-- **THEN** `mission-340` is titled 新人入門1, has level 1, no prerequisite, the reward of 1500 money and the single kill target `monster-1001` ×5
+- **THEN** `mission-104` to `mission-110` and `mission-201` exist with the prerequisites they had before
 
 #### Scenario: Missions with a pet reward
 
 - **WHEN** the official content is loaded
 - **THEN** the missions that give a pet are exactly `mission-73` and `mission-312`
+
+### Requirement: Four missions fight the redesigned monsters
+
+The missions `mission-104` 末日的尾端(1), `mission-105` 末日的尾端(2), `mission-108` 末日的尾端(5) and `mission-340` 新人入門1 SHALL stay in the official content with the kill targets of the table below, each an ordinary monster of the mission's place with `encounterRate` 0. Their counts, titles, descriptions, levels, prerequisites and rewards SHALL NOT change.
+
+#### Scenario: Retargeted missions
+
+- **WHEN** the official content is loaded
+- **THEN** each mission below has exactly the new kill target and is otherwise as before
+
+##### Example: kill targets
+
+| Mission | Place | Target before | Target after |
+| --- | --- | --- | --- |
+| `mission-340` 新人入門1 | 1 | `monster-1` 史萊姆 ×5 | `monster-1001` 香茅史萊姆 ×5 |
+| `mission-104` 末日的尾端(1) | 1 | `monster-50` 邪法師 ×10 | `monster-1006` 泥蟾 ×10 |
+| `mission-105` 末日的尾端(2) | 1 | `monster-14` 魔蝕精 ×10 | `monster-1008` 淺灣水妖 ×10 |
+| `mission-108` 末日的尾端(5) | 3 | `monster-23` 昆蟲怪獸 ×10 | `monster-1016` 腐葉甲蟲 ×10 |
+
+#### Scenario: A win counts for the retargeted mission
+
+- **GIVEN** a player with `mission-104` open and progress 9
+- **WHEN** the player beats `monster-1006` 泥蟾 in place 1
+- **THEN** the progress is 10 and the mission can be completed
+
+#### Scenario: The first tutorial mission asks for the new slime
+
+- **WHEN** the official content is loaded
+- **THEN** `mission-340` is titled 新人入門1, has level 1, no prerequisite, the reward of 1500 money and the single kill target `monster-1001` ×5
 
 ### Requirement: Daily pools use the redesigned monsters
 
