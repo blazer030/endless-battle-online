@@ -21,7 +21,7 @@
 - **寵物戰鬥的規則**：pet-combat「效果留在各自身上」改成「對象是我方的效果會到夥伴身上，其他照舊」。
 - **技能說明文字、後台技能表單**跟著支援新零件。
 - **任務**：mission-334、mission-335、mission-336 與任務怪 monster-485 移出正式內容（mission-334 要求舊的葬心 skill-384 Lv 2，它不再有職業教；照使用者 2026-12-13、2026-12-14 對同類任務的決定處理）。
-- **規格裡的例子**：拿 mission-334／skill-384 當例子的 4 條——任務規則的 3 條改成不指名正式任務；wog-content-import「A skill condition is imported」改指 mission-337／skill-267 Lv 2（它之後由 tier-two-fighter 移除，去留由那份變更決定）。主規格兩張職業表與其他例子裡的「舞者」這次不改（和 tier-two-priest 一致），全部二階做完後一次整理。
+- **規格裡的例子**：拿 mission-334／skill-384 當例子的 4 條——任務規則的 3 條改成不指名正式任務；wog-content-import「A skill condition is imported」改指 mission-337／skill-267 Lv 2（它之後由 tier-two-fighter 移除，去留由那份變更決定）。主規格裡寫「舞者」的 10 條（character-stats 1、combat-formulas 6、content-draft 2、skill-strikes 1）這次一起改成吟遊詩人（主對話 2026-12-16 的決定：做哪個職業就在那份提案一起改）。
 - **圖示**：四招的技能圖示由 EBO-design 產，匯入 R2。
 
 ## Non-Goals (optional)
@@ -38,17 +38,20 @@
 
 - `skill-effects`: 新增對象「我方」、施放時放大、沉默機率的加成、每回合回復限定有增益時；它們的說明文字與載入限制。
 - `pet-combat`: 對象是我方的效果會到夥伴身上；其他效果仍留在各自身上。
-- `content-draft`: 技能紀錄帶新零件的欄位。
+- `content-draft`: 技能紀錄帶新零件的欄位；職業紀錄兩個情境裡的「舞者」改成「吟遊詩人」。
 - `admin-console`: 技能表單可以編輯新零件。
 - `adventure-screen`: 技能事件的觸發種類多一個值 `Amplified`，戰報顯示施放時放大。
 - `missions`: 正式內容再移除三個任務；板面例子不再指名 mission-334。
 - `mission-objectives`: 例子不再指名 mission-334／skill-384。
 - `missions-screen`: 例子不再指名 mission-334／skill-384。
 - `wog-content-import`: 匯入例外多三個任務與一隻任務怪；技能條件的例子改指 mission-337／skill-267 Lv 2。
+- `combat-formulas`: 職業傷害設定表與五條的例子裡的「舞者」改成「吟遊詩人」。
+- `character-stats`: 職業成長表裡的「舞者」改成「吟遊詩人」。
+- `skill-strikes`: 一個情境裡的「舞者」改成「吟遊詩人」。
 
 ## Impact
 
-- Affected specs: tier-two-bard-skills（新）、skill-effects、pet-combat、content-draft、admin-console、adventure-screen、missions、mission-objectives、missions-screen、wog-content-import
+- Affected specs: tier-two-bard-skills（新）、skill-effects、pet-combat、content-draft、admin-console、adventure-screen、missions、mission-objectives、missions-screen、wog-content-import、combat-formulas、character-stats、skill-strikes
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs

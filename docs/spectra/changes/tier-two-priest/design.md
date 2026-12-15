@@ -25,7 +25,7 @@
   - 出手調整 `DamageMultiplier` 的 `opponentHitPointsBelow`（刺客加的）。
   - `Endure`（每場有次數、不受沉默影響）、技能事件的 `triggerKind`：`FollowUp`、`Endured`、`Reflected`、`Executed`。
   - 沒有的：回復量依自己的 HP 變動、比較雙方 HP 比例的出手條件、解除減益、常駐或照最大值比例的每回合回復、受傷後 HP 低於門檻時的回復。
-- 改名：舊名「風水師」與英文「Geomancer」出現的地方見決策「改名的影響範圍」。劍士那次（狂戰士→劍士）改了 `jobs.json`，主規格的職業表與前端的 `jobTexts.ts` 沒有跟著改（現在 job-10 在那些地方仍寫狂戰士／Berserker）。
+- 改名：舊名「風水師」與英文「Geomancer」出現的地方見決策「改名的影響範圍」。劍士那次（狂戰士→劍士）只改了 `jobs.json`：主規格 9 個 capability 的 16 條條文、前端的 `jobTexts.ts`（`Berserker`、「捨棄防守換取破壞力的狂戰士。」）與許多測試的假資料仍寫狂戰士。主規格寫風水師的只有 character-stats、combat-formulas 的兩張職業表。
 
 技能表的數字來自機制成品（`.design-work/work/mechanics/skilldata.py` 的 `TIER_TWO`、`MASTERY`、`COSTS`、`TRIGGERS`），是 Claude 擬的示意值，沒有模擬過；學習金額沿用劍士那一套。全部都可以在後台改。
 
@@ -47,7 +47,7 @@
 - 不改任何畫面版面，不做新的戰鬥演出；解除減益不新增戰報句子。
 - 不在怪物內容裡使用新零件（移除 monster-483 以外不動怪物）。
 - 「同線技能加成」「職業特性」還沒做，這次不碰。
-- 主規格 character-stats、combat-formulas 的職業表與 mission-246～248 的文字不改（見決策「改名的影響範圍」）。
+- mission-246～248「風水師修煉」、mission-240、241「狂戰士修煉」的文字不改；道具「狂戰士盾」、怪物「血之狂戰士」是原版的名字，不是職業，不改（見決策「改名的影響範圍」）。
 
 ## Decisions
 
@@ -79,7 +79,11 @@
 | `backend/content/missions.json` mission-331～333 | 給任務的 NPC「風水師 希爾迪斯」 | 任務移除（見下一個決策） |
 | `backend/content/missions.json` mission-246～248 | 標題「風水師修煉(劍雨)」等、說明「專門為風水師設計」 | 不改（Claude 的決定，照前例：劍士改名後 mission-240、241 仍叫「狂戰士修煉」；騎士換技能後 mission-242、243 仍叫「騎士修煉(反擊)」）。列為待使用者決定 |
 | `backend/content/missions.json` mission-315 | 說明文字「根據風水師們的調查」 | 不改：是世界觀裡的人物，不是玩家職業 |
-| 主規格 character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」 | 表格列名「job-13 風水師」 | 不改（Claude 的決定，照劍士的前例：這兩張表的 job-10 現在仍寫狂戰士）。表是照職業編號核對數值，名稱只是標籤；還有三個二階職業會改名，建議全部做完後一次整理 |
+| 主規格 character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」 | 表格列名「job-13 風水師」「job-10 狂戰士」 | 這次改成祈禱師、劍士（使用者 2026-12-16：做哪個職業就在那份提案一起改，不留到最後整理）。MODIFIED 以主規格全文為底、只改名稱 |
+| 主規格其他寫「狂戰士」的 14 條（見下方「主規格的舊職業名這次一起改」） | 例子裡的職業名 | 改成劍士，其餘一字不動 |
+| `frontend/src/game/jobTexts.ts` job-10 | 英文副標 `Berserker`、介紹「捨棄防守換取破壞力的狂戰士。」 | 介紹改成「一劍接一劍、越打越破甲的劍士。」（Claude 擬的，可改）；英文副標等主對話決定（Open Questions 4），定案前不動 |
+| 測試的假資料與註解裡的「狂戰士」「測試狂戰士」 | 見下方清單 | 改成劍士、測試劍士（任務 2.5） |
+| `backend/content` 的 mission-240、241「狂戰士修煉」、道具「狂戰士盾」（item-1469、2626、2627）、怪物「血之狂戰士」（monster-419） | 原版內容的名字 | 不改：任務標題照前例留著，道具與怪物不是職業。`WogImportTests` 核對 gaps.md 的「狂戰士修煉(無我)」因此不動 |
 | `docs/art/prompts/demo/` 的 AssetsJBg.md、AssetsJJob.md、BattleCodex.md、generations.jsonl | 當時產圖的提示詞 | 不改：是歷史紀錄 |
 | `docs/superpowers/`、`docs/research/`、已封存的變更 | 舊文件 | 不改 |
 
@@ -246,6 +250,40 @@ job-13 不再教屬性迫害（skill-348）之後，mission-331 要求的技能�
 
 新零件的句子寫在規格 skill-effects、skill-strikes 的表。句子以 `SkillSummary` 現有的寫法為準（例如 `回復 HP 傷害×22%`、`最大值×2%`）；規格的例句若和現有格式不同，回報後改規格。
 
+### 主規格的舊職業名這次一起改
+
+使用者 2026-12-16：「為什麼不做哪個職業就一起改？」——主規格裡的舊職業名改成做哪個職業就在那份提案一起改，不留到全部二階做完再整理。祈禱師是改這個做法後第一個做的，所以連 job-10 留下的「狂戰士」也在這次清掉（`jobs.json` 早就是劍士）。
+
+MODIFIED 都以主規格全文為底、只把「風水師」換成「祈禱師」、「狂戰士」換成「劍士」，其他一字不動（用腳本逐條比對過，差異只有名稱）：
+
+| Capability | 條文 | 換掉的名稱 |
+| --- | --- | --- |
+| character-stats | Jobs define the main stat and the HP and SP growth | 風水師、狂戰士（表的兩列） |
+| character-stats | Existing characters and stored enhancements are converted | 狂戰士 |
+| combat-formulas | Jobs define how damage is built | 風水師、狂戰士（表的兩列） |
+| admin-console | Related records are chosen, not typed | 狂戰士 |
+| admin-console | Structured fields are edited item by item | 狂戰士 |
+| balance-report | Adventure results per place | 狂戰士 |
+| character-screen | Registration card and portrait | 狂戰士 |
+| character-screen | Job list | 狂戰士 |
+| character-screen | Job detail | 狂戰士 |
+| character-screen | Job change from the job detail | 狂戰士 |
+| job-change | Job change conditions | 狂戰士 |
+| job-change | A job change only changes the job | 狂戰士 |
+| job-change | Job list reports every job with its proficiency | 狂戰士 |
+| job-proficiency-levels | Job content carries level costs and proficiency requirements | 狂戰士 |
+| public-game-data | Public job list with skills | 狂戰士 |
+| rebirth | Rebirth changes nothing else | 狂戰士 |
+
+這些條文的行為都沒有變，不需要新的行為測試；要改的是釘著舊名的假資料、期望字串與註解（任務 2.5，行為不變、獨立 commit）：
+
+- 釘著「風水師」的只有 `frontend/src/ui/character/testing.ts` 那一列（任務 2.2）。
+- 前端：`game/jobTexts.ts`、`game/jobTexts.test.ts`、`game/jobPages.test.ts`、`game/jobBonus.test.ts`（註解）、`game/characterScreen.test.ts`、`game/skills.test.ts`、`api/skillData.test.ts`、`test/fixtures.ts`、`ui/character/testing.ts`、`ui/character/CharacterScreen.test.tsx`、`ui/adventure/AdventureSkillSlot.test.tsx`。
+- admin：`content/jobs/testData.ts`、`content/jobs/JobListPage.test.tsx`。
+- 後端測試：`TestContent/jobs.json` 的「測試狂戰士」、`Domain/CharacterFactoryTests.cs`、`Domain/Jobs/JobChangeTests.cs`、`Infrastructure/JsonGameContentTests.cs` 的名稱字串，以及 `Api/JobEndpointsTests.cs`、`Api/PublicEndpointsTests.cs`、`Api/CharacterEndpointsTests.cs`、`Api/SkillEndpointsTests.cs`、`Api/Admin/AdminJobTests.cs`、`Application/JobServiceTests.cs` 的註解。
+- 工具：`tools/content-sheet/src/cli.test.ts` 的假資料。
+- 測試內容的編號 `berserker` 與 C# 變數名 `Berserker`、`ValidBerserker` 是識別字、不是顯示的名稱，這次不改（Claude 的決定：改了牽動很多測試、沒有行為上的意義；英文副標定案後要不要跟著改再說）。
+
 ### 介紹與技能的一句話
 
 Claude 擬的，照現有格式（職業介紹是「……的〈職業〉。」一句；技能的 `description` 是一句情境文字、不寫操作說明、不寫數字）。都可以改，後台也能改 `description`。
@@ -253,6 +291,7 @@ Claude 擬的，照現有格式（職業介紹是「……的〈職業〉。」�
 | 位置 | 文字 |
 | --- | --- |
 | `jobTexts.ts` job-13 的介紹 | 以祝禱癒合傷勢、越戰越久的祈禱師。 |
+| `jobTexts.ts` job-10 的介紹 | 一劍接一劍、越打越破甲的劍士。 |
 | skill-771 聖光 | 祝禱化作一道聖光落在對手身上，光芒散去時，自己的傷口也跟著癒合。 |
 | skill-772 治癒術 | 低聲唸完禱詞，柔和的光覆上傷處，痛楚慢慢退去。 |
 | skill-773 默禱 | 戰鬥中也不曾停下的默禱，讓耗去的心神一點一點回來。 |
@@ -323,8 +362,8 @@ Claude 擬的，照現有格式（職業介紹是「……的〈職業〉。」�
 - 平衡報告重存基準，回報 job-13 在各地點四個數字的變化（其他職業不該變，有變要說明）。
 - 實機：術士熟練度 Lv 3 的角色轉成祈禱師（職業名稱與英文副標正確），學三招、裝上，打一段冒險：聖光會發動並回復 HP、HP 低於 60% 時治癒術會發動、默禱每回合回復 SP 而且戰鬥節奏沒有因此停頓、說明文字與表一致、沒有讀取失敗或頁面錯誤；後台打開 skill-771 Lv 10 能看到並修改 `lowHitPoints` 與 `opponentHitPointsShareAboveOwn`、打開 skill-773 能看到 `percentOfMaximum`。神恩要練滿才有，實機看不到就註明由戰鬥測試覆蓋。
 
-**範圍內**：job-13 的名稱與英文副標、技能關聯、四招的內容、五個新零件（Domain、載入、說明文字、後台）、`Rescued` 事件與戰報、移除三個任務與一隻任務怪、圖示匯入。
-**範圍外**：其他職業、job-13 的數值與轉職條件、立繪、舊技能內容、存檔、戰鬥動畫與畫面版面、怪物內容（移除 monster-483 以外）、主規格職業表的列名、mission-246～248 的文字。
+**範圍內**：job-13 的名稱與英文副標、技能關聯、四招的內容、五個新零件（Domain、載入、說明文字、後台）、`Rescued` 事件與戰報、移除三個任務與一隻任務怪、圖示匯入；主規格與測試假資料裡 job-13、job-10 的舊職業名。
+**範圍外**：其他職業、job-13 的數值與轉職條件、立繪、舊技能內容、存檔、戰鬥動畫與畫面版面、怪物內容（移除 monster-483 以外）、mission-246～248 與 mission-240、241 的文字、其他還沒改名的二階職業在主規格裡的舊名（各自的提案改）。
 
 ## Risks / Trade-offs
 
@@ -337,13 +376,15 @@ Claude 擬的，照現有格式（職業介紹是「……的〈職業〉。」�
 - **解除減益遇到寵物**：怪物的減益照 pet-combat 的規則落在牠當回合的目標身上，怪物那回合打寵物時，玩家身上沒有可解的。→ 規格寫明照當下落在施放者身上的算，測試照規格的例子寫。
 - **先後順序的組合**：低血回復與不屈、斬殺、反射、多下出手的先後，規格寫了，測試要照例子一條一條寫。
 - **recipe-179 暫時做不出來**：材料 item-3266 的來源（mission-333）移除了，和先前三條職業任務線相同。
-- **mission-246～248 還寫著風水師**、主規格兩張職業表還寫著舊名（job-10 也是）。→ 待使用者決定要不要一次整理。
+- **mission-246～248 還寫著風水師**、mission-240、241 還寫著狂戰士（任務標題）。→ 待使用者決定（Open Questions 3）。
+- **改名的 MODIFIED 很多、都是大條文**：16 條以 2026-12-16 的主規格全文為底、只換名稱。封存前主規格若又被別的變更改過，要重新以當時的全文為底再換一次名稱，不能直接套。
+- **劍士的英文副標還沒定**：定案前 `jobTexts.ts` 的 `Berserker` 與釘著它的測試不動，畫面上劍士的副標暫時還是 Berserker。
 - **其他二階職業的提案同時在寫**（順序見決策「實作順序」）。這個變更先封存後，後面的提案要以當時的主規格為底重寫這些條文：
   - adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」：`triggerKind` 的清單與戰報表（這次加 `Rescued` 與兩句、三個情境）。
   - missions「Completing a mission」的情境「The official missions grant no skill for now」、wog-content-import「Missions, monsters and recipes use the extended rules」：移除清單（這次加 mission-331～333 與 monster-483）。
   - skill-effects「Restoring over rounds」：tier-two-bard 的 `whileBuffed` 加在這次改過的條文上（常駐、照比例、記在當下的時間不推進時鐘、沉默時照常、只在場的寵物、主角→寵物→怪物）。
   - job-change、public-game-data、skill-learning 拿「風水師學星芒」當例子的三條（tier-two-mage 的規格差異）：這個變更做完後例子不成立，由 mage 換例子。
-  - character-stats、combat-formulas 的職業表：這次不改 job-13 那一列的名稱，後面的提案照主規格保留「job-13 風水師」即可。
+  - character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」的職業表，以及這次改過名稱的其他 14 條：後面每份職業提案開工前重併時，以當時的主規格為底、只改自己那一列（或自己職業的名稱），job-13 祈禱師、job-10 劍士照主規格保留。tier-two-bard、tier-two-tamer 現在的規格差異還寫著「job-13 風水師」「job-10 狂戰士」，要跟著換底。
 - **立繪還是舊圖**：祈禱師的職業圖是風水師的圖。
 - 完成後仍不能部署 NAS（怪物重調前）。
 - **機制成品要回頭更新**（給主對話的備忘，不是實作的任務）：這個變更封存後，機制成品（「EBO 遊戲機制」，來源 `.design-work/work/mechanics`）要補——聖光、治癒術、默禱、神恩標成已做進遊戲；這次由 Claude 定的規則（神恩不擋致命一擊與它和不屈、斬殺、反射的先後；常駐回復不佔時間、沉默時照常；解除減益合計一個、沉默不解、解除順序）照使用者對 Open Questions 的答覆寫回「技能互動規則」頁。
@@ -355,7 +396,7 @@ Claude 擬的，照現有格式（職業介紹是「……的〈職業〉。」�
 1. 職業數值要不要調（預設不調）：成長的力量 1–2 挪給精神、熟練度獎勵換成別的能力。
 2. 轉職條件要不要加「樂手 Lv 3」（預設不加，建議複合線一起做）。
 3. mission-246～248「風水師修煉」的文字要改名、移除，還是照前例留著（預設留著）。
-4. 主規格兩張職業表的列名要不要現在改（預設不改，建議全部二階做完後一次整理，連 job-10 一起）。
+4. 劍士（job-10）的英文副標要用什麼（沒有預設，要主對話決定）。現在是 `Berserker`；封存的 tier-two-swordsman 的 proposal、design 與機制成品來源（`skilldata.py`）都沒有寫英文名，只有美術檔名用 `swordsman-m`／`swordsman-f`（那是素材鍵，不是定案的副標）。定了之後改 `jobTexts.ts`、`jobTexts.test.ts`、`jobPages.test.ts`、`CharacterScreen.test.tsx` 釘著 `Berserker` 的地方（任務 2.5）。
 5. 常駐的每回合回復不佔戰鬥時間、每回合一句戰報，可以嗎（預設如此）。
 6. 解除減益不顯示在戰報，可以嗎（預設如此）。
 7. 解除減益要不要解沉默（預設不解）。機制成品的控制類含沉默，「抵抗與解除」寫「先解控制類、再解持續傷害、最後解削弱」。預設不解的理由：治癒術是主動技能，被沉默時本來就放不出來，放得出來時身上不會有沉默；之後星詠師的星軌（被動、回合開始時解除）才用得到，到時候再加。

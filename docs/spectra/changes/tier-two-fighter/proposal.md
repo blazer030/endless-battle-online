@@ -34,13 +34,15 @@ Non-Goals 寫在 design.md 的 Goals / Non-Goals。
 - `skill-strikes`: 出手清單的一筆可以帶 `countsAsNormalAttack`；「普通攻擊命中後的追加出手」把這種出手算成普通攻擊。
 - `skill-effects`: 累加可以放在自己的能力增減、可以設定持續回合與落空歸零；「普通攻擊命中時減少冷卻」把視為普通攻擊的出手算進去；新零件的說明文字、載入限制、雙方適用。
 - `content-draft`: 技能紀錄帶新零件的欄位。
-- `admin-console`: 技能表單可以編輯新零件。
+- `admin-console`: 技能表單可以編輯新零件；職業表單情境裡 job-15 的名稱改成格鬥家。
 - `missions`: 正式內容再移除三個任務。
+- `combat-formulas`: 職業表與傷害例子裡 job-15 的名稱改成格鬥家（只改名稱）。
+- `character-stats`: 職業表裡 job-15 的名稱改成格鬥家（只改名稱）。
 - `wog-content-import`: 匯入例外多一隻任務怪；技能條件的情境改成「正式內容目前沒有帶技能條件的任務」（四個有技能條件的任務到這份為止都移出了）。
 
 ## Impact
 
-- Affected specs: tier-two-fighter-skills（新）、skill-strikes、skill-effects、content-draft、admin-console、missions、wog-content-import
+- Affected specs: tier-two-fighter-skills（新）、skill-strikes、skill-effects、content-draft、admin-console、missions、wog-content-import、combat-formulas、character-stats
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs

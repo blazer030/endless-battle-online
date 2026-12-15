@@ -1,0 +1,26 @@
+## MODIFIED Requirements
+
+### Requirement: Public job list with skills
+
+`GET /api/public/jobs` SHALL return every job in the game content in content order. Each job SHALL carry its id, name, tier, parent job id (null for first-tier jobs), its proficiency requirements as `proficiencyRequirements` (one entry per requirement in the content's order with `jobId`, that job's `name` and the required `level`; empty when the job needs none), stat requirements, its main stat as `mainStat`, its growth as a minimum and maximum for each of `strength`, `intelligence`, `agility`, `spirit`, `maxHealthPoints` and `maxManaPoints`, and `startingHealthPoints` and `startingManaPoints` (null for a job above the first tier). Each job SHALL list the skills its job teaches, in the same order as the skill page lists them (the order of `backend/content/skills.json`); each skill SHALL carry its id, name, description, maximum level, prerequisite (skill id, skill name and required level, or null), and one entry per level with the level number and the effect summary text that the skill page shows for that level.
+
+#### Scenario: Job carries its skills in teaching order
+
+- **WHEN** a client requests `GET /api/public/jobs`
+- **THEN** each job lists the skills that `backend/content/job-skills.json` assigns to it, in the same order as the skill page, each with a summary for every level from 1 to its maximum level
+
+##### Example: warrior skills
+
+- **GIVEN** the official content, where `job-6` (戰士) teaches `skill-701` 重斬 and `skill-702` 鐵壁 (each max level 5, no prerequisite), and `job-12` (魔導師) teaches `skill-183` 魔力爆發 (max level 8, prerequisite 魔法連擊 level 3)
+- **WHEN** a client requests `GET /api/public/jobs`
+- **THEN** the `job-6` entry lists 重斬, 鐵壁 in that order, each with prerequisite null and 5 level entries; in the `job-12` entry 魔力爆發 has `maxLevel` 8, prerequisite `{ "skillId": "skill-165", "name": "魔法連擊", "level": 3 }` and 8 level entries
+
+#### Scenario: Level summary matches the skill page
+
+- **WHEN** the job list includes a skill level
+- **THEN** that level's summary text equals the summary the skill page shows for the same skill and level
+
+#### Scenario: Job carries its main stat, growth and starting values
+
+- **WHEN** a client requests `GET /api/public/jobs` with the official content
+- **THEN** `job-6` (戰士) has `mainStat` `strength`, growth `strength` 2–3, `maxHealthPoints` 40–60 and `maxManaPoints` 2–4, `startingHealthPoints` 350 and `startingManaPoints` 60, and `job-10` (劍士) has `startingHealthPoints` null

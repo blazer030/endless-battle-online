@@ -34,7 +34,7 @@
 - 不讓 `MultiHit` 影響視為普通攻擊的出手（五階再談）。
 - 不做「普通攻擊同時視為技能攻擊」（符文刻印、戰神用的反方向）。
 - 不在怪物內容裡使用新零件（移除 monster-490 以外不動怪物）。
-- 不改任務的標題與說明文字，不改主規格裡用舊名標示 job-15 的表格。
+- 不改任務的標題與說明文字。主規格裡其他職業的舊名（job-10 狂戰士、job-13 風水師、job-16 舞者、job-17 獸師）不在這份改，由各自的提案處理。
 
 ## Decisions
 
@@ -60,11 +60,17 @@
 | `frontend/src/ui/character/testing.ts`、`admin/src/content/jobs/testData.ts`、`admin/src/content/jobs/JobListPage.test.tsx` 的註解 | 測試用的假資料與註解 | 跟著改名 |
 | `backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs`（170～174 行）、`admin/src/content/jobs/JobListPage.test.tsx`（171 行） | 指 job-15 的區域變數 `martialist` | 改成 `fighter`（命名用完整字詞、名實相符；只是變數名，行為不變） |
 | `backend/content/missions.json` | mission-251、252 的標題與說明（武術家修煉）；mission-337～339 的委託人「野獸之力武術家 疾風之影」 | 251、252 不改（規格 wog-content-import「Missions, monsters and recipes use the extended rules」：「The original values of content already imported SHALL NOT change」；劍士那次 mission-240、241 的標題也還是「狂戰士修煉」）；337～339 整筆移除 |
-| 主規格 combat-formulas、character-stats、admin-console | 用「job-15 武術家」標示的表格列與例子 | 不改（劍士那次同樣的「job-10 狂戰士」也留著；這幾條是全部職業共用的大表，等二階都做完一次整理） |
+| 主規格 combat-formulas「Jobs define how damage is built」（職業表的 job-15 列）、「A character's damage comes from its job, stats and equipment」（例子「武術家 without equipment」兩處）、character-stats「Jobs define the main stat and the HP and SP growth」（職業表的 job-15 列）、admin-console「The job form edits the normal attack」（情境裡的「the form of 武術家」） | 用舊名標示 job-15 | 改成格鬥家：這四條各有一份 MODIFIED，以主規格全文為底、只把「武術家」換成「格鬥家」，數字與其他職業的列一個字都不動（主對話 2026-12-16 的決定：做哪個職業就在那份提案一起改名，不留到最後一次整理） |
 | `backend/EndlessBattle.Tests/TestContent/jobs.json` | 測試內容裡編號 `martialist` 的職業 | 不改（測試內容，不是正式內容） |
 | `docs/art/`、`docs/research/`、`docs/superpowers/`、封存的變更 | 歷史紀錄與素材對照 | 不改 |
 
 測試裡用 job-15 編號（不是名稱）的地方不受改名影響；用到 job-15 舊技能關聯的是 `TierOneJobSkillsTests` 的職業技能對照，內容任務時一起改。
+
+### 主規格的舊名跟著這份改
+
+主對話 2026-12-16 的決定（使用者問「為什麼不做哪個職業就一起改？」）：主規格裡的舊職業名，做哪個職業就在那份提案一起改。這份的四條 MODIFIED（combat-formulas 兩條、character-stats 一條、admin-console 一條）只改名稱，沒有行為變更，不需要新的程式；對應的是釘著舊名的測試註解、假資料與變數名（上表），在改名任務一起改。
+
+這幾條是全部職業共用的大表，其他二階提案也會各改自己那一列。開工前重併時，以當時的主規格全文為底、只改 job-15 那一列與那幾個例子裡的名稱；別的提案已經改好的列（例如祈禱師、吟遊詩人、魔導師那幾列）照主規格當時的樣子保留，不能拿這份現在的文字蓋回舊名。
 
 ### 複合線這次不動轉職條件
 
@@ -250,13 +256,14 @@ skill-610 從主動變被動。舊存檔若把連環裝在主動欄，戰鬥時�
 - 氣貫的「持續 5 回合」是整疊一起算還是每層各自倒數（這次：整疊、每次命中重新起算）；落空的定義遇到兩面的一下（這次：任一份命中就不算落空）。
 - 心眼 Lv 10 的暴擊傷害是 25 點還是乘 1.25、只加物理還是兩面都加（這次：點數、兩面）。
 - 格鬥家的普通攻擊要不要從兩面改成物理（影響氣貫會不會被普通攻擊歸零）。
-- 任務 mission-251、252 的標題與說明還寫武術家與舊技能名；主規格幾張大表還用舊名標示 job-10、job-15。要不要改、什麼時候改。
+- 任務 mission-251、252 的標題與說明還寫武術家與舊技能名；主規格幾張大表還用舊名標示 job-10、job-15。主規格的部分已定（2026-12-16：做哪個職業就在那份提案改，這份改 job-15；job-10 劍士那次沒改，見「給主對話」）；任務的標題與說明要不要改、什麼時候改還沒定。
 - recipe-174、175、176 的材料沒有來源，要不要補來源或先移出配方。
 
 ## 給主對話
 
 不在這個變更的範圍、要另外處理的事：
 
+- 主規格兩張職業表的 job-10 列還寫「狂戰士」（combat-formulas「Jobs define how damage is built」、character-stats「Jobs define the main stat and the HP and SP growth」），tier-two-swordsman 已封存、沒有提案會再改它；照 2026-12-16 的決定要另外補。
 - `frontend/src/game/jobTexts.ts` 的 job-10 還是 `Berserker`／「捨棄防守換取破壞力的狂戰士。」，`jobTexts.test.ts` 也釘著這一筆；`jobs.json` 的 job-10 已經是劍士（tier-two-swordsman 沒有改到前端的職業介紹）。這次只改 job-15，job-10 另外補。
 - 這個變更完成後要回頭更新機制成品（「EBO 遊戲機制」，來源 `.design-work/work/mechanics`）：流程頁「連續命中累加、落空歸零：還沒」改成已做；這次定下來的做法寫回去——氣貫整疊一起計時、每次命中重新起算；追加出手落空也歸零；心眼 Lv 10 的暴擊傷害是 25 點、兩面；流星拳 Lv 1～4 的命中 −30% 也算在途中的迴響上；`MultiHit` 暫不影響視為普通攻擊的出手。使用者改了其中任何一項，規格與成品一起改。
 - 審查時讀程式的推測（沒有跑測試確認）：普通攻擊連打（`MultiHit`）的寵物，在追加出手裡被反射打倒後，現有迴圈可能同樣不會停。這次只要求帶標記的出手這條路要停並有測試；實作時若確認普通攻擊那條路也有，回報後另開修正。

@@ -30,7 +30,7 @@
 - job-16 改名吟遊詩人，教葬心、戰歌、和聲，奧義是安可；每一級的內容照機制成品。
 - 戰歌真的加到在場的寵物身上；做成通用零件，怪物與寵物帶到時也成立。
 - 四個新零件都能在內容檔設定、後台表單可以編、說明文字會描述。
-- 玩家看得到的舊名（職業名稱、英文副標、介紹）換掉；其餘出現舊名的地方明列出來並說明為什麼留著。
+- 舊名在內容、前端、測試、主規格的例子裡換掉；留著的地方明列出來並說明為什麼留著。
 
 **Non-Goals:**
 
@@ -42,7 +42,6 @@
 - 沉默機率的加成只開放給 `Silence`；暈眩的加成不做（暈眩是在對手行動時才擲，規則不同）。
 - 安可不加倍當下的回復、對手身上的削弱、反射、機率與持續回合（見 Open Questions 1）。
 - 不改任務標題「舞者修煉(…)」與道具名「舞者心得書LV1」（見 Open Questions 3）。
-- 不改主規格兩張職業表與其他例子裡的「舞者」，也不改測試裡對應這些例子的名稱（主對話的決定，和 tier-two-priest 一致：全部二階做完後一次整理，見「給主對話」）。
 - recipe-180 不處理（見 Risks）。
 - 完成後仍不部署 NAS（怪物重調之前都不部署）。
 
@@ -74,6 +73,8 @@
 | `backend/content/jobs.json` job-16 的 `name` | 舞者 | 吟遊詩人 |
 | `frontend/src/game/jobTexts.ts` 的 job-16 | `Dancer`、「舞步中夾帶追擊的舞者。」 | `Minstrel`、「以歌聲鼓舞夥伴、讓對手忘了出招的吟遊詩人。」 |
 | `frontend/src/ui/character/testing.ts` 的二階名單 | `["job-16", "舞者", …]` | 吟遊詩人 |
+| 主規格寫「舞者」的 10 條（character-stats「Jobs define the main stat and the HP and SP growth」；combat-formulas「Jobs define how damage is built」「A character's damage comes from its job, stats and equipment」「Hit compares a hit value with an evasion value」「Skill effects apply to the new battle values」「Attack events carry one entry per part」「A normal attack strikes with the sides the job names」；skill-strikes「A strike replaces the normal attack of that action」；content-draft「Records carry the combat settings」「Records carry the normal attack and the strike」） | 舞者 | 吟遊詩人；只改名稱，數值與其他文字不動（主對話 2026-12-16 的決定：做哪個職業就在那份提案一起改） |
+| 後端測試裡對應上面例子的名稱（結構性，行為不變）：`WogBattleSkillTests` 的 `Dancer()` 與註解、`RoundResolverTests`、`SkillEffectTests`、`CombatFormulasTests` 的 `Damage_OfADancerWithoutEquipment`、`StatBreakdownTests` 的變數、`AdminJobTests` 的註解與變數 `dancer` | Dancer／舞者 | Minstrel／吟遊詩人，期望值不改 |
 | `TierOneJobSkillsTests` 的「其他職業照舊」那一列 job-16 的七招 | 舊七招 | 拿掉這一列，改由新的內容測試檢查 |
 | 讀正式內容 mission-334 的測試：`WogImportTests` 的 `Import_WritesSkillCondition`、`Import_RestoresPrerequisitesOfMissionsNowImported` | mission-334、skill-384 | 改指 mission-337／skill-267 Lv 2（前置同樣是 mission-317），見「規格裡的例子」 |
 | 讀正式內容 mission-334 的測試：`MissionResponseTests.RequiredSkill_CarriesTheLearnedLevel` | mission-334、skill-384 | 改用測試內容裡帶 `requiredSkill` 的任務（`test-order-gate`，要求 `burst` Lv 2） |
@@ -89,14 +90,13 @@
 | --- | --- |
 | mission-253「舞者修煉(毀滅之舞)」、mission-254「舞者修煉(友情之舞)」的標題與敘述 | 原版任務文字；劍士、騎士、馴獸師的同類任務也沒有改。見 Open Questions 3 |
 | 道具「舞者心得書LV1」（item-1859），以及提到它的規格 bag-screen、item-use、測試 `inventory.test.ts`、`InventoryEndpointsTests`、`TestContent/items.json` | 道具名，不是職業名 |
-| 主規格拿舞者當例子的 10 處（character-stats 1、combat-formulas 6、content-draft 2、skill-strikes 1） | 主對話的決定：和 tier-two-priest 一致，這次不改，全部二階做完後一次整理。這些例子寫的是 job-16 的數值，數值沒有變，例子仍然成立 |
-| 後端測試裡對應上面例子的名稱：`WogBattleSkillTests` 的 `Dancer()` 與註解、`RoundResolverTests`、`SkillEffectTests`、`CombatFormulasTests` 的 `Damage_OfADancerWithoutEquipment`、`StatBreakdownTests` 的變數、`AdminJobTests` 的註解與變數 `dancer` | 跟著主規格的例子：註解引用的是規格情境的文字，規格沒改就不改；一次整理時一起改 |
+| 主規格 bag-screen「Item details」、item-use「No item gives proficiency or skill points」裡的「舞者心得書LV1」 | 道具名稱，原版文字，不改 |
 | `docs/research`、`docs/superpowers`、`docs/art/prompts/demo`（AssetsJBg.md、AssetsJJob.md、BattleCodex.md、generations.jsonl） | 歷史文件與產圖紀錄，圖也沒有換 |
 | 圖檔清單裡的 `job-backgrounds/job-16`、`job-icons/job-16`、`job-scenes/job-16` | 以編號為鍵，沿用舊圖 |
 
 ### 規格裡的例子
 
-- 拿舞者當例子的 10 處主規格條文：這次不改（見上表「不改、留著的」）。
+- 拿舞者當例子的 10 條主規格條文：這次一起改成吟遊詩人（清單見「改名的影響範圍」）。差異是以 2026-12-16 的主規格全文為底、只換名稱。其中 character-stats 與 combat-formulas 的兩張職業表是全職業共用的大表，前後的變更各改自己那一列：開工前重併（tasks 1.1）時以當時的主規格為底——屆時祈禱師已經改過 job-13 與 job-10 那兩列——只改 job-16 自己那一列，其他列照當時的主規格原樣保留。
 - 拿 mission-334／skill-384 當例子、而任務要移除的 4 條：
   - mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」：改成不指名正式任務（「一個要求某技能 Lv 2 的任務」）。這三條講的是任務規則，不是正式內容有哪些任務；對應的後端測試改用測試內容裡帶 `requiredSkill` 的任務。
   - wog-content-import「A skill condition is imported」：這條講的是正式內容照原版匯入了技能條件，只能指正式任務（匯入腳本已經退役，`WogImportTests` 釘的是正式內容檔）。改指 mission-337／skill-267（氣波）Lv 2：照實作順序，這個變更做完時 mission-337 還在。mission-337 之後由 tier-two-fighter 移除，這個情境的去留由那份變更決定（Claude 的決定、可改）。
@@ -207,12 +207,13 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
   - adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」（祈禱師加 `Rescued` 與它的句子、情境）
   - missions「Completing a mission」（祈禱師在移除清單加 mission-331～333 與 monster-483）
   - wog-content-import「Missions, monsters and recipes use the extended rules」（祈禱師在例外清單加 monster-483）
+  改名的 10 條也要重併：character-stats「Jobs define the main stat and the HP and SP growth」與 combat-formulas「Jobs define how damage is built」兩張大表祈禱師改過 job-13、job-10 那兩列，以當時的主規格為底、只改 job-16 那一列；其餘 8 條逐條對過。
   其餘 MODIFIED（pet-combat「Effects stay with the combatant they belong to」、mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」）祈禱師沒有改，但同樣要對一次。
 - 排在後面的變更同樣以當時的主規格為底：adventure-screen 那一條的 `triggerKind`（魔導師加 `Delayed`、馴獸師加 `PetRevived`）、missions 與 wog-content-import 的清單（魔導師、格鬥家）都要保留這次加的 `Amplified` 與 mission-334～336、monster-485。
 - wog-content-import「A skill condition is imported」這次改指 mission-337；tier-two-fighter 移除 mission-337 時決定這個情境的去留。
 - tier-two-fighter 開放能力增減的 `stacking` 時，要加上「`OwnSide` 不能帶 `stacking`」。
 - tier-two-tamer（最後做）會加對象 `Pet`（只給寵物），並且也要改 pet-combat「Effects stay with the combatant they belong to」：它以這個變更封存後的條文為底，再加自己的句子。寵物身上各種增減的套用順序是「寵物自己的 → 主角 `target: Pet` 的 → 主角 `OwnSide` 的 → 怪物的」；這個變更實作時先照「寵物自己的 → 主角 `OwnSide` 的 → 怪物落在寵物身上的」做（主角那一邊是「主角自己的 → 寵物 `OwnSide` 的 → 怪物的」），留好中間插入 `Pet` 的位置。
-- 主規格兩張職業表與例子裡的舊職業名：這次不改，和 tier-two-priest、tier-two-fighter 一致。tier-two-tamer 的提案目前會改這兩張表與 item-use 的情境（把獸師改成馴獸師），和這個決定不一致，見「給主對話」。
+- 主規格兩張職業表與例子裡的舊職業名：各職業的提案改自己那一列（主對話 2026-12-16 的決定）；排在後面的變更重併時要保留這次改好的 job-16 那一列。
 - 祈禱師的「解除減益」（`Cleanse`）解的是對手加在自己身上的減益，和這次的增益定義不相干。
 
 ### 硬規則
@@ -252,7 +253,7 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 - 實機：轉成吟遊詩人、學三招、帶寵物打一段，逐格確認戰歌期間寵物的傷害數字變高、和聲的回復出現在有增益的回合、說明文字和規格的表一致；後台能打開並修改四招的新欄位。
 - `./scripts/check.sh` exit code 0。
 
-**範圍內**：job-16 的名稱與職業文字、三招與奧義的內容、四個新零件（Domain、載入、說明文字、後台）、`Amplified` 事件與戰報、pet-combat 的條文、移除三個任務與一隻任務怪、指名 mission-334 的四條規格例子與對應的測試、圖示匯入。
+**範圍內**：job-16 的名稱與職業文字、三招與奧義的內容、四個新零件（Domain、載入、說明文字、後台）、`Amplified` 事件與戰報、pet-combat 的條文、移除三個任務與一隻任務怪、主規格寫「舞者」的 10 條與指名 mission-334 的四條規格例子、對應的測試、圖示匯入。
 
 **範圍外**：見 Non-Goals。
 
@@ -263,7 +264,7 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 - [「有增益」看的是上一回合結束時] 戰歌到期的那個回合開頭和聲還會回復一次 → 這是照現有的回合順序定的，規格用例表寫死；使用者覺得不直覺時再改。
 - [安可的事件和施放事件同一時間] 兩筆事件擠在同一個時間點 → 前端測試與實機逐格確認播放順序；有問題就回報。
 - [多個變更改同一條規格] 見「和其他二階變更的先後」→ tasks 1.1 在動工前以當時的主規格重併，封存前再對一次。
-- [主規格與測試裡還留著「舞者」] 玩家看不到，但讀規格的人會看到 job-16 兩個名字 → 列在「不改、留著的」，全部二階做完後一次整理。
+- [兩張職業大表被好幾個變更改] 整條取代時會把別人改好的列蓋回去 → 1.1 與 5.3 以當時的主規格為底、只改 job-16 那一列。
 - [數字是示意值] 戰歌加到寵物、安可加倍可能偏強 → 平衡不在這次，報告只記錄變化。
 - [英文副標與樂手撞名的處理是 Claude 定的] → Open Questions 2。
 
@@ -279,7 +280,6 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 ## 給主對話
 
 - **機制成品要回頭更新**（`.design-work/work/mechanics`，「EBO 遊戲機制」成品）：吟遊詩人做完後，把葬心、戰歌、和聲、安可標成已做進遊戲，並補上這次定下來、成品還沒寫的規則——「身上有增益」的逐效果定義（plan-interactions 的草稿是一句話）、安可的擲骰位置與放大範圍、沉默機率加成看哪個時間點的 HP、`OwnSide` 不能放在攻擊技能、戰歌的命中只給自己。Open Questions 有改動時一起更新。
-- **待辦：全部二階做完後一次整理舊職業名**。主規格 character-stats、combat-formulas 的職業表與其他例子、對應的測試名稱與註解，現在留著 job-10 狂戰士、job-13 風水師、job-15 武術家、job-16 舞者（這次留下的 10 處與測試見「改名的影響範圍」的「不改、留著的」）。`jobTexts.ts` 的 job-10 也還是 Berserker／狂戰士。
-- **tier-two-tamer 和這個決定不一致**（2026-12-16 查，沒有去改）：它的提案有 character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」、item-use「No item gives proficiency or skill points」三條 MODIFIED 把獸師改成馴獸師，design「改名」的表也寫「這次的規格差異改成馴獸師」。tier-two-fighter 是一致的（design 寫明主規格的表不改、等二階做完一次整理）。
+- **舊職業名：做哪個職業就在那份提案一起改**（主對話 2026-12-16 的決定）。這份已經把寫「舞者」的 10 條加回來。2026-12-16 查其他提案（沒有去改）：tier-two-tamer 已經這樣做（character-stats、combat-formulas 兩張表與 item-use 的情境）；tier-two-fighter 的 design 還寫「主規格的表不改、等二階做完一次整理」，沒有這幾條的差異，要補。`jobTexts.ts` 的 job-10 也還是 Berserker／狂戰士。
 - **tier-two-mage、tier-two-fighter 的 wog-content-import 差異**目前還照抄「mission-334／skill-384」那個情境；這個變更封存後主規格會變成 mission-337／skill-267，它們重併時會跟著換，fighter 要決定情境的去留。
 - 數字都是示意值；安可擲中時戰歌 Lv 10 每回合回 20% 最大 SP、5 回合回滿（冷卻 7），平衡時留意。

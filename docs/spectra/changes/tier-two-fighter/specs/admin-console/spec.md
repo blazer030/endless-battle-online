@@ -18,3 +18,19 @@ The skill form SHALL let the developer switch `countsAsNormalAttack` on and off 
 
 - **WHEN** the developer edits a `StatChange` effect that targets the opponent
 - **THEN** the form does not offer `stacking` for it
+
+## MODIFIED Requirements
+
+### Requirement: The job form edits the normal attack
+
+The job form's "傷害" section SHALL have a "普通攻擊" choice with the options "物理" (`Physical`), "魔法" (`Magic`) and "兩面" (`Both`). Saving SHALL write the chosen value to the draft as the job's `damage.normalAttack`. A choice that names a side whose multiplier is 0 SHALL be refused on saving with the failed check reported, as for any other invalid damage setting.
+
+#### Scenario: Changing a job's normal attack
+
+- **WHEN** the admin opens the form of 格鬥家, changes 普通攻擊 from 兩面 to 物理 and saves
+- **THEN** the draft's job-15 has `damage.normalAttack` `Physical` and its other damage settings are unchanged
+
+#### Scenario: A side without damage cannot be chosen
+
+- **WHEN** the admin sets 魔法加乘 to 0 and 普通攻擊 to 兩面 and saves
+- **THEN** the draft is not changed and the form shows the failed check

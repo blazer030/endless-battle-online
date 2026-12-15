@@ -335,18 +335,24 @@ Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drop
 
 ### Requirement: Missions that depended on the removed monsters leave the content
 
-The 16 regular missions that had a removed ordinary monster as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content, together with the 23 missions that require one of them, directly or through other removed missions, as a prerequisite, and together with the 8 mission monsters that belong only to those missions, with their encounter rows and skill rows. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`. Every other remaining mission SHALL be unchanged apart from the retargeted kill targets and the daily pools. The items that only the removed missions gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The 16 regular missions that had a removed ordinary monster as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content, together with the 23 missions that require one of them, directly or through other removed missions, as a prerequisite, together with the 3 missions (`mission-35`, `mission-98`, `mission-182`) that ask for an item only a removed mission gave, and together with the 8 mission monsters that belong only to those missions, with their encounter rows and skill rows. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, and no remaining mission SHALL ask for an item whose only source before this change was a removed mission. Every other remaining mission SHALL be unchanged apart from the retargeted kill targets and the daily pools. The items that only the removed missions gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
 #### Scenario: Removed missions and mission monsters
 
 - **WHEN** the official content is loaded
-- **THEN** none of the missions and monsters below exists, loading succeeds, the 8 daily missions are all still there, and the content has 39 fewer missions and 8 fewer mission monsters than before this change (290 missions and 94 mission monsters when counted from the content of 2026-12-15)
+- **THEN** none of the missions and monsters below exists, loading succeeds, the 8 daily missions are all still there, and the content has 42 fewer missions and 8 fewer mission monsters than before this change (287 missions and 94 mission monsters when counted from the content of 2026-12-15)
 
 ##### Example: removed records
 
-Missions (`mission-<n>`): 16, 29, 39, 53, 94, 102, 168, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345.
+Missions (`mission-<n>`): 16, 29, 35, 39, 53, 94, 98, 102, 168, 182, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345.
 
 Mission monsters (`monster-<n>`): 410, 429, 430, 431, 432, 439, 440, 441.
+
+#### Scenario: Missions that could no longer be completed are removed too
+
+- **GIVEN** `mission-35` asks for `item-418`, which only the removed `mission-53` gave, `mission-98` asks for `item-505`, which only the removed `mission-102` gave, and `mission-182` asks for `item-419`, which only `mission-35` gave
+- **WHEN** the official content is loaded
+- **THEN** `mission-35`, `mission-98` and `mission-182` are not in it, and no remaining mission asks for `item-418`, `item-505` or `item-419`
 
 #### Scenario: The main quest chain stays
 

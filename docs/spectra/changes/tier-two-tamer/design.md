@@ -67,7 +67,7 @@
 | `TierOneJobSkillsTests` 的「其他職業的關聯沒被動過」 | job-17 那一列拿掉，改由新的內容測試負責 |
 | `backend/EndlessBattle.Tests/Support/CustomContent.cs` 與 `Content/OfficialSkillTests.cs` 各自的 `NewSkillIds` | 都加 skill-781～783（見「會變紅的既有測試」） |
 | `frontend/src/game/jobTexts.test.ts` | 加一條釘住 job-17 的英文名與介紹（現有測試只檢查英文名的格式，`Tamer` 會過，釘不住新文字） |
-| 主規格 character-stats、combat-formulas 的職業表、item-use 的情境 | 這次不改（主對話 2026-12-16：主規格裡的舊職業名等全部二階做完後一次整理，priest、bard、fighter 也這樣處理） |
+| 主規格 character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」的職業表 job-17 那一列，item-use「No item gives proficiency or skill points」的情境 | 改成馴獸師（主對話 2026-12-16 改定：做哪個職業就在那份提案一起改）。規格差異是整條全文，現在以目前主規格為底、只改名稱；別的二階提案也會改同兩張職業表裡自己那一列，開工前重併（任務 0.1）時以當時主規格為底、只改 job-17 這一列 |
 
 不改的地方：任務標題「獸師修煉(…)」與任務敘述、道具「獸師心得書LV1」（原版文字；劍士改名時「狂戰士修煉」也沒改）、`backend/EndlessBattle.Tests/TestContent/jobs.json` 的測試職業（測試內容自成一套，裡面也還有「測試狂戰士」）、`docs/art/prompts` 的提示詞存檔（記錄當時產圖的文字）。
 
@@ -210,6 +210,8 @@
 | pet-combat「Effects stay with the combatant they belong to」 | `tier-two-bard`（加對象 `OwnSide`） | 以 bard 封存後的條文為底，保留 `OwnSide` 的句子與情境；這份寫的「This capability defines no effect whose target is the whole side… left to a later change」到時候已經不成立，整句刪掉，只加「主角的效果點名寵物時才到寵物身上」與新情境 |
 | adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」 | `tier-two-priest`（`Rescued`）、`tier-two-bard`（`Amplified`）、`tier-two-mage`（`Delayed`） | 保留別人加的 `triggerKind` 值與戰報句子，只加 `PetRevived` |
 | battle-turn-flow「A round runs in a fixed order」 | `tier-two-mage` | 保留 mage 加的步驟文字 |
+| character-stats「Jobs define the main stat and the HP and SP growth」、combat-formulas「Jobs define how damage is built」（兩張職業表） | 每一份二階提案（各改自己那一列的名稱） | 以當時主規格為底，只把 job-17 那一列的名稱改成馴獸師，別人改過的列原樣保留 |
+| item-use「No item gives proficiency or skill points」 | 目前沒有 | 以當時主規格為底，只改情境裡的職業名 |
 | skill-effects「Activation conditions are a list」 | `tier-two-elemental-swordsman`（加條件種類 `SkillPointsBelow`） | 以它封存後的條文為底，條件種類的清單同時有 `SkillPointsBelow` 與這份的 `PetAbsentOrHitPointsBelow`，保留它加的句子與情境 |
 
 沒有同名重疊、但相鄰的：
@@ -323,6 +325,5 @@
   - `pages.py` 寵物改版頁的默契還是舊稿（「Lv 5 加登場機率，Lv 10 墊高活力」），`skilldata.py` 是 5 級、沒有墊高活力。
   - `pages.py` 能力頁與參考表還寫「獸師」。
   - 做完後把這份定下來的規則寫回去：登場率點數的加法與係數 0、夾擊補的那一下不觸發命中後效果（或使用者改成照通則）、不離不棄回場那一回合的行為、呼喚的「3 回合」寫法、`interactions.py` 把寵物補的一下歸為追加攻擊的那一列。
-- 待辦：主規格裡還寫著「獸師」的三處——character-stats「Jobs define the main stat and the HP and SP growth」與 combat-formulas「Jobs define how damage is built」的職業表（job-17 獸師）、item-use「No item gives proficiency or skill points」的情境「a 獸師 (`job-17`)」——這次沒改，全部二階做完後一次整理時要改成馴獸師（道具名「獸師心得書LV1」是原版文字，不改）。
 - `frontend/src/game/jobTexts.ts` 的 job-10 還是 `Berserker`／狂戰士（劍士改名時沒動），不在這次範圍。
 - 四張技能圖示要請 EBO-design 產（skill-781、782、783、612）。

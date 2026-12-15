@@ -21,6 +21,7 @@
 - **戰鬥事件**：低血回復記成一筆技能事件，觸發種類多一個值 `Rescued`；遊戲畫面的戰報多兩句。
 - **技能說明文字、後台技能表單**跟著支援新零件。
 - **任務**：mission-331、mission-332、mission-333 與任務怪 monster-483 移出正式內容（mission-331 要求屬性迫害 Lv 1，屬性迫害不再有職業教；照使用者 2026-12-13、2026-12-14 對同類任務的決定處理）。
+- **主規格與測試裡的舊職業名**：寫「風水師」的兩張職業表改成祈禱師；順便把 job-10 留在主規格 16 條條文、前端介紹文字與測試假資料裡的「狂戰士」改成劍士（使用者 2026-12-16：做哪個職業就在那份提案一起改）。只換名稱，行為不變。
 - **圖示**：四招的技能圖示由 EBO-design 產，匯入 R2；圖到之前用佔位圖。
 
 沒有推翻裁定彙整（docs/superpowers/specs/2026-10-22-wog-remake-rulings.md）的條目；二階職業的名單與技能照機制成品與上面引用的使用者決定。
@@ -40,14 +41,22 @@
 - `skill-effects`: 回復效果可以在 HP 低時乘倍率；新增解除減益、低血回復；每回合回復可以放在常駐技能、可以照最大值的比例；它們的說明文字與載入限制。
 - `skill-strikes`: 傷害倍率的調整可以帶「對手的 HP 比例高於自己」的條件，以及它的說明文字與載入限制。
 - `content-draft`: 技能紀錄帶新零件的欄位。
-- `admin-console`: 技能表單可以編輯新零件。
+- `admin-console`: 技能表單可以編輯新零件；兩條條文例子裡的狂戰士改成劍士（只換名稱）。
 - `adventure-screen`: 技能事件的觸發種類多一個值 `Rescued`，戰報顯示低血回復。
 - `missions`: 正式內容再移除三個任務。
 - `wog-content-import`: 匯入例外多三個任務與一隻任務怪。
+- `character-stats`: 職業表與一個情境的職業名改成祈禱師、劍士（只換名稱）。
+- `combat-formulas`: 職業表的職業名改成祈禱師、劍士（只換名稱）。
+- `character-screen`: 四條條文例子裡的狂戰士改成劍士（只換名稱）。
+- `job-change`: 三條條文例子裡的狂戰士改成劍士（只換名稱）。
+- `job-proficiency-levels`: 一個情境的狂戰士改成劍士（只換名稱）。
+- `public-game-data`: 一個情境的狂戰士改成劍士（只換名稱）。
+- `rebirth`: 一個情境的狂戰士改成劍士（只換名稱）。
+- `balance-report`: 一個情境的狂戰士改成劍士（只換名稱）。
 
 ## Impact
 
-- Affected specs: tier-two-priest-skills（新）、skill-effects、skill-strikes、content-draft、admin-console、adventure-screen、missions、wog-content-import
+- Affected specs: tier-two-priest-skills（新）、skill-effects、skill-strikes、content-draft、admin-console、adventure-screen、missions、wog-content-import、character-stats、combat-formulas、character-screen、job-change、job-proficiency-levels、public-game-data、rebirth、balance-report
 - Affected code:
   - Modified（content）: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
   - Modified（Domain）: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs、backend/EndlessBattle.Domain/Battle/SkillCaster.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs、backend/EndlessBattle.Domain/Battle/RoundResolver.cs、backend/EndlessBattle.Domain/Battle/BattleEvents.cs

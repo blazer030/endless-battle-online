@@ -25,7 +25,7 @@
 - **戰鬥事件**：寵物被回血記成一筆施放者是寵物的技能事件（沿用現有欄位）；奧義觸發記一筆技能事件，觸發種類多一個值 `PetRevived`，後面接現有的寵物登場事件。舞台沿用現有的寵物登場、回血、倒下呈現，不做新動畫。
 - **技能說明文字、後台技能表單**跟著支援新零件。
 - **戰鬥規則的現況補實**：寵物倒下時「牠放的效果與怪物掛在牠身上的效果結束」現在只是被擋住、沒有真的清掉；回場前先把清除做實（行為不變）。
-- **規格裡的例子**：主規格裡寫著「獸師」的三處（character-stats 與 combat-formulas 的職業表、item-use 交心得書的情境）這次不改，全部二階職業做完後一次整理（主對話 2026-12-16 的決定，祈禱師、吟遊詩人、格鬥家也這樣處理）。
+- **規格裡的例子**：主規格裡寫著「獸師」的三處跟著改成馴獸師——character-stats 與 combat-formulas 的職業表（job-17 那一列）、item-use 交心得書的情境（主對話 2026-12-16 的決定：做哪個職業就在那份提案一起改）。只改名稱，數字與規則不動；道具名「獸師心得書LV1」是原版文字，不改。
 - **圖示**：四招的技能圖示由 EBO-design 產，圖交付時匯入 R2；還沒到的顯示技能佔位圖，不擋封存。
 - 沒有任務或任務怪要移除：正式內容裡沒有任務要求或獎勵 job-17 的舊技能（要求 job-17 的七個任務都只看職業）。
 
@@ -52,12 +52,15 @@
 - `pet-combat`: 登場率可以被技能提高、寵物可以被技能叫上場、活力可以被技能免擲、倒下後可以回場一次、主角的效果可以落在寵物身上；事件表的登場時機跟著改。
 - `battle-turn-flow`: 一回合的步驟寫進技能造成的登場、寵物補的一下、免擲活力。
 - `adventure-screen`: 技能事件的觸發種類多一個值 `PetRevived` 與它的戰報句子；寵物倒下後又登場時舞台把牠放回場上。
+- `character-stats`: 職業表 job-17 的名稱改成馴獸師（只改名稱）。
+- `combat-formulas`: 職業表 job-17 的名稱改成馴獸師（只改名稱）。
+- `item-use`: 交心得書情境裡的職業名改成馴獸師（只改名稱）。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件。
 
 ## Impact
 
-- Affected specs: tier-two-tamer-skills（新）、skill-effects、pet-combat、battle-turn-flow、adventure-screen、content-draft、admin-console
+- Affected specs: tier-two-tamer-skills（新）、skill-effects、pet-combat、battle-turn-flow、adventure-screen、content-draft、admin-console、character-stats、combat-formulas、item-use（後三個只改 job-17 的名稱）
 - Affected code:
   - Modified（content）: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json
   - Modified（Domain）: backend/EndlessBattle.Domain/Skills/SkillParts.cs
