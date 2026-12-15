@@ -280,10 +280,13 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
                 {cue.name}
               </span>
             )
-          // 寵物出手被暈掉：暈眩牌在寵物位置
+          // 出手被暈掉：暈眩牌在被暈的那一方的位置
           case "stunned":
             return (
-              <span key={id} className="adventure-skill-plate adventure-skill-plate--pet">
+              <span
+                key={id}
+                className={`adventure-skill-plate adventure-skill-plate--${cue.target}`}
+              >
                 {StunnedText}
               </span>
             )

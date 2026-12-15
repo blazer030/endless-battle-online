@@ -635,7 +635,12 @@ img.adventure-hero--hit {
   animation: adventure-skill-plate var(--adventure-action-duration) forwards;
 }
 
-/* 寵物出手被暈掉：同一種牌子，疊在寵物圖上 */
+/* 出手被暈掉：同一種牌子；主角用技能牌的位置，怪物疊在怪物圖上、名牌下方，寵物疊在寵物圖上 */
+.adventure-skill-plate--monster {
+  left: 284px;
+  top: calc(var(--adventure-ground-line) - 84px);
+}
+
 .adventure-skill-plate--pet {
   left: 160px;
   top: calc(var(--adventure-ground-line) - 50px);

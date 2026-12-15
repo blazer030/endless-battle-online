@@ -56,5 +56,5 @@
 
 ## 10. 暈眩顯示補齊（使用者 2026-12-15）
 
-- [ ] 10.1 [after: 9.2] 暈眩的顯示：三方都要有，先用同一張牌——出手被暈掉時，主角、怪物、寵物三個位置都出暈眩牌：`stageModel.ts` 的 `stunned` 提示帶 `target`（`hero`／`monster`／`pet`），`attacker` 是 `Player` 或 `Monster` 且 `stunned` 為 true 的攻擊事件也產生這個提示、不播出手動作；`AdventureStage` 依 `target` 把牌放在各自的位置，顯示時間與技能名稱牌相同。驗證：`stageModel` 測試——三種 `attacker` 的 `stunned` 攻擊事件各只產生一個 `stunned` 提示、`target` 分別是三個位置、沒有出手與傷害提示；實機截圖確認三個位置的牌不蓋到名牌與 HP 量條。
-- [ ] 10.2 [after: 10.1] `./scripts/check.sh` exit code 0。
+- [x] 10.1 [after: 9.2] 暈眩的顯示：三方都要有，先用同一張牌——出手被暈掉時，主角、怪物、寵物三個位置都出暈眩牌：`stageModel.ts` 的 `stunned` 提示帶 `target`（`hero`／`monster`／`pet`），`attacker` 是 `Player` 或 `Monster` 且 `stunned` 為 true 的攻擊事件也產生這個提示、不播出手動作；`AdventureStage` 依 `target` 把牌放在各自的位置，顯示時間與技能名稱牌相同。驗證：`stageModel` 測試——三種 `attacker` 的 `stunned` 攻擊事件各只產生一個 `stunned` 提示、`target` 分別是三個位置、沒有出手與傷害提示；實機截圖確認三個位置的牌不蓋到名牌與 HP 量條。
+- [x] 10.2 [after: 10.1] `./scripts/check.sh` exit code 0。

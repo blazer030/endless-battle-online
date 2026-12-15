@@ -266,7 +266,7 @@ export const stageTarget = (side: CombatSide): StageTarget =>
 
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
 // 出手的 target 是被打的位置，damage 是各份合計，null 表示全部沒中（目標不閃）；
-// 主角與怪物的暈眩沒有動作，只寫進戰報；寵物出手被暈掉時寵物位置出暈眩牌
+// 出手被暈掉時不播出手動作，暈眩牌出在被暈的那一方的位置
 // 傷害數字疊在受擊方頭上，由上到下物理、魔法；怪物與寵物的技能沒有舞台動作，只有真實傷害的數字與寵物自己回的 HP
 export type StageCue =
   | {
@@ -278,7 +278,7 @@ export type StageCue =
   // 喝藥的實際回復量（0 的那項不顯示）
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petHeal"; healthPoints: number }
-  | { type: "stunned"; target: "pet" }
+  | { type: "stunned"; target: StageTarget }
   // 掉落逐一飄起（丟掉的不算，同種合併）：delayMilliseconds 是交給舞台後過多久才飄起，
   // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成
   | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
@@ -361,7 +361,7 @@ const attackCueOf = {
 const eventCues = (event: BattleEvent): StageCue[] => {
   switch (event.type) {
     case "attack": {
-      if (event.stunned) return event.attacker === "Pet" ? [{ type: "stunned", target: "pet" }] : []
+      if (event.stunned) return [{ type: "stunned", target: stageTarget(event.attacker) }]
       const target = stageTarget(event.target)
       return [
         {

@@ -598,7 +598,7 @@ describe("stageCuesFor", () => {
     })
   })
 
-  it("stageCuesFor_MonsterAttack_LungesAtTheHeroAndStunsShowNothing", () => {
+  it("stageCuesFor_MonsterAttack_LungesAtTheHero", () => {
     expect(stageCuesFor(attack({ attacker: "Monster", damage: 12, critical: true }))).toEqual([
       { type: "monsterAttack", target: "hero", damage: 12 },
       { type: "damage", target: "hero", lines: [line({ damage: 12, critical: true })] },
@@ -608,8 +608,21 @@ describe("stageCuesFor", () => {
       target: "hero",
       damage: null,
     })
-    expect(stageCuesFor(attack({ hit: false, damage: 0, stunned: true }))).toEqual([])
   })
+
+  // 規格 adventure-screen「A stunned attacker shows the 暈眩 plate at its own place」
+  it.each([
+    ["Player", "Monster", "hero"],
+    ["Monster", "Player", "monster"],
+    ["Pet", "Monster", "pet"],
+  ] as const)(
+    "stageCuesFor_Stunned%sAttack_ShowsOnlyThePlateAtItsPlace",
+    (attacker, target, place) => {
+      expect(
+        stageCuesFor(attack({ attacker, target, hit: false, damage: 0, stunned: true, parts: [] })),
+      ).toEqual([{ type: "stunned", target: place }])
+    },
+  )
 
   it("stageCuesFor_HeroSkill_ShowsThePlateOnlyWhenCast", () => {
     expect(stageCuesFor(skill())).toEqual([{ type: "skill", skillId: "burst", name: "爆氣" }])
@@ -723,10 +736,6 @@ describe("stageCuesFor", () => {
       { type: "monsterAttack", target: "pet", damage: 40 },
       { type: "damage", target: "pet", lines: [line({ damage: 40 })] },
     ])
-    // 寵物出手被暈掉：寵物位置的暈眩牌；主角與怪物被暈掉仍然沒有舞台提示
-    expect(
-      stageCuesFor(attack({ attacker: "Pet", target: "Monster", stunned: true, parts: [] })),
-    ).toEqual([{ type: "stunned", target: "pet" }])
     // 寵物身上的持續傷害是白字；寵物自己回的 HP 是綠字
     expect(
       stageCuesFor(
