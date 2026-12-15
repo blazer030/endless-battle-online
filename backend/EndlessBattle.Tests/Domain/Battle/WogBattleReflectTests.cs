@@ -96,6 +96,24 @@ public class WogBattleReflectTests
         Assert.Equal([30, 6], Reflections(FirstRound(outcome)).Select(skill => skill.Damage));
     }
 
+    // 缺陷：同一下普攻帶出兩招追加出手，第二招用第一招結算前的 HP，把第一招被反射扣掉的血蓋回去。
+    // 怪物普攻 100 反射 30（剩 99970），迴響、餘響各 20 反射 6：第二招之後怪物是 99958，主角那一下打完剩 99858
+    [Fact]
+    public void Second_follow_up_keeps_the_reflection_from_the_first()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 100), [Reflector(30)], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [Echo("echo", slot: 1), Echo("echo-again", slot: 2)]);
+
+        var round = FirstRound(outcome);
+        Assert.Equal([(int?)99970, 99964, 99958], Reflections(round).Select(skill => skill.OpponentHealthPointsAfter));
+        Assert.Equal(99858, round.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).TargetHealthPointsAfter);
+    }
+
+    // 普通攻擊命中後的追加出手：普通攻擊 20% 打一下
+    private static EquippedSkill Echo(string id, int slot) =>
+        new(new SkillDefinition(id, "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null)] }]), 1, slot);
+
     // 規格「What is not reflected」：沒打中的一下、持續傷害的每一跳都不反射（擲 0.99 出手都落空，只剩怪物的毒）
     [Fact]
     public void Misses_and_damage_over_time_are_not_reflected()

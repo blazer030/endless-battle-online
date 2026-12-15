@@ -628,4 +628,24 @@ public class SkillCasterTests
 
         Assert.Equal(1.1, caster.Current.EnemyPhysicalArmor, 10);
     }
+
+    // 缺陷：逐招的追加出手只在開始時取一次施放者的 HP，第一招結算時被扣的血（例如出手被反射）第二招看不到
+    [Fact]
+    public void Follow_up_skills_read_the_casters_hit_points_before_each_skill()
+    {
+        static EquippedSkill Echo(string id, int slot) =>
+            new(new SkillDefinition(id, "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+                [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null)] }]), 1, slot);
+        var caster = new SkillCaster(Player(sp: 0), [Echo("first", 1), Echo("second", 2)]);
+        var healthPoints = 100;
+        var after = new List<int>();
+
+        caster.CastFollowUp(() => new SkillCaster.CasterResources(healthPoints, 0), new ScriptedRandom(0.0), () => new SkillCaster.SkillOpponent(100, 0, 0, 0), cast =>
+        {
+            after.Add(cast.HealthPointsAfter);
+            healthPoints = cast.HealthPointsAfter - 30;
+        });
+
+        Assert.Equal([100, 70], after);
+    }
 }

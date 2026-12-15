@@ -546,26 +546,26 @@ public sealed class SkillCaster
     public void CastAtRoundEnd(Func<CasterResources> caster, IRandomSource random, Func<SkillOpponent> opponent, Action<SkillCast> settle) =>
         Cast(SkillTiming.RoundEnd, caster, random, damage: 0, opponent, settle);
 
-    // 一次算好整個時機的幾招：對手照前面幾招削減的量往下扣
+    // 一次算好整個時機的幾招：施放者照前面幾招結算後的 HP、SP，對手照前面幾招削減的量往下扣
     private List<SkillCast> Cast(
         SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, SkillOpponent opponent, SkillRole? role = null, bool firstOnly = false, bool critical = false)
     {
         var casts = new List<SkillCast>();
         Cast(timing, () => new CasterResources(healthPoints, manaPoints), random, damage, () => opponent, cast =>
         {
+            (healthPoints, manaPoints) = (cast.HealthPointsAfter, cast.ManaPointsAfter);
             opponent = opponent with { HealthPoints = opponent.HealthPoints - cast.OpponentDamage, ManaPoints = opponent.ManaPoints - cast.OpponentManaPointsLoss };
             casts.Add(cast);
         }, role, firstOnly, critical);
         return casts;
     }
 
-    // role 為 null 時不分類型（命中後與回合結束）。施放者的 HP、SP 在開始時向 casterNow 取一次；
-    // 每一招判定前向 opponentNow 取對手，發動的一招交給 settle 後才判定下一招
+    // role 為 null 時不分類型（命中後與回合結束）。每一招判定前向 casterNow 取施放者的 HP、SP、向 opponentNow 取對手，
+    // 發動的一招交給 settle 後才判定下一招（settle 可能動到施放者，例如追加出手被反射）
     private void Cast(
         SkillTiming timing, Func<CasterResources> casterNow, IRandomSource random, int damage, Func<SkillOpponent> opponentNow, Action<SkillCast> settle, SkillRole? role = null,
         bool firstOnly = false, bool critical = false)
     {
-        var (healthPoints, manaPoints) = casterNow();
         var cast = 0;
         foreach (var equipped in skills.Where(skill => skill.Skill.Timing == timing && (role is null || skill.Skill.Role == role)))
         {
@@ -580,6 +580,7 @@ public sealed class SkillCaster
                 break;
             }
 
+            var (healthPoints, manaPoints) = casterNow();
             var opponent = opponentNow();
 
             var level = equipped.Skill.LevelAt(equipped.Level);
