@@ -63,7 +63,7 @@ The stage SHALL show the battle background of the current place, one shared hero
 | The monster's hit on the pet | The pet plays the existing flash it used for a guard and stays in its place; the damage numbers of the strike float up at the pet's place with the same colours, sizes and "MISS" rules as over the hero, nothing shows over the hero, and the pet's bar drops to `targetHealthPointsAfter`. |
 | The pet's skill | No plate on the stage (the battle log names the skill); HP it restores to itself shows as a green "+N HP" at the pet's place, in the style of the potion text. |
 | Pet idle | The pet's picture is greyed, with the grey of a retired pet and without fading, until the next round begins; the same for a failed vigor roll and for a stun carried into the round. |
-| The pet's attack lost to a stun | The pet does not play the attack motion and the 暈眩 plate shows at the pet's place, as over a stunned hero or monster. |
+| An attack lost to a stun | The stunned attacker — the hero, the monster or the pet — does not play the attack motion and the 暈眩 plate shows at its own place for as long as a skill-name plate shows. |
 | A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up at the pet's place and the pet's bar drops to `opponentHealthPointsAfter`. |
 | Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
 | The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
@@ -71,6 +71,16 @@ The stage SHALL show the battle background of the current place, one shared hero
 | Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
 
 When the area pass of the current restricted place has expired, or before the first encounter is played, the stage SHALL show no monster and no name plate.
+
+#### Scenario: A stunned attacker shows the 暈眩 plate at its own place
+
+##### Example: where the plate shows
+
+| Attack event | Plate | Attack motion |
+| ------------ | ----- | ------------- |
+| `attacker` `Player`, `stunned` true | 暈眩 at the hero's place | none |
+| `attacker` `Monster`, `stunned` true | 暈眩 at the monster's place | none |
+| `attacker` `Pet`, `stunned` true | 暈眩 at the pet's place | none |
 
 #### Scenario: A mixed strike shows two numbers
 

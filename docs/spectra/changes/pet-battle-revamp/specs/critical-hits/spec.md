@@ -21,8 +21,8 @@ The battle stage SHALL mark a critical hit only through its damage number, and S
 
 #### Scenario: Other plates are unaffected
 
-- **WHEN** a monster is stunned and cannot act
-- **THEN** the stage still shows the 暈眩 plate over the monster
+- **WHEN** the hero, a monster or a pet loses its attack to a stun
+- **THEN** the stage still shows the 暈眩 plate at that combatant's place
 
 ### Requirement: The battle log calls every critical hit 暴擊
 
