@@ -1,0 +1,65 @@
+## Why
+
+二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好，我知道有不少新機制，就不要一次做太多」）。劍士、騎士、刺客已經做完封存；其餘的二階職業各開一份提案，這一份是魔導師（job-12，術士線，名稱不變）。四招技能在機制成品談定了（數字是示意值）。
+
+現在遊戲裡 job-12 掛的是原版的八招技能（魔法連擊、魔力吸收、弱化詛咒、魔力爆發、精靈之力、燃燒魔力、瘟疫的微笑、煉獄），奧義「隕星」是暫代的內容（依智力追加魔法傷害）。
+
+## What Changes
+
+- **技能**：job-12 改教三招新技能，原本的八招從這個職業拿掉（技能本身留著，怪物與武器還在用，學過的角色照樣能用）。
+  - 魔法連擊（skill-741），主動攻擊、共 10 級。連打 4 下，每下 50～75% 魔法傷害；Lv 5 起這一招的魔法暴擊值提高 25%；Lv 7 起冷卻 5 變 4；Lv 10 四下都暴擊時追加第 5 下。
+  - 魔力盾（skill-742），主動輔助、共 10 級。4 回合內受到的物理傷害改用魔法護甲計算，期間魔法護甲降低 30%～3%（Lv 10 不降）；Lv 5 起期間受到的魔法傷害減少 10%、冷卻 8 變 6；Lv 10 期間受到的傷害有一半改扣 SP，SP 不夠的部分照扣 HP。
+  - 專注（skill-743），被動、共 5 級。魔法暴擊值提高 10～20%；Lv 5 魔法暴擊傷害再加 15 個百分點。
+- **奧義**：skill-607 隕星整個改寫：發動後 2 回合落下，造成 400% 魔法傷害；落下的這一擊暴擊時，冷卻減半（10 變 5）。等待落下的期間照常出手。
+- **五個新零件**（通用、內容檔可設定、玩家、怪物與寵物都能用）：
+  - 出手一筆的條件多一個值「前面每一下都暴擊」（`AllPreviousStrikesCritical`）。
+  - 效果「改用另一種護甲」（`ArmorSubstitution`）：持續期間，受到某一種類型的傷害時改用另一種護甲計算。
+  - 效果「傷害改扣 SP」（`DamageToSkillPoints`）：持續期間，受到的傷害有一個比例改從 SP 扣，SP 不夠的部分照扣 HP。
+  - 一級的出手清單可以延後幾回合才打（`strikeDelayRounds`）：發動時不打，到期的回合開頭才結算。
+  - 效果「縮短冷卻」（`ShortenCooldown`）：等出手打完、條件成立時，這次發動開始的冷卻照比例縮短。
+- **戰鬥流程**：回合開頭的結算多一步「到期的延遲出手」，排在持續傷害與每回合回復之後。
+- **戰鬥事件**：延遲出手落下時先記一筆技能事件，觸發種類多一個值 `Delayed`；攻擊事件多一個欄位 `targetManaPointsLoss`（這一下有多少傷害改扣了 SP）。遊戲畫面的戰報多幾句。
+- **技能說明文字、後台技能表單**跟著支援新零件。
+- **任務**：mission-328、mission-329、mission-330 與任務怪 monster-479、monster-480、monster-481 移出正式內容（mission-328 要求瘟疫的微笑 Lv 1，瘟疫的微笑不再有職業教；照使用者 2026-12-13、2026-12-14 對同類任務的決定處理）。
+- **規格裡的例子**：三條拿「魔導師學魔力爆發（前置魔法連擊 Lv 3）」當例子的規格，改用還在的內容（風水師學星芒，前置暴雪 Lv 3）。
+- **圖示**：四招的技能圖示由 EBO-design 產，匯入 R2。
+
+## Non-Goals (optional)
+
+見 design.md 的 Goals / Non-Goals。
+
+## Capabilities
+
+### New Capabilities
+
+- `tier-two-mage-skills`: 魔導師（job-12）教的三招技能與奧義每一級的內容，以及四張圖示。
+
+### Modified Capabilities
+
+- `skill-strikes`: 出手一筆的條件多一個值；一級的出手清單可以延後；新增縮短冷卻的效果；它們的說明文字與載入限制。
+- `skill-effects`: 新增改用另一種護甲、傷害改扣 SP，以及它們的說明文字與載入限制。
+- `battle-turn-flow`: 回合開頭的結算多一步到期的延遲出手。
+- `content-draft`: 技能紀錄帶新零件的欄位。
+- `admin-console`: 技能表單可以編輯新零件。
+- `adventure-screen`: 技能事件的觸發種類多一個值 `Delayed`，攻擊事件帶 `targetManaPointsLoss`，戰報顯示延遲出手落下與改扣的 SP。
+- `missions`: 正式內容再移除三個任務。
+- `wog-content-import`: 匯入例外多三個任務與三隻任務怪。
+- `skill-learning`: 拒絕順序的例子改用風水師。
+- `public-game-data`: 職業技能例子改用風水師。
+- `job-change`: 職業清單例子改用風水師。
+
+## Impact
+
+- Affected specs: tier-two-mage-skills（新）、skill-strikes、skill-effects、battle-turn-flow、content-draft、admin-console、adventure-screen、missions、wog-content-import、skill-learning、public-game-data、job-change
+- Affected code:
+  - Modified: backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
+  - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs、backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - Modified: backend/EndlessBattle.Domain/Battle/SkillCaster.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs、backend/EndlessBattle.Domain/Battle/RoundResolver.cs、backend/EndlessBattle.Domain/Battle/BattleModifiers.cs、backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - Modified: backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs、backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs、backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - Modified: backend/EndlessBattle.Application/Skills/SkillSummary.cs、backend/EndlessBattle.Application/Admin/Content 的技能紀錄與檢查
+  - Modified: backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs（事件回應多一個欄位，不做計算）
+  - Modified: backend/openapi 兩份文件、frontend/src/api/schema.ts、admin/src/api/schema.ts（產生檔）
+  - Modified: frontend/src/game 的戰鬥事件轉換、播放與戰報文字
+  - Modified: admin/src/content/skills 的技能表單
+  - Modified: frontend/src/assets/content-manifest.json（由 tools/assets 匯入圖示時更新）
+  - Modified: backend/EndlessBattle.Tests、frontend 與 admin 的測試、backend/balance-baseline/report.json

@@ -1,0 +1,29 @@
+## 1. 新零件（Domain、載入、說明文字；這一組結束時內容還沒用到它們）
+
+- [ ] 1.1 出手的一筆視為普通攻擊：追加出手與普通攻擊命中的觸發（design「新零件一：出手的一筆視為普通攻擊（`countsAsNormalAttack`）」；skill-strikes「A strike entry can count as a normal attack」與修改後的「Skills can follow the caster's normal attack」；skill-effects 修改後的「Reducing cooldowns when a normal attack lands」）：先寫失敗測試 `CountsAsNormalAttack_EachLandedHitIsFollowed`（普通攻擊物理 100～100、常駐追加出手 20%、一筆 3 下 50% 帶標記，全中 → 事件依序是三組「攻擊 50、`FollowUp` 技能事件、攻擊 20」），再做 `countsAsNormalAttack` 的讀取與出手迴圈；接著照規格的情境逐條補測試：落空的那一下不追加也不擲骰、只有帶標記的那一筆算、追加出手不再引出追加出手也不觸發 `NormalAttackHit`、追加出手的下不算進 `AllPreviousStrikesHit`、追加出手打倒對手時剩下的下不打、追加出手吃這一招作用在自己身上的命中值、延長（`AttackSkillHit`）照算、`MultiHit` 不改下數；`ReduceCooldown` 的例表三列（冷卻 5、中 0／3／5 下 → 第 7／4／2 回合可以再放，觸發事件 0／3／5 筆）。原有「An attack skill is not followed」「What does not count」的測試不改期望值、照樣通過。完成時這三條規格的每個情境都有通過的測試。
+- [ ] 1.2 [after: 1.1] 標記的載入限制、說明文字、怪物與寵物（skill-strikes「A strike entry can count as a normal attack」的「Where the flag is accepted」「The strike line names the flag」「A monster's flagged hits are followed」「A pet's flagged hits count for the pet only」；design「說明文字」）：先寫失敗測試 `CountsAsNormalAttack_OnFollowUpSkill_IsRefused`，再照例表五列各一條載入測試（錯誤是 `GameContentException`、訊息點名技能與等級，檢查寫在 `SkillPartRules` 讓後台共用）；`SkillSummary` 的三句出手文字各一條測試；怪物與寵物各一條戰鬥測試。例句和 `SkillSummary` 現有用字不合時停下回報。
+- [ ] 1.3 把累加的層數從施放者共用一個計數改成每個帶 `stacking` 的效果各自記（design「新零件二：累加擴到能力增減，可以設定持續回合與落空歸零」）：結構性變更，行為不變，單獨以結構性變更 commit；改之前與之後都跑全部後端測試，現有 `ArmorIgnore` 累加的測試（skill-effects「Ignoring armor as a standing effect」的層數表）不改期望值、全部通過。
+- [ ] 1.4 [after: 1.3] 能力增減的累加（design「新零件二：累加擴到能力增減，可以設定持續回合與落空歸零」；skill-effects「Stacking a stat change on attack hits」的「Layers raise the value」）：先寫失敗測試 `StackingStatChange_RaisesDamagePerLandedHit`（物理傷害 100～100、常駐自己 `PhysicalDamage` +5%、`stacking` 最多 10 層 → 命中 0／1／10／12 下之後的那一下是 100／105／150／150），再做 `StatChange` 的 `stacking` 讀取與戰鬥計算；加層的那一下不吃新的一層、持續傷害與反射與斬殺與寵物不加層各有測試。完成時例表四列都有通過的測試。
+- [ ] 1.5 [after: 1.4] 累加的持續回合與落空歸零（skill-effects「Stacking a stat change on attack hits」其餘情境與修改後的「Ignoring armor as a standing effect」）：先寫失敗測試 `Stacking_ResetOnMiss_DropsLayersAtOnce`（6 層、兩下的出手第一下落空第二下命中 → 第二下照 0 層算、出手後 1 層），再做 `stacking.rounds` 與 `stacking.resetOnMiss`；照規格補齊：到期的例表兩列（暈眩到第 5／6 回合 → 第 6／7 回合的那一下是 3／0 層）、滿層時每回合命中維持 10 層、沒有 `resetOnMiss` 時落空不變、「What is not a miss」四列、`ArmorIgnore` 帶 `resetOnMiss` 的情境。完成時這兩條規格的每個情境都有通過的測試，沒寫新欄位的 `ArmorIgnore` 累加行為不變。
+- [ ] 1.6 [after: 1.5] 累加的載入限制、說明文字與怪物（skill-effects「The fighter parts are refused where they are not supported」「Effect text describes the fighter parts」「The fighter parts work for both sides」）：先寫失敗測試 `StackingOnOpponentStatChange_IsRefused`，再照例表拒絕的 11 列、放行的 2 列各一條載入測試；`SkillSummary` 措辭表五列各一條測試；怪物帶累加能力增減的戰鬥測試一條。例句和現有用字不合時停下回報。
+
+## 2. 內容
+
+- [ ] 2.1 [after: 1.2, 1.6] 確認心眼、鐵布衫與流星拳用得到的現有零件（design「心眼與鐵布衫：用現有零件」「流星拳：兩筆出手，命中值用現有的能力增減」）：先各寫一條測試——輔助技能自己 `HitRating` +45%、`PhysicalCriticalRating` +15%、兩面暴擊傷害 +25 點、`rounds` 5，在第 2 回合發動時第 2～6 回合生效、第 7 回合恢復（命中值 1000 → 1450、物理暴擊值 400 → 460）；常駐自己 `PhysicalArmor` +25% 與 `MagicArmor` +25% 從第一回合生效（200 → 250、100 → 125）；攻擊技能自己 `HitRating` −30%、`rounds` 1 只算在那一次出手，並和另一招的 +20% 相加成 −10%（1000 → 900）。現有程式已經如此就只留測試；不是的話回報，在這個變更裡補上並說明改了什麼。
+- [ ] 2.2 [after: 2.1] 格鬥家的內容與改名（design「技能編號」「改名的範圍」「複合線這次不動轉職條件」「舊的七招只從職業拿掉」「氣貫：兩個累加的能力增減」「學習金額與發動條件」「硬規則」；tier-two-fighter-skills「job-15 is 格鬥家 and teaches three skills」「流星拳」「心眼」「鐵布衫」「氣貫」）：先寫失敗的內容測試 `Job15_IsFighter_AndTeachesThreeSkills`，再改 `jobs.json`（job-15 改名，`parentId` 與 `proficiencyRequirements` 不動）、`skills.json`（新增 skill-761、762、763，skill-610 改寫成氣貫）、`job-skills.json`（job-15 換成三招）、`frontend/src/game/jobTexts.ts`（英文名 `Fighter`、一句含「格鬥家」的介紹）。內容測試核對規格三張表的每一級與氣貫，以及舊七招仍在、仍被怪物使用、學過的角色仍看得到；規格裡流星拳七個情境、心眼三個情境、鐵布衫與氣貫的情境各有測試。技能的 `description` 照機制成品格鬥家頁的語氣寫，不寫操作說明。測試與假資料裡用到「武術家」名稱、job-15 舊技能關聯或「連環」的地方跟著改（design 的表列了位置），回報改了哪些。
+- [ ] 2.3 [after: 2.2] 移除 mission-337、mission-338、mission-339 與 monster-490（design「mission-337、338、339 與 monster-490 移出內容」；missions「Completing a mission」的「The official missions grant no skill for now」；wog-content-import「Missions, monsters and recipes use the extended rules」）：先把正式內容的測試改成期望這四個編號不存在（失敗），再從 `missions.json`、`monsters.json`、`encounters.json`、`monster-skills.json` 移除，回報各移除幾列（預期任務 3、怪物 1、遭遇 4、怪物技能 3）；匯入數量的測試把它們列為例外。完成時載入正式內容的測試通過，內容裡找不到這四個編號，mission-251、252、monster-194、monster-484 仍在。回報 item-3262 與 recipe-175 的現況，不改配方。
+
+## 3. 後台與戰報
+
+- [ ] 3.1 [after: 1.2, 1.6] 後台技能紀錄與表單（content-draft「Skill records carry the fighter parts」；admin-console「The skill form edits the fighter parts」）：先寫失敗的 API 測試（技能紀錄讀出再寫回不變；`stacking.maximum` 0 與迴響帶標記各回 400、草稿不變），再讓紀錄帶 `countsAsNormalAttack`、`StatChange` 的 `stacking`、`stacking` 的 `rounds` 與 `resetOnMiss`，沒設定的欄位不寫出；表單可以切換標記、設定與清除累加的欄位，對手的能力增減不提供累加，預覽顯示產生的文字。重新產生 admin 的 OpenAPI 與 `admin/src/api/schema.ts`；遊戲的 OpenAPI 若有差異要說明原因。規格的六個情境各有測試（紀錄的 round trip 在 2.2 之後才有四招可讀，先用測試內容，2.2 完成後補上正式內容那一條）。
+- [ ] 3.2 [after: 1.1] 技能出手之間夾著追加出手時的戰報順序（design「戰報與畫面」）：加一條前端測試 `battleLog` 收到「技能事件、攻擊、`FollowUp` 技能事件、攻擊、攻擊、`FollowUp` 技能事件、攻擊」時照順序寫出每一句，追擊句在它那一下之前；舞台播放模型（`battlePlayback`）對同一串事件不丟例外、每筆事件都排進時間軸。測試失敗代表前端假設追加出手只跟在普通攻擊後面，停下回報，不自行改演出。
+
+## 4. 圖示
+
+- [ ] 4.1 [after: 2.2] 技能圖示（design「圖示」；tier-two-fighter-skills「The four fighter skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-761、762、763、610）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務，畫面顯示佔位圖，這一項留著並在回報註明。
+
+## 5. 驗收
+
+- [ ] 5.1 [after: 2.3, 3.1, 3.2] 平衡報告重存基準，回報 job-15 在各地點四個數字的變化；其他職業的列若有變要找出原因。
+- [ ] 5.2 [after: 5.1] 實機（design 的 Implementation Contract「驗收」）：盜賊熟練度 Lv 3 的測試角色轉成格鬥家，學三招並裝上，打一段冒險——流星拳打五下、心眼會發動、技能頁與職業頁的說明文字和規格的表一致、職業名稱顯示格鬥家與 Fighter、沒有讀取失敗或頁面錯誤；另外裝上迴響，逐格確認流星拳每一下命中後有追擊、戰報與舞台順序正常；後台打開 skill-761 Lv 10 能切換 `countsAsNormalAttack`、skill-610 能看到 `stacking` 的四個欄位。回報 commit 清單（結構性與行為性分開）、改了期望值的測試、沒做到的實機項目（氣貫要練滿才有）、範圍外發現的問題。
+- [ ] 5.3 [after: 5.2] `./scripts/check.sh` exit code 0。
