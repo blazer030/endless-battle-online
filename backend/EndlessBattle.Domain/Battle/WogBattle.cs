@@ -84,7 +84,7 @@ public static class WogBattle
             petActs = PetStep();
             AimAt(petActs ? petFighter! : playerFighter);
 
-            CastEach(playerFighter, (opponent, settle) => playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, opponent, settle));
+            CastEach(playerFighter, (opponent, settle) => playerFighter.Caster.CastBeforeAttack(() => ResourcesOf(playerFighter), random, opponent, settle));
             if (monsterFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -94,7 +94,7 @@ public static class WogBattle
             // 寵物這回合有動時接在玩家之後施放
             if (petActs)
             {
-                CastEach(petFighter!, (opponent, settle) => petFighter!.Caster.CastBeforeAttack(petFighter.HealthPoints, petFighter.ManaPoints, random, opponent, settle));
+                CastEach(petFighter!, (opponent, settle) => petFighter!.Caster.CastBeforeAttack(() => ResourcesOf(petFighter), random, opponent, settle));
                 if (monsterFighter.HealthPoints == 0)
                 {
                     Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -103,7 +103,7 @@ public static class WogBattle
             }
 
             // 怪物接在我方之後施放，對手是這回合的目標
-            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, opponent, settle));
+            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastBeforeAttack(() => ResourcesOf(monsterFighter), random, opponent, settle));
             if (playerFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
@@ -360,7 +360,7 @@ public static class WogBattle
 
             // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手。
             // 打倒的是寵物時戰鬥沒有結束，這次出手剩下的改打新的目標（主角）
-            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAttack(attacker.HealthPoints, attacker.ManaPoints, random, opponent, settle));
+            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAttack(() => ResourcesOf(attacker), random, opponent, settle));
             if (Over())
             {
                 return true;
@@ -486,7 +486,7 @@ public static class WogBattle
         void FollowUp(Fighter attacker, IReadOnlyList<AttackKind> kinds, double atSeconds)
         {
             var stopped = false;
-            attacker.Caster.CastFollowUp(attacker.HealthPoints, attacker.ManaPoints, random, () => SkillOpponentOf(attacker), cast =>
+            attacker.Caster.CastFollowUp(() => ResourcesOf(attacker), random, () => SkillOpponentOf(attacker), cast =>
             {
                 if (!stopped)
                 {
@@ -587,7 +587,7 @@ public static class WogBattle
 
         void AfterHitSkills(Fighter attacker, SkillTiming timing, int damage, bool critical, double hitSeconds)
         {
-            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAfterHit(timing, damage, attacker.HealthPoints, attacker.ManaPoints, random, opponent, settle, critical), hitSeconds);
+            CastEach(attacker, (opponent, settle) => attacker.Caster.CastAfterHit(timing, damage, () => ResourcesOf(attacker), random, opponent, settle, critical), hitSeconds);
         }
 
         // 有一方倒下了（攻擊方也可能被反射打倒）
@@ -676,6 +676,8 @@ public static class WogBattle
         void CastEach(Fighter caster, Action<Func<SkillCaster.SkillOpponent>, Action<SkillCast>> cast, double? atSeconds = null) =>
             cast(() => SkillOpponentOf(caster), settled => Record(SkillEventOf(Apply(caster, settled), caster.Side, OpponentOf(caster), atSeconds ?? Act())));
 
+        static SkillCaster.CasterResources ResourcesOf(Fighter caster) => new(caster.HealthPoints, caster.ManaPoints);
+
         SkillCaster.SkillOpponent SkillOpponentOf(Fighter caster)
         {
             var opponent = OpponentOf(caster);
@@ -715,14 +717,14 @@ public static class WogBattle
                     continue;
                 }
 
-                CastEach(fighter, (opponent, settle) => fighter.Caster.CastAtRoundEnd(fighter.HealthPoints, fighter.ManaPoints, random, opponent, settle));
+                CastEach(fighter, (opponent, settle) => fighter.Caster.CastAtRoundEnd(() => ResourcesOf(fighter), random, opponent, settle));
                 if (monsterFighter.HealthPoints == 0)
                 {
                     return true;
                 }
             }
 
-            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, opponent, settle));
+            CastEach(monsterFighter, (opponent, settle) => monsterFighter.Caster.CastAtRoundEnd(() => ResourcesOf(monsterFighter), random, opponent, settle));
             return playerFighter.HealthPoints == 0;
         }
 
