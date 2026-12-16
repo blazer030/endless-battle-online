@@ -1,3 +1,187 @@
+# 二階其餘 7 個職業的技能圖示（2026-12-16）
+
+EBO 轉達使用者：「也請design 還沒產過二階的職業技能圖先產一產」。技能名稱與效果照各職業的 Spectra 提案（`docs/spectra/changes/tier-two-<職業>/proposal.md`；607、608、610～612 照提案改過的新內容）。
+
+- **工具與流程**：同刺客。`.design-work/work/skill-icons/codex/run-tier2.sh`（對 7 個職業各跑一次 `gen.sh skill-codex-<職業> brief-<職業>.txt`），純文字、2×2 一次產（每張 60～80 秒，都一次就用）；`split-grid.py` 切開。格鬥家那張心眼格中間有一道直的亮光，`split-grid.py` 把那一欄切成兩段，改用合併後的欄界手動切。原圖 `.design-work/raw/skill-codex-<職業>.png`。
+- **配色**：一個職業一個底色，照戰鬥圖的服裝色，並避開已用的六色（戰士線紅橘、術士紫藍、盜賊翠綠、一階樂手青綠、騎士深藍鋼藍、刺客近黑酒紅）。奧義照慣例加金光。提示詞比刺客多寫 `no runes`（怕畫出像文字的符文）。
+- **現用**：`.design-work/out/skill-codex/skill-<技能編號>.png`（約 552～577 的不透明方圖）；總覽 `.design-work/shots/skill-icons-tier2-rest.png`、48px 實際大小 `skill-icons-tier2-rest-48.png`。素材庫在職業板（v596，`patch-skill-icons-tier2-rest.py`）。
+- **匯入**：28 張都跑過 `tools/assets` 的 `import skills <鍵> <圖> --dry-run`，預覽在 `.asset-preview/skills/`（128×128 webp）。沒有正式匯入：607、608、610、611、612 內容裡已有、可以匯入；其他 23 張（613、614、741～803）內容裡還沒有，工具會擋，要等各提案實作。
+
+## 魔導師（job-12，tier-two-mage）
+
+- 配色：深紫到午夜藍，紫水晶光與星白光（術士線，比一階術士的紫藍深）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-741 魔法連擊 | 四道紫色奧術彈斜向連射，最前一道白紫暴擊爆光（連打 4 下、暴擊追加） |
+| skill-742 魔力盾 | 紫藍半透明蜂巢光罩，鋼劍打在上面滑開濺火花（物理改用魔法護甲） |
+| skill-743 專注（被動） | 漂浮的紫水晶＋四芒星閃光，四面八方的光束聚進去（魔法暴擊） |
+| skill-607 隕星（奧義） | 紫橘火焰包著的巨大隕石從星空斜落＋金光（2 回合後落下） |
+
+### 提示詞（Codex，原文：brief-mage.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a deep royal purple to midnight blue gradient background (the archmage color), with glowing amethyst-violet and bright starlight-white magic on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) four glowing violet arcane bolts streaking diagonally toward the upper right one after another in a row, the leading bolt bursting in a bright white-violet critical flash
+2) a curved translucent dome-shaped barrier of glowing violet-blue arcane light with a fine hexagon pattern, a steel sword glancing off its surface in a shower of sparks
+
+Row 2:
+1) a floating faceted amethyst crystal with a sharp bright four-pointed star glint on it, thin concentrated beams of violet light converging into it from every side
+2) a huge flaming meteor wrapped in violet and orange fire plunging diagonally down out of a dark starry sky, a long blazing tail behind it, radiant golden light rays bursting behind it
+```
+
+## 吟遊詩人（job-16，tier-two-bard）
+
+- 配色：酒紅到玫瑰洋紅，暖金與粉光（照戰鬥圖的酒紅；一階樂手是青綠）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-751 葬心 | 深洋紅音符像矛頭往前刺，尖端爆出紫粉聲波，散落暗紅花瓣（精神魔法傷害、沉默） |
+| skill-752 戰歌 | 小金豎琴往兩側湧出金色音符與火花（提高自己與寵物傷害） |
+| skill-753 和聲（被動） | 粉金兩個音符纏在光圈裡，中間淡綠的心（有增益時每回合回復） |
+| skill-611 安可（奧義） | 金色音符旁邊一個更亮的鏡像回聲＋金光（增益數值加倍） |
+
+### 提示詞（Codex，原文：brief-bard.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a deep burgundy wine-red to rose-magenta gradient background (the minstrel color), with warm gold and soft pink light on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) a sharp glowing dark-magenta music note thrusting forward like a spearhead, a burst of purple-pink sound energy at its point, a few dark rose petals scattering away
+2) a small golden harp sending bold warm golden music notes and glowing sparks surging upward to both sides like a rousing war song
+
+Row 2:
+1) two intertwined glowing music notes, one pink and one gold, inside a soft circle of light, a small glowing pale-green heart of healing light between them
+2) a large glowing golden music note with a brighter mirrored echo of the same note beside it, a burst of sparkles bursting from both, radiant golden light rays bursting behind it
+```
+
+## 格鬥家（job-15，tier-two-fighter）
+
+- 配色：深土棕到沙褐，白金衝擊光與火焰拖尾（照戰鬥圖的棕與米白）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-761 流星拳 | 五顆金色能量球拖著彗尾往右連打，最前一顆撞出白色爆光（連打 5 下） |
+| skill-762 心眼 | 金色光線畫成的眼睛符號＋往外放射的集中線（提高命中與暴擊） |
+| skill-763 鐵布衫（被動） | 纏手布捲成圓盾、布變成發亮的鐵，擋下攻擊的火花彈開（提高護甲） |
+| skill-610 氣貫（奧義） | 一層比一層大的金白鬥氣光環圍著中心往上竄＋金光（命中疊傷害） |
+
+### 提示詞（Codex，原文：brief-fighter.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark earthy brown to warm sandy tan gradient background (the martial artist color), with blazing white-gold impact light and fiery orange trails on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) a barrage of five blazing golden energy orbs streaking to the right like falling meteors with fiery comet trails, the leading one smashing into a bright white impact burst
+2) a stylized glowing eye symbol drawn in lines of golden light, calm and sharp, thin focus lines radiating outward from it
+
+Row 2:
+1) long martial-arts cloth hand wraps coiled into a round shield shape, the cloth turning into shining hard iron, sparks of blocked blows bouncing off it
+2) a fierce golden-white aura of fighting spirit rising in layered rings around a blazing central core, each ring brighter and larger than the last, radiant golden light rays bursting behind it
+```
+
+## 祈禱師（job-13，tier-two-priest）
+
+- 配色：琥珀金到淡奶油金，白色聖光帶一點淡藍（照戰鬥圖的白袍金邊）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-771 聖光 | 金白光柱直落中央爆開，治癒的綠白光點往上飄（魔法傷害＋回血） |
+| skill-772 治癒術 | 淡綠的心捧在白光裡，上方小白光十字（低血時回復、解除減益） |
+| skill-773 默禱（被動） | 一圈珍珠念珠圍著安靜的淡藍火焰，藍色光點往上飄（每回合回復 SP） |
+| skill-608 神恩（奧義） | 裂開的紅心被金線縫合，背後白色羽翼＋金光（低血時回復一次） |
+
+### 提示詞（Codex，原文：brief-priest.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a deep warm amber-gold to soft pale cream-gold gradient background (the priest color), with pure white holy light with soft pale-blue accents on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) a pillar of pure golden-white holy light striking straight down into the center of the tile with a bright burst, small green-white healing sparkles rising back up from the impact
+2) a glowing pale-green heart cradled in soft white light, a small radiant white cross of light above it, gentle healing sparkles around it
+
+Row 2:
+1) a loop of glowing pearl prayer beads forming a circle around a small calm pale-blue flame, soft drops of blue light floating upward
+2) a cracked red heart being mended by threads of golden light, a pair of white feathered wings spread wide behind it, radiant golden light rays bursting behind it
+```
+
+## 馴獸師（job-17，tier-two-tamer）
+
+- 配色：苔綠到卡其，琥珀與嫩綠光（照戰鬥圖的卡其皮衣與綠腰帶；跟盜賊的翠綠分開）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-781 夾擊 | 獵刀斬光與鷹爪從兩側交叉夾擊，交會處橘色爆光（自己打＋寵物補一下） |
+| skill-782 呼喚 | 骨製獵哨吹出綠色聲波，鷹展翅俯衝過來（叫寵物登場或回血） |
+| skill-783 默契（被動） | 鷹羽與狼掌印並排在綠色羈絆光圈裡（寵物傷害提高） |
+| skill-612 不離不棄（奧義） | 鷹從綠金光裡展翅重新升起，胸口一顆光心＋金光（寵物倒下回到場上） |
+
+### 提示詞（Codex，原文：brief-tamer.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark mossy olive-green to warm khaki tan gradient background (the beast tamer color), with warm amber and fresh green light on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) a steel hunting knife slash and a hawk's sharp talons striking together from two sides in a crossed pincer attack, a bright orange impact flash where they meet
+2) a carved bone hunting whistle blowing bold green sound waves to the right, a hawk silhouette swooping in toward it on spread wings
+
+Row 2:
+1) a hawk feather and a wolf paw print side by side inside a glowing green circle of bond, warm sparks linking them
+2) a brown hawk rising again out of soft green and golden light with its wings spread wide, a small glowing heart of light at its chest, radiant golden light rays bursting behind it
+```
+
+## 元素劍士（job-18，tier-two-elemental-swordsman）
+
+- 配色：深石板灰到炭灰底，主體用火紅、水藍、風綠、土黃四色光（元素主題，底色中性才不跟其他職業撞）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-791 元素斬 | 一道斬光縱向分成兩半：一半紅橘火焰、一半冰藍（物理＋魔法同時打） |
+| skill-792 元素汲取 | 四色元素光球螺旋吸進劍身、劍身發亮（回復 SP、強化下一擊） |
+| skill-793 元素護體（被動） | 四等分的圓盾：火、水、風、土（隨機防禦屬性） |
+| skill-613 元素共鳴（奧義） | 直立的劍，四色元素球繞著轉、彩虹光環相連＋金光（隨機攻擊屬性） |
+
+### 提示詞（Codex，原文：brief-elemental-swordsman.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark slate grey to deep charcoal gradient background (the elemental swordsman color), with bright elemental light in four colors: red fire, blue water, green wind and yellow earth on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) one huge sword slash arc split down its length into two halves, one half blazing red-orange fire and the other half shining icy blue, a steel blade at its edge
+2) a steel sword blade drawing in four small swirling orbs of elemental light (red fire, blue water, green wind, yellow earth) that spiral into the blade and make it glow
+
+Row 2:
+1) a round shield divided into four quarters of red flame, blue water, green wind and golden earth, glowing softly with a protective light
+2) a sword standing upright in the center with four elemental orbs (red fire, blue water, green wind, yellow earth) orbiting around it, linked by a glowing ring of rainbow light, radiant golden light rays bursting behind it
+```
+
+## 咒術師（job-19，tier-two-hexer）
+
+- 配色：沼澤綠到深紫，毒綠與詭紫光（照戰鬥圖的破布綠褐與骷髏杖，但圖示不畫骷髏）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-801 施毒 | 裂開的玻璃瓶灑出冒泡的毒綠液體（魔法傷害＋疊毒） |
+| skill-802 虛弱印記 | 紫色詛咒印記（圓圈＋鋸齒幾何線）壓在一把劍上（降低對手傷害與命中） |
+| skill-803 厄運（被動） | 裂開的暗色水晶球裡翻著綠紫煙，上方一團烏雲（降低對手異常抵抗） |
+| skill-614 蝕骨（奧義） | 白骨在毒綠酸液裡腐蝕裂開，裂口爆出暴擊星光＋金光（持續傷害可暴擊） |
+
+### 提示詞（Codex，原文：brief-hexer.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark murky swamp green to deep purple gradient background (the hexer color), with sickly toxic green and eerie violet glow on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no skulls, no border, no frame, no text, no letters, no numbers, no runes.
+
+Row 1:
+1) a cracked glass vial of bubbling toxic green poison spilling and splashing, thick green droplets and rising toxic bubbles
+2) a glowing violet curse sigil of a circle with jagged geometric lines branded over a steel sword snapped in two, dim purple smoke curling around it
+
+Row 2:
+1) a cracked dark crystal ball with sickly green and purple smoke swirling inside it, an ominous dark cloud hanging over it
+2) a white bone corroding and cracking in glowing toxic green acid, a sharp bright critical-hit star flash bursting from the crack, radiant golden light rays bursting behind it
+```
+
 # 刺客技能圖示（tier-two-assassin，2026-12-14）
 
 - **工具與流程**：同騎士。`.design-work/work/skill-icons/codex/gen.sh skill-codex-assassin brief-assassin.txt`，純文字、2×2 一次產（約 50 秒，一次就用），`split-grid.py` 切開；原圖 `.design-work/raw/skill-codex-assassin.png`。
