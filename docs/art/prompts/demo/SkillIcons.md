@@ -4,8 +4,8 @@ EBO 轉達使用者：「也請design 還沒產過二階的職業技能圖先產
 
 - **工具與流程**：同刺客。`.design-work/work/skill-icons/codex/run-tier2.sh`（對 7 個職業各跑一次 `gen.sh skill-codex-<職業> brief-<職業>.txt`），純文字、2×2 一次產（每張 60～80 秒，都一次就用）；`split-grid.py` 切開。格鬥家那張心眼格中間有一道直的亮光，`split-grid.py` 把那一欄切成兩段，改用合併後的欄界手動切。原圖 `.design-work/raw/skill-codex-<職業>.png`。
 - **配色**：一個職業一個底色，照戰鬥圖的服裝色，並避開已用的六色（戰士線紅橘、術士紫藍、盜賊翠綠、一階樂手青綠、騎士深藍鋼藍、刺客近黑酒紅）。奧義照慣例加金光。提示詞比刺客多寫 `no runes`（怕畫出像文字的符文）。
-- **現用**：`.design-work/out/skill-codex/skill-<技能編號>.png`（約 552～577 的不透明方圖）；總覽 `.design-work/shots/skill-icons-tier2-rest.png`、48px 實際大小 `skill-icons-tier2-rest-48.png`。素材庫在職業板（v596，`patch-skill-icons-tier2-rest.py`）。
-- **匯入**：28 張都跑過 `tools/assets` 的 `import skills <鍵> <圖> --dry-run`，預覽在 `.asset-preview/skills/`（128×128 webp）。沒有正式匯入：607、608、610、611、612 內容裡已有、可以匯入；其他 23 張（613、614、741～803）內容裡還沒有，工具會擋，要等各提案實作。
+- **現用**：`.design-work/out/skill-codex/skill-<技能編號>.png`（約 552～577 的不透明方圖）；總覽 `.design-work/shots/skill-icons-tier2-rest.png`、48px 實際大小 `skill-icons-tier2-rest-48.png`。素材庫在職業板（v596 放上，`patch-skill-icons-tier2-rest.py`；v597 每張加「待匯入」標籤與原因，`patch-skill-icons-tier2-pending.py`；607、608、610～612 註明是照提案的新內容畫、跟內容檔現在的舊內容不同）。
+- **匯入**：28 張都跑過 `tools/assets` 的 `import skills <鍵> <圖> --dry-run`，預覽在 `.asset-preview/skills/`（128×128 webp）。沒有正式匯入（使用者：「先整理到素材庫，之後再匯入」）：由各職業提案的圖示任務在實作時匯入（七份 tasks.md 已寫上來源路徑）。607、608、610、611、612 內容裡已有鍵；其他 23 張（613、614、741～803）內容裡還沒有，工具會擋。
 
 ## 魔導師（job-12，tier-two-mage）
 
