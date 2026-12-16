@@ -25,7 +25,7 @@
 
 ## 4. 圖示
 
-- [ ] 4.1 [after: 2.3] 技能圖示（design「圖示」；tier-two-mage-skills「The four mage skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-741、742、743、607）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務（畫面顯示技能的佔位圖），這一項留著並在回報註明。
+- [ ] 4.1 [after: 2.3] 技能圖示（design「圖示」；tier-two-mage-skills「The four mage skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-741、742、743、607）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務（畫面顯示技能的佔位圖），這一項留著並在回報註明。（2026-12-16 EBO-design 已交付四張：`.design-work/out/skill-codex/skill-<技能編號>.png`，`--dry-run` 預覽在 `.asset-preview/skills/`；照這個任務的時機正式匯入，不用再等交付。）
 
 ## 5. 驗收
 
