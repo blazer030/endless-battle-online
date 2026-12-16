@@ -1,37 +1,40 @@
-# Endless Battle Online
+# 無盡戰記 Endless Battle Online
 
-現代奇幻風的單人放置 RPG，WOG 4.5 的單機翻新版。後端 .NET 10 Web API＋MySQL 8.4，前端 React＋PixiJS。
+現代奇幻風的單人放置 RPG，從 WOG 4.5 出發的單機翻新版。後端 .NET 10 Web API＋MySQL 8.4，前端 React＋PixiJS，另有給開發者用的內容後台。
 
-## Endless Battle Online 是什麼
+## 無盡戰記是什麼
 
-把 WOG 4.5 的單人遊戲系統原汁原味搬過來（能力值、職業樹與轉職、6 格裝備、技能熟練度、21 個地區、商店、旅館、寵物、傭兵、任務），去掉公會、拍賣、PK、組隊、聊天、交易所等多人部分，把當年要靠外掛的掛機做成正式的放置玩法，畫面換成現代奇幻風格、手機直式優先。目標是老玩家一眼認得出「這是 WOG」：數字長法、職業名、地名都熟悉，但不用再開外掛，手機也能玩。
+以 WOG 4.5 的單人遊戲系統為底（職業樹與轉職、6 格裝備、技能、21 個地區、商店、旅館、寵物、傭兵、任務），去掉公會、拍賣、PK、組隊、聊天、交易所等多人部分，把當年要靠外掛的掛機做成正式的放置玩法。畫面是日系手繪的城鎮與 NPC，手機直式優先。
+
+起點是原版的內容與數字，但規則已經重新整理：能力從七項收成四項、戰鬥公式與職業特色重做、技能逐職業重新設計。目標是老玩家認得出地名、職業與怪物，玩起來每個職業的打法更分明。
 
 ## 系統一覽
 
-| 系統 | 內容 | 截圖 |
-|---|---|---|
-| 角色 | 七項能力與衍生值，創角選性別、屬性、出生地、職業並配點；角色頁顯示能力、裝備與生效中的密藥 | [創角](docs/superpowers/screenshots/plan-3-create.png)、[角色](docs/superpowers/screenshots/plan-3-character.png)、[密藥](docs/superpowers/screenshots/plan-10-elixir.png) |
-| 戰鬥 | WOG 回合制（先攻、命中、暴擊、屬性、40 回合上限）、怪物技能與武器附帶技能、自動補給、死亡與住宿；看著時一個請求打一場、照收到的播；沒在看的時間照 1.5 倍等待結算，回來時只給摘要 | [戰鬥](docs/superpowers/screenshots/plan-4-battle.png)、[離線摘要](docs/superpowers/screenshots/plan-4-summary.png) |
-| 職業與技能 | 職業樹與轉職、熟練度、16 個技能的學習、裝備與戰鬥施放 | [技能](docs/superpowers/screenshots/plan-5-skills.png) |
-| 世界與禁區 | 21 個地區（四大區加禁區）與子地區、推薦等級；4 個禁區要鑰匙，進入後有 360 分鐘的通行時間 | [地圖](docs/superpowers/screenshots/plan-6-world.png)、[禁區](docs/superpowers/screenshots/plan-10-restricted.png) |
-| 道具與經濟 | 背包、商店、販售、倉庫、銀行、補給品、精鍊／鑲嵌／合成（含異類精鍊石合成）；魔石寶箱、精鍊寶盒、寵物蛋、經驗膠囊、密藥 | [背包](docs/superpowers/screenshots/plan-7-bag.png)、[消耗品](docs/superpowers/screenshots/plan-10-consumables.png) |
-| 任務 | 一般任務、每日任務（台北時間 09:00 重置）、殺怪計數與交付 | [任務](docs/superpowers/screenshots/plan-8-missions.png) |
-| 同伴 | 捕捉、餵食寵物並帶著參戰；傭兵在背景打自己的時間軸；勳章所兌換道具與傭兵 | [寵物](docs/superpowers/screenshots/plan-9-pets.png)、[舞台上的寵物](docs/superpowers/screenshots/plan-9-stage-pet.png)、[傭兵](docs/superpowers/screenshots/plan-9-mercenary.png) |
-| 冒險設定 | WOG 戰鬥設定面板：攻擊方式、補給／住宿／逃跑門檻 | [設定](docs/superpowers/screenshots/plan-10-settings.png) |
+| 系統 | 內容 |
+|---|---|
+| 角色 | 四項能力（力量、智力、敏捷、精神）；HP、SP 由職業決定；八項戰鬥值（命中、迴避、物理／魔法暴擊與暴擊抵抗、魔法抵抗、異常狀態抵抗）由職業權重換算。在公會櫃檯填冒險者登記證建角：性別、出生地、一階職業並配點 |
+| 職業 | 一階 4 個、二階 8 個；各職業有能力、戰鬥值與護甲補正。熟練度 Lv 0～5，每升一級留下永久加成，練滿給奧義；轉職看其他職業的熟練度 |
+| 技能 | 花錢與技能點學習、升級；每招由條件、消耗、效果組成，含被動、出手、持續效果；每個職業 3 招技能＋1 招奧義（二階逐職業實作中） |
+| 戰鬥 | 回合制：先攻、命中、暴擊、護甲、魔法抵抗與異常狀態；怪物技能、武器附帶技能、寵物參戰。冒險在伺服器上一直跑，看著時逐場播放，回來時補算離開的時間並給摘要 |
+| 轉生 | 100 級以上可轉生回 1 級，保留這一輪升級所得的一部分 |
+| 世界 | 21 個地區與子地區；怪物只定義 1 級，依遭遇地點與等級成長；禁區要鑰匙 |
+| 城鎮 | 商店、鐵舖（精鍊、鑲嵌、合成）、旅館、任務板、同伴（寵物與傭兵）、勳章所 |
+| 道具 | 背包、倉庫、補給品；魔石寶箱、精鍊寶盒、地區寵物蛋、經驗膠囊、密藥 |
+| 任務 | 一般與每日任務、擊殺計數與交付 |
+| 內容後台 | 瀏覽、編輯遊戲內容草稿，看平衡報告後發布回內容檔 |
 
-一鍵啟動後的畫面見 [plan-10-compose.png](docs/superpowers/screenshots/plan-10-compose.png)；較早的截圖（[計畫 2 冒險頁](docs/superpowers/screenshots/plan-2-adventure.png)、[計畫 3 冒險頁](docs/superpowers/screenshots/plan-3-adventure.png)、[計畫 3 主題](docs/superpowers/screenshots/plan-3-theme.png)）都在 `docs/superpowers/screenshots/`。
+`docs/superpowers/screenshots/` 是計畫 1～10 時期的截圖，畫面之後已全面改版，只當開發紀錄。
 
 ## 文件地圖
 
 | 文件 | 內容 |
 |---|---|
-| [`docs/superpowers/specs/2026-10-21-wog-remake-design.md`](docs/superpowers/specs/2026-10-21-wog-remake-design.md) | 設計文件 v2：意圖、各系統規則、畫面方向、技術架構、路線圖 |
-| [`docs/superpowers/specs/2026-10-22-wog-remake-rulings.md`](docs/superpowers/specs/2026-10-22-wog-remake-rulings.md) | 裁定彙整：各計畫的裁定與 Claude 的判斷／設計／簡化、明確不做的清單 |
-| [`docs/superpowers/specs/2026-10-23-deferred-backlog.md`](docs/superpowers/specs/2026-10-23-deferred-backlog.md) | 計畫 10 結束時仍未處理的延後項目 |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/) | 計畫 1～10 的實作計畫（任務、測試名、內容表） |
+| [`docs/spectra/specs/`](docs/spectra/specs/) | 主規格：每個功能目前的規則與例子（以這裡為準） |
+| [`docs/spectra/changes/`](docs/spectra/changes/) | 進行中的變更提案（proposal、design、規格差異、tasks）；完成的在 `archive/` |
 | [`docs/research/README.md`](docs/research/README.md) | 研究文件索引：WOG 原始碼研究與內容總表 |
-| [`docs/art/README.md`](docs/art/README.md) | 舞台美術規格、生圖提示詞範本（`prompts.md`）與匯入流程 |
-| [`CLAUDE.md`](CLAUDE.md) | 專案結構、硬規則、指令、資料庫變更流程 |
+| [`docs/art/README.md`](docs/art/README.md) | 美術規格、內容圖匯入流程；提示詞存檔在 `docs/art/prompts/` |
+| [`CLAUDE.md`](CLAUDE.md) | 專案結構、硬規則、指令、資料庫變更流程、發版 |
+| [`docs/superpowers/`](docs/superpowers/) | 導入 Spectra 前的設計文件、裁定彙整、計畫 1～11 與延後項目（只當參考） |
 
 ## 執行手冊
 
@@ -137,8 +140,17 @@ docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" en
 docker compose up -d                                   # 只起 mysql 與 flyway
 cd backend && dotnet run --project EndlessBattle.Api   # API：http://localhost:5062
 cd frontend && pnpm install && pnpm dev                # 前端，/api proxy 到 5062
+cd admin && pnpm install && pnpm dev                   # 內容後台：http://localhost:5174（API 要以 Development 執行）
 ./scripts/check.sh                                     # 提交前檢查（需要 jq）
 ./scripts/smoke-compose.sh                             # 改 Dockerfile、nginx 或 compose 後手動跑
 ```
 
-其餘指令、結構與規則見 [`CLAUDE.md`](CLAUDE.md)。
+| 目錄 | 內容 |
+|---|---|
+| `backend/` | Domain（遊戲規則）、Application、Infrastructure、Api、Tests；`content/` 是遊戲內容 JSON，`db/` 是 Flyway migration |
+| `frontend/` | 遊戲前端（Vite＋React＋PixiJS） |
+| `admin/` | 內容後台（Vite＋React＋Refine＋Ant Design），只在 `Admin:Enabled` 打開時可用 |
+| `tools/assets/` | 內容圖轉檔、上傳 Cloudflare R2、維護清單 |
+| `tools/content-sheet/` | 遊戲內容與試算表（.xlsx）互轉，方便查閱與批次修改 |
+
+新功能、規則調整走 Spectra：提案寫在 `docs/spectra/changes/`，完成後封存並併進主規格。其餘指令、結構與規則見 [`CLAUDE.md`](CLAUDE.md)。
