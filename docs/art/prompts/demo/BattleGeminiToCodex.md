@@ -364,6 +364,14 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 閃避：照現用，往後跳在半空、雙膝收起、身體和臉朝右；盾擋在前、劍豎在近側肩旁（寫成 `DODGE` 表的一項）。
   - 照慣例：倒下補「沒有手碰到劍」（現用圖劍插在地上還被手握著）；勝利照底稿右手舉劍，左臂掛盾所以不換手；喝藥不畫塞子。
   - 產生器另外修：沒有面罩的職業，`prompts.md` 的喝藥說明不再寫「面罩拉到脖子」。
+  - Gemini 圖（`gemini-pose.webp`，切格 `gemini/knight-m-pose/`）使用者：「閃避好像還是很容易變成往前跳，其他的動作看起來沒什麼問題」。
+    - 閃避：Gemini 那格雙腳拖在身後，像往前跳。給使用者三個選項（對照 `shots/knight-m-dodge-options.png`），使用者選 (b)：模板的閃避格換成男劍士 Gemini 的閃避格（`gemini/knight-m-pose-dodgefix/`）。
+    - 施法、喝藥兩格 Gemini 沒畫盾（現用圖有）。使用者：「補上，但掛在背後看看」。
+  - Codex：`codexfromgem/run-km.sh`（kmbrief-A/B/C、kmtpl-*、kmstyle-codex-idle.png＝現用待機格放大白底），三張各一次（80、80、60 秒）。
+    - B 張說明寫「閃避那格是另一個沒穿盔甲的劍士，只照動作，畫成騎士；盾掛左前臂、擋在前面，原本劍士空著的左手那裡」。
+    - A、C 張說明寫施法、喝藥時盾揹在背上，只露出肩後的上緣。
+  - 後製：`post.py kmcfg src=knight-m-pose-dodgefix`（縮放 0.71、0.72、0.71）→ `post11.py codexfromgem/kmcfg-4x3.png knight-m-codexfromgem trial-kmcfg-knight-m`（380×328，anchor 0.9329）。對照 `compare4.py km` → `shots/cfg4km-*.png`。
+  - 素材庫 v598：二階板的候選列 `knight-m-codexgem`。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
