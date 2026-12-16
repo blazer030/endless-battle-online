@@ -1288,7 +1288,7 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   expect(api.changeJob).toHaveBeenCalledWith("job-10")
   const popup = screen.getByRole("dialog", { name: "轉職成功" })
   expect(popup).toHaveTextContent("狂戰士")
-  expect(popup).toHaveTextContent("Berserker")
+  expect(popup).toHaveTextContent("Swordsman")
   expect(popup).toHaveTextContent("Class II・正式")
   expect(popup).toHaveTextContent("立繪待補")
   expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()

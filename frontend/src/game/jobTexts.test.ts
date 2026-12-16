@@ -23,9 +23,9 @@ describe("jobTexts", () => {
     expect(jobTexts[id]?.description).not.toBe("")
   })
 
-  it("Class II 的狂戰士用 Berserker 與一句介紹", () => {
+  it("Class II 的劍士用 Swordsman 與一句介紹", () => {
     expect(jobTexts["job-10"]).toEqual({
-      english: "Berserker",
+      english: "Swordsman",
       description: "捨棄防守換取破壞力的狂戰士。",
     })
   })

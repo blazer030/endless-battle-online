@@ -581,7 +581,7 @@ describe("jobChangedPopup", () => {
 
     expect(jobChangedPopup(berserker, 2)).toEqual({
       name: "狂戰士",
-      english: "Berserker",
+      english: "Swordsman",
       tierText: "Class II・正式",
       iconKey: "job-10",
       sceneKey: "job-10",
