@@ -372,6 +372,9 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - A、C 張說明寫施法、喝藥時盾揹在背上，只露出肩後的上緣。
   - 後製：`post.py kmcfg src=knight-m-pose-dodgefix`（縮放 0.71、0.72、0.71）→ `post11.py codexfromgem/kmcfg-4x3.png knight-m-codexfromgem trial-kmcfg-knight-m`（380×328，anchor 0.9329）。對照 `compare4.py km` → `shots/cfg4km-*.png`。
   - 素材庫 v598：二階板的候選列 `knight-m-codexgem`。
+  - 使用者：「施法的盾好像變的有點太小，其他的部份我覺得都還可以」（施法格只露出肩後一小角）。
+    - `kmbrief-A2.txt` 只重畫 A 張：盾揹在背上但維持原大小（約肩到膝），從身體左側（背後）露出、看得到藍底與米白斜紋，斜背帶過胸前。
+    - `post.py kmcfg src=knight-m-pose-dodgefix 2=A2` 只換施法格（A2 縮放 0.71），再跑 post11。素材庫 v599 換成新版候選。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
