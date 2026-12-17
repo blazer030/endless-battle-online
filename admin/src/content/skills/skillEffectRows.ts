@@ -30,7 +30,7 @@ export type EffectRow = {
   percentOfDamage?: number
   percentOfMaximum?: number
   criticalMultiplier?: number
-  // 回復的低血加倍；清空時是 null，兩格都有值才存
+  // 回復的低血加倍；清空時是 null，兩格都空才不存
   lowHitPoints?: { below?: number | null; multiplier?: number | null } | null
   chance?: number | null
   attackKind?: SkillAttackKind
@@ -159,13 +159,13 @@ export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
 
 const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...term }))
 
-// 低血加倍兩格都有值才送出
+// 低血加倍兩格都空才不送；只填一格時照樣送出、缺的給 0，由後端擋下（同 extension、stacking）
 const lowHitPointsOf = (row: EffectRow) => {
-  const below = row.lowHitPoints?.below
-  const multiplier = row.lowHitPoints?.multiplier
-  return below === undefined || below === null || multiplier === undefined || multiplier === null
+  const below = row.lowHitPoints?.below ?? null
+  const multiplier = row.lowHitPoints?.multiplier ?? null
+  return below === null && multiplier === null
     ? {}
-    : { lowHitPoints: { below, multiplier } }
+    : { lowHitPoints: { below: below ?? 0, multiplier: multiplier ?? 0 } }
 }
 
 // 清空的選填機率不送出

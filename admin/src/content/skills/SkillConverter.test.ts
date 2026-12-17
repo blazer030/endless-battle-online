@@ -170,6 +170,46 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
   })
 
+  // 缺陷：低血加倍兩格只填一格時整個被默默丟掉；現在照樣送出、缺的給 0，由後端擋下（同 extension、stacking）
+  it.each([
+    [
+      { below: 50, multiplier: null },
+      { below: 50, multiplier: 0 },
+    ],
+    [
+      { below: null, multiplier: 2 },
+      { below: 0, multiplier: 2 },
+    ],
+    [{ below: null, multiplier: null }, undefined],
+  ])("sends a half-filled low-HP heal %o", (row, sent) => {
+    const values = skillToValues(
+      convert(
+        skillDto({
+          maxLevel: 1,
+          levels: [
+            skillLevel(1, {
+              effects: [
+                {
+                  kind: "Restore",
+                  resource: "HitPoints",
+                  percentOfMaximum: 10,
+                  rounds: 0,
+                } as never,
+              ],
+            }),
+          ],
+        }),
+      ),
+    )
+    values.levels[0].effects[0].lowHitPoints = row
+
+    const effect = SkillConverter.toDto(skillFromValues(values)).levels[0].effects[0] as {
+      lowHitPoints?: unknown
+    }
+
+    expect(effect.lowHitPoints).toEqual(sent)
+  })
+
   it("reports the path of a missing learning cost", () => {
     const level: Partial<ReturnType<typeof skillLevel>> = skillLevel(1)
     delete level.learningCost

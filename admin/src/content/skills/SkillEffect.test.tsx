@@ -746,6 +746,35 @@ describe("skill level effects of the assassin parts", () => {
     ])
   })
 
+  // 缺陷：只清空低血倍率時整個低血加倍被丟掉、存檔成功；現在照樣送出（倍率 0），由後端回 400
+  it("sends the low-HP heal when only one field is cleared", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        {
+          kind: "Restore",
+          resource: "HitPoints",
+          percentOfMaximum: 10,
+          rounds: 0,
+          lowHitPoints: { below: 50, multiplier: 2 },
+        },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 低血倍率"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      {
+        kind: "Restore",
+        resource: "HitPoints",
+        percentOfMaximum: 10,
+        rounds: 0,
+        lowHitPoints: { below: 50, multiplier: 0 },
+      },
+    ])
+  })
+
   // 規格 admin-console「Change the share of 默禱」：每回合回復照最大值 2% → 3%，預覽顯示產生的文字
   it("changes the share of a restore over rounds and previews the text", async () => {
     const restore = (percentOfMaximum: number) => ({
