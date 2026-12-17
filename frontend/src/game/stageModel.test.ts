@@ -648,6 +648,16 @@ describe("stageCuesFor", () => {
     )
   })
 
+  // 規格 adventure-screen：低血回復照回復的方式顯示（加回施放者的 HP），不演施展技能
+  it("stageCuesFor_Rescue_ShowsOnlyTheHeal", () => {
+    const rescued = skill({ triggered: true, triggerKind: "Rescued", heal: 400 })
+
+    expect(stageCuesFor(rescued)).toEqual([])
+    expect(applyToStage({ ...midFight, playerHp: 200, playerHpMax: 1000 }, rescued)).toMatchObject({
+      playerHp: 600,
+    })
+  })
+
   // 規格 adventure-screen：反射照持續傷害與回復的方式改 HP——對手剩下的 HP、施放者加回復；打到 0 之後照致命一擊一樣結束
   it("applyToStage_Reflection_ChangesBothSidesAndCanEndTheFight", () => {
     const reflected = applyToStage(

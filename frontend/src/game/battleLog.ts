@@ -159,6 +159,13 @@ const describeCreatureSkill = (
         kind: "normal",
       },
     ]
+  if (event.triggerKind === "Rescued")
+    return [
+      {
+        text: `${monster}的${event.skillName}發動，${monster}回復 ${formatNumber(event.heal)} 點 HP。`,
+        kind: "normal",
+      },
+    ]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -203,6 +210,13 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
     return [
       {
         text: `${event.skillName}直取要害，${monster}受到 ${formatNumber(event.damage)} 點傷害。`,
+        kind: "normal",
+      },
+    ]
+  if (event.triggerKind === "Rescued")
+    return [
+      {
+        text: `${event.skillName}發動，你回復 ${formatNumber(event.heal)} 點 HP。`,
         kind: "normal",
       },
     ]

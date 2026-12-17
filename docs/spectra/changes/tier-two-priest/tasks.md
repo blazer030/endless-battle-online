@@ -19,7 +19,7 @@
 
 ## 3. 戰報與後台
 
-- [ ] 3.1 [after: 1.4, 1.5] 低血回復與常駐回復的戰報（design「戰報與畫面」；adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」）：重新產生 OpenAPI 與前端 `schema.ts`；先寫失敗的前端測試「玩家的 `Rescued` 事件寫成 `<skill>發動，你回復 400 點 HP。`」，再讓轉換層認得 `Rescued`、戰報寫出玩家與怪物的兩句、撐住後先寫撐住再寫回復、舞台照現有回復顯示數字且不播技能發動的演出。不佔時間的 `lasting` 事件兩條測試：和回合事件同一時間時，戰報寫在回合那一句之後、後面的事件照自己的時間播放；排在一跳持續傷害之後、和後面的事件同一時間時，三句照順序寫出、後面的事件不等它。規格新增的兩句與三個情境各有前端測試。
+- [x] 3.1 [after: 1.4, 1.5] 低血回復與常駐回復的戰報（design「戰報與畫面」；adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」）：重新產生 OpenAPI 與前端 `schema.ts`；先寫失敗的前端測試「玩家的 `Rescued` 事件寫成 `<skill>發動，你回復 400 點 HP。`」，再讓轉換層認得 `Rescued`、戰報寫出玩家與怪物的兩句、撐住後先寫撐住再寫回復、舞台照現有回復顯示數字且不播技能發動的演出。不佔時間的 `lasting` 事件兩條測試：和回合事件同一時間時，戰報寫在回合那一句之後、後面的事件照自己的時間播放；排在一跳持續傷害之後、和後面的事件同一時間時，三句照順序寫出、後面的事件不等它。規格新增的兩句與三個情境各有前端測試。
 - [ ] 3.2 [after: 1.8, 2.3] 後台技能表單與正式內容的往返（content-draft「Skill records carry the priest parts」的「Round trip」；admin-console「The skill form edits the priest parts」）：先寫失敗的 API 測試「讀出 skill-771、772、773、608 再寫回，草稿與正式內容相同」（紀錄已在 1.8 完成，這條預期直接通過；不通過就補紀錄），再做表單：設定或清除 `Restore` 的 `lowHitPoints`、`RestoreOverTime` 在 `scaling` 與 `percentOfMaximum` 之間選、新種類 `Cleanse` 與 `Rescue` 的欄位、`DamageMultiplier` 的 `opponentHitPointsShareAboveOwn`，預覽顯示產生的文字；表單的每個情境先寫失敗的 admin 測試。完成時 content-draft 的兩個情境與 admin-console 的五個情境各有通過的測試（「A broken part is rejected」的測試在 1.8）。
 
 ## 4. 圖示

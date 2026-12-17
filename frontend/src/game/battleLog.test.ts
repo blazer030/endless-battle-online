@@ -352,6 +352,22 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的斷喉直取要害，你受到 140 點傷害。", "normal"]],
   ],
   [
+    "player rescued",
+    skill({ skillName: "神恩", triggered: true, triggerKind: "Rescued", heal: 400 }),
+    [["神恩發動，你回復 400 點 HP。", "normal"]],
+  ],
+  [
+    "monster rescued",
+    skill({
+      caster: "Monster",
+      skillName: "神恩",
+      triggered: true,
+      triggerKind: "Rescued",
+      heal: 400,
+    }),
+    [["史萊姆的神恩發動，史萊姆回復 400 點 HP。", "normal"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -1154,6 +1170,20 @@ test("describePlaybackItem_WritesALethalExecutionBeforeTheDefeat", () => {
   ).toEqual([
     { text: "致命暗殺直取要害，史萊姆受到 140 點傷害。", kind: "normal" },
     { text: "史萊姆倒下了。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「A rescue after enduring」：怪物打到主角、主角撐住，接著低血回復；先寫撐住，再寫回復
+test("describePlaybackItem_WritesTheEnduringBeforeTheRescue", () => {
+  const hit = attack({ attacker: "Monster", damage: 500, targetHealthPointsAfter: 1 })
+  const endured = skill({ skillName: "不屈", triggered: true, triggerKind: "Endured" })
+  const rescued = skill({ skillName: "神恩", triggered: true, triggerKind: "Rescued", heal: 400 })
+
+  expect(
+    [hit, endured, rescued].flatMap((item) => describePlaybackItem(item, "史萊姆")).slice(-2),
+  ).toEqual([
+    { text: "你以不屈撐住了，剩下 1 點 HP。", kind: "trigger" },
+    { text: "神恩發動，你回復 400 點 HP。", kind: "normal" },
   ])
 })
 

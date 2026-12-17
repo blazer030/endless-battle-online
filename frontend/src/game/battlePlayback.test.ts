@@ -12,6 +12,7 @@ import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary } from "../test/fixtures"
 import { BattlePlayback, gainsMastery, stageEventsOf, type PlaybackItem } from "./battlePlayback"
 import { applyToStage, initialStageState, type StageState } from "./stageModel"
+import { describePlaybackItem } from "./battleLog"
 
 const startCharacter: CharacterVo = makeCharacter({ name: "test" })
 
@@ -242,6 +243,74 @@ describe("BattlePlayback", () => {
     expect(playback.takeDue(1000)).toEqual([{ kind: "event", event: first }])
     expect(playback.takeDue(2499)).toEqual([])
     expect(playback.takeDue(2500)).toEqual([{ kind: "event", event: second }])
+  })
+
+  // 不佔時間的每回合回復（默禱）：事件和回合事件或下一個事件同一個時間
+  const lastingSkill = (
+    atSeconds: number,
+    caster: "Player" | "Monster",
+    amounts: { damage?: number; manaPointsGain?: number },
+  ): BattleEvent => ({
+    type: "skill",
+    atSeconds,
+    caster,
+    skillId: caster === "Player" ? "skill-773" : "poison",
+    skillName: caster === "Player" ? "默禱" : "毒牙",
+    level: 1,
+    manaPointsAfter: 310,
+    heal: 0,
+    damage: amounts.damage ?? 0,
+    opponentHealthPointsAfter: amounts.damage === undefined ? null : 75,
+    healthPointsCost: 0,
+    manaPointsCost: 0,
+    moneyCost: 0,
+    opponentManaPointsLoss: 0,
+    manaPointsGain: amounts.manaPointsGain ?? 0,
+    lasting: true,
+    trueDamage: false,
+    triggered: false,
+    triggerKind: null,
+    opponent: amounts.damage === undefined ? null : "Player",
+    silenceRounds: 0,
+  })
+
+  const logOf = (items: PlaybackItem[]) =>
+    items
+      .flatMap((item) => describePlaybackItem(item, "史萊姆"))
+      .map((entry) => ("text" in entry ? entry.text : entry.kind))
+
+  // 規格 adventure-screen「A lasting restore that takes no time」：回合事件與回復同一個時間，回復寫在回合之後；下一個事件照自己的時間放出
+  it("takeDue_ALastingRestoreAtTheRoundTimeDoesNotHoldBackTheNextEvent", () => {
+    const playback = new BattlePlayback(startCharacter)
+    const round: BattleEvent = { type: "round", atSeconds: 1, round: 2 }
+    const restore = lastingSkill(1, "Player", { manaPointsGain: 10 })
+    const next = encounter(1.5)
+    playback.enqueue(response([round, restore, next]), 1000)
+
+    const atRound = playback.takeDue(2000)
+    expect(atRound).toEqual([
+      { kind: "event", event: round },
+      { kind: "event", event: restore },
+    ])
+    expect(logOf(atRound)).toEqual(["默禱持續作用，你回復 10 點 SP。"])
+    expect(playback.takeDue(2499)).toEqual([])
+    expect(playback.takeDue(2500)).toEqual([{ kind: "event", event: next }])
+  })
+
+  // 規格 adventure-screen「A lasting restore that shares its time with the event after it」：
+  // 持續傷害一跳 → 一個動作之後的回復 → 同一時間的下一個事件，三句照順序，下一個事件和回復一起放出、不等它
+  it("takeDue_ALastingRestoreSharingItsTimeKeepsTheOrder", () => {
+    const playback = new BattlePlayback(startCharacter)
+    const tick = lastingSkill(1, "Monster", { damage: 25 })
+    const restore = lastingSkill(1.5, "Player", { manaPointsGain: 10 })
+    const next: BattleEvent = { type: "defeat", atSeconds: 1.5, loser: "Monster" }
+    playback.enqueue(response([tick, restore, next]), 1000)
+
+    expect(logOf(playback.takeDue(2000))).toEqual(["毒牙持續作用，你受到 25 點傷害。"])
+    expect(logOf(playback.takeDue(2500))).toEqual([
+      "默禱持續作用，你回復 10 點 SP。",
+      "史萊姆倒下了。",
+    ])
   })
 
   it("enqueue_ChainsBatchesBackToBack", () => {
