@@ -1153,6 +1153,47 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 缺陷：回復量的「恰好一項」只在讀內容檔時檢查——後台存得進兩項都沒有的每回合回復與回復，或默默丟掉多的那一項；
+    // 現在存檔回 400、訊息點名技能與等級，草稿不變
+    [Theory]
+    [InlineData("""{"kind": "RestoreOverTime", "resource": "SkillPoints", "rounds": 3}""", "技能 iron-skin 第 1 級的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項")]
+    [InlineData("""{"kind": "RestoreOverTime", "resource": "SkillPoints", "scaling": [{"basis": "Spirit", "ratio": 1}], "percentOfMaximum": 2, "rounds": 3}""", "技能 iron-skin 第 1 級的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項")]
+    [InlineData("""{"kind": "Restore", "resource": "HitPoints", "rounds": 0}""", "技能 iron-skin 第 1 級的效果 Restore 必須恰好有 scaling、percentOfDamage、percentOfMaximum 其中一項")]
+    [InlineData("""{"kind": "Restore", "resource": "HitPoints", "percentOfDamage": 20, "percentOfMaximum": 10, "rounds": 0}""", "技能 iron-skin 第 1 級的效果 Restore 必須恰好有 scaling、percentOfDamage、percentOfMaximum 其中一項")]
+    public async Task A_restore_without_exactly_one_amount_is_rejected(string effect, string message)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]![0]!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+        skill["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse(effect));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 缺陷：預覽兩項都沒有的每回合回復與回復時產生文字出錯（500）；現在回 problem、沒有文字
+    [Theory]
+    [InlineData("""{"kind": "RestoreOverTime", "resource": "SkillPoints", "rounds": 0}""", "第 1 級的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項")]
+    [InlineData("""{"kind": "Restore", "resource": "HitPoints", "rounds": 0}""", "第 1 級的效果 Restore 必須恰好有 scaling、percentOfDamage、percentOfMaximum 其中一項")]
+    public async Task Preview_reports_a_restore_without_an_amount(string effect, string problem)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(effect), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Equal(problem, preview.GetProperty("problem").GetString());
+    }
+
     // 規格 skill-effects：GuaranteedStrike 的 alwaysHit、alwaysCritical 都要寫出來；草稿少一個鍵 → 400，草稿不變
     [Fact]
     public async Task A_guaranteed_strike_without_always_hit_is_rejected()

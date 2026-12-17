@@ -232,6 +232,7 @@ public static class SkillPartRules
     // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
     public static string? LevelPartsProblem(SkillLevel level, SkillRole role) =>
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? PriestPartsProblem(level)
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level, role)
@@ -244,6 +245,37 @@ public static class SkillPartRules
         ?? AlwaysOnEffectProblem(level)
         ?? OpeningRoundsProblem(level)
         ?? AssassinEffectProblem(level);
+
+    // 回復與每回合回復的量恰好一種、scaling 不是空的（內容檔讀取時也檢查；後台的紀錄可以省略這些欄位）；
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? RestoreAmountProblem(IEnumerable<SkillEffect> effects)
+    {
+        foreach (var effect in effects)
+        {
+            var (kind, scaling, amounts, choices) = effect switch
+            {
+                RestoreEffect restore => ("Restore", restore.Scaling, new object?[] { restore.Scaling, restore.PercentOfDamage, restore.PercentOfMaximum }, "scaling、percentOfDamage、percentOfMaximum"),
+                RestoreOverTimeEffect overTime => ("RestoreOverTime", overTime.Scaling, new object?[] { overTime.Scaling, overTime.PercentOfMaximum }, "scaling、percentOfMaximum"),
+                _ => (null, null, [], ""),
+            };
+            if (kind is null)
+            {
+                continue;
+            }
+
+            if (amounts.Count(amount => amount is not null) != 1)
+            {
+                return $"的效果 {kind} 必須恰好有 {choices} 其中一項";
+            }
+
+            if (scaling is { Count: 0 })
+            {
+                return $"的效果 {kind} 的 scaling 必須至少一項";
+            }
+        }
+
+        return null;
+    }
 
     // 祈禱師的零件（規格 skill-effects「The priest parts are refused where they are not supported」）：低血加倍的範圍；
     // 解除減益只放在有發動條件的一級、低血回復只放在常駐的一級，都 rounds 0、不在命中後效果裡、不帶 when、trigger、whileHitPointsBelow、extension、openingRounds。
