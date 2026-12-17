@@ -26,6 +26,25 @@ public class OfficialSkillTests
         Assert.Empty(offending);
     }
 
+    // 規格 skill-effects「Restoring over rounds」：常駐一級的 RestoreOverTime 要 rounds 0。新規則上線前，正式內容沒有沒條件一級帶 RestoreOverTime 的技能
+    //（直接看內容檔，不經過載入檢查）
+    [Fact]
+    public void OfficialSkills_HaveNoAlwaysOnRestoreOverTimeWithRounds()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "skills.json")));
+
+        var offending = document.RootElement.GetProperty("skills").EnumerateArray()
+            .SelectMany(skill => skill.GetProperty("levels").EnumerateArray()
+                .Where(level => level.GetProperty("conditions").GetArrayLength() == 0)
+                .SelectMany(level => level.GetProperty("effects").EnumerateArray())
+                .Where(effect => effect.GetProperty("kind").GetString() == "RestoreOverTime" && effect.GetProperty("rounds").GetInt32() != 0)
+                .Select(_ => skill.GetProperty("id").GetString()))
+            .Distinct()
+            .ToList();
+
+        Assert.Empty(offending);
+    }
+
     // 固定值的三個被動沿用 705f25f 的原值（新制戰鬥值＝能力 ×1，等價的就是原本的數字）：Lv 1 與最高級
     [Theory]
     [InlineData("skill-588", 1, "Caster:HitRating:150,Caster:EvasionRating:150")]

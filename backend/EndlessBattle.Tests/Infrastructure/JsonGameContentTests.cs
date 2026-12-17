@@ -4307,6 +4307,97 @@ public class JsonGameContentTests
         { AlwaysOnEffect("assassin", ExecuteFifteen), "an always-on Execute 15 with trigger CriticalHit", null },
     };
 
+    private const string PriestRestore = """{ "kind": "Restore", "resource": "HitPoints", "percentOfMaximum": 10, "rounds": 0, "lowHitPoints": { "below": 50, "multiplier": 2 } }""";
+
+    private const string PriestCleanse = """{ "kind": "Cleanse", "count": 1, "rounds": 0 }""";
+
+    private const string PriestMeditation = """{ "kind": "RestoreOverTime", "resource": "SkillPoints", "percentOfMaximum": 2, "rounds": 0 }""";
+
+    private const string PriestRescue = """{ "kind": "Rescue", "hitPointsBelow": 25, "percentOfMaximumHitPoints": 40, "uses": 1, "rounds": 0 }""";
+
+    private const string NotWithCleanse = "的 Cleanse 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    private const string NotWithRescue = "的 Rescue 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    private const string Extension = """, "extension": { "trigger": "AttackSkillHit", "rounds": 1, "maximum": 2 } }""";
+
+    // 攻擊技能一級（機率 40）的效果清單放 effect，有一筆出手（when 才有出手結果可等）
+    private static string PriestStrikeSkill(string effect) =>
+        SkillJson("priest", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + effect + "]"));
+
+    private static string PriestOnHit(string effect) =>
+        SkillJson("priest", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{{effect}}] }]"""));
+
+    // 規格 skill-effects「The priest parts are refused where they are not supported」：例表的每一列；
+    // 拒絕的列寫出該擋下它的規則的訊息，確認不是被別的規則先擋下
+    public static TheoryData<string, string, string?> PriestParts => new()
+    {
+        { ChanceSkill("priest", PriestRestore.Replace("\"below\": 50", "\"below\": 0")), "a Restore with lowHitPoints below 0, multiplier 2", "的 lowHitPoints 的 below 必須是 1～99" },
+        { ChanceSkill("priest", PriestRestore.Replace("\"below\": 50", "\"below\": 100")), "a Restore with lowHitPoints below 100, multiplier 2", "的 lowHitPoints 的 below 必須是 1～99" },
+        { ChanceSkill("priest", PriestRestore.Replace("\"multiplier\": 2", "\"multiplier\": 1")), "a Restore with lowHitPoints below 50, multiplier 1", "的 lowHitPoints 的 multiplier 必須大於 1、最多 10" },
+        { ChanceSkill("priest", PriestRestore.Replace("\"multiplier\": 2", "\"multiplier\": 11")), "a Restore with lowHitPoints below 50, multiplier 11", "的 lowHitPoints 的 multiplier 必須大於 1、最多 10" },
+        { ChanceSkill("priest", PriestRestore.Replace(", \"multiplier\": 2", "")), "a Restore with lowHitPoints below 50 and no multiplier", "缺少 multiplier" },
+        { ChanceSkill("priest", PriestRestore.Replace("\"below\": 50, ", "")), "a Restore with lowHitPoints multiplier 2 and no below", "缺少 below" },
+        { ChanceSkill("priest", """{ "kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 5, "rounds": 2, "lowHitPoints": { "below": 50, "multiplier": 2 } }"""),
+            "a RestoreOverTime with lowHitPoints below 50, multiplier 2", "的 RestoreOverTime 不能有 lowHitPoints" },
+        { ChanceSkill("priest", PriestCleanse.Replace("\"count\": 1", "\"count\": 0")), "a Cleanse with count 0", "的 Cleanse 的 count 必須是 1～10" },
+        { ChanceSkill("priest", PriestCleanse.Replace("\"count\": 1", "\"count\": 11")), "a Cleanse with count 11", "的 Cleanse 的 count 必須是 1～10" },
+        { PriestStrikeSkill(PriestCleanse.Replace(" }", ", \"when\": \"AnyStrikeHit\" }")), "a Cleanse with a when", NotWithCleanse },
+        { ChanceSkill("priest", PriestCleanse.Replace(" }", ", \"trigger\": \"Evaded\" }")), "a Cleanse with a trigger", NotWithCleanse },
+        { ChanceSkill("priest", PriestCleanse.Replace(" }", ", \"whileHitPointsBelow\": 30 }")), "a Cleanse with a whileHitPointsBelow", NotWithCleanse },
+        { ChanceSkill("priest", PriestCleanse.Replace(" }", Extension)), "a Cleanse with an extension", NotWithCleanse },
+        { ChanceSkill("priest", PriestCleanse.Replace(" }", ", \"openingRounds\": 3 }")), "a Cleanse with an openingRounds", NotWithCleanse },
+        { AlwaysOnEffect("priest", PriestCleanse), "a Cleanse in a level without conditions", "的 Cleanse 只能放在有發動條件的一級" },
+        { PriestOnHit(PriestCleanse), "a strike whose onHit holds a Cleanse", "的 onHit 效果不能是 Cleanse" },
+        { ChanceSkill("priest", PriestCleanse.Replace("\"rounds\": 0", "\"rounds\": 2")), "a Cleanse with rounds 2", "的 Cleanse 的 rounds 必須是 0" },
+        { AlwaysOnEffect("priest", PriestMeditation.Replace("\"rounds\": 0", "\"rounds\": 3")), "an always-on RestoreOverTime with rounds 3", "的常駐 RestoreOverTime 的 rounds 必須是 0" },
+        { ChanceSkill("priest", PriestMeditation), "a RestoreOverTime with rounds 0 in a level with a Chance condition", "的 RestoreOverTime 至少要持續 1 回合" },
+        { ChanceSkill("priest", PriestMeditation.Replace(" }", $", {SpiritScaling} }}").Replace("\"rounds\": 0", "\"rounds\": 2")), "a RestoreOverTime with both scaling and percentOfMaximum",
+            "的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項" },
+        { ChanceSkill("priest", """{ "kind": "RestoreOverTime", "resource": "SkillPoints", "rounds": 2 }"""), "a RestoreOverTime with neither scaling nor percentOfMaximum",
+            "的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項" },
+        { AlwaysOnEffect("priest", PriestMeditation.Replace("\"percentOfMaximum\": 2", "\"percentOfMaximum\": 0")), "a RestoreOverTime with percentOfMaximum 0",
+            "的 RestoreOverTime 的 percentOfMaximum 必須大於 0、最多 100" },
+        { AlwaysOnEffect("priest", PriestMeditation.Replace("\"percentOfMaximum\": 2", "\"percentOfMaximum\": 101")), "a RestoreOverTime with percentOfMaximum 101",
+            "的 RestoreOverTime 的 percentOfMaximum 必須大於 0、最多 100" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"hitPointsBelow\": 25", "\"hitPointsBelow\": 0")), "a Rescue with hitPointsBelow 0", "的 Rescue 的 hitPointsBelow 必須是 1～99" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"hitPointsBelow\": 25", "\"hitPointsBelow\": 100")), "a Rescue with hitPointsBelow 100", "的 Rescue 的 hitPointsBelow 必須是 1～99" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"percentOfMaximumHitPoints\": 40", "\"percentOfMaximumHitPoints\": 0")), "a Rescue with percentOfMaximumHitPoints 0",
+            "的 Rescue 的 percentOfMaximumHitPoints 必須大於 0、最多 100" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"percentOfMaximumHitPoints\": 40", "\"percentOfMaximumHitPoints\": 101")), "a Rescue with percentOfMaximumHitPoints 101",
+            "的 Rescue 的 percentOfMaximumHitPoints 必須大於 0、最多 100" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"uses\": 1", "\"uses\": 0")), "a Rescue with uses 0", "的 Rescue 的 uses 至少要 1" },
+        { AlwaysOnEffect("priest", PriestRescue.Replace("\"rounds\": 0", "\"rounds\": 2")), "a Rescue with rounds 2", "的 Rescue 的 rounds 必須是 0" },
+        { FollowUpSkillWith("priest", PriestRescue.Replace(" }", ", \"when\": \"AnyStrikeHit\" }")), "a Rescue with a when", NotWithRescue },
+        { AlwaysOnEffect("priest", PriestRescue.Replace(" }", ", \"trigger\": \"Evaded\" }")), "a Rescue with a trigger", NotWithRescue },
+        { AlwaysOnEffect("priest", PriestRescue.Replace(" }", ", \"whileHitPointsBelow\": 30 }")), "a Rescue with a whileHitPointsBelow", NotWithRescue },
+        { AlwaysOnEffect("priest", PriestRescue.Replace(" }", Extension)), "a Rescue with an extension", NotWithRescue },
+        { AlwaysOnEffect("priest", PriestRescue.Replace(" }", ", \"openingRounds\": 3 }")), "a Rescue with an openingRounds", NotWithRescue },
+        { ChanceSkill("priest", PriestRescue), "a Rescue in a level with a Chance condition", "的 Rescue 只能放在沒有發動條件（常駐）的一級" },
+        { PriestOnHit(PriestRescue), "a strike whose onHit holds a Rescue", "的 onHit 效果不能是 Rescue" },
+        { PriestOnHit(PriestRestore), "a Restore with lowHitPoints below 50, multiplier 2 in a strike's onHit", null },
+        { SkillJson("priest", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, """[{ "kind": "HitPointsBelow", "percent": 50 }]""", "[" + PriestCleanse + "]")),
+            "a Cleanse with count 1 in a support skill's level with a HitPointsBelow condition", null },
+        { AlwaysOnEffect("priest", PriestMeditation), "an always-on RestoreOverTime of SkillPoints with percentOfMaximum 2 and rounds 0", null },
+        { AlwaysOnEffect("priest", PriestRescue), "an always-on Rescue 25, 40, uses 1", null },
+    };
+
+    // refusal 是 null 的列可以載入；其餘的列被拒絕，訊息指出第 1 級與擋下它的規則
+    [Theory]
+    [MemberData(nameof(PriestParts))]
+    public void Priest_parts_are_checked_at_load(string skill, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.NotNull(LoadSkills(skill).GetSkill("priest").LevelAt(1));
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "priest 第 1 級" + refusal);
+        }
+    }
+
     private const string GuaranteedStrikeNeedsLasting = "的效果 trigger 的 GuaranteedStrike 只能放在常駐的一級，或有持續效果的輔助技能一級";
 
     // refusal 是 null 的列可以載入；其餘的列被拒絕，訊息指出第 1 級與擋下它的規則

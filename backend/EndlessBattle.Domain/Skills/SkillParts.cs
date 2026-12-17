@@ -232,6 +232,7 @@ public static class SkillPartRules
     // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
     public static string? LevelPartsProblem(SkillLevel level, SkillRole role) =>
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        ?? PriestPartsProblem(level)
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level, role)
         ?? ResetCooldownProblem(level)
@@ -243,6 +244,39 @@ public static class SkillPartRules
         ?? AlwaysOnEffectProblem(level)
         ?? OpeningRoundsProblem(level)
         ?? AssassinEffectProblem(level);
+
+    // 祈禱師的零件（規格 skill-effects「The priest parts are refused where they are not supported」）：低血加倍的範圍；
+    // 解除減益只放在有發動條件的一級、低血回復只放在常駐的一級，都 rounds 0、不在命中後效果裡、不帶 when、trigger、whileHitPointsBelow、extension、openingRounds。
+    // 排在其他規則之前，訊息指出是哪一個零件；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? PriestPartsProblem(SkillLevel level)
+    {
+        var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();
+        if (onHit.FirstOrDefault(effect => effect is CleanseEffect or RescueEffect) is { } misplaced)
+        {
+            return $"的 onHit 效果不能是 {(misplaced is CleanseEffect ? "Cleanse" : "Rescue")}";
+        }
+
+        static bool CarriesTiming(SkillEffect effect) =>
+            effect.When is not null || effect.Trigger is not null || effect.WhileHitPointsBelow is not null || effect.Extension is not null || effect.OpeningRounds is not null;
+
+        var alwaysOn = level.Conditions.Count == 0;
+        return level.Effects.Concat(onHit).Select(effect => effect switch
+        {
+            RestoreEffect { LowHitPoints.Below: < 1 or > 99 } => "的 lowHitPoints 的 below 必須是 1～99",
+            RestoreEffect { LowHitPoints.Multiplier: <= 1 or > 10 } => "的 lowHitPoints 的 multiplier 必須大於 1、最多 10",
+            CleanseEffect { Count: < 1 or > 10 } => "的 Cleanse 的 count 必須是 1～10",
+            CleanseEffect { Rounds: not 0 } => "的 Cleanse 的 rounds 必須是 0",
+            CleanseEffect cleanse when CarriesTiming(cleanse) => "的 Cleanse 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            CleanseEffect when alwaysOn => "的 Cleanse 只能放在有發動條件的一級",
+            RescueEffect { HitPointsBelow: < 1 or > 99 } => "的 Rescue 的 hitPointsBelow 必須是 1～99",
+            RescueEffect { PercentOfMaximumHitPoints: <= 0 or > 100 } => "的 Rescue 的 percentOfMaximumHitPoints 必須大於 0、最多 100",
+            RescueEffect { Uses: < 1 } => "的 Rescue 的 uses 至少要 1",
+            RescueEffect { Rounds: not 0 } => "的 Rescue 的 rounds 必須是 0",
+            RescueEffect rescue when CarriesTiming(rescue) => "的 Rescue 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            RescueEffect when !alwaysOn => "的 Rescue 只能放在沒有發動條件（常駐）的一級",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
+    }
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>
         effects.All(effect => EffectChance(effect) is null or >= 1 and <= 100) ? null : "的效果機率必須在 1～100";
@@ -394,6 +428,11 @@ public static class SkillPartRules
         if (restores.Any(restore => restore.When is not null))
         {
             return "的 RestoreOverTime 不能有 when";
+        }
+
+        if (restores.Any(restore => restore.PercentOfMaximum is <= 0 or > 100))
+        {
+            return "的 RestoreOverTime 的 percentOfMaximum 必須大於 0、最多 100";
         }
 
         if (level.Conditions.Count == 0)
