@@ -26,7 +26,7 @@ describe("jobTexts", () => {
   it("Class II 的劍士用 Swordsman 與一句介紹", () => {
     expect(jobTexts["job-10"]).toEqual({
       english: "Swordsman",
-      description: "捨棄防守換取破壞力的狂戰士。",
+      description: "一劍接一劍、越打越破甲的劍士。",
     })
   })
 
