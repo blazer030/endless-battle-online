@@ -264,12 +264,26 @@ describe("skill level strikes", () => {
       ...strike,
       modifiers: [{ kind: "DamageMultiplier", percent: 125, opponentHitPointsShareAboveOwn: true }],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]), {
+      "POST /admin/content/skills/preview": (body: {
+        level: { strikes: { modifiers: unknown[] }[] }
+      }) => ({
+        effects:
+          JSON.stringify(body.level.strikes[0].modifiers) ===
+          JSON.stringify([{ kind: "DamageMultiplier", percent: 125 }])
+            ? "造成 150% 物理傷害（傷害 ×1.25）"
+            : "其他",
+        problem: null,
+      }),
+    })
     const dialog = await openSkillEdit()
     const row = adjustment(entry(activeLevel(dialog), 1), 1)
 
     expect(within(row).getByLabelText("對手 HP 比例高於自己")).toBeChecked()
     await userEvent.click(within(row).getByLabelText("對手 HP 比例高於自己"))
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent("傷害 ×1.25"),
+    )
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
       { kind: "DamageMultiplier", percent: 125 },
