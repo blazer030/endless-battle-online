@@ -260,12 +260,18 @@ public static class WogBattle
             var maximum = fighter.Initial.MaxHealthPoints;
             foreach (var (equipped, effect, index) in fighter.Caster.Rescues())
             {
-                if (fighter.HealthPoints == 0 || (long)fighter.HealthPoints * 100 >= (long)effect.HitPointsBelow * maximum || !fighter.Caster.UseRescue(equipped, index))
+                if (fighter.HealthPoints == 0 || (long)fighter.HealthPoints * 100 >= (long)effect.HitPointsBelow * maximum)
                 {
                     continue;
                 }
 
+                // 回復量四捨五入成 0 時不算發動：不扣次數、不記事件
                 var heal = Math.Clamp(BattleModifiers.Round(maximum * effect.PercentOfMaximumHitPoints / 100), 0, maximum - fighter.HealthPoints);
+                if (heal == 0 || !fighter.Caster.UseRescue(equipped, index))
+                {
+                    continue;
+                }
+
                 fighter.HealthPoints += heal;
                 Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
                     Triggered: true, TriggerKind: SkillTriggerKind.Rescued));

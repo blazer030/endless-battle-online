@@ -223,6 +223,26 @@ public class RescueTests
             triggered.Select(cast => (cast.SkillId, cast.TriggerKind!.Value)));
     }
 
+    // 回復量四捨五入成 0（最大 HP 1000 的 0.01% 是 0.1）時不扣次數、不記事件，比照每回合回復有量才記
+    [Fact]
+    public void A_rescue_that_restores_nothing_is_not_recorded()
+    {
+        var outcome = Run(Player(), Monster(at: 151), [AlwaysOn("prayer", new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 0.01, Uses: 1))]);
+
+        Assert.Empty(Rescues(outcome.Events));
+    }
+
+    // 同一方第二招的低血回復照樣看輪到時的 HP：第一招回 0 不算數，第二招回 400
+    [Fact]
+    public void A_rescue_that_restores_nothing_leaves_the_next_one_to_act()
+    {
+        var outcome = Run(Player(), Monster(at: 151),
+            [AlwaysOn("faint", new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 0.01, Uses: 1)), AlwaysOn("prayer", slot: 2, Rescue)]);
+
+        var rescue = Assert.Single(Rescues(Round(outcome, 1)));
+        Assert.Equal(("prayer", 400), (rescue.SkillId, rescue.Heal));
+    }
+
     // 第四列：自己技能的 HP 消耗 200 把 400 扣到 200，不回復。擲 0.99：雙方都打不中，整場沒有傷害
     [Fact]
     public void The_hit_point_cost_of_the_holders_skill_does_not_count()
