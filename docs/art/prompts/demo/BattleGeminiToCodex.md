@@ -386,6 +386,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - `make.py knight-m-pose2-dodgefix km2tpl`；`km2brief-A/C.txt` 的施法、喝藥寫「盾揹在背上，大小位置照圖 1，看到盾的背面（木板、皮帶、銀灰邊框，沒有藍底斜紋徽記）」，B 同 kmbrief-B。`run-km2.sh` 三張各一次。
     - `post.py km2cfg src=knight-m-pose2-dodgefix`（縮放 0.71、0.71、0.71）→ `post11.py codexfromgem/km2cfg-4x3.png knight-m-codexfromgem2 trial-km2cfg-knight-m`（370×332，anchor 0.9337）。對照 `compare4.py km2` → `shots/cfg4km2-*.png`。
     - 素材庫 v603：候選列換成這版；前一輪（到 v601）不用。
+  - 使用者看 v603：「盾牌的背面有些是木的有些不是，不要用舊的再產，重新跑流程，當成是我第一次給你 gemini 的圖，要處理的就只有閃避的動作」。
+    - 重寫 `km3brief-A/B/C.txt`：只用共通說明＋各格表情、閃避版型（男劍士 Gemini 閃避格），施法、喝藥寫「盾揹在背上，照圖 1」；另加一句「看到盾背面時每格都照圖 1 畫成灰鋼加深棕皮帶，不要木頭、木板、藍漆」。
+    - `run-km3.sh`（模板 `km3tpl-*` 由 `knight-m-pose2-dodgefix` 產生）→ `post.py km3cfg src=knight-m-pose2-dodgefix`（縮放 0.72、0.70、0.71）→ `post11.py codexfromgem/km3cfg-4x3.png knight-m-codexfromgem3 trial-km3cfg-knight-m`（375×327，anchor 0.9327）。對照 `compare4.py km3`。
+    - 素材庫 v604：候選列換成這版。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
