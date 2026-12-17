@@ -219,7 +219,7 @@ public class JsonGameContentTests
     private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
 
     private const string ValidBerserker =
-        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "criticalDamage": {{ValidCriticalDamage}}, "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "berserker", "name": "劍士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "criticalDamage": {{ValidCriticalDamage}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,

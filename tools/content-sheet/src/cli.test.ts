@@ -94,7 +94,7 @@ test("ExportImport_ProficiencyLevelCostsAndRequirementsRoundTrip", async () => {
   const jobs =
     '{\n  "jobs": [\n' +
     '    {"id": "job-6", "name": "戰士", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": []},\n' +
-    '    {"id": "job-10", "name": "狂戰士", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": [{"jobId": "job-6", "level": 3}, {"jobId": "job-7", "level": 2}]}\n' +
+    '    {"id": "job-10", "name": "劍士", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": [{"jobId": "job-6", "level": 3}, {"jobId": "job-7", "level": 2}]}\n' +
     "  ]\n}\n"
   await writeFile(join(root, "backend/content/jobs.json"), jobs)
 

@@ -211,7 +211,7 @@ describe("characterScreen", () => {
       }),
       job({
         jobId: "job-10",
-        jobName: "狂戰士",
+        jobName: "劍士",
         tier: 2,
         current: false,
         skills: [],
@@ -238,7 +238,7 @@ describe("characterScreen", () => {
       },
       {
         title: "CLASS II・正式",
-        jobs: [{ jobId: "job-10", name: "狂戰士", note: "已學 0 招", selected: false }],
+        jobs: [{ jobId: "job-10", name: "劍士", note: "已學 0 招", selected: false }],
       },
     ])
   })

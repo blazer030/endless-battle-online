@@ -317,7 +317,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
     }
 
-    // advanced-burst 要先把 burst 學到 3 級；新戰士 burst 0 級，而且戰士不教這個技能（job-skills.json 只有狂戰士）
+    // advanced-burst 要先把 burst 學到 3 級；新戰士 burst 0 級，而且戰士不教這個技能（job-skills.json 只有劍士）
     [Fact]
     public async Task Learn_RefusesMissingPrerequisite()
     {

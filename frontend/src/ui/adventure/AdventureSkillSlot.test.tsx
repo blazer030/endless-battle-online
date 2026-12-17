@@ -61,7 +61,7 @@ const learnable = (overrides: Partial<LearnableSkill>): LearnableSkill => ({
   ...overrides,
 })
 
-// 戰士學過爆氣（欄位 1）、破滅一擊（欄位 2）；狂戰士學過嗜血（沒裝）與被動的正義火雷
+// 戰士學過爆氣（欄位 1）、破滅一擊（欄位 2）；劍士學過嗜血（沒裝）與被動的正義火雷
 const overview = (
   slots: { slot: number; skillId: string }[] = [
     { slot: 1, skillId: "burst" },
@@ -80,7 +80,7 @@ const overview = (
     },
     {
       jobId: "job-6",
-      jobName: "狂戰士",
+      jobName: "劍士",
       tier: 2,
       current: true,
       skills: [
@@ -298,7 +298,7 @@ test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
   const sheet = openSlot(1, "欄位 1・主動")
 
   expect(sheet.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(
-    ["戰士", "狂戰士"],
+    ["戰士", "劍士"],
   )
   const thirst = sheet.getByRole("button", { name: /嗜血/ })
   expect(thirst).toHaveTextContent("嗜血")
@@ -331,7 +331,7 @@ const masteredOverview = () =>
     },
     {
       jobId: "job-6",
-      jobName: "狂戰士",
+      jobName: "劍士",
       tier: 2,
       current: true,
       skills: [

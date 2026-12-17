@@ -124,7 +124,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
-    // 規格 combat-stat-weights「Jobs define their critical damage」：stats 帶現職的暴擊傷害（測試狂戰士 170／130）
+    // 規格 combat-stat-weights「Jobs define their critical damage」：stats 帶現職的暴擊傷害（測試劍士 170／130）
     [Fact]
     public async Task GetCharacter_StatsCarryCriticalDamage()
     {

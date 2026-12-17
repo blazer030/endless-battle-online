@@ -146,7 +146,7 @@ const firstClass: [string, string][] = [
   ["job-9", "樂手"],
 ]
 const secondClass: [string, string, string, string][] = [
-  ["job-10", "狂戰士", "job-6", "戰士"],
+  ["job-10", "劍士", "job-6", "戰士"],
   ["job-11", "騎士", "job-6", "戰士"],
   ["job-12", "魔導師", "job-7", "術士"],
   ["job-13", "祈禱師", "job-7", "術士"],

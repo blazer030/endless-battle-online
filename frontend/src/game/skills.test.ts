@@ -165,7 +165,7 @@ const railOverview = (slots: { slot: number; skillId: string }[]): SkillOverview
     },
     {
       jobId: "job-6",
-      jobName: "狂戰士",
+      jobName: "劍士",
       tier: 2,
       current: true,
       skills: [
@@ -232,7 +232,7 @@ describe("slotSheet", () => {
           },
         ],
       },
-      { jobName: "狂戰士", cards: [expect.objectContaining({ name: "嗜血", where: null })] },
+      { jobName: "劍士", cards: [expect.objectContaining({ name: "嗜血", where: null })] },
     ])
     expect(sheet.emptyText).toBeNull()
   })

@@ -589,7 +589,7 @@ export const makePublicJobs = () => [
   }),
   makePublicJob({
     id: "job-10",
-    name: "狂戰士",
+    name: "劍士",
     tier: 2,
     parentId: "job-6",
     startingHealthPoints: null,

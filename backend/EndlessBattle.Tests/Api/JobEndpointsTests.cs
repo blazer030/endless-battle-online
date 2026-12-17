@@ -74,7 +74,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
             removed => Assert.False(job.TryGetProperty(removed, out _), removed)));
     }
 
-    // 新戰士：熟練度 0；戰士教爆氣、硬甲（未學），狂戰士的狂暴爆氣前置爆氣 3；每級數值列帶 kind／text、職業清單沒有原因代碼
+    // 新戰士：熟練度 0；戰士教爆氣、硬甲（未學），劍士的狂暴爆氣前置爆氣 3；每級數值列帶 kind／text、職業清單沒有原因代碼
     [Fact]
     public async Task List_CarriesSkillsWithoutReasons()
     {
@@ -106,7 +106,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(jobs, job => Assert.False(job.TryGetProperty("reasons", out _)));
     }
 
-    // 測試狂戰士：成長 str [3, 4]、需求 str 60
+    // 測試劍士：成長 str [3, 4]、需求 str 60
     [Fact]
     public async Task Jobs_UseCompleteGrowthNames()
     {
@@ -141,7 +141,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
             job.GetProperty("growth").EnumerateObject().Select(stat => stat.Name)));
     }
 
-    // 測試狂戰士要求力量 60：轉職失敗的錯誤照舊帶能力代碼
+    // 測試劍士要求力量 60：轉職失敗的錯誤照舊帶能力代碼
     [Fact]
     public async Task Change_StatReasonNamesTheStatInFull()
     {
@@ -259,7 +259,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.Unauthorized, (await ChangeAsync(client, "thief")).StatusCode);
     }
 
-    // 規格 job-change「Parent job below the required level」：戰士 18,999 點（Lv 2）轉狂戰士 → 400，仍是戰士（測試內容的狂戰士另要力量 60，先補足）
+    // 規格 job-change「Parent job below the required level」：戰士 18,999 點（Lv 2）轉劍士 → 400，仍是戰士（測試內容的劍士另要力量 60，先補足）
     [Fact]
     public async Task ChangeJob_ParentBelowRequiredLevelIsRefused()
     {
@@ -277,7 +277,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("warrior", me.GetProperty("jobId").GetString());
     }
 
-    // 規格「Eligible change at a low character level」：5 等戰士、戰士 19,000 點（Lv 3）→ 200，成為狂戰士
+    // 規格「Eligible change at a low character level」：5 等戰士、戰士 19,000 點（Lv 3）→ 200，成為劍士
     [Fact]
     public async Task ChangeJob_EligibleAtLowCharacterLevel()
     {
@@ -379,7 +379,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
             after.GetProperty("stats").GetProperty("strength").GetInt32());
     }
 
-    // 規格 job-change「Equipment and level bonuses count toward a stat requirement」：測試狂戰士要戰士 Lv 3、力量 60。
+    // 規格 job-change「Equipment and level bonuses count toward a stat requirement」：測試劍士要戰士 Lv 3、力量 60。
     // 自己力量 26＋戰士 Lv 3 的等級獎勵 30＝56，再戴上力量 +50 的戒指＝106；不戴戒指就只有 56
     private async Task<(HttpClient Client, long CharacterId, long Ring)> CreateStrongWarriorAsync(EndlessBattleApiFactory factory, bool wearRing)
     {
@@ -421,7 +421,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["STAT_TOO_LOW:strength"], await response.ReadReasonsAsync());
     }
 
-    // 同一需求「Stats fall after the change」：轉成狂戰士後卸下戒指，力量掉回 56，仍是狂戰士
+    // 同一需求「Stats fall after the change」：轉成劍士後卸下戒指，力量掉回 56，仍是劍士
     [Fact]
     public async Task ChangeJob_StaysAfterStatsFall()
     {
@@ -452,7 +452,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(wearRing, berserker.GetProperty("eligible").GetBoolean());
     }
 
-    // 規格「Requirements with the character's levels」：戰士 Lv 2 時，狂戰士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
+    // 規格「Requirements with the character's levels」：戰士 Lv 2 時，劍士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
     [Fact]
     public async Task Jobs_RequirementsCarryTheCharactersLevels()
     {

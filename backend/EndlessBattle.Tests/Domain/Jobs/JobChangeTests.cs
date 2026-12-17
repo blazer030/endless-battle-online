@@ -18,7 +18,7 @@ public class JobChangeTests
     private static readonly JobDefinition Warrior = Job("job-6", "戰士", null, []);
     private static readonly JobDefinition Sorcerer = Job("job-7", "術士", null, []);
     private static readonly JobDefinition Thief = Job("thief", "盜賊", null, []);
-    private static readonly JobDefinition Berserker = Job("job-10", "狂戰士", "job-6", [new ProficiencyRequirement("job-6", 3)]);
+    private static readonly JobDefinition Berserker = Job("job-10", "劍士", "job-6", [new ProficiencyRequirement("job-6", 3)]);
     private static readonly JobDefinition Knight = Job("job-11", "騎士", "job-6", [new ProficiencyRequirement("job-6", 3)]);
 
     // 兩個條件（戰士 Lv 3、術士 Lv 2）加力量需求
@@ -115,7 +115,7 @@ public class JobChangeTests
         Assert.True(check.Eligible);
     }
 
-    // 角色等級不是條件：1 等戰士、戰士 19,000 點（Lv 3）就能轉狂戰士；18,999 點（Lv 2）不行
+    // 角色等級不是條件：1 等戰士、戰士 19,000 點（Lv 3）就能轉劍士；18,999 點（Lv 2）不行
     [Theory]
     [InlineData(19_000, true)]
     [InlineData(18_999, false)]

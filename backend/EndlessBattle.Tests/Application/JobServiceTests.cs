@@ -193,7 +193,7 @@ public class JobServiceTests
 
     private static readonly JsonGameContent FormalContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 狂戰士、job-11 騎士，都沒有能力需求）
+    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 劍士、job-11 騎士，都沒有能力需求）
     [Theory]
     [InlineData(162, "job-6", 50_000, "job-6", new[] { "SAME_JOB" })]
     [InlineData(1, "job-7", 0, "job-11", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
@@ -218,7 +218,7 @@ public class JobServiceTests
         Assert.Equal(jobId, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.JobId);
     }
 
-    // 規格 job-change「Eligible change at a low character level」：5 等戰士、戰士 19,000 點（Lv 3）可以轉成狂戰士
+    // 規格 job-change「Eligible change at a low character level」：5 等戰士、戰士 19,000 點（Lv 3）可以轉成劍士
     [Fact]
     public async Task Change_SwitchesToAnAdvancedJob_WhenEligible()
     {

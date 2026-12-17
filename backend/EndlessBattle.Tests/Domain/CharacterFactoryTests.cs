@@ -18,7 +18,7 @@ public class CharacterFactoryTests
     private static readonly StatRange Flat = new(1, 1);
     private static readonly JobGrowth Growth = new(Flat, Flat, Flat, Flat, Flat, Flat);
     private static readonly JobDefinition Warrior = new("warrior", "戰士", 1, null, [], BaseStat.Strength, Growth, new JobStartingValues(350, 60), TestJobs.WarriorDamage);
-    private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null, TestJobs.WarriorDamage);
+    private static readonly JobDefinition Berserker = new("berserker", "劍士", 2, "warrior", [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null, TestJobs.WarriorDamage);
 
     private static CreateCharacterCommand Command(int sex = 2, int birth = 4) =>
         new("墨客", sex, birth, "warrior");

@@ -48,7 +48,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(anonymous, await response.Content.ReadAsStringAsync(CancellationToken));
     }
 
-    // 規格 public-game-data：狂戰士一項（戰士、Lv 3），戰士沒有條件，沒有解鎖等級與需要的熟練度；不用登入
+    // 規格 public-game-data：劍士一項（戰士、Lv 3），戰士沒有條件，沒有解鎖等級與需要的熟練度；不用登入
     [Fact]
     public async Task PublicJobs_CarryProficiencyRequirements()
     {

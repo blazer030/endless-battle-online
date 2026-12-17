@@ -242,7 +242,7 @@ test("PortraitBySex", async () => {
 test("JobWithoutPortraitShowsPlaceholder", async () => {
   await renderCharacter({
     api: createCharacterApi({
-      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "狂戰士" }),
+      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "劍士" }),
     }),
   })
 
@@ -452,7 +452,7 @@ test("JobChangeOpensTheJobList", async () => {
 test("OpensOnTheCurrentTier", async () => {
   await renderCharacter({
     api: createCharacterApi({
-      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "狂戰士" }),
+      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "劍士" }),
       getJobs: vi
         .fn()
         .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 19_000 } })),
@@ -464,7 +464,7 @@ test("OpensOnTheCurrentTier", async () => {
   const list = jobsList()
   expect(list).toHaveTextContent("CLASS II・正式")
   expect(jobRowsIn(list)).toHaveLength(8)
-  expect(within(list).getByRole("button", { name: "狂戰士" })).toHaveTextContent("現職")
+  expect(within(list).getByRole("button", { name: "劍士" })).toHaveTextContent("現職")
 })
 
 // 列表「角色」關掉，回到角色頁
@@ -501,7 +501,7 @@ test("LockedRowShowsConditionsNotMetAndChips", async () => {
 
   fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
 
-  const berserker = within(jobsList()).getByRole("button", { name: "狂戰士" })
+  const berserker = within(jobsList()).getByRole("button", { name: "劍士" })
   expect(berserker).toHaveTextContent("條件未達")
   expect(berserker).toHaveTextContent("戰士 Lv 3")
   expect(berserker).toHaveTextContent("熟練 Lv 0")
@@ -588,7 +588,7 @@ test("CurrentJobDetailCannotChange", async () => {
   expect(screen.queryByRole("region", { name: "職業列表" })).toBeNull()
   expect(within(detail).getByRole("button", { name: "目前職業" })).toBeDisabled()
   expect(detail).toHaveTextContent("進階路線")
-  expect(within(detail).getByRole("button", { name: "狂戰士" })).toBeInTheDocument()
+  expect(within(detail).getByRole("button", { name: "劍士" })).toBeInTheDocument()
   expect(within(detail).getByRole("button", { name: "騎士" })).toBeInTheDocument()
   expect(detail).toHaveTextContent("Class I 見習")
   expect(detail.querySelector(".job-detail__proficiency")).toHaveTextContent(
@@ -600,7 +600,7 @@ test("CurrentJobDetailCannotChange", async () => {
 test("LockedAdvancedDetailListsUnmetConditions", async () => {
   await renderCharacter({ api: youngWarriorApi() })
 
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   const detail = jobDetailRegion()
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
@@ -694,7 +694,7 @@ test("ExpandingASkillShowsEveryLevel", async () => {
 test("BackFromDetailReturnsToTheJobsTier", async () => {
   await renderCharacter()
   openDetailOf("戰士")
-  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "狂戰士" }))
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "劍士" }))
 
   expect(jobDetailRegion()).toHaveTextContent("Class II 正式")
   fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
@@ -1264,7 +1264,7 @@ test("WaitingBlocksSecondPress", async () => {
 })
 
 // ── 轉職 ──
-const berserkerCharacter = { ...warrior, jobId: "job-10", jobName: "狂戰士" }
+const berserkerCharacter = { ...warrior, jobId: "job-10", jobName: "劍士" }
 const readyWarriorApi = (overrides: Partial<CharacterScreenApi> = {}) =>
   createCharacterApi({
     getJobs: vi
@@ -1280,19 +1280,19 @@ const pressJobChange = () =>
 // 規格「Successful change」
 test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   const { api, onCharacterChange } = await renderCharacter({ api: readyWarriorApi() })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   pressJobChange()
   await settle()
 
   expect(api.changeJob).toHaveBeenCalledWith("job-10")
   const popup = screen.getByRole("dialog", { name: "轉職成功" })
-  expect(popup).toHaveTextContent("狂戰士")
+  expect(popup).toHaveTextContent("劍士")
   expect(popup).toHaveTextContent("Swordsman")
   expect(popup).toHaveTextContent("Class II・正式")
   expect(popup).toHaveTextContent("立繪待補")
   expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
-  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+  expect(within(card()).getByText("劍士")).toBeInTheDocument()
   expect(onCharacterChange).toHaveBeenLastCalledWith(berserkerCharacter)
   expect(api.getSkills).toHaveBeenCalledTimes(2)
   expect(api.getJobs).toHaveBeenCalledTimes(2)
@@ -1303,7 +1303,7 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   fireEvent.click(within(jobsList()).getByRole("button", { name: "角色" }))
 
   expect(screen.queryByRole("dialog", { name: "轉職成功" })).toBeNull()
-  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+  expect(within(card()).getByText("劍士")).toBeInTheDocument()
 })
 
 // 重讀技能或職業失敗時留舊的，不跳失敗彈窗
@@ -1318,14 +1318,14 @@ test("JobChangeReloadFailureKeepsOldData", async () => {
     .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 19_000 } }))
     .mockRejectedValue(new Error("斷線"))
   await renderCharacter({ api: { ...api, getSkills, getJobs } })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   pressJobChange()
   await settle()
 
   expect(screen.getByRole("dialog", { name: "轉職成功" })).toBeInTheDocument()
   expect(screen.queryByRole("alertdialog")).toBeNull()
-  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+  expect(within(card()).getByText("劍士")).toBeInTheDocument()
   // 職業清單沒重讀成功，也要在本地把目前職業改成新職業，不能再按一次轉職
   expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
 })
@@ -1337,7 +1337,7 @@ test("JobChangeRejectionShowsReason", async () => {
       changeJob: vi.fn().mockRejectedValue(new ApiError(400, ["PROFICIENCY_LEVEL_TOO_LOW:job-6"])),
     }),
   })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   pressJobChange()
   await settle()
@@ -1353,7 +1353,7 @@ test("JobChangeWithoutResponseShowsConnectionFailed", async () => {
   await renderCharacter({
     api: readyWarriorApi({ changeJob: vi.fn().mockRejectedValue(new Error("斷線")) }),
   })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   pressJobChange()
   await settle()
@@ -1365,7 +1365,7 @@ test("JobChangeWithoutResponseShowsConnectionFailed", async () => {
 test("JobChangeWaitingBlocksSecondPress", async () => {
   const api = readyWarriorApi({ changeJob: vi.fn(() => new Promise<never>(() => {})) })
   await renderCharacter({ api })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   pressJobChange()
   pressJobChange()
@@ -1470,7 +1470,7 @@ test("JobChange_InventoryFailureShowsConnectionFailed", async () => {
 const growthCard = () => within(jobDetailRegion()).getByRole("group", { name: "成長與補正" })
 const bonusCells = () => within(growthCard()).getAllByTestId("job-bonus")
 
-// 規格「Bonuses of 狂戰士」：固定順序、正負各自的顏色類別；成長從資訊框搬進同一張卡
+// 規格「Bonuses of 劍士」：固定順序、正負各自的顏色類別；成長從資訊框搬進同一張卡
 test("JobDetail_GrowthAndBonusesShareOneCard", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -1490,7 +1490,7 @@ test("JobDetail_GrowthAndBonusesShareOneCard", async () => {
       ),
     }),
   })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   expect(within(growthCard()).getByText("每升一級")).toBeInTheDocument()
   expect(document.querySelector(".job-detail__info")).not.toHaveTextContent("每升一級")
@@ -1509,7 +1509,7 @@ test("JobDetail_GrowthAndBonusesShareOneCard", async () => {
 // 規格「A job without bonuses」
 test("JobDetail_NoBonusShowsNone", async () => {
   await renderCharacter()
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   expect(within(growthCard()).queryAllByTestId("job-bonus")).toEqual([])
   expect(within(growthCard()).getByText("無")).toBeInTheDocument()
@@ -1547,7 +1547,7 @@ test("JobDetail_ShowsProficiencyRewardsAndAnUnmasteredMasteryCard", async () => 
       ),
     }),
   })
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   const cells = within(jobDetailRegion()).getAllByTestId("proficiency-reward")
   expect(cells.map((cell) => cell.textContent)).toEqual(
@@ -1568,7 +1568,7 @@ test("JobDetail_ShowsProficiencyRewardsAndAnUnmasteredMasteryCard", async () => 
 // 規格情境「A job without a mastery skill」
 test("JobDetail_NoMasteryCardWithoutAMasterySkill", async () => {
   await renderCharacter()
-  openDetailOf("狂戰士", "Class II")
+  openDetailOf("劍士", "Class II")
 
   expect(within(jobDetailRegion()).queryByRole("group", { name: /^奧義/ })).toBeNull()
 })
@@ -1594,7 +1594,7 @@ test("JobDetail_OpeningAnotherJobStartsAtTheTop", async () => {
   detailScroll().scrollTop = 900
   fireEvent.scroll(detailScroll())
 
-  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: /狂戰士/ }))
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: /劍士/ }))
 
   expect(within(jobDetailRegion()).getByText("Class II", { exact: false })).toBeInTheDocument()
   expect(detailScroll().scrollTop).toBe(0)

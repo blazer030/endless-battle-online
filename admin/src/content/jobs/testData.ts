@@ -63,7 +63,7 @@ export const jobs = [
   }),
   jobDto({
     id: "job-10",
-    name: "狂戰士",
+    name: "劍士",
     tier: 2,
     parentJobId: "job-6",
     proficiencyRequirements: [{ jobId: "job-6", level: 3 }],

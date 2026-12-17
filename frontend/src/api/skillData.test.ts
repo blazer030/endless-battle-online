@@ -95,7 +95,7 @@ const overviewDto = {
 
 const jobDto = {
   id: "job-14",
-  name: "狂戰士",
+  name: "劍士",
   tier: 2,
   parentId: "job-6",
   parentName: "戰士",
@@ -133,7 +133,7 @@ const jobDto = {
     name: "血怒",
     slotType: "Active",
     timing: "BeforeAttack",
-    description: "狂戰士的奧義",
+    description: "劍士的奧義",
     icon: null,
     rows: [{ kind: "Cost", text: "SP 207" }],
     mastered: false,

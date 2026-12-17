@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { jobBonusCells } from "./jobBonus"
 
-// 規格 character-screen「Bonuses of 狂戰士」：照固定順序排，減號用 U+2212，正負各自標示
+// 規格 character-screen「Bonuses of 劍士」：照固定順序排，減號用 U+2212，正負各自標示
 test("JobBonusCells_FollowTheFixedOrder", () => {
   const cells = jobBonusCells([
     { target: "PhysicalCritical", kind: "Percent", value: 15 },

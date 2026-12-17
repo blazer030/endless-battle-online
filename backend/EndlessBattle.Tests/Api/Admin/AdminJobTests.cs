@@ -226,7 +226,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken));
     }
 
-    // 規格「Job record carries level costs and requirements」：狂戰士的門檻與「戰士 Lv 3」條件，沒有舊欄位
+    // 規格「Job record carries level costs and requirements」：劍士的門檻與「戰士 Lv 3」條件，沒有舊欄位
     [Fact]
     public async Task GetJob_CarriesLevelCostsAndRequirements()
     {

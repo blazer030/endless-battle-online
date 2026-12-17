@@ -88,7 +88,7 @@ describe("JobListPage", () => {
     await waitFor(() => expect(visibleOptions()).toContain("戰士"))
     expect(visibleOptions()).toContain("無")
     expect(visibleOptions()).toContain("術士")
-    expect(visibleOptions()).not.toContain("狂戰士")
+    expect(visibleOptions()).not.toContain("劍士")
   })
 
   it("sends the edited growth and leaves the other stats unchanged", async () => {
@@ -320,7 +320,7 @@ describe("JobListPage", () => {
     ])
   })
 
-  // 規格「Edit a job's proficiency requirements」：狂戰士加一列術士 Lv 2
+  // 規格「Edit a job's proficiency requirements」：劍士加一列術士 Lv 2
   it("JobForm_SavesProficiencyRequirements", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-10")

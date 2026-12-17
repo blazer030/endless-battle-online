@@ -50,7 +50,7 @@ const defence = {
   levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物理護甲 +5%" }] }],
 }
 
-// 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字。
+// 戰士、劍士、騎士的主能力都是力量；劍士的成長照 design 的數字。
 // 二階的條件是戰士熟練度 Lv 3（正式門檻：19,000 點）
 type Situation = { level: number; current: string; warriorPoints: number }
 
@@ -92,7 +92,7 @@ const jobsFor = ({ current, warriorPoints }: Situation): JobChoiceVo[] => {
       skills: [burst, defence],
     }),
     makeJobChoice({ id: "job-7", name: "術士", current: current === "job-7" }),
-    advanced("job-10", "狂戰士", [
+    advanced("job-10", "劍士", [
       [3, 5],
       [0, 1],
       [1, 3],
@@ -266,13 +266,13 @@ describe("jobRow", () => {
 
 describe("jobDetail", () => {
   // 規格 character-jobs：Current job
-  it("目前職業：按鈕「目前職業」停用，進階路線列出狂戰士與騎士", () => {
+  it("目前職業：按鈕「目前職業」停用，進階路線列出劍士與騎士", () => {
     const detail = detailIn(veteranWarrior, "job-6")
 
     expect(detail.button).toEqual({ text: "目前職業", disabled: true, reason: null })
     expect(detail.path.title).toBe("進階路線")
     expect(detail.path.kind === "advance" && detail.path.rows.map((row) => row.name)).toEqual([
-      "狂戰士",
+      "劍士",
       "騎士",
     ])
   })
@@ -373,7 +373,7 @@ describe("jobDetail", () => {
     expect(detail.button.reason).toBe("還有 1 項條件未達成")
   })
 
-  // 規格「Growth of 狂戰士」：六格依 HP、SP、力量、智力、敏捷、精神，主能力力量強調
+  // 規格「Growth of 劍士」：六格依 HP、SP、力量、智力、敏捷、精神，主能力力量強調
   it("成長六格寫成 +min–max，主能力標出來", () => {
     const detail = detailIn(veteranWarrior, "job-10")
 
@@ -580,7 +580,7 @@ describe("jobChangedPopup", () => {
     if (berserker === undefined) throw new Error("berserker")
 
     expect(jobChangedPopup(berserker, 2)).toEqual({
-      name: "狂戰士",
+      name: "劍士",
       english: "Swordsman",
       tierText: "Class II・正式",
       iconKey: "job-10",
