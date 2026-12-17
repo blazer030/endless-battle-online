@@ -192,7 +192,7 @@ The effects SHALL be ended in this order: every `Stun` before any `DamageOverTim
 
 An effect of kind `Rescue` SHALL have `hitPointsBelow`, a whole number from 1 to 99, `percentOfMaximumHitPoints`, a number above 0 and at most 100, `uses`, an integer of 1 or more, and `rounds` 0, and SHALL be accepted only in the effect list of a level without conditions. After damage greater than 0 of any source — a hit, a tick of damage over time, a skill's damage to current HP, a reflection — has been applied to the side that has the effect in force, and everything that damage sets off at once (an `Endure`, an `Execute`, a `Reflect`) has been settled, when that side is still alive, its HP × 100 is below `hitPointsBelow` × its maximum HP and it has used the effect fewer than `uses` times in this battle, it SHALL be restored `percentOfMaximumHitPoints` percent of its maximum HP, rounded as other restored amounts and limited to what it is missing, and one use SHALL be counted. The count SHALL start at 0 in every battle.
 
-The effect SHALL be checked only after damage: entering a battle below the threshold or paying an HP cost SHALL NOT start it, and neither SHALL a hit that misses or a hit or tick whose damage is 0. The HP that is read SHALL include what the holder's own `Reflect` restored for that hit: a holder brought back to the threshold or above by it SHALL NOT be restored and SHALL keep its use. A pet SHALL be checked only for damage the pet itself takes while it is on the field; a pet that falls SHALL NOT be restored. It SHALL NOT hold against a lethal blow: a side brought to 0 HP falls. A side left at 1 HP by an `Endure` SHALL be restored, the `Endured` skill event coming first. In an action of several hits the check SHALL be made after each hit, so that a later hit lands on the restored HP. A silence on the holder SHALL NOT stop it. When several equipped skills have the effect, they SHALL be checked in slot order, each against the HP at its turn. Each restore SHALL be recorded as a skill event of the skill with `triggered` true, `triggerKind` `Rescued` and the restored amount as its heal, at the time of the damage, after the events that damage set off, and SHALL take no battle time.
+The effect SHALL be checked only after damage: entering a battle below the threshold or paying an HP cost SHALL NOT start it, and neither SHALL a hit that misses or a hit or tick whose damage is 0. The HP that is read SHALL include what the holder's own `Reflect` restored for that hit: a holder brought back to the threshold or above by it SHALL NOT be restored and SHALL keep its use. A pet SHALL be checked only for damage the pet itself takes while it is on the field; a pet that falls SHALL NOT be restored. It SHALL NOT hold against a lethal blow: a side brought to 0 HP falls. A side left at 1 HP by an `Endure` SHALL be restored, the `Endured` skill event coming first. In an action of several hits the check SHALL be made after each hit, so that a later hit lands on the restored HP. A silence on the holder SHALL NOT stop it. When several equipped skills have the effect, they SHALL be checked in slot order, each against the HP at its turn. A restore whose amount rounds to 0 SHALL NOT count a use and SHALL NOT be recorded. When one hit sets off several reflections, the side they damage SHALL be checked after each reflection's damage, so that a later reflection lands on the restored HP; the holder of the reflections SHALL still be checked once after all of them have settled. Each restore SHALL be recorded as a skill event of the skill with `triggered` true, `triggerKind` `Rescued` and the restored amount as its heal, at the time of the damage, after the events that damage set off, and SHALL take no battle time.
 
 #### Scenario: The threshold is read after the damage
 
@@ -239,8 +239,8 @@ The effect SHALL be checked only after damage: entering a battle below the thres
 
 #### Scenario: A pet that falls is not restored
 
-- **GIVEN** a pet on the field with maximum HP 1000, 400 HP and the same always-on `Rescue`
-- **WHEN** the monster's hit of 400 lands on the pet
+- **GIVEN** a pet on the field with maximum HP 1000, 1000 HP and the same always-on `Rescue`
+- **WHEN** the monster's hit of 1000 lands on the pet
 - **THEN** the pet falls, no skill event with `triggerKind` `Rescued` is recorded, and the hero's HP is unchanged
 
 #### Scenario: One use per battle
@@ -319,8 +319,8 @@ The effect SHALL be checked only after damage: entering a battle below the thres
 
 #### Scenario: A pet is rescued
 
-- **GIVEN** a pet on the field with maximum HP 1000, 400 HP and the same always-on `Rescue`
-- **WHEN** the monster's hit of 200 lands on the pet
+- **GIVEN** a pet on the field with maximum HP 1000, 1000 HP and the same always-on `Rescue`
+- **WHEN** the monster's hit of 800 lands on the pet
 - **THEN** the pet has 600 HP, the character's HP is unchanged, and a skill event of the pet with `triggerKind` `Rescued` and heal 400 is recorded
 
 ### Requirement: Effect text describes the priest parts

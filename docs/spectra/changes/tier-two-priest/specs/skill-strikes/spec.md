@@ -34,7 +34,7 @@ A `DamageMultiplier` modifier SHALL accept an optional `opponentHitPointsShareAb
 
 #### Scenario: A monster's hit reads the combatant it is aimed at
 
-- **GIVEN** a monster at 500 of 1000 HP whose skill entry has `DamageMultiplier` 150 with `opponentHitPointsShareAboveOwn` true, a hero at 300 of 1000 HP and a pet on the field at 800 of 1000 HP
+- **GIVEN** a monster at 500 of 1000 HP whose skill entry has `DamageMultiplier` 150 with `opponentHitPointsShareAboveOwn` true, a hero at 300 of 1000 HP and a pet on the field at 1000 of 1000 HP
 
 ##### Example: the monster's target of the round
 
@@ -48,7 +48,7 @@ A `DamageMultiplier` modifier SHALL accept an optional `opponentHitPointsShareAb
 
 #### Scenario: A pet's skill compares the pet with the monster
 
-- **GIVEN** a pet at 300 of 1000 HP whose skill entry has `DamageMultiplier` 150 with `opponentHitPointsShareAboveOwn` true, a hero at 900 of 1000 HP and a monster at 500 of 1000 HP
+- **GIVEN** a pet at 300 of 1000 HP whose skill entry has `DamageMultiplier` 150 with `opponentHitPointsShareAboveOwn` true, a hero at 900 of 1000 HP and a monster at 490 of 1000 HP
 - **WHEN** the pet's skill hits the monster
 - **THEN** the multiplier applies to that hit
 
