@@ -116,7 +116,11 @@ public sealed record PercentDamageEffect(double Percent, int Rounds) : SkillEffe
 public sealed record DamageOverTimeEffect(IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds);
 
 // 發動時不回復；接下來 Rounds 回合的開頭（持續傷害之後）各回復施放者 Scaling 的 HP 或 SP，最多補滿
-public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds);
+public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList<SkillScaling>? Scaling, int Rounds) : SkillEffect(Rounds)
+{
+    // 該資源最大值的比例；和 Scaling 恰好一項有值
+    public double? PercentOfMaximum { get; init; }
+}
 
 // 發動當下削減對手的 SP：Amount 或最大 SP 的 PercentOfMaximum% 二擇一
 public sealed record ReduceSkillPointsEffect(int? Amount, double? PercentOfMaximum, int Rounds) : SkillEffect(Rounds);
@@ -372,8 +376,9 @@ public static class SkillPartRules
         return null;
     }
 
-    // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合、沒有 when
-    //（有出手的一級也不行）；trigger、whileHitPointsBelow 由各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、沒有 when（有出手的一級也不行）；
+    // 有條件的一級至少持續 1 回合，沒有條件（常駐）的一級 rounds 是 0；trigger、whileHitPointsBelow 由各自的規則擋下。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? RestoreOverTimeProblem(SkillLevel level)
     {
         if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is RestoreOverTimeEffect))
@@ -385,6 +390,11 @@ public static class SkillPartRules
         if (restores.Any(restore => restore.When is not null))
         {
             return "的 RestoreOverTime 不能有 when";
+        }
+
+        if (level.Conditions.Count == 0)
+        {
+            return restores.Any(restore => restore.Rounds != 0) ? "的常駐 RestoreOverTime 的 rounds 必須是 0" : null;
         }
 
         return restores.Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;

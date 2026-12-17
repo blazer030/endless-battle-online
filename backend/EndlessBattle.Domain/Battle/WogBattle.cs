@@ -789,7 +789,8 @@ public static class WogBattle
             return false;
         }
 
-        // 持續傷害之後的每回合回復，玩家的、在場寵物的、怪物的依序；每個技能最多補滿，有回復量才記一筆持續的技能事件、佔一個動作
+        // 持續傷害之後的每回合回復，玩家的、在場寵物的、怪物的依序；每個技能最多補滿，有回復量才記一筆持續的技能事件。
+        // 發動的技能佔一個動作；常駐的記在當下的時間、不推進時鐘（規格 skill-effects「Restoring over rounds」）
         void RestoreOverTime()
         {
             foreach (var fighter in OnField())
@@ -802,7 +803,8 @@ public static class WogBattle
                     {
                         fighter.HealthPoints += heal;
                         fighter.ManaPoints += gain;
-                        Record(new SkillEvent(Act(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal, ManaPointsGain: gain, Lasting: true));
+                        Record(new SkillEvent(equipped.Skill.IsAlwaysOn ? clock : Act(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                            ManaPointsGain: gain, Lasting: true));
                     }
                 }
             }

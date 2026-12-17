@@ -416,7 +416,8 @@ public sealed class SkillCaster
                 entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Restored(effect, entry.equipped))))];
 
     private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped) =>
-        BattleModifiers.Round(UnroundedScaled(effect.Scaling, equipped) * AmplifyOf(equipped));
+        BattleModifiers.Round((effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)
+            : (effect.Resource == SkillResource.HitPoints ? caster.MaxHealthPoints : caster.MaxManaPoints) * effect.PercentOfMaximum!.Value / 100) * AmplifyOf(equipped));
 
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖

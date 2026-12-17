@@ -18,9 +18,10 @@ public class SkillPartRulesTests
     public void A_restore_over_rounds_cannot_have_when() =>
         Assert.NotNull(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing with { When = SkillEffectWhen.AnyStrikeHit })));
 
+    // 持續 3 回合的每回合回復要放在有條件的一級（沒有條件的一級是常駐，rounds 要是 0）
     [Fact]
     public void A_restore_over_rounds_without_when_is_fine() =>
-        Assert.Null(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing)));
+        Assert.Null(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing) with { Conditions = [new SkillCondition(SkillConditionKind.Chance, 100)] }));
 
     private static readonly ResetCooldownEffect ResetOnCritical = new() { When = SkillEffectWhen.AnyStrikeCritical };
 

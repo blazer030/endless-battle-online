@@ -192,7 +192,7 @@ public static class SkillSummary
             BonusDamageEffect bonus => $"追加{AttackKindName(bonus.AttackKind)}傷害 {Scaling(bonus.Scaling)}{ChanceText(bonus.Chance)}",
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
             DamageOverTimeEffect overTime => $"每回合造成 {Scaling(overTime.Scaling)} 傷害",
-            RestoreOverTimeEffect overTime => $"每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {Scaling(overTime.Scaling)}",
+            RestoreOverTimeEffect overTime => $"每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {Scaling(overTime.Scaling!)}",
             ReduceSkillPointsEffect loss => $"削減對手 SP {(loss.Amount is { } amount ? amount.ToString(CultureInfo.InvariantCulture) : $"最大值×{Number(loss.PercentOfMaximum!.Value)}%")}",
             SilenceEffect silence => $"封鎖對手技能 機率 {silence.Chance}%",
             AttackElementEffect element => $"攻擊屬性轉為{ElementName(element.Element)}",

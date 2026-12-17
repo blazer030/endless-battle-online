@@ -3895,6 +3895,18 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-effects「Restoring over rounds」：percentOfMaximum 讀成最大值的比例；常駐一級 rounds 0、有條件的一級至少 1 回合
+    [Fact]
+    public void A_restore_over_rounds_can_use_a_share_of_the_maximum()
+    {
+        var alwaysOn = LoadSkills(AlwaysOnEffect("meditation", """{ "kind": "RestoreOverTime", "resource": "SkillPoints", "percentOfMaximum": 2, "rounds": 0 }"""))
+            .GetSkill("meditation").LevelAt(1).Effects.Single();
+        var activated = LoadSkills(BlessingSkill(""" "resource": "HitPoints", "percentOfMaximum": 5, "rounds": 2 """)).GetSkill("blessing").LevelAt(1).Effects.Single();
+
+        Assert.Equal(new RestoreOverTimeEffect(SkillResource.SkillPoints, null, 0) { PercentOfMaximum = 2 }, alwaysOn);
+        Assert.Equal(new RestoreOverTimeEffect(SkillResource.HitPoints, null, 2) { PercentOfMaximum = 5 }, activated);
+    }
+
     // 規格 skill-effects「Restoring over rounds」：每回合回復不能放在 onHit
     [Fact]
     public void A_restore_over_rounds_cannot_be_an_on_hit_effect() =>

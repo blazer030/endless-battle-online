@@ -20,7 +20,7 @@ public class TierOneJobSkillsTests
             + (change.Trigger is { } trigger ? $" {trigger}" : ""),
         ResetCooldownEffect reset => $"ResetCooldown {reset.When}",
         RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} "
-            + string.Join(" + ", overTime.Scaling.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds",
+            + string.Join(" + ", overTime.Scaling!.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds",
         RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfDamage}% of damage"
             + (restore.CriticalMultiplier is { } multiplier ? $" critical ×{multiplier}" : ""),
         EndureEffect endure => $"Endure {endure.Uses}",

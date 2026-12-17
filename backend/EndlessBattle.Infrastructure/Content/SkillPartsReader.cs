@@ -153,9 +153,15 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     LowHitPoints = OptionalLowHitPoints(element),
                 };
             case "RestoreOverTime":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling");
-                return new RestoreOverTimeEffect(
-                    Enum<SkillResource>(element, "resource", "資源"), OptionalScaling(element) ?? throw Rejected("的效果 RestoreOverTime 必須有 scaling"), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfMaximum");
+                var overTimeScaling = OptionalScaling(element);
+                var overTimePercent = OptionalDouble(element, "percentOfMaximum");
+                if ((overTimeScaling is null) == (overTimePercent is null))
+                {
+                    throw Rejected("的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項");
+                }
+
+                return new RestoreOverTimeEffect(Enum<SkillResource>(element, "resource", "資源"), overTimeScaling, rounds) { PercentOfMaximum = overTimePercent };
             case "FreeSkillPoints":
                 AllowEffect(element, kind, "kind", "rounds");
                 return new FreeSkillPointsEffect(rounds);
