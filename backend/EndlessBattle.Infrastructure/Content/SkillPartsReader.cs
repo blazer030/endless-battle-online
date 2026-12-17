@@ -174,6 +174,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "Silence":
                 AllowEffect(element, kind, "kind", "rounds", "chance");
                 return new SilenceEffect(Int(element, "chance"), rounds);
+            case "Cleanse":
+                AllowEffect(element, kind, "kind", "rounds", "count");
+                return new CleanseEffect(Int(element, "count"), rounds);
             case "PercentDamage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new PercentDamageEffect(Double(element, "percent"), rounds);

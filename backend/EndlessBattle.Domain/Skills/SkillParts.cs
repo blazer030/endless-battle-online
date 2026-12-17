@@ -205,6 +205,9 @@ public sealed record ElementAdvantageEffect(double Percent, int Rounds) : SkillE
 // 等出手打完、條件成立時，這次發動開始的冷卻清掉，下一次出手就能再選（只放在有出手清單的一級，一定有 when）
 public sealed record ResetCooldownEffect() : SkillEffect(0);
 
+// 發動時解除施放者身上最多 Count 個減益（規格 skill-effects「Removing harmful effects from the caster」）
+public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Rounds);
+
 // 效果與能力的共通規則：內容驗證、戰鬥與效果文字共用，要開放新的種類只改這裡
 public static class SkillPartRules
 {

@@ -3847,6 +3847,15 @@ public class JsonGameContentTests
         Assert.Equal(new LowHitPoints(50, 1.5), ((RestoreEffect)absorb.LevelAt(1).Effects.Single()).LowHitPoints);
     }
 
+    // 規格 skill-effects「Removing harmful effects from the caster」：Cleanse 讀成要解除的個數
+    [Fact]
+    public void A_cleanse_is_read()
+    {
+        var skill = SkillJson("cleanse", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "Cleanse", "count": 2, "rounds": 0 }]"""));
+
+        Assert.Equal(new CleanseEffect(2), LoadSkills(skill).GetSkill("cleanse").LevelAt(1).Effects.Single());
+    }
+
     // 機率 40 的輔助技能，唯一的效果是每回合回復；restore 是 kind 之外的欄位
     private static string BlessingSkill(string restore) =>
         SkillJson("blessing", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, "[{ \"kind\": \"RestoreOverTime\", " + restore + " }]"));

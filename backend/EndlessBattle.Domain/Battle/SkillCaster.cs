@@ -12,7 +12,14 @@ public sealed record SkillCast(
 {
     // 這次生效的效果裡有落在對手身上的持續效果（對手的能力增減、暈眩、持續傷害；沒擲中的不算）
     public bool AfflictsOpponent { get; init; }
+
+    // 要解除施放者身上幾個減益；沒有解除減益的效果時為 0
+    public int Cleanses { get; init; }
 }
+
+// 對手的技能落在某一方身上、可以被解除的減益（規格 skill-effects「Removing harmful effects from the caster」）：
+// Rank 是種類的順序（暈眩 0、持續傷害 1、能力降低 2），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
+public sealed record Affliction(EquippedSkill Skill, int Rank, int RemainingRounds, int Order);
 
 // 技能的施放與持續（研究 §3.3），玩家與怪物共用。主動與被動規則相同，只看每級的條件、消耗與效果：
 // 沒有發動條件的技能常駐：裝上就生效、不擲骰、不扣消耗；攻擊後時機的常駐技能（嗜血）每次命中都觸發。
@@ -41,6 +48,9 @@ public sealed class SkillCaster
 
     // 發動時自己的機率沒擲中的效果（第幾個效果），這次持續期間不生效
     private readonly Dictionary<EquippedSkill, HashSet<int>> missedEffects = new(ByReference);
+
+    // 被對手解除的效果（第幾個效果），這次持續期間不再生效；技能的持續不變
+    private readonly Dictionary<EquippedSkill, HashSet<int>> liftedEffects = new(ByReference);
 
     // 被對手封鎖技能的剩餘回合（含目前回合）；期間不發動、不判斷條件
     private int silencedRounds;
@@ -167,6 +177,7 @@ public sealed class SkillCaster
                 remainingRounds.Remove(skill);
                 ages.Remove(skill);
                 missedEffects.Remove(skill);
+                liftedEffects.Remove(skill);
                 extendedRounds.Remove(skill);
                 attacksDone.Remove(skill);
                 triggeredEntries.Remove(skill);
@@ -313,6 +324,75 @@ public sealed class SkillCaster
         [.. skills.Where(IsInEffect).OrderBy(equipped => activations.GetValueOrDefault(equipped))
             .SelectMany(equipped => ActiveEffects(equipped).OfType<ReflectEffect>().Select(effect => (equipped, effect)))];
 
+    // 落在 side 身上、還在持續回合內的減益（規格 skill-effects「Removing harmful effects from the caster」）：有發動條件的技能
+    // 這次發動、命中後或出手打完施加、持續至少 1 回合的暈眩、持續傷害與數值為負的對手能力增減；常駐的、沒擲中的、已解除的不算
+    public IReadOnlyList<Affliction> AfflictionsOn(CombatSide side)
+    {
+        List<Affliction> afflictions = [];
+        foreach (var equipped in skills.Where(equipped => !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)))
+        {
+            var age = ages.GetValueOrDefault(equipped);
+            var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
+            if (afflicted.GetValueOrDefault(equipped) == side)
+            {
+                var missed = missedEffects.GetValueOrDefault(equipped);
+                var lifted = liftedEffects.GetValueOrDefault(equipped);
+                var extended = extendedRounds.GetValueOrDefault(equipped);
+                for (var index = 0; index < effects.Count; index++)
+                {
+                    var effect = effects[index];
+                    var remaining = effect.Rounds + (extended?.GetValueOrDefault(index) ?? 0) - age;
+                    if (effect.When is null && effect.Rounds >= 1 && remaining > 0 && missed?.Contains(index) != true && lifted?.Contains(index) != true
+                        && (effect.OpeningRounds is not { } opening || round <= opening) && AfflictionRank(effect, equipped) is { } rank)
+                    {
+                        afflictions.Add(new Affliction(equipped, rank, remaining, index));
+                    }
+                }
+            }
+
+            var triggered = triggeredEffects.GetValueOrDefault(equipped, []);
+            for (var index = 0; index < triggered.Count; index++)
+            {
+                var (effect, on) = triggered[index];
+                if (on == side && effect.Rounds >= 1 && effect.Rounds - age > 0 && AfflictionRank(effect, equipped) is { } rank)
+                {
+                    afflictions.Add(new Affliction(equipped, rank, effect.Rounds - age, effects.Count + index));
+                }
+            }
+        }
+
+        return afflictions;
+    }
+
+    // 減益的種類順序：暈眩、持續傷害、數值為負的對手能力增減（scaling 照當下算出來的量）；其他效果不是減益
+    private int? AfflictionRank(SkillEffect effect, EquippedSkill equipped) => effect switch
+    {
+        StunEffect => 0,
+        DamageOverTimeEffect => 1,
+        StatChangeEffect { Target: SkillTarget.Opponent } change when (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) < 0 => 2,
+        _ => null,
+    };
+
+    // 這一方施加的減益被解除：當場失效（暈眩不再擲、持續傷害不再跳、能力恢復）；技能的持續與那一招其他的效果不變
+    public void Lift(IEnumerable<Affliction> lifted)
+    {
+        // 觸發的效果從清單移除，由後往前才不會移動到還沒處理的位置
+        foreach (var affliction in lifted.OrderByDescending(affliction => affliction.Order))
+        {
+            var levelEffects = affliction.Skill.Skill.LevelAt(affliction.Skill.Level).Effects.Count;
+            if (affliction.Order < levelEffects)
+            {
+                (liftedEffects.TryGetValue(affliction.Skill, out var indexes) ? indexes : liftedEffects[affliction.Skill] = []).Add(affliction.Order);
+            }
+            else
+            {
+                triggeredEffects[affliction.Skill].RemoveAt(affliction.Order - levelEffects);
+            }
+        }
+
+        Recompute();
+    }
+
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
     public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => entry.Damage);
 
@@ -422,10 +502,12 @@ public sealed class SkillCaster
         {
             var age = ages.GetValueOrDefault(equipped);
             var missed = missedEffects.GetValueOrDefault(equipped);
+            var lifted = liftedEffects.GetValueOrDefault(equipped);
             var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
             for (var index = 0; index < effects.Count; index++)
             {
-                if (effects[index] is not { Extension: { Trigger: EffectExtensionTrigger.AttackSkillHit } extension } effect || missed?.Contains(index) == true)
+                if (effects[index] is not { Extension: { Trigger: EffectExtensionTrigger.AttackSkillHit } extension } effect || missed?.Contains(index) == true
+                    || lifted?.Contains(index) == true)
                 {
                     continue;
                 }
@@ -661,6 +743,7 @@ public sealed class SkillCaster
             }
 
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
+            liftedEffects.Remove(equipped);
             var silenceRounds = RollSilence(atActivation, random, opponent.Resistance);
             StartCooldown(equipped, level);
             // 結算這一招之前先把它開始的效果算進修正值：結算時（例如追加出手的出手清單）看得到自己這一招的效果
@@ -670,6 +753,7 @@ public sealed class SkillCaster
                 healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost)
             {
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
+                Cleanses = atActivation.OfType<CleanseEffect>().Sum(effect => effect.Count),
             });
             cast++;
         }
@@ -863,6 +947,7 @@ public sealed class SkillCaster
     {
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
+        var lifted = liftedEffects.GetValueOrDefault(equipped);
         var extended = extendedRounds.GetValueOrDefault(equipped);
         var attackDone = attacksDone.Contains(equipped);
         var activation = afflicted.GetValueOrDefault(equipped);
@@ -872,7 +957,7 @@ public sealed class SkillCaster
             .Select(entry => entry.Effect);
         return equipped.Skill.LevelAt(equipped.Level).Effects
             .Where((effect, index) => effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
-                || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
+                || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && lifted?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
 

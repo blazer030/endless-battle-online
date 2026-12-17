@@ -704,7 +704,33 @@ public static class WogBattle
             Damage(opponent, cast.OpponentDamage);
             opponent.ManaPoints = Math.Max(0, opponent.ManaPoints - cast.OpponentManaPointsLoss);
             opponent.Caster.Silence(cast.SilenceRounds);
+            if (cast.Cleanses > 0)
+            {
+                Cleanse(caster, cast.Cleanses);
+            }
+
             return cast;
+        }
+
+        // 解除 fighter 身上最多 count 個減益（規格 skill-effects「Removing harmful effects from the caster」）：主角、寵物身上的是怪物施加的，
+        // 怪物身上的是主角與在場寵物施加的。先暈眩、再持續傷害、最後能力降低；同一種先解剩餘回合多的，再來主角的先於寵物的、技能欄位、效果順序
+        void Cleanse(Fighter fighter, int count)
+        {
+            Fighter[] sources = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            var chosen = sources.SelectMany((source, order) => source.Caster.AfflictionsOn(fighter.Side).Select(affliction => (source, order, affliction)))
+                .OrderBy(entry => entry.affliction.Rank).ThenByDescending(entry => entry.affliction.RemainingRounds).ThenBy(entry => entry.order)
+                .ThenBy(entry => entry.affliction.Skill.Slot).ThenBy(entry => entry.affliction.Order)
+                .Take(count)
+                .ToList();
+            foreach (var group in chosen.GroupBy(entry => entry.source))
+            {
+                group.Key.Caster.Lift(group.Select(entry => entry.affliction));
+            }
+
+            if (chosen.Count > 0)
+            {
+                ApplyModifiers();
+            }
         }
 
         // 回合結束時機的技能：玩家、這回合有動且還站著的寵物、怪物；回傳是否有人倒下
