@@ -118,6 +118,10 @@ public sealed record StrikeModifierRecord
     // 只在對手 HP 低於這個百分比時才算（只有 DamageMultiplier）；沒有時不寫這個鍵
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? OpponentHitPointsBelow { get; init; }
+
+    // 對手 HP 比例高於自己時才算（只有 DamageMultiplier）；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? OpponentHitPointsShareAboveOwn { get; init; }
 }
 
 // 每個部分以 kind 區分種類，內容檔與 API 都一樣；屬性的宣告順序就是內容檔的欄位順序
@@ -218,6 +222,8 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(DamageCapEffectRecord), "DamageCap")]
 [JsonDerivedType(typeof(GuaranteedStrikeEffectRecord), "GuaranteedStrike")]
 [JsonDerivedType(typeof(ExecuteEffectRecord), "Execute")]
+[JsonDerivedType(typeof(CleanseEffectRecord), "Cleanse")]
+[JsonDerivedType(typeof(RescueEffectRecord), "Rescue")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -311,6 +317,26 @@ public sealed record ExecuteEffectRecord : SkillEffectRecord
     public required int Rounds { get; init; }
 }
 
+// 解除施放者身上的減益
+public sealed record CleanseEffectRecord : SkillEffectRecord
+{
+    public required int Count { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+// 常駐的低血回復：受到傷害後 HP 低於門檻時回復一次
+public sealed record RescueEffectRecord : SkillEffectRecord
+{
+    public required int HitPointsBelow { get; init; }
+
+    public required double PercentOfMaximumHitPoints { get; init; }
+
+    public required int Uses { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
 // 減少冷卻：由 trigger NormalAttackHit 觸發
 public sealed record ReduceCooldownEffectRecord : SkillEffectRecord
 {
@@ -390,6 +416,17 @@ public sealed record RestoreEffectRecord : SkillEffectRecord
     public double? CriticalMultiplier { get; init; }
 
     public required int Rounds { get; init; }
+
+    // 施放者 HP 低時回復量再乘倍數；沒有時不寫這個鍵，寫在 rounds 之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LowHitPointsRecord? LowHitPoints { get; init; }
+}
+
+public sealed record LowHitPointsRecord
+{
+    public required int Below { get; init; }
+
+    public required double Multiplier { get; init; }
 }
 
 public sealed record StunEffectRecord : SkillEffectRecord
@@ -430,11 +467,16 @@ public sealed record DamageOverTimeEffectRecord : SkillEffectRecord
     public required int Rounds { get; init; }
 }
 
+// scaling、percentOfMaximum 擇一
 public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
 {
     public required SkillResource Resource { get; init; }
 
-    public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SkillScalingRecord>? Scaling { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? PercentOfMaximum { get; init; }
 
     public required int Rounds { get; init; }
 }

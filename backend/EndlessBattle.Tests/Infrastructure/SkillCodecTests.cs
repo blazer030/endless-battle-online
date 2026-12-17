@@ -26,6 +26,24 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], codec.Write(records, files)["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the priest parts」：低血加倍、常駐以最大值比例的持續回復、解除減益、低血回復、看雙方 HP 比例的傷害倍率，
+    // 整檔讀成紀錄再寫回逐字不變（正式內容還沒有這些零件，加一招測試自己組的技能）
+    [Fact]
+    public void SkillCodec_RoundTripsThePriestParts()
+    {
+        const string priest = """
+            {"id": "priest", "name": "祈禱", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 2, "levels": [{"level": 1, "money": 500, "cooldown": 1, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [{"kind": "Cleanse", "count": 1, "rounds": 0}], "strikes": [{"source": "MagicDamage", "percent": 100, "damageType": "Magic", "modifiers": [{"kind": "DamageMultiplier", "percent": 125, "opponentHitPointsShareAboveOwn": true}], "onHit": [{"kind": "Restore", "resource": "HitPoints", "percentOfDamage": 22, "rounds": 0, "lowHitPoints": {"below": 50, "multiplier": 2}}]}]}, {"level": 2, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "RestoreOverTime", "resource": "SkillPoints", "percentOfMaximum": 2, "rounds": 0}, {"kind": "Rescue", "hitPointsBelow": 25, "percentOfMaximumHitPoints": 40, "uses": 1, "rounds": 0}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + priest + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(priest, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {

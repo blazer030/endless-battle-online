@@ -2853,6 +2853,23 @@
           }
         }
       },
+      "LowHitPointsRecord": {
+        "required": [
+          "below",
+          "multiplier"
+        ],
+        "type": "object",
+        "properties": {
+          "below": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "MatchupRow": {
         "required": [
           "placeId",
@@ -3667,6 +3684,12 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordExecuteEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordCleanseEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordRescueEffectRecord"
           }
         ],
         "discriminator": {
@@ -3696,7 +3719,9 @@
             "Reflect": "#/components/schemas/SkillEffectRecordReflectEffectRecord",
             "DamageCap": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord",
             "GuaranteedStrike": "#/components/schemas/SkillEffectRecordGuaranteedStrikeEffectRecord",
-            "Execute": "#/components/schemas/SkillEffectRecordExecuteEffectRecord"
+            "Execute": "#/components/schemas/SkillEffectRecordExecuteEffectRecord",
+            "Cleanse": "#/components/schemas/SkillEffectRecordCleanseEffectRecord",
+            "Rescue": "#/components/schemas/SkillEffectRecordRescueEffectRecord"
           }
         }
       },
@@ -3991,6 +4016,72 @@
           "percent": {
             "type": "number",
             "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordCleanseEffectRecord": {
+        "required": [
+          "count",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "Cleanse"
+            ],
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           },
           "rounds": {
             "type": "integer",
@@ -4986,6 +5077,82 @@
           }
         }
       },
+      "SkillEffectRecordRescueEffectRecord": {
+        "required": [
+          "hitPointsBelow",
+          "percentOfMaximumHitPoints",
+          "uses",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "Rescue"
+            ],
+            "type": "string"
+          },
+          "hitPointsBelow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentOfMaximumHitPoints": {
+            "type": "number",
+            "format": "double"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SkillEffectRecordResetCooldownEffectRecord": {
         "properties": {
           "kind": {
@@ -5089,6 +5256,16 @@
             "type": "integer",
             "format": "int32"
           },
+          "lowHitPoints": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LowHitPointsRecord"
+              }
+            ]
+          },
           "when": {
             "oneOf": [
               {
@@ -5138,7 +5315,6 @@
       "SkillEffectRecordRestoreOverTimeEffectRecord": {
         "required": [
           "resource",
-          "scaling",
           "rounds"
         ],
         "properties": {
@@ -5152,10 +5328,20 @@
             "$ref": "#/components/schemas/SkillResource"
           },
           "scaling": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/SkillScalingRecord"
             }
+          },
+          "percentOfMaximum": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           },
           "rounds": {
             "type": "integer",
@@ -5941,6 +6127,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "opponentHitPointsShareAboveOwn": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

@@ -30,6 +30,7 @@ public static class SkillEffectRecordConversion
             Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance)
             {
                 OpponentHitPointsBelow = modifier.OpponentHitPointsBelow,
+                OpponentHitPointsShareAboveOwn = modifier.OpponentHitPointsShareAboveOwn,
             })],
             OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
             When = strike.When,
@@ -43,7 +44,11 @@ public static class SkillEffectRecordConversion
             BonusDamageEffectRecord bonus => new BonusDamageEffect(bonus.AttackKind, ToScaling(bonus.Scaling)!, bonus.Rounds) { Chance = bonus.Chance },
             MultiHitEffectRecord multiHit => new MultiHitEffect(multiHit.AttackKind, multiHit.Hits, multiHit.Rounds),
             DamageReductionEffectRecord reduction => new DamageReductionEffect(reduction.AttackKind, reduction.Percent, reduction.Rounds),
-            RestoreEffectRecord restore => new RestoreEffect(restore.Resource, ToScaling(restore.Scaling), restore.PercentOfDamage, restore.Rounds) { PercentOfMaximum = restore.PercentOfMaximum, CriticalMultiplier = restore.CriticalMultiplier },
+            RestoreEffectRecord restore => new RestoreEffect(restore.Resource, ToScaling(restore.Scaling), restore.PercentOfDamage, restore.Rounds) {
+                PercentOfMaximum = restore.PercentOfMaximum,
+                CriticalMultiplier = restore.CriticalMultiplier,
+                LowHitPoints = restore.LowHitPoints is { } low ? new LowHitPoints(low.Below, low.Multiplier) : null,
+            },
             StunEffectRecord stun => new StunEffect(stun.Chance, stun.Rounds),
             SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds),
             PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),
@@ -53,7 +58,7 @@ public static class SkillEffectRecordConversion
             ActsFirstEffectRecord first => new ActsFirstEffect(first.Rounds),
             FreeSkillPointsEffectRecord free => new FreeSkillPointsEffect(free.Rounds),
             EndureEffectRecord endure => new EndureEffect(endure.Uses, endure.Rounds),
-            RestoreOverTimeEffectRecord overTime => new RestoreOverTimeEffect(overTime.Resource, ToScaling(overTime.Scaling)!, overTime.Rounds),
+            RestoreOverTimeEffectRecord overTime => new RestoreOverTimeEffect(overTime.Resource, ToScaling(overTime.Scaling), overTime.Rounds) { PercentOfMaximum = overTime.PercentOfMaximum },
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
             AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
             DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
@@ -67,6 +72,8 @@ public static class SkillEffectRecordConversion
             DamageCapEffectRecord cap => new DamageCapEffect(cap.PercentOfMaximumHitPoints),
             GuaranteedStrikeEffectRecord guaranteed => new GuaranteedStrikeEffect(guaranteed.AlwaysHit, guaranteed.AlwaysCritical, guaranteed.Rounds),
             ExecuteEffectRecord execute => new ExecuteEffect(execute.OpponentHitPointsBelow, execute.Rounds),
+            CleanseEffectRecord cleanse => new CleanseEffect(cleanse.Count, cleanse.Rounds),
+            RescueEffectRecord rescue => new RescueEffect(rescue.HitPointsBelow, rescue.PercentOfMaximumHitPoints, rescue.Uses, rescue.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with

@@ -106,6 +106,8 @@ export type StrikeModifierVo = {
   readonly chance?: number
   // 只在對手 HP 低於這個百分比時才算（只有傷害倍率）
   readonly opponentHitPointsBelow?: number
+  // 只在對手 HP 比例高於自己時才算（只有傷害倍率）
+  readonly opponentHitPointsShareAboveOwn?: boolean
 }
 
 // 出手清單的一筆；hits 沒寫是 1
@@ -226,6 +228,8 @@ type SkillEffectPartVo =
       readonly percentOfMaximum?: number
       readonly criticalMultiplier?: number
       readonly rounds: number
+      // 施放者 HP 低於 below% 時回復量再乘 multiplier
+      readonly lowHitPoints?: { readonly below: number; readonly multiplier: number }
     }
   | { readonly kind: "Stun"; readonly chance: number; readonly rounds: number }
   | { readonly kind: "Silence"; readonly chance: number; readonly rounds: number }
@@ -247,11 +251,12 @@ type SkillEffectPartVo =
   | { readonly kind: "FreeSkillPoints"; readonly rounds: number }
   // HP 歸零時以 1 HP 撐住，每場 uses 次（只放在常駐的一級）
   | { readonly kind: "Endure"; readonly uses: number; readonly rounds: number }
-  // 發動時不回復，接下來 rounds 回合的開頭各回復一次
+  // 發動時不回復，接下來 rounds 回合的開頭各回復一次；常駐（rounds 0）時每回合開頭回復。scaling、percentOfMaximum 擇一
   | {
       readonly kind: "RestoreOverTime"
       readonly resource: SkillResource
-      readonly scaling: readonly SkillScalingVo[]
+      readonly scaling?: readonly SkillScalingVo[]
+      readonly percentOfMaximum?: number
       readonly rounds: number
     }
   | {
@@ -289,6 +294,16 @@ type SkillEffectPartVo =
     }
   // 暴擊後對手 HP 低於 opponentHitPointsBelow% 時直接擊倒（trigger CriticalHit，只放在常駐的一級）
   | { readonly kind: "Execute"; readonly opponentHitPointsBelow: number; readonly rounds: number }
+  // 解除施放者身上 count 個減益（只放在有發動條件的一級）
+  | { readonly kind: "Cleanse"; readonly count: number; readonly rounds: number }
+  // 受到傷害後 HP 低於 hitPointsBelow% 時回復最大 HP 的 percentOfMaximumHitPoints%，每場 uses 次（只放在常駐的一級）
+  | {
+      readonly kind: "Rescue"
+      readonly hitPointsBelow: number
+      readonly percentOfMaximumHitPoints: number
+      readonly uses: number
+      readonly rounds: number
+    }
 
 export type SkillLevelVo = {
   readonly level: number

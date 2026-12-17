@@ -1114,6 +1114,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 content-draft「A broken part is rejected」（祈禱師零件）：常駐一級的低血回復 uses 0 → 400、訊息點名技能與等級，草稿不變
+    [Fact]
+    public async Task A_rescue_without_uses_is_rejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "Rescue", "hitPointsBelow": 25, "percentOfMaximumHitPoints": 40, "uses": 0, "rounds": 0}"""));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 iron-skin 第 1 級的 Rescue 的 uses 至少要 1", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格 skill-effects：GuaranteedStrike 的 alwaysHit、alwaysCritical 都要寫出來；草稿少一個鍵 → 400，草稿不變
     [Fact]
     public async Task A_guaranteed_strike_without_always_hit_is_rejected()

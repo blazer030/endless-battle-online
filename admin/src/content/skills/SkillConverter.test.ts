@@ -87,6 +87,53 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
   })
 
+  // 規格 content-draft「Skill records carry the priest parts」：低血加倍、常駐以最大值比例的持續回復、解除減益、低血回復、看雙方 HP 比例的傷害倍率原樣往返
+  it("keeps the priest parts through toVo and toDto", () => {
+    const dto = skillDto({
+      role: "Attack",
+      maxLevel: 2,
+      levels: [
+        skillLevel(1, {
+          effects: [{ kind: "Cleanse", count: 1, rounds: 0 }],
+          strikes: [
+            {
+              source: "MagicDamage",
+              percent: 100,
+              damageType: "Magic",
+              modifiers: [
+                { kind: "DamageMultiplier", percent: 125, opponentHitPointsShareAboveOwn: true },
+              ],
+              onHit: [
+                {
+                  kind: "Restore",
+                  resource: "HitPoints",
+                  percentOfDamage: 22,
+                  rounds: 0,
+                  lowHitPoints: { below: 50, multiplier: 2 },
+                },
+              ],
+            },
+          ],
+        }),
+        skillLevel(2, {
+          conditions: [],
+          effects: [
+            { kind: "RestoreOverTime", resource: "SkillPoints", percentOfMaximum: 2, rounds: 0 },
+            {
+              kind: "Rescue",
+              hitPointsBelow: 25,
+              percentOfMaximumHitPoints: 40,
+              uses: 1,
+              rounds: 0,
+            },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+  })
+
   // 規格 content-draft「Skill records carry the swordsman parts」：出手的 when、延長、無視護甲（含累加）、減少冷卻原樣往返
   it("keeps the swordsman parts through toVo, the form values and toDto", () => {
     const dto = skillDto({

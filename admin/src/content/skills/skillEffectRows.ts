@@ -50,6 +50,8 @@ export type EffectRow = {
   alwaysHit?: boolean
   alwaysCritical?: boolean
   opponentHitPointsBelow?: number
+  count?: number
+  hitPointsBelow?: number
   // 開場回合；清空時是 null，存檔時不寫
   openingRounds?: number | null
 }
@@ -118,6 +120,10 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds: 0, alwaysHit: true, alwaysCritical: true, trigger: "Evaded" }
     case "Execute":
       return { kind, rounds: 0, opponentHitPointsBelow: 15, trigger: "CriticalHit" }
+    case "Cleanse":
+      return { kind, rounds: 0, count: 1 }
+    case "Rescue":
+      return { kind, rounds: 0, hitPointsBelow: 25, percentOfMaximumHitPoints: 40, uses: 1 }
   }
 }
 
@@ -293,5 +299,15 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       }
     case "Execute":
       return { kind, opponentHitPointsBelow: row.opponentHitPointsBelow ?? 0, rounds: 0 }
+    case "Cleanse":
+      return { kind, count: row.count ?? 1, rounds: 0 }
+    case "Rescue":
+      return {
+        kind,
+        hitPointsBelow: row.hitPointsBelow ?? 0,
+        percentOfMaximumHitPoints: row.percentOfMaximumHitPoints ?? 0,
+        uses: row.uses ?? 1,
+        rounds: 0,
+      }
   }
 }

@@ -141,6 +141,14 @@ function parseStacking(item: unknown, path: string) {
   }
 }
 
+function parseLowHitPoints(item: unknown, path: string) {
+  const low = parseObject(item, path)
+  return {
+    below: parseNumber(low.below, `${path}.below`),
+    multiplier: parseNumber(low.multiplier, `${path}.multiplier`),
+  }
+}
+
 function parseReflectRestore(item: unknown, path: string) {
   const restore = parseObject(item, path)
   return {
@@ -191,6 +199,9 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         percentOfMaximum: optional("percentOfMaximum"),
         criticalMultiplier: optional("criticalMultiplier"),
         rounds: rounds(),
+        ...(part.lowHitPoints === undefined || part.lowHitPoints === null
+          ? {}
+          : { lowHitPoints: parseLowHitPoints(part.lowHitPoints, `${path}.lowHitPoints`) }),
       }
     case "Stun":
     case "Silence":
@@ -210,7 +221,8 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return {
         kind,
         resource: parseOneOf(part.resource, `${path}.resource`, skillResources),
-        scaling: parseScaling(part, path),
+        scaling: parseOptionalScaling(part, path),
+        percentOfMaximum: optional("percentOfMaximum"),
         rounds: rounds(),
       }
     case "ReduceSkillPoints":
@@ -263,6 +275,16 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       }
     case "Execute":
       return { kind, opponentHitPointsBelow: number("opponentHitPointsBelow"), rounds: rounds() }
+    case "Cleanse":
+      return { kind, count: number("count"), rounds: rounds() }
+    case "Rescue":
+      return {
+        kind,
+        hitPointsBelow: number("hitPointsBelow"),
+        percentOfMaximumHitPoints: number("percentOfMaximumHitPoints"),
+        uses: number("uses"),
+        rounds: rounds(),
+      }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }
@@ -280,6 +302,15 @@ function parseModifier(item: unknown, path: string): StrikeModifierVo {
     ...optional("amount"),
     ...optional("chance"),
     ...optional("opponentHitPointsBelow"),
+    ...(modifier.opponentHitPointsShareAboveOwn === undefined ||
+    modifier.opponentHitPointsShareAboveOwn === null
+      ? {}
+      : {
+          opponentHitPointsShareAboveOwn: parseBoolean(
+            modifier.opponentHitPointsShareAboveOwn,
+            `${path}.opponentHitPointsShareAboveOwn`,
+          ),
+        }),
   }
 }
 
