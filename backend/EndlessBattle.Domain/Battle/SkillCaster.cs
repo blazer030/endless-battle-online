@@ -96,6 +96,11 @@ public sealed class SkillCaster
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
         layerLimit = this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects).OfType<ArmorIgnoreEffect>().Max(effect => effect.Stacking?.Maximum) ?? 0;
+        rescues = [.. this.skills.Where(equipped => equipped.Skill.IsAlwaysOn)
+            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects
+                .Select((effect, index) => (equipped, effect, index))
+                .Where(entry => entry.effect is RescueEffect)
+                .Select(entry => (entry.equipped, (RescueEffect)entry.effect, entry.index)))];
         Recompute();
     }
 
@@ -299,12 +304,10 @@ public sealed class SkillCaster
 
     // 低血回復（規格 skill-effects「Restoring once when HP falls low」）：常駐技能裡的 Rescue，照技能欄位順序；Index 是效果在清單裡的順序。
     // 不受封鎖影響
-    public IReadOnlyList<(EquippedSkill Skill, RescueEffect Effect, int Index)> Rescues() =>
-        [.. skills.Where(equipped => equipped.Skill.IsAlwaysOn).OrderBy(equipped => equipped.Slot)
-            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects
-                .Select((effect, index) => (equipped, effect, index))
-                .Where(entry => entry.effect is RescueEffect)
-                .Select(entry => (entry.equipped, (RescueEffect)entry.effect, entry.index)))];
+    public IReadOnlyList<(EquippedSkill Skill, RescueEffect Effect, int Index)> Rescues() => rescues;
+
+    // 技能在建構時已照欄位排好、整場不變，低血回復的清單算一次
+    private readonly IReadOnlyList<(EquippedSkill Skill, RescueEffect Effect, int Index)> rescues;
 
     // 用掉那一個低血回復一次；這場已經用完時回傳 false
     public bool UseRescue(EquippedSkill equipped, int index)
