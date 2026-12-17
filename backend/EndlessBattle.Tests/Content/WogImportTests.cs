@@ -75,6 +75,14 @@ public class WogImportTests
         Assert.DoesNotContain(Content.AllMonsters, monster => RemovedMonsters.Contains(monster.Id));
     }
 
+    // 規格 wog-content-import：移除忙碌的一天時，同一組的 monster-482 與 recipe-179 留著
+    [Fact]
+    public void OfficialContent_KeepsTheMonsterAndRecipeBesideTheRemovedMissions()
+    {
+        Assert.Equal("聖堂怨靈", Content.GetMonster("monster-482").Name);
+        Assert.Equal("item-3273", Content.GetRecipe("recipe-179").ResultItemId);
+    }
+
     [Fact]
     public void Import_WritesEveryRegularMissionExceptTheExcluded()
     {
