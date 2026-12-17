@@ -437,6 +437,23 @@ public class SkillSummaryTests
     public void Assassin_parts_are_written_out(SkillEffect effect, string text) =>
         Assert.Contains(text, SkillSummary.Of(Level([], [], [effect])));
 
+    // 規格 skill-effects「Effect text describes the priest parts」：例表的每一列；低血加倍接在暴擊加倍之後
+    public static TheoryData<SkillEffect, string> PriestPartTexts => new()
+    {
+        { new RestoreEffect(SkillResource.HitPoints, null, null, 0) { PercentOfDamage = 22, LowHitPoints = new LowHitPoints(50, 2) }, "回復 HP 傷害×22%（HP 低於 50% 時 ×2）" },
+        { new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 6)], null, 0) { LowHitPoints = new LowHitPoints(30, 1.5) }, "回復 HP 智力×600%（HP 低於 30% 時 ×1.5）" },
+        { new RestoreEffect(SkillResource.HitPoints, null, null, 0) { PercentOfDamage = 22, CriticalMultiplier = 2, LowHitPoints = new LowHitPoints(50, 2) }, "回復 HP 傷害×22%（暴擊時 ×2）（HP 低於 50% 時 ×2）" },
+        { new CleanseEffect(1), "解除自己身上 1 個減益" },
+        { new RestoreOverTimeEffect(SkillResource.SkillPoints, null, 0) { PercentOfMaximum = 2 }, "每回合回復 SP 最大值×2%" },
+        { new RestoreOverTimeEffect(SkillResource.HitPoints, null, 2) { PercentOfMaximum = 5 }, "每回合回復 HP 最大值×5%，2 回合" },
+        { new RescueEffect(25, 40, 1), "HP 低於 25% 時回復最大 HP 的 40%（每場 1 次）" },
+    };
+
+    [Theory]
+    [MemberData(nameof(PriestPartTexts))]
+    public void Priest_parts_are_written_out(SkillEffect effect, string text) =>
+        Assert.Contains(text, SkillSummary.Of(Level([], [], [effect])));
+
     [Fact]
     public void Damage_cap_part() =>
         Assert.EndsWith("單次受到的傷害不超過最大 HP 的 25%", SkillSummary.Of(Level([], [], [new DamageCapEffect(25)])));

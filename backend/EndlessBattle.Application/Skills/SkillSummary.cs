@@ -192,7 +192,7 @@ public static class SkillSummary
             BonusDamageEffect bonus => $"追加{AttackKindName(bonus.AttackKind)}傷害 {Scaling(bonus.Scaling)}{ChanceText(bonus.Chance)}",
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
             DamageOverTimeEffect overTime => $"每回合造成 {Scaling(overTime.Scaling)} 傷害",
-            RestoreOverTimeEffect overTime => $"每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {Scaling(overTime.Scaling!)}",
+            RestoreOverTimeEffect overTime => $"每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {(overTime.Scaling is { } scaling ? Scaling(scaling) : $"最大值×{Number(overTime.PercentOfMaximum!.Value)}%")}",
             ReduceSkillPointsEffect loss => $"削減對手 SP {(loss.Amount is { } amount ? amount.ToString(CultureInfo.InvariantCulture) : $"最大值×{Number(loss.PercentOfMaximum!.Value)}%")}",
             SilenceEffect silence => $"封鎖對手技能 機率 {silence.Chance}%",
             AttackElementEffect element => $"攻擊屬性轉為{ElementName(element.Element)}",
@@ -214,6 +214,8 @@ public static class SkillSummary
             DamageCapEffect cap => $"單次受到的傷害不超過最大 HP 的 {Number(cap.PercentOfMaximumHitPoints)}%",
             GuaranteedStrikeEffect guaranteed => string.Join("、", new[] { guaranteed.AlwaysHit ? "必定命中" : null, guaranteed.AlwaysCritical ? "必定暴擊" : null }.OfType<string>()),
             ExecuteEffect execute => $"暴擊後對手 HP 低於 {Number(execute.OpponentHitPointsBelow)}% 時直接擊倒",
+            CleanseEffect cleanse => $"解除自己身上 {cleanse.Count} 個減益",
+            RescueEffect rescue => $"HP 低於 {rescue.HitPointsBelow}% 時回復最大 HP 的 {Number(rescue.PercentOfMaximumHitPoints)}%（每場 {rescue.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
         // 反射的回復寫在回合數之後
@@ -221,10 +223,12 @@ public static class SkillSummary
         return (effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text) + reflectRestore;
     }
 
+    // 低血加倍寫在回復量（含暴擊加倍）之後
     private static string RestoreAmount(RestoreEffect restore) =>
-        restore.Scaling is { } scaling ? Scaling(scaling)
+        (restore.Scaling is { } scaling ? Scaling(scaling)
         : restore.PercentOfMaximum is { } maximum ? $"最大值×{Number(maximum)}%"
-        : $"傷害×{Number(restore.PercentOfDamage!.Value)}%" + (restore.CriticalMultiplier is { } multiplier ? $"（暴擊時 ×{Number(multiplier)}）" : "");
+        : $"傷害×{Number(restore.PercentOfDamage!.Value)}%" + (restore.CriticalMultiplier is { } multiplier ? $"（暴擊時 ×{Number(multiplier)}）" : ""))
+        + (restore.LowHitPoints is { } low ? $"（HP 低於 {low.Below}% 時 ×{Number(low.Multiplier)}）" : "");
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 
