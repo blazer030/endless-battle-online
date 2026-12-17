@@ -1031,6 +1031,28 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 admin-console：祈禱師的三招與神恩照原樣讀出、存回、發布後 skills.json 一個位元組都不變
+    [Fact]
+    public async Task The_priest_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        foreach (var skillId in new[] { "skill-771", "skill-772", "skill-773", "skill-608" })
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
     // 規格 admin-console「Lengthen the opening of 奇襲」：skill-733 第 1 級兩個效果的 openingRounds 3 → 4，存檔後兩個都是 4
     [Fact]
     public async Task The_opening_of_the_surprise_attack_can_be_lengthened()

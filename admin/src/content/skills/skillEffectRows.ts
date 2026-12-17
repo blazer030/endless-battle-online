@@ -65,7 +65,9 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "ReduceCooldown" ||
   kind === "DamageCap" ||
   kind === "GuaranteedStrike" ||
-  kind === "Execute"
+  kind === "Execute" ||
+  kind === "Cleanse" ||
+  kind === "Rescue"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"

@@ -258,6 +258,41 @@ describe("skill level strikes", () => {
     ])
   })
 
+  // 規格 admin-console「Clear the condition of 聖光」：取消「對手 HP 比例高於自己」，存成只剩百分比的傷害倍率
+  it("SkillForm_ClearsTheOpponentShareConditionOfAMultiplier", async () => {
+    const multiplied: StrikeDto = {
+      ...strike,
+      modifiers: [{ kind: "DamageMultiplier", percent: 125, opponentHitPointsShareAboveOwn: true }],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
+    const dialog = await openSkillEdit()
+    const row = adjustment(entry(activeLevel(dialog), 1), 1)
+
+    expect(within(row).getByLabelText("對手 HP 比例高於自己")).toBeChecked()
+    await userEvent.click(within(row).getByLabelText("對手 HP 比例高於自己"))
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
+      { kind: "DamageMultiplier", percent: 125 },
+    ])
+  })
+
+  it("SkillForm_SetsTheOpponentShareConditionOfAMultiplier", async () => {
+    const multiplied: StrikeDto = {
+      ...strike,
+      modifiers: [{ kind: "DamageMultiplier", percent: 125 }],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(
+      within(adjustment(entry(activeLevel(dialog), 1), 1)).getByLabelText("對手 HP 比例高於自己"),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
+      { kind: "DamageMultiplier", percent: 125, opponentHitPointsShareAboveOwn: true },
+    ])
+  })
+
   // 門檻只給傷害倍率
   it("SkillForm_OffersTheThresholdOnlyOnAMultiplier", async () => {
     const critical: StrikeDto = { ...strike, modifiers: [{ kind: "CriticalChance", amount: 10 }] }
@@ -266,6 +301,9 @@ describe("skill level strikes", () => {
 
     expect(
       within(adjustment(entry(activeLevel(dialog), 1), 1)).queryByLabelText("對手 HP 低於"),
+    ).toBeNull()
+    expect(
+      within(adjustment(entry(activeLevel(dialog), 1), 1)).queryByLabelText("對手 HP 比例高於自己"),
     ).toBeNull()
   })
 

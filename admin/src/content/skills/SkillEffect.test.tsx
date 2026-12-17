@@ -73,7 +73,10 @@ describe("skill level effects", () => {
     ["追加傷害", ["種類", "攻擊方式", "基準 1", "倍率 1", "機率", "回合", "延長"]],
     ["連擊", ["種類", "攻擊方式", "連擊次數", "回合", "延長"]],
     ["減傷", ["種類", "攻擊方式", "百分比", "回合", "延長", "HP 低於"]],
-    ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合", "延長"]],
+    [
+      "回復",
+      ["種類", "資源", "方式", "基準 1", "倍率 1", "低血 HP 低於", "低血倍率", "回合", "延長"],
+    ],
     ["暈眩", ["種類", "機率", "回合", "延長", "開場回合"]],
     ["封鎖", ["種類", "機率", "回合", "延長"]],
     ["百分比傷害", ["種類", "百分比", "回合", "延長"]],
@@ -82,7 +85,7 @@ describe("skill level effects", () => {
     ["減少 SP", ["種類", "方式", "固定值", "回合", "延長"]],
     ["攻擊屬性", ["種類", "屬性", "回合", "延長"]],
     ["防禦屬性", ["種類", "屬性", "回合", "延長"]],
-    ["每回合回復", ["種類", "資源", "基準 1", "倍率 1", "回合", "延長"]],
+    ["每回合回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合", "延長"]],
     ["撐住", ["種類", "次數", "回合", "延長"]],
     ["不耗 SP", ["種類", "回合", "延長"]],
     ["必定先手", ["種類", "回合", "延長"]],
@@ -91,6 +94,8 @@ describe("skill level effects", () => {
     ["減少冷卻", ["種類", "技能種類", "減少", "觸發"]],
     ["必定命中暴擊", ["種類", "必定命中", "必定暴擊", "觸發"]],
     ["斬殺", ["種類", "對手 HP 低於", "觸發"]],
+    ["解除減益", ["種類", "個數"]],
+    ["低血回復", ["種類", "HP 低於", "回復最大 HP %", "次數"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -660,6 +665,206 @@ describe("skill level effects of the assassin parts", () => {
     )
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].effects).toEqual([execute])
+  })
+
+  // 規格 admin-console「Change the low-HP heal of 聖光」：命中後回復的低血倍率 2 → 3，預覽顯示產生的文字
+  it("changes the low-HP multiplier of a restore and previews the text", async () => {
+    const restore = (multiplier: number) => ({
+      kind: "Restore",
+      resource: "HitPoints",
+      percentOfDamage: 22,
+      rounds: 0,
+      lowHitPoints: { below: 50, multiplier },
+    })
+    const calls = renderSkillPage(
+      [
+        skillDto({
+          role: "Attack",
+          maxLevel: 1,
+          levels: [
+            skillLevel(1, {
+              effects: [],
+              strikes: [
+                {
+                  source: "MagicDamage",
+                  percent: 142,
+                  damageType: "Magic",
+                  onHit: [restore(2) as never],
+                },
+              ],
+            }),
+          ],
+        }),
+      ],
+      {
+        "POST /admin/content/skills/preview": (body: {
+          level: { strikes: { onHit: unknown[] }[] }
+        }) => ({
+          effects:
+            JSON.stringify(body.level.strikes[0].onHit) === JSON.stringify([restore(3)])
+              ? "回復 HP 傷害×22%（HP 低於 50% 時 ×3）"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
+    const dialog = await openSkillEdit()
+
+    expect(within(dialog).getByLabelText("命中後效果 1 低血 HP 低於")).toHaveValue("50")
+    await setNumber(dialog, "命中後效果 1 低血倍率", "3")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "回復 HP 傷害×22%（HP 低於 50% 時 ×3）",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].strikes![0].onHit).toEqual([restore(3)])
+  })
+
+  // 低血加倍兩格清空就不寫
+  it("drops the low-HP heal when it is cleared", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        {
+          kind: "Restore",
+          resource: "HitPoints",
+          percentOfMaximum: 10,
+          rounds: 0,
+          lowHitPoints: { below: 50, multiplier: 2 },
+        },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 低血 HP 低於"))
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 低血倍率"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "Restore", resource: "HitPoints", percentOfMaximum: 10, rounds: 0 },
+    ])
+  })
+
+  // 規格 admin-console「Change the share of 默禱」：每回合回復照最大值 2% → 3%，預覽顯示產生的文字
+  it("changes the share of a restore over rounds and previews the text", async () => {
+    const restore = (percentOfMaximum: number) => ({
+      kind: "RestoreOverTime",
+      resource: "SkillPoints",
+      percentOfMaximum,
+      rounds: 0,
+    })
+    const calls = renderSkillPage(
+      [
+        skillDto({
+          maxLevel: 1,
+          levels: [skillLevel(1, { conditions: [], costs: [], effects: [restore(2) as never] })],
+        }),
+      ],
+      {
+        "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+          effects:
+            JSON.stringify(body.level.effects) === JSON.stringify([restore(3)])
+              ? "每回合回復 SP 最大值×3%"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 最大值的百分比", "3")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "每回合回復 SP 最大值×3%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([restore(3)])
+  })
+
+  // 每回合回復改回依能力：存成 scaling，不留最大值的百分比
+  it("switches a restore over rounds back to scaling", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        { kind: "RestoreOverTime", resource: "SkillPoints", percentOfMaximum: 2, rounds: 3 },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), "依能力")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      {
+        kind: "RestoreOverTime",
+        resource: "SkillPoints",
+        scaling: [{ basis: "Strength", ratio: 1 }],
+        rounds: 3,
+      },
+    ])
+  })
+
+  // 規格 admin-console「Add a rescue」：常駐一級加上 25、40、1 次的低血回復，預覽顯示產生的文字
+  it("saves and previews a rescue", async () => {
+    const rescue = {
+      kind: "Rescue",
+      hitPointsBelow: 25,
+      percentOfMaximumHitPoints: 40,
+      uses: 1,
+      rounds: 0,
+    }
+    const calls = renderSkillPage(
+      [skillDto({ maxLevel: 1, levels: [skillLevel(1, { conditions: [], costs: [] })] })],
+      {
+        "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+          effects:
+            JSON.stringify(body.level.effects) === JSON.stringify([rescue])
+              ? "HP 低於 25% 時回復最大 HP 的 40%（每場 1 次）"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "低血回復")
+    await setNumber(dialog, "效果 1 HP 低於", "25")
+    await setNumber(dialog, "效果 1 回復最大 HP %", "40")
+    await setNumber(dialog, "效果 1 次數", "1")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "HP 低於 25% 時回復最大 HP 的 40%（每場 1 次）",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([rescue])
+  })
+
+  // 規格 admin-console「Add a cleanse」：有發動條件的一級加上 2 個的解除減益，預覽顯示產生的文字
+  it("saves and previews a cleanse", async () => {
+    const cleanse = { kind: "Cleanse", count: 2, rounds: 0 }
+    const calls = renderSkillPage(skillWith([statChange]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects) === JSON.stringify([cleanse])
+            ? "解除自己身上 2 個減益"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "解除減益")
+    await setNumber(dialog, "效果 1 個數", "2")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent("解除自己身上 2 個減益"),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([cleanse])
   })
 
   // 新增的斬殺預設門檻 15（0 存不進去）

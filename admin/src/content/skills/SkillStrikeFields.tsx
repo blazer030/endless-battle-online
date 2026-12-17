@@ -1,5 +1,5 @@
 import { DeleteOutlined } from "@ant-design/icons"
-import { Button, Col, Form, InputNumber, Row, Select } from "antd"
+import { Button, Checkbox, Col, Form, InputNumber, Row, Select } from "antd"
 import { requiredNumber } from "../shared/rules"
 import { OnHitEffectList } from "./SkillEffectFields"
 import { skillBasisLabels } from "./skillLabels"
@@ -334,6 +334,17 @@ function ModifierFields({ path, rowName, label, kinds, onRemove }: ModifierField
                 addonAfter="%"
                 style={{ width: "100%" }}
               />
+            </Form.Item>
+          </Col>
+        )}
+        {kind !== undefined && hasOpponentThreshold(kind) && (
+          <Col flex="none">
+            <Form.Item
+              name={[rowName, "opponentHitPointsShareAboveOwn"]}
+              valuePropName="checked"
+              label=" "
+            >
+              <Checkbox aria-label="對手 HP 比例高於自己">對手 HP 比例高於自己</Checkbox>
             </Form.Item>
           </Col>
         )}

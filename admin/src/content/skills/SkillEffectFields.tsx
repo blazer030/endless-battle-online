@@ -51,6 +51,8 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "DamageCap", label: "傷害上限" },
   { value: "GuaranteedStrike", label: "必定命中暴擊" },
   { value: "Execute", label: "斬殺" },
+  { value: "Cleanse", label: "解除減益" },
+  { value: "Rescue", label: "低血回復" },
 ]
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
@@ -246,6 +248,8 @@ const levelOnlyKinds: EffectKind[] = [
   "DamageCap",
   "GuaranteedStrike",
   "Execute",
+  "Cleanse",
+  "Rescue",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -352,6 +356,13 @@ export function EffectRowFields({
       </Form.Item>
     </Field>
   )
+  const optionalNestedNumber = (name: string[], text: string, aria: string) => (
+    <Field>
+      <Form.Item name={[rowName, ...name]} label={text}>
+        <InputNumber aria-label={`${label} ${aria}`} style={{ width: "100%" }} />
+      </Form.Item>
+    </Field>
+  )
   const modeValue = () =>
     mode === "scaling" ? (
       <ScalingList rowName={rowName} label={label} />
@@ -429,17 +440,35 @@ export function EffectRowFields({
             {mode !== "scaling" && modeValue()}
             {mode === "percentOfDamage" &&
               optionalNumber("criticalMultiplier", "暴擊倍率（可不填）", "暴擊倍率")}
+            {optionalNestedNumber(
+              ["lowHitPoints", "below"],
+              "低血 HP 低於（%，可不填）",
+              "低血 HP 低於",
+            )}
+            {optionalNestedNumber(["lowHitPoints", "multiplier"], "低血倍率（可不填）", "低血倍率")}
           </>
         )}
         {kind === "RestoreOverTime" && (
-          <Field>
-            <Form.Item name={[rowName, "resource"]} label="資源">
-              <Select
-                aria-label={`${label} 資源`}
-                options={skillResources.map((value) => ({ value, label: resourceLabels[value] }))}
-              />
-            </Form.Item>
-          </Field>
+          <>
+            <Field>
+              <Form.Item name={[rowName, "resource"]} label="資源">
+                <Select
+                  aria-label={`${label} 資源`}
+                  options={skillResources.map((value) => ({ value, label: resourceLabels[value] }))}
+                />
+              </Form.Item>
+            </Field>
+            {modeSelect(["scaling", "percentOfMaximum"])}
+            {mode === "percentOfMaximum" && modeValue()}
+          </>
+        )}
+        {kind === "Cleanse" && number("count", "個數", true)}
+        {kind === "Rescue" && (
+          <>
+            {number("hitPointsBelow", "HP 低於", true)}
+            {number("percentOfMaximumHitPoints", "回復最大 HP %")}
+            {number("uses", "次數", true)}
+          </>
         )}
         {kind === "Endure" && number("uses", "次數", true)}
         {kind === "BuffAmplify" && number("percent", "百分比")}
@@ -563,7 +592,9 @@ export function EffectRowFields({
             <Button aria-label={`刪除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
           </Form.Item>
         </Col>
-        {(kind === "BonusDamage" || kind === "DamageOverTime" || kind === "RestoreOverTime") && (
+        {(kind === "BonusDamage" ||
+          kind === "DamageOverTime" ||
+          (kind === "RestoreOverTime" && mode !== "percentOfMaximum")) && (
           <ScalingList rowName={rowName} label={label} />
         )}
         {(kind === "StatChange" || kind === "Restore") && mode === "scaling" && modeValue()}
