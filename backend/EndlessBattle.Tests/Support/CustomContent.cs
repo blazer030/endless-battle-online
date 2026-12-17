@@ -16,7 +16,7 @@ public static partial class CustomContent
         content.AllSkills.Where(skill => content.AllJobs.All(job => job.MasterySkillId != skill.Id) && !NewSkillIds.Contains(skill.Id));
 
     private static readonly HashSet<string> NewSkillIds =
-        [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Select(number => $"skill-{number}")];
+        [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Concat(Enumerable.Range(771, 3)).Select(number => $"skill-{number}")];
 
     [GeneratedRegex(@"^(item|monster|job|skill|mission|recipe|honour|mercenary)-\d+$")]
     private static partial Regex OriginalId();

@@ -142,6 +142,24 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["十字斬", "戰吼", "斬鐵"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
     }
 
+    // 規格 tier-two-priest-skills「The job list shows 祈禱師」：job-13 叫祈禱師、要術士熟練度 Lv 3，教聖光、治癒術、默禱（奧義神恩見 PriestSkillsTests）
+    [Fact]
+    public async Task PublicJobs_ListThePriest()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        var priest = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-13");
+        Assert.Equal("祈禱師", priest.GetProperty("name").GetString());
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"jobId":"job-7","name":"術士","level":3}]"""),
+            JsonNode.Parse(priest.GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Equal(["聖光", "治癒術", "默禱"], priest.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
+    }
+
     [Fact]
     public async Task PublicJobs_WarriorListsSkillsInTeachingOrder()
     {
