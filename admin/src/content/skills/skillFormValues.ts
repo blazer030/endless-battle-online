@@ -44,6 +44,8 @@ export type ModifierRow = {
   amount?: number
   chance?: number | null
   opponentHitPointsBelow?: number | null
+  // 對手 HP 比例高於自己時才算；沒勾時不存
+  opponentHitPointsShareAboveOwn?: boolean
 }
 
 // 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整、命中後效果時不存那個清單
@@ -125,6 +127,9 @@ const modifierFromRow = (row: ModifierRow): StrikeModifierVo => {
     !hasOpponentThreshold(row.kind)
       ? {}
       : { opponentHitPointsBelow: row.opponentHitPointsBelow }),
+    ...(row.opponentHitPointsShareAboveOwn === true && hasOpponentThreshold(row.kind)
+      ? { opponentHitPointsShareAboveOwn: true }
+      : {}),
   }
 }
 

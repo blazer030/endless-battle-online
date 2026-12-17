@@ -30,6 +30,8 @@ export type EffectRow = {
   percentOfDamage?: number
   percentOfMaximum?: number
   criticalMultiplier?: number
+  // 回復的低血加倍；清空時是 null，兩格都有值才存
+  lowHitPoints?: { below?: number | null; multiplier?: number | null } | null
   chance?: number | null
   attackKind?: SkillAttackKind
   hits?: number
@@ -95,7 +97,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "DamageOverTime":
       return { kind, rounds, scaling: defaultScaling() }
     case "RestoreOverTime":
-      return { kind, rounds, resource: "HitPoints", scaling: defaultScaling() }
+      return { kind, rounds, resource: "HitPoints", mode: "scaling", scaling: defaultScaling() }
     case "Endure":
       return { kind, rounds, uses: 1 }
     case "FreeSkillPoints":
@@ -139,6 +141,8 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
           : "percentOfMaximum"
     case "ReduceSkillPoints":
       return effect.percentOfMaximum !== undefined ? "percentOfMaximum" : "amount"
+    case "RestoreOverTime":
+      return effect.percentOfMaximum !== undefined ? "percentOfMaximum" : "scaling"
     default:
       return undefined
   }
@@ -152,6 +156,15 @@ export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
 })
 
 const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...term }))
+
+// 低血加倍兩格都有值才送出
+const lowHitPointsOf = (row: EffectRow) => {
+  const below = row.lowHitPoints?.below
+  const multiplier = row.lowHitPoints?.multiplier
+  return below === undefined || below === null || multiplier === undefined || multiplier === null
+    ? {}
+    : { lowHitPoints: { below, multiplier } }
+}
 
 // 清空的選填機率不送出
 const optionalChance = (row: EffectRow) =>
@@ -236,6 +249,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
             ? { percentOfMaximum: row.percentOfMaximum ?? 0 }
             : { scaling: scalingOf(row) }),
         rounds,
+        ...lowHitPointsOf(row),
       }
     case "Stun":
     case "Silence":
@@ -247,7 +261,14 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     case "DamageOverTime":
       return { kind, scaling: scalingOf(row), rounds }
     case "RestoreOverTime":
-      return { kind, resource: row.resource ?? "HitPoints", scaling: scalingOf(row), rounds }
+      return {
+        kind,
+        resource: row.resource ?? "HitPoints",
+        ...(row.mode === "percentOfMaximum"
+          ? { percentOfMaximum: row.percentOfMaximum ?? 0 }
+          : { scaling: scalingOf(row) }),
+        rounds,
+      }
     case "Endure":
       return { kind, uses: row.uses ?? 1, rounds }
     case "FreeSkillPoints":
