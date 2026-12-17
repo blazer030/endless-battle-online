@@ -194,6 +194,35 @@ public class RescueTests
         Assert.Equal(round.IndexOf(reflected) + 1, round.IndexOf(rescue));
     }
 
+    // 缺陷：怪物有兩個生效的反射時，低血回復等到反射全部結束才檢查。260 HP 先被打中 1 點（259），主角打 250；
+    // 第一個反射 50%（125）把主角打到 134、低於門檻，應先回 400 到 534，第二個反射 100%（250）後剩 284——第 1 回合不會被第二個反射打倒
+    // （之後的回合反射照樣打，次數用完後主角終究會倒下）
+    [Fact]
+    public void A_second_reflection_does_not_beat_the_rescue()
+    {
+        var outcome = Run(Player(hp: 260, at: 250), Monster(at: 0), [AlwaysOn("prayer", Rescue)],
+            [Support("mirror", new ReflectEffect(50, Rounds: 10)), Support("glass", new ReflectEffect(100, Rounds: 10)) with { Slot = 2 }]);
+
+        var round = Round(outcome, 1);
+        var reflections = round.OfType<SkillEvent>().Where(cast => cast.TriggerKind == SkillTriggerKind.Reflected).ToList();
+        Assert.Equal([134, 284], reflections.Select(reflection => reflection.OpponentHealthPointsAfter));
+        Assert.DoesNotContain(round, battleEvent => battleEvent is DefeatEvent);
+        Assert.NotEmpty(Round(outcome, 2));
+    }
+
+    // 同一個缺陷的最小重現：每一個反射的傷害之後就檢查攻方——事件順序是反射、低血回復、反射
+    [Fact]
+    public void The_attacker_is_rescued_right_after_the_reflection_that_dropped_it()
+    {
+        var outcome = Run(Player(hp: 260, at: 250), Monster(at: 0), [AlwaysOn("prayer", Rescue)],
+            [Support("mirror", new ReflectEffect(50, Rounds: 10)), Support("glass", new ReflectEffect(100, Rounds: 10)) with { Slot = 2 }]);
+
+        var round = Round(outcome, 1);
+        var triggered = round.OfType<SkillEvent>().Where(cast => cast.TriggerKind is SkillTriggerKind.Reflected or SkillTriggerKind.Rescued).ToList();
+        Assert.Equal([("mirror", SkillTriggerKind.Reflected), ("prayer", SkillTriggerKind.Rescued), ("glass", SkillTriggerKind.Reflected)],
+            triggered.Select(cast => (cast.SkillId, cast.TriggerKind!.Value)));
+    }
+
     // 第四列：自己技能的 HP 消耗 200 把 400 扣到 200，不回復。擲 0.99：雙方都打不中，整場沒有傷害
     [Fact]
     public void The_hit_point_cost_of_the_holders_skill_does_not_count()

@@ -240,22 +240,36 @@ public static class WogBattle
         {
             foreach (var fighter in rescueDue)
             {
-                var maximum = fighter.Initial.MaxHealthPoints;
-                foreach (var (equipped, effect, index) in fighter.Caster.Rescues())
-                {
-                    if (fighter.HealthPoints == 0 || (long)fighter.HealthPoints * 100 >= (long)effect.HitPointsBelow * maximum || !fighter.Caster.UseRescue(equipped, index))
-                    {
-                        continue;
-                    }
-
-                    var heal = Math.Clamp(BattleModifiers.Round(maximum * effect.PercentOfMaximumHitPoints / 100), 0, maximum - fighter.HealthPoints);
-                    fighter.HealthPoints += heal;
-                    Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
-                        Triggered: true, TriggerKind: SkillTriggerKind.Rescued));
-                }
+                RescueOne(fighter, atSeconds);
             }
 
             rescueDue.Clear();
+        }
+
+        // 被反射打中的一方在那一個反射的傷害之後就檢查（下一個反射可能直接打倒它），檢查過就不再等這一下全部結算完
+        void RescueReflected(Fighter fighter, double atSeconds)
+        {
+            if (rescueDue.Remove(fighter))
+            {
+                RescueOne(fighter, atSeconds);
+            }
+        }
+
+        void RescueOne(Fighter fighter, double atSeconds)
+        {
+            var maximum = fighter.Initial.MaxHealthPoints;
+            foreach (var (equipped, effect, index) in fighter.Caster.Rescues())
+            {
+                if (fighter.HealthPoints == 0 || (long)fighter.HealthPoints * 100 >= (long)effect.HitPointsBelow * maximum || !fighter.Caster.UseRescue(equipped, index))
+                {
+                    continue;
+                }
+
+                var heal = Math.Clamp(BattleModifiers.Round(maximum * effect.PercentOfMaximumHitPoints / 100), 0, maximum - fighter.HealthPoints);
+                fighter.HealthPoints += heal;
+                Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                    Triggered: true, TriggerKind: SkillTriggerKind.Rescued));
+            }
         }
 
         // 受到傷害後的 HP：會歸零而且還有撐住可用時剩 1 HP，撐住的技能事件等傷害的事件記下後再記
@@ -658,6 +672,7 @@ public static class WogBattle
                 holder.HealthPoints += heal;
                 Record(new SkillEvent(atSeconds, holder.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, holder.ManaPoints, heal, damage, attacker.HealthPoints,
                     TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected) { Opponent = attacker.Side });
+                RescueReflected(attacker, atSeconds);
             }
 
             return attacker.HealthPoints == 0;
