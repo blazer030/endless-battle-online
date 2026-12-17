@@ -80,6 +80,27 @@ public class CleanseTests
         Assert.Equal(hit, AttackBy(outcome, 2, CombatSide.Monster).Damage);
     }
 
+    // 對手出手時掛上的減益（命中後效果、或帶 when 的效果）也解得掉：怪物第 1 回合的攻擊技能打中後掛上持續 4 回合的中毒，
+    // 主角第 2 回合解除後，第 3、4 回合不再跳；沒有解除時第 3 回合照跳
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_harmful_effect_put_on_by_a_strike_is_ended(bool onHit)
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = onHit ? [Poison(rounds: 4)] : [] };
+        var fang = new EquippedSkill(new SkillDefinition("fang", "fang", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], onHit ? [] : [Poison(rounds: 4) with { When = SkillEffectWhen.AnyStrikeHit }])
+                { Strikes = [strike] }]) { Role = SkillRole.Attack }, 1, 1);
+
+        var cleansed = Run(Cleanse(1), fang);
+        var control = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(Roll), null, monsterSkills: [fang]);
+
+        Assert.True(PoisonTicks(control, 3));
+        Assert.Equal(2, cleansed.Events.OfType<RoundEvent>().Last(start => start.AtSeconds <= CleanseEvent(cleansed).AtSeconds).Round);
+        Assert.False(PoisonTicks(cleansed, 3));
+        Assert.False(PoisonTicks(cleansed, 4));
+    }
+
     // 規格「Within a kind the longer one goes first」：命中值 −30%（剩 4 回合）先解、護甲 −20%（剩 2 回合）留著。
     // 命中值 700 對迴避值 1000 的命中率約 61.4%，擲 65 不中；恢復成 70% 就打中
     [Fact]
