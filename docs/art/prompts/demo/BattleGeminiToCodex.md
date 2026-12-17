@@ -408,6 +408,12 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - `run-kf.sh`：B 張第一次 310 秒逾時，重跑一次就好（80 秒）。`post.py kfcfg src=knight-f-pose-dodgefix`（縮放 0.70、0.71、0.75）→ `post11.py codexfromgem/kfcfg-4x3.png knight-f-codexfromgem trial-kfcfg-knight-f`（380×322，anchor 0.9317）；站姿人高 424～429 一致。對照 `compare4.py kf` → `shots/cfg4kf-*.png`。
     - 素材庫 v606：二階板候選列 `knight-f-codexgem`。
   - 上線（使用者：「Yes, switch」，素材庫 v607）：現用換成這版（380×322，anchor 0.9317），舊現用 59811abc… 移到備用板。騎士男女都換完。
+- **男魔導師**（`make_posepack.py archmage-m 魔導師 --ref=knight-m`，2026-12-18 出包；使用者：「Male archmage」）：
+  - 使用者選：閃避 (a) 照男術士新版（往左後跳開、上半身後仰、雙手橫握杖擋胸前）；舉起、揮擊、施法、勝利 (a) 照現用（跟底稿、男術士新版相同）；圖 1 用男騎士新版待機。對照 `shots/archmage-m-now-labeled.png`。
+  - 量現用待機格：人高 270（約 3 頭身）、頭髮暗灰青 (88,99,103)、長袍暗紫 (113,72,98)。`FULL['archmage-m']` 照男騎士的結構寫長袍、藏青短披肩、銀鍊掛書、扭木杖紫水晶。
+  - 倒下格現用圖杖立在地上，補「沒有手碰到杖」（同男女術士）。
+  - 男騎士當圖 1 時「不照的東西」改成依職業：給女騎士不照頭髮、臉、體型；給其他職業不照盔甲、罩袍、劍、盾、配色。
+  - 包在 `.design-work/out/prompt-pack-11-archmage-m/pose/`（prompt-pose.txt 約 12.4k 字）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
