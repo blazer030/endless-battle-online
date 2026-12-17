@@ -29,4 +29,11 @@ describe("jobTexts", () => {
       description: "捨棄防守換取破壞力的狂戰士。",
     })
   })
+
+  it("Class II 的祈禱師用 Priest 與一句介紹", () => {
+    expect(jobTexts["job-13"]).toEqual({
+      english: "Priest",
+      description: "以祝禱癒合傷勢、越戰越久的祈禱師。",
+    })
+  })
 })
