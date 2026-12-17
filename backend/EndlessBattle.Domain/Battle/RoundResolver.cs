@@ -107,7 +107,7 @@ public static class RoundResolver
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
-        var modifiers = RollModifiers(strike, defender, random);
+        var modifiers = RollModifiers(strike, attacker, defender, random);
         var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent);
         var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
             HitAdjustments.Of(modifiers));
@@ -127,7 +127,7 @@ public static class RoundResolver
         double elementMultiplier,
         int skillPointsSpent)
     {
-        var modifiers = RollModifiers(strike, defender, random);
+        var modifiers = RollModifiers(strike, attacker, defender, random);
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent ?? 100;
         var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent ?? 0;
         var share = strike.SinglePercent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
@@ -166,7 +166,7 @@ public static class RoundResolver
         int skillPointsSpent)
     {
         IReadOnlyList<AttackKind> kinds = [AttackKind.Physical, AttackKind.Magic];
-        var modifiers = RollModifiers(strike, defender, random);
+        var modifiers = RollModifiers(strike, attacker, defender, random);
         var parts = kinds.Select(kind =>
         {
             var physical = kind == AttackKind.Physical;
@@ -226,10 +226,13 @@ public static class RoundResolver
     }
 
     // 這一下實際有的調整：看對手 HP 的照守方目前的 HP 判斷（規格 skill-strikes「A damage adjustment can depend on the opponent's HP」），
+    // 比雙方 HP 比例的照攻守雙方目前的 HP 判斷、相等不算（規格 skill-strikes「A damage adjustment can depend on the two sides' HP shares」）；
     // 有機率的照清單順序擲
-    private static List<StrikeModifier> RollModifiers(SkillStrike strike, CombatantState defender, IRandomSource random) =>
+    private static List<StrikeModifier> RollModifiers(SkillStrike strike, CombatantState attacker, CombatantState defender, IRandomSource random) =>
         [.. strike.Modifiers.Where(modifier =>
             (modifier.OpponentHitPointsBelow is not { } below || defender.HealthPoints * 100.0 < below * defender.MaxHealthPoints)
+            && (modifier.OpponentHitPointsShareAboveOwn != true
+                || (long)defender.HealthPoints * attacker.MaxHealthPoints > (long)attacker.HealthPoints * defender.MaxHealthPoints)
             && (modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random)))];
 
     // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度

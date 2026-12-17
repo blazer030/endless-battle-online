@@ -180,6 +180,14 @@ public class SkillSummaryTests
             "造成 210% 物理傷害（必定暴擊、對手 HP 低於 30% 時傷害 ×1.3）"
         },
         {
+            // 規格 skill-strikes「The strike line names the condition」（雙方 HP 比例）
+            [StrikeOf(StrikeSource.MagicDamage, 170, 1, DamageType.Magic) with
+            {
+                Modifiers = [ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 125) with { OpponentHitPointsShareAboveOwn = true }],
+            }],
+            "造成 170% 魔法傷害（對手 HP 比例高於自己時傷害 ×1.25）"
+        },
+        {
             // 規格 skill-effects「The new parts are written out」
             [StrikeOf(StrikeSource.MagicDamage, 100, 1, DamageType.Magic) with { Modifiers = [ModifierOf(StrikeModifierKind.DamagePerSkillPointSpent, percent: 1.4)] }],
             "造成 100% 魔法傷害（每消耗 1 SP 傷害 +1.4%）"

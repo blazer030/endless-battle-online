@@ -1191,6 +1191,26 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-strikes「A damage adjustment can depend on the two sides' HP shares」的「Placements that are refused」例表
+    [Theory]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 125, "opponentHitPointsShareAboveOwn": false }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 125, "opponentHitPointsShareAboveOwn": true, "chance": 50 }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 125, "opponentHitPointsShareAboveOwn": true, "opponentHitPointsBelow": 30 }]""", false)]
+    [InlineData("""[{ "kind": "IgnoreArmor", "percent": 30, "opponentHitPointsShareAboveOwn": true }]""", false)]
+    [InlineData("""[{ "kind": "DamageMultiplier", "percent": 125, "opponentHitPointsShareAboveOwn": true }]""", true)]
+    public void A_multiplier_on_the_two_sides_hit_point_shares_is_checked_at_load(string modifiers, bool loads)
+    {
+        var skill = SecondLevelStrike(ModifiedStrike(modifiers));
+        if (loads)
+        {
+            Assert.True(Assert.Single(Assert.Single(LoadSkills(skill).GetSkill("pierce").LevelAt(2).Strikes).Modifiers).OpponentHitPointsShareAboveOwn);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "pierce 第 2 級");
+        }
+    }
+
     // 規格 skill-strikes「Strike entries can carry effects on hit」：onHit 用 effects 的寫法，照順序
     [Fact]
     public void Strike_on_hit_effects_are_loaded()

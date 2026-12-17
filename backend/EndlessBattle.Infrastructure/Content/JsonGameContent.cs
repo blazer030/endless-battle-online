@@ -1834,6 +1834,7 @@ public sealed class JsonGameContent : IGameContent
             return new StrikeModifier(Name<StrikeModifierKind>(modifier.Kind, "modifiers 的 kind"), modifier.Percent, modifier.Amount, (int?)modifier.Chance)
             {
                 OpponentHitPointsBelow = modifier.OpponentHitPointsBelow,
+                OpponentHitPointsShareAboveOwn = modifier.OpponentHitPointsShareAboveOwn,
             };
         }
 
@@ -2188,7 +2189,7 @@ public sealed class JsonGameContent : IGameContent
     }
 
     // 種類以外的欄位都可省略，哪一種要哪些欄位由 SkillPartRules 檢查
-    private sealed record StrikeModifierEntry(string? Kind, double? Percent, double? Amount, double? Chance, double? OpponentHitPointsBelow)
+    private sealed record StrikeModifierEntry(string? Kind, double? Percent, double? Amount, double? Chance, double? OpponentHitPointsBelow, bool? OpponentHitPointsShareAboveOwn)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }

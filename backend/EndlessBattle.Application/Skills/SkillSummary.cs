@@ -139,7 +139,8 @@ public static class SkillSummary
 
     private static string ModifierText(StrikeModifier modifier) => modifier.Kind switch
     {
-        StrikeModifierKind.DamageMultiplier => (modifier.OpponentHitPointsBelow is { } below ? $"對手 HP 低於 {Number(below)}% 時" : "") + $"傷害 ×{Number(modifier.Percent!.Value / 100)}",
+        StrikeModifierKind.DamageMultiplier => (modifier.OpponentHitPointsBelow is { } below ? $"對手 HP 低於 {Number(below)}% 時"
+            : modifier.OpponentHitPointsShareAboveOwn == true ? "對手 HP 比例高於自己時" : "") + $"傷害 ×{Number(modifier.Percent!.Value / 100)}",
         StrikeModifierKind.HitRate => $"命中率 {Signed(modifier.Amount!.Value)}%",
         StrikeModifierKind.CriticalChance => $"暴擊率 {Signed(modifier.Amount!.Value)}%",
         StrikeModifierKind.AlwaysHit => "必定命中",

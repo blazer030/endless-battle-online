@@ -87,6 +87,9 @@ public sealed record StrikeModifier(StrikeModifierKind Kind, double? Percent, do
 {
     // 只在那一下結算前、對手的 HP×100 低於這個值×最大 HP 時才算；null 是不看對手的 HP（只有 DamageMultiplier 可以有）
     public double? OpponentHitPointsBelow { get; init; }
+
+    // true 時只在那一下結算前、對手的 HP 比例高於出手一方的 HP 比例時才算；null 是不比（只接受 true，只有 DamageMultiplier 可以有）
+    public bool? OpponentHitPointsShareAboveOwn { get; init; }
 }
 
 // 出手設定違反的規則：Message 接在「技能 編號 」之後；Level 是出問題的那一級，整個技能的問題時是 null

@@ -401,7 +401,7 @@ public static class WogBattle
                     };
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = strikeHits.Count > 0
-                    ? RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strikeHits[hit].Strike, random,
+                    ? RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strikeHits[hit].Strike, random,
                         attacking, defending, attacker.Caster.AttackSkillPointsSpent, normalAttackKinds: hitKinds)
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
@@ -513,7 +513,7 @@ public static class WogBattle
                 defender = OpponentOf(attacker);
                 UpdateHealthPoints();
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
-                var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strike, random,
+                var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
                 var damage = result.Damage;
                 // 兩面的一下任一份打中就算打中
