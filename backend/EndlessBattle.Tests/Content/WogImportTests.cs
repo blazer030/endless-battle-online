@@ -35,11 +35,13 @@ public class WogImportTests
 
     // 規格 missions「The official missions grant no skill for now」：給技能的六個修煉任務、要斯巴達 Lv2 的 318 與接在後面的 319、
     // 要壓制 Lv2 的 323 與接在後面的 324 暫時移除；319 的任務怪 monster-473、324 的任務怪 monster-475 一起移除；
-    // 要求刺客舊技能的 320 與接在後面的 321、322 移除，322 的任務怪 monster-476 一起移除（變更 tier-two-assassin）
+    // 要求刺客舊技能的 320 與接在後面的 321、322 移除，322 的任務怪 monster-476 一起移除（變更 tier-two-assassin）；
+    // 要求屬性迫害的 331 與接在後面的 332、333 移除，333 的任務怪 monster-483 一起移除（變更 tier-two-priest）
     private static readonly string[] RemovedMissions =
-        ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319", "mission-320", "mission-321", "mission-322", "mission-323", "mission-324"];
+        ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319", "mission-320", "mission-321", "mission-322", "mission-323", "mission-324",
+            "mission-331", "mission-332", "mission-333"];
 
-    private static readonly string[] RemovedMonsters = ["monster-473", "monster-475", "monster-476"];
+    private static readonly string[] RemovedMonsters = ["monster-473", "monster-475", "monster-476", "monster-483"];
 
     // 規格 wog-content-import「Capture records are absent」與「The first tutorial mission stays」：沒有捕捉器、舊寵物蛋與它們的兌換、
     // 也沒有任何紀錄指向它們；新人入門1 還在、沒有任務以 341 為前置；268 後面的 269 改接 267；223 改名。
@@ -286,8 +288,8 @@ public class WogImportTests
         Assert.Equal(("skill-235", 1, 6), Row(Assert.Single(Content.GetMonster("monster-95").Skills)));
         Assert.Equal(("skill-31", 2, 16), Row(Assert.Single(Content.GetMonster("monster-139").Skills, skill => skill.Skill.Name == "急影")));
         Assert.Contains("急影 Lv1 rate 19", Gaps);
-        // 移除的 monster-473、monster-475、monster-476 原本各有 3 招
-        Assert.Equal(664 - 3 - 3 - 3, Content.AllMonsters.Sum(monster => monster.Skills.Count));
+        // 移除的 monster-473、monster-475、monster-476、monster-483 原本各有 3 招
+        Assert.Equal(664 - 3 - 3 - 3 - 3, Content.AllMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]

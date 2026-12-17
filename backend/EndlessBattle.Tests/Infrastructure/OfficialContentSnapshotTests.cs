@@ -16,8 +16,8 @@ public class OfficialContentSnapshotTests
     public void OfficialContent_DefinitionsSnapshot()
     {
         Assert.Equal(
-            // 怪物與任務各少 4、15：移除的任務與它們的任務怪（規格 missions「The official missions grant no skill for now」，與沒有捕捉之後移除的 268、341）
-            (457, 12, 76, 3112, 193, 329, 5, 142, 5, 21, 6),
+            // 怪物與任務各少 5、18：移除的任務與它們的任務怪（規格 missions「The official missions grant no skill for now」，與沒有捕捉之後移除的 268、341）
+            (456, 12, 76, 3112, 193, 326, 5, 142, 5, 21, 6),
             (Content.AllMonsters.Count, Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllItems.Count, Content.AllRecipes.Count,
                 Content.AllMissions.Count, Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
                 Content.Inn.Rooms.Count));
