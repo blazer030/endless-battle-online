@@ -137,7 +137,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "attackKind", "percent");
                 return new DamageReductionEffect(Enum<SkillAttackKind>(element, "attackKind", "攻擊方式"), Double(element, "percent"), rounds);
             case "Restore":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum", "criticalMultiplier");
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum", "criticalMultiplier", "lowHitPoints");
                 var restoreScaling = OptionalScaling(element);
                 var percentOfDamage = OptionalDouble(element, "percentOfDamage");
                 var percentOfMaximum = OptionalDouble(element, "percentOfMaximum");
@@ -150,6 +150,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 {
                     PercentOfMaximum = percentOfMaximum,
                     CriticalMultiplier = OptionalDouble(element, "criticalMultiplier"),
+                    LowHitPoints = OptionalLowHitPoints(element),
                 };
             case "RestoreOverTime":
                 AllowEffect(element, kind, "kind", "rounds", "resource", "scaling");
@@ -242,6 +243,23 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
         Allow(stacking, "stacking", "trigger", "maximum");
         return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"));
+    }
+
+    // HP 低時的回復倍率：{ below, multiplier }，兩項都要有（數值範圍由 SkillPartRules 檢查）
+    private LowHitPoints? OptionalLowHitPoints(JsonElement element)
+    {
+        if (!element.TryGetProperty("lowHitPoints", out var low))
+        {
+            return null;
+        }
+
+        if (low.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 lowHitPoints 必須是物件");
+        }
+
+        Allow(low, "lowHitPoints", "below", "multiplier");
+        return new LowHitPoints(Int(low, "below"), Double(low, "multiplier"));
     }
 
     // 反射的回復：{ percentOfMaximumHitPoints }（數值範圍由 SkillPartRules 檢查）

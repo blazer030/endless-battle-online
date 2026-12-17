@@ -717,14 +717,18 @@ public sealed class SkillCaster
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 
     // 當下生效一次的效果：回復 HP／SP、削減對手 HP 與 SP；都不超過可回復或可削減的量
-    // critical：跟著的那一下有沒有暴擊，暴擊時傷害比例的回復再乘 CriticalMultiplier（四捨五入前）
+    // critical：跟著的那一下有沒有暴擊，暴擊時傷害比例的回復再乘 CriticalMultiplier（四捨五入前）；
+    // healthPoints 是施放者結算當下（付完消耗、還沒加上這次回復）的 HP，低於 LowHitPoints 的門檻時回復量再乘它的倍率（四捨五入前）
     private InstantResult Instant(
         EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, SkillOpponent opponent, bool critical = false)
     {
+        double LowHitPointsMultiplier(RestoreEffect effect) =>
+            effect.LowHitPoints is { } low && (long)healthPoints * 100 < (long)low.Below * caster.MaxHealthPoints ? low.Multiplier : 1;
+
         int RestoreOf(SkillResource resource, int maximum) => effects.OfType<RestoreEffect>().Where(effect => effect.Resource == resource)
-            .Sum(effect => effect.Scaling is { } scaling ? Scaled(scaling, equipped)
-                : effect.PercentOfMaximum is { } percent ? BattleModifiers.Round(maximum * percent / 100)
-                : BattleModifiers.Round(damage * effect.PercentOfDamage!.Value / 100 * (critical ? effect.CriticalMultiplier ?? 1 : 1)));
+            .Sum(effect => BattleModifiers.Round(LowHitPointsMultiplier(effect) * (effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)
+                : effect.PercentOfMaximum is { } percent ? maximum * percent / 100
+                : damage * effect.PercentOfDamage!.Value / 100 * (critical ? effect.CriticalMultiplier ?? 1 : 1))));
 
         var opponentDamage = effects.OfType<PercentDamageEffect>().Sum(effect => BattleModifiers.Round(opponent.HealthPoints * effect.Percent / 100));
         var opponentManaPointsLoss = effects.OfType<ReduceSkillPointsEffect>()

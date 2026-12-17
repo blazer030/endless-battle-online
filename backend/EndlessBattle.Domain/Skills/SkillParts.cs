@@ -133,7 +133,12 @@ public sealed record RestoreEffect(
 
     // 跟著的那一下暴擊時，回復量（PercentOfDamage）再乘這個倍數
     public double? CriticalMultiplier { get; init; }
+
+    // 結算當下施放者 HP 低於最大 HP 的 Below% 時，回復量再乘 Multiplier（規格 skill-effects「A restore can be multiplied while the caster's HP is low」）
+    public LowHitPoints? LowHitPoints { get; init; }
 }
+
+public sealed record LowHitPoints(int Below, double Multiplier);
 
 // 任何傷害會讓這一方 HP 歸零時，以 1 HP 撐住；每場最多 Uses 次（規格 skill-effects「Enduring a lethal blow」）
 public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds);

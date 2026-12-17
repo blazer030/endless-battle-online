@@ -3818,6 +3818,15 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-effects「A restore can be multiplied while the caster's HP is low」：lowHitPoints 讀成門檻與倍率
+    [Fact]
+    public void Low_hit_points_of_a_restore_is_read()
+    {
+        var absorb = LoadSkills(AbsorbSkill(""" "percentOfDamage": 2, "lowHitPoints": { "below": 50, "multiplier": 1.5 } """)).GetSkill("absorb");
+
+        Assert.Equal(new LowHitPoints(50, 1.5), ((RestoreEffect)absorb.LevelAt(1).Effects.Single()).LowHitPoints);
+    }
+
     // 機率 40 的輔助技能，唯一的效果是每回合回復；restore 是 kind 之外的欄位
     private static string BlessingSkill(string restore) =>
         SkillJson("blessing", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, "[{ \"kind\": \"RestoreOverTime\", " + restore + " }]"));
