@@ -51,6 +51,8 @@ public static class WogBattle
         // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲
         IReadOnlyList<EquippedSkill> petStunRolled = [];
         var potionsUsed = 0;
+        // 受到大於 0 的傷害、還沒檢查低血回復的幾方，照受到傷害的先後
+        List<Fighter> rescueDue = [];
         // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
         var clock = BattleTiming.EncounterLeadSeconds;
 
@@ -232,9 +234,38 @@ public static class WogBattle
             }
         }
 
+        // 傷害引起的事（撐住、斬殺、反射、事件）都結算完之後，受到傷害的每一方檢查低血回復（規格 skill-effects「Restoring once when HP falls low」）：
+        // 還活著、HP 低於門檻、這場還有次數時回復，記一筆觸發的技能事件，時間跟著那次傷害、不佔時間；同一方有好幾招時照欄位順序，各自看輪到時的 HP
+        void Rescue(double atSeconds)
+        {
+            foreach (var fighter in rescueDue)
+            {
+                var maximum = fighter.Initial.MaxHealthPoints;
+                foreach (var (equipped, effect, index) in fighter.Caster.Rescues())
+                {
+                    if (fighter.HealthPoints == 0 || (long)fighter.HealthPoints * 100 >= (long)effect.HitPointsBelow * maximum || !fighter.Caster.UseRescue(equipped, index))
+                    {
+                        continue;
+                    }
+
+                    var heal = Math.Clamp(BattleModifiers.Round(maximum * effect.PercentOfMaximumHitPoints / 100), 0, maximum - fighter.HealthPoints);
+                    fighter.HealthPoints += heal;
+                    Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                        Triggered: true, TriggerKind: SkillTriggerKind.Rescued));
+                }
+            }
+
+            rescueDue.Clear();
+        }
+
         // 受到傷害後的 HP：會歸零而且還有撐住可用時剩 1 HP，撐住的技能事件等傷害的事件記下後再記
         int AfterDamage(Fighter fighter, int damage)
         {
+            if (damage > 0 && !rescueDue.Contains(fighter))
+            {
+                rescueDue.Add(fighter);
+            }
+
             var after = Math.Max(0, fighter.HealthPoints - damage);
             fighter.LastDamageEndured = false;
             if (after == 0 && fighter.HealthPoints > 0 && fighter.Caster.Endure() is { } skill)
@@ -414,7 +445,9 @@ public static class WogBattle
                 Damage(defender, damage);
                 Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
                 Execute(attacker, defender, result, hitSeconds);
-                if (Reflect(defender, attacker, result, hitSeconds))
+                var reflectedDown = Reflect(defender, attacker, result, hitSeconds);
+                Rescue(hitSeconds);
+                if (reflectedDown)
                 {
                     break;
                 }
@@ -500,6 +533,7 @@ public static class WogBattle
         {
             var defender = OpponentOf(attacker);
             Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+            Rescue(atSeconds);
             ApplyModifiers();
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var progress = new StrikeProgress();
@@ -521,7 +555,9 @@ public static class WogBattle
                 Damage(defender, damage);
                 Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
                 Execute(attacker, defender, result, atSeconds);
-                if (Reflect(defender, attacker, result, atSeconds))
+                var reflectedDown = Reflect(defender, attacker, result, atSeconds);
+                Rescue(atSeconds);
+                if (reflectedDown)
                 {
                     return true;
                 }
@@ -674,7 +710,14 @@ public static class WogBattle
         //（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）。
         // 出手前與回合結束的每一招各佔一個動作；命中後觸發的技能帶那一下的時間（atSeconds），不佔時間
         void CastEach(Fighter caster, Action<Func<SkillCaster.SkillOpponent>, Action<SkillCast>> cast, double? atSeconds = null) =>
-            cast(() => SkillOpponentOf(caster), settled => Record(SkillEventOf(Apply(caster, settled), caster.Side, OpponentOf(caster), atSeconds ?? Act())));
+            cast(() => SkillOpponentOf(caster), settled =>
+            {
+                var applied = Apply(caster, settled);
+                var opponent = OpponentOf(caster);
+                var at = atSeconds ?? Act();
+                Record(SkillEventOf(applied, caster.Side, opponent, at));
+                Rescue(at);
+            });
 
         static SkillCaster.CasterResources ResourcesOf(Fighter caster) => new(caster.HealthPoints, caster.ManaPoints);
 
@@ -692,6 +735,8 @@ public static class WogBattle
             {
                 Record(SkillEventOf(cast, caster.Side, OpponentOf(caster), atSeconds) with { Triggered = true });
             }
+
+            Rescue(atSeconds);
         }
 
         // 技能結算後施放者的 HP、SP 與對對手的影響；削減對手 HP 的量套上對手的單次傷害上限，回傳套上之後的結算結果給事件用
@@ -772,8 +817,10 @@ public static class WogBattle
                 {
                     var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
                     Damage(target, damage);
-                    Record(new SkillEvent(Act(), caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
+                    var tickSeconds = Act();
+                    Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                         caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true) { Opponent = target.Side });
+                    Rescue(tickSeconds);
                     if (target.HealthPoints == 0)
                     {
                         if (target == petFighter)

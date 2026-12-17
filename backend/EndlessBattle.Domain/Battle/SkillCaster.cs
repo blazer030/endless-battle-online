@@ -294,6 +294,32 @@ public sealed class SkillCaster
         return null;
     }
 
+    // 低血回復這場已經用了幾次：技能、效果在清單裡的順序
+    private readonly Dictionary<EquippedSkill, Dictionary<int, int>> rescueUses = new(ByReference);
+
+    // 低血回復（規格 skill-effects「Restoring once when HP falls low」）：常駐技能裡的 Rescue，照技能欄位順序；Index 是效果在清單裡的順序。
+    // 不受封鎖影響
+    public IReadOnlyList<(EquippedSkill Skill, RescueEffect Effect, int Index)> Rescues() =>
+        [.. skills.Where(equipped => equipped.Skill.IsAlwaysOn).OrderBy(equipped => equipped.Slot)
+            .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects
+                .Select((effect, index) => (equipped, effect, index))
+                .Where(entry => entry.effect is RescueEffect)
+                .Select(entry => (entry.equipped, (RescueEffect)entry.effect, entry.index)))];
+
+    // 用掉那一個低血回復一次；這場已經用完時回傳 false
+    public bool UseRescue(EquippedSkill equipped, int index)
+    {
+        var uses = rescueUses.TryGetValue(equipped, out var byIndex) ? byIndex : rescueUses[equipped] = [];
+        var used = uses.GetValueOrDefault(index);
+        if (used >= ((RescueEffect)equipped.Skill.LevelAt(equipped.Level).Effects[index]).Uses)
+        {
+            return false;
+        }
+
+        uses[index] = used + 1;
+        return true;
+    }
+
     // 暴擊後的斬殺（規格 skill-effects「Executing a weakened opponent on a critical hit」）：常駐技能裡門檻最高的一個；被封鎖或沒有時 null
     // 門檻相同時取先裝的那一個
     public (EquippedSkill Skill, ExecuteEffect Effect)? Execution()

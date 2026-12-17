@@ -3847,6 +3847,15 @@ public class JsonGameContentTests
         Assert.Equal(new LowHitPoints(50, 1.5), ((RestoreEffect)absorb.LevelAt(1).Effects.Single()).LowHitPoints);
     }
 
+    // 規格 skill-effects「Restoring once when HP falls low」：Rescue 讀成門檻、回復比例與次數
+    [Fact]
+    public void A_rescue_is_read()
+    {
+        var skill = AlwaysOnEffect("prayer", """{ "kind": "Rescue", "hitPointsBelow": 25, "percentOfMaximumHitPoints": 40, "uses": 1, "rounds": 0 }""");
+
+        Assert.Equal(new RescueEffect(25, 40, 1), LoadSkills(skill).GetSkill("prayer").LevelAt(1).Effects.Single());
+    }
+
     // 規格 skill-effects「Removing harmful effects from the caster」：Cleanse 讀成要解除的個數
     [Fact]
     public void A_cleanse_is_read()

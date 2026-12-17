@@ -85,8 +85,8 @@ public sealed record PetIdleEvent(double AtSeconds, string PetName, bool Stunned
 // 寵物的 HP 到 0、這一場退場；戰鬥的輸贏仍只看主角與怪物
 public sealed record PetDefeatEvent(double AtSeconds, string PetName) : BattleEvent(AtSeconds);
 
-// 觸發的技能事件是哪一種：普通攻擊命中後追加的出手、撐住致命的一下、把打中自己的一下反射回去、暴擊後斬殺
-public enum SkillTriggerKind { FollowUp, Endured, Reflected, Executed }
+// 觸發的技能事件是哪一種：普通攻擊命中後追加的出手、撐住致命的一下、把打中自己的一下反射回去、暴擊後斬殺、受傷後 HP 過低時的回復
+public enum SkillTriggerKind { FollowUp, Endured, Reflected, Executed, Rescued }
 
 // HealthPoints／ManaPoints 是實際回復量（已扣掉超過上限的部分）；Remaining 是喝完後的剩餘數量
 public sealed record PotionEvent(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEvent(AtSeconds);
