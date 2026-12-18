@@ -445,13 +445,32 @@ public sealed class SkillCaster
             .Where(entry => entry.Item2 > 0)];
 
     // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開；增益放大在四捨五入前乘
-    public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints)> RestoreOverTimeBySkill() =>
-        [.. skills.Where(IsInEffect)
-            .Select(equipped => (equipped, ActiveEffects(equipped).OfType<RestoreOverTimeEffect>().ToList()))
+    // companionBuffs：夥伴正在給這一方我方的正向增益（有增益時才回復的效果也算有增益）
+    public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints)> RestoreOverTimeBySkill(bool companionBuffs = false)
+    {
+        var buffed = new Lazy<bool>(() => companionBuffs || IsBuffed());
+        return [.. skills.Where(IsInEffect)
+            .Select(equipped => (equipped, ActiveEffects(equipped).OfType<RestoreOverTimeEffect>().Where(effect => !effect.WhileBuffed || buffed.Value).ToList()))
             .Where(entry => entry.Item2.Count > 0)
             .Select(entry => (entry.equipped,
                 entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints).Sum(effect => Restored(effect, entry.equipped)),
                 entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Restored(effect, entry.equipped))))];
+    }
+
+    // 身上有增益（規格 skill-effects「A restore over rounds can wait for a buff」）：自己有發動條件的技能（攻擊或輔助）裡，正在生效、作用在自己身上的正向效果——
+    // 對自己或我方的正值能力增減、減傷、每回合回復、反射；逐個效果看（沿用判斷效果生效的方式），常駐技能不算
+    public bool IsBuffed() =>
+        skills.Where(equipped => !equipped.Skill.IsAlwaysOn && IsInEffect(equipped)).Any(equipped => ActiveEffects(equipped).Any(effect => effect switch
+        {
+            StatChangeEffect { Target: not SkillTarget.Opponent } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
+            DamageReductionEffect or RestoreOverTimeEffect or ReflectEffect => true,
+            _ => false,
+        }));
+
+    // 正在給夥伴正值的我方能力增減
+    public bool BuffsCompanion() =>
+        sharesWithCompanion && skills.Where(IsInEffect).Any(equipped =>
+            ActiveEffects(equipped).Any(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide } change && (change.Percent ?? change.Amount) > 0));
 
     private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped) =>
         BattleModifiers.Round((effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)

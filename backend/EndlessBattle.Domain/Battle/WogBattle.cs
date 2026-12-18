@@ -211,9 +211,12 @@ public static class WogBattle
         BattleModifiers OwnModifiers(Fighter fighter, CombatSide facing)
         {
             var own = fighter.Caster.Against(facing);
-            var companion = fighter == playerFighter ? (PetOnField() ? petFighter : null) : fighter == petFighter && PetOnField() ? playerFighter : null;
-            return companion is null ? own : companion.Caster.SharedWith(own);
+            return CompanionOf(fighter) is { } companion ? companion.Caster.SharedWith(own) : own;
         }
+
+        // 同一方的夥伴：主角的是在場的寵物、寵物（在場時）的是主角；怪物沒有
+        Fighter? CompanionOf(Fighter fighter) =>
+            fighter == playerFighter ? (PetOnField() ? petFighter : null) : fighter == petFighter && PetOnField() ? playerFighter : null;
 
         // 記下一筆事件；這筆是把某一方打到 1 HP 撐住的傷害時，緊接著記撐住的技能事件（規格 skill-effects「Enduring a lethal blow」）
         void Record(BattleEvent battleEvent)
@@ -870,9 +873,15 @@ public static class WogBattle
         // 發動的技能佔一個動作；常駐的記在當下的時間、不推進時鐘（規格 skill-effects「Restoring over rounds」）
         void RestoreOverTime()
         {
+            // 「有增益」裡只在 HP 低時生效的效果看這一步的 HP（持續傷害剛跳過）
+            if (OnField().Aggregate(false, (changed, fighter) => fighter.Caster.UpdateHealthPoints(fighter.HealthPoints) | changed))
+            {
+                ApplyModifiers();
+            }
+
             foreach (var fighter in OnField())
             {
-                foreach (var (equipped, healthPoints, manaPoints) in fighter.Caster.RestoreOverTimeBySkill())
+                foreach (var (equipped, healthPoints, manaPoints) in fighter.Caster.RestoreOverTimeBySkill(CompanionOf(fighter)?.Caster.BuffsCompanion() ?? false))
                 {
                     var heal = Math.Clamp(healthPoints, 0, fighter.Initial.MaxHealthPoints - fighter.HealthPoints);
                     var gain = Math.Clamp(manaPoints, 0, fighter.Initial.MaxManaPoints - fighter.ManaPoints);

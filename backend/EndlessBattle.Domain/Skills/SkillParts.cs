@@ -121,6 +121,9 @@ public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList
 {
     // 該資源最大值的比例；和 Scaling 恰好一項有值
     public double? PercentOfMaximum { get; init; }
+
+    // 常駐一級才能用：持有者身上有增益時才回復（規格 skill-effects「A restore over rounds can wait for a buff」）
+    public bool WhileBuffed { get; init; }
 }
 
 // 發動當下削減對手的 SP：Amount 或最大 SP 的 PercentOfMaximum% 二擇一
