@@ -468,7 +468,7 @@ public sealed class SkillCaster
     public bool IsBuffed() =>
         skills.Where(equipped => !equipped.Skill.IsAlwaysOn && IsInEffect(equipped)).Any(equipped => ActiveEffects(equipped).Any(effect => effect switch
         {
-            StatChangeEffect { Target: not SkillTarget.Opponent } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
+            StatChangeEffect { Target: SkillTarget.Caster or SkillTarget.OwnSide } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
             DamageReductionEffect or RestoreOverTimeEffect or ReflectEffect => true,
             _ => false,
         }));
@@ -1004,7 +1004,7 @@ public sealed class SkillCaster
     // 施放時放大與增益放大改得到的數值：對自己或我方的正值能力增減、減傷、每回合回復
     private bool CastAmplifies(SkillEffect effect, EquippedSkill equipped) => effect switch
     {
-        StatChangeEffect { Target: not SkillTarget.Opponent } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
+        StatChangeEffect { Target: SkillTarget.Caster or SkillTarget.OwnSide } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
         DamageReductionEffect or RestoreOverTimeEffect => true,
         _ => false,
     };
@@ -1014,12 +1014,17 @@ public sealed class SkillCaster
         equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
         && !equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is BuffAmplifyEffect);
 
-    // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）
-    private static SkillTarget SelfOrOpponent(SkillTarget target) => target == SkillTarget.Opponent ? SkillTarget.Opponent : SkillTarget.Caster;
+    // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）；新增對象時要在這裡決定它算哪一邊
+    private static SkillTarget SelfOrOpponent(SkillTarget target) => target switch
+    {
+        SkillTarget.Caster or SkillTarget.OwnSide => SkillTarget.Caster,
+        SkillTarget.Opponent => SkillTarget.Opponent,
+        _ => throw new ArgumentOutOfRangeException(nameof(target), target, "沒有定義這個對象算自己還是對手"),
+    };
 
     // 只放大作用在自己身上（含我方）的正值
     private static double Amplified(SkillTarget target, double value, double amplify) =>
-        target != SkillTarget.Opponent && value > 0 ? value * amplify : value;
+        SelfOrOpponent(target) == SkillTarget.Caster && value > 0 ? value * amplify : value;
 
     // 有生效中的必定先手
     public bool ActsFirst => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<ActsFirstEffect>().Any());
