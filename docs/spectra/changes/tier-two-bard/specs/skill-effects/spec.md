@@ -118,7 +118,7 @@ Nothing else SHALL make the holder buffed: not a skill that is still lasting whe
 
 ### Requirement: A silence can be likelier against a healthy opponent
 
-A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPointsAbove` (1 to 99) and `amount` (an integer from 1 to 100, in percentage points). When the silence is rolled and the HP of the side it would silence, times 100, is above `opponentHitPointsAbove` times that side's maximum HP, `amount` SHALL be added to the chance of the effect, to at most 100, before the opponent's status resistance is applied as for any silence. A silence in an `onHit` list SHALL read the HP that side has when the `onHit` effects are resolved: after the damage of the hit that triggers it and after whatever is settled with that hit before them (an execution, the restore of a reflection). A silence in the effect list of a level SHALL read the HP that side has when the skill is activated, before any damage the same activation does to it (`PercentDamage`).
+A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPointsAbove` (1 to 99) and `amount` (an integer from 1 to 100, in percentage points). When the silence is rolled and the HP of the side it would silence, times 100, is above `opponentHitPointsAbove` times that side's maximum HP, `amount` SHALL be added to the chance of the effect, to at most 100, before the opponent's status resistance is applied as for any silence. A silence in an `onHit` list SHALL read the HP that side has when the `onHit` effects are resolved: after the damage of the hit that triggers it and after whatever is settled with that hit before them (an execution, the restore of a reflection, a `Rescue` restore of that side). A silence in the effect list of a level SHALL read the HP that side has when the skill is activated, before any damage the same activation does to it (`PercentDamage`).
 
 #### Scenario: The bonus applies above the threshold
 
@@ -141,6 +141,12 @@ A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPoint
 - **WHEN** the hit lands for 150
 - **THEN** the silence is rolled with chance 27
 
+#### Scenario: A rescue settled with the hit counts
+
+- **GIVEN** the same strike and an opponent with maximum HP 1000 at 300 HP, status resistance rate 0 and an always-on `Rescue` with `hitPointsBelow` 25, `percentOfMaximumHitPoints` 40 and `uses` 1
+- **WHEN** the hit lands for 100, leaving the opponent at 200 HP, and the opponent is restored to 600 HP
+- **THEN** the silence is rolled with chance 42
+
 #### Scenario: A silence of the effect list reads the HP at the activation
 
 - **GIVEN** a support skill with conditions whose effect list holds a `PercentDamage` of 20 and a `Silence` of chance 27 with `chanceBonus` above 50, amount 15, and an opponent at 600 of 1000 HP with status resistance rate 0
@@ -157,7 +163,7 @@ A `Silence` effect SHALL accept an optional `chanceBonus` with `opponentHitPoint
 
 An effect of kind `CastAmplify` SHALL have `chance` (an integer from 1 to 100) and `percent` (a number greater than 0), and SHALL be allowed only in a level without conditions, with `rounds` 0; the rule that an always-on effect has no chance SHALL NOT apply to this `chance`. When its holder activates a skill that has role `Support` and has conditions, whatever the timing of that skill, and the effect list of that level has at least one value named below on an effect without `when`, the `chance` SHALL be rolled once. The roll SHALL be the last roll of that activation: after the conditions have passed, the costs are paid, the effects' own chances are rolled and the silences are rolled. Values in an `onHit` list or on an effect with `when` SHALL NOT make an activation eligible. The roll SHALL be made whether or not the eligible effects missed their own chance. On success these values of that activation SHALL be multiplied by 1 + `percent` ÷ 100 for as long as that activation lasts: the `percent` or `amount` of a `StatChange` on the caster or on `OwnSide` when it is positive; the `percent` of a `DamageReduction`; and the amount of each restore of a `RestoreOverTime`, before rounding. Rounds, chances, effects on the opponent, negative changes and restores given at the activation SHALL NOT be changed. The multiplier SHALL combine with the multiplier of `BuffAmplify` by multiplication. The multiplier SHALL apply to every such value of that activation, the same values `BuffAmplify` changes. When the holder has several `CastAmplify` effects each SHALL be rolled, in slot order and then in the order of the effect list, and the `percent` of those that succeed SHALL be added.
 
-On success a skill event of the skill that holds the `CastAmplify` SHALL be recorded right after the skill event of the activation, with `triggered` true and `triggerKind` `Amplified`, at the same time, with no cost and taking no battle time; when several succeed, one event SHALL be recorded for each skill that holds a successful one, in slot order. Without success nothing SHALL be recorded. An activation without any of the values named above SHALL NOT be rolled for.
+On success a skill event of the skill that holds the `CastAmplify` SHALL be recorded right after the skill event of the activation, before any event the damage of that activation sets off (the opponent's `Rescued` restore), with `triggered` true and `triggerKind` `Amplified`, at the same time, with no cost and taking no battle time; when several succeed, one event SHALL be recorded for each skill that holds a successful one, in slot order. Without success nothing SHALL be recorded. An activation without any of the values named above SHALL NOT be rolled for.
 
 #### Scenario: The values of that cast are doubled
 
@@ -220,6 +226,12 @@ On success a skill event of the skill that holds the `CastAmplify` SHALL be reco
 - **GIVEN** a holder with an always-on `CastAmplify` of chance 25 and a support skill with a `Chance` condition of 80, a `StatChange` on the caster with `chance` 50 and a `Silence` of chance 30
 - **WHEN** the skill is activated
 - **THEN** the rolls are made in this order: the condition, the stat change's own chance, the silence, the `CastAmplify`
+
+#### Scenario: The opponent's rescue comes after the amplified event
+
+- **GIVEN** a holder with an always-on `CastAmplify` of chance 100 and a support skill with conditions that has a `PercentDamage` of 20 and raises the caster's physical damage by 20%, and an opponent with maximum HP 1000 at 300 HP that has an always-on `Rescue` with `hitPointsBelow` 25, `percentOfMaximumHitPoints` 40 and `uses` 1
+- **WHEN** the skill is activated
+- **THEN** the events are, in this order and at the same time, the skill event of the activation, the holder's `Amplified` skill event and the opponent's `Rescued` skill event with heal 400
 
 #### Scenario: Two holders of a successful roll
 

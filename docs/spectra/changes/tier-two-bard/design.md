@@ -1,25 +1,33 @@
 ## Context
 
-現況（2026-12-15 開檔確認；標「推測」的沒有確認）：
+現況（2026-12-15 開檔確認；2026-12-18 祈禱師（tier-two-priest，commit d92bda6b..4260928d）封存後逐項重對過內容檔與程式；標「推測」的沒有確認）：
 
 - **職業**：`backend/content/jobs.json` 的 job-16 叫舞者，二階、上一階是樂手（job-9）、轉職條件是樂手熟練度 Lv 3、主能力精神、傷害權重精神 1.1／敏捷 0.6、物理倍率 0.3、魔法倍率 0.7、穩定度 70、普通攻擊兩面，`masterySkillId` 是 skill-611。
 - **舊技能**：`job-skills.json` 的 job-16 教七招：skill-278 力量之舞、skill-286 魔力之舞、skill-294 敏捷之舞、skill-302 毀滅之舞、skill-384 葬心、skill-482 熱情律動、skill-492 華爾滋。沒有別的職業教這七招。怪物技能用到 skill-278（9 列）、skill-286（6 列）、skill-302（4 列）、skill-384（2 列：monster-471、monster-485）；武器「海鳴角笛」三件（item-1832、item-2338、item-2339）附帶 skill-294。
 - **奧義**：skill-611「幻舞」是暫代內容（被動、1 級、迴避率 +10 點），怪物與道具都沒有用到。
+- **內容數量**（2026-12-18，祈禱師移除 mission-331～333 與 monster-483 之後）：技能 108、任務 326（其中一般任務 318）、怪物 456（其中任務怪 101）、遭遇 840 列、怪物技能 652 列；帶 `requiredSkill` 的正式任務有 mission-328、mission-334、mission-337。
 - **任務**：mission-334「希望之歌．狂氣之舞(1)」要求 job-16 與 skill-384 Lv 2（前置 mission-317）；mission-335 的前置是 mission-334；mission-336 的前置是 mission-335，要打 monster-485 五隻，獎勵 item-3267「狂氣之星」。沒有任務以 mission-336 為前置。monster-485「聖獸 舞龍」的 `missionId` 是 mission-336，`encounters.json` 有 4 列、`monster-skills.json` 有 3 列。mission-334 要交的寵物 monster-183 與 mission-335 要的道具來源 monster-484 都是一般怪物（沒有 `missionId`）。item-3267 是 recipe-180 的材料，沒有別的來源。mission-253「舞者修煉(毀滅之舞)」、mission-254「舞者修煉(友情之舞)」只要求 job-16、沒有技能條件。
 - **現有零件能表達的**（`SkillParts.cs`、`SkillStrike.cs`、`SkillCaster.cs`、`SkillPartsReader.cs`、`SkillSummary.cs`）：
   - 出手來源 `Spirit`（要帶 `judgedAs`）；規格 skill-strikes 寫明能力來源的傷害不吃物理／魔法傷害的增減。
   - 出手的 `onHit` 可以放 `Silence`（`SkillCaster.Trigger` 會擲封鎖，機率乘上 1 − 對手的異常狀態抵抗）。
   - 自己的 `StatChange`（`PhysicalDamage`、`MagicDamage`、`HitRating` 的百分比、持續幾回合）；`BuffAmplify`（合奏）。
-  - `RestoreOverTime` 只接受 `scaling`、`rounds` 至少 1，不能放在常駐的一級。
+  - `RestoreOverTime` 的量是 `scaling` 或 `percentOfMaximum` 擇一；有發動條件的一級 `rounds` 至少 1（每次回復佔一個動作），常駐的一級 `rounds` 0（每回合都回、記在當下的時間不推進時鐘、合奏不放大）——祈禱師做的（主規格 skill-effects「Restoring over rounds」，測試 `AlwaysOnRestoreOverTimeTests`）。
 - **現有程式不能表達的**：
   - 自己與寵物一起吃的能力增減：`SkillTarget` 只有 `Caster`、`Opponent`；`WogBattle` 裡主角、寵物、怪物各有一個 `SkillCaster`，寵物只吃自己的效果。規格 pet-combat「Effects stay with the combatant they belong to」寫明這個對象留給之後的變更。
-  - 沉默機率依對手 HP 加成：`SilenceEffect` 只有固定的 `Chance` 與 `Rounds`；`SkillCaster.SkillOpponent` 沒有對手的最大 HP。
-  - 每回合回復照最大值比例、可以常駐：現在不行；同時在寫的變更 tier-two-priest 已經定義了這個零件（它的 skill-effects「Restoring over rounds」）。
+  - 沉默機率依對手 HP 加成：`SilenceEffect` 只有固定的 `Chance` 與 `Rounds`；`SkillCaster.SkillOpponent` 是（HP、SP、最大 SP、抵抗），沒有對手的最大 HP。
   - 「身上有增益時」這個條件、「施放輔助技能時機率放大」：都沒有。
 - **回合開頭的順序**（`WogBattle`）：持續傷害 → 每回合回復 → 三方的 `ExpireAtRoundStart`（到期的效果在這裡失效）。所以回復那一步看到的是「上一回合結束時還在的效果」。
+- **祈禱師加進戰鬥的東西**（2026-12-18 讀程式確認）：
+  - 低血回復（`Rescue`）的檢查點：`WogBattle` 用 `rescueDue` 記下這次受到傷害的一方，在每一下的斬殺與反射之後、命中後效果（`StrikeLanded`）之前、每一招技能結算並記事件之後、每一跳持續傷害之後各檢查一次（`Rescue(atSeconds)`）；只有受到大於 0 的傷害才檢查。這次的四個零件都不造成傷害（`whileBuffed` 與放大後的每回合回復是回復，不是傷害），不需要新的檢查點；會碰到的只有兩個順序，見「新零件一」「新零件四」。
+  - 一下打中之後的順序是：傷害 → 攻擊事件 → 斬殺 → 反射 → 低血回復 → 命中後效果。
+  - `SkillTriggerKind` 現在是 `FollowUp`、`Endured`、`Reflected`、`Executed`、`Rescued`；前端 `battleEvents.ts` 的 `skillTriggerKinds`、`battleLog.ts`（玩家與怪物／寵物兩個分支）、`adventureData.ts` 的轉換都認得 `Rescued`。
+  - `SkillPartRules.LevelPartsProblem` 的檢查串多了 `RestoreAmountProblem`（回復量恰好一種）與 `PriestPartsProblem`；後台存草稿（`SkillPartsCheck`）與預覽（`SkillPreviewText`）都只呼叫 `LevelPartsProblem` 與出手的檢查，`RoleProblem` 只在整份內容載入時跑：後台寫入時先跑紀錄的檢查（不過就回 400、草稿不變），通過就寫進草稿、再回報整份草稿載不載得起來（`ContentRecordService.SaveAsync`）——所以只放在 `RoleProblem` 的規則，後台寫入不會回 400，而是存進去之後草稿變成無效；預覽也擋不到。
+  - 後台技能紀錄（`SkillRecord.cs`）的效果種類清單（`JsonDerivedType`）多了 `Cleanse`、`Rescue`；`RestoreEffectRecord` 的 `lowHitPoints` 是巢狀紀錄（兩個欄位都必填）；`StatChangeEffectRecord.Target` 直接用 Domain 的 `SkillTarget`，所以這個列舉加值會改到 admin 的 OpenAPI。
+  - 判斷對象的程式都假設 `SkillTarget` 只有兩個值：`SkillCaster` 的 `Amplified`、`ApplyComposed` 兩處 `target == SkillTarget.Caster ? … : …`、`AfflictionRank`；`SkillPartRules` 的 `ActsOnCaster`、`LandsOnOpponent`、`HealthPointThresholdProblem`、`TriggerProblem`；`SkillSummary`（不是自己就寫「對手」）；admin 的 `SkillVo.skillTargets`、`skillEffectRows.ts` 與 `SkillEffectFields.tsx` 的 `onCaster`、`targetLabels`。
+  - 測試假資料：job-13 已改成祈禱師、job-10 的「狂戰士」已改成劍士（`jobTexts.ts` 的 job-10 是 Swordsman）；這份文件列的舞者測試（`Dancer()`、`Damage_OfADancerWithoutEquipment`、各處的 `dancer` 變數與註解）都還在。
 - **寵物**（規格 pet-combat）：帶寵物的戰鬥開場寵物不在場，每回合擲一次登場；寵物 HP 歸 0 就離場。寵物帶原怪物的技能。
 - **舊名出現的地方**：見下面「改名的影響範圍」。
-- **同時在寫的其他二階變更**（都還沒實作）：tier-two-priest、tier-two-mage、tier-two-fighter、tier-two-tamer、tier-two-hexer、tier-two-elemental-swordsman。重疊的地方見「和其他二階變更的先後」。
+- **其他二階變更**：tier-two-priest 已實作並在 2026-12-18 封存；還沒實作的有 tier-two-mage、tier-two-fighter、tier-two-tamer、tier-two-hexer、tier-two-elemental-swordsman。重疊的地方見「和其他二階變更的先後」。
 
 技能的數字來源是機制成品（`.design-work/work/mechanics/skilldata.py`）。**所有數字都是 Claude 擬的示意值**，這次照抄進內容檔，之後可以在後台改；平衡不在這次。
 
@@ -96,7 +104,7 @@
 
 ### 規格裡的例子
 
-- 拿舞者當例子的 10 條主規格條文：這次一起改成吟遊詩人（清單見「改名的影響範圍」）。差異是以 2026-12-16 的主規格全文為底、只換名稱。其中 character-stats 與 combat-formulas 的兩張職業表是全職業共用的大表，前後的變更各改自己那一列：開工前重併（tasks 1.1）時以當時的主規格為底——屆時祈禱師已經改過 job-13 與 job-10 那兩列——只改 job-16 自己那一列，其他列照當時的主規格原樣保留。
+- 拿舞者當例子的 10 條主規格條文：這次一起改成吟遊詩人（清單見「改名的影響範圍」）。差異是以 2026-12-18 祈禱師封存後的主規格全文為底、只換名稱。其中 character-stats 與 combat-formulas 的兩張職業表是全職業共用的大表，前後的變更各改自己那一列：這兩條已經帶著祈禱師改好的 job-13 祈禱師與 job-10 劍士，只改 job-16 自己那一列；主規格之後若再變，開工前（tasks 1.1）以當時的主規格為底再併一次。
 - 拿 mission-334／skill-384 當例子、而任務要移除的 4 條：
   - mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」：改成不指名正式任務（「一個要求某技能 Lv 2 的任務」）。這三條講的是任務規則，不是正式內容有哪些任務；對應的後端測試改用測試內容裡帶 `requiredSkill` 的任務。
   - wog-content-import「A skill condition is imported」：這條講的是正式內容照原版匯入了技能條件，只能指正式任務（匯入腳本已經退役，`WogImportTests` 釘的是正式內容檔）。改指 mission-337／skill-267（氣波）Lv 2：照實作順序，這個變更做完時 mission-337 還在。mission-337 之後由 tier-two-fighter 移除，這個情境的去留由那份變更決定（Claude 的決定、可改）。
@@ -125,7 +133,7 @@ monster-183 與 monster-484 是一般怪物，留著。item-3267 與 recipe-180 
 
 - `Silence` 可以帶 `chanceBonus`：`opponentHitPointsAbove`（1～99）與 `amount`（1～100 的整數，百分點）。
 - 擲封鎖的當下，被封鎖的那一方 HP × 100 大於 `opponentHitPointsAbove` × 最大 HP 時，機率加上 `amount`，最多 100；之後照舊乘上 1 − 對手的異常狀態抵抗。
-- 放在 `onHit` 時，看的是命中後效果結算當下的 HP：那一下的傷害、斬殺、反射帶的回復都結算完之後（Claude 的決定、可改；和現有程式呼叫 `StrikeLanded` 的位置一致）。
+- 放在 `onHit` 時，看的是命中後效果結算當下的 HP：那一下的傷害、斬殺、反射帶的回復都結算完之後（Claude 的決定、可改；和現有程式呼叫 `StrikeLanded` 的位置一致）。祈禱師加的低血回復（`Rescue`）也排在 `StrikeLanded` 之前，所以對手被這一下打到門檻以下、當場回復之後的 HP 才是擲沉默時看的 HP（2026-12-18 照同一個原則補上的推論、可改；規格多一個情境）。
 - 放在一級的效果清單時，看的是技能發動當下的 HP，同一次發動自己的削減目前 HP（`PercentDamage`）還沒扣（Claude 的決定、可改；現有程式是先擲封鎖、之後才把這次發動的傷害扣到對手身上）。
 - 可以放在一級的效果清單或出手的 `onHit`；玩家、怪物、寵物都一樣。
 - 說明文字：`命中後 封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +15），2 回合`。
@@ -160,6 +168,7 @@ monster-183 與 monster-484 是一般怪物，留著。item-3267 與 recipe-180 
   - 或者夥伴的 `OwnSide` 正值增減正落在持有者身上。
   - 不算的：技能還在持續、但算得上的效果已經結束（例如同一招的增益 2 回合、削弱 5 回合，第 3 回合起不算）；攻擊技能只在那一次出手生效的自己增減（出手結束就失效）；其他種類的效果（不耗 SP、必定命中／暴擊、追加傷害、連打、屬性等）；常駐技能；對手身上的削弱；負值；密藥。
   - 這些答案都和現有程式判斷「效果是否生效」的方式（`SkillCaster` 的 `ActiveEffects`）一致，實作時直接沿用。
+  - 祈禱師的零件照上面的規則：有發動條件的一級裡照最大值比例的 `RestoreOverTime` 算（種類是 `RestoreOverTime`）；解除減益（`Cleanse`）、當下的回復（含 `lowHitPoints`）是其他種類，不算；低血回復（`Rescue`）與常駐的每回合回復（默禱）是常駐技能，不算。
 - 用「上一回合結束時」是因為回復那一步排在到期處理之前（見 Context）：第 N 回合施放、持續 3 回合的戰歌，會在第 N+1、N+2、N+3 回合開頭各讓和聲回復一次；第 1 回合一定不回復。
 - 只能放在常駐一級的 `RestoreOverTime`；`false` 等同沒寫。
 - 說明文字前綴「有增益時 」：`有增益時 每回合回復 HP 最大值×1.5%`。
@@ -174,14 +183,15 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 - 持有者發動一招**有發動條件、定位是輔助**的技能（不分時機：出手前、命中後、回合結束、普通攻擊命中後都算），而且那一級的效果清單裡至少有一個會被放大的值（不看 `onHit` 與帶 `when` 的效果）時擲一次。成功：那次發動在它持續的期間，會被放大的值乘上 1 + `percent` ÷ 100。
 - 擲骰的位置（Claude 的決定、可改）：那次發動的最後一個骰——條件的機率、效果自己的機率、封鎖都擲完之後。可以放大的效果自己的機率沒擲中時照樣擲（看的是那一級有沒有這種值，不看擲骰結果），成功也照樣記事件。
 - 會被放大的值和合奏相同：對象是 `Caster` 或 `OwnSide` 的正值 `StatChange`、`DamageReduction` 的 `percent`、`RestoreOverTime` 每次的回復量。回合數、機率、對手身上的效果、當下的回復都不變（機制成品：「加倍的是效果的數值，不是持續回合」）。和合奏相乘。
-- 成功時緊接在那一招的技能事件後面記一筆技能事件：技能是帶 `CastAmplify` 的那一招、`triggered` 為真、`triggerKind` 是 `Amplified`，和那一招同一個時間、不佔戰鬥時間、沒有消耗。沒成功不記。
+- 成功時緊接在那一招的技能事件後面記一筆技能事件：技能是帶 `CastAmplify` 的那一招、`triggered` 為真、`triggerKind` 是 `Amplified`，和那一招同一個時間、不佔戰鬥時間、沒有消耗。沒成功不記。那一招同時削減對手 HP（`PercentDamage`）而觸發對手的低血回復時，`Amplified` 排在對手的 `Rescued` 之前（2026-12-18 照「緊接在後面」補上的推論、可改；現有程式是記完施放事件就檢查低血回復，實作時要把 `Amplified` 插在兩者之間；規格多一個情境）。
+- 和祈禱師的零件：治癒術這種只有當下回復與解除減益的一級沒有會被放大的值，不擲；低血回復（`Rescue`）與常駐的每回合回復是常駐技能，不會被放大。
 - 持有者有好幾個 `CastAmplify` 時各擲各的（照技能欄順序、同一招裡照效果順序），成功的 `percent` 相加；每一招有擲中的各記一筆 `Amplified` 事件，照技能欄順序。
 - 只能放在常駐一級的效果清單，`rounds` 0；不能放在 `onHit`，不能帶 `when`、`trigger`、`whileHitPointsBelow`、`openingRounds`。
 - 說明文字：`施放輔助技能時 25% 機率，這次的增益效果 +100%`。
 
 ### 戰報與畫面
 
-- `BattleEvents.cs` 的 `SkillTriggerKind` 多 `Amplified`；OpenAPI 與前端 `schema.ts` 重新產生（不手改）；前端 `battleEvents.ts` 的 `skillTriggerKinds` 與 `battleLog.ts` 跟著認得。
+- `BattleEvents.cs` 的 `SkillTriggerKind`（現在到 `Rescued`）多 `Amplified`；OpenAPI 與前端 `schema.ts` 重新產生（不手改）；前端照 `Rescued` 的做法：`battleEvents.ts` 的 `skillTriggerKinds`、`battleLog.ts` 玩家與怪物／寵物兩個分支跟著認得，`adventureData.ts` 的轉換靠 `skillTriggerKinds` 不用另外改。
 - 戰報兩句：玩家「`<技能>`！這次的增益效果提高了。」、怪物與寵物「`<名字>`的`<技能>`！這次的增益效果提高了。」舞台不播技能發動的演出、不顯示數字。
 - 給寵物的戰歌不另外記事件；戰歌自己的技能事件照舊。和聲的回復用現有的「持續作用」句子。
 - 不改版面、不新增動畫。
@@ -202,13 +212,12 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 
 主對話定的實作順序：tier-two-priest → **tier-two-bard** → tier-two-mage → tier-two-fighter → tier-two-elemental-swordsman → tier-two-hexer → tier-two-tamer。
 
-- **tier-two-priest 先做，由它定「每回合回復可以常駐、可以照最大值比例」的規則**（它的 skill-effects「Restoring over rounds」）：常駐的回復每回合都回、順序是主角 → 在場的寵物 → 怪物、寵物只在場的回合回、被沉默照常、事件記在當下的戰鬥時間不推進時鐘、合奏不放大。這個變更直接用它的欄位 `percentOfMaximum` 與常駐規則，不另外改那一條；`whileBuffed` 是加在它上面的新條文。
-- **這個變更的 MODIFIED 條文是以 2026-12-15 的主規格為底寫的**。祈禱師封存後，下面三條主規格已經多了祈禱師的內容，動工前要以當時的主規格重併（tasks 1.1），不然封存時會把祈禱師加的內容蓋掉：
-  - adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」（祈禱師加 `Rescued` 與它的句子、情境）
-  - missions「Completing a mission」（祈禱師在移除清單加 mission-331～333 與 monster-483）
-  - wog-content-import「Missions, monsters and recipes use the extended rules」（祈禱師在例外清單加 monster-483）
-  改名的 10 條也要重併：character-stats「Jobs define the main stat and the HP and SP growth」與 combat-formulas「Jobs define how damage is built」兩張大表祈禱師改過 job-13、job-10 那兩列，以當時的主規格為底、只改 job-16 那一列；其餘 8 條逐條對過。
-  其餘 MODIFIED（pet-combat「Effects stay with the combatant they belong to」、mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」）祈禱師沒有改，但同樣要對一次。
+- **tier-two-priest 已經做完（2026-12-18 封存），「每回合回復可以常駐、可以照最大值比例」的規則在主規格與程式裡**（skill-effects「Restoring over rounds」）：常駐的回復每回合都回、順序是主角 → 在場的寵物 → 怪物、寵物只在場的回合回、被沉默照常、事件記在當下的戰鬥時間不推進時鐘、合奏不放大。這個變更直接用它的欄位 `percentOfMaximum` 與常駐規則，不另外改那一條；`whileBuffed` 是加在它上面的新條文。
+- **這個變更的 17 條 MODIFIED 已在 2026-12-18 以祈禱師封存後的主規格（commit 4260928d）重併**：每一條以主規格當時的全文為底，套上這個變更原本相對於舊主規格（commit 39247113）的改動；逐條比對過「重併後和現在主規格的差異」等於「原本和舊主規格的差異」。
+  - 主規格有變、兩邊都要留的 5 條：adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」（保留祈禱師的 `Rescued`、兩句戰報、「A rescue after enduring」與兩個常駐回復的情境，再加 `Amplified`；`triggerKind` 的清單是 `FollowUp`、`Endured`、`Reflected`、`Executed`、`Rescued`、`Amplified`）；missions「Completing a mission」（移除清單在祈禱師的 mission-331～333、monster-483 後面接 mission-334～336、monster-485）；wog-content-import「Missions, monsters and recipes use the extended rules」（例外的任務怪是 monster-473、475、476、483、485 五隻，保留「忙碌的一天」的情境）；character-stats「Jobs define the main stat and the HP and SP growth」與 combat-formulas「Jobs define how damage is built」（保留 job-10 劍士、job-13 祈禱師，只改 job-16 那一列）。
+  - 其餘 12 條祈禱師沒有改到主規格的那一條，差異和原本相同。
+  - 這個變更 ADDED 的條文和主規格現有條文沒有同名的。
+  - 主規格在開工前又變了的話，tasks 1.1 再併一次；封存前 tasks 5.3 再對一次。
 - 排在後面的變更同樣以當時的主規格為底：adventure-screen 那一條的 `triggerKind`（魔導師加 `Delayed`、馴獸師加 `PetRevived`）、missions 與 wog-content-import 的清單（魔導師、格鬥家）都要保留這次加的 `Amplified` 與 mission-334～336、monster-485。
 - wog-content-import「A skill condition is imported」這次改指 mission-337；tier-two-fighter 移除 mission-337 時決定這個情境的去留。
 - tier-two-fighter 開放能力增減的 `stacking` 時，要加上「`OwnSide` 不能帶 `stacking`」。
@@ -219,7 +228,9 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 ### 硬規則
 
 - 遊戲規則只在 Domain：四個零件的結算在 `SkillCaster`、`WogBattle`；Api 不做計算。
-- 載入檢查分兩層（照現有做法）：放在哪裡、數值範圍、能不能和別的欄位一起用，寫在 Domain 的 `SkillPartRules.LevelPartsProblem`（內容載入與後台草稿共用）；欄位寫在不認得它的效果種類上（`DamageReduction` 帶 `target`、`Restore` 帶 `whileBuffed`、`Stun` 帶 `chanceBonus`），由 Infrastructure 的 `SkillPartsReader` 的欄位白名單擋下——Domain 的型別本來就放不進這些欄位，後台的紀錄型別也一樣。攻擊技能不能有 `OwnSide` 要看技能的定位，和現有的 `RoleProblem` 放在一起。
+- 載入檢查分兩層（照現有做法）：放在哪裡、數值範圍、能不能和別的欄位一起用，寫在 Domain 的 `SkillPartRules.LevelPartsProblem`（內容載入、後台存草稿與後台預覽共用；照 `PriestPartsProblem` 的做法加一個這次零件的檢查接進去）；欄位寫在不認得它的效果種類上（`DamageReduction` 帶 `target`、`Restore` 帶 `whileBuffed`、`Stun` 帶 `chanceBonus`），由 Infrastructure 的 `SkillPartsReader` 的欄位白名單擋下——Domain 的型別本來就放不進這些欄位，後台的紀錄型別也一樣。
+- 祈禱師審查的教訓（2026-12-18）：後台的紀錄能表達出來的錯，都要由 `SkillPartRules` 擋，不能只靠 `SkillPartsReader`——存草稿與預覽走的是紀錄轉成 Domain 型別再呼叫 `LevelPartsProblem`，不經過 reader。這次屬於這一類的：`OwnSide` 帶 `scaling`、`chanceBonus` 的兩個數值範圍、`whileBuffed` 放在有發動條件的一級、`CastAmplify` 的 `chance`／`percent`／`rounds` 與放的位置。`chanceBonus` 在後台紀錄裡照 `lowHitPoints` 做成兩個欄位都必填的巢狀紀錄，所以「少一個欄位」只會出現在內容檔，由 reader 擋。
+- 攻擊技能不能有 `OwnSide` 要看技能的定位：`LevelPartsProblem` 本來就收 `role`，檢查放在那裡（2026-12-18 改的；原本寫「和 `RoleProblem` 放在一起」，但 `RoleProblem` 只在整份內容載入時跑，後台寫入不會因此回 400、預覽也擋不到，和 skill-effects「The bard parts are refused where they are not supported」「checking a draft SHALL refuse」、content-draft「回 400 且草稿不變」對不上）。
 - 內容只改 `backend/content/*.json`，用完整名稱：`OwnSide`、`chanceBonus`（`opponentHitPointsAbove`、`amount`）、`whileBuffed`、`CastAmplify`（`chance`、`percent`）。
 - `backend/openapi`、`frontend/src/api/schema.ts`、`admin/src/api/schema.ts` 是產生檔，用 `dotnet build` 與 `pnpm generate:api` 重新產生。
 - 後台只寫草稿；admin endpoint 不新增。
@@ -280,6 +291,7 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 ## 給主對話
 
 - **機制成品要回頭更新**（`.design-work/work/mechanics`，「EBO 遊戲機制」成品）：吟遊詩人做完後，把葬心、戰歌、和聲、安可標成已做進遊戲，並補上這次定下來、成品還沒寫的規則——「身上有增益」的逐效果定義（plan-interactions 的草稿是一句話）、安可的擲骰位置與放大範圍、沉默機率加成看哪個時間點的 HP、`OwnSide` 不能放在攻擊技能、戰歌的命中只給自己。Open Questions 有改動時一起更新。
-- **舊職業名：做哪個職業就在那份提案一起改**（主對話 2026-12-16 的決定）。這份已經把寫「舞者」的 10 條加回來。2026-12-16 查其他提案（沒有去改）：tier-two-tamer 已經這樣做（character-stats、combat-formulas 兩張表與 item-use 的情境）；tier-two-fighter 的 design 還寫「主規格的表不改、等二階做完一次整理」，沒有這幾條的差異，要補。`jobTexts.ts` 的 job-10 也還是 Berserker／狂戰士。
+- **舊職業名：做哪個職業就在那份提案一起改**（主對話 2026-12-16 的決定）。這份已經把寫「舞者」的 10 條加回來。2026-12-16 查其他提案（沒有去改，2026-12-18 沒有重查）：tier-two-tamer 已經這樣做（character-stats、combat-formulas 兩張表與 item-use 的情境）；tier-two-fighter 的 design 還寫「主規格的表不改、等二階做完一次整理」，沒有這幾條的差異，要補。job-10 的舊名（狂戰士／Berserker）祈禱師已經改完。
+- **2026-12-18 對齊祈禱師時補上的兩個推論，請確認**：(1) 葬心這類 `onHit` 沉默的機率加成，看的是對手低血回復（`Rescue`）之後的 HP；(2) 安可的 `Amplified` 事件排在那一招觸發的對手 `Rescued` 事件之前。兩個都寫進 skill-effects 的差異各一個情境，不同意就拿掉那兩個情境與 design 對應的句子。
 - **tier-two-mage、tier-two-fighter 的 wog-content-import 差異**目前還照抄「mission-334／skill-384」那個情境；這個變更封存後主規格會變成 mission-337／skill-267，它們重併時會跟著換，fighter 要決定情境的去留。
 - 數字都是示意值；安可擲中時戰歌 Lv 10 每回合回 20% 最大 SP、5 回合回滿（冷卻 7），平衡時留意。
