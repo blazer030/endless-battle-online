@@ -640,7 +640,7 @@ public class SkillCasterTests
         var healthPoints = 100;
         var after = new List<int>();
 
-        caster.CastFollowUp(() => new SkillCaster.CasterResources(healthPoints, 0), new ScriptedRandom(0.0), () => new SkillCaster.SkillOpponent(100, 0, 0, 0), cast =>
+        caster.CastFollowUp(() => new SkillCaster.CasterResources(healthPoints, 0), new ScriptedRandom(0.0), () => new SkillCaster.SkillOpponent(100, 0, 0, 0, 0), cast =>
         {
             after.Add(cast.HealthPointsAfter);
             healthPoints = cast.HealthPointsAfter - 30;

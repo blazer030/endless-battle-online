@@ -492,7 +492,7 @@ public static class WogBattle
                 var affected = OpponentOf(attacker);
                 if (landedHit
                     && attacker.Caster.StrikeLanded(strikeHits[hit].Entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
-                        affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker)) is { } triggered)
+                        affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), opponentMaxHealthPoints: affected.Initial.MaxHealthPoints) is { } triggered)
                 {
                     RecordTriggered(attacker, triggered, hitSeconds);
                     ApplyModifiers();
@@ -524,7 +524,7 @@ public static class WogBattle
             var waitedOn = OpponentOf(attacker);
             if (strikeHits.Count > 0 && attacker.HealthPoints > 0
                 && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
-                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker)) is { } waited)
+                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), opponentMaxHealthPoints: waitedOn.Initial.MaxHealthPoints) is { } waited)
             {
                 RecordTriggered(attacker, waited, lastHitSeconds);
             }
@@ -595,7 +595,7 @@ public static class WogBattle
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
                     var affected = OpponentOf(attacker);
                     if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
-                            affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), cast.Equipped) is { } triggered)
+                            affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), cast.Equipped, affected.Initial.MaxHealthPoints) is { } triggered)
                     {
                         RecordTriggered(attacker, triggered, atSeconds);
                         ApplyModifiers();
@@ -612,7 +612,7 @@ public static class WogBattle
 
             var waitedOn = OpponentOf(attacker);
             if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
-                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), cast.Equipped) is { } waited)
+                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), cast.Equipped, waitedOn.Initial.MaxHealthPoints) is { } waited)
             {
                 RecordTriggered(attacker, waited, atSeconds);
                 ApplyModifiers();
@@ -745,7 +745,7 @@ public static class WogBattle
         SkillCaster.SkillOpponent SkillOpponentOf(Fighter caster)
         {
             var opponent = OpponentOf(caster);
-            return new(opponent.HealthPoints, opponent.ManaPoints, opponent.Initial.MaxManaPoints, ResistanceOf(opponent, caster));
+            return new(opponent.HealthPoints, opponent.ManaPoints, opponent.Initial.MaxManaPoints, ResistanceOf(opponent, caster), opponent.Initial.MaxHealthPoints);
         }
 
         // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間

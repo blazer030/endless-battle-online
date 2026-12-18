@@ -451,8 +451,8 @@ public sealed class SkillCaster
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
     public IReadOnlyList<SkillCast> CastBeforeAttack(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0, int opponentMaxHealthPoints = 0) =>
+        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints),
             SkillRole.Support);
 
     // 同上，但施放者的 HP、SP 向 caster 取，每一招判定前向 opponent 取對手目前的樣子，發動的一招馬上交給 settle 結算，結算完才判定下一招
@@ -461,8 +461,8 @@ public sealed class SkillCaster
 
     // 輪到自己出手：依欄位順序找第一招放得出來的攻擊技能，發動一招就停，後面的不判定、不擲骰
     public IReadOnlyList<SkillCast> CastAttack(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0, int opponentMaxHealthPoints = 0) =>
+        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints),
             SkillRole.Attack, firstOnly: true);
 
     // 同上，對手與結算的方式同 CastBeforeAttack 的逐招版本
@@ -473,8 +473,8 @@ public sealed class SkillCaster
     // 主動技能施放後本回合持續中，同一回合不會再發動
     public IReadOnlyList<SkillCast> CastAfterHit(
         SkillTiming timing, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
-        double opponentResistance = 0, bool critical = false) =>
-        Cast(timing, healthPoints, manaPoints, random, damage, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance), critical: critical);
+        double opponentResistance = 0, bool critical = false, int opponentMaxHealthPoints = 0) =>
+        Cast(timing, healthPoints, manaPoints, random, damage, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints), critical: critical);
 
     // 同上，對手與結算的方式同 CastBeforeAttack 的逐招版本
     public void CastAfterHit(
@@ -558,16 +558,16 @@ public sealed class SkillCaster
     // 普通攻擊打中、對手還站著時（規格 skill-strikes「Skills can follow the caster's normal attack」）：常駐的一定發動，有條件的照命中後的規則。
     // 回傳發動的技能，戰鬥接著打它那一級的出手清單
     public IReadOnlyList<SkillCast> CastFollowUp(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0, int opponentMaxHealthPoints = 0) =>
+        Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));
 
     // 同上，對手與結算的方式同 CastBeforeAttack 的逐招版本：settle 打完這一招的出手清單才判定下一招
     public void CastFollowUp(Func<CasterResources> caster, IRandomSource random, Func<SkillOpponent> opponent, Action<SkillCast> settle) =>
         Cast(SkillTiming.AfterNormalAttackHit, caster, random, damage: 0, opponent, settle);
 
 
-    // 對手在一招判定當下的樣子：目前的 HP、SP、SP 上限與異常狀態抵抗率（%）
-    public readonly record struct SkillOpponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
+    // 對手在一招判定當下的樣子：目前的 HP、SP、SP 上限、異常狀態抵抗率（%）與 HP 上限
+    public readonly record struct SkillOpponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance, int MaxHealthPoints);
 
     // 施放者在一招判定當下的 HP、SP
     public readonly record struct CasterResources(int HealthPoints, int ManaPoints);
@@ -577,7 +577,7 @@ public sealed class SkillCaster
     // skill 是追加出手的技能，沒給時是這次出手的攻擊技能。回傳結算結果；沒有觸發時 null
     public SkillCast? StrikeLanded(
         int entry, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
-        double opponentResistance = 0, EquippedSkill? skill = null)
+        double opponentResistance = 0, EquippedSkill? skill = null, int opponentMaxHealthPoints = 0)
     {
         if ((skill ?? attacking) is not { } equipped)
         {
@@ -590,7 +590,7 @@ public sealed class SkillCaster
             return null;
         }
 
-        return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+        return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));
     }
 
     // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、critical 是有沒有一下打中且暴擊、damage 是打中的每一下傷害的總和。
@@ -598,7 +598,7 @@ public sealed class SkillCaster
     // 不進入冷卻的效果成立時清掉這次發動開始的冷卻；skill 同 StrikeLanded。回傳結算結果，沒有效果生效時 null
     public SkillCast? StrikesDone(
         int landed, bool critical, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
-        int opponentMaxManaPoints = 0, double opponentResistance = 0, EquippedSkill? skill = null)
+        int opponentMaxManaPoints = 0, double opponentResistance = 0, EquippedSkill? skill = null, int opponentMaxHealthPoints = 0)
     {
         if ((skill ?? attacking) is not { } equipped)
         {
@@ -626,7 +626,7 @@ public sealed class SkillCaster
         List<SkillEffect> waiting = [.. holding.Where(effect => effect is not ResetCooldownEffect)];
         return waiting.Count == 0
             ? null
-            : Trigger(equipped, waiting, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+            : Trigger(equipped, waiting, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));
     }
 
     // 觸發的效果生效：沒擲中自己機率的不算；當下結算的效果馬上結算
@@ -651,8 +651,8 @@ public sealed class SkillCaster
 
     // 回合結束時嘗試施放
     public IReadOnlyList<SkillCast> CastAtRoundEnd(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.RoundEnd, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0, int opponentMaxHealthPoints = 0) =>
+        Cast(SkillTiming.RoundEnd, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));
 
     // 同上，對手與結算的方式同 CastBeforeAttack 的逐招版本
     public void CastAtRoundEnd(Func<CasterResources> caster, IRandomSource random, Func<SkillOpponent> opponent, Action<SkillCast> settle) =>
