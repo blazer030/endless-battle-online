@@ -224,6 +224,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ExecuteEffectRecord), "Execute")]
 [JsonDerivedType(typeof(CleanseEffectRecord), "Cleanse")]
 [JsonDerivedType(typeof(RescueEffectRecord), "Rescue")]
+[JsonDerivedType(typeof(CastAmplifyEffectRecord), "CastAmplify")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -337,6 +338,16 @@ public sealed record RescueEffectRecord : SkillEffectRecord
     public required int Rounds { get; init; }
 }
 
+// 常駐的施放時放大：發動有條件的輔助技能時擲 chance，成功時那一次的增益 +percent%
+public sealed record CastAmplifyEffectRecord : SkillEffectRecord
+{
+    public required int Chance { get; init; }
+
+    public required double Percent { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
 // 減少冷卻：由 trigger NormalAttackHit 觸發
 public sealed record ReduceCooldownEffectRecord : SkillEffectRecord
 {
@@ -441,6 +452,17 @@ public sealed record SilenceEffectRecord : SkillEffectRecord
     public required int Chance { get; init; }
 
     public required int Rounds { get; init; }
+
+    // 對手 HP 高時機率加成；沒有時不寫這個鍵，寫在 rounds 之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SilenceChanceBonusRecord? ChanceBonus { get; init; }
+}
+
+public sealed record SilenceChanceBonusRecord
+{
+    public required int OpponentHitPointsAbove { get; init; }
+
+    public required int Amount { get; init; }
 }
 
 public sealed record PercentDamageEffectRecord : SkillEffectRecord
@@ -479,6 +501,10 @@ public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
     public double? PercentOfMaximum { get; init; }
 
     public required int Rounds { get; init; }
+
+    // 常駐一級才能用：身上有增益時才回復；不是真的時候不寫這個鍵，寫在 rounds 之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WhileBuffed { get; init; }
 }
 
 public sealed record BuffAmplifyEffectRecord : SkillEffectRecord

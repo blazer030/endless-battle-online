@@ -53,6 +53,7 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "Execute", label: "斬殺" },
   { value: "Cleanse", label: "解除減益" },
   { value: "Rescue", label: "低血回復" },
+  { value: "CastAmplify", label: "施放時放大" },
 ]
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
@@ -79,7 +80,11 @@ const statLabels: Record<SkillStat, string> = {
   StatusResistanceRating: "異常狀態抵抗",
 }
 
-const targetLabels: Record<SkillTarget, string> = { Caster: "自己", Opponent: "對手" }
+const targetLabels: Record<SkillTarget, string> = {
+  Caster: "自己",
+  Opponent: "對手",
+  OwnSide: "自己與寵物",
+}
 
 const attackKindLabels: Record<SkillAttackKind, string> = {
   Physical: "物理",
@@ -250,6 +255,7 @@ const levelOnlyKinds: EffectKind[] = [
   "Execute",
   "Cleanse",
   "Rescue",
+  "CastAmplify",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -289,8 +295,10 @@ export function EffectRowFields({
   const trigger =
     !onHit &&
     (onCaster || kind === "ReduceCooldown" || kind === "GuaranteedStrike" || kind === "Execute")
-  const opening = !onHit && kind !== undefined && openable(kind)
-  const extendable = !onHit && kind !== undefined && extendableKind(kind)
+  // 對象我方的能力增減不能延長、也沒有開場回合
+  const ownSide = kind === "StatChange" && target === "OwnSide"
+  const opening = !onHit && !ownSide && kind !== undefined && openable(kind)
+  const extendable = !onHit && !ownSide && kind !== undefined && extendableKind(kind)
   const nestedNumber = (name: string[], text: string) => (
     <Field>
       <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
@@ -460,6 +468,17 @@ export function EffectRowFields({
             </Field>
             {modeSelect(["scaling", "percentOfMaximum"])}
             {mode === "percentOfMaximum" && modeValue()}
+            <Field>
+              <Form.Item name={[rowName, "whileBuffed"]} valuePropName="checked" label=" ">
+                <Checkbox aria-label={`${label} 有增益時才回復`}>有增益時才回復</Checkbox>
+              </Form.Item>
+            </Field>
+          </>
+        )}
+        {kind === "CastAmplify" && (
+          <>
+            {number("chance", "機率", true)}
+            {number("percent", "百分比")}
           </>
         )}
         {kind === "Cleanse" && number("count", "個數", true)}
@@ -473,6 +492,16 @@ export function EffectRowFields({
         {kind === "Endure" && number("uses", "次數", true)}
         {kind === "BuffAmplify" && number("percent", "百分比")}
         {(kind === "Stun" || kind === "Silence") && number("chance", "機率", true)}
+        {kind === "Silence" && (
+          <>
+            {optionalNestedNumber(
+              ["chanceBonus", "opponentHitPointsAbove"],
+              "加成對手 HP 高於（%，可不填）",
+              "加成對手 HP 高於",
+            )}
+            {optionalNestedNumber(["chanceBonus", "amount"], "加成機率（可不填）", "加成機率")}
+          </>
+        )}
         {(kind === "PercentDamage" || kind === "ElementAdvantage") && number("percent", "百分比")}
         {kind === "ReduceSkillPoints" && (
           <>

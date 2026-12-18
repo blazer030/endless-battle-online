@@ -51,7 +51,8 @@ export const skillBases = [
 ] as const
 export type SkillBasis = (typeof skillBases)[number]
 
-export const skillTargets = ["Caster", "Opponent"] as const
+// OwnSide：施放者與在場的寵物（夥伴）
+export const skillTargets = ["Caster", "Opponent", "OwnSide"] as const
 export type SkillTarget = (typeof skillTargets)[number]
 
 export const skillAttackKinds = ["Physical", "Magic", "Any"] as const
@@ -232,7 +233,13 @@ type SkillEffectPartVo =
       readonly lowHitPoints?: { readonly below: number; readonly multiplier: number }
     }
   | { readonly kind: "Stun"; readonly chance: number; readonly rounds: number }
-  | { readonly kind: "Silence"; readonly chance: number; readonly rounds: number }
+  // 對手 HP 高於 opponentHitPointsAbove% 時機率再 +amount
+  | {
+      readonly kind: "Silence"
+      readonly chance: number
+      readonly rounds: number
+      readonly chanceBonus?: { readonly opponentHitPointsAbove: number; readonly amount: number }
+    }
   | {
       readonly kind: "PercentDamage" | "ElementAdvantage"
       readonly percent: number
@@ -258,6 +265,8 @@ type SkillEffectPartVo =
       readonly scaling?: readonly SkillScalingVo[]
       readonly percentOfMaximum?: number
       readonly rounds: number
+      // 身上有增益時才回復（只放在常駐的一級）
+      readonly whileBuffed?: boolean
     }
   | {
       readonly kind: "ReduceSkillPoints"
@@ -302,6 +311,13 @@ type SkillEffectPartVo =
       readonly hitPointsBelow: number
       readonly percentOfMaximumHitPoints: number
       readonly uses: number
+      readonly rounds: number
+    }
+  // 發動有條件的輔助技能時 chance% 機率讓那一次的增益 +percent%（只放在常駐的一級）
+  | {
+      readonly kind: "CastAmplify"
+      readonly chance: number
+      readonly percent: number
       readonly rounds: number
     }
 

@@ -56,6 +56,10 @@ export type EffectRow = {
   hitPointsBelow?: number
   // 開場回合；清空時是 null，存檔時不寫
   openingRounds?: number | null
+  // 封鎖的機率加成；清空時是 null，兩格都空才不存
+  chanceBonus?: { opponentHitPointsAbove?: number | null; amount?: number | null } | null
+  // 每回合回復要等增益；不勾時不寫
+  whileBuffed?: boolean
 }
 
 // 沒有回合的種類：不顯示回合欄，也不能延長
@@ -67,7 +71,8 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "GuaranteedStrike" ||
   kind === "Execute" ||
   kind === "Cleanse" ||
-  kind === "Rescue"
+  kind === "Rescue" ||
+  kind === "CastAmplify"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
@@ -128,6 +133,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds: 0, count: 1 }
     case "Rescue":
       return { kind, rounds: 0, hitPointsBelow: 25, percentOfMaximumHitPoints: 40, uses: 1 }
+    case "CastAmplify":
+      return { kind, rounds: 0, chance: 25, percent: 100 }
   }
 }
 
@@ -168,6 +175,15 @@ const lowHitPointsOf = (row: EffectRow) => {
     : { lowHitPoints: { below: below ?? 0, multiplier: multiplier ?? 0 } }
 }
 
+// 機率加成兩格都空才不送；只填一格時照樣送出、缺的給 0，由後端擋下（同低血加倍）
+const chanceBonusOf = (row: EffectRow) => {
+  const above = row.chanceBonus?.opponentHitPointsAbove ?? null
+  const amount = row.chanceBonus?.amount ?? null
+  return above === null && amount === null
+    ? {}
+    : { chanceBonus: { opponentHitPointsAbove: above ?? 0, amount: amount ?? 0 } }
+}
+
 // 清空的選填機率不送出
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
@@ -176,6 +192,7 @@ const optionalChance = (row: EffectRow) =>
 // 而且這一列的種類與對象有那個欄位時才寫（表單只對這些列顯示）
 export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
   const onCaster = row.kind === "StatChange" && row.target === "Caster"
+  const ownSide = row.kind === "StatChange" && row.target === "OwnSide"
   const extension = row.extension
   const triggered =
     onCaster ||
@@ -193,7 +210,7 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
     !(onCaster || row.kind === "DamageReduction")
       ? {}
       : { whileHitPointsBelow: row.whileHitPointsBelow }),
-    ...(extension?.trigger === undefined || !extendable(row.kind)
+    ...(extension?.trigger === undefined || ownSide || !extendable(row.kind)
       ? {}
       : {
           extension: {
@@ -202,7 +219,10 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
             maximum: extension.maximum ?? 0,
           },
         }),
-    ...(row.openingRounds === undefined || row.openingRounds === null || !openable(row.kind)
+    ...(row.openingRounds === undefined ||
+    row.openingRounds === null ||
+    ownSide ||
+    !openable(row.kind)
       ? {}
       : { openingRounds: row.openingRounds }),
   }
@@ -254,8 +274,9 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
         ...lowHitPointsOf(row),
       }
     case "Stun":
-    case "Silence":
       return { kind, chance: row.chance ?? 0, rounds }
+    case "Silence":
+      return { kind, chance: row.chance ?? 0, rounds, ...chanceBonusOf(row) }
     case "PercentDamage":
     case "ElementAdvantage":
     case "BuffAmplify":
@@ -270,6 +291,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
           ? { percentOfMaximum: row.percentOfMaximum ?? 0 }
           : { scaling: scalingOf(row) }),
         rounds,
+        ...(row.whileBuffed === true ? { whileBuffed: true } : {}),
       }
     case "Endure":
       return { kind, uses: row.uses ?? 1, rounds }
@@ -332,5 +354,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
         uses: row.uses ?? 1,
         rounds: 0,
       }
+    case "CastAmplify":
+      return { kind, chance: row.chance ?? 0, percent: row.percent ?? 0, rounds: 0 }
   }
 }

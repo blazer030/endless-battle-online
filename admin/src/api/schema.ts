@@ -2074,6 +2074,12 @@ export interface components {
             /** Format: double */
             winRateChange: null | number;
         };
+        SilenceChanceBonusRecord: {
+            /** Format: int32 */
+            opponentHitPointsAbove: number;
+            /** Format: int32 */
+            amount: number;
+        };
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
         SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"];
@@ -2126,7 +2132,7 @@ export interface components {
             /** Format: int32 */
             maximum?: null | number;
         };
-        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"];
+        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"] | components["schemas"]["SkillEffectRecordCastAmplifyEffectRecord"];
         SkillEffectRecordActsFirstEffectRecord: {
             /** @enum {string} */
             kind?: "ActsFirst";
@@ -2188,6 +2194,23 @@ export interface components {
         SkillEffectRecordBuffAmplifyEffectRecord: {
             /** @enum {string} */
             kind?: "BuffAmplify";
+            /** Format: double */
+            percent: number;
+            /** Format: int32 */
+            rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordCastAmplifyEffectRecord: {
+            /** @enum {string} */
+            kind?: "CastAmplify";
+            /** Format: int32 */
+            chance: number;
             /** Format: double */
             percent: number;
             /** Format: int32 */
@@ -2484,6 +2507,7 @@ export interface components {
             percentOfMaximum?: null | number;
             /** Format: int32 */
             rounds: number;
+            whileBuffed?: boolean;
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
@@ -2499,6 +2523,7 @@ export interface components {
             chance: number;
             /** Format: int32 */
             rounds: number;
+            chanceBonus?: null | components["schemas"]["SilenceChanceBonusRecord"];
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */

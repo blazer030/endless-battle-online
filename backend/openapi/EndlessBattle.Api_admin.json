@@ -3398,6 +3398,23 @@
           }
         }
       },
+      "SilenceChanceBonusRecord": {
+        "required": [
+          "opponentHitPointsAbove",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "opponentHitPointsAbove": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SkillAttackKind": {
         "enum": [
           "Physical",
@@ -3690,6 +3707,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordRescueEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordCastAmplifyEffectRecord"
           }
         ],
         "discriminator": {
@@ -3721,7 +3741,8 @@
             "GuaranteedStrike": "#/components/schemas/SkillEffectRecordGuaranteedStrikeEffectRecord",
             "Execute": "#/components/schemas/SkillEffectRecordExecuteEffectRecord",
             "Cleanse": "#/components/schemas/SkillEffectRecordCleanseEffectRecord",
-            "Rescue": "#/components/schemas/SkillEffectRecordRescueEffectRecord"
+            "Rescue": "#/components/schemas/SkillEffectRecordRescueEffectRecord",
+            "CastAmplify": "#/components/schemas/SkillEffectRecordCastAmplifyEffectRecord"
           }
         }
       },
@@ -4012,6 +4033,77 @@
               "BuffAmplify"
             ],
             "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordCastAmplifyEffectRecord": {
+        "required": [
+          "chance",
+          "percent",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "CastAmplify"
+            ],
+            "type": "string"
+          },
+          "chance": {
+            "type": "integer",
+            "format": "int32"
           },
           "percent": {
             "type": "number",
@@ -5347,6 +5439,9 @@
             "type": "integer",
             "format": "int32"
           },
+          "whileBuffed": {
+            "type": "boolean"
+          },
           "when": {
             "oneOf": [
               {
@@ -5412,6 +5507,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "chanceBonus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SilenceChanceBonusRecord"
+              }
+            ]
           },
           "when": {
             "oneOf": [

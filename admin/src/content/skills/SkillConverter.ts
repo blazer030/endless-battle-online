@@ -149,6 +149,17 @@ function parseLowHitPoints(item: unknown, path: string) {
   }
 }
 
+function parseChanceBonus(item: unknown, path: string) {
+  const bonus = parseObject(item, path)
+  return {
+    opponentHitPointsAbove: parseNumber(
+      bonus.opponentHitPointsAbove,
+      `${path}.opponentHitPointsAbove`,
+    ),
+    amount: parseNumber(bonus.amount, `${path}.amount`),
+  }
+}
+
 function parseReflectRestore(item: unknown, path: string) {
   const restore = parseObject(item, path)
   return {
@@ -204,8 +215,16 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
           : { lowHitPoints: parseLowHitPoints(part.lowHitPoints, `${path}.lowHitPoints`) }),
       }
     case "Stun":
-    case "Silence":
       return { kind, chance: number("chance"), rounds: rounds() }
+    case "Silence":
+      return {
+        kind,
+        chance: number("chance"),
+        rounds: rounds(),
+        ...(part.chanceBonus === undefined || part.chanceBonus === null
+          ? {}
+          : { chanceBonus: parseChanceBonus(part.chanceBonus, `${path}.chanceBonus`) }),
+      }
     case "PercentDamage":
     case "ElementAdvantage":
     case "BuffAmplify":
@@ -224,6 +243,9 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         scaling: parseOptionalScaling(part, path),
         percentOfMaximum: optional("percentOfMaximum"),
         rounds: rounds(),
+        ...(part.whileBuffed === undefined || part.whileBuffed === null
+          ? {}
+          : { whileBuffed: parseBoolean(part.whileBuffed, `${path}.whileBuffed`) }),
       }
     case "ReduceSkillPoints":
       return {
@@ -285,6 +307,8 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         uses: number("uses"),
         rounds: rounds(),
       }
+    case "CastAmplify":
+      return { kind, chance: number("chance"), percent: number("percent"), rounds: rounds() }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }

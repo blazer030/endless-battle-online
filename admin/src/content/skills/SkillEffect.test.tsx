@@ -78,14 +78,14 @@ describe("skill level effects", () => {
       ["種類", "資源", "方式", "基準 1", "倍率 1", "低血 HP 低於", "低血倍率", "回合", "延長"],
     ],
     ["暈眩", ["種類", "機率", "回合", "延長", "開場回合"]],
-    ["封鎖", ["種類", "機率", "回合", "延長"]],
+    ["封鎖", ["種類", "機率", "加成對手 HP 高於", "加成機率", "回合", "延長"]],
     ["百分比傷害", ["種類", "百分比", "回合", "延長"]],
     ["屬性剋制", ["種類", "百分比", "回合", "延長"]],
     ["持續傷害", ["種類", "基準 1", "倍率 1", "回合", "延長"]],
     ["減少 SP", ["種類", "方式", "固定值", "回合", "延長"]],
     ["攻擊屬性", ["種類", "屬性", "回合", "延長"]],
     ["防禦屬性", ["種類", "屬性", "回合", "延長"]],
-    ["每回合回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合", "延長"]],
+    ["每回合回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "有增益時才回復", "回合", "延長"]],
     ["撐住", ["種類", "次數", "回合", "延長"]],
     ["不耗 SP", ["種類", "回合", "延長"]],
     ["必定先手", ["種類", "回合", "延長"]],
@@ -96,6 +96,7 @@ describe("skill level effects", () => {
     ["斬殺", ["種類", "對手 HP 低於", "觸發"]],
     ["解除減益", ["種類", "個數"]],
     ["低血回復", ["種類", "HP 低於", "回復最大 HP %", "次數"]],
+    ["施放時放大", ["種類", "機率", "百分比"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -111,7 +112,9 @@ describe("skill level effects", () => {
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "封鎖")
 
-    expect(effectFields(dialog).toSorted()).toEqual(["種類", "機率", "回合", "延長"].toSorted())
+    expect(effectFields(dialog).toSorted()).toEqual(
+      ["種類", "機率", "加成對手 HP 高於", "加成機率", "回合", "延長"].toSorted(),
+    )
     await setNumber(dialog, "效果 1 機率", "25")
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].effects).toEqual([
@@ -994,6 +997,271 @@ function officialSkills(): SkillDto[] {
     })),
   })) as unknown as SkillDto[]
 }
+
+// 規格 admin-console「The skill form edits the bard parts」與 content-draft「Skill records carry the bard parts」
+describe("skill level effects of the bard parts", () => {
+  const previewing = (expected: unknown[], text: string) => ({
+    "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+      effects: JSON.stringify(body.level.effects) === JSON.stringify(expected) ? text : "其他",
+      problem: null,
+    }),
+  })
+
+  // 規格「Give the hit rating of 戰歌 to the pet as well」
+  it("gives a stat change to the caster's whole side and previews the text", async () => {
+    const song = (target: string) => ({
+      kind: "StatChange",
+      target,
+      stat: "HitRating",
+      percent: 10,
+      rounds: 4,
+    })
+    const calls = renderSkillPage(
+      skillWith([song("Caster")]),
+      previewing([song("OwnSide")], "自己與寵物命中 +10%，4 回合"),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "自己與寵物")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "自己與寵物命中 +10%，4 回合",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([song("OwnSide")])
+  })
+
+  // 對象我方的能力增減不能延長、不能有開場回合與 HP 門檻、觸發（後端會擋），表單不顯示，換過去時也不送出
+  it("offers and sends none of the timing fields for an effect on the caster's side", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        {
+          ...statChange,
+          openingRounds: 2,
+          extension: { trigger: "AttackSkillHit", rounds: 1, maximum: 2 },
+        },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "自己與寵物")
+
+    await waitFor(() =>
+      expect(effectFields(dialog).toSorted()).toEqual(
+        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合"].toSorted(),
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ ...statChange, target: "OwnSide" }])
+  })
+
+  const silence = (amount: number | null) => ({
+    kind: "Silence",
+    chance: 27,
+    rounds: 2,
+    ...(amount === null ? {} : { chanceBonus: { opponentHitPointsAbove: 50, amount } }),
+  })
+
+  // 規格「Change the silence bonus of 葬心」：命中後封鎖的加成 15 → 20
+  it("changes the chance bonus of a silence on hit and previews the text", async () => {
+    const calls = renderSkillPage(
+      [
+        skillDto({
+          role: "Attack",
+          maxLevel: 1,
+          levels: [
+            skillLevel(1, {
+              effects: [],
+              strikes: [
+                {
+                  source: "Spirit",
+                  percent: 150,
+                  damageType: "Magic",
+                  judgedAs: "Magic",
+                  onHit: [silence(15) as never],
+                },
+              ],
+            }),
+          ],
+        }),
+      ],
+      {
+        "POST /admin/content/skills/preview": (body: {
+          level: { strikes: { onHit: unknown[] }[] }
+        }) => ({
+          effects:
+            JSON.stringify(body.level.strikes[0].onHit) === JSON.stringify([silence(20)])
+              ? "命中後 封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +20），2 回合"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
+    const dialog = await openSkillEdit()
+
+    expect(within(dialog).getByLabelText("命中後效果 1 加成對手 HP 高於")).toHaveValue("50")
+    await setNumber(dialog, "命中後效果 1 加成機率", "20")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "命中後 封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +20），2 回合",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].strikes![0].onHit).toEqual([silence(20)])
+  })
+
+  it("drops the chance bonus when it is cleared", async () => {
+    const calls = renderSkillPage(skillWith([silence(15)]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 加成對手 HP 高於"))
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 加成機率"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([silence(null)])
+  })
+
+  // 只清空一格時照樣送出（缺的給 0），由後端回 400
+  it("sends the chance bonus when only one field is cleared", async () => {
+    const calls = renderSkillPage(skillWith([silence(15)]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 加成機率"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([silence(0)])
+  })
+
+  const harmony = (whileBuffed: boolean) => ({
+    kind: "RestoreOverTime",
+    resource: "HitPoints",
+    percentOfMaximum: 1,
+    rounds: 0,
+    ...(whileBuffed ? { whileBuffed: true } : {}),
+  })
+
+  const alwaysOnWith = (effects: unknown[]) => [
+    skillDto({
+      maxLevel: 1,
+      levels: [skillLevel(1, { conditions: [], costs: [], effects: effects as never })],
+    }),
+  ]
+
+  // 規格「Let 和聲 restore without a buff」
+  it("clears the wait for a buff and previews the text", async () => {
+    const calls = renderSkillPage(
+      alwaysOnWith([harmony(true)]),
+      previewing([harmony(false)], "每回合回復 HP 最大值×1%"),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByLabelText("效果 1 有增益時才回復"))
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "每回合回復 HP 最大值×1%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([harmony(false)])
+  })
+
+  it("sets the wait for a buff", async () => {
+    const calls = renderSkillPage(alwaysOnWith([harmony(false)]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByLabelText("效果 1 有增益時才回復"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([harmony(true)])
+  })
+
+  const encore = (chance: number) => ({ kind: "CastAmplify", chance, percent: 100, rounds: 0 })
+
+  // 規格「Change the chance of 安可」
+  it("changes the chance of a cast amplify and previews the text", async () => {
+    const calls = renderSkillPage(
+      alwaysOnWith([encore(25)]),
+      previewing([encore(30)], "施放輔助技能時 30% 機率，這次的增益效果 +100%"),
+    )
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 機率", "30")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "施放輔助技能時 30% 機率，這次的增益效果 +100%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([encore(30)])
+  })
+
+  it("saves a cast amplify chosen from the kinds", async () => {
+    const calls = renderSkillPage(alwaysOnWith([harmony(false)]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "施放時放大")
+    await setNumber(dialog, "效果 1 機率", "25")
+    await setNumber(dialog, "效果 1 百分比", "100")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([encore(25)])
+  })
+
+  // 換成別的種類時，封鎖加成與有增益時才回復不跟著送出
+  it.each([
+    [silence(15), "暈眩", { kind: "Stun", chance: 27, rounds: 2 }],
+    [harmony(true), "百分比傷害", { kind: "PercentDamage", percent: 0, rounds: 0 }],
+  ])("drops the bard field after changing the kind", async (effect, kindLabel, expected) => {
+    const calls = renderSkillPage(skillWith([effect]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), kindLabel)
+    if (expected.kind === "Stun") await setNumber(dialog, "效果 1 機率", "27")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([expected])
+  })
+
+  it("offers no cast amplify after a hit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    expect(visibleOptions()).not.toContain("施放時放大")
+  })
+
+  // 讀進表單、不改、存檔：送出的內容和讀到的相同（四個新欄位各出現一次）
+  it("saves the bard parts unchanged", async () => {
+    const effects = [
+      { kind: "StatChange", target: "OwnSide", stat: "MagicDamage", percent: 15, rounds: 0 },
+      harmony(true),
+      encore(25),
+    ]
+    const calls = renderSkillPage([
+      skillDto({
+        maxLevel: 2,
+        levels: [
+          skillLevel(1, { conditions: [], costs: [], effects: effects as never }),
+          skillLevel(2, { effects: [silence(15) as never] }),
+        ],
+      }),
+    ])
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    const saved = lastSkillPut(calls)
+    expect(saved.levels[0].effects).toEqual(effects)
+    expect(saved.levels[1].effects).toEqual([silence(15)])
+  })
+})
 
 describe("official skill content", () => {
   it("goes through the converter unchanged for all 108 skills", () => {

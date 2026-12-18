@@ -1153,6 +1153,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 content-draft「A broken part is rejected」（吟遊詩人零件）：有發動條件的一級帶 whileBuffed 的每回合回復 → 400、訊息點名技能與等級，草稿不變
+    [Fact]
+    public async Task A_restore_waiting_for_a_buff_in_a_level_with_conditions_is_rejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        skill!["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 1, "rounds": 3, "whileBuffed": true}"""));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 burst 第 1 級的 RestoreOverTime 的 whileBuffed 只能放在沒有發動條件（常駐）的一級", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 缺陷：回復量的「恰好一項」只在讀內容檔時檢查——後台存得進兩項都沒有的每回合回復與回復，或默默丟掉多的那一項；
     // 現在存檔回 400、訊息點名技能與等級，草稿不變
     [Theory]
@@ -1174,6 +1191,34 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
         Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 admin-console「The skill form edits the bard parts」：預覽顯示吟遊詩人零件產生的文字；壞掉的零件顯示和存檔相同的訊息
+    [Theory]
+    [InlineData("""{"kind": "CastAmplify", "chance": 30, "percent": 100, "rounds": 0}""", "施放輔助技能時 30% 機率，這次的增益效果 +100%", null)]
+    [InlineData("""{"kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 1, "rounds": 0, "whileBuffed": true}""", "有增益時 每回合回復 HP 最大值×1%", null)]
+    [InlineData("""{"kind": "StatChange", "target": "OwnSide", "stat": "HitRating", "percent": 10, "rounds": 0}""", "自己與寵物命中 +10%", null)]
+    [InlineData("""{"kind": "Silence", "chance": 27, "rounds": 2, "chanceBonus": {"opponentHitPointsAbove": 50, "amount": 20}}""", "封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +20），2 回合", null)]
+    [InlineData("""{"kind": "CastAmplify", "chance": 101, "percent": 100, "rounds": 0}""", null, "第 1 級的 CastAmplify 的 chance 必須是 1～100")]
+    [InlineData("""{"kind": "Silence", "chance": 27, "rounds": 2, "chanceBonus": {"opponentHitPointsAbove": 50, "amount": 0}}""", null, "第 1 級的 Silence 的 chanceBonus 的 amount 必須是 1～100")]
+    public async Task Preview_shows_the_bard_parts(string effect, string? text, string? problem)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(effect), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        if (text is null)
+        {
+            Assert.Equal(problem, preview.GetProperty("problem").GetString());
+        }
+        else
+        {
+            Assert.Contains(text, preview.GetProperty("effects").GetString());
+        }
     }
 
     // 缺陷：預覽兩項都沒有的每回合回復與回復時產生文字出錯（500）；現在回 problem、沒有文字

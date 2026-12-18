@@ -50,7 +50,10 @@ public static class SkillEffectRecordConversion
                 LowHitPoints = restore.LowHitPoints is { } low ? new LowHitPoints(low.Below, low.Multiplier) : null,
             },
             StunEffectRecord stun => new StunEffect(stun.Chance, stun.Rounds),
-            SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds),
+            SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds)
+            {
+                ChanceBonus = silence.ChanceBonus is { } bonus ? new SilenceChanceBonus(bonus.OpponentHitPointsAbove, bonus.Amount) : null,
+            },
             PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),
             ElementAdvantageEffectRecord advantage => new ElementAdvantageEffect(advantage.Percent, advantage.Rounds),
             DamageOverTimeEffectRecord overTime => new DamageOverTimeEffect(ToScaling(overTime.Scaling)!, overTime.Rounds),
@@ -58,7 +61,11 @@ public static class SkillEffectRecordConversion
             ActsFirstEffectRecord first => new ActsFirstEffect(first.Rounds),
             FreeSkillPointsEffectRecord free => new FreeSkillPointsEffect(free.Rounds),
             EndureEffectRecord endure => new EndureEffect(endure.Uses, endure.Rounds),
-            RestoreOverTimeEffectRecord overTime => new RestoreOverTimeEffect(overTime.Resource, ToScaling(overTime.Scaling), overTime.Rounds) { PercentOfMaximum = overTime.PercentOfMaximum },
+            RestoreOverTimeEffectRecord overTime => new RestoreOverTimeEffect(overTime.Resource, ToScaling(overTime.Scaling), overTime.Rounds)
+            {
+                PercentOfMaximum = overTime.PercentOfMaximum,
+                WhileBuffed = overTime.WhileBuffed,
+            },
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
             AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
             DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
@@ -74,6 +81,7 @@ public static class SkillEffectRecordConversion
             ExecuteEffectRecord execute => new ExecuteEffect(execute.OpponentHitPointsBelow, execute.Rounds),
             CleanseEffectRecord cleanse => new CleanseEffect(cleanse.Count, cleanse.Rounds),
             RescueEffectRecord rescue => new RescueEffect(rescue.HitPointsBelow, rescue.PercentOfMaximumHitPoints, rescue.Uses, rescue.Rounds),
+            CastAmplifyEffectRecord amplify => new CastAmplifyEffect(amplify.Chance, amplify.Percent, amplify.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with

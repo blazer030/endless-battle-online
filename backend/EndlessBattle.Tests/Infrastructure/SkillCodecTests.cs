@@ -44,6 +44,23 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the bard parts」：對象我方、封鎖機率加成、有增益時才回復、施放時放大，整檔讀成紀錄再寫回逐字不變
+    [Fact]
+    public void SkillCodec_RoundTripsTheBardParts()
+    {
+        const string bard = """
+            {"id": "bard", "name": "吟遊", "slotType": "Active", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 2, "levels": [{"level": 1, "money": 500, "cooldown": 6, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [{"kind": "StatChange", "target": "OwnSide", "stat": "MagicDamage", "percent": 15, "rounds": 3}, {"kind": "Silence", "chance": 27, "rounds": 2, "chanceBonus": {"opponentHitPointsAbove": 50, "amount": 15}}]}, {"level": 2, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 1.5, "rounds": 0, "whileBuffed": true}, {"kind": "CastAmplify", "chance": 25, "percent": 100, "rounds": 0}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + bard + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(bard, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {
