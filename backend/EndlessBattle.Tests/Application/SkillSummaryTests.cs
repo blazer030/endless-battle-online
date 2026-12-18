@@ -52,6 +52,36 @@ public class SkillSummaryTests
         Assert.Contains(text, SkillSummary.Of(level));
     }
 
+    // 同一張表：封鎖機率加成用全形括號接在機率後面
+    [Fact]
+    public void Summary_writes_a_silence_chance_bonus_after_its_chance()
+    {
+        var silence = new SilenceEffect(27, Rounds: 2) { ChanceBonus = new SilenceChanceBonus(50, 15) };
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 6)
+            with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with { OnHit = [silence] }] };
+
+        Assert.Contains("命中後 封鎖對手技能 機率 27%（對手 HP 高於 50% 時 +15），2 回合", SkillSummary.Of(level));
+    }
+
+    // 同一張表：有增益時才回復加前綴「有增益時 」；施放時放大
+    [Theory]
+    [InlineData(SkillResource.HitPoints, 1.5, "有增益時 每回合回復 HP 最大值×1.5%")]
+    [InlineData(SkillResource.SkillPoints, 2, "有增益時 每回合回復 SP 最大值×2%")]
+    public void Summary_prefixes_a_restore_waiting_for_a_buff(SkillResource resource, double percent, string text)
+    {
+        var level = Level([], [], [new RestoreOverTimeEffect(resource, null, Rounds: 0) { PercentOfMaximum = percent, WhileBuffed = true }]);
+
+        Assert.Contains(text, SkillSummary.Of(level));
+    }
+
+    [Fact]
+    public void Summary_writes_a_cast_amplify()
+    {
+        var level = Level([], [], [new CastAmplifyEffect(25, 100)]);
+
+        Assert.Contains("施放輔助技能時 25% 機率，這次的增益效果 +100%", SkillSummary.Of(level));
+    }
+
     // 規格 skill-effects「Effect text describes the new parts」的表：只在 HP 低時生效的前綴寫在那個效果前面
     [Fact]
     public void Summary_prefixes_an_effect_that_needs_low_health_points()
