@@ -40,6 +40,7 @@ public class CastAmplifyTests
     [InlineData("DamageReduction 10% for 2 rounds")]
     [InlineData("RestoreOverTime of Spirit x 0.30 for 3 rounds")]
     [InlineData("caster's physical damage +20% and caster's physical armor -10%")]
+    [InlineData("caster's physical damage + Spirit x 0.1 for 3 rounds")]
     public void CastAmplify_DoublesThePositiveValuesOfThatActivation(string row)
     {
         var effects = row switch
@@ -48,6 +49,8 @@ public class CastAmplifyTests
             "OwnSide magic damage +15% for 3 rounds" => [Raise(SkillTarget.OwnSide, SkillStat.MagicDamage, 15)],
             "DamageReduction 10% for 2 rounds" => [new DamageReductionEffect(SkillAttackKind.Physical, 10, Rounds: 2)],
             "RestoreOverTime of Spirit x 0.30 for 3 rounds" => [new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.30)], Rounds: 3)],
+            "caster's physical damage + Spirit x 0.1 for 3 rounds" =>
+                [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, null, null, [new SkillScaling(SkillScalingBasis.Spirit, 0.1)], Rounds: 3)],
             _ => [Fury, Raise(SkillTarget.Caster, SkillStat.PhysicalArmor, -10)],
         };
         var amplifier = Amplifier();
@@ -68,6 +71,10 @@ public class CastAmplifyTests
                 break;
             case "RestoreOverTime of Spirit x 0.30 for 3 rounds":
                 Assert.Equal(60, Assert.Single(caster.RestoreOverTimeBySkill()).HealthPoints);
+                break;
+            case "caster's physical damage + Spirit x 0.1 for 3 rounds":
+                // 精神 100 × 0.1 = 10，放大後 20
+                Assert.Equal(20, caster.Current.FlatPhysicalDamage);
                 break;
             default:
                 Assert.Equal((1.4, 0.9), (Math.Round(caster.Current.PhysicalDamage, 10), Math.Round(caster.Current.PhysicalArmor, 10)));
