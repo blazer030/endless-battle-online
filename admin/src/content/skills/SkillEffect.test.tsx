@@ -778,6 +778,36 @@ describe("skill level effects of the assassin parts", () => {
     ])
   })
 
+  // 後端的低血門檻是整數：輸入小數時存成整數，倍率照樣可以有小數
+  it("sends a whole number for the low-HP threshold", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        {
+          kind: "Restore",
+          resource: "HitPoints",
+          percentOfMaximum: 10,
+          rounds: 0,
+          lowHitPoints: { below: 50, multiplier: 2 },
+        },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 低血 HP 低於", "30.4")
+    await setNumber(dialog, "效果 1 低血倍率", "1.5")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      {
+        kind: "Restore",
+        resource: "HitPoints",
+        percentOfMaximum: 10,
+        rounds: 0,
+        lowHitPoints: { below: 30, multiplier: 1.5 },
+      },
+    ])
+  })
+
   // 規格 admin-console「Change the share of 默禱」：每回合回復照最大值 2% → 3%，預覽顯示產生的文字
   it("changes the share of a restore over rounds and previews the text", async () => {
     const restore = (percentOfMaximum: number) => ({
@@ -1111,6 +1141,44 @@ describe("skill level effects of the bard parts", () => {
     )
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].strikes![0].onHit).toEqual([silence(20)])
+  })
+
+  // 後端的加成是整數：輸入小數時存成整數，不會變成反序列化錯誤
+  it("sends whole numbers for the chance bonus", async () => {
+    const calls = renderSkillPage([
+      skillDto({
+        role: "Attack",
+        maxLevel: 1,
+        levels: [
+          skillLevel(1, {
+            effects: [],
+            strikes: [
+              {
+                source: "Spirit",
+                percent: 150,
+                damageType: "Magic",
+                judgedAs: "Magic",
+                onHit: [silence(15) as never],
+              },
+            ],
+          }),
+        ],
+      }),
+    ])
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "命中後效果 1 加成對手 HP 高於", "49.6")
+    await setNumber(dialog, "命中後效果 1 加成機率", "15.4")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes![0].onHit).toEqual([
+      {
+        kind: "Silence",
+        chance: 27,
+        rounds: 2,
+        chanceBonus: { opponentHitPointsAbove: 50, amount: 15 },
+      },
+    ])
   })
 
   it("drops the chance bonus when it is cleared", async () => {

@@ -364,10 +364,14 @@ export function EffectRowFields({
       </Form.Item>
     </Field>
   )
-  const optionalNestedNumber = (name: string[], text: string, aria: string) => (
+  const optionalNestedNumber = (name: string[], text: string, aria: string, integer = false) => (
     <Field>
       <Form.Item name={[rowName, ...name]} label={text}>
-        <InputNumber aria-label={`${label} ${aria}`} style={{ width: "100%" }} />
+        <InputNumber
+          aria-label={`${label} ${aria}`}
+          precision={integer ? 0 : undefined}
+          style={{ width: "100%" }}
+        />
       </Form.Item>
     </Field>
   )
@@ -452,6 +456,7 @@ export function EffectRowFields({
               ["lowHitPoints", "below"],
               "低血 HP 低於（%，可不填）",
               "低血 HP 低於",
+              true,
             )}
             {optionalNestedNumber(["lowHitPoints", "multiplier"], "低血倍率（可不填）", "低血倍率")}
           </>
@@ -498,8 +503,14 @@ export function EffectRowFields({
               ["chanceBonus", "opponentHitPointsAbove"],
               "加成對手 HP 高於（%，可不填）",
               "加成對手 HP 高於",
+              true,
             )}
-            {optionalNestedNumber(["chanceBonus", "amount"], "加成機率（可不填）", "加成機率")}
+            {optionalNestedNumber(
+              ["chanceBonus", "amount"],
+              "加成機率（可不填）",
+              "加成機率",
+              true,
+            )}
           </>
         )}
         {(kind === "PercentDamage" || kind === "ElementAdvantage") && number("percent", "百分比")}
