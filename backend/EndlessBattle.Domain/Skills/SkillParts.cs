@@ -246,6 +246,7 @@ public static class SkillPartRules
     // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
     public static string? LevelPartsProblem(SkillLevel level, SkillRole role) =>
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        ?? StatChangeAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? PriestPartsProblem(level)
         ?? BardPartsProblem(level, role)
@@ -260,6 +261,26 @@ public static class SkillPartRules
         ?? AlwaysOnEffectProblem(level)
         ?? OpeningRoundsProblem(level)
         ?? AssassinEffectProblem(level);
+
+    // 能力增減的 percent、amount、scaling 恰好一項、scaling 不是空的（內容檔讀取時也檢查；後台的紀錄可以省略這些欄位）；
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? StatChangeAmountProblem(IEnumerable<SkillEffect> effects)
+    {
+        foreach (var change in effects.OfType<StatChangeEffect>())
+        {
+            if (new object?[] { change.Percent, change.Amount, change.Scaling }.Count(amount => amount is not null) != 1)
+            {
+                return "的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項";
+            }
+
+            if (change.Scaling is { Count: 0 })
+            {
+                return "的效果 StatChange 的 scaling 必須至少一項";
+            }
+        }
+
+        return null;
+    }
 
     // 回復與每回合回復的量恰好一種、scaling 不是空的（內容檔讀取時也檢查；後台的紀錄可以省略這些欄位）；
     // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null

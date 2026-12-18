@@ -66,6 +66,28 @@ public class SkillPartRulesTests
         Assert.Equal("的效果 Restore 的 scaling 必須至少一項", SkillPartRules.LevelPartsProblem(
             ChanceLevel(new RestoreEffect(SkillResource.HitPoints, [], null, Rounds: 0)), SkillRole.Support));
 
+    // 缺陷的最小重現：能力增減的 percent、amount、scaling 恰好一項、scaling 不是空的，效果與命中後效果都看
+    [Theory]
+    [InlineData(null, null, false, "的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項")]
+    [InlineData(10.0, 5.0, false, "的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項")]
+    [InlineData(10.0, null, true, "的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項")]
+    [InlineData(10.0, null, false, null)]
+    [InlineData(null, 5.0, false, null)]
+    [InlineData(null, null, true, null)]
+    public void A_stat_change_has_exactly_one_amount(double? percent, double? amount, bool scaling, string? problem)
+    {
+        var change = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, percent, amount, scaling ? Spirit : null, 3);
+
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(change), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
+            ChanceLevel() with { Strikes = [OneHit with { OnHit = [change] }] }, SkillRole.Attack));
+    }
+
+    [Fact]
+    public void A_stat_change_with_an_empty_scaling_is_refused() =>
+        Assert.Equal("的效果 StatChange 的 scaling 必須至少一項", SkillPartRules.LevelPartsProblem(
+            ChanceLevel(new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, null, null, [], 3)), SkillRole.Support));
+
     private static readonly ResetCooldownEffect ResetOnCritical = new() { When = SkillEffectWhen.AnyStrikeCritical };
 
     private static StatChangeEffect Buff(int rounds) => new(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, rounds);

@@ -697,7 +697,9 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
-        var effect = new JsonObject { ["kind"] = "StatChange", ["target"] = "Caster", ["stat"] = "PhysicalDamage", ["percent"] = 1, ["amount"] = 2, ["rounds"] = 1 };
+        // 只有讀內容檔時才檢查的規則（削減 SP 的 amount、percentOfMaximum 恰好一項）：存進草稿、回報草稿無效。
+        // 能力增減的「恰好一項」改在存檔前檢查（回 400，見 A_stat_change_without_exactly_one_amount_is_rejected），不再拿來當例子
+        var effect = new JsonObject { ["kind"] = "ReduceSkillPoints", ["amount"] = 5, ["percentOfMaximum"] = 10, ["rounds"] = 0 };
         skill!["levels"]![0]!["effects"] = new JsonArray(effect);
 
         var response = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
@@ -705,7 +707,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(status.GetProperty("valid").GetBoolean());
-        Assert.Contains("percent、amount、scaling", status.GetProperty("error").GetString());
+        Assert.Contains("ReduceSkillPoints 必須恰好有 amount、percentOfMaximum", status.GetProperty("error").GetString());
     }
 
     // 規格 skill-effects「A skill point cost can be a share of the current SP」：後台紀錄帶 percentOfCurrent、maximum，存進草稿、讀回、再存不變
@@ -1260,6 +1262,45 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
         Assert.Equal(problem, preview.GetProperty("problem").GetString());
+    }
+
+    // 缺陷：能力增減的 percent、amount、scaling「恰好一項」只在讀內容檔時檢查——後台存得進三項都沒有或兩項都有的能力增減；
+    // 現在存檔回 400、訊息點名技能與等級，草稿不變
+    [Theory]
+    [InlineData("""{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "rounds": 3}""", "技能 iron-skin 第 1 級的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項")]
+    [InlineData("""{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 10, "amount": 5, "rounds": 3}""", "技能 iron-skin 第 1 級的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項")]
+    [InlineData("""{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "scaling": [], "rounds": 3}""", "技能 iron-skin 第 1 級的效果 StatChange 的 scaling 必須至少一項")]
+    public async Task A_stat_change_without_exactly_one_amount_is_rejected(string effect, string message)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]![0]!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+        skill["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse(effect));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 缺陷：預覽三項都沒有的能力增減時產生文字出錯（500）；現在回 problem、沒有文字
+    [Fact]
+    public async Task Preview_reports_a_stat_change_without_an_amount()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview",
+            PreviewOf("""{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "rounds": 3}"""), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Equal("第 1 級的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項", preview.GetProperty("problem").GetString());
     }
 
     // 規格 skill-effects：GuaranteedStrike 的 alwaysHit、alwaysCritical 都要寫出來；草稿少一個鍵 → 400，草稿不變
