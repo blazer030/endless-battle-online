@@ -1194,6 +1194,32 @@ test("describePlaybackItem_WritesTheAmplifiedLineAfterTheCast", () => {
   ])
 })
 
+// 規格 adventure-screen「The player silences the monster」：沉默了才在那一招之後多寫一行
+test("describePlaybackItem_WritesTheSilencedMonsterAfterThePlayersSkill", () => {
+  const silencing = skill({ skillName: "葬心", damage: 40, silenceRounds: 1 })
+  const notSilencing = skill({ skillName: "葬心", damage: 40, silenceRounds: 0 })
+
+  expect(describePlaybackItem(silencing, "飛兔")).toEqual([
+    { text: "你施展了葬心！", kind: "trigger" },
+    { text: "飛兔受到 40 點傷害。", kind: "normal" },
+    { text: "飛兔被沉默了。", kind: "muted" },
+  ])
+  expect(describePlaybackItem(notSilencing, "飛兔")).toEqual([
+    { text: "你施展了葬心！", kind: "trigger" },
+    { text: "飛兔受到 40 點傷害。", kind: "normal" },
+  ])
+})
+
+// 命中後擲中的沉默是觸發事件，只寫沉默這一行
+test("describePlaybackItem_TriggeredSilenceOnTheMonster_OnlySaysItIsSilenced", () => {
+  expect(
+    describePlaybackItem(
+      skill({ skillName: "葬心", triggered: true, opponent: "Monster", silenceRounds: 2 }),
+      "飛兔",
+    ),
+  ).toEqual([{ text: "飛兔被沉默了。", kind: "muted" }])
+})
+
 // 規格 adventure-screen「A rescue after enduring」：怪物打到主角、主角撐住，接著低血回復；先寫撐住，再寫回復
 test("describePlaybackItem_WritesTheEnduringBeforeTheRescue", () => {
   const hit = attack({ attacker: "Monster", damage: 500, targetHealthPointsAfter: 1 })
@@ -1384,6 +1410,19 @@ describe("pet lines", () => {
     expect(
       lines(skill({ caster: "Monster", skillName: "破甲", opponent: "Pet", triggered: true })),
     ).toEqual([])
+  })
+
+  // 規格 adventure-screen「Battle log lines…」：寵物的技能把怪物沉默時也寫一行
+  test("the pet silences the monster", () => {
+    expect(
+      lines(skill({ caster: "Pet", skillName: "葬心", opponent: "Monster", silenceRounds: 2 })),
+    ).toEqual([
+      ["小白施展了葬心！", "trigger"],
+      ["史萊姆被沉默了。", "muted"],
+    ])
+    expect(lines(skill({ caster: "Pet", skillName: "葬心", opponent: "Monster" }))).toEqual([
+      ["小白施展了葬心！", "trigger"],
+    ])
   })
 
   // 怪物的技能打在寵物身上時「你」換成寵物名；寵物的技能用怪物技能的句子，施放者是寵物、受影響的是怪物

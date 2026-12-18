@@ -189,6 +189,12 @@ const describeCreatureSkill = (
   return lines
 }
 
+// 主角或寵物的技能把怪物沉默時，接在那一招的句子之後
+const describeSilencedMonster = (event: SkillEvent, names: Names): LogEntry[] =>
+  event.caster !== "Monster" && event.silenceRounds > 0
+    ? [{ text: `${names.monster}被沉默了。`, kind: "muted" }]
+    : []
+
 // 玩家的施放：回復、對怪物造成的傷害（削減 HP）與削減的 SP；
 // 已發動技能每回合的持續傷害只寫結果，不算再施展一次
 const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
@@ -380,7 +386,7 @@ export const describePlaybackItem = (
     case "attack":
       return [describeAttack(event, names), ...describeResisted(event, names)]
     case "skill":
-      return describeSkill(event, names)
+      return [...describeSkill(event, names), ...describeSilencedMonster(event, names)]
     case "defeat":
       return [
         event.loser === "Monster"
