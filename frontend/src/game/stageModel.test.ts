@@ -658,6 +658,18 @@ describe("stageCuesFor", () => {
     })
   })
 
+  // 規格 adventure-screen：施放時放大不顯示數字、不演施展技能，也不改 HP
+  it("stageCuesFor_Amplified_ShowsNothing", () => {
+    const amplified = skill({ triggered: true, triggerKind: "Amplified" })
+    const stage = { ...midFight, playerHp: 200, playerHpMax: 1000 }
+
+    expect(stageCuesFor(amplified)).toEqual([])
+    expect(applyToStage(stage, amplified)).toMatchObject({
+      playerHp: 200,
+      monsterHp: stage.monsterHp,
+    })
+  })
+
   // 規格 adventure-screen：反射照持續傷害與回復的方式改 HP——對手剩下的 HP、施放者加回復；打到 0 之後照致命一擊一樣結束
   it("applyToStage_Reflection_ChangesBothSidesAndCanEndTheFight", () => {
     const reflected = applyToStage(

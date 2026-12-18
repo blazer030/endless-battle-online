@@ -166,6 +166,8 @@ const describeCreatureSkill = (
         kind: "normal",
       },
     ]
+  if (event.triggerKind === "Amplified")
+    return [{ text: `${monster}的${event.skillName}！這次的增益效果提高了。`, kind: "trigger" }]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -220,6 +222,8 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
         kind: "normal",
       },
     ]
+  if (event.triggerKind === "Amplified")
+    return [{ text: `${event.skillName}！這次的增益效果提高了。`, kind: "trigger" }]
   // 觸發的效果只寫結果，沒有施展與消耗
   const lines: LogEntry[] = event.triggered
     ? []

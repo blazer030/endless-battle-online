@@ -6,6 +6,7 @@ import type {
   EncounterEvent,
   LevelUpEvent,
   MercenaryReport,
+  SkillEvent,
   WaitEvent,
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
@@ -311,6 +312,35 @@ describe("BattlePlayback", () => {
       "默禱持續作用，你回復 10 點 SP。",
       "史萊姆倒下了。",
     ])
+  })
+
+  // 規格 adventure-screen「An amplified cast is written after the cast」：戰歌與安可同一個時間，安可寫在戰歌之後；下一個事件照自己的時間放出
+  it("takeDue_AnAmplifiedEventFollowsTheCastAndDoesNotHoldBackTheNextEvent", () => {
+    const playback = new BattlePlayback(startCharacter)
+    const sung = lastingSkill(1, "Player", {}) as SkillEvent
+    const cast: BattleEvent = {
+      ...sung,
+      skillId: "skill-752",
+      skillName: "戰歌",
+      lasting: false,
+    }
+    const amplified: BattleEvent = {
+      ...sung,
+      skillId: "skill-611",
+      skillName: "安可",
+      lasting: false,
+      triggered: true,
+      triggerKind: "Amplified",
+    }
+    const next = encounter(1.5)
+    playback.enqueue(response([cast, amplified, next]), 1000)
+
+    expect(logOf(playback.takeDue(2000))).toEqual([
+      "你施展了戰歌！",
+      "安可！這次的增益效果提高了。",
+    ])
+    expect(playback.takeDue(2499)).toEqual([])
+    expect(playback.takeDue(2500)).toEqual([{ kind: "event", event: next }])
   })
 
   it("enqueue_ChainsBatchesBackToBack", () => {

@@ -368,6 +368,16 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的神恩發動，史萊姆回復 400 點 HP。", "normal"]],
   ],
   [
+    "player amplified",
+    skill({ skillName: "安可", triggered: true, triggerKind: "Amplified" }),
+    [["安可！這次的增益效果提高了。", "trigger"]],
+  ],
+  [
+    "monster amplified",
+    skill({ caster: "Monster", skillName: "安可", triggered: true, triggerKind: "Amplified" }),
+    [["史萊姆的安可！這次的增益效果提高了。", "trigger"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -1173,6 +1183,17 @@ test("describePlaybackItem_WritesALethalExecutionBeforeTheDefeat", () => {
   ])
 })
 
+// 規格 adventure-screen「An amplified cast is written after the cast」：先寫施放，再寫放大
+test("describePlaybackItem_WritesTheAmplifiedLineAfterTheCast", () => {
+  const cast = skill({ skillName: "戰歌" })
+  const amplified = skill({ skillName: "安可", triggered: true, triggerKind: "Amplified" })
+
+  expect([cast, amplified].flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
+    { text: "你施展了戰歌！", kind: "trigger" },
+    { text: "安可！這次的增益效果提高了。", kind: "trigger" },
+  ])
+})
+
 // 規格 adventure-screen「A rescue after enduring」：怪物打到主角、主角撐住，接著低血回復；先寫撐住，再寫回復
 test("describePlaybackItem_WritesTheEnduringBeforeTheRescue", () => {
   const hit = attack({ attacker: "Monster", damage: 500, targetHealthPointsAfter: 1 })
@@ -1254,6 +1275,12 @@ describe("pet lines", () => {
       "muted",
     ],
     ["pet defeated", event({ type: "petDefeat", petName: "小白" }), "小白倒下了。", "muted"],
+    [
+      "pet amplified",
+      skill({ caster: "Pet", skillName: "安可", triggered: true, triggerKind: "Amplified" }),
+      "小白的安可！這次的增益效果提高了。",
+      "trigger",
+    ],
     ["pet's physical hit", petStrike({}), "小白攻擊史萊姆，造成 30 點傷害。", "normal"],
     [
       "pet's magic hit",
