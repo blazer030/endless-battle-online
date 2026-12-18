@@ -77,9 +77,9 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 #### Scenario: A silenced monster uses no active skill
 
-- **GIVEN** a monster silenced by `skill-751` at level 1 in round 2
-- **WHEN** rounds 2 and 3 are fought
-- **THEN** the monster activates no active skill in the rounds the silence covers, as `skill-effects` defines for a silence of 2 rounds
+- **GIVEN** a monster with an active skill of timing `RoundEnd`, condition `Chance` 100 and cooldown 0, silenced by `skill-751` at level 1 in round 1
+- **WHEN** rounds 1 to 3 are fought
+- **THEN** the monster does not activate that skill in rounds 1 and 2, the rounds the silence covers as `skill-effects` defines for a silence of 2 rounds, and activates it in round 3
 
 ### Requirement: 戰歌
 
@@ -125,9 +125,9 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 #### Scenario: Level 10 restores SP each round
 
-- **GIVEN** a 吟遊詩人 with maximum SP 500 at 100 SP after activating `skill-752` at level 10 in round 2
-- **WHEN** rounds 3 to 8 start
-- **THEN** 50 SP is restored at the start of each of rounds 3 to 7 and nothing at the start of round 8
+- **GIVEN** a 吟遊詩人 with maximum SP 500 at 136 SP who activates `skill-752` at level 10 in round 1, leaving 100 SP
+- **WHEN** rounds 2 to 7 start
+- **THEN** 50 SP is restored at the start of each of rounds 2 to 6 and nothing at the start of round 7
 
 ### Requirement: 和聲
 
@@ -150,9 +150,9 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 #### Scenario: It restores while 戰歌 lasts
 
-- **GIVEN** a 吟遊詩人 with maximum HP 2000 at 1000 HP, `skill-753` at level 3 equipped, and `skill-752` at level 1 activated in round 2
-- **WHEN** rounds 2 to 6 start
-- **THEN** 40 HP is restored at the start of each of rounds 3, 4 and 5 and nothing at the start of rounds 2 and 6
+- **GIVEN** a 吟遊詩人 with maximum HP 2000 at 1000 HP, `skill-753` at level 3 equipped, and `skill-752` at level 1 activated in round 1
+- **WHEN** rounds 1 to 5 start
+- **THEN** 40 HP is restored at the start of each of rounds 2, 3 and 4 and nothing at the start of rounds 1 and 5
 
 #### Scenario: Without a buff it restores nothing
 
@@ -162,8 +162,8 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 #### Scenario: Level 5 restores SP as well
 
-- **GIVEN** a 吟遊詩人 with maximum HP 2000 at 1000 HP and maximum SP 500 at 100 SP, `skill-753` at level 5 equipped, and a buff lasting at the end of round 2
-- **WHEN** round 3 starts
+- **GIVEN** a 吟遊詩人 with maximum HP 2000 at 1000 HP and maximum SP 500 at 122 SP, `skill-753` at level 5 equipped, who activates `skill-752` at level 1 in round 1, leaving 100 SP
+- **WHEN** round 2 starts
 - **THEN** 60 HP and 10 SP are restored, and one skill event of `skill-753` with `lasting` true, heal 60 and SP gain 10 is recorded; the battle log writes it as two lines, `和聲持續作用，你回復 60 點 HP。` and `和聲持續作用，你回復 10 點 SP。`
 
 ### Requirement: 安可

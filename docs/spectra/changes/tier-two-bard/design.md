@@ -182,17 +182,19 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 - 常駐效果，欄位 `chance`（1～100）與 `percent`（大於 0）。這個 `chance` 是零件自己的欄位，不是「常駐效果不能有機率」擋的那個通用機率。
 - 持有者發動一招**有發動條件、定位是輔助**的技能（不分時機：出手前、命中後、回合結束、普通攻擊命中後都算），而且那一級的效果清單裡至少有一個會被放大的值（不看 `onHit` 與帶 `when` 的效果）時擲一次。成功：那次發動在它持續的期間，會被放大的值乘上 1 + `percent` ÷ 100。
 - 擲骰的位置（Claude 的決定、可改）：那次發動的最後一個骰——條件的機率、效果自己的機率、封鎖都擲完之後。可以放大的效果自己的機率沒擲中時照樣擲（看的是那一級有沒有這種值，不看擲骰結果），成功也照樣記事件。
-- 會被放大的值和合奏相同：對象是 `Caster` 或 `OwnSide` 的正值 `StatChange`、`DamageReduction` 的 `percent`、`RestoreOverTime` 每次的回復量。回合數、機率、對手身上的效果、當下的回復都不變（機制成品：「加倍的是效果的數值，不是持續回合」）。和合奏相乘。
+- 會被放大的值和合奏相同：對象是 `Caster` 或 `OwnSide` 的正值 `StatChange`（`percent`、`amount`，以及用能力換算（`scaling`）算出來的值；`OwnSide` 不能有 `scaling`，所以換算的只會是 `Caster` 的）、`DamageReduction` 的 `percent`、`RestoreOverTime` 每次的回復量。回合數、機率、對手身上的效果、當下的回復都不變（機制成品：「加倍的是效果的數值，不是持續回合」）。和合奏相乘。
 - 成功時緊接在那一招的技能事件後面記一筆技能事件：技能是帶 `CastAmplify` 的那一招、`triggered` 為真、`triggerKind` 是 `Amplified`，和那一招同一個時間、不佔戰鬥時間、沒有消耗。沒成功不記。那一招同時削減對手 HP（`PercentDamage`）而觸發對手的低血回復時，`Amplified` 排在對手的 `Rescued` 之前（2026-12-18 照「緊接在後面」補上的推論、可改；現有程式是記完施放事件就檢查低血回復，實作時要把 `Amplified` 插在兩者之間；規格多一個情境）。
 - 和祈禱師的零件：治癒術這種只有當下回復與解除減益的一級沒有會被放大的值，不擲；低血回復（`Rescue`）與常駐的每回合回復是常駐技能，不會被放大。
 - 持有者有好幾個 `CastAmplify` 時各擲各的（照技能欄順序、同一招裡照效果順序），成功的 `percent` 相加；每一招有擲中的各記一筆 `Amplified` 事件，照技能欄順序。
 - 只能放在常駐一級的效果清單，`rounds` 0；不能放在 `onHit`，不能帶 `when`、`trigger`、`whileHitPointsBelow`、`openingRounds`。
 - 說明文字：`施放輔助技能時 25% 機率，這次的增益效果 +100%`。
+- 2026-12-18 補記：放大的範圍含用能力換算（`scaling`）的 `StatChange`，和合奏（`BuffAmplify`）一致。Codex 審查指出 skill-effects 那條 Requirement 原文只寫 `percent` 或 `amount`、漏了換算的值，而程式本來就會放大；主對話決定改規格（改成「the `percent`, `amount` or scaled value」）、程式不動，使用者已知。
 
 ### 戰報與畫面
 
 - `BattleEvents.cs` 的 `SkillTriggerKind`（現在到 `Rescued`）多 `Amplified`；OpenAPI 與前端 `schema.ts` 重新產生（不手改）；前端照 `Rescued` 的做法：`battleEvents.ts` 的 `skillTriggerKinds`、`battleLog.ts` 玩家與怪物／寵物兩個分支跟著認得，`adventureData.ts` 的轉換靠 `skillTriggerKinds` 不用另外改。
 - 戰報兩句：玩家「`<技能>`！這次的增益效果提高了。」、怪物與寵物「`<名字>`的`<技能>`！這次的增益效果提高了。」舞台不播技能發動的演出、不顯示數字。
+- 沉默的戰報（2026-12-18 主對話的決定；實機時發現葬心沉默了怪物、戰報卻沒有寫，規格原本沒定這一句）：主角或寵物的技能事件帶的沉默回合大於 0 時，在那一招的句子後面寫一句淡色的「`<怪物>`被沉默了。」；沉默回合是 0 的事件不寫。怪物沉默主角時這次不加句子。規格在 adventure-screen 的情境「The player silences the monster」。
 - 給寵物的戰歌不另外記事件；戰歌自己的技能事件照舊。和聲的回復用現有的「持續作用」句子。
 - 不改版面、不新增動畫。
 
@@ -214,6 +216,7 @@ skill-611 改名安可，一級、學習金額 0、常駐，效果 `{ "kind": "C
 
 - **tier-two-priest 已經做完（2026-12-18 封存），「每回合回復可以常駐、可以照最大值比例」的規則在主規格與程式裡**（skill-effects「Restoring over rounds」）：常駐的回復每回合都回、順序是主角 → 在場的寵物 → 怪物、寵物只在場的回合回、被沉默照常、事件記在當下的戰鬥時間不推進時鐘、合奏不放大。這個變更直接用它的欄位 `percentOfMaximum` 與常駐規則，不另外改那一條；`whileBuffed` 是加在它上面的新條文。
 - **這個變更的 17 條 MODIFIED 已在 2026-12-18 以祈禱師封存後的主規格（commit 4260928d）重併**：每一條以主規格當時的全文為底，套上這個變更原本相對於舊主規格（commit 39247113）的改動；逐條比對過「重併後和現在主規格的差異」等於「原本和舊主規格的差異」。
+- **2026-12-18 驗收後多一條 MODIFIED（共 18 條）**：skill-strikes「Attack skill levels can define a strike」，以當時的主規格全文為底，只改情境「Only the new skills have strikes」的技能清單——主規格寫 skill-701、703、705、708 四招，劍士、騎士、刺客、祈禱師加了 skill-711、721、731、771 時沒有跟著改，這次再加 skill-751，改成正式內容實際的九招（和 `JsonGameContentTests.Only_the_new_skills_have_strikes` 的清單相同）。上面與 tasks 1.1 寫的「17 條」是這之前的數字。
   - 主規格有變、兩邊都要留的 5 條：adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」（保留祈禱師的 `Rescued`、兩句戰報、「A rescue after enduring」與兩個常駐回復的情境，再加 `Amplified`；`triggerKind` 的清單是 `FollowUp`、`Endured`、`Reflected`、`Executed`、`Rescued`、`Amplified`）；missions「Completing a mission」（移除清單在祈禱師的 mission-331～333、monster-483 後面接 mission-334～336、monster-485）；wog-content-import「Missions, monsters and recipes use the extended rules」（例外的任務怪是 monster-473、475、476、483、485 五隻，保留「忙碌的一天」的情境）；character-stats「Jobs define the main stat and the HP and SP growth」與 combat-formulas「Jobs define how damage is built」（保留 job-10 劍士、job-13 祈禱師，只改 job-16 那一列）。
   - 其餘 12 條祈禱師沒有改到主規格的那一條，差異和原本相同。
   - 這個變更 ADDED 的條文和主規格現有條文沒有同名的。
