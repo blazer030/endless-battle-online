@@ -3859,6 +3859,122 @@ public class JsonGameContentTests
         Assert.Equal(read ? new SilenceChanceBonus(50, 15) : null, ((SilenceEffect)hush.LevelAt(1).Effects.Single()).ChanceBonus);
     }
 
+    // 規格 skill-effects「The bard parts are refused where they are not supported」：正式內容沒有技能因吟遊詩人的新規則載不起來
+    [Fact]
+    public void Shipped_skills_pass_the_bard_part_rules()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.All(content.AllSkills.SelectMany(skill => skill.Levels.Select(level => (skill.Id, level.Level, Problem: SkillPartRules.BardPartsProblem(level, skill.Role)))),
+            entry => Assert.Null(entry.Problem));
+    }
+
+    // 有增益時才回復與施放時放大讀成對應的欄位
+    [Fact]
+    public void A_restore_waiting_for_a_buff_and_a_cast_amplify_are_read()
+    {
+        var skill = AlwaysOnSkill("harmony", """[{ "kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 1.5, "rounds": 0, "whileBuffed": true }, { "kind": "CastAmplify", "chance": 25, "percent": 100, "rounds": 0 }]""");
+
+        var effects = LoadSkills(skill).GetSkill("harmony").LevelAt(1).Effects;
+
+        Assert.Equal((true, new CastAmplifyEffect(25, 100)), (((RestoreOverTimeEffect)effects[0]).WhileBuffed, (CastAmplifyEffect)effects[1]));
+    }
+
+    private const string OwnSideSong = """{ "kind": "StatChange", "target": "OwnSide", "stat": "MagicDamage", "percent": 15, "rounds": 3 }""";
+
+    private const string BardSilence = """{ "kind": "Silence", "chance": 30, "rounds": 2, "chanceBonus": { "opponentHitPointsAbove": 50, "amount": 15 } }""";
+
+    private const string Harmony = """{ "kind": "RestoreOverTime", "resource": "HitPoints", "percentOfMaximum": 1, "rounds": 0, "whileBuffed": true }""";
+
+    private const string Encore = """{ "kind": "CastAmplify", "chance": 25, "percent": 100, "rounds": 0 }""";
+
+    private const string NotWithOwnSide = "的 StatChange 對象 OwnSide 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    private const string NotWithCastAmplify = "的 CastAmplify 不能有 when、trigger、whileHitPointsBelow、openingRounds";
+
+    // 規格 skill-effects「The bard parts are refused where they are not supported」：例表的每一列，再加上需求文字列出的其他限制；
+    // 拒絕的列寫出該擋下它的規則的訊息，確認不是被別的規則先擋下
+    public static TheoryData<string, string, string?> BardParts => new()
+    {
+        { ChanceSkill("bard", OwnSideSong.Replace("\"percent\": 15", SpiritScaling)), "a StatChange on OwnSide with scaling", "的 StatChange 對象 OwnSide 不能有 scaling" },
+        { StrikeWithOnHit("bard", OwnSideSong), "a strike whose onHit holds a StatChange on OwnSide", "的 onHit 效果不能是對象 OwnSide 的 StatChange" },
+        { ChanceSkill("bard", OwnSideSong.Replace(" }", ", \"trigger\": \"Evaded\" }")), "a StatChange on OwnSide with trigger Evaded", NotWithOwnSide },
+        { ChanceSkill("bard", OwnSideSong.Replace(" }", ", \"whileHitPointsBelow\": 30 }")), "a StatChange on OwnSide with whileHitPointsBelow 30", NotWithOwnSide },
+        { ChanceSkill("bard", OwnSideSong.Replace(" }", ", \"openingRounds\": 3 }")), "a StatChange on OwnSide with openingRounds 3", NotWithOwnSide },
+        { ChanceSkill("bard", OwnSideSong.Replace(" }", Extension)), "a StatChange on OwnSide with extension", NotWithOwnSide },
+        { FollowUpSkillWith("bard", OwnSideSong.Replace("\"rounds\": 3", "\"rounds\": 0").Replace(" }", ", \"when\": \"AnyStrikeHit\" }")), "a StatChange on OwnSide with when", NotWithOwnSide },
+        { SkillJson("bard", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + OwnSideSong + "]")),
+            "an attack skill whose level holds a StatChange on OwnSide", "的攻擊技能不能有對象 OwnSide 的 StatChange" },
+        { AlwaysOnEffect("bard", OwnSideSong.Replace("\"rounds\": 3", "\"rounds\": 0").Replace(" }", ", \"chance\": 30 }")), "an always-on StatChange on OwnSide with chance 30",
+            "的常駐 StatChange 對象 OwnSide 不能有 chance" },
+        { ChanceSkill("bard", """{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 10, "rounds": 2, "target": "OwnSide" }"""), "a DamageReduction with target OwnSide",
+            "的 DamageReduction 不能有 target" },
+        { ChanceSkill("bard", Harmony.Replace("\"rounds\": 0", "\"rounds\": 2")), "a RestoreOverTime with whileBuffed true in a level with a Chance condition",
+            "的 RestoreOverTime 的 whileBuffed 只能放在沒有發動條件（常駐）的一級" },
+        { ChanceSkill("bard", """{ "kind": "Restore", "resource": "HitPoints", "percentOfMaximum": 10, "rounds": 0, "whileBuffed": true }"""), "a Restore with whileBuffed true", "的 Restore 不能有 whileBuffed" },
+        { ChanceSkill("bard", """{ "kind": "Stun", "chance": 30, "rounds": 1, "chanceBonus": { "opponentHitPointsAbove": 50, "amount": 15 } }"""), "a Stun with chanceBonus", "的 Stun 不能有 chanceBonus" },
+        { ChanceSkill("bard", BardSilence.Replace("\"opponentHitPointsAbove\": 50", "\"opponentHitPointsAbove\": 0")), "a Silence with chanceBonus above 0, amount 15",
+            "的 Silence 的 chanceBonus 的 opponentHitPointsAbove 必須是 1～99" },
+        { ChanceSkill("bard", BardSilence.Replace("\"opponentHitPointsAbove\": 50", "\"opponentHitPointsAbove\": 100")), "a Silence with chanceBonus above 100, amount 15",
+            "的 Silence 的 chanceBonus 的 opponentHitPointsAbove 必須是 1～99" },
+        { ChanceSkill("bard", BardSilence.Replace("\"amount\": 15", "\"amount\": 0")), "a Silence with chanceBonus above 50, amount 0", "的 Silence 的 chanceBonus 的 amount 必須是 1～100" },
+        { ChanceSkill("bard", BardSilence.Replace(", \"amount\": 15", "")), "a Silence with chanceBonus above 50 and no amount", "缺少 amount" },
+        { AlwaysOnEffect("bard", Encore.Replace("\"chance\": 25", "\"chance\": 0")), "a CastAmplify with chance 0", "的 CastAmplify 的 chance 必須是 1～100" },
+        { AlwaysOnEffect("bard", Encore.Replace("\"chance\": 25", "\"chance\": 101")), "a CastAmplify with chance 101", "的 CastAmplify 的 chance 必須是 1～100" },
+        { AlwaysOnEffect("bard", Encore.Replace("\"percent\": 100", "\"percent\": 0")), "a CastAmplify with percent 0", "的 CastAmplify 的 percent 必須大於 0" },
+        { ChanceSkill("bard", Encore), "a CastAmplify in a level with a Chance condition", "的 CastAmplify 只能放在沒有發動條件（常駐）的一級" },
+        { AlwaysOnEffect("bard", Encore.Replace("\"rounds\": 0", "\"rounds\": 2")), "a CastAmplify with rounds 2", "的 CastAmplify 的 rounds 必須是 0" },
+        { StrikeWithOnHit("bard", Encore), "a strike whose onHit holds a CastAmplify", "的 onHit 效果不能是 CastAmplify" },
+        // 需求文字列出的其他限制
+        { ChanceSkill("bard", """{ "kind": "Silence", "chance": 30, "rounds": 2, "chanceBonus": { "amount": 15 } }"""), "a Silence with chanceBonus amount 15 and no above", "缺少 opponentHitPointsAbove" },
+        { ChanceSkill("bard", BardSilence.Replace("\"amount\": 15", "\"amount\": 101")), "a Silence with chanceBonus above 50, amount 101", "的 Silence 的 chanceBonus 的 amount 必須是 1～100" },
+        { AlwaysOnEffect("bard", Encore.Replace("\"percent\": 100", "\"percent\": -5")), "a CastAmplify with percent -5", "的 CastAmplify 的 percent 必須大於 0" },
+        { FollowUpSkillWith("bard", Encore.Replace(" }", ", \"when\": \"AnyStrikeHit\" }")), "a CastAmplify with when", NotWithCastAmplify },
+        { AlwaysOnEffect("bard", Encore.Replace(" }", ", \"trigger\": \"Evaded\" }")), "a CastAmplify with trigger", NotWithCastAmplify },
+        { AlwaysOnEffect("bard", Encore.Replace(" }", ", \"whileHitPointsBelow\": 30 }")), "a CastAmplify with whileHitPointsBelow", NotWithCastAmplify },
+        { AlwaysOnEffect("bard", Encore.Replace(" }", ", \"openingRounds\": 3 }")), "a CastAmplify with openingRounds", NotWithCastAmplify },
+        { ChanceSkill("bard", """{ "kind": "Stun", "chance": 30, "rounds": 1, "whileBuffed": true }"""), "a Stun with whileBuffed true", "的 Stun 不能有 whileBuffed" },
+        { ChanceSkill("bard", OwnSideSong), "a StatChange on OwnSide with percent 15 for 3 rounds in a support skill's level with a Chance condition", null },
+        { AlwaysOnEffect("bard", """{ "kind": "StatChange", "target": "OwnSide", "stat": "PhysicalDamage", "amount": 10, "rounds": 0 }"""), "an always-on StatChange on OwnSide with amount 10", null },
+        { ChanceSkill("bard", OwnSideSong.Replace(" }", ", \"chance\": 30 }")), "a StatChange on OwnSide with percent 15 for 3 rounds and chance 30 in a support skill's level with a Chance condition", null },
+        { StrikeWithOnHit("bard", BardSilence), "a strike whose onHit holds a Silence with chanceBonus above 50, amount 15", null },
+        { ChanceSkill("bard", BardSilence), "a level with conditions holding a Silence with chanceBonus above 50, amount 15", null },
+        { AlwaysOnEffect("bard", Harmony), "an always-on RestoreOverTime with percentOfMaximum 1 and whileBuffed true", null },
+        { AlwaysOnEffect("bard", Encore), "an always-on CastAmplify with chance 25 and percent 100", null },
+    };
+
+    // refusal 是 null 的列可以載入；其餘的列被拒絕，訊息指出第 1 級與擋下它的規則（缺欄位的訊息只比對欄位名）
+    [Theory]
+    [MemberData(nameof(BardParts))]
+    public void Bard_parts_are_checked_at_load(string skill, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.NotNull(LoadSkills(skill).GetSkill("bard").LevelAt(1));
+        }
+        else
+        {
+            AssertSkillsRejected(skill, refusal.StartsWith("缺少", StringComparison.Ordinal) ? refusal : "bard 第 1 級" + refusal);
+        }
+    }
+
+    // 「常駐效果不能有機率」的規則看 SkillPartRules.EffectChance：常駐的施放時放大帶 chance 可以載入，其他帶機率的常駐效果仍被擋下
+    [Theory]
+    [InlineData(Encore, null)]
+    [InlineData("""{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 10, "rounds": 0, "chance": 30 }""", "沒有發動條件（常駐），效果不能有機率")]
+    public void The_always_on_chance_rule_leaves_a_cast_amplify_alone(string effect, string? refusal)
+    {
+        if (refusal is null)
+        {
+            Assert.NotNull(LoadSkills(AlwaysOnEffect("bard", effect)).GetSkill("bard").LevelAt(1));
+        }
+        else
+        {
+            AssertSkillsRejected(AlwaysOnEffect("bard", effect), "bard 第 1 級" + refusal);
+        }
+    }
+
     // 規格 skill-effects「Restoring once when HP falls low」：Rescue 讀成門檻、回復比例與次數
     [Fact]
     public void A_rescue_is_read()

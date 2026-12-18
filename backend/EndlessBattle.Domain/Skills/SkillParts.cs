@@ -248,6 +248,7 @@ public static class SkillPartRules
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? PriestPartsProblem(level)
+        ?? BardPartsProblem(level, role)
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level, role)
         ?? ResetCooldownProblem(level)
@@ -322,6 +323,42 @@ public static class SkillPartRules
             RescueEffect when !alwaysOn => "的 Rescue 只能放在沒有發動條件（常駐）的一級",
             _ => null,
         }).FirstOrDefault(problem => problem is not null);
+    }
+
+    // 吟遊詩人的零件（規格 skill-effects「The bard parts are refused where they are not supported」）：
+    // 對象我方的能力增減只能是 percent 或 amount、不在攻擊技能與命中後效果裡、不帶時機類欄位、常駐時不帶 chance；
+    // 有增益時才回復只在常駐的一級；封鎖機率加成的範圍；施放時放大的範圍、只在常駐的一級、rounds 0、不在命中後效果裡、不帶時機類欄位。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? BardPartsProblem(SkillLevel level, SkillRole role)
+    {
+        var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();
+        if (onHit.FirstOrDefault(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide } or CastAmplifyEffect) is { } misplaced)
+        {
+            return misplaced is CastAmplifyEffect ? "的 onHit 效果不能是 CastAmplify" : "的 onHit 效果不能是對象 OwnSide 的 StatChange";
+        }
+
+        var alwaysOn = level.Conditions.Count == 0;
+        return level.Effects.Concat(onHit).Select(effect => effect switch
+        {
+            StatChangeEffect { Target: SkillTarget.OwnSide } when role == SkillRole.Attack => "的攻擊技能不能有對象 OwnSide 的 StatChange",
+            StatChangeEffect { Target: SkillTarget.OwnSide, Scaling: not null } => "的 StatChange 對象 OwnSide 不能有 scaling",
+            StatChangeEffect { Target: SkillTarget.OwnSide } change when CarriesTiming(change, extension: true) =>
+                "的 StatChange 對象 OwnSide 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            StatChangeEffect { Target: SkillTarget.OwnSide, Chance: not null } when alwaysOn => "的常駐 StatChange 對象 OwnSide 不能有 chance",
+            RestoreOverTimeEffect { WhileBuffed: true } when !alwaysOn => "的 RestoreOverTime 的 whileBuffed 只能放在沒有發動條件（常駐）的一級",
+            SilenceEffect { ChanceBonus.OpponentHitPointsAbove: < 1 or > 99 } => "的 Silence 的 chanceBonus 的 opponentHitPointsAbove 必須是 1～99",
+            SilenceEffect { ChanceBonus.Amount: < 1 or > 100 } => "的 Silence 的 chanceBonus 的 amount 必須是 1～100",
+            CastAmplifyEffect { Chance: < 1 or > 100 } => "的 CastAmplify 的 chance 必須是 1～100",
+            CastAmplifyEffect { Percent: <= 0 } => "的 CastAmplify 的 percent 必須大於 0",
+            CastAmplifyEffect { Rounds: not 0 } => "的 CastAmplify 的 rounds 必須是 0",
+            CastAmplifyEffect amplify when CarriesTiming(amplify, extension: false) => "的 CastAmplify 不能有 when、trigger、whileHitPointsBelow、openingRounds",
+            CastAmplifyEffect when !alwaysOn => "的 CastAmplify 只能放在沒有發動條件（常駐）的一級",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
+
+        static bool CarriesTiming(SkillEffect effect, bool extension) =>
+            effect.When is not null || effect.Trigger is not null || effect.WhileHitPointsBelow is not null || effect.OpeningRounds is not null
+            || (extension && effect.Extension is not null);
     }
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>

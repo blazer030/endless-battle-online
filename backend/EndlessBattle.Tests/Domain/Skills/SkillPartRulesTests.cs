@@ -84,4 +84,41 @@ public class SkillPartRulesTests
 
         Assert.NotNull(SkillPartRules.ResetCooldownProblem(level));
     }
+
+    // 規格 skill-effects「The bard parts are refused where they are not supported」：不經過內容檔的 reader，後台存檔與預覽也擋得下
+    private static SkillLevel AlwaysOnLevel(params SkillEffect[] effects) => new(1, 0, 0, [], [], effects);
+
+    [Theory]
+    [InlineData(SkillRole.Support, true, null)]
+    [InlineData(SkillRole.Attack, true, "的攻擊技能不能有對象 OwnSide 的 StatChange")]
+    [InlineData(SkillRole.Support, false, "的 StatChange 對象 OwnSide 不能有 scaling")]
+    public void An_own_side_change_is_checked_without_the_reader(SkillRole role, bool percent, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
+            ChanceLevel(new StatChangeEffect(SkillTarget.OwnSide, SkillStat.MagicDamage, percent ? 15 : null, null, percent ? null : Spirit, 3)), role));
+
+    [Theory]
+    [InlineData(50, 15, null)]
+    [InlineData(0, 15, "的 Silence 的 chanceBonus 的 opponentHitPointsAbove 必須是 1～99")]
+    [InlineData(50, 101, "的 Silence 的 chanceBonus 的 amount 必須是 1～100")]
+    public void A_silence_chance_bonus_is_checked_without_the_reader(int above, int amount, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
+            ChanceLevel(new SilenceEffect(30, Rounds: 2) { ChanceBonus = new SilenceChanceBonus(above, amount) }), SkillRole.Support));
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, "的 RestoreOverTime 的 whileBuffed 只能放在沒有發動條件（常駐）的一級")]
+    public void A_restore_waiting_for_a_buff_is_checked_without_the_reader(bool conditions, string? problem)
+    {
+        var harmony = new RestoreOverTimeEffect(SkillResource.HitPoints, null, Rounds: conditions ? 2 : 0) { PercentOfMaximum = 1, WhileBuffed = true };
+
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(harmony) : AlwaysOnLevel(harmony), SkillRole.Support));
+    }
+
+    [Theory]
+    [InlineData(25, 100, 0, null)]
+    [InlineData(101, 100, 0, "的 CastAmplify 的 chance 必須是 1～100")]
+    [InlineData(25, 0, 0, "的 CastAmplify 的 percent 必須大於 0")]
+    [InlineData(25, 100, 2, "的 CastAmplify 的 rounds 必須是 0")]
+    public void A_cast_amplify_is_checked_without_the_reader(int chance, double percent, int rounds, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(AlwaysOnLevel(new CastAmplifyEffect(chance, percent, rounds)), SkillRole.Support));
 }

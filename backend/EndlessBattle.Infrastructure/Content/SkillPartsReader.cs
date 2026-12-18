@@ -153,7 +153,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     LowHitPoints = OptionalLowHitPoints(element),
                 };
             case "RestoreOverTime":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfMaximum");
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfMaximum", "whileBuffed");
                 var overTimeScaling = OptionalScaling(element);
                 var overTimePercent = OptionalDouble(element, "percentOfMaximum");
                 if ((overTimeScaling is null) == (overTimePercent is null))
@@ -161,10 +161,17 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     throw Rejected("的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項");
                 }
 
-                return new RestoreOverTimeEffect(Enum<SkillResource>(element, "resource", "資源"), overTimeScaling, rounds) { PercentOfMaximum = overTimePercent };
+                return new RestoreOverTimeEffect(Enum<SkillResource>(element, "resource", "資源"), overTimeScaling, rounds)
+                {
+                    PercentOfMaximum = overTimePercent,
+                    WhileBuffed = OptionalBool(element, "whileBuffed") ?? false,
+                };
             case "FreeSkillPoints":
                 AllowEffect(element, kind, "kind", "rounds");
                 return new FreeSkillPointsEffect(rounds);
+            case "CastAmplify":
+                AllowEffect(element, kind, "kind", "rounds", "chance", "percent");
+                return new CastAmplifyEffect(Int(element, "chance"), Double(element, "percent"), rounds);
             case "BuffAmplify":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new BuffAmplifyEffect(Double(element, "percent"), rounds);
