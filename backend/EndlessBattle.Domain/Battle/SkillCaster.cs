@@ -92,6 +92,7 @@ public sealed class SkillCaster
         Money = money;
         this.skills = [.. skills.OrderBy(skill => skill.Slot)];
         healthPoints = caster.HealthPoints;
+        sharesWithCompanion = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide })));
         hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
@@ -206,6 +207,14 @@ public sealed class SkillCaster
 
     // 有沒有迴避後生效的效果；沒有時迴避不必重算
     private readonly bool hasEvasionTriggers;
+
+    // 有沒有對象是我方的能力增減；沒有時夥伴的修正值不必重算
+    private readonly bool sharesWithCompanion;
+
+    // 夥伴（主角的是在場的寵物，寵物的是主角）的修正值加上這一方正在生效的我方能力增減（規格 skill-effects「A stat change can reach the caster's whole side」）：
+    // 值是這一方身上生效中的、含這一方的放大，和夥伴自己的增減照不同技能的規則合併
+    public BattleModifiers SharedWith(BattleModifiers companion) =>
+        sharesWithCompanion ? skills.Where(IsInEffect).Aggregate(companion, (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing: null, companionOnly: true)) : companion;
 
     // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true
     public bool Evaded()
@@ -938,9 +947,12 @@ public sealed class SkillCaster
         equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
         && !equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is BuffAmplifyEffect);
 
-    // 只放大作用在自己身上的正值
+    // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）
+    private static SkillTarget SelfOrOpponent(SkillTarget target) => target == SkillTarget.Opponent ? SkillTarget.Opponent : SkillTarget.Caster;
+
+    // 只放大作用在自己身上（含我方）的正值
     private static double Amplified(SkillTarget target, double value, double amplify) =>
-        target == SkillTarget.Caster && value > 0 ? value * amplify : value;
+        target != SkillTarget.Opponent && value > 0 ? value * amplify : value;
 
     // 有生效中的必定先手
     public bool ActsFirst => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<ActsFirstEffect>().Any());
@@ -1000,9 +1012,10 @@ public sealed class SkillCaster
     private bool HealthPointsAllow(SkillEffect effect) =>
         effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
-    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped, CombatSide? facing)
+    // companionOnly：只套用對象是我方的能力增減，給夥伴用；我方對施放者自己就是對自己
+    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped, CombatSide? facing, bool companionOnly = false)
     {
-        var effects = ActiveEffects(equipped, facing).ToList();
+        var effects = ActiveEffects(equipped, facing).Where(effect => !companionOnly || effect is StatChangeEffect { Target: SkillTarget.OwnSide }).ToList();
         var amplify = AmplifyOf(equipped);
         var percents = new Dictionary<(SkillTarget, SkillStat), double>();
         var flats = new Dictionary<(SkillTarget, SkillStat), double>();
@@ -1013,10 +1026,10 @@ public sealed class SkillCaster
             switch (effect)
             {
                 case StatChangeEffect { Percent: { } percent } change:
-                    percents[(change.Target, change.Stat)] = percents.GetValueOrDefault((change.Target, change.Stat)) + Amplified(change.Target, percent, amplify);
+                    percents[(SelfOrOpponent(change.Target), change.Stat)] = percents.GetValueOrDefault((SelfOrOpponent(change.Target), change.Stat)) + Amplified(change.Target, percent, amplify);
                     break;
                 case StatChangeEffect change:
-                    flats[(change.Target, change.Stat)] = flats.GetValueOrDefault((change.Target, change.Stat))
+                    flats[(SelfOrOpponent(change.Target), change.Stat)] = flats.GetValueOrDefault((SelfOrOpponent(change.Target), change.Stat))
                         + Amplified(change.Target, change.Amount ?? Scaled(change.Scaling!, equipped), amplify);
                     break;
                 case BonusDamageEffect bonus:

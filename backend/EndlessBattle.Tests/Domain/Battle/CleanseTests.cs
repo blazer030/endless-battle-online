@@ -101,6 +101,17 @@ public class CleanseTests
         Assert.False(PoisonTicks(cleansed, 4));
     }
 
+    // 對象是我方的能力增減不是減益：怪物把自己（沒有夥伴）的物理傷害降 20% 的那一招，不在落在主角身上的減益裡
+    [Fact]
+    public void A_change_on_the_casters_own_side_is_not_a_harmful_effect()
+    {
+        var caster = new SkillCaster(Monster(), [Support("drone", 1, new StatChangeEffect(SkillTarget.OwnSide, SkillStat.PhysicalDamage, -20, null, null, Rounds: 3))])
+            { Target = CombatSide.Player };
+        Assert.Single(caster.CastBeforeAttack(100_000, 100, new ScriptedRandom(0.0)));
+
+        Assert.Empty(caster.AfflictionsOn(CombatSide.Player));
+    }
+
     // 規格「Within a kind the longer one goes first」：命中值 −30%（剩 4 回合）先解、護甲 −20%（剩 2 回合）留著。
     // 命中值 700 對迴避值 1000 的命中率約 61.4%，擲 65 不中；恢復成 70% 就打中
     [Fact]

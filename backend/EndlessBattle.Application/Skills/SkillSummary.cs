@@ -188,7 +188,7 @@ public static class SkillSummary
     {
         var text = effect switch
         {
-            StatChangeEffect change => $"{(change.Target == SkillTarget.Caster ? "自己" : "對手")}{StatName(change.Stat)} {StatValue(change)}{ChanceText(change.Chance)}",
+            StatChangeEffect change => $"{TargetName(change.Target)}{StatName(change.Stat)} {StatValue(change)}{ChanceText(change.Chance)}",
             BonusDamageEffect bonus => $"追加{AttackKindName(bonus.AttackKind)}傷害 {Scaling(bonus.Scaling)}{ChanceText(bonus.Chance)}",
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
             DamageOverTimeEffect overTime => $"每回合造成 {Scaling(overTime.Scaling)} 傷害",
@@ -289,5 +289,13 @@ public static class SkillSummary
         SkillAttackKind.Physical => "物理",
         SkillAttackKind.Magic => "魔法",
         _ => "",
+    };
+
+    // 我方寫成「自己與寵物」，誰帶這一招都一樣（規格 skill-effects「Effect text describes the bard parts」）
+    private static string TargetName(SkillTarget target) => target switch
+    {
+        SkillTarget.Caster => "自己",
+        SkillTarget.OwnSide => "自己與寵物",
+        _ => "對手",
     };
 }

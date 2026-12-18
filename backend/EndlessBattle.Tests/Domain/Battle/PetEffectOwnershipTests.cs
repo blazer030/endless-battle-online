@@ -48,6 +48,17 @@ public class PetEffectOwnershipTests
         Assert.Equal(100, FirstAttackBy(outcome, CombatSide.Pet).Damage);
     }
 
+    // 規格「The hero's effect on its own side reaches the pet」：主角我方物理傷害 +50% 生效中，寵物 100 的一下是 150
+    [Fact]
+    public void Hero_effect_on_its_own_side_reaches_the_pet()
+    {
+        var song = Support("song", new StatChangeEffect(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 50, null, null, Rounds: 3));
+
+        var outcome = Run(Hero(at: 100), Monster(), Pet(at: 100), heroSkills: [song]);
+
+        Assert.Equal(150, FirstAttackBy(outcome, CombatSide.Pet).Damage);
+    }
+
     // 規格「Armor broken by the pet helps the hero」：寵物把怪物物理護甲 100 降一半，主角 200 的一下照護甲 50 算（200²÷250 = 160）
     [Fact]
     public void Armor_broken_by_the_pet_helps_the_hero()

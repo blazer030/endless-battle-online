@@ -2617,7 +2617,7 @@ export interface components {
             when?: null | components["schemas"]["StrikeWhen"];
         };
         /** @enum {unknown} */
-        SkillTarget: "Caster" | "Opponent";
+        SkillTarget: "Caster" | "Opponent" | "OwnSide";
         /** @enum {unknown} */
         SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit" | "AfterNormalAttackHit";
         StatBreakdownResponse: {

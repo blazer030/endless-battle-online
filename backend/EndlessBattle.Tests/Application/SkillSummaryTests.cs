@@ -41,6 +41,17 @@ public class SkillSummaryTests
         Assert.Equal("常駐｜自己迴避 +10%，3 回合、對手魔法抵抗 -20、自己迴避率 +10%，3 回合、自己命中率 -70%，1 回合", SkillSummary.Of(level));
     }
 
+    // 規格 skill-effects「Effect text describes the bard parts」的表：我方寫成「自己與寵物」，誰帶這一招都一樣
+    [Theory]
+    [InlineData(SkillStat.PhysicalDamage, 15, 3, "自己與寵物物理傷害 +15%，3 回合")]
+    [InlineData(SkillStat.MagicDamage, 10, 0, "自己與寵物魔法傷害 +10%")]
+    public void Summary_writes_an_own_side_change_for_the_caster_and_the_pet(SkillStat stat, double percent, int rounds, string text)
+    {
+        var level = Level([], [], [new StatChangeEffect(SkillTarget.OwnSide, stat, percent, null, null, rounds)]);
+
+        Assert.Contains(text, SkillSummary.Of(level));
+    }
+
     // 規格 skill-effects「Effect text describes the new parts」的表：只在 HP 低時生效的前綴寫在那個效果前面
     [Fact]
     public void Summary_prefixes_an_effect_that_needs_low_health_points()

@@ -5970,7 +5970,8 @@
       "SkillTarget": {
         "enum": [
           "Caster",
-          "Opponent"
+          "Opponent",
+          "OwnSide"
         ]
       },
       "SkillTiming": {

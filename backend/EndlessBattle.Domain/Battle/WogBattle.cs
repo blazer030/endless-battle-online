@@ -204,7 +204,16 @@ public static class WogBattle
 
         // fighter 面對 facing 時的技能修正：本回合算好的，是對主要對手的；對其他人時只取落在 facing 身上的那些
         BattleModifiers ModifiersOf(Fighter fighter, Fighter facing) =>
-            facing == OpponentOf(fighter) ? fighter.Modifiers : fighter.Caster.Against(facing.Side);
+            facing == OpponentOf(fighter) ? fighter.Modifiers : OwnModifiers(fighter, facing.Side);
+
+        // fighter 自己的修正值：自己的效果，再加上夥伴對象是我方的能力增減（寵物在場時；寵物倒下後牠給主角的那一份結束）。
+        // 寵物身上的順序是寵物自己的 → 主角我方的 → 怪物落在牠身上的（後者由 StateOf 套）
+        BattleModifiers OwnModifiers(Fighter fighter, CombatSide facing)
+        {
+            var own = fighter.Caster.Against(facing);
+            var companion = fighter == playerFighter ? (PetOnField() ? petFighter : null) : fighter == petFighter && PetOnField() ? playerFighter : null;
+            return companion is null ? own : companion.Caster.SharedWith(own);
+        }
 
         // 記下一筆事件；這筆是把某一方打到 1 HP 撐住的傷害時，緊接著記撐住的技能事件（規格 skill-effects「Enduring a lethal blow」）
         void Record(BattleEvent battleEvent)
@@ -311,13 +320,13 @@ public static class WogBattle
         // 雙方目前的技能修正與套用後的能力值；對手側的修正只取落在對方身上的
         void ApplyModifiers()
         {
-            playerFighter.Modifiers = playerFighter.Caster.Against(CombatSide.Monster);
+            playerFighter.Modifiers = OwnModifiers(playerFighter, CombatSide.Monster);
             monsterFighter.Modifiers = monsterFighter.Caster.Against(monsterTarget.Side);
             playerFighter.State = StateOf(playerFighter, monsterFighter);
             monsterFighter.State = StateOf(monsterFighter, monsterTarget);
             if (petFighter is not null)
             {
-                petFighter.Modifiers = petFighter.Caster.Against(CombatSide.Monster);
+                petFighter.Modifiers = OwnModifiers(petFighter, CombatSide.Monster);
                 petFighter.State = StateOf(petFighter, monsterFighter);
             }
         }
@@ -325,7 +334,7 @@ public static class WogBattle
         // fighter 面對 facing 時的能力值：自己的效果，加上落在牠身上的對手效果——怪物身上同時有主角與在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
         CombatantState StateOf(Fighter fighter, Fighter facing)
         {
-            var state = fighter.Caster.Against(facing.Side).ApplyToCaster(fighter.Initial);
+            var state = OwnModifiers(fighter, facing.Side).ApplyToCaster(fighter.Initial);
             if (fighter != monsterFighter)
             {
                 return monsterFighter.Caster.Against(fighter.Side).ApplyToOpponent(state);
@@ -363,7 +372,7 @@ public static class WogBattle
 
         bool Escapes()
         {
-            var playerModifiers = playerFighter.Caster.Against(CombatSide.Monster);
+            var playerModifiers = OwnModifiers(playerFighter, CombatSide.Monster);
             var monsterModifiers = monsterFighter.Caster.Against(CombatSide.Player);
             var escaping = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
             var chasing = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
