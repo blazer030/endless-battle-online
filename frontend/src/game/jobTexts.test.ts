@@ -30,6 +30,12 @@ describe("jobTexts", () => {
     })
   })
 
+  it("Class II 的吟遊詩人用 Minstrel，介紹寫吟遊詩人、不再寫舞者", () => {
+    expect(jobTexts["job-16"]?.english).toBe("Minstrel")
+    expect(jobTexts["job-16"]?.description).toContain("吟遊詩人")
+    expect(jobTexts["job-16"]?.description).not.toContain("舞者")
+  })
+
   it("Class II 的祈禱師用 Priest 與一句介紹", () => {
     expect(jobTexts["job-13"]).toEqual({
       english: "Priest",
