@@ -2,7 +2,7 @@
 
 ### Requirement: Battle log lines for restores over rounds, follow-up hits and enduring
 
-A skill event of the battle API SHALL carry `triggerKind`: null, `FollowUp`, `Endured`, `Reflected`, `Executed`, `Rescued` or `Amplified`. The battle log SHALL write these lines, with amounts formatted as other amounts in the log; where the table has no line, the existing rules apply. The stage SHALL show the restored amount of a lasting restore as it shows a heal, SHALL play a follow-up hit as it plays a normal attack hit, SHALL show the damage and the heal of a reflection as it shows the damage of a lasting skill and a heal, SHALL show the damage of an execution as it shows the damage of a lasting skill, SHALL show the heal of a rescue as it shows a heal, SHALL show no number for an `Amplified` event, and SHALL NOT play a skill-use presentation for any of these events.
+A skill event of the battle API SHALL carry `triggerKind`: null, `FollowUp`, `Endured`, `Reflected`, `Executed`, `Rescued` or `Amplified`. The battle log SHALL write these lines, with amounts formatted as other amounts in the log; where the table has no line, the existing rules apply. The stage SHALL show the restored amount of a lasting restore as it shows a heal, SHALL play a follow-up hit as it plays a normal attack hit, SHALL show the damage and the heal of a reflection as it shows the damage of a lasting skill and a heal, SHALL show the damage of an execution as it shows the damage of a lasting skill, SHALL show the heal of a rescue as it shows a heal, SHALL show no number for an `Amplified` event, and SHALL NOT play a skill-use presentation for any of these events. A skill event of the player or of the pet that silences the monster (`silenceRounds` above 0) SHALL be followed, after the line of the skill itself, by the muted line `<monster>被沉默了。`; an event with `silenceRounds` 0 SHALL NOT write it.
 
 #### Scenario: The lines are written
 
@@ -63,6 +63,12 @@ A skill event of the battle API SHALL carry `triggerKind`: null, `FollowUp`, `En
 
 - **WHEN** the log and the stage receive a monster's skill event with `lasting` true and damage 25, then the player's skill event with `lasting` true and SP gain 10 one action later, and then an event at that same later time
 - **THEN** the damage line is written first, the restore line after it and the line of the last event after that, and the last event is played at its own time without waiting for the restore
+
+#### Scenario: The player silences the monster
+
+- **GIVEN** a fight against 飛兔
+- **WHEN** the log receives the player's skill event of 葬心 with damage 40 and `silenceRounds` 1, then the player's skill event of 葬心 with damage 40 and `silenceRounds` 0
+- **THEN** after the line of the first event the log has the muted line 飛兔被沉默了。, and the second event adds no such line
 
 #### Scenario: An amplified cast is written after the cast
 
