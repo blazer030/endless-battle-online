@@ -22,7 +22,7 @@ public class CombatFormulasTests
     }
 
     [Fact]
-    public void Damage_OfADancerWithoutEquipment()
+    public void Damage_OfAMinstrelWithoutEquipment()
     {
         var damage = CombatFormulas.Damage(new BaseStats(0, 0, 50, 100), Job(0, 0, 0.6, 1.1, 0.3, 0.7, 70), physicalAttack: 0, magicAttack: 0);
 

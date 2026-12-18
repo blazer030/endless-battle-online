@@ -14,15 +14,15 @@ public class RoundResolverTests
         DamageRange? physical = null, DamageRange? magic = null, int physicalArmor = 0, int magicArmor = 0, int agility = 10, int spirit = 10) =>
         new(100, 100, 0, 0, physical, magic, physicalArmor, magicArmor, agility, spirit, Element: 0, Strength: 10, Intelligence: 0);
 
-    // 規格 Scenario「A mixed strike can hit with one part only」：舞者的物理那一份沒中（命中率 70，擲 0.99 → 99），
+    // 規格 Scenario「A mixed strike can hit with one part only」：吟遊詩人的物理那一份沒中（命中率 70，擲 0.99 → 99），
     // 魔法那一份必中：暴擊率 20 擲 0.5 不暴擊、傷害 100、魔法抵抗 20 擲 0.5 沒觸發
     [Fact]
     public void Strike_OfAMixedJobCanHitWithOnePartOnly()
     {
-        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
+        var minstrel = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
         var random = new ScriptedRandom(0, 0.99, 0.5, 0.0, 0.5);
 
-        var result = RoundResolver.Strike(dancer, Fighter(), [AttackKind.Physical, AttackKind.Magic], random);
+        var result = RoundResolver.Strike(minstrel, Fighter(), [AttackKind.Physical, AttackKind.Magic], random);
 
         Assert.Equal(
             [
@@ -103,9 +103,9 @@ public class RoundResolverTests
     [Fact]
     public void Normal_attack_of_Both_has_two_parts()
     {
-        var dancer = Fighter(physical: new DamageRange(29, 42), magic: new DamageRange(69, 98)) with { NormalAttack = NormalAttack.Both };
+        var minstrel = Fighter(physical: new DamageRange(29, 42), magic: new DamageRange(69, 98)) with { NormalAttack = NormalAttack.Both };
 
-        Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(dancer));
+        Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(minstrel));
     }
 
     private static SkillStrike StrikeOf(StrikeSource source, double percent, DamageType damageType, AttackKind? judgedAs = null) =>
@@ -398,10 +398,10 @@ public class RoundResolverTests
     [Fact]
     public void Bonus_damage_of_the_judged_side_or_Any_is_added_whole()
     {
-        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
+        var minstrel = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
         var skills = new BattleModifiers(BonusDamage: 100, PhysicalBonusDamage: 30, MagicBonusDamage: 50);
 
-        var result = RoundResolver.SkillHit(dancer, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
+        var result = RoundResolver.SkillHit(minstrel, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
 
         Assert.Equal(230, Assert.Single(result.Parts).Damage);
     }
@@ -578,10 +578,10 @@ public class RoundResolverTests
     [Fact]
     public void Bonus_damage_follows_the_judged_side_not_the_damage_type()
     {
-        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
+        var minstrel = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
         var skills = new BattleModifiers(BonusDamage: 100, PhysicalBonusDamage: 30, MagicBonusDamage: 50);
 
-        var result = RoundResolver.SkillHit(dancer, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.0, 0.99, 0.0, 0.99), skills);
+        var result = RoundResolver.SkillHit(minstrel, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.0, 0.99, 0.0, 0.99), skills);
 
         Assert.Equal(230, Assert.Single(result.Parts).Damage);
     }

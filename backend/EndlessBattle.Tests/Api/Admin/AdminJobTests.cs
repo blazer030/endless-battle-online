@@ -94,7 +94,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 規格「Read a job's damage settings」：舞者的權重精神 1.1、敏捷 0.6，物理加乘 0.3、魔法加乘 0.7、穩定度 70；改了穩定度只寫那一個職業
+    // 規格「Read a job's damage settings」：吟遊詩人的權重精神 1.1、敏捷 0.6，物理加乘 0.3、魔法加乘 0.7、穩定度 70；改了穩定度只寫那一個職業
     [Fact]
     public async Task AdminJob_ReadsAndSavesDamageSettings()
     {
@@ -103,14 +103,14 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
 
-        var dancer = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
+        var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(
             JsonNode.Parse("""{"weights":{"strength":0,"intelligence":0,"agility":0.6,"spirit":1.1},"physicalMultiplier":0.3,"magicMultiplier":0.7,"stability":70,"normalAttack":"Both"}"""),
-            dancer!["damage"]));
+            minstrel!["damage"]));
 
-        dancer["damage"]!["stability"] = 80;
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", dancer, CancellationToken);
+        minstrel["damage"]!["stability"] = 80;
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", minstrel, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
@@ -119,7 +119,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Contains("\"stability\": 80", changed);
     }
 
-    // 規格 content-draft「A job's normal attack round-trips」：舞者的普通攻擊是兩面，不改就存檔那一行不變
+    // 規格 content-draft「A job's normal attack round-trips」：吟遊詩人的普通攻擊是兩面，不改就存檔那一行不變
     [Fact]
     public async Task Normal_attack_round_trips()
     {
@@ -128,10 +128,10 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
 
-        var dancer = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", dancer, CancellationToken);
+        var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", minstrel, CancellationToken);
 
-        Assert.Equal("Both", dancer!["damage"]!["normalAttack"]!.GetValue<string>());
+        Assert.Equal("Both", minstrel!["damage"]!["normalAttack"]!.GetValue<string>());
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
     }

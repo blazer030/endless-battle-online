@@ -133,11 +133,11 @@ public class StatBreakdownTests
     [Fact]
     public void Breakdown_DamageOfAJobThatStrikesBothWays()
     {
-        var dancer = TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 0, 0.6, 1.1), 0.3, 0.7, 70));
+        var minstrel = TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 0, 0.6, 1.1), 0.3, 0.7, 70));
         var character = Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 10, Agility: 270, Spirit: 385) };
         var equipment = new EquipmentBonus(StatBonus.Zero with { Attack = 20, MagicAttack = 35 });
 
-        var breakdown = StatBreakdown.From(character, dancer, [], equipment);
+        var breakdown = StatBreakdown.From(character, minstrel, [], equipment);
 
         Assert.Equal([new DamageTerm(BaseStat.Agility, 270, 0.6), new DamageTerm(BaseStat.Spirit, 385, 1.1)], breakdown.PhysicalDamage!.Terms);
         Assert.Equal(585.5, breakdown.PhysicalDamage.BaseDamage, 9);

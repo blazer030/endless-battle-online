@@ -242,15 +242,15 @@ public class SkillEffectTests
         Assert.Equal(new DamageRange(173, 230), raised.PhysicalDamage);
     }
 
-    // 舞者（物理加乘 0.3、魔法 0.7）不分種類的追加傷害 100：物理那一份加 30、魔法那一份加 70，都在減傷之前。
+    // 吟遊詩人（物理加乘 0.3、魔法 0.7）不分種類的追加傷害 100：物理那一份加 30、魔法那一份加 70，都在減傷之前。
     // 對手護甲 0；擲骰：物理命中 0.0、暴擊 0.99、傷害；魔法暴擊 0.99、傷害、魔法抵抗 0.99 都不成立
     [Fact]
     public void BonusDamageOfAnyKind_IsSplitByTheMultipliers()
     {
-        var dancer = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalMultiplier = 0.3, MagicMultiplier = 0.7, Intelligence = 10 };
+        var minstrel = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalMultiplier = 0.3, MagicMultiplier = 0.7, Intelligence = 10 };
         var target = Monster() with { PhysicalArmor = 0, MagicArmor = 0 };
 
-        var result = RoundResolver.Strike(dancer, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 100));
+        var result = RoundResolver.Strike(minstrel, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 100));
 
         Assert.Equal([130, 170], result.Parts.Select(part => part.Damage));
     }

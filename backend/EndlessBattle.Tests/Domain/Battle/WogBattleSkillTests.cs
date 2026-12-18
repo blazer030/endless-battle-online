@@ -839,16 +839,16 @@ public class WogBattleSkillTests
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }
 
-    // 規格 skill-strikes「An attack skill without a strike keeps the normal attack」：舞者的攻擊技能只有不分種類的追加傷害 100 →
+    // 規格 skill-strikes「An attack skill without a strike keeps the normal attack」：吟遊詩人的攻擊技能只有不分種類的追加傷害 100 →
     // 普通攻擊的物理、魔法兩份各加 50（加乘 1：1）。智力 10 對精神 10，魔法暴擊率 20%。
     // 擲骰：先攻 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗
     [Fact]
     public void Attack_skill_without_a_strike_keeps_the_normal_attack()
     {
-        var dancer = Player(smart: 10) with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
+        var minstrel = Player(smart: 10) with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
         var bonus = StrikeSkill(strike: null, new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 1));
 
-        var outcome = WogBattle.Run(dancer, Monster(hp: 100_000), [bonus], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.99));
+        var outcome = WogBattle.Run(minstrel, Monster(hp: 100_000), [bonus], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.99));
 
         var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
         Assert.Equal([(AttackKind.Physical, 150), (AttackKind.Magic, 150)], attack.Parts.Select(part => (part.Kind, part.Damage)));
@@ -1912,9 +1912,9 @@ public class WogBattleSkillTests
         Assert.Equal((AttackKind.Physical, DamageType.Physical, 20), (part.Kind, part.DamageType, part.Damage));
     }
 
-    // 普通攻擊是物理＋魔法兩份的舞者，攻擊技能一筆來源普通攻擊 100%。擲骰一律 0.99：怪物先攻落空、技能發動，
+    // 普通攻擊是物理＋魔法兩份的吟遊詩人，攻擊技能一筆來源普通攻擊 100%。擲骰一律 0.99：怪物先攻落空、技能發動，
     // 這一下物理那份落空、魔法那份打中 100（不暴擊、不抵抗）
-    private static CombatantState Dancer(int hp) =>
+    private static CombatantState Minstrel(int hp) =>
         Player(hp: hp) with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
 
     private static readonly SkillStrike WholeNormalAttack = new(StrikeSource.NormalAttack, 100, 1, DamageType: null, JudgedAs: null);
@@ -1932,7 +1932,7 @@ public class WogBattleSkillTests
     {
         var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeHit };
 
-        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(WholeNormalAttack, restore)], new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Minstrel(hp: 500), Monster(hp: 100_000), [StrikeSkill(WholeNormalAttack, restore)], new ScriptedRandom(0.99));
 
         var attack = EvadedPhysicalLandedMagic(outcome);
         Assert.Equal(100, attack.Damage);
@@ -1946,7 +1946,7 @@ public class WogBattleSkillTests
     {
         var strike = WholeNormalAttack with { OnHit = [RestorePercentOfMaximum(10)] };
 
-        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike)], new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Minstrel(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike)], new ScriptedRandom(0.99));
 
         EvadedPhysicalLandedMagic(outcome);
         var triggered = outcome.Events.OfType<SkillEvent>().First(skill => skill.Triggered && skill.Caster == CombatSide.Player);
@@ -1960,7 +1960,7 @@ public class WogBattleSkillTests
         var strike = WholeNormalAttack with { Modifiers = [new StrikeModifier(StrikeModifierKind.AlwaysCritical, null, null, null)] };
         var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeCritical };
 
-        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike, restore)], new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Minstrel(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike, restore)], new ScriptedRandom(0.99));
 
         var attack = EvadedPhysicalLandedMagic(outcome);
         Assert.True(attack.Parts[1].Critical);
