@@ -53,14 +53,16 @@ public class MissionResponseTests
         Assert.Equal(("item-331", ItemCategory.Material), (Assert.Single(response.Deliver).ItemId, response.Deliver[0].Category));
     }
 
+    // 測試內容的 test-order-gate 要求 burst Lv 2
     [Fact]
     public void RequiredSkill_CarriesTheLearnedLevel()
     {
-        var mission = Mission("mission-334");
+        var content = TestGameContent.Instance;
+        var mission = content.GetMission("test-order-gate");
 
-        Assert.Equal((2, (int?)null, false), Shape(Respond(mission, MissionState.Active)));
-        Assert.Equal((2, (int?)1, false), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-384", 1))));
-        Assert.Equal((2, (int?)2, true), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-384", 2))));
+        Assert.Equal((2, (int?)null, false), Shape(Respond(content, mission, MissionState.Active, [])));
+        Assert.Equal((2, (int?)1, false), Shape(Respond(content, mission, MissionState.Active, [new LearnedSkill("burst", 1)])));
+        Assert.Equal((2, (int?)2, true), Shape(Respond(content, mission, MissionState.Active, [new LearnedSkill("burst", 2)])));
 
         static (int, int?, bool) Shape(MissionResponse response) =>
             (response.RequiredSkill!.Level, response.RequiredSkill.LearnedLevel, response.RequiredSkill.Met);

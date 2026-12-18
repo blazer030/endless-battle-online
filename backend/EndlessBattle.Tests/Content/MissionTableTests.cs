@@ -42,8 +42,8 @@ public class MissionTableTests
     [Fact]
     public void MissionTable_RegularMissionsAreOriginal()
     {
-        // 少的 16 個是移除的任務（規格 missions「The official missions grant no skill for now」），另外 2 個是沒有捕捉之後移除的 268、341
-        Assert.Equal(318, Regular.Count());
+        // 少的 19 個是移除的任務（規格 missions「The official missions grant no skill for now」），另外 2 個是沒有捕捉之後移除的 268、341
+        Assert.Equal(315, Regular.Count());
         Assert.All(Regular, mission =>
         {
             Assert.False(CustomContent.IsCustom(mission.Id));
@@ -140,8 +140,9 @@ public class MissionTableTests
     {
         var missionMonsters = Content.AllMonsters.Where(monster => monster.MissionId is not null).ToList();
 
-        // 少的 monster-473、monster-475、monster-476、monster-483、monster-435 是移除的 mission-319、mission-324、mission-322、mission-333、mission-268 的任務怪
-        Assert.Equal(101, missionMonsters.Count);
+        // 少的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-435 是移除的 mission-319、mission-324、mission-322、mission-333、
+        // mission-336、mission-268 的任務怪
+        Assert.Equal(100, missionMonsters.Count);
         Assert.All(missionMonsters, monster =>
         {
             var owner = Content.GetMission(monster.MissionId!);
