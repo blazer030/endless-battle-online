@@ -288,6 +288,10 @@ public class MinstrelSkillsTests
 
         Assert.Single(CastsOf(Round(outcome, 1), "skill-752"));
         Assert.Equal([115, 115, 115, 100], [.. Enumerable.Range(1, 4).Select(round => AttackBy(outcome, round, CombatSide.Player).Damage)]);
+        // 魔法傷害同樣 +15%
+        var caster = new SkillCaster(Minstrel(), [Equip("skill-752", 1)]);
+        Assert.Single(caster.CastBeforeAttack(10_000, 1000, new ScriptedRandom(0.5)));
+        Assert.Equal((1.15, 1.15), (Math.Round(caster.Current.PhysicalDamage, 10), Math.Round(caster.Current.MagicDamage, 10)));
     }
 
     // 規格「The hit rating of level 5 is the caster's only」：命中值 1000 → 1100 時命中率 73%、1000 時 70%；擲 0.72：吟遊詩人打中、寵物沒打中

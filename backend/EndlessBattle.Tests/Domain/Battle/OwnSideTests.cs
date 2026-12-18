@@ -106,4 +106,54 @@ public class OwnSideTests
 
         Assert.Equal(155, DamageIn(outcome, 1, CombatSide.Pet));
     }
+
+    // 寵物帶自己的技能；三方擲 0.5（寵物登場率 100），主角與寵物的輔助技能都在第 1 回合發動、持續 3 回合，量第 2 回合寵物的一下
+    private static readonly SkillCondition Always = new(SkillConditionKind.Chance, 100);
+
+    private static EquippedSkill PetSupport(SkillEffect effect) =>
+        new(new SkillDefinition("pet-fury", "怒吼", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [Always], [], [effect])]) { Role = SkillRole.Support }, 1, 1);
+
+    private static EquippedSkill PetAlwaysOn(SkillEffect effect) =>
+        new(new SkillDefinition("pet-drum", "鼓舞", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [effect])]), 1, 8);
+
+    private static BattlePet PetWith(params EquippedSkill[] skills) => Pet() with { Skills = skills };
+
+    private static readonly StatChangeEffect PetFury = new(SkillTarget.Caster, SkillStat.PhysicalDamage, 20, null, null, Rounds: 3);
+
+    // 規格「…combined with the companion's own changes of that stat as changes from several skills combine」：
+    // 不同技能的百分比相乘——寵物自己 +20%、主角我方 +50%：100 × 1.2 × 1.5 = 180
+    [Fact]
+    public void The_companions_own_change_combines_as_another_skills_change()
+    {
+        var outcome = Run(Support(Always, Song()), PetWith(PetSupport(PetFury)), new ScriptedRandom(0.5));
+
+        Assert.Equal(180, DamageIn(outcome, 2, CombatSide.Pet));
+    }
+
+    // 規格「the companion's own amplifying effects SHALL NOT change it and SHALL NOT count the skill」：
+    // 寵物常駐增益放大 10%，只算自己的那一招（N = 1）：自己 +20% × 1.1 = +22%；主角給的 +50% 不放大。100 × 1.22 × 1.5 = 183
+    // （主角那招被算進 N 是 1.24 × 1.5 = 186；被放大是 1.22 × 1.55 = 189）
+    [Fact]
+    public void The_companions_amplifying_neither_changes_nor_counts_the_casters_effect()
+    {
+        var outcome = Run(Support(Always, Song()), PetWith(PetSupport(PetFury), PetAlwaysOn(new BuffAmplifyEffect(10))), new ScriptedRandom(0.5));
+
+        Assert.Equal(183, DamageIn(outcome, 2, CombatSide.Pet));
+    }
+
+    // 寵物身上的順序是寵物自己的 → 主角我方的 → 怪物落在牠身上的：主角我方物理傷害固定 +10、怪物把對手物理傷害降 50%，
+    // 先加再降是 (100 + 10) × 0.5 = 55；怪物的先套會是 100 × 0.5 + 10 = 60
+    [Fact]
+    public void The_monsters_change_on_the_pet_comes_after_the_casters_side_change()
+    {
+        var flatSong = Support(Always, new StatChangeEffect(SkillTarget.OwnSide, SkillStat.PhysicalDamage, null, 10, null, Rounds: 3));
+        var weaken = new EquippedSkill(new SkillDefinition("weaken", "衰弱", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [Always], [], [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, Rounds: 3)])])
+            { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [flatSong], null, new ScriptedRandom(0.5), Pet(), monsterSkills: [weaken]);
+
+        Assert.Equal(55, DamageIn(outcome, 2, CombatSide.Pet));
+    }
 }
