@@ -79,6 +79,7 @@ public class WhileBuffedRestoreTests
     [InlineData("a lasting support skill with Reflect", 15)]
     [InlineData("a lasting support skill with a StatChange of OwnSide MagicDamage +15%", 15)]
     [InlineData("the pet's StatChange of OwnSide PhysicalDamage +10% changing the holder", 15)]
+    [InlineData("the pet's always-on StatChange of OwnSide PhysicalDamage +10%", 0)]
     [InlineData("a lasting support skill that only lowers the opponent's armor", 0)]
     [InlineData("a lasting skill that lowers the caster's hit rating and nothing else", 0)]
     [InlineData("a support skill still lasting for its weakening whose raise ended two rounds ago", 0)]
@@ -112,6 +113,10 @@ public class WhileBuffedRestoreTests
             case "the pet's StatChange of OwnSide PhysicalDamage +10% changing the holder":
                 skill = AlwaysOn("idle", 1);
                 pet = new BattlePet("小白", Hero() with { HealthPoints = 1000 }, [Support(Raise(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 10, rounds: 3))], EntryPercent: 100);
+                break;
+            case "the pet's always-on StatChange of OwnSide PhysicalDamage +10%":
+                skill = AlwaysOn("idle", 1);
+                pet = new BattlePet("小白", Hero() with { HealthPoints = 1000 }, [AlwaysOn("drum", 1, Raise(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 10, rounds: 0))], EntryPercent: 100);
                 break;
             case "a lasting support skill that only lowers the opponent's armor":
                 skill = Support(Raise(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, rounds: 3));
@@ -154,6 +159,15 @@ public class WhileBuffedRestoreTests
         var outcome = WogBattle.Run(hero, Monster(), [skill, Harmony], null, new ScriptedRandom(0.5), pet);
 
         Assert.Equal(restored, RestoredIn(outcome, round));
+    }
+
+    // 夥伴給的增益只看有發動條件的技能，和 IsBuffed 一樣不算常駐（缺陷的最小重現）
+    [Fact]
+    public void BuffsCompanion_IgnoresAlwaysOnSkills()
+    {
+        var caster = new SkillCaster(Hero(), [AlwaysOn("drum", 1, Raise(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 10, rounds: 0))]);
+
+        Assert.False(caster.BuffsCompanion());
     }
 
     // 增益 2 回合的那一招：第 3 回合開頭（第 2 回合結束時）仍算

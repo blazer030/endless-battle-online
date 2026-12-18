@@ -473,9 +473,9 @@ public sealed class SkillCaster
             _ => false,
         }));
 
-    // 正在給夥伴正值的我方能力增減
+    // 正在給夥伴正值的我方能力增減；和 IsBuffed 一樣只看有發動條件的技能，常駐技能不算
     public bool BuffsCompanion() =>
-        sharesWithCompanion && skills.Where(IsInEffect).Any(equipped =>
+        sharesWithCompanion && skills.Where(equipped => !equipped.Skill.IsAlwaysOn && IsInEffect(equipped)).Any(equipped =>
             ActiveEffects(equipped).Any(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide } change && (change.Percent ?? change.Amount) > 0));
 
     private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped) =>
