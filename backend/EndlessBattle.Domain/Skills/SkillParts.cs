@@ -196,7 +196,13 @@ public sealed record BuffAmplifyEffect(double Percent, int Rounds = 0) : SkillEf
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
 // 發動後擲 Chance ×（1−對手的抵抗率），擲中時接下來 Rounds 回合（含目前回合，至少 1 回合）對手的技能不發動、不判斷條件；已經生效的技能不受影響
-public sealed record SilenceEffect(int Chance, int Rounds) : SkillEffect(Rounds);
+public sealed record SilenceEffect(int Chance, int Rounds) : SkillEffect(Rounds)
+{
+    // 擲封鎖時對手 HP 高於最大 HP 的 OpponentHitPointsAbove% 時，機率加 Amount 個百分點（規格 skill-effects「A silence can be likelier against a healthy opponent」）
+    public SilenceChanceBonus? ChanceBonus { get; init; }
+}
+
+public sealed record SilenceChanceBonus(int OpponentHitPointsAbove, int Amount);
 
 // Element 1～6：地、水、火、木、風、毒
 public sealed record AttackElementEffect(int Element, int Rounds) : SkillEffect(Rounds);

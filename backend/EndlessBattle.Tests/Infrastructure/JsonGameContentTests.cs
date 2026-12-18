@@ -3847,6 +3847,18 @@ public class JsonGameContentTests
         Assert.Equal(new LowHitPoints(50, 1.5), ((RestoreEffect)absorb.LevelAt(1).Effects.Single()).LowHitPoints);
     }
 
+    // 規格 skill-effects「A silence can be likelier against a healthy opponent」：chanceBonus 讀成門檻與加成；沒寫時沒有加成
+    [Theory]
+    [InlineData(""", "chanceBonus": { "opponentHitPointsAbove": 50, "amount": 15 }""", true)]
+    [InlineData("", false)]
+    public void Chance_bonus_of_a_silence_is_read(string bonus, bool read)
+    {
+        var hush = LoadSkills(SkillJson("hush", "Active", "BeforeAttack", "Support", 1,
+            ComposedLevel(1, ChanceForty, "[{ \"kind\": \"Silence\", \"chance\": 27, \"rounds\": 2" + bonus + " }]"))).GetSkill("hush");
+
+        Assert.Equal(read ? new SilenceChanceBonus(50, 15) : null, ((SilenceEffect)hush.LevelAt(1).Effects.Single()).ChanceBonus);
+    }
+
     // 規格 skill-effects「Restoring once when HP falls low」：Rescue 讀成門檻、回復比例與次數
     [Fact]
     public void A_rescue_is_read()

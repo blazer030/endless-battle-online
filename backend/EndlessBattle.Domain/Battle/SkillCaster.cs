@@ -634,7 +634,7 @@ public sealed class SkillCaster
     {
         var instant = Instant(equipped, effects, damage, healthPoints, manaPoints, opponent);
         var missed = RollEffectChances(effects, random);
-        var silenceRounds = RollSilence(effects, random, opponent.Resistance);
+        var silenceRounds = RollSilence(effects, random, opponent);
         if (!triggeredEffects.TryGetValue(equipped, out var inForce))
         {
             triggeredEffects[equipped] = inForce = [];
@@ -774,7 +774,7 @@ public sealed class SkillCaster
 
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
             liftedEffects.Remove(equipped);
-            var silenceRounds = RollSilence(atActivation, random, opponent.Resistance);
+            var silenceRounds = RollSilence(atActivation, random, opponent);
             StartCooldown(equipped, level);
             // 結算這一招之前先把它開始的效果算進修正值：結算時（例如追加出手的出手清單）看得到自己這一招的效果
             Recompute();
@@ -870,12 +870,18 @@ public sealed class SkillCaster
     }
 
     // 封鎖在效果自己的機率之後依序擲，機率乘（1−對手的抵抗率）；只在發動回合生效的封鎖也算 1 回合
-    private static int RollSilence(IReadOnlyList<SkillEffect> effects, IRandomSource random, double opponentResistance) =>
+    // 機率加成看擲的當下對手的 HP（規格 skill-effects「A silence can be likelier against a healthy opponent」），加完最多 100、再乘抵抗
+    private static int RollSilence(IReadOnlyList<SkillEffect> effects, IRandomSource random, SkillOpponent opponent) =>
         effects.OfType<SilenceEffect>()
-            .Where(silence => CombatFormulas.Roll(CombatFormulas.Resist(silence.Chance, opponentResistance), random))
+            .Where(silence => CombatFormulas.Roll(CombatFormulas.Resist(SilenceChance(silence, opponent), opponent.Resistance), random))
             .Select(silence => Math.Max(1, silence.Rounds))
             .DefaultIfEmpty(0)
             .Max();
+
+    private static int SilenceChance(SilenceEffect silence, SkillOpponent opponent) =>
+        silence.ChanceBonus is { } bonus && (long)opponent.HealthPoints * 100 > (long)bonus.OpponentHitPointsAbove * opponent.MaxHealthPoints
+            ? Math.Min(100, silence.Chance + bonus.Amount)
+            : silence.Chance;
 
     // 以 SP 為基準時用該技能發動當下（扣消耗前）的 SP；常駐技能用開戰時的 SP
     private int Scaled(IReadOnlyList<SkillScaling> scaling, EquippedSkill equipped) => BattleModifiers.Round(UnroundedScaled(scaling, equipped));

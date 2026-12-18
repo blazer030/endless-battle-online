@@ -178,8 +178,8 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "chance");
                 return new StunEffect(Int(element, "chance"), rounds);
             case "Silence":
-                AllowEffect(element, kind, "kind", "rounds", "chance");
-                return new SilenceEffect(Int(element, "chance"), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "chance", "chanceBonus");
+                return new SilenceEffect(Int(element, "chance"), rounds) { ChanceBonus = OptionalChanceBonus(element) };
             case "Rescue":
                 AllowEffect(element, kind, "kind", "rounds", "hitPointsBelow", "percentOfMaximumHitPoints", "uses");
                 return new RescueEffect(Int(element, "hitPointsBelow"), Double(element, "percentOfMaximumHitPoints"), Int(element, "uses"), rounds);
@@ -255,6 +255,23 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
         Allow(stacking, "stacking", "trigger", "maximum");
         return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"));
+    }
+
+    // 對手 HP 高時的封鎖機率加成：{ opponentHitPointsAbove, amount }，兩項都要有（數值範圍由 SkillPartRules 檢查）
+    private SilenceChanceBonus? OptionalChanceBonus(JsonElement element)
+    {
+        if (!element.TryGetProperty("chanceBonus", out var bonus))
+        {
+            return null;
+        }
+
+        if (bonus.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 chanceBonus 必須是物件");
+        }
+
+        Allow(bonus, "chanceBonus", "opponentHitPointsAbove", "amount");
+        return new SilenceChanceBonus(Int(bonus, "opponentHitPointsAbove"), Int(bonus, "amount"));
     }
 
     // HP 低時的回復倍率：{ below, multiplier }，兩項都要有（數值範圍由 SkillPartRules 檢查）
