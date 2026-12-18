@@ -295,6 +295,9 @@ test("AdvanceConverter_KeepsTheTriggerKind", () => {
   expect(attackOf({ ...skillDto, triggered: true, triggerKind: "Rescued" })).toMatchObject({
     triggerKind: "Rescued",
   })
+  expect(attackOf({ ...skillDto, triggered: true, triggerKind: "Amplified" })).toMatchObject({
+    triggerKind: "Amplified",
+  })
   expect(() => attackOf({ ...skillDto, triggerKind: "Evaded" as never })).toThrow()
 })
 

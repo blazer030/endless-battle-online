@@ -15,6 +15,9 @@ public sealed record SkillCast(
 
     // 要解除施放者身上幾個減益；沒有解除減益的效果時為 0
     public int Cleanses { get; init; }
+
+    // 這次發動擲中施放時放大的技能（欄位順序、每個技能一筆）；沒有時空的
+    public IReadOnlyList<EquippedSkill> AmplifiedBy { get; init; } = [];
 }
 
 // 對手的技能落在某一方身上、可以被解除的減益（規格 skill-effects「Removing harmful effects from the caster」）：
@@ -78,6 +81,9 @@ public sealed class SkillCaster
 
     // 技能這次發動是這一場的第幾次發動，給反射照生效的順序排
     private readonly Dictionary<EquippedSkill, long> activations = new(ByReference);
+
+    // 這一次發動擲中施放時放大的倍率（1 + 成功的百分比 ÷ 100）；沒擲中或沒擲時不在裡面
+    private readonly Dictionary<EquippedSkill, double> castAmplify = new(ByReference);
     private long activationCount;
 
     // 這一場打中的下數，給累加的效果算層數；到最多的層數就不再數
@@ -803,6 +809,7 @@ public sealed class SkillCaster
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
             liftedEffects.Remove(equipped);
             var silenceRounds = RollSilence(atActivation, random, opponent);
+            var amplifiedBy = RollCastAmplify(equipped, atActivation, random);
             StartCooldown(equipped, level);
             // 結算這一招之前先把它開始的效果算進修正值：結算時（例如追加出手的出手清單）看得到自己這一招的效果
             Recompute();
@@ -812,6 +819,7 @@ public sealed class SkillCaster
             {
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
                 Cleanses = atActivation.OfType<CleanseEffect>().Sum(effect => effect.Count),
+                AmplifiedBy = amplifiedBy,
             });
             cast++;
         }
@@ -950,16 +958,56 @@ public sealed class SkillCaster
 
     // 增益放大（規格 skill-effects「Amplifying buffs」）：算得到的技能是有條件、發動後持續中、本身沒有增益放大的輔助技能；
     // 有生效中的增益放大時，這些技能的增益 ×（1 + 招數 × 放大的百分比 ÷ 100），其他技能是 1
+    // 施放時放大擲中的那一次發動再乘上它的倍率（兩者相乘）
     private double AmplifyOf(EquippedSkill equipped)
     {
+        var cast = castAmplify.GetValueOrDefault(equipped, 1);
         if (!IsAmplified(equipped))
         {
-            return 1;
+            return cast;
         }
 
         var percent = skills.Where(IsInEffect).Sum(skill => ActiveEffects(skill).OfType<BuffAmplifyEffect>().Sum(effect => effect.Percent));
-        return percent == 0 ? 1 : 1 + skills.Count(IsAmplified) * percent / 100;
+        return cast * (percent == 0 ? 1 : 1 + skills.Count(IsAmplified) * percent / 100);
     }
+
+    // 施放時放大：發動的是有條件的輔助技能、這一級（沒有 when 的效果）有放大得到的數值時，持有的施放時放大依欄位、清單順序各擲一次，
+    // 成功的百分比相加、記在這一次發動上（下次發動重擲）；回傳擲中的技能。是這一次發動的最後一次擲骰
+    private IReadOnlyList<EquippedSkill> RollCastAmplify(EquippedSkill equipped, IReadOnlyList<SkillEffect> atActivation, IRandomSource random)
+    {
+        castAmplify.Remove(equipped);
+        if (equipped.Skill.Role != SkillRole.Support || !atActivation.Any(effect => CastAmplifies(effect, equipped)))
+        {
+            return [];
+        }
+
+        var percent = 0.0;
+        var amplifiedBy = new List<EquippedSkill>();
+        foreach (var holder in skills.Where(skill => skill.Skill.IsAlwaysOn))
+        {
+            var succeeded = ActiveEffects(holder).OfType<CastAmplifyEffect>().Where(effect => CombatFormulas.Roll(effect.Chance, random)).ToList();
+            if (succeeded.Count > 0)
+            {
+                percent += succeeded.Sum(effect => effect.Percent);
+                amplifiedBy.Add(holder);
+            }
+        }
+
+        if (percent > 0)
+        {
+            castAmplify[equipped] = 1 + percent / 100;
+        }
+
+        return amplifiedBy;
+    }
+
+    // 施放時放大與增益放大改得到的數值：對自己或我方的正值能力增減、減傷、每回合回復
+    private bool CastAmplifies(SkillEffect effect, EquippedSkill equipped) => effect switch
+    {
+        StatChangeEffect { Target: not SkillTarget.Opponent } change => (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) > 0,
+        DamageReductionEffect or RestoreOverTimeEffect => true,
+        _ => false,
+    };
 
     // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除
     private bool IsAmplified(EquippedSkill equipped) =>

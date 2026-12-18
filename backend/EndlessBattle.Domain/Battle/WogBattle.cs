@@ -565,6 +565,7 @@ public static class WogBattle
         {
             var defender = OpponentOf(attacker);
             Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+            RecordAmplified(attacker, cast, atSeconds);
             Rescue(atSeconds);
             ApplyModifiers();
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
@@ -749,8 +750,19 @@ public static class WogBattle
                 var opponent = OpponentOf(caster);
                 var at = atSeconds ?? Act();
                 Record(SkillEventOf(applied, caster.Side, opponent, at));
+                RecordAmplified(caster, settled, at);
                 Rescue(at);
             });
+
+        // 施放時放大擲中時，每個擲中的技能一筆事件，緊接在發動的事件之後、對手的 Rescued 之前
+        void RecordAmplified(Fighter caster, SkillCast cast, double atSeconds)
+        {
+            foreach (var holder in cast.AmplifiedBy)
+            {
+                Record(new SkillEvent(atSeconds, caster.Side, holder.Skill.Id, holder.Skill.Name, holder.Level, caster.ManaPoints, Heal: 0,
+                    Triggered: true, TriggerKind: SkillTriggerKind.Amplified));
+            }
+        }
 
         static SkillCaster.CasterResources ResourcesOf(Fighter caster) => new(caster.HealthPoints, caster.ManaPoints);
 

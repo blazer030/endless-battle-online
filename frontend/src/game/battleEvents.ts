@@ -57,6 +57,7 @@ export const skillTriggerKinds = [
   "Reflected",
   "Executed",
   "Rescued",
+  "Amplified",
 ] as const
 export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
 

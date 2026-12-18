@@ -3609,7 +3609,7 @@ export interface components {
         /** @enum {unknown} */
         SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit" | "AfterNormalAttackHit";
         /** @enum {unknown} */
-        SkillTriggerKind: "FollowUp" | "Endured" | "Reflected" | "Executed" | "Rescued" | null;
+        SkillTriggerKind: "FollowUp" | "Endured" | "Reflected" | "Executed" | "Rescued" | "Amplified" | null;
         /** @enum {unknown} */
         SkillType: "Active" | "Passive";
         SocketRequest: {

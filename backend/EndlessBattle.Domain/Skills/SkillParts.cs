@@ -196,6 +196,10 @@ public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 // 施放者每有一招發動中的輔助技能，那些技能的增益 ×（1 + 招數 × Percent ÷ 100）（規格 skill-effects「Amplifying buffs」）
 public sealed record BuffAmplifyEffect(double Percent, int Rounds = 0) : SkillEffect(Rounds);
 
+// 施放時放大（規格 skill-effects「Amplifying a support skill when it is cast」）：常駐一級才能用；持有者發動有條件的輔助技能時擲 Chance，
+// 成功時那一次發動作用在自己身上（含我方）的正向數值 ×（1 + Percent ÷ 100）
+public sealed record CastAmplifyEffect(int Chance, double Percent, int Rounds = 0) : SkillEffect(Rounds);
+
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
