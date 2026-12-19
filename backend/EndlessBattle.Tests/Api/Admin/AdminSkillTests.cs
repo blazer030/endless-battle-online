@@ -158,16 +158,16 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "job-skills.json"), CancellationToken);
         var officialSkills = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-474", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-550", CancellationToken);
         skill!["jobIds"] = new JsonArray("job-13");
         skill["name"] = "改名";
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-474", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-550", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var rows = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "job-skills.json"), CancellationToken);
         var changedRow = Assert.Single(rows.Where((row, index) => row != officialRows[index]));
-        Assert.Equal("""    {"jobId": "job-13", "skillId": "skill-474"},""", changedRow);
+        Assert.Equal("""    {"jobId": "job-13", "skillId": "skill-550"},""", changedRow);
         var skills = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
         var changedSkill = Assert.Single(skills.Where((row, index) => row != officialSkills[index]));
         Assert.Contains("\"name\": \"改名\"", changedSkill);
