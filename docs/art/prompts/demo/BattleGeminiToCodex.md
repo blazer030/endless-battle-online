@@ -414,6 +414,12 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 倒下格現用圖杖立在地上，補「沒有手碰到杖」（同男女術士）。
   - 男騎士當圖 1 時「不照的東西」改成依職業：給女騎士不照頭髮、臉、體型；給其他職業不照盔甲、罩袍、劍、盾、配色。
   - 包在 `.design-work/out/prompt-pack-11-archmage-m/pose/`（prompt-pose.txt 約 12.4k 字）。
+  - Gemini 圖（`gemini/archmage-m-pose/gemini-pose.webp`）使用者：「看起來動作沒有太大問題」。
+    - 這張只有 1152×864，切格人高約 250；切格放大 1.75 倍成 `archmage-m-pose-x175/` 再做模板與 post.py 的比例基準，Codex 輸出不會先被縮小再放大。
+    - Gemini 把短披肩畫成拖地長斗篷：`ammbrief-*.txt` 寫明披肩照圖 2 只蓋到肩膀和上臂、不是長斗篷，圖 1 斗篷往後飄的地方只讓短披肩和袍襬稍微動。動作照 Gemini。
+    - 圖 2＝現用男魔導師待機格放大白底（`ammstyle-codex-idle.png`）。`run-amm.sh` 三張各一次（60、80、60 秒）。
+    - `post.py ammcfg src=archmage-m-pose-x175`（縮放 0.74、0.73、0.78）→ `post11.py codexfromgem/ammcfg-4x3.png archmage-m-codexfromgem trial-ammcfg-archmage-m`（386×337，anchor 0.9347）；站姿人高 428～443。對照 `compare4.py amm` → `shots/cfg4amm-*.png`。
+    - 素材庫 v608：二階板候選列 `archmage-m-codexgem`。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
