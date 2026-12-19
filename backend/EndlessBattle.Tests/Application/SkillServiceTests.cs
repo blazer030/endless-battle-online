@@ -431,17 +431,20 @@ public class SkillServiceTests
         Assert.Equal(300, Assert.Single(await proficiencies.ListAsync(character.Id, CancellationToken)).Proficiency);
     }
 
-    // 規格 skill-learning「Learning rejections and their order」的表：正式內容，沒寫職業的是戰士（job-6），沒寫的是 1,000,000 錢；
-    // learned 是「技能:等級」，「was a 盜賊」用一筆盜賊（job-8）熟練度紀錄表示
-    public static TheoryData<string, long, string, string, string, string> RejectionRows => new()
+    // 規格 skill-learning「Learning rejections and their order」的表：content 是 real（正式內容）或 test（測試內容）；
+    // 沒寫職業的是戰士（job-6），沒寫的是 1,000,000 錢；learned 是「技能:等級」，「was a 盜賊」用一筆盜賊（job-8）熟練度紀錄表示。
+    // 前置不足的那一列用測試內容的測試劍士（berserker）學狂暴爆氣（advanced-burst，前置爆氣 Lv 3）
+    public static TheoryData<string, string, long, string, string, string, string> RejectionRows => new()
     {
-        { "skill-705", 1_000_000, "job-6", "", "", "WRONG_JOB" },
-        { "skill-183", 0, "job-12", "skill-165:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
-        { "skill-701", 0, "job-6", "skill-701:5", "", "MAX_LEVEL" },
-        { "skill-706", 1_000_000, "job-6", "", "job-8", "WRONG_JOB" },
-        { "skill-705", 0, "job-6", "", "", "WRONG_JOB,NOT_ENOUGH_MONEY" },
-        { "skill-9999", 1_000_000, "job-6", "", "", "SKILL_UNKNOWN" },
+        { "real", "skill-705", 1_000_000, "job-6", "", "", "WRONG_JOB" },
+        { "test", "advanced-burst", 0, "berserker", "burst:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
+        { "real", "skill-701", 0, "job-6", "skill-701:5", "", "MAX_LEVEL" },
+        { "real", "skill-706", 1_000_000, "job-6", "", "job-8", "WRONG_JOB" },
+        { "real", "skill-705", 0, "job-6", "", "", "WRONG_JOB,NOT_ENOUGH_MONEY" },
+        { "real", "skill-9999", 1_000_000, "job-6", "", "", "SKILL_UNKNOWN" },
     };
+
+    private SkillService ServiceOf(string content) => content == "test" ? WithContent(Content) : RealService();
 
     private async Task<(Character Character, LearnedSkill[] Learned)> ArrangeRejectionAsync(long money, string jobId, string learnedSkill, string previousJob)
     {
@@ -453,11 +456,11 @@ public class SkillServiceTests
 
     [Theory]
     [MemberData(nameof(RejectionRows))]
-    public async Task 拒絕原因表(string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
+    public async Task 拒絕原因表(string content, string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
     {
         await ArrangeRejectionAsync(money, jobId, learnedSkill, previousJob);
 
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, skillId, CancellationToken));
+        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => ServiceOf(content).LearnAsync(AccountId, skillId, CancellationToken));
 
         Assert.Equal(reasons.Split(','), invalid.Reasons);
     }
@@ -465,13 +468,13 @@ public class SkillServiceTests
     // 規格「Rejection changes nothing」：金錢、每個職業的熟練度、已學技能都不變，也沒有寫入
     [Theory]
     [MemberData(nameof(RejectionRows))]
-    public async Task 拒絕不改資料(string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
+    public async Task 拒絕不改資料(string content, string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
     {
         _ = reasons;
         var (character, learned) = await ArrangeRejectionAsync(money, jobId, learnedSkill, previousJob);
         var proficiencyBefore = await proficiencies.ListAsync(character.Id, CancellationToken);
 
-        await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, skillId, CancellationToken));
+        await Assert.ThrowsAsync<InputValidationException>(() => ServiceOf(content).LearnAsync(AccountId, skillId, CancellationToken));
 
         Assert.Empty(log);
         Assert.Equal(money, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);

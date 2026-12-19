@@ -282,9 +282,18 @@ public class JobServiceTests
         Assert.Null(heavyStrike.Prerequisite);
         var ironWall = warrior.Skills[1];
         Assert.Equal((0, (JobOptionSkillPrerequisite?)null), (ironWall.Level, ironWall.Prerequisite));
-        // 規格 job-change「Job list carries each job's skills」：魔導師的魔力爆發前置魔法連擊 Lv 3
-        var burst = options.Single(option => option.Id == "job-12").Skills.Single(skill => skill.Id == "skill-183");
-        Assert.Equal(new JobOptionSkillPrerequisite("skill-165", "魔法連擊", 3), burst.Prerequisite);
+    }
+
+    // 規格 job-change「Job list carries each job's skills」：測試內容的測試劍士（berserker）教的狂暴爆氣前置爆氣 Lv 3
+    [Fact]
+    public async Task A_job_skill_carries_its_prerequisite()
+    {
+        await ArrangeAsync();
+
+        var options = await service.ListAsync(AccountId, CancellationToken);
+
+        var advancedBurst = options.Single(option => option.Id == "berserker").Skills.Single(skill => skill.Id == "advanced-burst");
+        Assert.Equal(new JobOptionSkillPrerequisite("burst", "爆氣", 3), advancedBurst.Prerequisite);
     }
 
     // 沒當過盜賊：盜賊照樣列出它教的每個技能，等級都是 0；學過的照實帶出
