@@ -24,6 +24,10 @@ public sealed record SkillCast(
 // Rank 是種類的順序（暈眩 0、持續傷害 1、能力降低 2），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
 public sealed record Affliction(EquippedSkill Skill, int Rank, int RemainingRounds, int Order);
 
+// 等著落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：DueRound 是落下的回合，SkillPointsSpent 是發動時算出的 SP 消耗量，
+// Target 是發動那一回合效果落在的一方（怪物的延遲出手打這一方）
+public sealed record PendingStrikes(EquippedSkill Skill, int DueRound, int SkillPointsSpent, CombatSide? Target);
+
 // 技能的施放與持續（研究 §3.3），玩家與怪物共用。主動與被動規則相同，只看每級的條件、消耗與效果：
 // 沒有發動條件的技能常駐：裝上就生效、不擲骰、不扣消耗；攻擊後時機的常駐技能（嗜血）每次命中都觸發。
 // 有條件的技能在條件全部成立、消耗夠時發動，扣消耗，效果持續各自的 rounds；修正值每次都從裸狀態依欄位順序重套
@@ -141,8 +145,25 @@ public sealed class SkillCaster
         return true;
     }
 
-    // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、或技能沒有出手設定時是空清單（規格 skill-strikes）
-    public IReadOnlyList<SkillStrike> AttackStrikes => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strikes : [];
+    // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、技能沒有出手設定、或出手延後落下時是空清單（規格 skill-strikes）
+    public IReadOnlyList<SkillStrike> AttackStrikes =>
+        attacking is { } skill && skill.Skill.LevelAt(skill.Level) is { StrikeDelayRounds: null } level ? level.Strikes : [];
+
+    // 等著落下的延遲出手，照發動的先後
+    private readonly List<PendingStrikes> pendingStrikes = [];
+
+    // 這一回合（開頭還沒倒數，所以是 round + 1）要落下的延遲出手，照發動的先後；拿走後就不再等
+    public IReadOnlyList<PendingStrikes> TakeDueStrikes()
+    {
+        if (pendingStrikes.Count == 0)
+        {
+            return [];
+        }
+
+        var due = pendingStrikes.Where(pending => pending.DueRound == round + 1).ToList();
+        pendingStrikes.RemoveAll(due.Contains);
+        return due;
+    }
 
     // 這次出手發動了攻擊技能（有沒有出手清單都算）；這時打中的不是普通攻擊
     public bool IsAttacking => attacking is not null;
@@ -804,6 +825,10 @@ public sealed class SkillCaster
             {
                 attacking = equipped;
                 attackSkillPointsSpent = manaPointsCost;
+                if (level is { StrikeDelayRounds: { } delay, Strikes.Count: > 0 })
+                {
+                    pendingStrikes.Add(new PendingStrikes(equipped, round + delay, manaPointsCost, Target));
+                }
             }
 
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);

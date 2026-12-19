@@ -4090,6 +4090,17 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-strikes「A level's strikes can be delayed」：一級可以寫 strikeDelayRounds，沒寫是 null
+    [Fact]
+    public void A_level_carries_its_strike_delay()
+    {
+        var level = StrikeLevel(1, """[{ "source": "MagicDamage", "percent": 400, "damageType": "Magic" }]""");
+        var delayed = level[..level.LastIndexOf('}')] + """, "strikeDelayRounds": 2 }""";
+
+        Assert.Equal(2, LoadSkills(SkillJson("meteor", "Active", "BeforeAttack", "Attack", 1, delayed)).GetSkill("meteor").LevelAt(1).StrikeDelayRounds);
+        Assert.Null(LoadSkills(SkillJson("meteor", "Active", "BeforeAttack", "Attack", 1, level)).GetSkill("meteor").LevelAt(1).StrikeDelayRounds);
+    }
+
     // 常駐的一級；strikes 是 null 時不寫出手清單，改放一個常駐效果（一級至少要有一個效果）
     private static string AlwaysOnLevel(int level, string? strikes)
     {

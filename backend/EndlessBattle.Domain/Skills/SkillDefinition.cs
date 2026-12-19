@@ -21,6 +21,9 @@ public sealed record SkillLevel(
     // 攻擊技能自己的出手，照順序打；空清單時發動後照舊打普通攻擊
     public IReadOnlyList<SkillStrike> Strikes { get; init; } = [];
 
+    // 出手清單延後幾回合才落下（規格 skill-strikes「A level's strikes can be delayed」）；null 是發動那一次就打
+    public int? StrikeDelayRounds { get; init; }
+
     // 這一級的效果（含出手）有幾個：出手的每一筆也算這一級的一種效果（規格 skill-strikes「A level with a strike needs no effect」）
     public int EffectCount => Effects.Count + Strikes.Count;
 }

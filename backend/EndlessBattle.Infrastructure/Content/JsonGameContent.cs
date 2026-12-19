@@ -1774,6 +1774,7 @@ public sealed class JsonGameContent : IGameContent
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
             {
                 Strikes = strikes,
+                StrikeDelayRounds = level.StrikeDelayRounds,
             };
         });
 
@@ -2176,7 +2177,8 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<JsonElement>? Costs,
         IReadOnlyList<JsonElement>? Effects,
         IReadOnlyList<StrikeEntry?>? Strikes,
-        JsonElement? Strike);
+        JsonElement? Strike,
+        int? StrikeDelayRounds);
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫

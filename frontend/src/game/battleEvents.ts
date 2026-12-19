@@ -50,7 +50,7 @@ export type AttackEvent = EventBase<"attack"> & {
   readonly stunned: boolean
 }
 
-// 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住、反射、斬殺、HP 低時回復；其他為 null
+// 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住、反射、斬殺、HP 低時回復、施放時的放大、延後的出手落下；其他為 null
 export const skillTriggerKinds = [
   "FollowUp",
   "Endured",
@@ -58,6 +58,7 @@ export const skillTriggerKinds = [
   "Executed",
   "Rescued",
   "Amplified",
+  "Delayed",
 ] as const
 export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
 

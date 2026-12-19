@@ -71,6 +71,15 @@ public static class WogBattle
             }
 
             RestoreOverTime();
+
+            // 延遲的出手在每回合回復之後、倒數之前落下（規格 battle-turn-flow「A round runs in a fixed order」第 2 步）
+            if (LandDelayedStrikes())
+            {
+                var loser = monsterFighter.HealthPoints == 0 ? CombatSide.Monster : CombatSide.Player;
+                Record(new DefeatEvent(events[^1].AtSeconds, loser));
+                return Outcome(Opponent(loser), round);
+            }
+
             playerFighter.Caster.ExpireAtRoundStart();
             petFighter?.Caster.ExpireAtRoundStart();
             monsterFighter.Caster.ExpireAtRoundStart();
@@ -551,6 +560,133 @@ public static class WogBattle
                     waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), opponentMaxHealthPoints: waitedOn.Initial.MaxHealthPoints) is { } waited)
             {
                 RecordTriggered(attacker, waited, lastHitSeconds);
+            }
+
+            return Over();
+        }
+
+        // 這一回合要落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：主角的、寵物的、怪物的，各自照發動的先後。
+        // 退場的寵物等著的出手取消。回傳主角或怪物倒下
+        bool LandDelayedStrikes()
+        {
+            var landed = false;
+            foreach (var fighter in Fighters())
+            {
+                foreach (var pending in fighter.Caster.TakeDueStrikes())
+                {
+                    if (fighter == petFighter && petFallen)
+                    {
+                        continue;
+                    }
+
+                    landed = true;
+                    if (Land(fighter, pending))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            if (landed)
+            {
+                AimAt(playerFighter);
+                ApplyModifiers();
+            }
+
+            return false;
+        }
+
+        // 一份延遲出手落下：記一筆觸發的技能事件，再照出手清單打每一下，整次佔一個動作、各下平均分在裡面。不是一次行動：
+        // 不擲暈眩、不算普通攻擊、不追加出手。怪物的打發動那一回合的目標，是寵物而寵物已經退場時改打主角。回傳主角或怪物倒下
+        bool Land(Fighter attacker, PendingStrikes pending)
+        {
+            if (attacker == monsterFighter)
+            {
+                AimAt(pending.Target == CombatSide.Pet && !petFallen ? petFighter! : playerFighter);
+            }
+
+            ApplyModifiers();
+            var equipped = pending.Skill;
+            var landingSeconds = Act();
+            Record(new SkillEvent(landingSeconds, attacker.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, attacker.ManaPoints, Heal: 0,
+                Triggered: true, TriggerKind: SkillTriggerKind.Delayed));
+            var strikeHits = HitsOf(equipped.Skill.LevelAt(equipped.Level).Strikes);
+            var progress = new StrikeProgress();
+            var actionKinds = attacker == playerFighter ? NormalAttackKinds(attacker) : null;
+            var (landed, landedDamage, landedCritical) = (0, 0L, false);
+            var lastHitSeconds = landingSeconds;
+            for (var hit = 0; hit < strikeHits.Count; hit++)
+            {
+                if (!progress.Throws(strikeHits[hit]))
+                {
+                    continue;
+                }
+
+                var defender = OpponentOf(attacker);
+                UpdateHealthPoints();
+                var hitSeconds = landingSeconds + hit * BattleTiming.ActionSeconds / strikeHits.Count;
+                lastHitSeconds = hitSeconds;
+                var (strike, entry) = strikeHits[hit];
+                var hitKinds = actionKinds
+                    ?? strike.Source switch
+                    {
+                        StrikeSource.NormalAttack => NormalAttackKinds(attacker),
+                        StrikeSource.BothDamage => [AttackKind.Physical],
+                        _ => [strike.JudgedSide],
+                    };
+                var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
+                var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
+                    attacking, defending, pending.SkillPointsSpent, normalAttackKinds: hitKinds);
+                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
+                result = result.Lowered(skillPointsLoss);
+                var damage = result.Damage;
+                var hitPart = result.Parts.Any(part => part.Hit);
+                Damage(defender, damage);
+                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
+                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
+                Execute(attacker, defender, result, hitSeconds);
+                var reflectedDown = Reflect(defender, attacker, result, hitSeconds);
+                Rescue(hitSeconds);
+                if (reflectedDown)
+                {
+                    return Over();
+                }
+
+                if (EvadedPhysical(result) && defender.Caster.Evaded())
+                {
+                    ApplyModifiers();
+                }
+
+                if (hitPart)
+                {
+                    progress.Landed(result);
+                    attacker.Caster.AttackSkillHitLanded();
+                    landed++;
+                    landedDamage += damage;
+                    landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
+                    var affected = OpponentOf(attacker);
+                    if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
+                            affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), equipped, affected.Initial.MaxHealthPoints) is { } triggered)
+                    {
+                        RecordTriggered(attacker, triggered, hitSeconds);
+                        ApplyModifiers();
+                    }
+                }
+
+                HitSkills(attacker, result, hitSeconds);
+                if (Over())
+                {
+                    break;
+                }
+            }
+
+            var waitedOn = OpponentOf(attacker);
+            if (attacker.HealthPoints > 0
+                && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
+                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), equipped, waitedOn.Initial.MaxHealthPoints) is { } waited)
+            {
+                RecordTriggered(attacker, waited, lastHitSeconds);
+                ApplyModifiers();
             }
 
             return Over();
