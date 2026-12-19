@@ -93,9 +93,12 @@ public static class SkillSummary
             SkillTiming.AfterNormalAttackHit => "普通攻擊命中後 ",
             _ => "",
         }
-        + string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
+        + string.Join("、", (level.Strikes.Count > 0 ? [DelayPrefix(level.StrikeDelayRounds) + StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
             .Concat(level.Effects.Select(effect => OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
+
+    // 出手延後落下的一級（規格 skill-strikes「A level's strikes can be delayed」）：「2 回合後造成 400% 魔法傷害」
+    private static string DelayPrefix(int? delay) => delay is { } rounds ? $"{rounds} 回合後" : "";
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
@@ -208,6 +211,10 @@ public static class SkillSummary
             DefenseElementEffect element => $"防禦屬性轉為{ElementName(element.Element)}",
             ElementAdvantageEffect advantage => $"剋制時屬性傷害 +{Number(advantage.Percent)}%",
             ResetCooldownEffect => "不進入冷卻",
+            ShortenCooldownEffect shorten => $"冷卻縮短 {Number(shorten.Percent)}%",
+            ArmorSubstitutionEffect substitution =>
+                $"受到的{(substitution.DamageType == DamageType.Physical ? "物理" : "魔法")}傷害改用{(substitution.Armor == SkillArmor.MagicArmor ? "魔法" : "物理")}護甲計算",
+            DamageToSkillPointsEffect toSkillPoints => $"受到的傷害 {Number(toSkillPoints.Percent)}% 改扣 SP",
             MultiHitEffect multiHit => $"{AttackKindName(multiHit.AttackKind)}連擊 {multiHit.Hits} 次",
             DamageReductionEffect reduction => $"受到的{AttackKindName(reduction.AttackKind)}傷害 -{Number(reduction.Percent)}%",
             RestoreEffect restore => $"回復 {(restore.Resource == SkillResource.HitPoints ? "HP" : "SP")} {RestoreAmount(restore)}",

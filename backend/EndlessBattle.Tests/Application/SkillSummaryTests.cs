@@ -540,4 +540,47 @@ public class SkillSummaryTests
             SkillSummary.Of(Level([], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 40, null, null, Rounds: 4)
                 { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, 1, 2) }])));
     }
+
+    private static string EffectText(SkillLevel level, SkillRole role) =>
+        SkillSummary.RowsOf(level, role).Single(row => row.Kind == SkillDetailKind.Effect).Text;
+
+    // 規格 skill-effects「Effect text describes the mage parts」的例表：每一列一句
+    public static TheoryData<SkillEffect, string> MagePartTexts => new()
+    {
+        { new ArmorSubstitutionEffect(DamageType.Physical, SkillArmor.MagicArmor, 4), "受到的物理傷害改用魔法護甲計算，4 回合" },
+        { new ArmorSubstitutionEffect(DamageType.Magic, SkillArmor.PhysicalArmor, 3), "受到的魔法傷害改用物理護甲計算，3 回合" },
+        { new DamageToSkillPointsEffect(50, 4), "受到的傷害 50% 改扣 SP，4 回合" },
+        { new DamageToSkillPointsEffect(12.5, 2), "受到的傷害 12.5% 改扣 SP，2 回合" },
+    };
+
+    [Theory]
+    [MemberData(nameof(MagePartTexts))]
+    public void Mage_parts_are_written_out(SkillEffect effect, string text) =>
+        Assert.Equal(text, EffectText(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [effect]), SkillRole.Support));
+
+    // 規格「魔力盾 at level 10」：三個效果照順序、都 4 回合
+    [Fact]
+    public void Mana_shield_at_level_ten_is_written_out() =>
+        Assert.Equal("受到的物理傷害改用魔法護甲計算，4 回合、受到的魔法傷害 -10%，4 回合、受到的傷害 50% 改扣 SP，4 回合",
+            EffectText(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new ArmorSubstitutionEffect(DamageType.Physical, SkillArmor.MagicArmor, 4), new DamageReductionEffect(SkillAttackKind.Magic, 10, Rounds: 4), new DamageToSkillPointsEffect(50, 4)]),
+                SkillRole.Support));
+
+    private static SkillLevel Meteor(params SkillEffect[] effects) =>
+        Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], effects, cooldown: 10) with
+        {
+            Strikes = [StrikeOf(StrikeSource.MagicDamage, 400, 1, DamageType.Magic)],
+            StrikeDelayRounds = 2,
+        };
+
+    // 規格 skill-strikes「A level's strikes can be delayed」的「Summary line」
+    [Fact]
+    public void A_delayed_strike_line_begins_with_its_rounds() =>
+        Assert.Equal("2 回合後造成 400% 魔法傷害", EffectText(Meteor(), SkillRole.Attack));
+
+    // 規格 skill-strikes「An effect can shorten the skill's cooldown」的「Summary line」
+    [Fact]
+    public void A_shorten_cooldown_is_written_after_its_when() =>
+        Assert.Equal("2 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%",
+            EffectText(Meteor(new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }), SkillRole.Attack));
 }

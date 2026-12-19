@@ -192,4 +192,18 @@ public class WogBattleArmorSubstitutionTests
         var hit = FirstAttackBy(outcome, CombatSide.Monster);
         Assert.Equal((CombatSide.Pet, 100), (hit.Target, hit.Damage));
     }
+
+    // 規格「The mage parts work for both sides」的「A monster takes physical damage on its magic armor」：怪物物理護甲 0、魔法護甲 200，
+    // 自己的輔助技能讓物理改用魔法護甲 → 主角護甲前 200 的物理一下只扣 100。主角力量 20 對怪物力量 100：暴擊率 0
+    [Fact]
+    public void A_monster_takes_physical_damage_on_its_magic_armor()
+    {
+        var player = new CombatantState(100_000, 100_000, 100, MaxManaPoints: 100, Damage.Fixed(200), null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 20);
+        var monster = Monster(physical: 1) with { MagicArmor = 200, Strength = 100 };
+
+        var outcome = MonsterHits(player, [], monster, [Support(PhysicalOnMagicArmor())]);
+
+        var hit = FirstAttackBy(outcome, CombatSide.Player);
+        Assert.Equal((AttackKind.Physical, 100), (hit.Parts.Single().Kind, hit.Damage));
+    }
 }

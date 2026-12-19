@@ -143,4 +143,62 @@ public class SkillPartRulesTests
     [InlineData(25, 100, 2, "的 CastAmplify 的 rounds 必須是 0")]
     public void A_cast_amplify_is_checked_without_the_reader(int chance, double percent, int rounds, string? problem) =>
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(AlwaysOnLevel(new CastAmplifyEffect(chance, percent, rounds)), SkillRole.Support));
+
+    // 規格 skill-effects「The mage parts are refused where they are not supported」、skill-strikes「A level's strikes can be delayed」「An effect can shorten the skill's cooldown」、
+    // 「A strike entry can wait for the earlier entries」：五個零件不經過內容檔的 reader，後台存檔與預覽也擋得下
+    [Theory]
+    [InlineData(SkillRole.Support, SkillArmor.MagicArmor, null)]
+    [InlineData(SkillRole.Support, SkillArmor.PhysicalArmor, "的 ArmorSubstitution 的 armor 必須是另一種護甲")]
+    [InlineData(SkillRole.Attack, SkillArmor.MagicArmor, "的攻擊技能不能有 ArmorSubstitution")]
+    public void An_armor_substitution_is_checked_without_the_reader(SkillRole role, SkillArmor armor, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(new ArmorSubstitutionEffect(DamageType.Physical, armor, 4)), role));
+
+    [Theory]
+    [InlineData(50, true, null)]
+    [InlineData(100, true, "的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
+    [InlineData(50, false, "的 DamageToSkillPoints 只能放在有發動條件的一級")]
+    public void A_damage_to_skill_points_is_checked_without_the_reader(double percent, bool conditions, string? problem)
+    {
+        var shield = new DamageToSkillPointsEffect(percent, 4);
+
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(shield) : AlwaysOnLevel(shield), SkillRole.Support));
+    }
+
+    public static TheoryData<SkillEffect[], string?> ShortenCooldownLevels => new()
+    {
+        { [new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }], null },
+        { [new ShortenCooldownEffect(50)], "的 ShortenCooldown 必須有 when" },
+        { [new ShortenCooldownEffect(12.5) { When = SkillEffectWhen.AnyStrikeCritical }], "的 ShortenCooldown 的 percent 必須是 1～99 的整數" },
+        { [new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }, new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeCritical }],
+            "的 ShortenCooldown 不能和 ResetCooldown 放在同一級" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ShortenCooldownLevels))]
+    public void A_shorten_cooldown_is_checked_without_the_reader(SkillEffect[] effects, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(StrikeLevel(effects), SkillRole.Attack));
+
+    [Theory]
+    [InlineData(SkillTiming.BeforeAttack, 10, 2, null)]
+    [InlineData(SkillTiming.BeforeAttack, 1, 2, "第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData(SkillTiming.BeforeAttack, 20, 11, "第 1 級的 strikeDelayRounds 必須是 1～10")]
+    [InlineData(SkillTiming.AfterNormalAttackHit, 0, 1, "第 1 級的時機是普通攻擊命中後，不能有 strikeDelayRounds")]
+    public void A_strike_delay_is_checked_without_the_reader(SkillTiming timing, int cooldown, int delay, string? problem) =>
+        Assert.Equal(problem, SkillPartRules.FindStrikeProblem(SkillRole.Attack, timing, [(1, [OneHit], false, false, cooldown, delay)])?.Message);
+
+    [Fact]
+    public void A_strike_delay_without_strikes_is_checked_without_the_reader() =>
+        Assert.Equal("第 1 級沒有出手清單，不能有 strikeDelayRounds",
+            SkillPartRules.FindStrikeProblem(SkillRole.Attack, SkillTiming.BeforeAttack, [(1, null, true, false, 10, 2)])?.Message);
+
+    [Theory]
+    [InlineData(0, "第 1 級的出手設定（strikes）的第一筆不能有 when")]
+    [InlineData(1, null)]
+    public void An_entry_waiting_for_critical_hits_is_checked_without_the_reader(int index, string? problem)
+    {
+        var strikes = new[] { OneHit, OneHit };
+        strikes[index] = OneHit with { When = StrikeWhen.AllPreviousStrikesCritical };
+
+        Assert.Equal(problem, SkillPartRules.FindStrikeProblem(SkillRole.Attack, SkillTiming.BeforeAttack, [(1, strikes, false, false, 4, null)])?.Message);
+    }
 }

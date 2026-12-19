@@ -3884,6 +3884,157 @@ public class JsonGameContentTests
             entry => Assert.Null(entry.Problem));
     }
 
+    // 規格 skill-effects「The mage parts are refused where they are not supported」與 skill-strikes 兩條新條文的載入檢查：正式內容沒有技能因魔導師的新規則載不起來
+    [Fact]
+    public void Shipped_skills_pass_the_mage_part_rules()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.All(content.AllSkills.SelectMany(skill => skill.Levels.Select(level => (skill.Id, level.Level, Problem: SkillPartRules.MagePartsProblem(level, skill.Role)))),
+            entry => Assert.Null(entry.Problem));
+        Assert.All(content.AllSkills, skill => Assert.Null(SkillPartRules.StrikeProblem(skill)));
+    }
+
+    private const string ShieldArmor = """{ "kind": "ArmorSubstitution", "damageType": "Physical", "armor": "MagicArmor", "rounds": 4 }""";
+
+    private const string ShieldPoints = """{ "kind": "DamageToSkillPoints", "percent": 50, "rounds": 4 }""";
+
+    private const string NotWithArmorSubstitution = "的 ArmorSubstitution 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    // 規格 skill-effects「The mage parts are refused where they are not supported」的例表：拒絕的列寫出該擋下它的規則的訊息，確認不是被別的規則先擋下
+    public static TheoryData<string, string, string?> MageShieldParts => new()
+    {
+        { ChanceSkill("mage", ShieldArmor), "ArmorSubstitution Physical, MagicArmor, rounds 4 in a support level with conditions", null },
+        { ChanceSkill("mage", """{ "kind": "ArmorSubstitution", "damageType": "Magic", "armor": "PhysicalArmor", "rounds": 3 }"""),
+            "ArmorSubstitution Magic, PhysicalArmor, rounds 3 in a support level with conditions", null },
+        { ChanceSkill("mage", ShieldArmor.Replace("\"MagicArmor\"", "\"PhysicalArmor\"")), "ArmorSubstitution Physical, PhysicalArmor, rounds 4",
+            "的 ArmorSubstitution 的 armor 必須是另一種護甲" },
+        { ChanceSkill("mage", ShieldArmor.Replace("\"Physical\"", "\"True\"")), "ArmorSubstitution True, MagicArmor, rounds 4", "的 ArmorSubstitution 的 damageType 不能是 True" },
+        { ChanceSkill("mage", ShieldArmor.Replace("\"rounds\": 4", "\"rounds\": 0")), "ArmorSubstitution Physical, MagicArmor, rounds 0", "的 ArmorSubstitution 的 rounds 至少要 1" },
+        { AlwaysOnEffect("mage", ShieldArmor), "ArmorSubstitution in an always-on level", "的 ArmorSubstitution 只能放在有發動條件的一級" },
+        { StrikeWithOnHit("mage", ShieldArmor), "ArmorSubstitution in an onHit list", "的 onHit 效果不能是 ArmorSubstitution" },
+        { SkillJson("mage", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + ShieldArmor + "]")),
+            "ArmorSubstitution in an attack skill", "的攻擊技能不能有 ArmorSubstitution" },
+        { ChanceSkill("mage", ShieldArmor.Replace(" }", ", \"trigger\": \"Evaded\" }")), "ArmorSubstitution with trigger Evaded", NotWithArmorSubstitution },
+        { ChanceSkill("mage", ShieldArmor.Replace(" }", ", \"whileHitPointsBelow\": 50 }")), "ArmorSubstitution with whileHitPointsBelow 50", NotWithArmorSubstitution },
+        { ChanceSkill("mage", ShieldArmor.Replace(" }", Extension)), "ArmorSubstitution with extension", NotWithArmorSubstitution },
+        { ChanceSkill("mage", ShieldPoints), "DamageToSkillPoints 50, rounds 4 in a support level with conditions", null },
+        { ChanceSkill("mage", """{ "kind": "DamageToSkillPoints", "percent": 99, "rounds": 1 }"""), "DamageToSkillPoints 99, rounds 1 in a support level with conditions", null },
+        { ChanceSkill("mage", ShieldPoints.Replace("50", "0")), "DamageToSkillPoints 0, rounds 4", "的 DamageToSkillPoints 的 percent 必須大於 0、最多 99" },
+        { ChanceSkill("mage", ShieldPoints.Replace("50", "100")), "DamageToSkillPoints 100, rounds 4", "的 DamageToSkillPoints 的 percent 必須大於 0、最多 99" },
+        { ChanceSkill("mage", ShieldPoints.Replace("\"rounds\": 4", "\"rounds\": 0")), "DamageToSkillPoints 50, rounds 0", "的 DamageToSkillPoints 的 rounds 至少要 1" },
+        { AlwaysOnEffect("mage", ShieldPoints), "DamageToSkillPoints in an always-on level", "的 DamageToSkillPoints 只能放在有發動條件的一級" },
+        { StrikeWithOnHit("mage", ShieldPoints), "DamageToSkillPoints in an onHit list", "的 onHit 效果不能是 DamageToSkillPoints" },
+        { SkillJson("mage", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""", "[" + ShieldPoints + "]")),
+            "DamageToSkillPoints in an attack skill", "的攻擊技能不能有 DamageToSkillPoints" },
+        { ChanceSkill("mage", ShieldPoints.Replace(" }", ", \"openingRounds\": 3 }")), "DamageToSkillPoints with openingRounds 3",
+            "的 DamageToSkillPoints 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds" },
+    };
+
+    // refusal 是 null 的列可以載入；其餘的列被拒絕，訊息指出第 1 級與擋下它的規則
+    [Theory]
+    [MemberData(nameof(MageShieldParts))]
+    public void Mage_shield_parts_are_checked_at_load(string skill, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.NotNull(LoadSkills(skill).GetSkill("mage").LevelAt(1));
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "mage 第 1 級" + refusal);
+        }
+    }
+
+    // 不認得的列舉名稱、寫在不認得它的效果種類上的欄位由內容檔的讀取擋下
+    [Theory]
+    [InlineData("""{ "kind": "ArmorSubstitution", "damageType": "Fire", "armor": "MagicArmor", "rounds": 4 }""", "mage 第 1 級的傷害類型無法辨識：Fire")]
+    [InlineData("""{ "kind": "ArmorSubstitution", "damageType": "Physical", "armor": "Shield", "rounds": 4 }""", "mage 第 1 級的護甲無法辨識：Shield")]
+    [InlineData("""{ "kind": "ArmorSubstitution", "damageType": "Physical", "armor": "MagicArmor", "percent": 50, "rounds": 4 }""", "的 ArmorSubstitution 不能有 percent")]
+    [InlineData("""{ "kind": "DamageToSkillPoints", "percent": 50, "armor": "MagicArmor", "rounds": 4 }""", "的 DamageToSkillPoints 不能有 armor")]
+    public void Mage_shield_parts_with_unknown_names_or_fields_are_refused_by_the_reader(string effect, string refusal) =>
+        AssertSkillsRejected(ChanceSkill("mage", effect), refusal);
+
+    // 攻擊技能的一級：冷卻 cooldown、一筆 400% 魔法出手（strikes 是 false 時沒有出手、效果是連打）、效果 effects；delay 有值時寫 strikeDelayRounds
+    private static string MeteorLevel(int cooldown = 10, int? delay = null, string effects = "[]", bool strikes = true)
+    {
+        var json = AttackLevel(1, strikes || effects != "[]" ? effects : DoubleHit, cooldown);
+        var extra = (strikes ? """, "strikes": [{ "source": "MagicDamage", "percent": 400, "damageType": "Magic" }]""" : "")
+            + (delay is null ? "" : $$""", "strikeDelayRounds": {{delay}}""");
+        return json[..json.LastIndexOf('}')] + extra + " }";
+    }
+
+    private static string Meteor(string level) => SkillJson("meteor", "Active", "BeforeAttack", "Attack", 1, level);
+
+    // 規格 skill-strikes「A level's strikes can be delayed」的 Load checks 例表
+    public static TheoryData<string, string, string?> DelayedStrikeLevels => new()
+    {
+        { Meteor(MeteorLevel(cooldown: 10, delay: 2)), "strikes, cooldown 10, strikeDelayRounds 2", null },
+        { Meteor(MeteorLevel(cooldown: 2, delay: 2)), "strikes, cooldown 2, strikeDelayRounds 2", null },
+        { Meteor(MeteorLevel(cooldown: 4, delay: 2, effects: "[" + ResetOnCritical + "]")), "strikes, cooldown 4, strikeDelayRounds 2 and ResetCooldown with when AnyStrikeCritical", null },
+        { Meteor(MeteorLevel(cooldown: 1, delay: 2)), "strikes, cooldown 1, strikeDelayRounds 2", "的 strikeDelayRounds 不能大於冷卻" },
+        { Meteor(MeteorLevel(delay: 0)), "strikes, strikeDelayRounds 0", "的 strikeDelayRounds 必須是 1～10" },
+        { Meteor(MeteorLevel(delay: 11)), "strikes, strikeDelayRounds 11", "的 strikeDelayRounds 必須是 1～10" },
+        { Meteor(MeteorLevel(delay: 2, strikes: false)), "no strikes, strikeDelayRounds 2", "沒有出手清單，不能有 strikeDelayRounds" },
+        { FollowUpWithDelay(), "a skill with timing AfterNormalAttackHit, strikeDelayRounds 1", "的時機是普通攻擊命中後，不能有 strikeDelayRounds" },
+    };
+
+    // 普通攻擊命中後的常駐技能，那一級寫 strikeDelayRounds 1
+    private static string FollowUpWithDelay()
+    {
+        var level = ComposedLevel(1, "[]", "[]", costs: "[]");
+        return SkillJson("meteor", "Passive", "AfterNormalAttackHit", "Support", 1, level[..level.LastIndexOf('}')] + $$""", "strikes": {{NormalAttackStrike}}, "strikeDelayRounds": 1 }""");
+    }
+
+    [Theory]
+    [MemberData(nameof(DelayedStrikeLevels))]
+    public void Delayed_strike_levels_are_checked_at_load(string skill, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.NotNull(LoadSkills(skill).GetSkill("meteor").LevelAt(1).StrikeDelayRounds);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "meteor 第 1 級" + refusal);
+        }
+    }
+
+    private const string ShortenOnCritical = """{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical" }""";
+
+    // 規格 skill-strikes「An effect can shorten the skill's cooldown」的 Load checks 例表
+    public static TheoryData<string, string, string?> ShortenCooldowns => new()
+    {
+        { Meteor(MeteorLevel(effects: "[" + ShortenOnCritical + "]")), "ShortenCooldown 50 with when AnyStrikeCritical in a level with strikes and cooldown 10", null },
+        { Meteor(MeteorLevel(delay: 2, effects: "[" + ShortenOnCritical + "]")), "the same with strikeDelayRounds 2", null },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 50 }]""")), "ShortenCooldown 50 without when", "的 ShortenCooldown 必須有 when" },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 0, "when": "AnyStrikeHit" }]""")), "ShortenCooldown 0 with when AnyStrikeHit", "的 ShortenCooldown 的 percent 必須是 1～99 的整數" },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 100, "when": "AnyStrikeHit" }]""")), "ShortenCooldown 100 with when AnyStrikeHit", "的 ShortenCooldown 的 percent 必須是 1～99 的整數" },
+        { StrikeWithOnHit("meteor", """{ "kind": "ShortenCooldown", "percent": 50 }"""), "ShortenCooldown 50 in an onHit list", "的 onHit 效果不能是 ShortenCooldown" },
+        { Meteor(MeteorLevel(strikes: false, effects: "[" + ShortenOnCritical + "]")), "ShortenCooldown 50 with when in a level without strikes", "的 ShortenCooldown 只能放在有出手設定的一級" },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical", "rounds": 2 }]""")), "ShortenCooldown 50 with when and rounds 2",
+            "的 ShortenCooldown 不能有 rounds" },
+        { Meteor(MeteorLevel(effects: "[" + ShortenOnCritical + ", " + ResetOnCritical + "]")), "ShortenCooldown 50 with when in a level that also has ResetCooldown",
+            "的 ShortenCooldown 不能和 ResetCooldown 放在同一級" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ShortenCooldowns))]
+    public void Shorten_cooldowns_are_checked_at_load(string skill, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.IsType<ShortenCooldownEffect>(LoadSkills(skill).GetSkill("meteor").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "meteor 第 1 級" + refusal);
+        }
+    }
+
     // 有增益時才回復與施放時放大讀成對應的欄位
     [Fact]
     public void A_restore_waiting_for_a_buff_and_a_cast_amplify_are_read()

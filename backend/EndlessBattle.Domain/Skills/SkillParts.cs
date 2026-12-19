@@ -265,6 +265,7 @@ public static class SkillPartRules
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? PriestPartsProblem(level)
         ?? BardPartsProblem(level, role)
+        ?? MagePartsProblem(level, role)
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level, role)
         ?? ResetCooldownProblem(level)
@@ -395,6 +396,50 @@ public static class SkillPartRules
         static bool CarriesTiming(SkillEffect effect, bool extension) =>
             effect.When is not null || effect.Trigger is not null || effect.WhileHitPointsBelow is not null || effect.OpeningRounds is not null
             || (extension && effect.Extension is not null);
+    }
+
+    // 魔導師的零件（規格 skill-effects「The mage parts are refused where they are not supported」、skill-strikes「An effect can shorten the skill's cooldown」）：
+    // 改用另一種護甲與改扣 SP 只在有發動條件的輔助技能一級、rounds 至少 1、不在命中後效果裡、不帶時機類欄位；改用的護甲是另一種、類型不是真實傷害；改扣 SP 的比例 0～99（不含 0）。
+    // 縮短冷卻 1～99 的整數、一定有 when、只在有出手設定且冷卻至少 1 的一級、不和不進入冷卻同一級。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? MagePartsProblem(SkillLevel level, SkillRole role)
+    {
+        var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();
+        if (onHit.FirstOrDefault(effect => effect is ArmorSubstitutionEffect or DamageToSkillPointsEffect or ShortenCooldownEffect) is { } misplaced)
+        {
+            return $"的 onHit 效果不能是 {KindOf(misplaced)}";
+        }
+
+        var alwaysOn = level.Conditions.Count == 0;
+        return level.Effects.Select(effect => effect switch
+        {
+            ArmorSubstitutionEffect or DamageToSkillPointsEffect when role == SkillRole.Attack => $"的攻擊技能不能有 {KindOf(effect)}",
+            ArmorSubstitutionEffect { DamageType: not (DamageType.Physical or DamageType.Magic) } substitution => $"的 ArmorSubstitution 的 damageType 不能是 {substitution.DamageType}",
+            ArmorSubstitutionEffect { DamageType: DamageType.Physical, Armor: SkillArmor.PhysicalArmor } or ArmorSubstitutionEffect { DamageType: DamageType.Magic, Armor: SkillArmor.MagicArmor }
+                => "的 ArmorSubstitution 的 armor 必須是另一種護甲",
+            DamageToSkillPointsEffect { Percent: <= 0 or > 99 } => "的 DamageToSkillPoints 的 percent 必須大於 0、最多 99",
+            ArmorSubstitutionEffect or DamageToSkillPointsEffect when effect.Rounds < 1 => $"的 {KindOf(effect)} 的 rounds 至少要 1",
+            ArmorSubstitutionEffect or DamageToSkillPointsEffect when effect.When is not null || CarriesTiming(effect)
+                => $"的 {KindOf(effect)} 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            ArmorSubstitutionEffect or DamageToSkillPointsEffect when alwaysOn => $"的 {KindOf(effect)} 只能放在有發動條件的一級",
+            ShortenCooldownEffect shorten when shorten.Percent is < 1 or > 99 || shorten.Percent != Math.Floor(shorten.Percent)
+                => "的 ShortenCooldown 的 percent 必須是 1～99 的整數",
+            ShortenCooldownEffect { When: null } => "的 ShortenCooldown 必須有 when",
+            ShortenCooldownEffect when CarriesTiming(effect) => "的 ShortenCooldown 不能有 trigger、whileHitPointsBelow、extension、openingRounds",
+            ShortenCooldownEffect when level.Strikes.Count == 0 => "的 ShortenCooldown 只能放在有出手設定的一級",
+            ShortenCooldownEffect when level.Cooldown < 1 => "的 ShortenCooldown 只能放在冷卻至少 1 的一級",
+            ShortenCooldownEffect when level.Effects.Any(other => other is ResetCooldownEffect) => "的 ShortenCooldown 不能和 ResetCooldown 放在同一級",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
+
+        static bool CarriesTiming(SkillEffect effect) =>
+            effect.Trigger is not null || effect.WhileHitPointsBelow is not null || effect.Extension is not null || effect.OpeningRounds is not null;
+
+        static string KindOf(SkillEffect effect) => effect switch
+        {
+            ArmorSubstitutionEffect => "ArmorSubstitution",
+            DamageToSkillPointsEffect => "DamageToSkillPoints",
+            _ => "ShortenCooldown",
+        };
     }
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>
@@ -752,7 +797,8 @@ public static class SkillPartRules
     // 每筆倍率大於 0 且不超過 10000、下數至少 1、一級的總下數最多 20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
     // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
     public static string? StrikeProblem(SkillDefinition skill) =>
-        FindStrikeProblem(skill.Role, skill.Timing, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect), level.Effects.Any(effect => effect.When is not null))).ToList())?.Message;
+        FindStrikeProblem(skill.Role, skill.Timing, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect), level.Effects.Any(effect => effect.When is not null),
+            level.Cooldown, level.StrikeDelayRounds)).ToList())?.Message;
 
     // 一級的出手清單本身（不看各筆）：空清單、總下數；讀內容時清單還沒變成技能定義前也用這條（空清單在定義裡等於沒有出手）
     public static string? StrikeListProblem(int level, IReadOnlyList<SkillStrike> strikes)
@@ -767,13 +813,31 @@ public static class SkillPartRules
     }
 
     // 同上，給只有各級出手設定的地方（後台存檔）用；Strikes 是 null 代表那一級沒寫出手。Level 是出問題的那一級，整個技能的問題時是 null
-    // HasWaitingEffect：這一級有效果寫了 when，只有有出手清單的那一級可以
+    // HasWaitingEffect：這一級有效果寫了 when，只有有出手清單的那一級可以。
+    // StrikeDelayRounds（規格 skill-strikes「A level's strikes can be delayed」）：1～10、只在有出手清單的一級、時機不是普通攻擊命中後、不大於這一級的冷卻
     public static SkillStrikeProblem? FindStrikeProblem(
-        SkillRole role, SkillTiming timing, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit, bool HasWaitingEffect)> levels)
+        SkillRole role, SkillTiming timing,
+        IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit, bool HasWaitingEffect, int Cooldown, int? StrikeDelayRounds)> levels)
     {
         if (levels.FirstOrDefault(level => level.Strikes is null && level.HasWaitingEffect) is { HasWaitingEffect: true } waiting)
         {
             return new(waiting.Level, $"第 {waiting.Level} 級沒有出手清單，效果不能有 when");
+        }
+
+        foreach (var level in levels.Where(level => level.StrikeDelayRounds is not null))
+        {
+            var delayProblem = level switch
+            {
+                { Strikes: null } => "沒有出手清單，不能有 strikeDelayRounds",
+                _ when timing == SkillTiming.AfterNormalAttackHit => "的時機是普通攻擊命中後，不能有 strikeDelayRounds",
+                { StrikeDelayRounds: < 1 or > 10 } => "的 strikeDelayRounds 必須是 1～10",
+                _ when level.StrikeDelayRounds > level.Cooldown => "的 strikeDelayRounds 不能大於冷卻",
+                _ => null,
+            };
+            if (delayProblem is not null)
+            {
+                return new(level.Level, $"第 {level.Level} 級{delayProblem}");
+            }
         }
 
         // 只留有寫出手清單的級數

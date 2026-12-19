@@ -103,4 +103,28 @@ public class ShortenCooldownTests
     [InlineData(false, 6)]
     public void A_reset_is_decided_at_the_landing(bool critical, int next) =>
         Assert.Equal(next, NextActivation(Meteor(4, new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeCritical }, delay: 2), critical));
+
+    // 規格 skill-effects「The mage parts work for both sides」的「A monster's delayed strikes」：怪物第 1 回合發動延後 2 回合、任一下暴擊後冷卻縮短 50% 的招式（冷卻 10）。
+    // 第 3 回合開頭先記怪物的 Delayed 技能事件、接著是打在主角身上的那一下；暴擊時冷卻縮成 5、第 7 回合再發動，沒暴擊時第 12 回合。
+    // 主角的戰鬥值全 0（魔法暴擊抵抗 0、魔法抵抗 0），怪物的魔法暴擊值 100 時一定暴擊、0 時一定不暴擊
+    [Theory]
+    [InlineData(true, 7)]
+    [InlineData(false, 12)]
+    public void A_monsters_delayed_strikes_shorten_its_cooldown_on_a_critical_hit(bool critical, int nextActivation)
+    {
+        var target = new CombatantState(1_000_000, 1_000_000, 100, 100, Damage.Fixed(1), null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 20)
+        {
+            EntryRatings = MonsterRatings,
+        };
+        var caster = Monster() with { MagicDamage = Damage.Fixed(100), EntryRatings = MonsterRatings with { MagicCritical = critical ? 100 : 0 } };
+
+        var outcome = WogBattle.Run(target, caster, [], null, new ScriptedRandom(0.5), null, monsterSkills: [Meteor(10, Shorten(50), delay: 2)]);
+
+        var third = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 3 }).ToList();
+        var landing = third.FindIndex(battleEvent => battleEvent is SkillEvent { SkillId: "meteor", TriggerKind: SkillTriggerKind.Delayed });
+        Assert.Equal(CombatSide.Monster, ((SkillEvent)third[landing]).Caster);
+        var hit = Assert.IsType<AttackEvent>(third[landing + 1]);
+        Assert.Equal((CombatSide.Monster, CombatSide.Player, critical), (hit.Attacker, hit.Target, hit.Parts.Single().Critical));
+        Assert.Equal([1, nextActivation], ActivationRounds(outcome).Take(2));
+    }
 }

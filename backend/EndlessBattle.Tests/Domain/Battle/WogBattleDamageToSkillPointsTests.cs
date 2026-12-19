@@ -206,4 +206,43 @@ public class WogBattleDamageToSkillPointsTests
 
         Assert.Equal(75, outcome.Events.OfType<SkillEvent>().First(skill => skill.Caster == CombatSide.Monster).Heal);
     }
+
+    // 規格「The mage parts work for both sides」的「A monster pays part of the damage with its SP」：怪物 100 SP、自己的輔助技能改扣 50%，
+    // 主角護甲後 300 的一下 → 怪物 HP −200、SP −100。主角力量 20 對怪物力量 100：暴擊率 0
+    [Fact]
+    public void A_monster_pays_part_of_the_damage_with_its_skill_points()
+    {
+        var player = Holder(sp: 0) with { PhysicalDamage = Damage.Fixed(300), Strength = 20, HealthPoints = 100_000, MaxHealthPoints = 100_000 };
+        var monster = Monster(physical: 1, hp: 10_000, maxHp: 10_000, sp: 100) with { Strength = 100 };
+
+        var outcome = OneHit(player, [], monster, [Shield()]);
+
+        var hit = FirstAttackBy(outcome, CombatSide.Player);
+        Assert.Equal((200, 100, 9800), (hit.Damage, hit.TargetManaPointsLoss, hit.TargetHealthPointsAfter));
+    }
+
+    // 規格「A pet's shield covers the pet only」：寵物帶改扣 50% 的輔助技能，主角沒有。三方戰鬥值相同，擲 0.5 都打中、不暴擊（設定同 PetEffectOwnershipTests）。
+    // 寵物 HP 400：第 1、2 回合有動、怪物打牠（各 −100 HP），第 3 回合 HP 50% 沒動，怪物改打主角；
+    // 打在寵物身上的一下由寵物的 SP 分擔，打在主角身上的一下全扣 HP
+    [Fact]
+    public void A_pets_shield_covers_the_pet_only()
+    {
+        var ratings = new BattleRatings(10, 10, 10, 10, 10, 10, 10, StatusResistance: 0);
+        var hero = new CombatantState(10_000, 10_000, 500, MaxManaPoints: 500, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = ratings };
+        var monster = new CombatantState(100_000, 100_000, 0, MaxManaPoints: 0, Damage.Fixed(200), null, 0, 0, Agility: 100, Spirit: 10, Element: 0, Strength: 200, Intelligence: 10)
+            { EntryRatings = ratings };
+        var pet = new BattlePet("小白",
+            new CombatantState(400, 400, 1000, MaxManaPoints: 1000, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+                { EntryRatings = ratings }, [Support("pet-shield", new DamageToSkillPointsEffect(50, Rounds: 10))], EntryPercent: 100);
+
+        var outcome = WogBattle.Run(hero, monster, [], null, new ScriptedRandom(0.5), pet);
+
+        var monsterHits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Take(10).ToList();
+        var onPet = monsterHits.First(attack => attack.Target == CombatSide.Pet);
+        var onPlayer = monsterHits.First(attack => attack.Target == CombatSide.Player);
+        Assert.Equal((100, 100), (onPet.Damage, onPet.TargetManaPointsLoss));
+        Assert.Equal((200, 0), (onPlayer.Damage, onPlayer.TargetManaPointsLoss));
+        Assert.Equal(500, outcome.Player.ManaPoints);
+    }
 }
