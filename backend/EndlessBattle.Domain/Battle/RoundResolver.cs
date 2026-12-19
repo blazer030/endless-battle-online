@@ -21,6 +21,25 @@ public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double Elemen
 
     // 各份護甲前的傷害（含屬性與追加傷害），順序同 Parts；沒中的一份是 0。給反射用（規格 skill-effects「Reflecting damage back」）
     public IReadOnlyList<int> BeforeArmor { get; init; } = [];
+
+    // 從各份的傷害扣掉 amount：先扣魔法類型的那一份，再扣其他的，每一份最低 0；護甲前的傷害不變
+    public StrikeResult Lowered(int amount)
+    {
+        var parts = Parts.ToList();
+        foreach (var index in Enumerable.Range(0, parts.Count).OrderBy(index => parts[index].DamageType == DamageType.Magic ? 0 : 1))
+        {
+            if (amount <= 0)
+            {
+                break;
+            }
+
+            var cut = Math.Min(amount, parts[index].Damage);
+            parts[index] = parts[index] with { Damage = parts[index].Damage - cut };
+            amount -= cut;
+        }
+
+        return this with { Parts = parts };
+    }
 }
 
 // 回合內的擲骰判定：先攻、單次出手
@@ -184,24 +203,11 @@ public static class RoundResolver
     //（規格 skill-effects「Capping the damage of a single blow」）
     private static StrikeResult Result(IReadOnlyList<(StrikePart Part, int BeforeArmor)> parts, double elementMultiplier, CombatantState defender, BattleModifiers defenderSkills)
     {
-        var capped = parts.Select(entry => entry.Part).ToList();
-        var excess = capped.Sum(part => part.Damage) - (defenderSkills.DamageCapOf(defender.MaxHealthPoints) ?? int.MaxValue);
-        foreach (var index in Enumerable.Range(0, capped.Count).OrderBy(index => capped[index].DamageType == DamageType.Magic ? 0 : 1))
-        {
-            if (excess <= 0)
-            {
-                break;
-            }
-
-            var cut = Math.Min(excess, capped[index].Damage);
-            capped[index] = capped[index] with { Damage = capped[index].Damage - cut };
-            excess -= cut;
-        }
-
-        return new(capped, parts.Any(entry => entry.Part.Hit) ? elementMultiplier : ElementTable.Neutral)
+        var result = new StrikeResult([.. parts.Select(entry => entry.Part)], parts.Any(entry => entry.Part.Hit) ? elementMultiplier : ElementTable.Neutral)
         {
             BeforeArmor = [.. parts.Select(entry => entry.BeforeArmor)],
         };
+        return result.Lowered(result.Damage - (defenderSkills.DamageCapOf(defender.MaxHealthPoints) ?? int.MaxValue));
     }
 
     // 反射回去的傷害（規格 skill-effects「Reflecting damage back」）：打中的每一份照護甲前的傷害 × percent%（四捨五入），
