@@ -838,7 +838,7 @@ public static class SkillPartRules
             };
             if (delayProblem is not null)
             {
-                return new(level.Level, $"第 {level.Level} 級{delayProblem}");
+                return new(level.Level, $"第 {level.Level} 級{delayProblem}") { ConcernsDelay = true };
             }
         }
 

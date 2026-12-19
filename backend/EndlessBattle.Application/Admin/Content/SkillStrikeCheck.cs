@@ -17,7 +17,7 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
         }
 
         var index = record.Levels.ToList().FindIndex(level => level.Level == problem.Level);
-        var field = index >= 0 ? $"levels[{index}].strikes" : "levels";
+        var field = index < 0 ? "levels" : $"levels[{index}].{(problem.ConcernsDelay ? "strikeDelayRounds" : "strikes")}";
         return Task.FromResult<ContentFieldError?>(new ContentFieldError(field, $"技能 {record.Id} {problem.Message}"));
     }
 

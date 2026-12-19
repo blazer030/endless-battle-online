@@ -278,6 +278,26 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 延後回合的問題掛在那一級的 strikeDelayRounds 欄位，不是出手清單
+    [Theory]
+    [InlineData(1, 2, "技能 two-sided-blade 第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData(20, 11, "技能 two-sided-blade 第 1 級的 strikeDelayRounds 必須是 1～10")]
+    public async Task A_broken_strike_delay_is_refused_at_its_field(int cooldown, int delay, string message)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var blade = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        blade!["levels"]![0]!["cooldown"] = cooldown;
+        blade["levels"]![0]!["strikeDelayRounds"] = delay;
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/two-sided-blade", blade, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(("levels[0].strikeDelayRounds", message), (error.GetProperty("field").GetString(), error.GetProperty("message").GetString()));
+    }
+
     // 規格 content-draft「A draft with a broken two-sided strike is rejected」：缺 magicPercent → 不寫草稿，回報與內容載入相同的訊息
     [Fact]
     public async Task Broken_two_sided_strike_is_refused()
