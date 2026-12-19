@@ -434,6 +434,8 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 圖 2＝現用女魔導師待機格放大白底（`amfstyle-codex-idle.png`）。`run-amf.sh` 三張各 60 秒；C 的勝利格近側袖子有一塊發亮的紫斑，加「兩邊袖子同色、不發亮」重跑 C2。
     - `post.py amfcfg src=archmage-f-pose-x175 9=C2`（縮放 0.73、0.73、0.71）→ `post11.py codexfromgem/amfcfg-4x3.png archmage-f-codexfromgem trial-amfcfg-archmage-f`（379×330，anchor 0.9333）；站姿人高 413～432。對照 `compare4.py amf` → `shots/cfg4amf-*.png`。
     - 素材庫 v611：二階板候選列 `archmage-f-codexgem`。
+    - 使用者：「臉的顏色像有點不太一樣，確認一下」→ 量膚色中位數：A 張 (251,211,179)、B 張 (253,225,201) 偏白、C 張 (250,213,189)、C2 勝利 (253,216,187)。`skinfix.py` 把 B、C、C2 校正成 A 張的膚色，另存 `amfs-A/B/C/C2.png` 再 `post.py amfs src=archmage-f-pose-x175 9=C2`（整張的格都換時 post.py 會算出 NaN，所以改前綴）。校正後 12 格都在 (251～252,211～212,178～180)，腮紅、線條、衣服不變。舊版留在 `archmage-f-codexfromgem-v1/`。素材庫 v612 候選換成這版。
+    - 男魔導師同樣量過，12 格都在 (250～253,210～216,170～184)，不用校正。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
