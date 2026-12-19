@@ -1649,6 +1649,99 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains(problem, preview.GetProperty("problem").GetString());
     }
 
+    // 規格 content-draft「Skill records carry the mage parts」的「A broken part is rejected」：例表七列各寫進一招測試內容的技能 → 400、訊息點名技能與等級，草稿不變。
+    // when 與 strikeDelayRounds 都可以不寫：少了 when 的縮短冷卻是 400，不是例外
+    [Theory]
+    [InlineData("a support level with DamageToSkillPoints of percent 0", "技能 burst 第 1 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
+    [InlineData("a level with strikes, cooldown 1 and strikeDelayRounds 2", "技能 two-sided-blade 第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData("a support level with ArmorSubstitution Physical and armor PhysicalArmor", "技能 burst 第 1 級的 ArmorSubstitution 的 armor 必須是另一種護甲")]
+    [InlineData("a level with strikes and strikeDelayRounds 2 in a skill whose timing is AfterNormalAttackHit", "技能 iron-skin 第 1 級的時機是普通攻擊命中後，不能有 strikeDelayRounds")]
+    [InlineData("a level with strikes and cooldown 10 holding both a ShortenCooldown and a ResetCooldown with when", "技能 two-sided-blade 第 1 級的 ShortenCooldown 不能和 ResetCooldown 放在同一級")]
+    [InlineData("a level with strikes and cooldown 10 holding a ShortenCooldown without when", "技能 two-sided-blade 第 1 級的 ShortenCooldown 必須有 when")]
+    [InlineData("an attack skill's level holding a DamageToSkillPoints of percent 50 and rounds 4", "技能 two-sided-blade 第 1 級的攻擊技能不能有 DamageToSkillPoints")]
+    public async Task A_broken_mage_part_is_rejected(string row, string message)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skillId = message.Split(' ')[1];
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var level = skill!["levels"]![0]!.AsObject();
+        switch (row)
+        {
+            case "a support level with DamageToSkillPoints of percent 0":
+                level["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "DamageToSkillPoints", "percent": 0, "rounds": 4}"""));
+                break;
+            case "a level with strikes, cooldown 1 and strikeDelayRounds 2":
+                level["cooldown"] = 1;
+                level["strikeDelayRounds"] = 2;
+                break;
+            case "a support level with ArmorSubstitution Physical and armor PhysicalArmor":
+                level["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "ArmorSubstitution", "damageType": "Physical", "armor": "PhysicalArmor", "rounds": 4}"""));
+                break;
+            case "a level with strikes and strikeDelayRounds 2 in a skill whose timing is AfterNormalAttackHit":
+                skill["timing"] = "AfterNormalAttackHit";
+                foreach (var each in skill["levels"]!.AsArray())
+                {
+                    each!["strikes"] = JsonNode.Parse("""[{"source": "NormalAttack", "percent": 20}]""");
+                }
+
+                level["strikeDelayRounds"] = 2;
+                break;
+            case "a level with strikes and cooldown 10 holding both a ShortenCooldown and a ResetCooldown with when":
+                level["cooldown"] = 10;
+                level["effects"] = JsonNode.Parse("""[{"kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical"}, {"kind": "ResetCooldown", "when": "AnyStrikeCritical"}]""");
+                break;
+            case "a level with strikes and cooldown 10 holding a ShortenCooldown without when":
+                level["cooldown"] = 10;
+                level["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "ShortenCooldown", "percent": 50}"""));
+                break;
+            default:
+                level["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "DamageToSkillPoints", "percent": 50, "rounds": 4}"""));
+                break;
+        }
+
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 同一條規格：預覽對同樣的一級回 problem、不產生文字（延後大於冷卻、改扣 SP 100%、縮短冷卻沒有 when）；正確的一級產生文字
+    [Theory]
+    [InlineData("Attack", 1, 2, """{"kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical"}""", null, "第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData("Support", 4, null, """{"kind": "DamageToSkillPoints", "percent": 100, "rounds": 4}""", null, "第 1 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
+    [InlineData("Attack", 10, null, """{"kind": "ShortenCooldown", "percent": 50}""", null, "第 1 級的 ShortenCooldown 必須有 when")]
+    [InlineData("Attack", 10, 2, """{"kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical"}""", "2 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%", null)]
+    [InlineData("Support", 4, null, """{"kind": "ArmorSubstitution", "damageType": "Physical", "armor": "MagicArmor", "rounds": 4}""", "受到的物理傷害改用魔法護甲計算，4 回合", null)]
+    public async Task Preview_reports_the_mage_parts(string role, int cooldown, int? delay, string effect, string? text, string? problem)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var request = PreviewOf(effect);
+        request["role"] = role;
+        var level = request["level"]!.AsObject();
+        level["cooldown"] = cooldown;
+        level["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+        if (role == "Attack")
+        {
+            level["strikes"] = JsonNode.Parse("""[{"source": "MagicDamage", "percent": 400, "damageType": "Magic"}]""");
+        }
+
+        if (delay is not null)
+        {
+            level["strikeDelayRounds"] = delay;
+        }
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", request, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal((text, problem), (preview.GetProperty("effects").GetString(), preview.GetProperty("problem").GetString()));
+    }
+
     private static JsonObject PreviewOf(string effect) => new()
     {
         ["role"] = "Support",

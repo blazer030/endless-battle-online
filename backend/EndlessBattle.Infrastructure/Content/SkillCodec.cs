@@ -55,6 +55,7 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
             Costs = level.Costs,
             Effects = level.Effects,
             Strikes = level.Strikes,
+            StrikeDelayRounds = level.StrikeDelayRounds,
         }).ToList(),
     };
 
@@ -77,6 +78,7 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
             Costs = level.Costs,
             Effects = level.Effects,
             Strikes = level.Strikes,
+            StrikeDelayRounds = level.StrikeDelayRounds,
         }).ToList(),
     };
 
@@ -119,6 +121,9 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<SkillStrikeRecord>? Strikes { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? StrikeDelayRounds { get; init; }
     }
 
     private sealed record JobSkillEntry

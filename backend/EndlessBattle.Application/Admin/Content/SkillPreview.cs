@@ -24,7 +24,7 @@ public static class SkillPreviewText
         var record = request.Level;
         var strikes = record.Strikes?.Select(SkillEffectRecordConversion.ToStrike).ToList();
         var strikeLevel = (record.Level, Strikes: (IReadOnlyList<SkillStrike>?)strikes, HasMultiHit: record.Effects.Any(effect => effect is MultiHitEffectRecord),
-            HasWaitingEffect: record.Effects.Any(effect => effect.When is not null), record.Cooldown, StrikeDelayRounds: (int?)null);
+            HasWaitingEffect: record.Effects.Any(effect => effect.When is not null), record.Cooldown, record.StrikeDelayRounds);
         if (SkillPartRules.FindStrikeProblem(request.Role, request.Timing, [strikeLevel]) is { } strikeProblem)
         {
             // 整個技能的問題沒有級數，訊息從「的」開始

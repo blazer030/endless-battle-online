@@ -10,6 +10,7 @@ public static class SkillEffectRecordConversion
         new(level.Level, level.LearningCost, level.Cooldown, [.. level.Conditions.Select(ToCondition)], [], [.. level.Effects.Select(ToEffect)])
         {
             Strikes = [.. (level.Strikes ?? []).Select(ToStrike)],
+            StrikeDelayRounds = level.StrikeDelayRounds,
         };
 
     public static SkillCondition ToCondition(SkillConditionRecord condition) => condition switch
@@ -82,6 +83,9 @@ public static class SkillEffectRecordConversion
             CleanseEffectRecord cleanse => new CleanseEffect(cleanse.Count, cleanse.Rounds),
             RescueEffectRecord rescue => new RescueEffect(rescue.HitPointsBelow, rescue.PercentOfMaximumHitPoints, rescue.Uses, rescue.Rounds),
             CastAmplifyEffectRecord amplify => new CastAmplifyEffect(amplify.Chance, amplify.Percent, amplify.Rounds),
+            ArmorSubstitutionEffectRecord substitution => new ArmorSubstitutionEffect(substitution.DamageType, substitution.Armor, substitution.Rounds),
+            DamageToSkillPointsEffectRecord share => new DamageToSkillPointsEffect(share.Percent, share.Rounds),
+            ShortenCooldownEffectRecord shorten => new ShortenCooldownEffect(shorten.Percent),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with

@@ -9,7 +9,7 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
     {
         var levels = record.Levels
             .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord),
-                HasWaitingEffect: level.Effects.Any(effect => effect.When is not null), level.Cooldown, StrikeDelayRounds: (int?)null))
+                HasWaitingEffect: level.Effects.Any(effect => effect.When is not null), level.Cooldown, level.StrikeDelayRounds))
             .ToList();
         if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, record.Timing, levels) is not { } problem)
         {

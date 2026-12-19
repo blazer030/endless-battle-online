@@ -61,6 +61,10 @@ public sealed record SkillLevelRecord
     // 出手清單，照順序打；沒有時不寫這個鍵
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SkillStrikeRecord>? Strikes { get; init; }
+
+    // 出手延後幾回合落下；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? StrikeDelayRounds { get; init; }
 }
 
 // 屬性的宣告順序就是內容檔的欄位順序；hits 沒寫是 1，judgedAs 只有來源是能力時才寫；
@@ -225,6 +229,9 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(CleanseEffectRecord), "Cleanse")]
 [JsonDerivedType(typeof(RescueEffectRecord), "Rescue")]
 [JsonDerivedType(typeof(CastAmplifyEffectRecord), "CastAmplify")]
+[JsonDerivedType(typeof(ArmorSubstitutionEffectRecord), "ArmorSubstitution")]
+[JsonDerivedType(typeof(DamageToSkillPointsEffectRecord), "DamageToSkillPoints")]
+[JsonDerivedType(typeof(ShortenCooldownEffectRecord), "ShortenCooldown")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -346,6 +353,30 @@ public sealed record CastAmplifyEffectRecord : SkillEffectRecord
     public required double Percent { get; init; }
 
     public required int Rounds { get; init; }
+}
+
+// 持續期間，持有者受到 damageType 類型的傷害改用 armor 那一種護甲計算
+public sealed record ArmorSubstitutionEffectRecord : SkillEffectRecord
+{
+    public required DamageType DamageType { get; init; }
+
+    public required SkillArmor Armor { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+// 持續期間，持有者受到的傷害 percent% 改扣 SP
+public sealed record DamageToSkillPointsEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+// 縮短冷卻：when 成立時，這招剩下的冷卻減去冷卻的 percent%
+public sealed record ShortenCooldownEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
 }
 
 // 減少冷卻：由 trigger NormalAttackHit 觸發

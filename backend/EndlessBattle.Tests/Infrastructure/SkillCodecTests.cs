@@ -61,6 +61,24 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the mage parts」：延後落下、全部暴擊後再打、改用另一種護甲、改扣 SP、縮短冷卻，整檔讀成紀錄再寫回逐字不變
+    //（正式內容還沒有這些零件，加一招測試自己組的技能）
+    [Fact]
+    public void SkillCodec_RoundTripsTheMageParts()
+    {
+        const string mage = """
+            {"id": "mage", "name": "魔導", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 2, "levels": [{"level": 1, "money": 500, "cooldown": 10, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [{"kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical"}], "strikes": [{"source": "MagicDamage", "percent": 400, "damageType": "Magic"}], "strikeDelayRounds": 2}, {"level": 2, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [{"kind": "ArmorSubstitution", "damageType": "Physical", "armor": "MagicArmor", "rounds": 4}, {"kind": "DamageToSkillPoints", "percent": 50, "rounds": 4}], "strikes": [{"source": "MagicDamage", "percent": 100, "damageType": "Magic"}, {"source": "MagicDamage", "percent": 150, "damageType": "Magic", "when": "AllPreviousStrikesCritical"}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + mage + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(mage, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {
