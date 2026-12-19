@@ -6257,6 +6257,7 @@
       "StrikeWhen": {
         "enum": [
           "AllPreviousStrikesHit",
+          "AllPreviousStrikesCritical",
           null
         ]
       }

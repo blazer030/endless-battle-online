@@ -1367,9 +1367,13 @@ public class JsonGameContentTests
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(20)}, {WithHits(1)}]")), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(int.MaxValue)}, {WithHits(int.MaxValue)}]")), "pierce 第 1 級的出手設定（strikes）的總下數不能超過 20" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[null]")), "pierce 第 1 級" },
-        // 規格 skill-strikes「A strike entry can wait for the earlier entries」：第一筆不能等、when 只有 AllPreviousStrikesHit
+        // 規格 skill-strikes「A strike entry can wait for the earlier entries」：第一筆不能等（兩個值都是）、when 只有 AllPreviousStrikesHit 與 AllPreviousStrikesCritical
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WaitingStrike}, {PierceStrike}]")), "pierce 第 1 級的出手設定（strikes）的第一筆不能有 when" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{PierceStrike}, {WaitingStrike.Replace("AllPreviousStrikesHit", "AllStrikesHit")}]")), "的 when 必須是 AllPreviousStrikesHit：AllStrikesHit" },
+        {
+            SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WaitingStrike.Replace("AllPreviousStrikesHit", "AllPreviousStrikesCritical")}, {PierceStrike}]")),
+            "pierce 第 1 級的出手設定（strikes）的第一筆不能有 when"
+        },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{PierceStrike}, {WaitingStrike.Replace("AllPreviousStrikesHit", "AllStrikesHit")}]")), "的 when 必須是 AllPreviousStrikesHit、AllPreviousStrikesCritical：AllStrikesHit" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("\"percent\": 150", "\"percent\": 150, \"hit\": 3")))), "pierce 第 1 級" },
         {
             SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,

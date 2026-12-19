@@ -131,6 +131,7 @@ const always = "Always"
 const whenChoices = [
   { value: always, label: "照常出手" },
   { value: "AllPreviousStrikesHit", label: "前面全部命中才出手" },
+  { value: "AllPreviousStrikesCritical", label: "前面全部暴擊才出手" },
 ]
 
 type EntryProps = { levelIndex: number; rowName: number; index: number; onRemove: () => void }

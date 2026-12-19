@@ -127,11 +127,11 @@ export type SkillStrikeVo = {
   readonly modifiers?: readonly StrikeModifierVo[]
   // 這一筆第一次打中時生效的效果；沒有時沒有這個鍵
   readonly onHit?: readonly SkillEffectVo[]
-  // 前面每一筆都命中才打這一筆；沒有時沒有這個鍵
+  // 前面每一筆都命中（或都暴擊）才打這一筆；沒有時沒有這個鍵
   readonly when?: StrikeWhen
 }
 
-export const strikeWhens = ["AllPreviousStrikesHit"] as const
+export const strikeWhens = ["AllPreviousStrikesHit", "AllPreviousStrikesCritical"] as const
 export type StrikeWhen = (typeof strikeWhens)[number]
 
 // 這一筆照哪一面判定命中與暴擊：來源是傷害時是那一面，來源是能力時照 judgedAs

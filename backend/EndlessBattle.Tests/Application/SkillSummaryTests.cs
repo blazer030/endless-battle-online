@@ -181,6 +181,14 @@ public class SkillSummaryTests
             ],
             "造成 150% 物理傷害，再造成 150% 物理傷害，全部命中後再造成 75% 物理傷害"
         },
+        // 規格 skill-strikes「Summary line for the critical condition」：等前面全部暴擊的一筆寫成「全部暴擊後再造成 …」
+        {
+            [
+                StrikeOf(StrikeSource.MagicDamage, 75, 4, DamageType.Magic),
+                StrikeOf(StrikeSource.MagicDamage, 75, 1, DamageType.Magic) with { When = StrikeWhen.AllPreviousStrikesCritical },
+            ],
+            "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害"
+        },
     };
 
     [Theory]

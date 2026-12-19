@@ -64,10 +64,12 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
     };
 }
 
-// 出手一筆的條件：AllPreviousStrikesHit 是同一次發動裡前面每一筆的每一下都命中才打
+// 出手一筆的條件：AllPreviousStrikesHit 是同一次發動裡前面每一筆的每一下都命中才打；
+// AllPreviousStrikesCritical 是前面每一下都命中而且暴擊才打（兩面的一下打中的任一份暴擊就算）
 public enum StrikeWhen
 {
     AllPreviousStrikesHit,
+    AllPreviousStrikesCritical,
 }
 
 public enum StrikeModifierKind

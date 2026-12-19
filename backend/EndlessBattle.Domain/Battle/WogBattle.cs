@@ -493,7 +493,7 @@ public static class WogBattle
                 var landedHit = strikeHits.Count > 0 && hitPart;
                 if (landedHit)
                 {
-                    progress.Landed();
+                    progress.Landed(result);
                     attacker.Caster.AttackSkillHitLanded();
                     landed++;
                     landedDamage += damage;
@@ -602,7 +602,7 @@ public static class WogBattle
 
                 if (hitPart)
                 {
-                    progress.Landed();
+                    progress.Landed(result);
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -938,12 +938,13 @@ public static class WogBattle
     private static bool HasAmount(SkillCast cast) =>
         cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0 || cast.SilenceRounds > 0 || cast.AfflictsOpponent;
 
-    // 一次發動的出手清單打到哪：等前面全部命中的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
-    //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記
+    // 一次發動的出手清單打到哪：等前面全部命中（或全部暴擊）的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
+    //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下與它暴擊了沒由呼叫端記
     private sealed class StrikeProgress
     {
         private int thrown;
         private int landed;
+        private int critical;
         private int decidedEntry = -1;
         private bool skipping;
 
@@ -952,7 +953,13 @@ public static class WogBattle
             if (hit.Entry != decidedEntry)
             {
                 decidedEntry = hit.Entry;
-                skipping = hit.Strike.When == StrikeWhen.AllPreviousStrikesHit && landed < thrown;
+                skipping = hit.Strike.When switch
+                {
+                    null => false,
+                    StrikeWhen.AllPreviousStrikesHit => landed < thrown,
+                    StrikeWhen.AllPreviousStrikesCritical => critical < thrown,
+                    _ => throw new InvalidOperationException($"出手的條件無法辨識：{hit.Strike.When}"),
+                };
             }
 
             if (!skipping)
@@ -963,7 +970,15 @@ public static class WogBattle
             return !skipping;
         }
 
-        public void Landed() => landed++;
+        // 兩面的一下打中的任一份暴擊就算暴擊
+        public void Landed(StrikeResult result)
+        {
+            landed++;
+            if (result.Parts.Any(part => part.Hit && part.Critical))
+            {
+                critical++;
+            }
+        }
     }
 
     // 戰鬥中一方的目前狀態：HP、SP、技能施放、本回合的技能修正與套用後的能力值、撐住的紀錄

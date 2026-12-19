@@ -99,7 +99,15 @@ public static class SkillSummary
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
-        string.Join("，", strikes.Select((strike, index) => (strike.When == StrikeWhen.AllPreviousStrikesHit ? "全部命中後再" : index > 0 ? "再" : "") + StrikeText(strike) + ModifiersText(strike.Modifiers)));
+        string.Join("，", strikes.Select((strike, index) => WaitPrefix(strike.When, index) + StrikeText(strike) + ModifiersText(strike.Modifiers)));
+
+    private static string WaitPrefix(StrikeWhen? when, int index) => when switch
+    {
+        null => index > 0 ? "再" : "",
+        StrikeWhen.AllPreviousStrikesHit => "全部命中後再",
+        StrikeWhen.AllPreviousStrikesCritical => "全部暴擊後再",
+        _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的出手條件"),
+    };
 
     // 只有一筆時寫「命中後 」，兩筆以上寫「第 n 筆命中後 」
     private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes) =>

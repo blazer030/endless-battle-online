@@ -170,6 +170,30 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
   })
 
+  // 規格 skill-strikes「A strike entry can wait for the earlier entries」：等前面全部暴擊的一筆原樣往返
+  it("keeps a strike that waits for critical hits", () => {
+    const dto = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          strikes: [
+            { source: "MagicDamage", percent: 75, hits: 4, damageType: "Magic" },
+            {
+              source: "MagicDamage",
+              percent: 75,
+              damageType: "Magic",
+              when: "AllPreviousStrikesCritical",
+            },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+  })
+
   // 缺陷：低血加倍兩格只填一格時整個被默默丟掉；現在照樣送出、缺的給 0，由後端擋下（同 extension、stacking）
   it.each([
     [

@@ -644,8 +644,8 @@ public sealed class SkillCaster
         bool Holds(SkillEffectWhen when) => when switch
         {
             SkillEffectWhen.AnyStrikeHit => landed > 0,
-            // 和整張清單的總下數比，等於規格說的「只看打出去的下數」：一筆被略過，代表前面已經有一下沒中，兩種算法都不成立；
-            // 對手倒下而停時也有下數沒打出去，同樣不成立
+            // 清單的每一下都打出去而且命中才成立，所以和整張清單的總下數比：一筆被略過（不管是等全部命中還是等全部暴擊）、
+            // 對手倒下而停，都有下數沒打出去，不成立
             SkillEffectWhen.AllStrikesHit => landed == allHits,
             SkillEffectWhen.AnyStrikeCritical => critical,
             _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),

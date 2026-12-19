@@ -2688,7 +2688,7 @@ export interface components {
         /** @enum {unknown} */
         StrikeSource: "PhysicalDamage" | "MagicDamage" | "BothDamage" | "NormalAttack" | "Strength" | "Intelligence" | "Agility" | "Spirit";
         /** @enum {unknown} */
-        StrikeWhen: "AllPreviousStrikesHit" | null;
+        StrikeWhen: "AllPreviousStrikesHit" | "AllPreviousStrikesCritical" | null;
     };
     responses: never;
     parameters: never;
