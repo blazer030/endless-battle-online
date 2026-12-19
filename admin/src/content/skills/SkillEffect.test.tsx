@@ -97,6 +97,9 @@ describe("skill level effects", () => {
     ["解除減益", ["種類", "個數"]],
     ["低血回復", ["種類", "HP 低於", "回復最大 HP %", "次數"]],
     ["施放時放大", ["種類", "機率", "百分比"]],
+    ["改用另一種護甲", ["種類", "傷害類型", "護甲", "回合"]],
+    ["傷害改扣 SP", ["種類", "百分比", "回合"]],
+    ["縮短冷卻", ["種類", "百分比"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -1328,6 +1331,325 @@ describe("skill level effects of the bard parts", () => {
     const saved = lastSkillPut(calls)
     expect(saved.levels[0].effects).toEqual(effects)
     expect(saved.levels[1].effects).toEqual([silence(15)])
+  })
+})
+
+// 規格 admin-console「The skill form edits the mage parts」與 content-draft「Skill records carry the mage parts」：
+// 隕星、魔法連擊、魔力盾用正式內容；預覽由後台產生，這裡依送出的一級回文字或問題
+describe("skill form of the mage parts", () => {
+  type PreviewEffect = Record<string, unknown>
+  type PreviewLevel = {
+    cooldown: number
+    strikeDelayRounds?: number
+    effects: PreviewEffect[]
+    strikes?: PreviewEffect[]
+  }
+  type PreviewAnswer = string | { problem: string } | null
+
+  const mageIds = ["skill-607", "skill-741", "skill-742"]
+  const official = (id: string) => officialSkills().find((skill) => skill.id === id)!
+
+  // 認不得的一級回「其他」
+  const previewRoute = (answer: (level: PreviewLevel) => PreviewAnswer) => ({
+    "POST /admin/content/skills/preview": (body: { level: PreviewLevel }) => {
+      const result = answer(body.level)
+      return result === null
+        ? { effects: "其他", problem: null }
+        : typeof result === "string"
+          ? { effects: result, problem: null }
+          : { effects: null, problem: result.problem }
+    },
+  })
+
+  const renderMage = (answer: (level: PreviewLevel) => PreviewAnswer = () => null) =>
+    renderSkillPage(
+      officialSkills().filter((skill) => mageIds.includes(skill.id)),
+      {
+        ...Object.fromEntries(
+          mageIds.map((id) => [
+            `PUT /admin/content/skills/${id}`,
+            { exists: true, valid: true, error: null },
+          ]),
+        ),
+        ...previewRoute(answer),
+      },
+    )
+
+  // 打開技能、切到那一級，回傳那一級的區塊（每一級都掛著，沒選到的只是隱藏）
+  const openLevel = async (id: string, level: number) => {
+    const dialog = await openSkillEdit(id)
+    if (level > 1) {
+      await userEvent.click(within(dialog).getByText(`第 ${level} 級`))
+    }
+    return { dialog, level: within(dialog).getByTestId("active-level") }
+  }
+
+  const expectPreview = (level: HTMLElement, text: string) =>
+    waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
+
+  const effectNumber = (id: string, level: number, kind: string) =>
+    official(id).levels[level - 1]!.effects.findIndex((effect) => effect.kind === kind) + 1
+
+  const hasEffect = (level: PreviewLevel, expected: PreviewEffect) =>
+    level.effects.some((effect) =>
+      Object.entries(expected).every(([key, value]) => effect[key] === value),
+    )
+
+  // 鍵的順序不同也算相同
+  const canonical = (value: unknown) =>
+    JSON.stringify(value, (_key, inner: unknown) =>
+      inner !== null && typeof inner === "object" && !Array.isArray(inner)
+        ? Object.fromEntries(
+            Object.entries(inner).sort(([left], [right]) => left.localeCompare(right)),
+          )
+        : inner,
+    )
+
+  // 規格「Lengthen the delay of 隕星」
+  it("lengthens the delay of 隕星 and previews the text", async () => {
+    const text = "3 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%"
+    const calls = renderMage((level) => (level.strikeDelayRounds === 3 ? text : null))
+    const { dialog, level } = await openLevel("skill-607", 1)
+
+    expect(within(level).getByLabelText("延後回合")).toHaveValue("2")
+    await setNumber(level, "延後回合", "3")
+
+    await expectPreview(level, text)
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikeDelayRounds).toBe(3)
+  })
+
+  it("sends no delay when it is cleared", async () => {
+    const calls = renderMage()
+    const { dialog, level } = await openLevel("skill-607", 1)
+
+    await userEvent.clear(within(level).getByLabelText("延後回合"))
+    await saveSkill(dialog, calls)
+
+    expect("strikeDelayRounds" in lastSkillPut(calls).levels[0]!).toBe(false)
+  })
+
+  // 規格「Change the SP share of 魔力盾」
+  it("changes the SP share of 魔力盾 and previews the text", async () => {
+    const share = effectNumber("skill-742", 10, "DamageToSkillPoints")
+    const text = "受到的傷害 40% 改扣 SP，4 回合"
+    const calls = renderMage((level) =>
+      hasEffect(level, { kind: "DamageToSkillPoints", percent: 40 }) ? text : null,
+    )
+    const { dialog, level } = await openLevel("skill-742", 10)
+
+    await setNumber(level, `效果 ${share} 百分比`, "40")
+
+    await expectPreview(level, text)
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[9]!.effects[share - 1]).toEqual({
+      kind: "DamageToSkillPoints",
+      percent: 40,
+      rounds: 4,
+    })
+  })
+
+  // 規格「Add an armor substitution」
+  it("adds an armor substitution to a support skill and previews the text", async () => {
+    const substitution = {
+      kind: "ArmorSubstitution",
+      damageType: "Magic",
+      armor: "PhysicalArmor",
+      rounds: 3,
+    }
+    const text = "受到的魔法傷害改用物理護甲計算，3 回合"
+    const calls = renderSkillPage(
+      skillWith([statChange]),
+      previewRoute((level) => (hasEffect(level, substitution) ? text : null)),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 2 種類" }),
+      "改用另一種護甲",
+    )
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 2 傷害類型" }), "魔法")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 2 護甲" }), "物理護甲")
+    await setNumber(dialog, "效果 2 回合", "3")
+
+    await expectPreview(dialog, text)
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.effects).toEqual([statChange, substitution])
+  })
+
+  // 規格「Make an entry wait for critical hits」
+  it("shows the second entry of 魔法連擊 waiting for critical hits and previews the sentence", async () => {
+    const text = "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合"
+    renderMage((level) => (level.strikes?.[1]?.when === "AllPreviousStrikesCritical" ? text : null))
+    const { level } = await openLevel("skill-741", 10)
+    const second = within(level).getByRole("group", { name: "出手 2" })
+
+    expect(
+      within(second).getByRole("combobox", { name: "出手條件" }).closest(".ant-select"),
+    ).toHaveTextContent("前面全部暴擊才出手")
+    await expectPreview(level, text)
+  })
+
+  // 規格「Shorten a cooldown」
+  it("adds a shortened cooldown to a level with strikes and previews the text", async () => {
+    const shorten = { kind: "ShortenCooldown", percent: 30, when: "AnyStrikeHit" }
+    const text = "任一下命中後 冷卻縮短 30%"
+    const calls = renderSkillPage(
+      attackSkillWith([statChange]),
+      previewRoute((level) => (hasEffect(level, shorten) ? text : null)),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 2 種類" }), "縮短冷卻")
+    await setNumber(dialog, "效果 2 百分比", "30")
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 2 生效時機" }),
+      "任一下命中",
+    )
+
+    await expectPreview(dialog, text)
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.effects).toEqual([statChange, shorten])
+  })
+
+  // 規格「Open and save without a change」：送出的和讀到的相同，預覽和打開時相同
+  it.each([
+    ["skill-607", 1],
+    ["skill-742", 10],
+  ])("saves %s unchanged", async (id, levelNumber) => {
+    const read = official(id)
+    const calls = renderMage((level) =>
+      canonical(level) === canonical(read.levels[levelNumber - 1]) ? "原本的文字" : null,
+    )
+    const { dialog, level } = await openLevel(id, levelNumber)
+
+    await expectPreview(level, "原本的文字")
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls)).toEqual(read)
+  })
+
+  // 規格「The preview names a broken part」：預覽顯示後台回的問題、沒有效果文字
+  it.each([
+    [
+      "a delay of 11",
+      "skill-607",
+      1,
+      async (level: HTMLElement) => setNumber(level, "延後回合", "11"),
+      (level: PreviewLevel) => level.strikeDelayRounds === 11,
+      "第 1 級的 strikeDelayRounds 必須是 1～10",
+    ],
+    [
+      "a cooldown of 1 under a delay of 2",
+      "skill-607",
+      1,
+      async (level: HTMLElement) => setNumber(level, "冷卻", "1"),
+      (level: PreviewLevel) => level.cooldown === 1 && level.strikeDelayRounds === 2,
+      "第 1 級的 strikeDelayRounds 不能大於冷卻",
+    ],
+    [
+      "an SP share of 100",
+      "skill-742",
+      10,
+      async (level: HTMLElement) =>
+        setNumber(
+          level,
+          `效果 ${effectNumber("skill-742", 10, "DamageToSkillPoints")} 百分比`,
+          "100",
+        ),
+      (level: PreviewLevel) => hasEffect(level, { kind: "DamageToSkillPoints", percent: 100 }),
+      "第 10 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99",
+    ],
+    [
+      "the same armor",
+      "skill-742",
+      1,
+      async (level: HTMLElement) =>
+        chooseOption(within(level).getByRole("combobox", { name: "效果 1 護甲" }), "物理護甲"),
+      (level: PreviewLevel) =>
+        hasEffect(level, { kind: "ArmorSubstitution", armor: "PhysicalArmor" }),
+      "第 1 級的 ArmorSubstitution 的 armor 必須是另一種護甲",
+    ],
+    [
+      "a shortened cooldown without a timing",
+      "skill-607",
+      1,
+      async (level: HTMLElement) =>
+        chooseOption(within(level).getByRole("combobox", { name: "效果 1 生效時機" }), "發動時"),
+      (level: PreviewLevel) =>
+        level.effects.some((effect) => effect.kind === "ShortenCooldown" && !("when" in effect)),
+      "第 1 級的 ShortenCooldown 必須有 when",
+    ],
+  ])("previews the problem of %s", async (_name, id, levelNumber, edit, broken, problem) => {
+    renderMage((level) => (broken(level) ? { problem } : null))
+    const { level } = await openLevel(id, levelNumber)
+
+    await edit(level)
+
+    await expectPreview(level, problem)
+  })
+
+  // 規格「Changing the kind drops the old fields」
+  it("drops the armor fields after changing the kind", async () => {
+    const calls = renderMage()
+    const { dialog, level } = await openLevel("skill-742", 1)
+
+    await chooseOption(within(level).getByRole("combobox", { name: "效果 1 種類" }), "傷害改扣 SP")
+    await setNumber(level, "效果 1 百分比", "40")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.effects[0]).toEqual({
+      kind: "DamageToSkillPoints",
+      percent: 40,
+      rounds: 4,
+    })
+  })
+
+  // 整數欄位存成整數；改扣 SP 的百分比可以有小數
+  it("keeps decimals only in the SP share", async () => {
+    const share = effectNumber("skill-742", 10, "DamageToSkillPoints")
+    const calls = renderMage()
+    const { dialog, level } = await openLevel("skill-742", 10)
+
+    await setNumber(level, `效果 ${share} 百分比`, "40.5")
+    await setNumber(level, `效果 ${share} 回合`, "3.6")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[9]!.effects[share - 1]).toEqual({
+      kind: "DamageToSkillPoints",
+      percent: 40.5,
+      rounds: 4,
+    })
+  })
+
+  it("sends whole numbers for the delay and the shortened cooldown", async () => {
+    const calls = renderMage()
+    const { dialog, level } = await openLevel("skill-607", 1)
+
+    await setNumber(level, "延後回合", "2.6")
+    await setNumber(level, "效果 1 百分比", "30.4")
+    await saveSkill(dialog, calls)
+
+    const saved = lastSkillPut(calls).levels[0]!
+    expect(saved.strikeDelayRounds).toBe(3)
+    expect(saved.effects[0]).toEqual({
+      kind: "ShortenCooldown",
+      percent: 30,
+      when: "AnyStrikeCritical",
+    })
+  })
+
+  it("offers none of the mage kinds after a hit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    expect(visibleOptions()).not.toContain("改用另一種護甲")
+    expect(visibleOptions()).not.toContain("傷害改扣 SP")
+    expect(visibleOptions()).not.toContain("縮短冷卻")
   })
 })
 

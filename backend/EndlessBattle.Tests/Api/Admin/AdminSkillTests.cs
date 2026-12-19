@@ -1742,6 +1742,140 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal((text, problem), (preview.GetProperty("effects").GetString(), preview.GetProperty("problem").GetString()));
     }
 
+    // 規格 content-draft「Skill records carry the mage parts」的讀出再寫回：正式內容的魔法連擊、魔力盾、專注、隕星經後台讀出寫回，內容檔逐字不變
+    [Theory]
+    [InlineData("skill-741")]
+    [InlineData("skill-742")]
+    [InlineData("skill-743")]
+    [InlineData("skill-607")]
+    public async Task Mage_skill_round_trips(string skillId)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 admin-console「The skill form edits the mage parts」：正式內容的一級改過之後，預覽的文字
+    [Theory]
+    [InlineData("skill-607", 1, "delay 3", "3 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%")]
+    [InlineData("skill-742", 10, "SP share 40", "受到的傷害 40% 改扣 SP，4 回合")]
+    [InlineData("skill-741", 10, "none", "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合")]
+    [InlineData("skill-741", 1, "shortened cooldown 30 after any hit", "任一下命中後 冷卻縮短 30%")]
+    public async Task Preview_writes_the_text_of_the_mage_skills(string skillId, int levelNumber, string edit, string text)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var request = await LevelPreviewOf(client, skillId, levelNumber);
+        var level = request["level"]!.AsObject();
+        switch (edit)
+        {
+            case "delay 3":
+                level["strikeDelayRounds"] = 3;
+                break;
+            case "SP share 40":
+                level["effects"]!.AsArray().Single(effect => (string?)effect!["kind"] == "DamageToSkillPoints")!["percent"] = 40;
+                break;
+            case "shortened cooldown 30 after any hit":
+                level["effects"]!.AsArray().Add(JsonNode.Parse("""{"kind": "ShortenCooldown", "percent": 30, "when": "AnyStrikeHit"}"""));
+                break;
+        }
+
+        var preview = await PreviewAsync(client, request);
+
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("problem").ValueKind);
+        Assert.Contains(text, preview.GetProperty("effects").GetString());
+    }
+
+    // 規格「Add an armor substitution」：輔助技能有發動條件的一級加上改用另一種護甲
+    [Fact]
+    public async Task Preview_writes_an_added_armor_substitution()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var request = PreviewOf("""{"kind": "ArmorSubstitution", "damageType": "Magic", "armor": "PhysicalArmor", "rounds": 3}""");
+        request["level"]!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+
+        var preview = await PreviewAsync(client, request);
+
+        Assert.Equal("受到的魔法傷害改用物理護甲計算，3 回合", preview.GetProperty("effects").GetString());
+    }
+
+    // 規格「The preview names a broken part」：五列各改正式內容的一級——預覽回問題、沒有文字；存檔 400、訊息點名技能與等級、草稿不變
+    [Theory]
+    [InlineData("skill-607", 1, "delay 11", "第 1 級的 strikeDelayRounds 必須是 1～10")]
+    [InlineData("skill-607", 1, "cooldown 1", "第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData("skill-742", 10, "SP share 100", "第 10 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
+    [InlineData("skill-742", 1, "the same armor", "第 1 級的 ArmorSubstitution 的 armor 必須是另一種護甲")]
+    [InlineData("skill-607", 1, "no when", "第 1 級的 ShortenCooldown 必須有 when")]
+    public async Task A_broken_mage_part_is_named_by_the_preview_and_refused(string skillId, int levelNumber, string edit, string problem)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var level = skill!["levels"]![levelNumber - 1]!.AsObject();
+        var effects = level["effects"]!.AsArray();
+        switch (edit)
+        {
+            case "delay 11":
+                level["strikeDelayRounds"] = 11;
+                break;
+            case "cooldown 1":
+                level["cooldown"] = 1;
+                break;
+            case "SP share 100":
+                effects.Single(effect => (string?)effect!["kind"] == "DamageToSkillPoints")!["percent"] = 100;
+                break;
+            case "the same armor":
+                effects.Single(effect => (string?)effect!["kind"] == "ArmorSubstitution")!["armor"] = "PhysicalArmor";
+                break;
+            case "no when":
+                effects.Single(effect => (string?)effect!["kind"] == "ShortenCooldown")!.AsObject().Remove("when");
+                break;
+        }
+
+        var preview = await PreviewAsync(client, new JsonObject
+        {
+            ["role"] = skill["role"]!.DeepClone(),
+            ["timing"] = skill["timing"]!.DeepClone(),
+            ["level"] = level.DeepClone(),
+        });
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.Equal((JsonValueKind.Null, problem), (preview.GetProperty("effects").ValueKind, preview.GetProperty("problem").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains($"技能 {skillId} {problem}", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 後台讀出的技能的一級，照預覽的請求包起來
+    private async Task<JsonObject> LevelPreviewOf(HttpClient client, string skillId, int levelNumber)
+    {
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        return new JsonObject
+        {
+            ["role"] = skill!["role"]!.DeepClone(),
+            ["timing"] = skill["timing"]!.DeepClone(),
+            ["level"] = skill["levels"]![levelNumber - 1]!.DeepClone(),
+        };
+    }
+
+    private async Task<JsonElement> PreviewAsync(HttpClient client, JsonObject request)
+    {
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", request, CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
     private static JsonObject PreviewOf(string effect) => new()
     {
         ["role"] = "Support",

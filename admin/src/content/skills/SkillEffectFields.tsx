@@ -11,8 +11,9 @@ import {
   type EffectKind,
   type EffectMode,
 } from "./skillEffectRows"
-import { skillBasisChoices } from "./skillLabels"
+import { skillArmorLabels, skillBasisChoices } from "./skillLabels"
 import {
+  skillArmors,
   skillAttackKinds,
   skillResources,
   skillRoles,
@@ -54,7 +55,18 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "Cleanse", label: "解除減益" },
   { value: "Rescue", label: "低血回復" },
   { value: "CastAmplify", label: "施放時放大" },
+  { value: "ArmorSubstitution", label: "改用另一種護甲" },
+  { value: "DamageToSkillPoints", label: "傷害改扣 SP" },
+  { value: "ShortenCooldown", label: "縮短冷卻" },
 ]
+
+// 改用另一種護甲只用在物理與魔法傷害（真實傷害不看護甲）
+const substitutedDamageChoices = [
+  { value: "Physical", label: "物理" },
+  { value: "Magic", label: "魔法" },
+]
+
+const armorChoices = skillArmors.map((value) => ({ value, label: skillArmorLabels[value] }))
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
 
@@ -256,6 +268,9 @@ const levelOnlyKinds: EffectKind[] = [
   "Cleanse",
   "Rescue",
   "CastAmplify",
+  "ArmorSubstitution",
+  "DamageToSkillPoints",
+  "ShortenCooldown",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -486,6 +501,22 @@ export function EffectRowFields({
             {number("percent", "百分比")}
           </>
         )}
+        {kind === "ArmorSubstitution" && (
+          <>
+            <Field>
+              <Form.Item name={[rowName, "damageType"]} label="傷害類型">
+                <Select aria-label={`${label} 傷害類型`} options={substitutedDamageChoices} />
+              </Form.Item>
+            </Field>
+            <Field>
+              <Form.Item name={[rowName, "armor"]} label="改用的護甲">
+                <Select aria-label={`${label} 護甲`} options={armorChoices} />
+              </Form.Item>
+            </Field>
+          </>
+        )}
+        {kind === "DamageToSkillPoints" && number("percent", "百分比")}
+        {kind === "ShortenCooldown" && number("percent", "百分比", true)}
         {kind === "Cleanse" && number("count", "個數", true)}
         {kind === "Rescue" && (
           <>

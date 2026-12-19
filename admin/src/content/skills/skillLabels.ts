@@ -1,5 +1,6 @@
 import {
   skillBases,
+  type SkillArmor,
   type SkillBasis,
   type SkillRole,
   type SkillSlotType,
@@ -28,6 +29,11 @@ export const skillBasisLabels: Record<SkillBasis, string> = {
   MagicDamage: "魔法傷害",
   PhysicalArmor: "物理護甲",
   SkillPoints: "SP",
+}
+
+export const skillArmorLabels: Record<SkillArmor, string> = {
+  PhysicalArmor: "物理護甲",
+  MagicArmor: "魔法護甲",
 }
 
 export const skillBasisChoices = skillBases.map((value) => ({

@@ -99,6 +99,7 @@ export function StrikeFields({ levelIndex }: { levelIndex: number }) {
   const form = Form.useFormInstance<SkillFormValues>()
   const role = Form.useWatch("role", form)
   const timing = Form.useWatch("timing", form)
+  const strikes = Form.useWatch(["levels", levelIndex, "strikes"], form) as unknown[] | undefined
   // 攻擊技能與普通攻擊命中後的技能才有出手
   if (role !== "Attack" && timing !== "AfterNormalAttackHit") {
     return null
@@ -121,6 +122,19 @@ export function StrikeFields({ levelIndex }: { levelIndex: number }) {
           </Form.Item>
         )}
       </Form.List>
+      {/* 整份出手清單延後幾回合才落下；清空就是不延後 */}
+      {(strikes?.length ?? 0) > 0 && (
+        <Row gutter={16}>
+          <Col span={5}>
+            <Form.Item
+              label="延後回合（可不填）"
+              name={["levels", levelIndex, "strikeDelayRounds"]}
+            >
+              <InputNumber aria-label="延後回合" precision={0} style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+        </Row>
+      )}
     </section>
   )
 }
