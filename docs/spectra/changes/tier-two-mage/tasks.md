@@ -28,7 +28,7 @@
 
 ## 4. 圖示
 
-- [ ] 4.1 [after: 2.3] 技能圖示（design「圖示」；tier-two-mage-skills「The four mage skills have icons」）：四張來源圖已經交付（2026-12-19 確認檔案在）：`.design-work/out/skill-codex/skill-741.png`、`skill-742.png`、`skill-743.png`、`skill-607.png`，`--dry-run` 的預覽在 `.asset-preview/skills/`。用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 逐張匯入（需要 repo 根目錄的 `.env.r2`），`pnpm cli missing skills` 不再列出這四招，`frontend/src/assets/content-manifest.json` 的變動一起 commit。
+- [x] 4.1 [after: 2.3] 技能圖示（design「圖示」；tier-two-mage-skills「The four mage skills have icons」）：四張來源圖已經交付（2026-12-19 確認檔案在）：`.design-work/out/skill-codex/skill-741.png`、`skill-742.png`、`skill-743.png`、`skill-607.png`，`--dry-run` 的預覽在 `.asset-preview/skills/`。用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 逐張匯入（需要 repo 根目錄的 `.env.r2`），`pnpm cli missing skills` 不再列出這四招，`frontend/src/assets/content-manifest.json` 的變動一起 commit。
 
 ## 5. 驗收
 
