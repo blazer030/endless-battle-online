@@ -471,4 +471,18 @@ public class WogBattleDelayedStrikeTests
         int Normal(int round) => PlayerAttacks(Round(outcome, round)).Last().Damage;
         Assert.Equal([100, 100, 150, 100], Enumerable.Range(1, 4).Select(Normal));
     }
+
+    // 規格「A level's strikes can be delayed」：延後的一級從發動起持續到「發動時生效的效果」與「延後回合 + 落下後的持續」較長的那個。
+    // 發動時對手魔法護甲 −20%（3 回合）、延後 2、冷卻 2：第 1 回合發動、第 3 回合落下，第 4 回合就能再發動
+    [Fact]
+    public void A_delayed_level_lasts_for_its_activation_effects_or_until_after_the_landing()
+    {
+        var lower = new StatChangeEffect(SkillTarget.Opponent, SkillStat.MagicArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 3);
+        var meteor = new EquippedSkill(Delayed(2, [Magic(400)]).Skill with { Levels = [Level(2, effects: lower) with { Strikes = [Magic(400)], StrikeDelayRounds = 2 }] }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(), Monster(), [meteor], new ScriptedRandom(Fallback));
+
+        bool Activates(int round) => Round(outcome, round).Any(battleEvent => IsActivation(battleEvent, "meteor"));
+        Assert.Equal([true, false, false, true], Enumerable.Range(1, 4).Select(Activates));
+    }
 }

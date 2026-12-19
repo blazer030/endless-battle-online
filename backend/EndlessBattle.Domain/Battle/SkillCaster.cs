@@ -846,9 +846,9 @@ public sealed class SkillCaster
             var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent, critical);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
-            // 出手延後的一級從發動起一直算持續中，到落下後再持續一次發動的長度：等著落下時不能再發動（像冷卻中一樣跳過），
-            // 落下的那一回合也不能（規格 skill-strikes「A level's strikes can be delayed」）
-            remainingRounds[equipped] = (role == SkillRole.Attack ? level.StrikeDelayRounds ?? 0 : 0) + LastingRounds(level) + LandingOffset;
+            // 出手延後的一級從發動起一直算持續中，到落下後再照落下時才生效的效果持續：等著落下時不能再發動（像冷卻中一樣跳過），
+            // 落下的那一回合也不能；發動時生效的效果比較長時持續到它們結束（規格 skill-strikes「A level's strikes can be delayed」）
+            remainingRounds[equipped] = (role == SkillRole.Attack && level.StrikeDelayRounds is { } delayRounds ? DelayedLastingRounds(level, delayRounds) : LastingRounds(level)) + LandingOffset;
             ages[equipped] = -LandingOffset;
             afflicted[equipped] = Target;
             activations[equipped] = ++activationCount;
@@ -921,8 +921,14 @@ public sealed class SkillCaster
         && (Money is null || Money >= moneyCost);
 
     // 持續中不重複發動：直到最長的效果結束（含有 when 的與每一筆的命中後效果，不看有沒有觸發）；只在發動回合生效的效果（出手也是）至少擋住同一回合
-    private static int LastingRounds(SkillLevel level) =>
-        level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
+    private static int LastingRounds(SkillLevel level) => LongestRounds(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)));
+
+    // 出手延後 delay 回合的一級：發動時生效的效果（沒有 when 的）與「延後回合 + 落下時才生效的效果（有 when 的與命中後效果）」較長的那個
+    private static int DelayedLastingRounds(SkillLevel level, int delay) =>
+        Math.Max(LongestRounds(level.Effects.Where(effect => effect.When is null)),
+            delay + LongestRounds(level.Effects.Where(effect => effect.When is not null).Concat(level.Strikes.SelectMany(strike => strike.OnHit))));
+
+    private static int LongestRounds(IEnumerable<SkillEffect> effects) => effects.Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
 
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 

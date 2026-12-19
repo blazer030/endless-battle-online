@@ -64,4 +64,22 @@ public class SkillCasterLandingTests
         Assert.Equal((1.0, 0), nextRound);
         Assert.Single(AfterHit());
     }
+
+    // 發動時的效果 3 回合、延後 2、冷卻 2：第 1 回合發動，持續到第 3 回合結束（3 回合與 2 + 1 回合較長的），第 4 回合能再發動
+    [Fact]
+    public void A_delayed_level_is_lasting_until_the_longer_of_its_activation_effects_and_its_landing()
+    {
+        var level = Level(2, Boost(3)) with { Strikes = [new SkillStrike(StrikeSource.MagicDamage, 400, 1, DamageType.Magic, JudgedAs: null)], StrikeDelayRounds = 2 };
+        var caster = new SkillCaster(State(), [Skill(SkillTiming.BeforeAttack, level, SkillRole.Attack)]);
+        caster.ExpireAtRoundStart();
+        Assert.Single(caster.CastAttack(100, 100, Random));
+
+        var activations = Enumerable.Range(2, 4).Select(_ =>
+        {
+            caster.ExpireAtRoundStart();
+            return caster.CastAttack(100, 100, Random).Count;
+        }).ToList();
+
+        Assert.Equal([0, 0, 1, 0], activations);
+    }
 }
