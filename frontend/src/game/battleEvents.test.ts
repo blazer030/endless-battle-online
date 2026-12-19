@@ -26,6 +26,7 @@ const strike = (parts: StrikePart[]): AttackEvent => ({
   damage: parts.reduce((total, each) => total + each.damage, 0),
   elementMultiplier: 1,
   targetHealthPointsAfter: 12,
+  targetManaPointsLoss: 0,
   stunned: parts.length === 0,
 })
 

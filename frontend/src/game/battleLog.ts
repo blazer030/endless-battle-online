@@ -94,6 +94,10 @@ const describeAttack = (event: AttackEvent, names: Names): LogEntry => {
     : { text: `${monster}攻擊，${target}受到 ${damage} 點傷害。`, kind: "normal" }
 }
 
+// 這一下改扣的 SP：大於 0 才多寫一句，接在那一下的句子之後
+const skillPointsTaken = (amount: number, target: string): LogEntry[] =>
+  amount > 0 ? [{ text: `${target}失去 ${formatNumber(amount)} 點 SP。`, kind: "normal" }] : []
+
 // 持續效果每回合的結算：回復（HP、SP）或持續傷害；target 是受到效果的一方（「你」或怪物名）
 const describeLasting = (event: SkillEvent, healed: string, damaged: string): LogEntry[] => {
   const lasting = `${event.skillName}持續作用，`
@@ -140,7 +144,11 @@ const describeCreatureSkill = (
   monster: string,
   affected: string,
 ): LogEntry[] => {
-  if (event.lasting) return describeLasting(event, monster, affected)
+  if (event.lasting)
+    return [
+      ...describeLasting(event, monster, affected),
+      ...skillPointsTaken(event.opponentManaPointsLoss, affected),
+    ]
   if (event.triggerKind === "FollowUp")
     return [{ text: `${monster}的${event.skillName}追擊！`, kind: "trigger" }]
   if (event.triggerKind === "Endured")
@@ -151,6 +159,7 @@ const describeCreatureSkill = (
         text: `${monster}的${event.skillName}反射，${affected}受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, monster)}。`,
         kind: "normal",
       },
+      ...skillPointsTaken(event.opponentManaPointsLoss, affected),
     ]
   if (event.triggerKind === "Executed")
     return [
@@ -168,6 +177,8 @@ const describeCreatureSkill = (
     ]
   if (event.triggerKind === "Amplified")
     return [{ text: `${monster}的${event.skillName}！這次的增益效果提高了。`, kind: "trigger" }]
+  if (event.triggerKind === "Delayed")
+    return [{ text: `${monster}的${event.skillName}落下！`, kind: "trigger" }]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -181,11 +192,7 @@ const describeCreatureSkill = (
     })
   if (event.damage > 0)
     lines.push({ text: `${affected}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" })
-  if (event.opponentManaPointsLoss > 0)
-    lines.push({
-      text: `${affected}失去 ${formatNumber(event.opponentManaPointsLoss)} 點 SP。`,
-      kind: "normal",
-    })
+  lines.push(...skillPointsTaken(event.opponentManaPointsLoss, affected))
   return lines
 }
 
@@ -202,7 +209,11 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
   if (event.caster === "Pet") return describeMonsterSkill(event, names.pet, monster)
   if (event.caster === "Monster")
     return describeMonsterSkill(event, monster, nameOf(skillOpponent(event), names))
-  if (event.lasting) return describeLasting(event, "你", monster)
+  if (event.lasting)
+    return [
+      ...describeLasting(event, "你", monster),
+      ...skillPointsTaken(event.opponentManaPointsLoss, monster),
+    ]
   if (event.triggerKind === "FollowUp")
     return [{ text: `${event.skillName}追擊！`, kind: "trigger" }]
   if (event.triggerKind === "Endured")
@@ -213,6 +224,7 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
         text: `${event.skillName}反射，${monster}受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, "你")}。`,
         kind: "normal",
       },
+      ...skillPointsTaken(event.opponentManaPointsLoss, monster),
     ]
   if (event.triggerKind === "Executed")
     return [
@@ -230,6 +242,8 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
     ]
   if (event.triggerKind === "Amplified")
     return [{ text: `${event.skillName}！這次的增益效果提高了。`, kind: "trigger" }]
+  if (event.triggerKind === "Delayed")
+    return [{ text: `${event.skillName}落下！`, kind: "trigger" }]
   // 觸發的效果只寫結果，沒有施展與消耗
   const lines: LogEntry[] = event.triggered
     ? []
@@ -247,11 +261,7 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
     lines.push({ text: `消耗了 ${costs.join("、")}。`, kind: "muted" })
   if (event.damage > 0)
     lines.push({ text: `${monster}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" })
-  if (event.opponentManaPointsLoss > 0)
-    lines.push({
-      text: `${monster}失去 ${formatNumber(event.opponentManaPointsLoss)} 點 SP。`,
-      kind: "normal",
-    })
+  lines.push(...skillPointsTaken(event.opponentManaPointsLoss, monster))
   return lines
 }
 
@@ -384,7 +394,11 @@ export const describePlaybackItem = (
     case "interval":
       return []
     case "attack":
-      return [describeAttack(event, names), ...describeResisted(event, names)]
+      return [
+        describeAttack(event, names),
+        ...skillPointsTaken(event.targetManaPointsLoss, nameOf(event.target, names)),
+        ...describeResisted(event, names),
+      ]
     case "skill":
       return [...describeSkill(event, names), ...describeSilencedMonster(event, names)]
     case "defeat":

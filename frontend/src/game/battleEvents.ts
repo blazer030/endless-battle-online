@@ -39,7 +39,8 @@ export type StrikePart = {
   readonly damage: number
 }
 
-// damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的；targetHealthPointsAfter 是 target 的 HP
+// damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的；targetHealthPointsAfter 是 target 的 HP；
+// targetManaPointsLoss 是這一下改扣 target SP 的量，沒有時為 0
 export type AttackEvent = EventBase<"attack"> & {
   readonly attacker: CombatSide
   readonly target: CombatSide
@@ -47,6 +48,7 @@ export type AttackEvent = EventBase<"attack"> & {
   readonly damage: number
   readonly elementMultiplier: number
   readonly targetHealthPointsAfter: number
+  readonly targetManaPointsLoss: number
   readonly stunned: boolean
 }
 

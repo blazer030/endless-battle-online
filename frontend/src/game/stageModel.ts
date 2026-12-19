@@ -127,6 +127,10 @@ const casterHealed = (state: StageState, event: SkillEvent): StageState => {
   }
 }
 
+// 主角被扣掉的 SP，最低 0
+const playerSkillPointsTaken = (state: StageState, amount: number): StageState =>
+  amount > 0 ? { ...state, playerMp: Math.max(0, state.playerMp - amount) } : state
+
 export const applyToStage = (state: StageState, event: BattleEvent): StageState => {
   switch (event.type) {
     case "encounter":
@@ -154,13 +158,22 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         npc: null,
         nextFight: null,
       }
-    case "attack":
-      return withHealth(state, event.target, event.targetHealthPointsAfter)
+    case "attack": {
+      const hit = withHealth(state, event.target, event.targetHealthPointsAfter)
+      return event.target === "Player"
+        ? playerSkillPointsTaken(hit, event.targetManaPointsLoss)
+        : hit
+    }
     case "skill": {
-      // 施放者扣消耗、加回復；削減 HP、持續傷害時被做了事的一方改成剩下的 HP
+      // 施放者扣消耗、加回復；削減 HP、持續傷害時被做了事的一方改成剩下的 HP；對象是主角時扣掉被削減的 SP
       const casterChanged = casterHealed(state, event)
-      if (event.opponentHealthPointsAfter === null) return casterChanged
-      return withHealth(casterChanged, skillOpponent(event), event.opponentHealthPointsAfter)
+      const opponentChanged =
+        event.opponentHealthPointsAfter === null
+          ? casterChanged
+          : withHealth(casterChanged, skillOpponent(event), event.opponentHealthPointsAfter)
+      return skillOpponent(event) === "Player"
+        ? playerSkillPointsTaken(opponentChanged, event.opponentManaPointsLoss)
+        : opponentChanged
     }
     case "petEnter":
       return {

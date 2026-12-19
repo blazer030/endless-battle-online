@@ -504,6 +504,7 @@ test("asks for the next fight only when the received one and its wait are played
         damage: 60,
         elementMultiplier: 1,
         targetHealthPointsAfter: 0,
+        targetManaPointsLoss: 0,
         stunned: false,
       },
       { type: "defeat", atSeconds: 1.5, loser: "Monster" },

@@ -64,6 +64,7 @@ const attack = ({
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,
+    targetManaPointsLoss: 0,
     stunned: false,
     ...overrides,
   })
@@ -378,6 +379,16 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的安可！這次的增益效果提高了。", "trigger"]],
   ],
   [
+    "player delayed",
+    skill({ skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
+    [["隕星落下！", "trigger"]],
+  ],
+  [
+    "monster delayed",
+    skill({ caster: "Monster", skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
+    [["史萊姆的隕星落下！", "trigger"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -682,6 +693,7 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,
+    targetManaPointsLoss: 0,
     stunned: false,
   })
   const onMonster = resisted("Player", 321)
@@ -1194,6 +1206,125 @@ test("describePlaybackItem_WritesTheAmplifiedLineAfterTheCast", () => {
   ])
 })
 
+// 規格 adventure-screen「The delayed hit is written as a hit」：回合事件之後先寫落下，再照普通攻擊的句子寫那一下
+test("describePlaybackItem_WritesTheDelayedLineBeforeItsHit", () => {
+  const items = [
+    event({ type: "round", round: 3 }),
+    skill({ skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
+    attack({ kind: "Magic", damage: 400 }),
+  ]
+
+  expect(items.flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
+    { text: "隕星落下！", kind: "trigger" },
+    { text: "你施放魔法，史萊姆受到 400 點傷害。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「A delayed hit that ends the fight」：兩句都寫，接著照致命一擊之後一樣結束
+test("describePlaybackItem_WritesALethalLandingBeforeTheDefeat", () => {
+  const items = [
+    skill({ skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
+    attack({ kind: "Magic", damage: 400, targetHealthPointsAfter: 0 }),
+    event({ type: "defeat", loser: "Monster" }),
+  ]
+
+  expect(items.flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
+    { text: "隕星落下！", kind: "trigger" },
+    { text: "你施放魔法，史萊姆受到 400 點傷害。", kind: "normal" },
+    { text: "史萊姆倒下了。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「Battle log shows damage taken from SP」的「The lines by target」：改扣 SP 的量大於 0 時，那一句之後多寫失去 SP；
+// 持續傷害與反射兩種技能事件也一樣，主角、怪物兩個分支都寫
+describe("skill points taken lines", () => {
+  const lines = (item: PlaybackItem) =>
+    describePlaybackItem(item, "史萊姆", "你", "小白").map((entry) =>
+      "text" in entry ? entry.text : "",
+    )
+
+  test.each<[string, PlaybackItem, string[]]>([
+    [
+      "an attack event on the player with targetManaPointsLoss 1,200",
+      attack({ attacker: "Monster", damage: 150, targetManaPointsLoss: 1200 }),
+      ["史萊姆攻擊，你受到 150 點傷害。", "你失去 1,200 點 SP。"],
+    ],
+    [
+      "the player's attack event on 史萊姆 with targetManaPointsLoss 40",
+      attack({ damage: 60, targetManaPointsLoss: 40 }),
+      ["你攻擊史萊姆，造成 60 點傷害。", "史萊姆失去 40 點 SP。"],
+    ],
+    [
+      "an attack event on the pet with targetManaPointsLoss 25",
+      attack({ attacker: "Monster", target: "Pet", damage: 25, targetManaPointsLoss: 25 }),
+      ["史萊姆攻擊，小白受到 25 點傷害。", "小白失去 25 點 SP。"],
+    ],
+    [
+      "an attack event with targetManaPointsLoss 0",
+      attack({ damage: 60 }),
+      ["你攻擊史萊姆，造成 60 點傷害。"],
+    ],
+    [
+      "a monster's skill event with lasting true, damage 50 and opponentManaPointsLoss 50 on the player",
+      skill({
+        caster: "Monster",
+        skillName: "毒霧",
+        lasting: true,
+        damage: 50,
+        opponentManaPointsLoss: 50,
+        opponent: "Player",
+      }),
+      ["毒霧持續作用，你受到 50 點傷害。", "你失去 50 點 SP。"],
+    ],
+    [
+      "the player's skill event with lasting true, damage 50 and opponentManaPointsLoss 50",
+      skill({
+        skillName: "毒霧",
+        lasting: true,
+        damage: 50,
+        opponentManaPointsLoss: 50,
+        opponent: "Monster",
+      }),
+      ["毒霧持續作用，史萊姆受到 50 點傷害。", "史萊姆失去 50 點 SP。"],
+    ],
+    [
+      "the player's skill event with triggerKind Reflected, damage 30 and opponentManaPointsLoss 30",
+      skill({
+        skillName: "反擊",
+        triggered: true,
+        triggerKind: "Reflected",
+        damage: 30,
+        opponentManaPointsLoss: 30,
+        opponent: "Monster",
+      }),
+      ["反擊反射，史萊姆受到 30 點傷害。", "史萊姆失去 30 點 SP。"],
+    ],
+    [
+      "a monster's skill event with triggerKind Reflected, damage 30 and opponentManaPointsLoss 30",
+      skill({
+        caster: "Monster",
+        skillName: "反擊",
+        triggered: true,
+        triggerKind: "Reflected",
+        damage: 30,
+        opponentManaPointsLoss: 30,
+        opponent: "Player",
+      }),
+      ["史萊姆的反擊反射，你受到 30 點傷害。", "你失去 30 點 SP。"],
+    ],
+  ])("%s", (_row, item, expected) => {
+    expect(lines(item)).toEqual(expected)
+  })
+
+  // 規格「A hit almost wholly taken from SP」：傷害 2、改扣 198 的一下照一般命中寫
+  test("a hit almost wholly taken from SP is written as any hit", () => {
+    expect(lines(attack({ attacker: "Monster", damage: 2, targetManaPointsLoss: 198 }))).toEqual([
+      "史萊姆攻擊，你受到 2 點傷害。",
+      "你失去 198 點 SP。",
+    ])
+  })
+})
+
 // 規格 adventure-screen「The player silences the monster」：沉默了才在那一招之後多寫一行
 test("describePlaybackItem_WritesTheSilencedMonsterAfterThePlayersSkill", () => {
   const silencing = skill({ skillName: "葬心", damage: 40, silenceRounds: 1 })
@@ -1305,6 +1436,12 @@ describe("pet lines", () => {
       "pet amplified",
       skill({ caster: "Pet", skillName: "安可", triggered: true, triggerKind: "Amplified" }),
       "小白的安可！這次的增益效果提高了。",
+      "trigger",
+    ],
+    [
+      "pet delayed",
+      skill({ caster: "Pet", skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
+      "小白的隕星落下！",
       "trigger",
     ],
     ["pet's physical hit", petStrike({}), "小白攻擊史萊姆，造成 30 點傷害。", "normal"],

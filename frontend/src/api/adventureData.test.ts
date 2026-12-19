@@ -50,6 +50,7 @@ const eventDtos = [
     damage: 20,
     elementMultiplier: 1,
     targetHealthPointsAfter: 12,
+    targetManaPointsLoss: 0,
     stunned: false,
   },
   {
@@ -220,6 +221,7 @@ const attackDto = (parts: unknown[], damage: number, stunned = false) => ({
   damage,
   elementMultiplier: 1,
   targetHealthPointsAfter: 12,
+  targetManaPointsLoss: 0,
   stunned,
 })
 
@@ -302,6 +304,13 @@ test("AdvanceConverter_KeepsTheTriggerKind", () => {
     triggerKind: "Delayed",
   })
   expect(() => attackOf({ ...skillDto, triggerKind: "Evaded" as never })).toThrow()
+})
+
+// 規格 adventure-screen「Battle log shows damage taken from SP」：攻擊事件帶這一下改扣 SP 的量
+test("AdvanceConverter_KeepsTheTargetsSkillPointLoss", () => {
+  expect(attackOf({ ...attackDto([], 150), targetManaPointsLoss: 50 })).toMatchObject({
+    targetManaPointsLoss: 50,
+  })
 })
 
 test("AdvanceConverter_KeepsTheLevelUpReport", () => {

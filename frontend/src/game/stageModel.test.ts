@@ -56,6 +56,7 @@ const attack = ({
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 70,
+    targetManaPointsLoss: 0,
     stunned: false,
     atSeconds: 1,
     ...overrides,
@@ -655,6 +656,54 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(rescued)).toEqual([])
     expect(applyToStage({ ...midFight, playerHp: 200, playerHpMax: 1000 }, rescued)).toMatchObject({
       playerHp: 600,
+    })
+  })
+
+  // 規格 adventure-screen「The delayed hit is written as a hit」：落下不演施展技能、不改 HP，之後的那一下照普通攻擊播
+  it("stageCuesFor_Delayed_PlaysNoSkillAndTheHitPlaysAsANormalHit", () => {
+    const delayed = skill({ triggered: true, triggerKind: "Delayed" })
+    const hit = attack({ kind: "Magic", damage: 400, targetHealthPointsAfter: 1 })
+
+    expect(stageCuesFor(delayed)).toEqual([])
+    expect(applyToStage(midFight, delayed)).toMatchObject({ playerHp: 12, monsterHp: 5 })
+    expect(stageCuesFor(hit)).toEqual(stageCuesFor(attack({ kind: "Magic", damage: 400 })))
+  })
+
+  // 規格 adventure-screen「Battle log shows damage taken from SP」：打在主角身上、改扣 SP 的一下讓狀態框的 SP 跟著扣，是 0 時不變；
+  // 打在怪物身上的不動主角的 SP；舞台不顯示 SP 的數字
+  it("applyToStage_AHitPartlyTakenFromThePlayersSkillPoints_LowersTheStatusBox", () => {
+    const stage = { ...midFight, playerMp: 80, playerMpMax: 100 }
+
+    expect(
+      applyToStage(stage, attack({ attacker: "Monster", damage: 150, targetManaPointsLoss: 50 })),
+    ).toMatchObject({ playerMp: 30 })
+    expect(applyToStage(stage, attack({ attacker: "Monster", damage: 150 }))).toMatchObject({
+      playerMp: 80,
+    })
+    expect(applyToStage(stage, attack({ damage: 60, targetManaPointsLoss: 40 }))).toMatchObject({
+      playerMp: 80,
+    })
+    expect(
+      stageCuesFor(attack({ attacker: "Monster", damage: 150, targetManaPointsLoss: 50 })),
+    ).toEqual(stageCuesFor(attack({ attacker: "Monster", damage: 150 })))
+  })
+
+  // 同一條規格：對象是主角、帶 opponentManaPointsLoss 的技能事件都扣狀態框的 SP，最低 0
+  it("applyToStage_ASkillTakingThePlayersSkillPoints_LowersTheStatusBoxNotBelowZero", () => {
+    const lasting = skill({
+      caster: "Monster",
+      lasting: true,
+      damage: 50,
+      opponentHealthPointsAfter: 30,
+      opponentManaPointsLoss: 50,
+      opponent: "Player",
+    })
+
+    expect(applyToStage({ ...midFight, playerMp: 80, playerMpMax: 100 }, lasting)).toMatchObject({
+      playerMp: 30,
+    })
+    expect(applyToStage({ ...midFight, playerMp: 20, playerMpMax: 100 }, lasting)).toMatchObject({
+      playerMp: 0,
     })
   })
 

@@ -198,6 +198,7 @@ describe("BattlePlayback", () => {
       damage: 40,
       elementMultiplier: 1,
       targetHealthPointsAfter: 188,
+      targetManaPointsLoss: 0,
       stunned: false,
     }
     playback.enqueue(
@@ -341,6 +342,49 @@ describe("BattlePlayback", () => {
     ])
     expect(playback.takeDue(2499)).toEqual([])
     expect(playback.takeDue(2500)).toEqual([{ kind: "event", event: next }])
+  })
+
+  // 規格 adventure-screen「The delayed hit is written as a hit」：回合事件之後、行動之前的落下與那一下照順序播放、不出錯
+  it("takeDue_ADelayedHitRightAfterTheRoundEventPlaysInOrder", () => {
+    const playback = new BattlePlayback(startCharacter)
+    const round: BattleEvent = { type: "round", atSeconds: 1, round: 3 }
+    const delayed: BattleEvent = {
+      ...(lastingSkill(1.5, "Player", {}) as SkillEvent),
+      skillId: "skill-743",
+      skillName: "隕星",
+      lasting: false,
+      triggered: true,
+      triggerKind: "Delayed",
+    }
+    const hit: BattleEvent = {
+      type: "attack",
+      atSeconds: 1.5,
+      attacker: "Player",
+      target: "Monster",
+      parts: [
+        {
+          kind: "Magic",
+          damageType: "Magic",
+          hit: true,
+          critical: false,
+          resisted: false,
+          damage: 400,
+        },
+      ],
+      damage: 400,
+      elementMultiplier: 1,
+      targetHealthPointsAfter: 100,
+      targetManaPointsLoss: 0,
+      stunned: false,
+    }
+    const next = encounter(2)
+    playback.enqueue(response([round, delayed, hit, next]), 1000)
+
+    expect(logOf(playback.takeDue(2500))).toEqual([
+      "隕星落下！",
+      "你施放魔法，史萊姆受到 400 點傷害。",
+    ])
+    expect(playback.takeDue(3000)).toEqual([{ kind: "event", event: next }])
   })
 
   it("enqueue_ChainsBatchesBackToBack", () => {

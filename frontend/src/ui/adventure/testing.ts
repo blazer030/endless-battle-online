@@ -129,6 +129,7 @@ export const attack = ({
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 46,
+    targetManaPointsLoss: 0,
     stunned: false,
     ...overrides,
   }

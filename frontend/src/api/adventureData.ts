@@ -105,6 +105,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         damage: number("damage"),
         elementMultiplier: number("elementMultiplier"),
         targetHealthPointsAfter: number("targetHealthPointsAfter"),
+        targetManaPointsLoss: number("targetManaPointsLoss"),
         stunned: flag("stunned"),
       }
     case "skill":
