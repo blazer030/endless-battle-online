@@ -114,6 +114,129 @@ An entry of a level's `strikes` list SHALL accept an optional `when` whose value
 - **WHEN** both hits land on the player as critical hits
 - **THEN** the second entry is thrown at the player
 
+### Requirement: A strike replaces the normal attack of that action
+
+When an attack skill activates and its level has strikes, the attack of that action SHALL be those strikes instead of the normal attack: the entries SHALL be resolved in order, each entry SHALL make its `hits` hits, each hit SHALL have exactly one part resolved on its own with the source, percent, damage type and judged side of its own entry (a hit of an entry whose source is `NormalAttack` or `BothDamage` SHALL instead have the parts that source defines, inside the same hit), and the hits SHALL stop as soon as the defender has 0 HP, leaving any later entries unresolved. Each hit SHALL be its own attack event and all the hits of the level SHALL be spread evenly within one action, as the hits of a multi-hit are. An attack skill whose level has no strikes SHALL be followed by the normal attack with the skill's effects, as before. A level with `strikeDelayRounds` is the exception: its strikes SHALL NOT be thrown in that action, and the action SHALL go on as that of an attack skill whose level has no strikes (「A level's strikes can be delayed」). The rule SHALL be the same for the player, for pets, for monsters and for skills carried by weapons. A hit of a monster's strikes SHALL be aimed at the pet or at the player as a hit of its normal attack is (capability `pet-combat`).
+
+#### Scenario: A strike of three hits
+
+- **GIVEN** a player whose first attack skill has one entry with 3 hits and activates, against a monster that survives all of them
+- **WHEN** the player acts
+- **THEN** the round has the skill event followed by three attack events of one part each, and no normal attack is made in that action
+
+#### Scenario: Entries of different settings
+
+##### Example: two light hits, then a true hit
+
+- **GIVEN** a player whose attack skill has the entries { PhysicalDamage, 80%, 2 hits, Physical } and { PhysicalDamage, 200%, True }, against a monster that survives
+- **WHEN** the skill activates
+- **THEN** the action has three attack events in that order: the first two with a part of damageType Physical computed at 80%, the third with a part of damageType True computed at 200%
+
+#### Scenario: The hits stop when the defender falls
+
+- **GIVEN** strikes of two entries whose first hit brings the monster to 0 HP
+- **WHEN** the player acts
+- **THEN** one attack event is recorded and the battle ends
+
+#### Scenario: An attack skill without strikes keeps the normal attack
+
+- **GIVEN** a 吟遊詩人 whose attack skill has a `BonusDamage` effect and no strikes
+- **WHEN** the skill activates
+- **THEN** the action is a normal attack with a physical part and a magic part and the bonus damage added
+
+#### Scenario: A monster's strikes
+
+- **GIVEN** a monster whose attack skill has one entry of 2 hits computed from magic damage
+- **WHEN** the skill activates on the monster's action
+- **THEN** the monster makes two hits of one part each and makes no normal attack in that action
+
+### Requirement: Level effects can wait for the strikes
+
+An effect in the `effects` list of a level that has strikes SHALL accept an optional `when`: `AnyStrikeHit`, `AllStrikesHit` or `AnyStrikeCritical`. An effect without `when` SHALL behave as before this requirement existed. Content loading SHALL fail with a `GameContentException` that names the skill and the level for any other value of `when`, and for a `when` on a level without strikes.
+
+An effect with `when` SHALL NOT be in force during the action that activates its skill: it SHALL NOT be rolled, resolved or counted at activation and SHALL NOT change any hit of that action. After the last hit thrown in that action — also when the action stopped because the defender fell — its condition SHALL be decided: `AnyStrikeHit` holds when at least one hit of the action landed; `AllStrikesHit` holds when every hit of the level's list was thrown and landed; `AnyStrikeCritical` holds when at least one hit of the action landed as a critical hit. When the condition holds the effect SHALL come into force as an `onHit` effect does when triggered; a `Restore` by percentage of damage SHALL use the sum of the damage of the hits that landed in the action. When it does not hold the effect SHALL do nothing. In a level with `strikeDelayRounds` the condition SHALL instead be decided after the last delayed hit thrown, from the delayed hits (「A level's strikes can be delayed」).
+
+#### Scenario: A buff after every hit landed
+
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the caster, physical damage +50% for 3 rounds, `when` `AllStrikesHit`
+
+##### Example: outcomes
+
+| Hits | Buff after the action |
+| --- | --- |
+| both land | in force |
+| first lands, second misses | not in force |
+| first defeats the defender | not in force |
+
+#### Scenario: Any hit is enough
+
+- **GIVEN** a level with strikes of 3 hits and a `StatChange` on the opponent with `when` `AnyStrikeHit`, the first two hits missing and the third landing
+- **WHEN** the action is resolved
+- **THEN** the effect is in force after the third hit
+
+#### Scenario: A critical hit is needed
+
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the caster with `when` `AnyStrikeCritical`
+
+##### Example: outcomes
+
+| Hits | Effect after the action |
+| --- | --- |
+| first lands without a critical, second lands as a critical | in force |
+| both land without a critical | not in force |
+| both miss | not in force |
+
+#### Scenario: No hit lands
+
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the opponent with `when` `AnyStrikeHit`, both hits missing
+- **WHEN** the action is resolved
+- **THEN** the effect is not in force and its chance is not rolled
+
+#### Scenario: The effect's own chance is rolled after the hits
+
+- **GIVEN** a level with one strike and a `StatChange` on the caster with `chance` 50 and `when` `AnyStrikeHit`, the hit landing and the chance roll succeeding
+- **WHEN** the action is resolved
+- **THEN** the effect is in force, and its chance roll was drawn after the hit was resolved
+
+#### Scenario: The waiting effect does not count for its own action
+
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the caster, physical damage +50%, `when` `AnyStrikeHit`
+- **WHEN** the two hits are resolved
+- **THEN** both use the caster's damage without the +50%
+
+#### Scenario: Restore by damage uses the whole action
+
+- **GIVEN** a level with strikes of 3 hits and a `Restore` of HP by 10% of damage with `when` `AnyStrikeHit`, a caster missing 1000 HP, and hits of 200, miss and 300
+- **WHEN** the action is resolved
+- **THEN** the caster is restored 50 HP after the third hit
+
+#### Scenario: Rejected timings
+
+##### Example: rejected levels
+
+| Level | Why |
+| --- | --- |
+| an effect with `"when": "OnCast"` | unknown value |
+| an effect with `"when": "AfterStrikes"` | unknown value |
+| a level without strikes with an effect `"when": "AllStrikesHit"` | there are no strikes to wait for |
+| a support skill with an effect `"when": "AnyStrikeHit"` | there are no strikes to wait for |
+
+### Requirement: An effect can keep the skill off cooldown
+
+An effect of kind `ResetCooldown` SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more, and SHALL have a `when`; it SHALL have no other field than `kind` and `when`. When its `when` holds after the action, the cooldown that the activation started SHALL be cleared, so that the skill can be chosen at its caster's next action; when it does not hold, the cooldown SHALL count as usual. In a level with `strikeDelayRounds` its `when` SHALL instead be decided at the landing of the delayed strikes, not after the action of the activation (「A level's strikes can be delayed」). Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ResetCooldown` has no `when`, is in an `onHit` list, is in a level without strikes, has `rounds`, `chance`, `trigger` or `whileHitPointsBelow`, or is in a level where another effect, in `effects` or in an `onHit` list, has `rounds` of 2 or more (such a skill would stay lasting and could not be chosen again anyway).
+
+#### Scenario: A critical hit keeps the skill ready
+
+- **GIVEN** an attack skill with cooldown 4, strikes of 2 hits and `ResetCooldown` with `when` `AnyStrikeCritical`, activated in round 1
+
+##### Example: when the skill can be chosen again
+
+| Hits in round 1 | Next round in which it can be chosen |
+| --- | --- |
+| one lands as a critical hit | 2 |
+| both land without a critical hit | 6 |
+| both miss | 6 |
+
 ## ADDED Requirements
 
 ### Requirement: A level's strikes can be delayed
@@ -294,7 +417,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 
 ### Requirement: An effect can shorten the skill's cooldown
 
-An effect of kind `ShortenCooldown` SHALL have `percent`, an integer from 1 to 99, and a `when`, and SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more; it SHALL have no other field than `kind`, `percent` and `when`. The shortened cooldown SHALL be the level's cooldown × (100 − `percent`) ÷ 100, rounded half away from zero. When the effect's `when` holds after the hits it waits for — the hits of the action, or the delayed hits of a level with `strikeDelayRounds` — the remaining cooldown of the skill SHALL go down by the level's cooldown minus the shortened cooldown, not below 0, at which the skill is off cooldown. With no other change to its cooldown, a skill activated in round R SHALL therefore be able to activate again from round R + the shortened cooldown + 1. What a `ReduceCooldown` took off the remaining cooldown before, and what it takes off afterwards, SHALL be kept. When the `when` does not hold, the cooldown SHALL count as usual. A `ResetCooldown` or a `ShortenCooldown` in a level with `strikeDelayRounds` SHALL be decided at the landing (「A level's strikes can be delayed」), and the skill SHALL NOT activate again in the round of the landing. The effect SHALL behave the same in a monster's skill and in the skill a pet carries.
+An effect of kind `ShortenCooldown` SHALL have `percent`, an integer from 1 to 99, and a `when`, and SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more; it SHALL have no other field than `kind`, `percent` and `when`. The shortened cooldown SHALL be the level's cooldown × (100 − `percent`) ÷ 100, rounded half away from zero. When the effect's `when` holds after the hits it waits for — the hits of the action, or the delayed hits of a level with `strikeDelayRounds` — the remaining cooldown of the skill SHALL go down by the level's cooldown minus the shortened cooldown, not below 0, at which the skill is off cooldown. With no other change to its cooldown, a skill activated in round R SHALL therefore be able to activate again from round R + the shortened cooldown + 1. What a `ReduceCooldown` took off the remaining cooldown before, and what it takes off afterwards, SHALL be kept. When the `when` does not hold, the cooldown SHALL count as usual. When a level has several `ShortenCooldown` effects, each one whose `when` holds SHALL take its own amount off the remaining cooldown, one after another in the order of the `effects` list, so that their reductions add up. A `ResetCooldown` or a `ShortenCooldown` in a level with `strikeDelayRounds` SHALL be decided at the landing (「A level's strikes can be delayed」), and the skill SHALL NOT activate again in the round of the landing. The effect SHALL behave the same in a monster's skill and in the skill a pet carries.
 
 Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ShortenCooldown` has no `when`, has a `percent` below 1 or above 99, is in an `onHit` list, is in a level without strikes or with cooldown 0, has `rounds`, `chance`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`, or is in a level that also has a `ResetCooldown`. Saving a draft in the admin and the admin's effect preview SHALL apply the same checks. The effect summary SHALL write it as `冷卻縮短 <percent>%` after the prefix of its `when`.
 

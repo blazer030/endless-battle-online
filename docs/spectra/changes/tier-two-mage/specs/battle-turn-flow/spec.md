@@ -75,3 +75,30 @@ In round 1 there is no damage over time, no restore over rounds and no delayed s
 - **GIVEN** delayed strikes of the player and of the monster due in the same round, each of which would bring the other side to 0 HP
 - **WHEN** the round begins
 - **THEN** the monster's defeat is recorded, the monster's delayed strikes are not thrown, and the player wins
+
+### Requirement: Existing skills carry a provisional role and cooldown
+
+The released skills content SHALL give every skill other than `skill-601` to `skill-607`, `skill-701` to `skill-708`, `skill-711` to `skill-713`, `skill-721` to `skill-723`, `skill-731` to `skill-733`, `skill-741` to `skill-743`, `skill-751` to `skill-753` and `skill-771` to `skill-773` a role and cooldown by these rules; those skills SHALL carry the roles and cooldowns of the capabilities that define them (`tier-one-job-skills`, `tier-two-swordsman-skills`, `tier-two-knight-skills`, `tier-two-assassin-skills`, `tier-two-mage-skills`, `tier-two-bard-skills` and `tier-two-priest-skills`). A skill of the active slot type with timing `BeforeAttack`, with conditions, whose effects include `MultiHit`, `BonusDamage` or `PercentDamage` SHALL be `Attack`; every other skill SHALL be `Support`. Every level of a skill SHALL carry the same cooldown, taken from the table. Caster effects of an `Attack` skill that lasted more than 1 round SHALL last 1 round.
+
+| Skill | Cooldown |
+| --- | --- |
+| `Attack` | 4 |
+| `Attack` with a `Stun` or `PercentDamage` effect | 6 |
+| `Support` with conditions, longest effect 1 round or less | 3 |
+| `Support` with conditions, longest effect N rounds, N at least 2 | N + 3 |
+| timing `AfterHit` | unchanged |
+| no conditions | 0 |
+
+#### Scenario: Released skills
+
+- **WHEN** the released content is loaded
+- **THEN** it loads without error and the skills below carry the listed values
+
+##### Example: converted skills
+
+| Skill | Effects | Role | Cooldown |
+| --- | --- | --- | --- |
+| 爆氣 (`skill-1`) | `StatChange` on the caster, 3 rounds | `Support` | 6 |
+| 連擊 (`skill-21`) | `MultiHit`, `StatChange` | `Attack` | 4 |
+| 瘟疫的微笑 | `BonusDamage`, `Stun` | `Attack` | 6 |
+| 華爾滋 (`skill-492`) | always on | `Support` | 0 |

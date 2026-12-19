@@ -12,9 +12,9 @@ Each job in `GET /api/jobs` SHALL carry `skills`, the skills the job teaches in 
 
 #### Scenario: A skill with a prerequisite
 
-- **GIVEN** the test content (`backend/EndlessBattle.Tests/TestContent`), where 測試狂戰士 (`berserker`) teaches 狂暴爆氣 (`advanced-burst`, prerequisite 爆氣 `burst` level 3)
+- **GIVEN** the test content (`backend/EndlessBattle.Tests/TestContent`), where 測試劍士 (`berserker`) teaches 狂暴爆氣 (`advanced-burst`, prerequisite 爆氣 `burst` level 3)
 - **WHEN** the client requests `GET /api/jobs`
-- **THEN** 測試狂戰士's skills include 狂暴爆氣 with the prerequisite skill id `burst`, name 爆氣 and level 3
+- **THEN** 測試劍士's skills include 狂暴爆氣 with the prerequisite skill id `burst`, name 爆氣 and level 3
 
 #### Scenario: A job never held still lists its skills
 

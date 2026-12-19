@@ -16,7 +16,7 @@
 - 任務：mission-328「時光之流，真理之鑰(1)」要求 job-12 與 skill-404 Lv 1（前置 mission-317）；mission-329 的前置是 mission-328，mission-330 的前置是 mission-329。monster-479、monster-480 的 `missionId` 是 mission-329，monster-481 的是 mission-330；三隻在 `encounters.json` 各 4 列（共 12 列），在 `monster-skills.json` 是 3、3、2 列（共 8 列）。沒有別的任務以 mission-330 為前置。mission-328 要打的 monster-163 沒有 `missionId`，是一般的怪。mission-244、245（魔導師修煉）只要求 job-12、沒有技能條件。2026-12-19 重對：以上列數都沒有變；帶 `requiredSkill` 的正式任務只剩 mission-328 與 mission-337（skill-267 Lv 2）。
 - **內容數量**（2026-12-19 用腳本數 `backend/content`，並對過測試裡的期望值）：技能 111、任務 323（其中一般任務 315、每日 8）、怪物 455（其中任務怪 100）、遭遇 836 列、怪物技能 649 列、職業技能關聯 41 列。這份做完後預期：技能 114（新增 skill-741～743，skill-607 是改寫）、任務 320（一般 312）、怪物 452（任務怪 97）、遭遇 824、怪物技能 641、關聯 36（job-12 的 8 列換成 3 列）。有出手清單的正式技能現在是 9 招（skill-701、703、705、708、711、721、731、751、771），做完後多 skill-607 與 skill-741 共 11 招。
 - mission-330 的報酬 item-3265「時空碎片」沒有別的來源（怪物掉落、商店、其他任務都沒有），recipe-178（做出 item-3272「黃昏權杖．滅」，前置 mission-317）要用它當材料。
-- 主規格裡拿魔導師舊技能當職業技能例子的有三條：skill-learning「Learning rejections and their order」、public-game-data「Public job list with skills」、job-change「Job list carries each job's skills」，都是「魔導師學魔力爆發（skill-183，前置魔法連擊 skill-165 Lv 3）」（騎士那次改過來的）；對應的測試是 `SkillServiceTests.RejectionRows` 的一列、`PublicEndpointsTests` 與 `JobServiceTests` 各一段，都載入正式內容，job-12 一拿掉 skill-183 就會失敗。測試內容（`backend/EndlessBattle.Tests/TestContent`）裡有一招帶前置的技能：測試狂戰士（`berserker`）教狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級，Lv 1 學費 500）。其他提到這些舊技能的規格（skill-effects、monster-skills、battle-turn-flow）講的是技能本身或怪物，技能還在，不用改。2026-12-19 重對：三條主規格與三處測試（`SkillServiceTests.RejectionRows` 的 `skill-183` 那一列、`PublicEndpointsTests` 與 `JobServiceTests` 驗 job-12 的 skill-183）都還是魔導師的例子；public-game-data 那一條的 job-10 已由祈禱師改成劍士，重併時保留。
+- 主規格裡拿魔導師舊技能當職業技能例子的有三條：skill-learning「Learning rejections and their order」、public-game-data「Public job list with skills」、job-change「Job list carries each job's skills」，都是「魔導師學魔力爆發（skill-183，前置魔法連擊 skill-165 Lv 3）」（騎士那次改過來的）；對應的測試是 `SkillServiceTests.RejectionRows` 的一列、`PublicEndpointsTests` 與 `JobServiceTests` 各一段，都載入正式內容，job-12 一拿掉 skill-183 就會失敗。測試內容（`backend/EndlessBattle.Tests/TestContent`）裡有一招帶前置的技能：測試劍士（`berserker`）教狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級，Lv 1 學費 500）。其他提到這些舊技能的規格（skill-effects、monster-skills、battle-turn-flow）講的是技能本身或怪物，技能還在，不用改。2026-12-19 重對：三條主規格與三處測試（`SkillServiceTests.RejectionRows` 的 `skill-183` 那一列、`PublicEndpointsTests` 與 `JobServiceTests` 驗 job-12 的 skill-183）都還是魔導師的例子；public-game-data 那一條的 job-10 已由祈禱師改成劍士，重併時保留。
 - **祈禱師、吟遊詩人加進戰鬥與後台的東西**（2026-12-19 讀程式確認；這份的新零件要接在它們上面）：
   - 低血回復（`Rescue`）的檢查點：`WogBattle` 用 `rescueDue` 記下這次受到大於 0 傷害的一方（`AfterDamage` 裡加入），在每一下的斬殺與反射之後、命中後效果（`StrikeLanded`）之前、每一招技能結算並記事件之後、每一跳持續傷害之後各呼叫一次 `Rescue(atSeconds)`；被反射打中的一方在每一個反射的傷害之後就先檢查（`RescueReflected`）。一下打中之後的順序是：傷害 → 攻擊事件 → 斬殺 → 反射（逐個，被打的一方逐個檢查低血回復）→ 低血回復 → 命中後效果。
   - 常駐的 `RestoreOverTime`（`rounds` 0、`percentOfMaximum`）與 `whileBuffed`；「身上有增益」是 `SkillCaster.IsBuffed`／`BuffsCompanion`，只看有發動條件的技能裡正在生效的正值能力增減（對自己或我方）、`DamageReduction`、`RestoreOverTime`、`Reflect`，常駐技能不算。
@@ -86,7 +86,7 @@ item-3265「時空碎片」與 recipe-178 留在內容裡不動（Claude 的決�
 
 ### 實作順序與規格例子改用測試內容
 
-主對話定的實作順序：tier-two-priest → tier-two-bard → tier-two-mage → 其餘。祈禱師、吟遊詩人都已封存（2026-12-18）：job-13 不教星芒、job-16 不教舊的七招；2026-12-19 數過，正式內容還教帶前置技能的職業只剩 job-12 自己與 job-15 武術家，武術家之後也會換掉。所以三條拿「魔導師學魔力爆發」當例子的規格不再借任何正式職業的舊技能，改用測試內容裡的「測試狂戰士（`berserker`）學狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級）」：
+主對話定的實作順序：tier-two-priest → tier-two-bard → tier-two-mage → 其餘。祈禱師、吟遊詩人都已封存（2026-12-18）：job-13 不教星芒、job-16 不教舊的七招；2026-12-19 數過，正式內容還教帶前置技能的職業只剩 job-12 自己與 job-15 武術家，武術家之後也會換掉。所以三條拿「魔導師學魔力爆發」當例子的規格不再借任何正式職業的舊技能，改用測試內容裡的「測試劍士（`berserker`）學狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級）」：
 
 - skill-learning「Learning rejections and their order」：那一列註明用測試內容；表上其他列照舊用正式內容。
 - public-game-data「Public job list with skills」：正式內容的例子只留戰士；帶前置的技能另外一個例子，用測試內容。
@@ -277,6 +277,16 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - `schema.ts`：兩份都由 `pnpm generate:api` 重新產生，不手改。
 - admin 路由：不新增路由；技能紀錄的讀寫沿用現有 endpoint，檢查寫在 Application／Domain。
 - 遊戲規則只寫在 Domain；Api 只把事件的新欄位帶出去，不做計算；錯誤只回代碼。
+
+### 驗收後補的規格（2026-12-19）
+
+驗收時發現主規格有幾條被這次的改動弄得不準、delta 沒有涵蓋，補上 MODIFIED（以主規格全文為底，只改下面寫到的地方）；都是描述程式現況，沒有改程式：
+
+- battle-turn-flow「Existing skills carry a provisional role and cooldown」：不照暫定規則的技能原本只列 skill-601～604、701～708，改成和 `OfficialSkillTests.NewSkillIds` 一致——skill-601～607、701～708、711～713、721～723、731～733、741～743、751～753、771～773，類型與冷卻照定義它們的各份 capability。skill-608～612 不在測試的例外名單裡（現在的數值剛好符合暫定規則），所以也沒有列進去。
+- combat-formulas「Attack events carry one entry per part」、pet-combat「Battle events report the pet」：攻擊事件的欄位補上 `targetManaPointsLoss`，並寫明改扣 SP 生效時各份與合計的 `damage` 是扣 HP 的那一份（SP 那一份先從魔法類型的那一份扣）。
+- skill-strikes「A strike replaces the normal attack of that action」「Level effects can wait for the strikes」「An effect can keep the skill off cooldown」：各加一句指向「A level's strikes can be delayed」的例外（延遲的一級當下不出手、`when` 在落下後才判定），原有規則不變。
+- skill-strikes「An effect can shorten the skill's cooldown」：寫明同一級有好幾個 `ShortenCooldown` 時，成立的逐個依 `effects` 的順序縮短、效果累加（`SkillCaster` 的現況；載入檢查沒有擋同一級放好幾個）。
+- 三條規格例子與本文裡的「測試狂戰士」已更正為「測試劍士」（測試內容 `berserker` 的名稱）。
 
 ## Implementation Contract
 

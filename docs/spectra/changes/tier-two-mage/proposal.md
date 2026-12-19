@@ -21,7 +21,7 @@
 - **戰鬥事件**：延遲出手落下時先記一筆技能事件，觸發種類多一個值 `Delayed`；攻擊事件多一個欄位 `targetManaPointsLoss`（這一下有多少傷害改扣了 SP）。遊戲畫面的戰報多幾句，主角被扣 SP 時狀態框的 SP 跟著扣。
 - **技能說明文字、後台技能表單**跟著支援新零件。
 - **任務**：mission-328、mission-329、mission-330 與任務怪 monster-479、monster-480、monster-481 移出正式內容（mission-328 要求瘟疫的微笑 Lv 1，瘟疫的微笑不再有職業教；照使用者 2026-12-13、2026-12-14 對同類任務的決定處理）。
-- **規格裡的例子**：三條拿「魔導師學魔力爆發（前置魔法連擊 Lv 3）」當例子的規格，改用測試內容裡的技能（測試狂戰士學狂暴爆氣，前置爆氣 Lv 3），對應的測試跟著改；之後其他職業換技能時不用再改。
+- **規格裡的例子**：三條拿「魔導師學魔力爆發（前置魔法連擊 Lv 3）」當例子的規格，改用測試內容裡的技能（測試劍士學狂暴爆氣，前置爆氣 Lv 3），對應的測試跟著改；之後其他職業換技能時不用再改。
 - **圖示**：四招的技能圖示由 EBO-design 產，匯入 R2。
 
 ## Non-Goals (optional)
@@ -36,9 +36,11 @@
 
 ### Modified Capabilities
 
-- `skill-strikes`: 出手一筆的條件多一個值，並寫明有一筆被略過時「全部命中」的效果不成立；一級的出手清單可以延後；新增縮短冷卻的效果；它們的說明文字與載入限制；有出手清單的正式技能名單多 skill-607 與 skill-741。
+- `skill-strikes`: 出手一筆的條件多一個值，並寫明有一筆被略過時「全部命中」的效果不成立；一級的出手清單可以延後；新增縮短冷卻的效果；它們的說明文字與載入限制；有出手清單的正式技能名單多 skill-607 與 skill-741；「出手取代普通攻擊」「效果等出手結果」「不進入冷卻」三條各補一句指向延遲出手的例外。
 - `skill-effects`: 新增改用另一種護甲、傷害改扣 SP，以及它們的說明文字與載入限制；寫明它們和祈禱師、吟遊詩人的零件（低血回復、身上有增益、施放時放大與合奏、解除減益）碰在一起時照既有定義的結果。
-- `battle-turn-flow`: 回合開頭的結算多一步到期的延遲出手。
+- `battle-turn-flow`: 回合開頭的結算多一步到期的延遲出手；不照暫定類型與冷卻規則的技能名單改成和測試一致（含各二階職業已上線的技能與這次的 skill-607、741～743）。
+- `combat-formulas`: 攻擊事件的欄位多 `targetManaPointsLoss`，改扣 SP 時 `damage` 是扣 HP 的那一份。
+- `pet-combat`: 攻擊事件的欄位多 `targetManaPointsLoss`。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件，預覽對壞掉的零件顯示和存檔相同的問題。
 - `adventure-screen`: 技能事件的觸發種類多一個值 `Delayed`，攻擊事件帶 `targetManaPointsLoss`，戰報顯示延遲出手落下與改扣的 SP，狀態框的 SP 跟著對手造成的 SP 損失扣。
@@ -50,7 +52,7 @@
 
 ## Impact
 
-- Affected specs: tier-two-mage-skills（新）、skill-strikes、skill-effects、battle-turn-flow、content-draft、admin-console、adventure-screen、missions、wog-content-import、skill-learning、public-game-data、job-change
+- Affected specs: tier-two-mage-skills（新）、skill-strikes、skill-effects、battle-turn-flow、combat-formulas、pet-combat、content-draft、admin-console、adventure-screen、missions、wog-content-import、skill-learning、public-game-data、job-change
 - Affected code:
   - Modified: backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs、backend/EndlessBattle.Domain/Skills/SkillDefinition.cs

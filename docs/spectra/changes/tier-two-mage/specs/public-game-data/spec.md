@@ -17,7 +17,7 @@
 
 ##### Example: a skill with a prerequisite
 
-- **GIVEN** the test content (`backend/EndlessBattle.Tests/TestContent`), where `berserker` (測試狂戰士) teaches `advanced-burst` 狂暴爆氣 (max level 5, prerequisite 爆氣 `burst` level 3)
+- **GIVEN** the test content (`backend/EndlessBattle.Tests/TestContent`), where `berserker` (測試劍士) teaches `advanced-burst` 狂暴爆氣 (max level 5, prerequisite 爆氣 `burst` level 3)
 - **WHEN** a client requests `GET /api/public/jobs`
 - **THEN** in the `berserker` entry 狂暴爆氣 has `maxLevel` 5, prerequisite `{ "skillId": "burst", "name": "爆氣", "level": 3 }` and 5 level entries
 
