@@ -3713,6 +3713,17 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-strikes「An effect can shorten the skill's cooldown」：讀進 percent 與 when（其餘的載入檢查在 SkillPartRules）
+    [Fact]
+    public void A_shorten_cooldown_is_read_with_its_percent_and_when()
+    {
+        var skill = SkillJson("meteor", "Active", "BeforeAttack", "Attack", 1, ResetLevel("""[{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical" }]""", cooldown: 10));
+
+        var effect = Assert.IsType<ShortenCooldownEffect>(LoadSkills(skill).GetSkill("meteor").LevelAt(1).Effects.Single());
+
+        Assert.Equal((50, SkillEffectWhen.AnyStrikeCritical), (effect.Percent, effect.When));
+    }
+
     // 對手的物理傷害 −50%（攻擊技能作用在自己身上的效果只能持續 0 或 1 回合，所以用對手的減益）
     private static string BuffForRounds(int rounds) =>
         $$"""{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalDamage", "percent": -50, "rounds": {{rounds}} }""";

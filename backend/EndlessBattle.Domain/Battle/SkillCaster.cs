@@ -691,7 +691,24 @@ public sealed class SkillCaster
             cooldowns.Remove(equipped);
         }
 
-        List<SkillEffect> waiting = [.. holding.Where(effect => effect is not ResetCooldownEffect)];
+        // 縮短冷卻：剩下的冷卻再減「該級冷卻 − 縮短後的冷卻」，其他的冷卻增減照樣保留（規格 skill-strikes「An effect can shorten the skill's cooldown」）
+        foreach (var shorten in holding.OfType<ShortenCooldownEffect>())
+        {
+            if (cooldowns.TryGetValue(equipped, out var remaining))
+            {
+                remaining -= level.Cooldown - BattleModifiers.Round(level.Cooldown * (100 - shorten.Percent) / 100);
+                if (remaining <= 0)
+                {
+                    cooldowns.Remove(equipped);
+                }
+                else
+                {
+                    cooldowns[equipped] = remaining;
+                }
+            }
+        }
+
+        List<SkillEffect> waiting = [.. holding.Where(effect => effect is not (ResetCooldownEffect or ShortenCooldownEffect))];
         return waiting.Count == 0
             ? null
             : Trigger(equipped, waiting, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));

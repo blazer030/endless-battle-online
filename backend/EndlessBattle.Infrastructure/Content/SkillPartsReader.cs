@@ -228,6 +228,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ResetCooldown":
                 AllowEffect(element, kind, "kind");
                 return new ResetCooldownEffect();
+            case "ShortenCooldown":
+                AllowEffect(element, kind, "kind", "percent");
+                return new ShortenCooldownEffect(Double(element, "percent"));
             case "ArmorSubstitution":
                 AllowEffect(element, kind, "kind", "rounds", "damageType", "armor");
                 return new ArmorSubstitutionEffect(Enum<DamageType>(element, "damageType", "傷害類型"), Enum<SkillArmor>(element, "armor", "護甲"), rounds);

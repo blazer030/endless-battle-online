@@ -234,6 +234,10 @@ public sealed record ElementAdvantageEffect(double Percent, int Rounds) : SkillE
 // 等出手打完、條件成立時，這次發動開始的冷卻清掉，下一次出手就能再選（只放在有出手清單的一級，一定有 when）
 public sealed record ResetCooldownEffect() : SkillEffect(0);
 
+// 等出手打完、條件成立時，這一招剩下的冷卻再減「該級冷卻 − 縮短後的冷卻」、最低 0；縮短後的冷卻＝該級冷卻 ×（100 − Percent）÷ 100 四捨五入
+//（規格 skill-strikes「An effect can shorten the skill's cooldown」；只放在有出手清單、冷卻至少 1 的一級，一定有 when）
+public sealed record ShortenCooldownEffect(double Percent) : SkillEffect(0);
+
 // 常駐：受到傷害、引起的事都結算完後還活著而且 HP×100 低於 HitPointsBelow×最大 HP 時，回復最大 HP 的 PercentOfMaximumHitPoints%；
 // 每場最多 Uses 次（規格 skill-effects「Restoring once when HP falls low」）
 public sealed record RescueEffect(int HitPointsBelow, double PercentOfMaximumHitPoints, int Uses, int Rounds = 0) : SkillEffect(Rounds);
