@@ -32,7 +32,7 @@
 
 ## 5. 驗收
 
-- [ ] 5.1 [after: 2.4, 3.1, 3.2] 平衡報告重存基準（`backend/balance-baseline/report.json`），回報 job-12 在各地點四個數字的變化。完成時 `git diff backend/balance-baseline/report.json` 只有 job-12 的列有變；其他職業的列有變時找出原因並回報，不直接收下（移除的三隻任務怪若在報告的遭遇裡，受影響的地點另外列出）。
+- [x] 5.1 [after: 2.4, 3.1, 3.2] 平衡報告重存基準（`backend/balance-baseline/report.json`），回報 job-12 在各地點四個數字的變化。完成時 `git diff backend/balance-baseline/report.json` 只有 job-12 的列有變；其他職業的列有變時找出原因並回報，不直接收下（移除的三隻任務怪若在報告的遭遇裡，受影響的地點另外列出）。
 - [ ] 5.2 [after: 5.1] 實機：術士熟練度 Lv 3 的測試角色轉成魔導師，學三招並裝上，打一段冒險，逐格確認——魔法連擊連打四下、魔力盾會發動、技能頁與職業頁的說明文字和規格的表一致、任務板沒有 mission-328、沒有讀取失敗或頁面錯誤；戰報出現的每一種新句子（落下、失去 SP）都對得上規格的表，出現表上沒有的句子就記下回報。後台打開 skill-742 Lv 10 能看到並修改 `DamageToSkillPoints` 的 `percent`、skill-607 能看到 `strikeDelayRounds`，改壞時預覽顯示問題。回報 commit 清單（結構性與行為性分開）、改了期望值的測試、沒做到的實機項目（隕星要練滿才有、魔力盾 Lv 10 的改扣 SP 要練到 10 級，由戰鬥測試覆蓋）、範圍外發現的問題。
 - [ ] 5.3 [after: 5.2] `./scripts/check.sh` exit code 0。
 - [ ] 5.4 [after: 5.3] 封存前再對一次規格（design「實作順序與規格例子改用測試內容」的重併紀錄、「機制成品要回頭更新」）：這個變更的每一條 MODIFIED 仍以當下的主規格為底（1.1 之後主規格若又變了就再併一次；名單、移除清單這類大家都會改的句子只加自己的）；`spectra validate tier-two-mage` 通過。回報裡附上 design「機制成品要回頭更新」與 Open Questions 還沒決定的項目。
