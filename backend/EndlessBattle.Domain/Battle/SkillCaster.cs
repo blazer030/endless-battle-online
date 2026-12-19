@@ -1136,6 +1136,14 @@ public sealed class SkillCaster
                 case ElementAdvantageEffect advantage:
                     modifiers = modifiers with { ElementAdvantagePercent = modifiers.ElementAdvantagePercent + advantage.Percent };
                     break;
+                case ArmorSubstitutionEffect substitution:
+                    modifiers = substitution.DamageType switch
+                    {
+                        DamageType.Physical => modifiers with { PhysicalOnMagicArmor = true },
+                        DamageType.Magic => modifiers with { MagicOnPhysicalArmor = true },
+                        _ => throw new ArgumentOutOfRangeException(nameof(equipped), substitution.DamageType, "真實傷害沒有護甲可換"),
+                    };
+                    break;
                 case DamageCapEffect cap:
                     modifiers = modifiers with { DamageCapPercent = Math.Min(modifiers.DamageCapPercent ?? double.MaxValue, cap.PercentOfMaximumHitPoints) };
                     break;

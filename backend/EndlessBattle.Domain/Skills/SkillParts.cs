@@ -182,6 +182,13 @@ public sealed record ReflectEffect(double Percent, int Rounds) : SkillEffect(Rou
 // 最多是最大 HP × PercentOfMaximumHitPoints%（規格 skill-effects「Capping the damage of a single blow」）
 public sealed record DamageCapEffect(double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
 
+// 改用另一種護甲的護甲種類
+public enum SkillArmor { PhysicalArmor, MagicArmor }
+
+// 持續期間，持有者受到 DamageType 類型、要過護甲的每一份傷害改用 Armor 那一種護甲值計算；其餘照原本的類型
+//（規格 skill-effects「Taking damage on the other armor」）
+public sealed record ArmorSubstitutionEffect(DamageType DamageType, SkillArmor Armor, int Rounds) : SkillEffect(Rounds);
+
 // 迴避觸發後，持有者下一次行動的每一下照出手調整 AlwaysHit、AlwaysCritical 處理；一定有 trigger Evaded、rounds 0
 //（規格 skill-effects「Guaranteeing the hits of the next action」）
 public sealed record GuaranteedStrikeEffect(bool AlwaysHit, bool AlwaysCritical, int Rounds = 0) : SkillEffect(Rounds);

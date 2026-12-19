@@ -48,6 +48,11 @@ public sealed record BattleModifiers(
     // 單次傷害上限（最大 HP 的百分比），有好幾個時取最低；null 是沒有上限（規格 skill-effects「Capping the damage of a single blow」）
     public double? DamageCapPercent { get; init; }
 
+    // 改用另一種護甲：受到物理類型的一份改用魔法護甲、受到魔法類型的一份改用物理護甲（規格 skill-effects「Taking damage on the other armor」）
+    public bool PhysicalOnMagicArmor { get; init; }
+
+    public bool MagicOnPhysicalArmor { get; init; }
+
     // 對手的暴擊傷害加減（百分點），加在對手那一面的暴擊傷害上（規格 skill-effects「Lowering the opponent's critical damage」）
     public double EnemyPhysicalCriticalDamageBonus { get; init; }
 
@@ -97,6 +102,14 @@ public sealed record BattleModifiers(
 
     // 施放者這一次受到的傷害套上單次傷害上限：最大 HP × 百分比（四捨五入、至少 1）
     public int Capped(int damage, int maxHealthPoints) => DamageCapOf(maxHealthPoints) is { } cap ? Math.Min(damage, cap) : damage;
+
+    // 施放者受到這一類型的一份時用哪一種護甲值；holder 是已套用修正的施放者。真實傷害不過護甲，不會問到這裡
+    public int ArmorAgainst(DamageType damageType, CombatantState holder) => damageType switch
+    {
+        DamageType.Physical => PhysicalOnMagicArmor ? holder.MagicArmor : holder.PhysicalArmor,
+        DamageType.Magic => MagicOnPhysicalArmor ? holder.PhysicalArmor : holder.MagicArmor,
+        _ => throw new ArgumentOutOfRangeException(nameof(damageType), damageType, "真實傷害不過護甲"),
+    };
 
     public int? DamageCapOf(int maxHealthPoints) =>
         DamageCapPercent is { } percent ? Math.Max(1, Round(maxHealthPoints * percent / 100)) : null;

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Infrastructure.Content;
@@ -227,6 +228,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ResetCooldown":
                 AllowEffect(element, kind, "kind");
                 return new ResetCooldownEffect();
+            case "ArmorSubstitution":
+                AllowEffect(element, kind, "kind", "rounds", "damageType", "armor");
+                return new ArmorSubstitutionEffect(Enum<DamageType>(element, "damageType", "傷害類型"), Enum<SkillArmor>(element, "armor", "護甲"), rounds);
             case "DamageCap":
                 AllowEffect(element, kind, "kind", "percentOfMaximumHitPoints");
                 return new DamageCapEffect(Double(element, "percentOfMaximumHitPoints"));

@@ -219,7 +219,7 @@ public static class RoundResolver
             }
 
             var defense = DefenseKindOf(entry.part.DamageType);
-            var mitigated = CombatFormulas.Mitigate(amount, defense == AttackKind.Physical ? attacker.PhysicalArmor : attacker.MagicArmor, armorPenetration: 0);
+            var mitigated = CombatFormulas.Mitigate(amount, attackerModifiers.ArmorAgainst(entry.part.DamageType, attacker), armorPenetration: 0);
             return attackerModifiers.DamageTaken(defense, mitigated);
         });
         return (attackerModifiers.Capped(damage, attacker.MaxHealthPoints), landed.Count > 0 && landed.All(entry => entry.part.DamageType == DamageType.True));
@@ -333,7 +333,7 @@ public static class RoundResolver
 
         var defense = DefenseKindOf(damageType);
         var physicalDefense = defense == AttackKind.Physical;
-        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(physicalDefense ? defender.PhysicalArmor : defender.MagicArmor, attackerSkills.ArmorIgnorePercent), attacker.ArmorPenetration);
+        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(defenderSkills.ArmorAgainst(damageType, defender), attackerSkills.ArmorIgnorePercent), attacker.ArmorPenetration);
 
         var resisted = !physicalDefense && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
