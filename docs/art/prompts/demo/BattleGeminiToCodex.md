@@ -428,6 +428,12 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 閃避照男魔導師改代名詞，裙襬、短披肩和長髮往左後飄。倒下格現用圖杖插在地上被握著，補「沒有手碰到杖」。
   - 男魔導師當圖 1：給女魔導師不照短髮、臉、體型；給其他職業不照長袍、披肩、杖、配色。
   - 包在 `.design-work/out/prompt-pack-11-archmage-f/pose/`（prompt-pose.txt 約 12.5k 字）。
+  - Gemini 圖（`gemini/archmage-f-pose/gemini-pose.webp`）使用者：「看起來動作沒有太大問題」。
+    - 同男魔導師：圖 1152×864，切格放大 1.75 倍成 `archmage-f-pose-x175/`；Gemini 又把短披肩畫成長斗篷，`amfbrief-*.txt` 寫明照圖 2 的短披肩。
+    - 男魔導師修過的兩點一開始就寫進說明：揮擊格杖整支畫在身體和衣服上面；杖是一根筆直的棍子，拳頭上下兩段對在同一直線。
+    - 圖 2＝現用女魔導師待機格放大白底（`amfstyle-codex-idle.png`）。`run-amf.sh` 三張各 60 秒；C 的勝利格近側袖子有一塊發亮的紫斑，加「兩邊袖子同色、不發亮」重跑 C2。
+    - `post.py amfcfg src=archmage-f-pose-x175 9=C2`（縮放 0.73、0.73、0.71）→ `post11.py codexfromgem/amfcfg-4x3.png archmage-f-codexfromgem trial-amfcfg-archmage-f`（379×330，anchor 0.9333）；站姿人高 413～432。對照 `compare4.py amf` → `shots/cfg4amf-*.png`。
+    - 素材庫 v611：二階板候選列 `archmage-f-codexgem`。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
