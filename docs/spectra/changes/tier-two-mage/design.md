@@ -1,21 +1,33 @@
 ## Context
 
-現況（2026-12-15 讀內容與程式確認）：
+現況（2026-12-15 讀內容與程式確認；2026-12-19 祈禱師（tier-two-priest，commit d92bda6b..4260928d）、吟遊詩人（tier-two-bard，commit 4260928d..ecda66b3）封存後逐項重對過內容檔、程式與測試）：
 
 - job-12 叫魔導師，二階，轉職條件是術士熟練度 Lv 3。`job-skills.json` 掛八招原版技能：skill-165 魔法連擊、skill-171 魔力吸收、skill-176 弱化詛咒、skill-183 魔力爆發、skill-340 精靈之力、skill-374 燃燒魔力、skill-404 瘟疫的微笑、skill-474 煉獄。這八招沒有別的職業在教。怪物技能（`monster-skills.json`）用到其中七招（skill-474 沒有）；武器（`items.json` 的 `weaponSkill`）用到 skill-176 與 skill-340 各三件。
 - 奧義 skill-607 叫隕星：主動攻擊、1 級，內容是暫代的（冷卻 4、SP 364、依智力追加魔法傷害）。怪物、道具、任務都沒有用到它；圖示清單裡沒有它的圖。
 - 技能零件（`SkillParts.cs`、`SkillStrike.cs`、`RoundResolver.cs`）已經有：
   - 出手清單，每筆有下數（`hits`）、調整、命中後效果；一筆可以等前面全部命中才打（`when` 只有 `AllPreviousStrikesHit` 一個值，劍士的十字斬在用）。
   - 攻擊技能同一級、作用在自己身上的能力增減（`rounds` 1）只算在那一次出手（規格 battle-turn-flow；刺客的要害狙擊用它降自己的命中值）。
-  - 常駐、自己的戰鬥值百分比增減與暴擊傷害點數增減（`MagicCriticalRating`、`MagicCriticalDamage` 都在 `SkillStat` 裡；正式內容有 31 筆常駐、自己的戰鬥值或暴擊傷害增減）。
+  - 常駐、自己的戰鬥值百分比增減與暴擊傷害點數增減（`MagicCriticalRating`、`MagicCriticalDamage` 都在 `SkillStat` 裡；2026-12-15 數到正式內容有 31 筆常駐、自己的戰鬥值或暴擊傷害增減，之後沒有重數）。
   - `DamageReduction` 可以只減魔法傷害；自己的 `MagicArmor` 百分比增減。
   - `ResetCooldown`（等出手打完、條件成立時這次不進冷卻），等出手的條件有 `AnyStrikeCritical`。
 - 沒有的：等前面「全部暴擊」的出手條件；受到傷害時換一種護甲算；把傷害改扣 SP；延後幾回合才打的出手；照比例縮短冷卻。一下攻擊的結算順序是護甲 → 魔法抵抗（只有魔法類型）→ 減傷 → 單次傷害上限，護甲照那一份的類型取（`RoundResolver.Part`）。
-- 戰鬥中三方（主角、寵物、怪物）各有自己的 SP（`WogBattle` 的 `Fighter.ManaPoints`）。攻擊事件沒有 SP 的欄位；技能事件有 `OpponentManaPointsLoss`。觸發的技能事件有 `triggerKind`（`FollowUp`、`Endured`、`Reflected`、`Executed`）。
-- 回合開頭的結算（規格 battle-turn-flow 第 2 步）：持續傷害，再來每回合回復；沒有延遲出手。
-- 任務：mission-328「時光之流，真理之鑰(1)」要求 job-12 與 skill-404 Lv 1（前置 mission-317）；mission-329 的前置是 mission-328，mission-330 的前置是 mission-329。monster-479、monster-480 的 `missionId` 是 mission-329，monster-481 的是 mission-330；三隻在 `encounters.json` 各 4 列（共 12 列），在 `monster-skills.json` 是 3、3、2 列（共 8 列）。沒有別的任務以 mission-330 為前置。mission-328 要打的 monster-163 沒有 `missionId`，是一般的怪。mission-244、245（魔導師修煉）只要求 job-12、沒有技能條件。
+- 戰鬥中三方（主角、寵物、怪物）各有自己的 SP（`WogBattle` 的 `Fighter.ManaPoints`）。攻擊事件沒有 SP 的欄位；技能事件有 `OpponentManaPointsLoss`。觸發的技能事件有 `triggerKind`（`SkillTriggerKind`：`FollowUp`、`Endured`、`Reflected`、`Executed`、`Rescued`、`Amplified`；後兩個是祈禱師、吟遊詩人加的）。
+- 回合開頭的結算（規格 battle-turn-flow 第 2 步，這一條主規格沒有被祈禱師、吟遊詩人改過）：持續傷害，再來每回合回復（含祈禱師加的常駐回復，記在當下的時間、不推進時鐘），然後三方的 `ExpireAtRoundStart`；沒有延遲出手。
+- 任務：mission-328「時光之流，真理之鑰(1)」要求 job-12 與 skill-404 Lv 1（前置 mission-317）；mission-329 的前置是 mission-328，mission-330 的前置是 mission-329。monster-479、monster-480 的 `missionId` 是 mission-329，monster-481 的是 mission-330；三隻在 `encounters.json` 各 4 列（共 12 列），在 `monster-skills.json` 是 3、3、2 列（共 8 列）。沒有別的任務以 mission-330 為前置。mission-328 要打的 monster-163 沒有 `missionId`，是一般的怪。mission-244、245（魔導師修煉）只要求 job-12、沒有技能條件。2026-12-19 重對：以上列數都沒有變；帶 `requiredSkill` 的正式任務只剩 mission-328 與 mission-337（skill-267 Lv 2）。
+- **內容數量**（2026-12-19 用腳本數 `backend/content`，並對過測試裡的期望值）：技能 111、任務 323（其中一般任務 315、每日 8）、怪物 455（其中任務怪 100）、遭遇 836 列、怪物技能 649 列、職業技能關聯 41 列。這份做完後預期：技能 114（新增 skill-741～743，skill-607 是改寫）、任務 320（一般 312）、怪物 452（任務怪 97）、遭遇 824、怪物技能 641、關聯 36（job-12 的 8 列換成 3 列）。有出手清單的正式技能現在是 9 招（skill-701、703、705、708、711、721、731、751、771），做完後多 skill-607 與 skill-741 共 11 招。
 - mission-330 的報酬 item-3265「時空碎片」沒有別的來源（怪物掉落、商店、其他任務都沒有），recipe-178（做出 item-3272「黃昏權杖．滅」，前置 mission-317）要用它當材料。
-- 主規格裡拿魔導師舊技能當職業技能例子的有三條：skill-learning「Learning rejections and their order」、public-game-data「Public job list with skills」、job-change「Job list carries each job's skills」，都是「魔導師學魔力爆發（skill-183，前置魔法連擊 skill-165 Lv 3）」（騎士那次改過來的）；對應的測試是 `SkillServiceTests.RejectionRows` 的一列、`PublicEndpointsTests` 與 `JobServiceTests` 各一段，都載入正式內容，job-12 一拿掉 skill-183 就會失敗。測試內容（`backend/EndlessBattle.Tests/TestContent`）裡有一招帶前置的技能：測試狂戰士（`berserker`）教狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級，Lv 1 學費 500）。其他提到這些舊技能的規格（skill-effects、monster-skills、battle-turn-flow）講的是技能本身或怪物，技能還在，不用改。
+- 主規格裡拿魔導師舊技能當職業技能例子的有三條：skill-learning「Learning rejections and their order」、public-game-data「Public job list with skills」、job-change「Job list carries each job's skills」，都是「魔導師學魔力爆發（skill-183，前置魔法連擊 skill-165 Lv 3）」（騎士那次改過來的）；對應的測試是 `SkillServiceTests.RejectionRows` 的一列、`PublicEndpointsTests` 與 `JobServiceTests` 各一段，都載入正式內容，job-12 一拿掉 skill-183 就會失敗。測試內容（`backend/EndlessBattle.Tests/TestContent`）裡有一招帶前置的技能：測試狂戰士（`berserker`）教狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級，Lv 1 學費 500）。其他提到這些舊技能的規格（skill-effects、monster-skills、battle-turn-flow）講的是技能本身或怪物，技能還在，不用改。2026-12-19 重對：三條主規格與三處測試（`SkillServiceTests.RejectionRows` 的 `skill-183` 那一列、`PublicEndpointsTests` 與 `JobServiceTests` 驗 job-12 的 skill-183）都還是魔導師的例子；public-game-data 那一條的 job-10 已由祈禱師改成劍士，重併時保留。
+- **祈禱師、吟遊詩人加進戰鬥與後台的東西**（2026-12-19 讀程式確認；這份的新零件要接在它們上面）：
+  - 低血回復（`Rescue`）的檢查點：`WogBattle` 用 `rescueDue` 記下這次受到大於 0 傷害的一方（`AfterDamage` 裡加入），在每一下的斬殺與反射之後、命中後效果（`StrikeLanded`）之前、每一招技能結算並記事件之後、每一跳持續傷害之後各呼叫一次 `Rescue(atSeconds)`；被反射打中的一方在每一個反射的傷害之後就先檢查（`RescueReflected`）。一下打中之後的順序是：傷害 → 攻擊事件 → 斬殺 → 反射（逐個，被打的一方逐個檢查低血回復）→ 低血回復 → 命中後效果。
+  - 常駐的 `RestoreOverTime`（`rounds` 0、`percentOfMaximum`）與 `whileBuffed`；「身上有增益」是 `SkillCaster.IsBuffed`／`BuffsCompanion`，只看有發動條件的技能裡正在生效的正值能力增減（對自己或我方）、`DamageReduction`、`RestoreOverTime`、`Reflect`，常駐技能不算。
+  - `Cleanse`（解除對手掛在自己身上的暈眩、持續傷害、負值能力增減）、`CastAmplify`（施放有發動條件的輔助技能時擲一次，放大那一次的正值能力增減、`DamageReduction` 的百分比、每回合回復）與既有的 `BuffAmplify`（合奏）放大同一批值。
+  - `SkillTarget` 現在有三個值（`Caster`、`Opponent`、`OwnSide`）；`SkillCaster.SelfOrOpponent` 是遇到沒定義的值會丟例外的 switch。這份不加對象，新效果也沒有 `target` 欄位。
+  - 沉默機率的加成（`chanceBonus`）在擲沉默時讀對手的目前與最大 HP；延遲出手的 `onHit` 若帶沉默，讀的是落下那一下、低血回復之後的 HP（照現有 `StrikeLanded` 的順序）。
+  - `SkillPartRules`（在 `EndlessBattle.Domain/Skills/SkillParts.cs`）的 `LevelPartsProblem(level, role)` 檢查串現在是：`EffectChanceProblem` → `StatChangeAmountProblem` → `RestoreAmountProblem` → `PriestPartsProblem` → `BardPartsProblem` → `HealthPointThresholdProblem` → `TriggerProblem` → `ResetCooldownProblem` → `ReduceCooldownProblem` → `ExtensionProblem` → `RestoreOverTimeProblem` → `FreeSkillPointsProblem` → `ReflectProblem` → `AlwaysOnEffectProblem` → `OpeningRoundsProblem` → `AssassinEffectProblem`。出手的規則在 `FindStrikeProblem(role, timing, levels)`，每一級只帶（級數、出手清單、有沒有 `MultiHit`、有沒有帶 `when` 的效果），沒有冷卻、也沒有 `strikeDelayRounds`。後台存草稿（`SkillPartsCheck`、`SkillStrikeCheck`）與預覽（`SkillPreviewText.Of`）只呼叫這兩個；`RoleProblem` 只在整份內容載入時跑。
+  - 後台技能紀錄（`SkillRecord.cs`）效果種類的 `JsonDerivedType` 清單現在到 `Cleanse`、`Rescue`、`CastAmplify`；`SkillEffectRecord` 基底帶可省略的 `when`；`ResetCooldownEffectRecord` 沒有自己的欄位；`SkillLevelRecord` 有 `Cooldown` 與可省略的 `Strikes`，`SkillStrikeRecord.When` 直接用 Domain 的 `StrikeWhen`（列舉加值會改到 admin 的 OpenAPI）。`SkillEffectRecordConversion.ToLevel` 會帶冷卻、條件、效果與出手（消耗留空）。
+  - 前端：`battleEvents.ts` 的 `skillTriggerKinds` 到 `Amplified`；`battleLog.ts` 玩家與怪物／寵物兩個分支各有 `Rescued`、`Amplified` 的句子，`lasting` 與 `Reflected` 的分支提早 return、不寫失去 SP 那一句（其他技能事件已經會寫 `<對象>失去 N 點 SP。`）；`stageModel.ts` 只在主角自己的技能事件用 `manaPointsAfter` 更新 SP。
+  - 舊職業名：job-10 劍士、job-13 祈禱師、job-16 吟遊詩人都已改完（內容、`jobTexts.ts`、測試假資料、主規格的兩張職業表）。job-12 的名稱不變（`jobs.json` 是魔導師、`jobTexts.ts` 是 Archmage／「鑽研高階魔法的魔導師。」），這份沒有要改的舊名。
+  - 會被這份的內容弄紅、原本沒列的既有測試（2026-12-19 找到）：`AdminSkillTests.Skills_SaveJobsWithTheSkill` 拿 skill-474 把職業從 job-12 改成 job-13、斷言 `job-skills.json` 恰好一列不同（job-12 不教 skill-474 之後變成多一列）；`OfficialSkillTests.NewSkillIds`（601～606、701～708、711～713、721～723、731～733、751～753、771～773）不含 skill-607 與 741～743，改寫後的隕星（冷卻 10、只有 `ShortenCooldown`）不合「暫定類型與冷卻」的規則；`Support/CustomContent.cs` 的 `NewSkillIds` 不含 741～743（`OfficialSkillValueNamesTests` 的匯入技能數 76 靠它）；`JsonGameContentTests.Only_the_new_skills_have_strikes` 的 9 招名單；`OfficialContentSnapshotTests` 的怪物數 455、任務數 323；`AdminMissionTests` 的任務數 323。
 
 技能表的數字來自機制成品（`.design-work/work/mechanics/skilldata.py`），是 Claude 擬的示意值，沒有模擬過；學習金額沿用劍士、騎士、刺客那一套。全部都可以在後台改。
 
@@ -74,7 +86,7 @@ item-3265「時空碎片」與 recipe-178 留在內容裡不動（Claude 的決�
 
 ### 實作順序與規格例子改用測試內容
 
-主對話定的實作順序：tier-two-priest → tier-two-bard → tier-two-mage → 其餘。輪到這份時 job-13 已經是祈禱師、不教星芒；其他還有前置技能的正式職業（武術家、舞者）之後也都會換掉。所以三條拿「魔導師學魔力爆發」當例子的規格不再借任何正式職業的舊技能，改用測試內容裡的「測試狂戰士（`berserker`）學狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級）」：
+主對話定的實作順序：tier-two-priest → tier-two-bard → tier-two-mage → 其餘。祈禱師、吟遊詩人都已封存（2026-12-18）：job-13 不教星芒、job-16 不教舊的七招；2026-12-19 數過，正式內容還教帶前置技能的職業只剩 job-12 自己與 job-15 武術家，武術家之後也會換掉。所以三條拿「魔導師學魔力爆發」當例子的規格不再借任何正式職業的舊技能，改用測試內容裡的「測試狂戰士（`berserker`）學狂暴爆氣（`advanced-burst`，前置爆氣 `burst` Lv 3，最高 5 級）」：
 
 - skill-learning「Learning rejections and their order」：那一列註明用測試內容；表上其他列照舊用正式內容。
 - public-game-data「Public job list with skills」：正式內容的例子只留戰士；帶前置的技能另外一個例子，用測試內容。
@@ -82,11 +94,29 @@ item-3265「時空碎片」與 recipe-178 留在內容裡不動（Claude 的決�
 
 測試跟著改成載入測試內容（三個測試檔本來就各有測試內容的 service／factory）。這一項和魔導師的內容無關，現在的內容就做得了，所以抽成獨立任務排在換內容之前，換內容那一項做完時不會留下紅的測試。
 
-給主對話：這份的 MODIFIED 條文是以 2026-12-15 的主規格為底。tier-two-priest、tier-two-bard 先封存後，下列條文要先以當時的主規格重新對齊再實作，不然封存時會蓋掉它們加的內容：adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」、missions「Completing a mission」、wog-content-import「Missions, monsters and recipes use the extended rules」（三條 priest 與 bard 都會改）；其中 wog-content-import 那一條，這份照抄了主規格現在的情境「`mission-334` 的 `requiredSkill` 是 `skill-384` Lv 2」；tier-two-bard 封存後主規格那個情境會改指 `mission-337`／`skill-267` Lv 2，重新對齊時這一處要跟著換，不能把舊的抄回去。bard 另外會改 skill-strikes「A strike replaces the normal attack of that action」與 pet-combat「Effects stay with the combatant they belong to」，這份的延遲出手與「效果屬於持有者」的句子要對照它改完的版本再看一次。tier-two-priest 的 design 說「主規格裡拿 job-13 舊技能當例子的三處都還成立」，照這個順序仍然成立（它做的時候例子還是魔導師的）。
+**重併紀錄（2026-12-19）**：這份的 MODIFIED 原本以 commit 39247113 的主規格為底。祈禱師、吟遊詩人封存後（主規格在 commit ecda66b3），每一條以當下主規格的全文為底、套上這份原本相對於舊主規格的改動，逐條比對過「重併後和現在主規格的差異」只剩這份自己的改動：
+
+- 主規格有變、兩邊都留的 4 條：
+  - adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」：保留 `Rescued`、`Amplified`、沉默那一句與它們的句子和情境（A rescue after enduring、兩個不佔時間的回復、The player silences the monster、An amplified cast…），再加 `Delayed`；`triggerKind` 的清單是 `FollowUp`、`Endured`、`Reflected`、`Executed`、`Rescued`、`Amplified`、`Delayed`。
+  - missions「Completing a mission」：移除清單在 mission-331～333／monster-483、mission-334～336／monster-485 後面接 mission-328～330 與 monster-479、480、481。
+  - wog-content-import「Missions, monsters and recipes use the extended rules」：例外的任務怪是 monster-473、475、476、479、480、481、483、485 八隻（七個任務的任務怪）；保留「忙碌的一天」「希望之歌．狂氣之舞」兩個情境；技能條件的例子照主規格現在的 mission-337／skill-267 Lv 2（沒有把舊的 mission-334 抄回去）；這份自己的情境改名成「The 時光之流，真理之鑰 missions and their monsters are left out」，寫法比照另外兩個。
+  - public-game-data「Public job list with skills」：保留 job-10（劍士）。
+- 主規格沒有變、差異和原本相同的 4 條：battle-turn-flow「A round runs in a fixed order」、job-change「Job list carries each job's skills」、skill-learning「Learning rejections and their order」、skill-strikes「A strike entry can wait for the earlier entries」。
+- 新加 1 條 MODIFIED：skill-strikes「Attack skill levels can define a strike」。它的情境「Only the new skills have strikes」現在列 9 招，這份的 skill-607（改寫後有出手）與 skill-741 要接上去，原提案漏了；以現在主規格的全文為底，只改名單那一行（11 招，照編號字串排序）。
+- ADDED 的條文和主規格現有條文沒有同名的。bard 改過的 skill-strikes「A strike replaces the normal attack of that action」（只換了職業名）與 pet-combat「Effects stay with the combatant they belong to」（多了 `OwnSide` 的例外）對照過：延遲出手的「不打出手清單、改打普通攻擊」與「效果屬於持有者」兩句都仍然成立，`ArmorSubstitution`、`DamageToSkillPoints` 沒有 `target`，不會經 `OwnSide` 到夥伴身上。
+- 主規格在開工前又變了的話，tasks 1.1 再併一次；封存前 tasks 5.4 再對一次。腳本在 session 的 scratchpad `rebase-mage/`（`rebase.py`、`resolve.py`），沒有進 repo。
 
 ### 後台紀錄要排在內容之前
 
 後台讀 `skills.json` 是整檔轉換：`ContentCodec` 設了 `UnmappedMemberHandling.Disallow`（不認得的鍵就失敗）、`SkillRecord` 底下的效果／條件／調整是固定的 `JsonDerivedType` 清單、列舉不收未知的值。所以正式內容一出現新的效果種類（`ArmorSubstitution`、`DamageToSkillPoints`、`ShortenCooldown`）、新的列舉值（出手 `when` 的 `AllPreviousStrikesCritical`）或新的鍵（一級的 `strikeDelayRounds`），`SkillCodecTests.SkillCodec_RoundTripsContentFiles` 與用正式內容的 Admin 測試就會失敗，直到後台紀錄支援它們。
+
+2026-12-19 重對：`JsonDerivedType` 清單現在到 `CastAmplify`，這次加 `ArmorSubstitution`、`DamageToSkillPoints`、`ShortenCooldown` 三種；`SkillLevelRecord` 加可省略的 `strikeDelayRounds`（沒有時不寫這個鍵）；`SkillStrikeRecord.When` 直接用 Domain 的 `StrikeWhen`，列舉一加值 admin 的 OpenAPI 就會變，所以 `AllPreviousStrikesCritical` 那一項（tasks 1.2）就要重產 admin 的 OpenAPI 與 `schema.ts`。
+
+前兩個職業審查的教訓（這份照做）：
+
+- 後台的紀錄表達得出來的錯，都要由 Domain 的 `SkillPartRules` 擋（存草稿回 400、預覽回 problem），不能只放 `SkillPartsReader` 或 `JsonGameContent`——存草稿與預覽走的是紀錄轉成 Domain 型別再呼叫 `LevelPartsProblem` 與 `FindStrikeProblem`，不經過 reader。這次屬於這一類的：`ArmorSubstitution` 的 `armor` 和傷害類型原本用的相同、傷害類型是 `True`、`rounds` 小於 1、放在常駐／`onHit`／攻擊技能、帶 `when`／`trigger`／`whileHitPointsBelow`／`extension`／`openingRounds`；`DamageToSkillPoints` 的 `percent` 範圍與同樣的位置限制；`ShortenCooldown` 沒有 `when`、`percent` 不在 1～99、位置、和 `ResetCooldown` 同級；`strikeDelayRounds` 不在 1～10、沒有出手清單、大於冷卻、時機是 `AfterNormalAttackHit`。攻擊技能不能有的限制放 `LevelPartsProblem`（它收 `role`），不放 `RoleProblem`。`strikeDelayRounds` 的四條要看冷卻與時機：`FindStrikeProblem` 收時機但每一級沒有冷卻與延遲，`LevelPartsProblem` 有冷卻但沒有時機——要嘛替 `FindStrikeProblem` 的每一級多帶這兩個值（`SkillStrikeCheck`、`SkillPreviewText`、`JsonGameContent` 三個呼叫處一起改），要嘛把時機傳進零件檢查；選哪一種由 dev 決定，但四條都要從存草稿與預覽擋得到。只有「不認得的列舉名稱」（未知的 `damageType`、`armor`）與「欄位寫在不認得它的效果種類上」由 reader 與 JSON 轉換擋。
+- 紀錄的欄位改成可省略之後，不能有地方對 null 取值：`strikeDelayRounds` 是可省略的整數，`ShortenCooldownEffectRecord` 的 `when` 來自基底、可省略（少了要回 400，不能丟 `NullReferenceException`）；`SkillEffectRecordConversion.ToEffect` 與 `SkillSummary` 產生文字時都要先過檢查。
+- 後台表單：整數欄位（`strikeDelayRounds`、`ShortenCooldown` 的 `percent`、各個 `rounds`）不能輸入小數；`DamageToSkillPoints` 的 `percent` 可以有小數（規格例句有 12.5）。這次沒有巢狀欄位，沒有「只填一半被默默丟掉」的情形；但表單來回（`skillEffectRows`、`skillFormValues`、`SkillVo`、`SkillConverter`、`skillLabels`、`SkillEffectFields`、`SkillStrikeFields`）要帶新欄位，換效果種類時舊種類的欄位不跟著送出。admin 情境的測試同時斷言存出的資料與預覽文字。
 
 任務因此分兩段：後台紀錄的後端部分（紀錄型別、轉換、codec、admin 的 OpenAPI 與 `schema.ts` 重產、讓 `admin` 的 `pnpm check` 通過的最小標籤）排在換內容之前；表單欄位與「正式內容的四招讀出再寫回不變」留在內容之後。這樣換內容那一項做完時不會留下紅的測試。
 
@@ -126,7 +156,7 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - 其他照原本的類型走：物理類型不判魔法抵抗、吃的是物理的減傷；反射用的「護甲前的傷害」不變；真實傷害不受影響。
 - 兩個方向都可以設（物理改用魔法護甲、魔法改用物理護甲），`armor` 一定要是那個類型原本不用的那一種。
 - 這次只開放放在輔助技能、有持續回合（至少 1）的一級；不能放在出手的 `onHit`、攻擊技能、常駐的一級，不能帶 `when`、`trigger`、`whileHitPointsBelow`、`extension`、`openingRounds`。之後有常駐的需求再放寬。
-- 效果屬於持有者自己：主角的魔力盾不會改變打在寵物身上的傷害（規格 pet-combat 現有的規則）。
+- 效果屬於持有者自己：主角的魔力盾不會改變打在寵物身上的傷害（規格 pet-combat 現有的規則）。bard 加的 `OwnSide` 只適用 `StatChange`，這個效果沒有 `target` 欄位。
 
 沒有做成「物理護甲暫時等於魔法護甲」的能力增減：那樣會連反過來的效果（對手降物理護甲的技能）一起被蓋掉，而且寫不出「魔法改用物理護甲」。
 
@@ -146,6 +176,7 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - 對怪物的累計傷害（`BattleOutcome.DamageDealtToMonster`、逾時事件的 `DamageDealt`，逾時經驗與平衡報告在用）只算實際扣掉的 HP，改扣 SP 的那一份不算（主對話的決定、可改）。
 - 同一筆技能事件同時有 `ReduceSkillPoints` 削減的 SP 與改扣的 SP 時（例如一招又削減 SP 又削減目前 HP）：先扣削減的，改扣的那一份以剩下的 SP 為限，`opponentManaPointsLoss` 是兩者相加（Claude 的決定、可改）。正式內容現在沒有這種組合。
 - 限制同 `ArmorSubstitution`：輔助技能、有持續回合的一級。
+- 實作位置（2026-12-19 對程式）：`WogBattle.AfterDamage(fighter, damage)` 是記低血回復、判撐住的地方，傷害要先分好、把 HP 那一份傳進去；好幾下、好幾個反射時每一筆各自分，用當下剩的 SP（後面的一下看到的是前面扣過的 SP）。
 
 事件：攻擊事件的 `parts` 與 `damage` 回報 HP 那一份（改扣 SP 的量先從魔法那一份扣，再扣物理那一份，和單次傷害上限的寫法一致），新欄位 `targetManaPointsLoss` 是改扣的 SP。持續傷害、削減目前 HP、反射的技能事件用現有的 `opponentManaPointsLoss` 帶改扣的 SP，`damage` 是 HP 那一份、`OpponentHealthPointsAfter` 照實際的 HP。欄位名稱沿用事件現有的 `ManaPoints` 用字。
 
@@ -180,6 +211,7 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - 「每消耗 1 SP 加傷害」的調整用發動時付的 SP。
 - 對象：主角與寵物的打怪物；怪物的打牠發動那一回合的目標，那個目標是寵物而寵物已經退場時改打主角。寵物退場時牠還沒落下的延遲出手取消。
 - 戰鬥在落下前結束（或到 40 回合）就不落下。
+- 低血回復的檢查點（2026-12-19 照主規格「Restoring once when HP falls low」補上的推論）：延遲的每一下是一下攻擊，照現有順序走——傷害 → 攻擊事件 → 斬殺 → 反射（逐個檢查）→ 被打的一方檢查低血回復 → 命中後效果；所以 2 下的延遲出手，第二下打在回復之後的 HP 上。規格多一個情境。
 - 載入檢查：冷卻至少要等於 `strikeDelayRounds`；時機是普通攻擊命中後的技能（追加出手）不能用。同一級可以有 `ResetCooldown` 或 `ShortenCooldown`（兩個不能同時有，見下一節）。
 - 事件：落下時先記一筆這招的技能事件，`triggered` 為 true、`triggerKind` 是新的 `Delayed`，再記每一下的攻擊事件；整次落下佔一個動作的時間。
 
@@ -199,10 +231,25 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 
 沒有改成替 `ResetCooldown` 加一個比例欄位：「重置」加上 50% 的名字會讓人看錯，現有內容與規格也都寫著它沒有其他欄位。
 
+### 和祈禱師、吟遊詩人零件的關係（2026-12-19 照既有定義推得，待主對話確認）
+
+這一節沒有新的設計決定，是把前兩個職業的定義套到這份的零件上得到的結果，寫成規格 skill-effects「The mage parts beside the priest and bard parts」與 skill-strikes 延遲出手的一個情境；主對話不同意哪一條就改那一條。
+
+| 問題 | 照既有定義的結果 | 依據 |
+| --- | --- | --- |
+| 延遲出手的傷害經不經過低血回復（`Rescue`）的檢查點 | 經過，每一下之後檢查（反射逐個檢查） | 「Restoring once when HP falls low」：任何來源大於 0 的傷害之後、好幾下時每一下之後 |
+| `DamageToSkillPoints` 生效時低血回復看什麼 | 看分完之後剩下的 HP；改扣 SP 的那一份不算掉的 HP。有傷害的一下 HP 那一份至少 1，所以一定會檢查 | 同上（看的是傷害套用後的 HP） |
+| `ArmorSubstitution`、`DamageToSkillPoints` 算不算「身上有增益」（和聲的 `whileBuffed`） | 不算。所以魔力盾 Lv 1～4（只有換護甲與降自己的魔法護甲）不讓和聲回復，Lv 5 起因為帶 `DamageReduction` 才算 | 「A restore over rounds can wait for a buff」明列四種效果，其他種類都不算 |
+| 安可（`CastAmplify`）與合奏（`BuffAmplify`）放不放大 | 只放大魔力盾 Lv 5 起的 `DamageReduction`（10% → 安可擲中 20%）；換護甲、改扣 SP 的百分比、降自己的魔法護甲（負值）不變。魔力盾 Lv 1～4 沒有可放大的值，安可不擲。魔力盾算進合奏的 N。隕星、魔法連擊是攻擊技能，不適用 | 兩條都明列放大的值；`CastAmplify` 只在有那些值時才擲 |
+| 解除減益（`Cleanse`）解不解得掉 | 解不掉：換護甲、改扣 SP、魔力盾降自己的魔法護甲都是施放者自己身上的效果，不是對手掛上來的；還在等落下的延遲出手不是掛在目標身上的效果，也不會被解掉 | 「Removing harmful effects from the caster」：只解對手技能掛上來的暈眩、持續傷害、負值能力增減 |
+| 延遲出手的 `onHit` 帶沉默機率加成（`chanceBonus`）時讀哪個 HP | 落下那一下、低血回復之後的 HP | bard 的設計與現有 `StrikeLanded` 的順序 |
+| 專注（常駐）算不算增益、會不會被放大 | 不算、不會（常駐技能） | 三條都排除常駐技能 |
+
 ### 戰報與畫面
 
+- `SkillTriggerKind` 現在到 `Amplified`，`Delayed` 接在它後面；前端照 `Rescued`、`Amplified` 的做法改三處：`battleEvents.ts` 的 `skillTriggerKinds`、`battleLog.ts` 玩家與怪物／寵物兩個分支（`adventureData.ts` 的轉換靠 `skillTriggerKinds`，不用另外改）。寵物帶的技能也可能延遲，規格的句子是 `<name>的<skill>落下！`（怪物與寵物共用；2026-12-19 補上寵物，原本只寫了怪物）。
 - `Delayed` 的技能事件寫成一句戰報，後面的攻擊事件照現有追加出手（`FollowUp`）的方式播放與寫句子，不播技能發動的演出、不做新的動畫。
-- 攻擊事件帶 `targetManaPointsLoss` 大於 0 時，戰報在那一下的句子後面多一句失去 SP，狀態框的 SP 跟著扣（被打的是主角時）。持續傷害、反射等技能事件帶 `opponentManaPointsLoss` 時同樣多這一句。
+- 攻擊事件帶 `targetManaPointsLoss` 大於 0 時，戰報在那一下的句子後面多一句失去 SP，狀態框的 SP 跟著扣（被打的是主角時）。持續傷害、反射等技能事件帶 `opponentManaPointsLoss` 時同樣多這一句（現在 `battleLog.ts` 的 `lasting` 與 `Reflected` 分支提早 return、不寫這一句，要補；其他技能事件已經會寫）。句子照被扣的一方明列三種：主角是「你失去…」、怪物與寵物用名字，不用「不是主角就是怪物」的寫法。
 - 狀態框的 SP（Claude 的決定、可改，選改動最少的統一做法）：凡是對象是主角、帶 `opponentManaPointsLoss` 的技能事件都扣狀態框的 SP，不分是改扣的還是被削減的。現在 `stageModel` 只在主角自己的技能事件用 `manaPointsAfter` 更新 SP，怪物削減主角 SP 的技能要等主角下一次放技能才對得上；這次一起補上，只改一個地方。
 - 命中的一下傷害不會是 0（改扣 SP 最多 99%），那一下的句子照一般命中寫，不加新句型。
 - 句子寫在規格 adventure-screen 的表。`triggerKind` 多一個值、攻擊事件多一個欄位會改到 OpenAPI 與 `schema.ts`，前端轉換層要認得。
@@ -221,7 +268,7 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 
 ### 圖示
 
-四張（skill-741、742、743、607）由 EBO-design 照一階與劍士、騎士、刺客圖示的畫風與規格產，用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入。圖到之前畫面顯示技能的佔位圖，不擋其他任務。
+四張來源圖已經交付（2026-12-19 確認檔案在）：`.design-work/out/skill-codex/skill-741.png`、`skill-742.png`、`skill-743.png`、`skill-607.png`，`--dry-run` 的預覽在 `.asset-preview/skills/`；清單 `frontend/src/assets/content-manifest.json` 還沒有這四招。由 EBO-design 照一階與劍士、騎士、刺客圖示的畫風與規格產，用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入。圖到之前畫面顯示技能的佔位圖，不擋其他任務。
 
 ### 硬規則
 
@@ -238,7 +285,8 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - 規格 tier-two-mage-skills 的表是內容的依據：四招的類型、時機、條件、消耗、冷卻、效果與每一級的數值。
 - 規格 skill-strikes、skill-effects、battle-turn-flow 新增與修改的條文是五個新零件的依據；每個情境與例子都要有測試。
 - 新零件對怪物與寵物同樣成立；這次不在怪物內容裡使用。
-- 載入檢查照 skill-effects「The mage parts are refused where they are not supported」與 skill-strikes 三條各自的例表；錯誤是 `GameContentException`，訊息點名技能與等級。
+- 載入檢查照 skill-effects「The mage parts are refused where they are not supported」與 skill-strikes 三條各自的例表；錯誤是 `GameContentException`，訊息點名技能與等級；後台存草稿（400）與預覽（problem）共用同一套規則。
+- 和祈禱師、吟遊詩人零件的關係照 skill-effects「The mage parts beside the priest and bard parts」。
 - 技能說明文字（`SkillSummary`）照 skill-effects「Effect text describes the mage parts」與 skill-strikes 各條的例句。
 - 後台：技能紀錄與表單可以讀寫五個新零件。
 - 戰報：照 adventure-screen 修改與新增的表。
@@ -250,7 +298,7 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 
 **失敗時**
 
-- 內容不合規則：載入丟 `GameContentException`；後台存草稿回 400 與載入的訊息，草稿不變（和之前的零件相同）。
+- 內容不合規則：載入丟 `GameContentException`；後台存草稿回 400 與載入的訊息，草稿不變；後台預覽不產生文字、回同一個問題（和之前的零件相同）。
 - 前端收到不認得的 `triggerKind`：照現有做法處理，這次只需要認得 `Delayed`。
 
 **驗收**
@@ -281,8 +329,8 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - **隕星可以帶到任何職業**：奧義練滿後其他職業也能裝，照那個職業自己的魔法傷害算；這是奧義原本的設計，這次不處理。
 - **新零件比前三個職業多**：五個零件加一個回合步驟，延遲出手牽涉回合流程、寵物目標與前端播放，是這次風險最高的一塊；任務把它排在其他零件之後、自己一項。
 - **事件裡的傷害變成 HP 那一份**：傷害改扣 SP 生效時，攻擊事件的傷害比「這一下原本的傷害」小；戰報多一句失去 SP 補上。
-- **其他二階職業的提案同時在寫**：skill-effects、skill-strikes、adventure-screen「Battle log lines…」、missions「Completing a mission」、wog-content-import 這幾條規格別的提案也會改，封存時要照順序合併（priest、bard 先）；延遲結算、冷卻增減、依暴擊觸發這類零件可能和別的職業重複，由主對話對齊。
-- **實作順序**：排在 tier-two-priest、tier-two-bard 之後；MODIFIED 條文要先對齊當時的主規格（見「實作順序與規格例子改用測試內容」）。
+- **其他二階職業的提案**：tier-two-priest、tier-two-bard 已封存，這份的 MODIFIED 已在 2026-12-19 重併（見「實作順序與規格例子改用測試內容」的重併紀錄）。還沒實作的二階提案（fighter、tamer、hexer、elemental-swordsman）也會改 adventure-screen「Battle log lines…」、missions「Completing a mission」、wog-content-import、skill-strikes「Attack skill levels can define a strike」的名單這幾條，這份封存後它們要以當時的主規格重併；延遲結算、冷卻增減、依暴擊觸發這類零件可能和別的職業重複，由主對話對齊。
+- **魔力盾 Lv 1～4 不算增益**：照 bard 定的「身上有增益」，換護甲與改扣 SP 不在名單裡，和聲遇到低等的魔力盾不回復、安可也不擲；直覺上魔力盾是增益，見 Open Questions。
 - **recipe-178 暫時做不出來**：見 Open Questions。
 - **立繪還是舊圖**：魔導師的職業圖沒有換。
 - 完成後仍不能部署 NAS（怪物重調前）。
@@ -295,3 +343,6 @@ Lv 10 加第二筆出手（魔法傷害 75%、1 下），帶新的條件 `AllPre
 - item-3265「時空碎片」與 recipe-178（黃昏權杖．滅）怎麼處理：這份設計先留著不動、暫時做不出來。其他選擇是把 recipe-178 一起移出內容，或另外給 item-3265 一個來源。
 - mission-244、245 的標題還寫著「弱化詛咒」「精靈之力」，job-12 已經不教這兩招；這次不改字，要不要改名或移掉由使用者決定。
 - 傷害改扣 SP 時，攻擊方照傷害回復的量用 HP 那一份還是全部；這份設計用 HP 那一份。
+- （2026-12-19 重併時新增）`ArmorSubstitution`、`DamageToSkillPoints` 要不要算「身上有增益」、改扣 SP 的百分比要不要被安可／合奏放大：照 bard 的定義都是「不」（見「和祈禱師、吟遊詩人零件的關係」）。要改成「算」就得改主規格 skill-effects「A restore over rounds can wait for a buff」「Amplifying a support skill when it is cast」「Amplifying buffs」三條（bard 的條文），這份沒有動。
+- （2026-12-19 重併時新增）延遲出手的每一下之後檢查對手的低血回復、`DamageToSkillPoints` 生效時低血回復看分完之後的 HP：照祈禱師的定義推得，已寫進規格，請確認。
+- （2026-12-19 重併時新增）wog-content-import 的句子改成「monster-473、475、476、479、480、481、483、485，七個任務的任務怪」（主規格現在寫五隻、五個任務；這份多三隻、兩個任務）。

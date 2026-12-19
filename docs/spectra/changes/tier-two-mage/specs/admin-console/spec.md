@@ -2,7 +2,7 @@
 
 ### Requirement: The skill form edits the mage parts
 
-The skill form SHALL let the developer set or clear `strikeDelayRounds` on a level that has strikes, choose the `when` value `AllPreviousStrikesCritical` for a strike entry after the first, and choose the effect kinds `ArmorSubstitution`, `DamageToSkillPoints` and `ShortenCooldown` with their fields. The effect preview of the form SHALL show the generated text of these parts.
+The skill form SHALL let the developer set or clear `strikeDelayRounds` on a level that has strikes, choose the `when` value `AllPreviousStrikesCritical` for a strike entry after the first, and choose the effect kinds `ArmorSubstitution`, `DamageToSkillPoints` and `ShortenCooldown` with their fields. The effect preview of the form SHALL show the generated text of these parts, and for a level that breaks a load rule of these parts it SHALL show the problem that saving would be refused with instead of a text. `strikeDelayRounds`, the `percent` of a `ShortenCooldown` and every `rounds` SHALL be whole-number inputs; the `percent` of a `DamageToSkillPoints` SHALL accept decimals. A skill opened in the form and saved without a change SHALL be sent as it was read, the new fields included, and changing an effect's kind SHALL NOT carry the fields of the old kind along.
 
 #### Scenario: Lengthen the delay of 隕星
 
@@ -28,3 +28,28 @@ The skill form SHALL let the developer set or clear `strikeDelayRounds` on a lev
 
 - **WHEN** the developer adds a `ShortenCooldown` effect with `percent` 30 and `when` `AnyStrikeHit` to a level with strikes
 - **THEN** the saved effect is `{ "kind": "ShortenCooldown", "percent": 30, "when": "AnyStrikeHit" }` and the preview shows `任一下命中後 冷卻縮短 30%`
+
+#### Scenario: Open and save without a change
+
+- **WHEN** the developer opens `skill-607` and then `skill-742` in the form and saves each without changing anything
+- **THEN** each saved skill equals the one that was read: `strikeDelayRounds` 2 and the `ShortenCooldown` with `percent` 50 and `when` `AnyStrikeCritical` on `skill-607`, and the `ArmorSubstitution` and `DamageToSkillPoints` effects with all their fields on `skill-742` at level 10, and each preview shows the same text as before
+
+#### Scenario: The preview names a broken part
+
+##### Example: edits
+
+| Edit | Preview | Save |
+| --- | --- | --- |
+| `skill-607`: `strikeDelayRounds` 11 | the problem of the level, no effect text | 400, draft unchanged |
+| `skill-607`: cooldown 1 with `strikeDelayRounds` 2 | the problem of the level, no effect text | 400, draft unchanged |
+| `skill-742` level 10: the `percent` of `DamageToSkillPoints` 100 | the problem of the level, no effect text | 400, draft unchanged |
+| `skill-742` level 1: `armor` of the `ArmorSubstitution` `PhysicalArmor` | the problem of the level, no effect text | 400, draft unchanged |
+| `skill-607`: the `when` of the `ShortenCooldown` cleared | the problem of the level, no effect text | 400, draft unchanged |
+
+- **WHEN** the developer makes the edit of a row
+- **THEN** the preview and the save are as in the row
+
+#### Scenario: Changing the kind drops the old fields
+
+- **WHEN** the developer changes the kind of the `ArmorSubstitution` effect of `skill-742` at level 1 to `DamageToSkillPoints`, sets its `percent` to 40 and saves
+- **THEN** the saved effect is `{ "kind": "DamageToSkillPoints", "percent": 40, "rounds": 4 }`, with no `damageType` and no `armor`

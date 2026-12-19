@@ -1,5 +1,39 @@
 ## MODIFIED Requirements
 
+### Requirement: Attack skill levels can define a strike
+
+A skill level in the content SHALL accept an optional `strikes` list of one or more entries, resolved in the order they are written. Each entry SHALL have `source` (`PhysicalDamage`, `MagicDamage`, `BothDamage`, `NormalAttack`, `Strength`, `Intelligence`, `Agility` or `Spirit`), `percent` (a number greater than 0 and at most 10000, decimals allowed), `damageType` (`Physical`, `Magic` or `True`), `judgedAs` (`Physical` or `Magic`) and an optional `hits` (an integer of 1 or more; 1 when omitted). The hits of a level SHALL be the sum of the hits of its entries and SHALL be at most 20. The judged side of an entry SHALL be the side of its source when the source is `PhysicalDamage` (physical) or `MagicDamage` (magic), and `judgedAs` when the source is a base stat. An entry whose source is `NormalAttack` SHALL have neither `damageType` nor `judgedAs`: its damage type and judged side SHALL be those of the caster's normal attack. An entry whose source is `BothDamage` SHALL have `physicalPercent` and `magicPercent` (each a number greater than 0 and at most 10000, decimals allowed) instead of `percent`, and neither `damageType` nor `judgedAs`: each of its hits SHALL have a physical part and a magic part. An entry of any other source SHALL have neither `physicalPercent` nor `magicPercent`. A level without `strikes` SHALL behave as before this capability existed. The skills imported from the original game SHALL NOT define strikes; the skills of the `tier-one-job-skills` capability MAY.
+
+#### Scenario: A single strike is loaded with its values
+
+- **WHEN** the content has an attack skill whose level 1 has `"strikes": [{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }]`
+- **THEN** the loaded level has one entry computed from physical damage at 150%, one hit, true damage, judged as physical
+
+#### Scenario: A stat source names its judged side
+
+- **WHEN** the content has an attack skill whose level 1 has `"strikes": [{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }]`
+- **THEN** the loaded level has one entry computed from spirit at 200%, two hits, magic damage, judged as magic
+
+#### Scenario: Entries keep their order and their own values
+
+- **WHEN** the content has an attack skill whose level 1 has `"strikes": [{ "source": "PhysicalDamage", "percent": 80, "hits": 2, "damageType": "Physical" }, { "source": "PhysicalDamage", "percent": 200, "damageType": "True" }]`
+- **THEN** the loaded level has two entries in that order, the first with two hits at 80% of physical type and the second with one hit at 200% of true type, three hits in all
+
+#### Scenario: A normal-attack source is loaded without a type
+
+- **WHEN** the content has a skill of timing `AfterNormalAttackHit` whose level 1 has `"strikes": [{ "source": "NormalAttack", "percent": 20 }]`
+- **THEN** the loaded level has one entry computed from the caster's normal attack at 20%, one hit
+
+#### Scenario: Only the new skills have strikes
+
+- **WHEN** the official content is loaded
+- **THEN** the skills `skill-607`, `skill-701`, `skill-703`, `skill-705`, `skill-708`, `skill-711`, `skill-721`, `skill-731`, `skill-741`, `skill-751` and `skill-771` have strikes at every level and no other skill has strikes
+
+#### Scenario: A two-sided source is loaded with its two percentages
+
+- **WHEN** the content has an attack skill whose level 1 has `"strikes": [{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 120 }]`
+- **THEN** the loaded level has one entry of source `BothDamage` with physical percent 90 and magic percent 120, one hit
+
 ### Requirement: A strike entry can wait for the earlier entries
 
 An entry of a level's `strikes` list SHALL accept an optional `when` whose value is `AllPreviousStrikesHit` or `AllPreviousStrikesCritical`. An entry with `AllPreviousStrikesHit` SHALL be thrown only when every hit of every earlier entry thrown in the same activation landed. An entry with `AllPreviousStrikesCritical` SHALL be thrown only when every hit of every earlier entry thrown in the same activation landed as a critical hit; a hit of two parts SHALL count as a critical hit when at least one part that landed is a critical. Otherwise the entry SHALL be skipped: no hit roll, no miss, no event. A skipped entry SHALL NOT count as a miss, and it SHALL keep a level effect's `AllStrikesHit` from holding: `AllStrikesHit` holds only when every hit of the level's list was thrown and landed (「Level effects can wait for the strikes」), whichever value skipped the entry; `AnyStrikeHit` and `AnyStrikeCritical` SHALL be decided on the hits that were thrown. Content loading SHALL fail with a `GameContentException` that names the skill and the level for any other value and for a `when` on the first entry. The strike line of the effect summary SHALL write an entry with `AllPreviousStrikesHit` as `全部命中後再造成 <its usual phrase>` and an entry with `AllPreviousStrikesCritical` as `全部暴擊後再造成 <its usual phrase>`. Both values SHALL behave the same in a monster's skill and in the skill a pet carries.
@@ -90,7 +124,7 @@ When a level with `strikeDelayRounds` N is activated in round R, the skill event
 
 While the strikes of an activation are waiting to land, the same skill SHALL NOT activate again: when it is tried it SHALL be skipped as a skill on cooldown is — no condition checked, no random number drawn, no cost paid — and the next attack skill SHALL be tried.
 
-The strikes SHALL be thrown at the beginning of round R + N, in step 2 of the round order (capability `battle-turn-flow`) after the restores over rounds and before the countdown of step 3: the player's pending strikes first, then the pet's, then the monster's; pending strikes of several skills of one combatant SHALL be thrown in the order the skills were activated. Every entry and every hit SHALL be resolved as a hit of a skill's strike is resolved in an action — source, judged side, hit and critical, adjustments, `when` of an entry, defense, magic resistance, `DamageReduction`, `DamageCap`, `onHit` effects, skills that follow a magic hit, `stacking`, `extension`, `Reflect`, `Execute` and `Endure` — with the values both combatants have at that moment. Because the landing comes before the countdown, an effect of either side whose last round was round R + N − 1 SHALL still apply to the delayed hits and SHALL NOT apply to the hits made later in round R + N. A `DamagePerSkillPointSpent` adjustment SHALL use the SP paid at the activation. The battle SHALL end at once when the player or the monster is brought to 0 HP, also when a `Reflect` brings the caster to 0 HP. A pet brought to 0 HP by a monster's delayed strikes SHALL leave the fight without ending the battle, as it does under damage over time, and the hits not yet thrown SHALL be thrown at the player.
+The strikes SHALL be thrown at the beginning of round R + N, in step 2 of the round order (capability `battle-turn-flow`) after the restores over rounds and before the countdown of step 3: the player's pending strikes first, then the pet's, then the monster's; pending strikes of several skills of one combatant SHALL be thrown in the order the skills were activated. Every entry and every hit SHALL be resolved as a hit of a skill's strike is resolved in an action — source, judged side, hit and critical, adjustments, `when` of an entry, defense, magic resistance, `DamageReduction`, `DamageCap`, `onHit` effects, skills that follow a magic hit, `stacking`, `extension`, `Reflect`, `Execute`, `Endure` and the `Rescue` check after each hit (capability `skill-effects`, 「Restoring once when HP falls low」) — with the values both combatants have at that moment. Because the landing comes before the countdown, an effect of either side whose last round was round R + N − 1 SHALL still apply to the delayed hits and SHALL NOT apply to the hits made later in round R + N. A `DamagePerSkillPointSpent` adjustment SHALL use the SP paid at the activation. The battle SHALL end at once when the player or the monster is brought to 0 HP, also when a `Reflect` brings the caster to 0 HP. A pet brought to 0 HP by a monster's delayed strikes SHALL leave the fight without ending the battle, as it does under damage over time, and the hits not yet thrown SHALL be thrown at the player.
 
 The delayed strikes are not an action: they SHALL be thrown also when the caster is stunned or silenced at that moment, SHALL NOT count as a normal attack, SHALL NOT be followed by a skill that follows a normal attack, and a `GuaranteedStrike` in force SHALL neither apply to them nor be used up by them.
 
@@ -100,7 +134,7 @@ The player's and the pet's delayed strikes SHALL be thrown at the monster. A mon
 
 The landing SHALL be recorded as a skill event of the skill with `triggered` true and `triggerKind` `Delayed`, followed by one attack event for each hit thrown, and SHALL take one action of battle time.
 
-Content loading SHALL fail with a `GameContentException` that names the skill and the level when `strikeDelayRounds` is below 1 or above 10, is on a level without strikes, is on a skill whose timing is `AfterNormalAttackHit`, or is greater than the level's cooldown. Content loading SHALL accept a `ResetCooldown` or a `ShortenCooldown` effect in a level with `strikeDelayRounds`. The strike line of the effect summary SHALL begin with `<N> 回合後` for such a level.
+Content loading SHALL fail with a `GameContentException` that names the skill and the level when `strikeDelayRounds` is below 1 or above 10, is on a level without strikes, is on a skill whose timing is `AfterNormalAttackHit`, or is greater than the level's cooldown. Content loading SHALL accept a `ResetCooldown` or a `ShortenCooldown` effect in a level with `strikeDelayRounds`. Saving a draft in the admin and the admin's effect preview SHALL apply the same checks. The strike line of the effect summary SHALL begin with `<N> 回合後` for such a level.
 
 #### Scenario: The strikes land two rounds later
 
@@ -150,6 +184,12 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 - **WHEN** the round in which they are due begins
 - **THEN** the pet's defeat is recorded, the battle goes on, the second hit is thrown at the player, and the later steps of the round run
 
+#### Scenario: A delayed hit sets off the opponent's rescue
+
+- **GIVEN** a monster with maximum HP 1000 at 300 HP holding an always-on `Rescue` below 25 percent that restores 40 percent with `uses` 1, and a player's delayed strikes of 2 hits of 100 after armor each due in this round
+- **WHEN** the round begins
+- **THEN** the first attack event leaves the monster at 200 HP, the monster's `Rescued` skill event with heal 400 follows it, and the second attack event leaves the monster at 500 HP
+
 #### Scenario: A battle that ends first drops the strikes
 
 - **GIVEN** a player who activated the skill in round 1 and defeats the monster in round 2
@@ -195,7 +235,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 
 #### Scenario: The values of the landing round are used
 
-- **GIVEN** a player with magic damage 100 to 100 who activates a level with `strikeDelayRounds` 2 and one entry `MagicDamage` 400% in round 1, and a support skill that raises the caster's magic damage by 50% for 3 rounds activated in round 2
+- **GIVEN** a player with magic damage 100 to 100 who activates a level with `strikeDelayRounds` 2 and one entry `MagicDamage` 400% in round 1, and a support skill that raises the caster's magic damage by 50% for 3 rounds whose `Chance` roll fails in round 1 and passes in round 2
 - **WHEN** the delayed hit lands in round 3 without a critical
 - **THEN** its damage before armor is 600
 
@@ -256,7 +296,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 
 An effect of kind `ShortenCooldown` SHALL have `percent`, an integer from 1 to 99, and a `when`, and SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more; it SHALL have no other field than `kind`, `percent` and `when`. The shortened cooldown SHALL be the level's cooldown × (100 − `percent`) ÷ 100, rounded half away from zero. When the effect's `when` holds after the hits it waits for — the hits of the action, or the delayed hits of a level with `strikeDelayRounds` — the remaining cooldown of the skill SHALL go down by the level's cooldown minus the shortened cooldown, not below 0, at which the skill is off cooldown. With no other change to its cooldown, a skill activated in round R SHALL therefore be able to activate again from round R + the shortened cooldown + 1. What a `ReduceCooldown` took off the remaining cooldown before, and what it takes off afterwards, SHALL be kept. When the `when` does not hold, the cooldown SHALL count as usual. A `ResetCooldown` or a `ShortenCooldown` in a level with `strikeDelayRounds` SHALL be decided at the landing (「A level's strikes can be delayed」), and the skill SHALL NOT activate again in the round of the landing. The effect SHALL behave the same in a monster's skill and in the skill a pet carries.
 
-Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ShortenCooldown` has no `when`, has a `percent` below 1 or above 99, is in an `onHit` list, is in a level without strikes or with cooldown 0, has `rounds`, `chance`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`, or is in a level that also has a `ResetCooldown`. The effect summary SHALL write it as `冷卻縮短 <percent>%` after the prefix of its `when`.
+Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ShortenCooldown` has no `when`, has a `percent` below 1 or above 99, is in an `onHit` list, is in a level without strikes or with cooldown 0, has `rounds`, `chance`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`, or is in a level that also has a `ResetCooldown`. Saving a draft in the admin and the admin's effect preview SHALL apply the same checks. The effect summary SHALL write it as `冷卻縮短 <percent>%` after the prefix of its `when`.
 
 #### Scenario: A critical hit shortens the cooldown
 

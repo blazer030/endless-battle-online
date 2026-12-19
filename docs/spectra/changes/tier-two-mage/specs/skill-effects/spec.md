@@ -181,7 +181,7 @@ The effect summary SHALL write `ArmorSubstitution` as `受到的<物理|魔法>�
 
 ### Requirement: The mage parts are refused where they are not supported
 
-Content loading SHALL fail with a `GameContentException` that names the skill and the level when an `ArmorSubstitution` or a `DamageToSkillPoints` effect is in an `onHit` list, is in a skill whose role is `Attack`, is in a level without conditions, has `rounds` below 1, or has `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`; when an `ArmorSubstitution` has an unknown `damageType` or `armor`, the damage type `True`, or the armor its damage type already uses; and when a `DamageToSkillPoints` has a `percent` of 0 or less or above 99. Saving a draft in the admin SHALL apply the same checks.
+Loading the content, and checking a draft (saving it in the admin and the admin's effect preview), SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when an `ArmorSubstitution` or a `DamageToSkillPoints` effect is in an `onHit` list, is in a skill whose role is `Attack`, is in a level without conditions, has `rounds` below 1, or has `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`; when an `ArmorSubstitution` has an unknown `damageType` or `armor`, the damage type `True`, or the armor its damage type already uses; and when a `DamageToSkillPoints` has a `percent` of 0 or less or above 99.
 
 #### Scenario: Placements
 
@@ -212,3 +212,57 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 
 - **WHEN** the content is loaded with the effect of a row
 - **THEN** the result is as the row says, and a refusal names the skill and the level
+
+### Requirement: The mage parts beside the priest and bard parts
+
+The parts of this change SHALL meet the parts of the priest and of the bard as the definitions of those parts already say:
+
+- `Rescue` (「Restoring once when HP falls low」): a delayed hit is a hit, so the side it damages SHALL be checked after each delayed hit as after any hit. Under `DamageToSkillPoints` the check SHALL read the HP that is left after the split; the SP share SHALL NOT count as HP lost.
+- Being buffed (「A restore over rounds can wait for a buff」): `ArmorSubstitution` and `DamageToSkillPoints` are not among the effects that make their holder buffed and SHALL NOT make it so; a `DamageReduction` or a positive `StatChange` of the same level SHALL count as it does anywhere.
+- `BuffAmplify` and `CastAmplify`: neither SHALL change an `ArmorSubstitution`, the `percent` of a `DamageToSkillPoints`, a `strikeDelayRounds` or the `percent` of a `ShortenCooldown`. A support level whose effects are only these and negative changes has none of the values `CastAmplify` rolls for, so no roll SHALL be made for it; a support skill with conditions that is lasting SHALL count towards the N of `BuffAmplify` as any other does.
+- `Cleanse` (「Removing harmful effects from the caster」): `ArmorSubstitution`, `DamageToSkillPoints` and the lowering a caster puts on its own armor are effects on their own caster and SHALL NOT be ended by anyone's `Cleanse`; strikes that are waiting to land are not an effect in force on their target and SHALL NOT be dropped by it.
+
+#### Scenario: Which levels of a shield make the holder buffed
+
+##### Example: a holder with an always-on `RestoreOverTime` with `whileBuffed` true, in the round after the level of the row was activated
+
+| Level activated | Restored in the restore step |
+| --- | --- |
+| `ArmorSubstitution` and a `StatChange` on its own `MagicArmor` of −30 percent, `rounds` 4 | no |
+| the same with a `DamageReduction` of `Magic` 10 percent, `rounds` 4 | yes |
+| `ArmorSubstitution` and `DamageToSkillPoints` 50, `rounds` 4 | no |
+
+- **WHEN** the next round begins
+- **THEN** the restore happens or not as in the row
+
+#### Scenario: An amplified cast leaves the SP share alone
+
+- **GIVEN** a holder with an always-on `CastAmplify` of chance 100 and percent 100, and a support level with `ArmorSubstitution`, a `DamageReduction` of `Magic` 10 percent and `DamageToSkillPoints` 50, all with `rounds` 4
+- **WHEN** the level is activated and, while it lasts, a magic hit of 400 after armor lands on the holder who has 500 SP
+- **THEN** the `Amplified` skill event follows the activation, the hit is reduced by 20 percent to 320, and the holder loses 160 HP and 160 SP
+
+#### Scenario: A cast with nothing to amplify is not rolled for
+
+- **GIVEN** a holder with an always-on `CastAmplify` of chance 100, and a support level with only `ArmorSubstitution` and a `StatChange` on its own `MagicArmor` of −30 percent
+- **WHEN** the level is activated
+- **THEN** no `Amplified` skill event is recorded and no random number is drawn for it
+
+#### Scenario: A rescue reads the HP left after the split
+
+- **GIVEN** a holder with maximum HP 1000 at 400 HP and 500 SP, with `DamageToSkillPoints` 50 in force and an always-on `Rescue` below 25 percent with `uses` 1
+
+##### Example: a hit after armor
+
+| Damage | HP after the split | `Rescued` |
+| --- | --- | --- |
+| 200 | 300 | not recorded |
+| 400 | 200 | recorded |
+
+- **WHEN** the hit of a row lands
+- **THEN** the holder's HP after the split and the rescue are as in the row
+
+#### Scenario: A cleanse leaves the opponent's shield and pending strikes alone
+
+- **GIVEN** a monster with `ArmorSubstitution` in force on itself and delayed strikes waiting to land on the player, and a player whose support skill has a `Cleanse` of count 2
+- **WHEN** the player's skill is activated
+- **THEN** the monster's `ArmorSubstitution` stays in force and its delayed strikes land in their round
