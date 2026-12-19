@@ -569,6 +569,23 @@ public static class WogBattle
         // 退場的寵物等著的出手取消。回傳主角或怪物倒下
         bool LandDelayedStrikes()
         {
+            // 落下時開始的效果、冷卻與封鎖，不論哪一方的，都從這一回合起算
+            foreach (var fighter in Fighters())
+            {
+                fighter.Caster.BeginLandings();
+            }
+
+            var over = LandEach();
+            foreach (var fighter in Fighters())
+            {
+                fighter.Caster.EndLandings();
+            }
+
+            return over;
+        }
+
+        bool LandEach()
+        {
             var landed = false;
             foreach (var fighter in Fighters())
             {
@@ -581,9 +598,7 @@ public static class WogBattle
 
                     landed = true;
                     fighter.Caster.BeginLanding(pending);
-                    var over = Land(fighter, pending);
-                    fighter.Caster.EndLanding();
-                    if (over)
+                    if (Land(fighter, pending))
                     {
                         return true;
                     }

@@ -443,4 +443,32 @@ public class WogBattleDelayedStrikeTests
         Assert.Equal((CombatSide.Monster, SkillTriggerKind.Rescued, 400), (((SkillEvent)third[3]).Caster, ((SkillEvent)third[3]).TriggerKind!.Value, ((SkillEvent)third[3]).Heal));
         Assert.Equal(500, ((AttackEvent)third[4]).TargetHealthPointsAfter);
     }
+
+    // 規格「A level's strikes can be delayed」：落下時開始的效果從落下的那一回合起算。延遲的一下打中時封鎖怪物 1 回合（怪物的異常狀態抵抗 0），
+    // 怪物每回合都發動的輔助技能在落下的第 3 回合不發動、第 4 回合照常
+    [Fact]
+    public void A_silence_from_the_landing_lasts_through_the_landing_round()
+    {
+        var roar = Support("roar", 100, 0, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 10, Amount: null, Scaling: null, Rounds: 1));
+        var silencing = Magic(400) with { OnHit = [new SilenceEffect(Chance: 100, Rounds: 1)] };
+
+        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [silencing])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar]);
+
+        bool Roars(int round) => Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { SkillId: "roar" });
+        Assert.Equal([true, true, false, true], Enumerable.Range(1, 4).Select(Roars));
+    }
+
+    // 同上，落下的一下帶出的技能（魔法命中後、自己物理傷害 +50%、1 回合）：物理的普通攻擊第 3 回合 150、第 4 回合回到 100
+    [Fact]
+    public void A_skill_set_off_by_the_landing_lasts_through_the_landing_round()
+    {
+        var spark = new EquippedSkill(new SkillDefinition("spark", "spark", SkillType.Active, SkillTiming.AfterMagicHit, "",
+            [Level(0, effects: new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 50, Amount: null, Scaling: null, Rounds: 1))]), 1, 2);
+        var player = Swordsman() with { MagicDamage = Damage.Fixed(100), NormalAttack = NormalAttack.Physical, EntryRatings = PlayerRatings };
+
+        var outcome = WogBattle.Run(player, Monster(), [Delayed(2, [Magic(400)]), spark], new ScriptedRandom(Fallback));
+
+        int Normal(int round) => PlayerAttacks(Round(outcome, round)).Last().Damage;
+        Assert.Equal([100, 100, 150, 100], Enumerable.Range(1, 4).Select(Normal));
+    }
 }

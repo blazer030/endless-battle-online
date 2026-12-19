@@ -77,8 +77,12 @@ public sealed class SkillCaster
     // 觸發後生效中的效果（沒擲中自己機率的不算）、它落在哪一方與從第幾回合起算：照各自的回合數持續，出手結束也不失效
     private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted, int Started)>> triggeredEffects = new(ByReference);
 
-    // 延遲出手正在落下時是落下的那一回合（回合開頭還沒倒數，比 round 多 1）：這時觸發的效果從那一回合起算
-    private int? landingRound;
+    // 這一回合的延遲出手正在落下（規格 skill-strikes「A level's strikes can be delayed」）：回合開頭還沒倒數，
+    // 這時開始的效果、技能持續、冷卻與封鎖都從落下的那一回合起算
+    private bool landing;
+
+    // 落下時開始的回合數多記的一回合：接著的倒數扣掉後，和那一回合發動的一樣
+    private int LandingOffset => landing ? 1 : 0;
 
     // 這次發動的效果落在哪一方（發動當下的 Target）；常駐技能沒有發動，不屬於哪一方
     private readonly Dictionary<EquippedSkill, CombatSide?> afflicted = new(ByReference);
@@ -155,14 +159,13 @@ public sealed class SkillCaster
     // 等著落下的延遲出手，照發動的先後
     private readonly List<PendingStrikes> pendingStrikes = [];
 
-    // 一份延遲出手開始落下：命中後效果照這次落下重新記哪幾筆觸發過，落下時觸發的效果從落下的那一回合起算
-    public void BeginLanding(PendingStrikes pending)
-    {
-        landingRound = round + 1;
-        triggeredEntries[pending.Skill] = [];
-    }
+    // 一份延遲出手開始落下：命中後效果照這次落下重新記哪幾筆觸發過
+    public void BeginLanding(PendingStrikes pending) => triggeredEntries[pending.Skill] = [];
 
-    public void EndLanding() => landingRound = null;
+    // 這一回合的延遲出手開始與結束落下；戰鬥對每一方都呼叫，被打的一方在落下時開始的效果也從落下的那一回合起算
+    public void BeginLandings() => landing = true;
+
+    public void EndLandings() => landing = false;
 
     // 這一回合（開頭還沒倒數，所以是 round + 1）要落下的延遲出手，照發動的先後；拿走後就不再等
     public IReadOnlyList<PendingStrikes> TakeDueStrikes()
@@ -326,7 +329,7 @@ public sealed class SkillCaster
     }
 
     // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
-    public void Silence(int rounds) => silencedRounds = Math.Max(silencedRounds, rounds);
+    public void Silence(int rounds) => silencedRounds = Math.Max(silencedRounds, rounds > 0 ? rounds + LandingOffset : 0);
 
     private readonly Dictionary<EquippedSkill, int> enduredUses = new(ByReference);
 
@@ -725,7 +728,7 @@ public sealed class SkillCaster
             triggeredEffects[equipped] = inForce = [];
         }
 
-        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target, landingRound ?? round)));
+        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target, round + LandingOffset)));
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
             ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
@@ -791,8 +794,8 @@ public sealed class SkillCaster
             if (equipped.Skill.IsAlwaysOn && timing == SkillTiming.AfterNormalAttackHit)
             {
                 // 常駐的追加出手每次都發動；命中後效果照這次發動重新算，觸發的效果照各自回合數、從這一回合算起
-                remainingRounds[equipped] = LastingRounds(level);
-                ages[equipped] = 0;
+                remainingRounds[equipped] = LastingRounds(level) + LandingOffset;
+                ages[equipped] = -LandingOffset;
                 afflicted[equipped] = Target;
                 extendedRounds.Remove(equipped);
                 triggeredEntries[equipped] = [];
@@ -845,8 +848,8 @@ public sealed class SkillCaster
             manaPoints += instant.ManaPointsGain;
             // 出手延後的一級從發動起一直算持續中，到落下後再持續一次發動的長度：等著落下時不能再發動（像冷卻中一樣跳過），
             // 落下的那一回合也不能（規格 skill-strikes「A level's strikes can be delayed」）
-            remainingRounds[equipped] = (role == SkillRole.Attack ? level.StrikeDelayRounds ?? 0 : 0) + LastingRounds(level);
-            ages[equipped] = 0;
+            remainingRounds[equipped] = (role == SkillRole.Attack ? level.StrikeDelayRounds ?? 0 : 0) + LastingRounds(level) + LandingOffset;
+            ages[equipped] = -LandingOffset;
             afflicted[equipped] = Target;
             activations[equipped] = ++activationCount;
             extendedRounds.Remove(equipped);
@@ -1004,7 +1007,7 @@ public sealed class SkillCaster
     {
         if (level.Cooldown > 0)
         {
-            cooldowns[equipped] = level.Cooldown + 1;
+            cooldowns[equipped] = level.Cooldown + 1 + LandingOffset;
         }
     }
 
