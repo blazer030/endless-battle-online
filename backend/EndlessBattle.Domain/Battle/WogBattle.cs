@@ -580,7 +580,10 @@ public static class WogBattle
                     }
 
                     landed = true;
-                    if (Land(fighter, pending))
+                    fighter.Caster.BeginLanding(pending);
+                    var over = Land(fighter, pending);
+                    fighter.Caster.EndLanding();
+                    if (over)
                     {
                         return true;
                     }
@@ -597,7 +600,8 @@ public static class WogBattle
         }
 
         // 一份延遲出手落下：記一筆觸發的技能事件，再照出手清單打每一下，整次佔一個動作、各下平均分在裡面。不是一次行動：
-        // 不擲暈眩、不算普通攻擊、不追加出手。怪物的打發動那一回合的目標，是寵物而寵物已經退場時改打主角。回傳主角或怪物倒下
+        // 不擲暈眩、不算普通攻擊、不追加出手，迴避觸發的必定命中與必定暴擊不用在它身上、也不被它用掉。
+        // 怪物的打發動那一回合的目標，是寵物而寵物已經退場時改打主角。回傳主角或怪物倒下
         bool Land(Fighter attacker, PendingStrikes pending)
         {
             if (attacker == monsterFighter)
@@ -634,7 +638,8 @@ public static class WogBattle
                         StrikeSource.BothDamage => [AttackKind.Physical],
                         _ => [strike.JudgedSide],
                     };
-                var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
+                var attacking = ModifiersOf(attacker, defender) with { GuaranteedHit = false, GuaranteedCritical = false };
+                var defending = ModifiersOf(defender, attacker);
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, pending.SkillPointsSpent, normalAttackKinds: hitKinds);
                 var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);

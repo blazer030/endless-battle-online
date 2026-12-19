@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
@@ -214,5 +215,232 @@ public class WogBattleDelayedStrikeTests
         var third = Round(outcome, 3);
         Assert.True(IsDelayed(third[1]));
         Assert.Equal(150, ((AttackEvent)third[2]).Damage);
+    }
+
+    // 常駐：普通攻擊打中時攻擊技能的冷卻減 amount
+    private static EquippedSkill Swordplay(int amount) =>
+        new(new SkillDefinition("swordplay", "劍意", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new ReduceCooldownEffect(SkillRole.Attack, amount) { Trigger = SkillEffectTrigger.NormalAttackHit }])]), 1, 4);
+
+    private static bool IsActivation(BattleEvent battleEvent, string id) => battleEvent is SkillEvent { Triggered: false } skill && skill.SkillId == id;
+
+    // 規格「The same skill waits for its strikes to land」：冷卻 3、延遲 3、普通攻擊命中減冷卻 5（第 2 回合命中就把冷卻減完）
+    [Fact]
+    public void Skill_does_not_activate_again_while_its_strikes_are_pending()
+    {
+        var meteor = Delayed(3, [Magic(400)], cooldown: 3, costs: [new SkillCost(SkillCostKind.SkillPoints, 10)]);
+
+        var outcome = WogBattle.Run(Player(), Monster(), [meteor, Swordplay(5)], new ScriptedRandom(Fallback));
+
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { SkillId: "swordplay" });
+        var third = Round(outcome, 3);
+        Assert.DoesNotContain(third, battleEvent => battleEvent is SkillEvent { SkillId: "meteor" });
+        Assert.Equal([100], PlayerAttacks(third).Select(attack => attack.Damage));
+        Assert.Equal(90, outcome.Events.OfType<SkillEvent>().First(battleEvent => IsActivation(battleEvent, "meteor")).ManaPointsAfter);
+        var fourth = Round(outcome, 4);
+        Assert.True(IsDelayed(fourth[1]));
+        Assert.DoesNotContain(fourth, battleEvent => IsActivation(battleEvent, "meteor"));
+        Assert.Contains(Round(outcome, 5), battleEvent => IsActivation(battleEvent, "meteor"));
+    }
+
+    // 規格「Two skills due in the same round」：第 1 回合骰子 先攻 0.5、怪物命中 0.5、第 1 欄的 Chance 60 擲 0.99（沒過），第 2 欄延遲 3 發動；
+    // 第 2 回合第 1 欄擲 0.5（過）、延遲 2：兩份都在第 4 回合落下，先發動的先落下
+    [Fact]
+    public void Two_skills_due_in_the_same_round_land_in_the_order_they_were_activated()
+    {
+        var slowFirst = new EquippedSkill(Delayed(2, [Magic(100)], id: "first").Skill with
+        {
+            Levels = [Level(10, [new SkillCondition(SkillConditionKind.Chance, 60)]) with { Strikes = [Magic(100)], StrikeDelayRounds = 2 }],
+        }, 1, 1);
+        var second = Delayed(3, [Magic(200)], id: "second", slot: 2);
+
+        var outcome = WogBattle.Run(Player(), Monster(), [slowFirst, second], new ScriptedRandom(Fallback, 0.5, 0.5, 0.99));
+
+        Assert.Contains(Round(outcome, 1), battleEvent => IsActivation(battleEvent, "second"));
+        Assert.Contains(Round(outcome, 2), battleEvent => IsActivation(battleEvent, "first"));
+        var fourth = Round(outcome, 4);
+        Assert.Equal(
+            ["second", "200", "first", "100"],
+            fourth.Skip(1).Take(4).Select(battleEvent => battleEvent is SkillEvent skill ? skill.SkillId : ((AttackEvent)battleEvent).Damage.ToString()));
+        Assert.True(IsDelayed(fourth[1]) && IsDelayed(fourth[3]));
+    }
+
+    // 規格「A reflection of the landing can fell the caster」：主角 250 HP，第 1、2 回合的普通攻擊各被反射 100，第 3 回合開頭剩 50
+    [Fact]
+    public void A_reflection_of_the_landing_can_fell_the_caster()
+    {
+        var mirror = Support("mirror", 100, 10, new ReflectEffect(100, Rounds: 5));
+        var physical = new SkillStrike(StrikeSource.MagicDamage, 400, 1, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WogBattle.Run(Player(hp: 250), Monster(hp: 1000), [Delayed(2, [physical])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
+
+        var third = Round(outcome, 3);
+        Assert.Equal(5, third.Count);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal((CombatSide.Player, 400), (((AttackEvent)third[2]).Attacker, ((AttackEvent)third[2]).Damage));
+        Assert.Equal((CombatSide.Monster, SkillTriggerKind.Reflected, 400, 0), (((SkillEvent)third[3]).Caster, ((SkillEvent)third[3]).TriggerKind!.Value, ((SkillEvent)third[3]).Damage, ((SkillEvent)third[3]).OpponentHealthPointsAfter!.Value));
+        Assert.Equal(CombatSide.Player, ((DefeatEvent)third[4]).Loser);
+    }
+
+    private static readonly BattleRatings PetRatings = new(Hit: 100, Evasion: 0, PhysicalCritical: 0, MagicCritical: 0,
+        PhysicalCriticalResistance: 100, MagicCriticalResistance: 100, MagicResistance: 0, StatusResistance: 0);
+
+    // 登場率 100、每回合活力擲 0.5：HP 過半就有動
+    private static BattlePet Pet(int hp, int evasion = 0, params EquippedSkill[] skills) =>
+        new("小白", new CombatantState(hp, hp, 0, 0, Damage.Fixed(10), null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 20)
+            { EntryRatings = PetRatings with { Evasion = evasion } }, skills, EntryPercent: 100);
+
+    private static BattleOutcome WithPet(BattlePet pet, IReadOnlyList<EquippedSkill> monsterSkills, double fallback = Fallback) =>
+        WogBattle.Run(Player(), Monster(magic: 100), [], supply: null, new ScriptedRandom(fallback), pet, monsterSkills: monsterSkills);
+
+    // 規格「A monster's landing that fells the pet」：第 1 回合寵物登場、有動，怪物的延遲出手（2 下、各 200 魔法）以寵物為目標；
+    // 寵物迴避高，怪物的普通攻擊打不中牠，第 3 回合開頭第一下打倒牠
+    [Fact]
+    public void A_monsters_landing_that_fells_the_pet_goes_on_at_the_player()
+    {
+        var outcome = WithPet(Pet(hp: 100, evasion: 100), [Delayed(2, [Magic(200, hits: 2)], id: "monster-meteor")]);
+
+        var third = Round(outcome, 3);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal((CombatSide.Pet, 0), (((AttackEvent)third[2]).Target, ((AttackEvent)third[2]).TargetHealthPointsAfter));
+        Assert.IsType<PetDefeatEvent>(third[3]);
+        Assert.Equal(CombatSide.Player, ((AttackEvent)third[4]).Target);
+        Assert.Contains(third.Skip(5), battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player });
+        Assert.True(outcome.Rounds > 3);
+    }
+
+    // 規格「The monster's target」：怪物第 1 回合以寵物為目標發動；寵物 100 HP 時被那一次出手的普通攻擊（70% 命中、擲 0.5）打倒
+    [Theory]
+    [InlineData(10_000, CombatSide.Pet)]
+    [InlineData(100, CombatSide.Player)]
+    public void A_monsters_delayed_strikes_go_to_its_target_of_the_activation_round(int petHealthPoints, CombatSide thrownAt)
+    {
+        var outcome = WithPet(Pet(petHealthPoints), [Delayed(2, [Magic(100)], id: "monster-meteor")]);
+
+        Assert.Contains(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { SkillId: "monster-meteor", Triggered: false });
+        var third = Round(outcome, 3);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal(thrownAt, ((AttackEvent)third[2]).Target);
+    }
+
+    // 規格「A pet that falls loses its pending strikes」：亂數一律 0.0（主角先攻、寵物每回合有動、怪物的物理必中）；寵物 150 HP 被怪物各打 100，第 2 回合倒下
+    [Fact]
+    public void A_pet_that_falls_loses_its_pending_strikes()
+    {
+        var outcome = WithPet(Pet(150, 0, Delayed(2, [Magic(100)], id: "pet-meteor")), [], fallback: 0.0);
+
+        Assert.Contains(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, SkillId: "pet-meteor", Triggered: false });
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is PetDefeatEvent);
+        Assert.DoesNotContain(outcome.Events, IsDelayed);
+    }
+
+    // 規格「A stunned or silenced caster's strikes still land」：怪物的輔助技能（Chance 60）第 1 回合擲 0.99 沒過、第 2 回合擲 0.5 過，
+    // 對主角掛上 2 回合的暈眩或封鎖（主角的異常狀態抵抗 0）；第 3 回合開頭照樣落下
+    public static TheoryData<string> CasterStates => new() { "stunned", "silenced", "neither" };
+
+    [Theory]
+    [MemberData(nameof(CasterStates))]
+    public void A_stunned_or_silenced_casters_strikes_still_land(string state)
+    {
+        SkillEffect[] effects = state switch
+        {
+            "stunned" => [new StunEffect(Chance: 100, Rounds: 2)],
+            "silenced" => [new SilenceEffect(Chance: 100, Rounds: 2)],
+            _ => [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 10, Amount: null, Scaling: null, Rounds: 2)],
+        };
+        var hex = Support("hex", 60, 10, effects);
+        var player = Player() with { EntryRatings = PlayerRatings with { StatusResistance = 0 } };
+
+        var outcome = WogBattle.Run(player, Monster(), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback, 0.99), pet: null, monsterSkills: [hex]);
+
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { SkillId: "hex" });
+        var third = Round(outcome, 3);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal(400, ((AttackEvent)third[2]).Damage);
+        Assert.Equal(state == "stunned", third.OfType<AttackEvent>().Any(attack => attack is { Attacker: CombatSide.Player, Stunned: true }));
+    }
+
+    // 普通攻擊是物理的主角：命中值 0 對上怪物迴避 100（命中率 10%，擲 0.5 落空）
+    private static CombatantState Swordsman() =>
+        new(1000, 1000, 100, 100, Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 20)
+        {
+            EntryRatings = PlayerRatings with { Hit = 0 },
+        };
+
+    // 常駐：必定先手；迴避後下一次行動必定命中、必定暴擊
+    private static EquippedSkill Duelist() =>
+        new(new SkillDefinition("duelist", "決鬥", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new ActsFirstEffect(), new GuaranteedStrikeEffect(AlwaysHit: true, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded }])]), 1, 4);
+
+    // 規格「A guaranteed strike is neither applied nor used up」：主角必定先手，怪物每回合在主角之後打、落空（迴避），所以第 2 回合結束時必定命中、暴擊等著第 3 回合的行動
+    [Fact]
+    public void A_guaranteed_strike_is_neither_applied_to_nor_used_up_by_a_delayed_hit()
+    {
+        var physical = new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null);
+        var monster = Monster() with { EntryRatings = MonsterRatings with { Evasion = 100 } };
+
+        var outcome = WogBattle.Run(Swordsman(), monster, [Delayed(2, [physical]), Duelist()], new ScriptedRandom(Fallback));
+
+        var third = PlayerAttacks(Round(outcome, 3));
+        Assert.Equal(2, third.Count);
+        Assert.False(third[0].Parts.Single().Hit);
+        Assert.Equal((true, true), (third[1].Parts.Single().Hit, third[1].Parts.Single().Critical));
+    }
+
+    // 規格「No skill follows a delayed hit」
+    [Fact]
+    public void No_skill_follows_a_delayed_hit()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [Magic(400)]), Echo()], new ScriptedRandom(Fallback));
+
+        var third = Round(outcome, 3);
+        var playerAction = third.FindIndex(2, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player });
+        Assert.True(IsDelayed(third[1]));
+        Assert.DoesNotContain(third.Take(playerAction), battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.FollowUp });
+        Assert.Contains(third.Skip(playerAction), battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.FollowUp });
+    }
+
+    // 規格「Effects that wait are decided at the landing」：等出手打完的對手物理護甲 −20%（2 回合）從落下的第 3 回合起算。
+    // 怪物物理護甲 100、物理的主角（必中）每回合一下 100：護甲 100 時 50、80 時 56
+    [Fact]
+    public void Effects_that_wait_are_decided_at_the_landing()
+    {
+        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 2) { When = SkillEffectWhen.AnyStrikeHit };
+        var meteor = new EquippedSkill(Delayed(2, [Magic(400)]).Skill with { Levels = [Level(10, effects: weaken) with { Strikes = [Magic(400)], StrikeDelayRounds = 2 }] }, 1, 1);
+        var monster = Monster() with { PhysicalArmor = 100 };
+        var player = Swordsman() with { MagicDamage = Damage.Fixed(100), NormalAttack = NormalAttack.Physical, EntryRatings = PlayerRatings };
+
+        var outcome = WogBattle.Run(player, monster, [meteor], new ScriptedRandom(Fallback));
+
+        int Normal(int round) => PlayerAttacks(Round(outcome, round)).Last().Damage;
+        Assert.Equal([50, 50, 56, 56, 50], Enumerable.Range(1, 5).Select(Normal));
+    }
+
+    // 規格「An effect on hit of a delayed entry」：一筆 2 下、打中時對手魔法護甲 −20%（1 回合）；怪物魔法護甲 100，主角的魔法每下 100：護甲 100 時 50、80 時 56
+    [Fact]
+    public void An_effect_on_hit_of_a_delayed_entry()
+    {
+        var lower = new StatChangeEffect(SkillTarget.Opponent, SkillStat.MagicArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 1);
+        var outcome = WogBattle.Run(Player(), Monster() with { MagicArmor = 100 }, [Delayed(2, [Magic(100, hits: 2) with { OnHit = [lower] }])], new ScriptedRandom(Fallback));
+
+        Assert.Equal([50, 56, 56], PlayerAttacks(Round(outcome, 3)).Select(attack => attack.Damage));
+        Assert.Equal([50], PlayerAttacks(Round(outcome, 4)).Select(attack => attack.Damage));
+    }
+
+    // 規格「A delayed hit sets off the opponent's rescue」：怪物 HP 上限 1000、開場 500，第 1、2 回合各吃 100，落下時 300；兩下各 100
+    [Fact]
+    public void A_delayed_hit_sets_off_the_opponents_rescue()
+    {
+        var grace = new EquippedSkill(new SkillDefinition("grace", "神恩", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 40, Uses: 1)])]), 1, 1);
+        var monster = Monster(hp: 1000) with { HealthPoints = 500 };
+
+        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [Magic(100, hits: 2)])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [grace]);
+
+        var third = Round(outcome, 3);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal(200, ((AttackEvent)third[2]).TargetHealthPointsAfter);
+        Assert.Equal((CombatSide.Monster, SkillTriggerKind.Rescued, 400), (((SkillEvent)third[3]).Caster, ((SkillEvent)third[3]).TriggerKind!.Value, ((SkillEvent)third[3]).Heal));
+        Assert.Equal(500, ((AttackEvent)third[4]).TargetHealthPointsAfter);
     }
 }

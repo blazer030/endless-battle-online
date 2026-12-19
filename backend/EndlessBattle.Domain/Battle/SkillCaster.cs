@@ -74,8 +74,11 @@ public sealed class SkillCaster
     // 這次發動裡已經觸發過命中後效果的筆（第幾筆）
     private readonly Dictionary<EquippedSkill, HashSet<int>> triggeredEntries = new(ByReference);
 
-    // 觸發後生效中的效果（沒擲中自己機率的不算）與它落在哪一方：照各自的回合數持續，出手結束也不失效
-    private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted)>> triggeredEffects = new(ByReference);
+    // 觸發後生效中的效果（沒擲中自己機率的不算）、它落在哪一方與從第幾回合起算：照各自的回合數持續，出手結束也不失效
+    private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted, int Started)>> triggeredEffects = new(ByReference);
+
+    // 延遲出手正在落下時是落下的那一回合（回合開頭還沒倒數，比 round 多 1）：這時觸發的效果從那一回合起算
+    private int? landingRound;
 
     // 這次發動的效果落在哪一方（發動當下的 Target）；常駐技能沒有發動，不屬於哪一方
     private readonly Dictionary<EquippedSkill, CombatSide?> afflicted = new(ByReference);
@@ -151,6 +154,15 @@ public sealed class SkillCaster
 
     // 等著落下的延遲出手，照發動的先後
     private readonly List<PendingStrikes> pendingStrikes = [];
+
+    // 一份延遲出手開始落下：命中後效果照這次落下重新記哪幾筆觸發過，落下時觸發的效果從落下的那一回合起算
+    public void BeginLanding(PendingStrikes pending)
+    {
+        landingRound = round + 1;
+        triggeredEntries[pending.Skill] = [];
+    }
+
+    public void EndLanding() => landingRound = null;
 
     // 這一回合（開頭還沒倒數，所以是 round + 1）要落下的延遲出手，照發動的先後；拿走後就不再等
     public IReadOnlyList<PendingStrikes> TakeDueStrikes()
@@ -418,10 +430,11 @@ public sealed class SkillCaster
             var triggered = triggeredEffects.GetValueOrDefault(equipped, []);
             for (var index = 0; index < triggered.Count; index++)
             {
-                var (effect, on) = triggered[index];
-                if (on == side && effect.Rounds >= 1 && effect.Rounds - age > 0 && AfflictionRank(effect, equipped) is { } rank)
+                var (effect, on, started) = triggered[index];
+                var remaining = effect.Rounds - (round - started);
+                if (on == side && effect.Rounds >= 1 && remaining > 0 && AfflictionRank(effect, equipped) is { } rank)
                 {
-                    afflictions.Add(new Affliction(equipped, rank, effect.Rounds - age, effects.Count + index));
+                    afflictions.Add(new Affliction(equipped, rank, remaining, effects.Count + index));
                 }
             }
         }
@@ -695,7 +708,7 @@ public sealed class SkillCaster
             triggeredEffects[equipped] = inForce = [];
         }
 
-        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target)));
+        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target, landingRound ?? round)));
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
             ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
@@ -813,7 +826,9 @@ public sealed class SkillCaster
             var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent, critical);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
-            remainingRounds[equipped] = LastingRounds(level);
+            // 出手延後的一級從發動起一直算持續中，到落下後再持續一次發動的長度：等著落下時不能再發動（像冷卻中一樣跳過），
+            // 落下的那一回合也不能（規格 skill-strikes「A level's strikes can be delayed」）
+            remainingRounds[equipped] = (role == SkillRole.Attack ? level.StrikeDelayRounds ?? 0 : 0) + LastingRounds(level);
             ages[equipped] = 0;
             afflicted[equipped] = Target;
             activations[equipped] = ++activationCount;
@@ -1098,7 +1113,7 @@ public sealed class SkillCaster
         var activation = afflicted.GetValueOrDefault(equipped);
         bool Lands(SkillEffect effect, CombatSide? on) => facing is null || on is null || on == facing || !SkillPartRules.LandsOnOpponent(effect);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, [])
-            .Where(entry => age < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, entry.Afflicted))
+            .Where(entry => round - entry.Started < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, entry.Afflicted))
             .Select(entry => entry.Effect);
         return equipped.Skill.LevelAt(equipped.Level).Effects
             .Where((effect, index) => effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
