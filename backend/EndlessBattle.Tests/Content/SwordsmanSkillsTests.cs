@@ -99,12 +99,16 @@ public class SwordsmanSkillsTests
     [InlineData("skill-126")]
     [InlineData("skill-132")]
     [InlineData("skill-137")]
-    [InlineData("skill-414")]
     public void The_old_skills_stay_for_monsters(string skillId)
     {
         Assert.NotNull(Content.GetSkill(skillId));
         Assert.Contains(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == skillId));
     }
+
+    // 同一條規格：skill-414 也還在；用它的怪物只有 monster-479、monster-481，隨時光之流，真理之鑰一起移除（變更 tier-two-mage），現在沒有怪物用它
+    [Fact]
+    public void The_old_skill_without_a_monster_stays_in_the_content() =>
+        Assert.Equal("skill-414", Content.GetSkill("skill-414").Id);
 
     [Fact]
     public void A_weapon_still_grants_an_old_skill() =>

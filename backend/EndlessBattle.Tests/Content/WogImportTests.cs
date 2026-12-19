@@ -37,12 +37,14 @@ public class WogImportTests
     // 要壓制 Lv2 的 323 與接在後面的 324 暫時移除；319 的任務怪 monster-473、324 的任務怪 monster-475 一起移除；
     // 要求刺客舊技能的 320 與接在後面的 321、322 移除，322 的任務怪 monster-476 一起移除（變更 tier-two-assassin）；
     // 要求屬性迫害的 331 與接在後面的 332、333 移除，333 的任務怪 monster-483 一起移除（變更 tier-two-priest）；
-    // 要求舊葬心（skill-384）的 334 與接在後面的 335、336 移除，336 的任務怪 monster-485 一起移除（變更 tier-two-bard）
+    // 要求舊葬心（skill-384）的 334 與接在後面的 335、336 移除，336 的任務怪 monster-485 一起移除（變更 tier-two-bard）；
+    // 時光之流，真理之鑰的 328、329、330 移除，329 的任務怪 monster-479、monster-480 與 330 的 monster-481 一起移除（變更 tier-two-mage）
     private static readonly string[] RemovedMissions =
         ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319", "mission-320", "mission-321", "mission-322", "mission-323", "mission-324",
-            "mission-331", "mission-332", "mission-333", "mission-334", "mission-335", "mission-336"];
+            "mission-328", "mission-329", "mission-330", "mission-331", "mission-332", "mission-333", "mission-334", "mission-335", "mission-336"];
 
-    private static readonly string[] RemovedMonsters = ["monster-473", "monster-475", "monster-476", "monster-483", "monster-485"];
+    private static readonly string[] RemovedMonsters =
+        ["monster-473", "monster-475", "monster-476", "monster-479", "monster-480", "monster-481", "monster-483", "monster-485"];
 
     // 規格 wog-content-import「Capture records are absent」與「The first tutorial mission stays」：沒有捕捉器、舊寵物蛋與它們的兌換、
     // 也沒有任何紀錄指向它們；新人入門1 還在、沒有任務以 341 為前置；268 後面的 269 改接 267；223 改名。
@@ -77,15 +79,35 @@ public class WogImportTests
     }
 
     // 規格 wog-content-import：移除忙碌的一天時，同一組的 monster-482 與 recipe-179 留著；移除希望之歌．狂氣之舞時，
-    // 334 要交的 monster-183、同一組的 monster-484、336 的獎勵 item-3267 與用它當材料的 recipe-180 留著
+    // 334 要交的 monster-183、同一組的 monster-484、336 的獎勵 item-3267 與用它當材料的 recipe-180 留著；
+    // 移除時光之流，真理之鑰時，328 要擊殺的 monster-163、330 的獎勵 item-3265 與用它當材料的 recipe-178 留著
     [Fact]
     public void OfficialContent_KeepsTheMonsterAndRecipeBesideTheRemovedMissions()
     {
+        Assert.Equal("智慧女神雅典娜", Content.GetMonster("monster-163").Name);
+        Assert.Contains(Content.GetRecipe("recipe-178").Materials, material => material.ItemId == "item-3265");
+        Assert.Contains(Content.AllItems, item => item.Id == "item-3265");
         Assert.Equal("聖堂怨靈", Content.GetMonster("monster-482").Name);
         Assert.Equal("item-3273", Content.GetRecipe("recipe-179").ResultItemId);
         Assert.Equal(("熾天使米迦勒", "血之暗影刺客"), (Content.GetMonster("monster-183").Name, Content.GetMonster("monster-484").Name));
         Assert.Contains(Content.GetRecipe("recipe-180").Materials, material => material.ItemId == "item-3267");
         Assert.Contains(Content.AllItems, item => item.Id == "item-3267");
+    }
+
+    // 規格 wog-content-import「The 時光之流，真理之鑰 missions and their monsters are left out」：
+    // 三個任務與三隻任務怪不在內容裡，遭遇與怪物技能沒有牠們的列；328 要擊殺的 monster-163 還在、不屬於任何任務
+    [Fact]
+    public void OfficialContent_LeavesOutTheTimeStreamMissions()
+    {
+        string[] missions = ["mission-328", "mission-329", "mission-330"];
+        string[] monsters = ["monster-479", "monster-480", "monster-481"];
+
+        Assert.DoesNotContain(Content.AllMissions, mission => missions.Contains(mission.Id));
+        Assert.DoesNotContain(Content.AllMonsters, monster => monsters.Contains(monster.Id));
+        Assert.DoesNotContain(Content.AllEncounters, row => monsters.Contains(row.MonsterId));
+        var monsterSkills = File.ReadAllText(Path.Combine(ContentDirectory, "monster-skills.json"));
+        Assert.All(monsters, id => Assert.DoesNotContain($"\"{id}\"", monsterSkills));
+        Assert.Null(Content.GetMonster("monster-163").MissionId);
     }
 
     [Fact]
@@ -301,8 +323,8 @@ public class WogImportTests
         Assert.Equal(("skill-235", 1, 6), Row(Assert.Single(Content.GetMonster("monster-95").Skills)));
         Assert.Equal(("skill-31", 2, 16), Row(Assert.Single(Content.GetMonster("monster-139").Skills, skill => skill.Skill.Name == "急影")));
         Assert.Contains("急影 Lv1 rate 19", Gaps);
-        // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485 原本各有 3 招
-        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3, Content.AllMonsters.Sum(monster => monster.Skills.Count));
+        // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招
+        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2, Content.AllMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]
