@@ -170,6 +170,51 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
   })
 
+  // 規格 content-draft「Skill records carry the mage parts」：延遲出手、縮短冷卻、改用另一種護甲、傷害改扣 SP 原樣往返
+  it("keeps the mage parts through toVo, the form values and toDto", () => {
+    const meteor = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          cooldown: 10,
+          effects: [{ kind: "ShortenCooldown", percent: 50, when: "AnyStrikeCritical" }],
+          strikes: [{ source: "MagicDamage", percent: 400, damageType: "Magic" }],
+          strikeDelayRounds: 2,
+        }),
+      ],
+    })
+    const shield = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            { kind: "ArmorSubstitution", damageType: "Physical", armor: "MagicArmor", rounds: 4 },
+            { kind: "DamageToSkillPoints", percent: 50.5, rounds: 4 },
+          ],
+        }),
+      ],
+    })
+
+    for (const dto of [meteor, shield]) {
+      expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+      expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+    }
+  })
+
+  it.each([
+    [
+      { kind: "ArmorSubstitution", damageType: "Fire", armor: "MagicArmor", rounds: 4 },
+      "damageType",
+    ],
+    [{ kind: "ArmorSubstitution", damageType: "Physical", armor: "Shield", rounds: 4 }, "armor"],
+  ])("refuses an armor substitution with an unknown value", (effect, field) => {
+    const dto = skillDto({ maxLevel: 1, levels: [skillLevel(1, { effects: [effect as never] })] })
+
+    expect(() => convert(dto)).toThrow(ContentParseError)
+    expect(() => convert(dto)).toThrow(`skills[0].levels[0].effects[0].${field}`)
+  })
+
   // 規格 skill-strikes「A strike entry can wait for the earlier entries」：等前面全部暴擊的一筆原樣往返
   it("keeps a strike that waits for critical hits", () => {
     const dto = skillDto({

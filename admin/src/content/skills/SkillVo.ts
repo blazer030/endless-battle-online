@@ -55,6 +55,10 @@ export type SkillBasis = (typeof skillBases)[number]
 export const skillTargets = ["Caster", "Opponent", "OwnSide"] as const
 export type SkillTarget = (typeof skillTargets)[number]
 
+// 改用另一種護甲時用哪一種護甲
+export const skillArmors = ["PhysicalArmor", "MagicArmor"] as const
+export type SkillArmor = (typeof skillArmors)[number]
+
 export const skillAttackKinds = ["Physical", "Magic", "Any"] as const
 export type SkillAttackKind = (typeof skillAttackKinds)[number]
 
@@ -320,6 +324,17 @@ type SkillEffectPartVo =
       readonly percent: number
       readonly rounds: number
     }
+  // rounds 回合內受到 damageType 的傷害改用 armor 計算（只放在有發動條件的一級）
+  | {
+      readonly kind: "ArmorSubstitution"
+      readonly damageType: StrikeDamageType
+      readonly armor: SkillArmor
+      readonly rounds: number
+    }
+  // rounds 回合內受到的傷害有 percent% 改扣 SP（只放在有發動條件的一級）
+  | { readonly kind: "DamageToSkillPoints"; readonly percent: number; readonly rounds: number }
+  // 等出手打完、when 成立時這次發動開始的冷卻縮短 percent%；沒有回合
+  | { readonly kind: "ShortenCooldown"; readonly percent: number }
 
 export type SkillLevelVo = {
   readonly level: number
@@ -330,6 +345,8 @@ export type SkillLevelVo = {
   readonly effects: readonly SkillEffectVo[]
   // 出手清單，照順序打；沒有出手時沒有這個鍵
   readonly strikes?: readonly SkillStrikeVo[]
+  // 出手延後幾回合才落下；沒有延後時沒有這個鍵
+  readonly strikeDelayRounds?: number
 }
 
 type SkillVoParams = {

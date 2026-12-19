@@ -13,6 +13,7 @@ import {
 import {
   effectExtensionTriggers,
   effectStackingTriggers,
+  skillArmors,
   skillAttackKinds,
   skillBases,
   skillEffectTriggers,
@@ -309,6 +310,17 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       }
     case "CastAmplify":
       return { kind, chance: number("chance"), percent: number("percent"), rounds: rounds() }
+    case "ArmorSubstitution":
+      return {
+        kind,
+        damageType: parseOneOf(part.damageType, `${path}.damageType`, strikeDamageTypes),
+        armor: parseOneOf(part.armor, `${path}.armor`, skillArmors),
+        rounds: rounds(),
+      }
+    case "DamageToSkillPoints":
+      return { kind, percent: number("percent"), rounds: rounds() }
+    case "ShortenCooldown":
+      return { kind, percent: number("percent") }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }
@@ -382,6 +394,9 @@ function parseLevel(item: unknown, path: string): SkillLevelVo {
     ...(level.strikes === undefined || level.strikes === null
       ? {}
       : { strikes: parseArray(level.strikes, `${path}.strikes`, parseStrike) }),
+    ...(level.strikeDelayRounds === undefined || level.strikeDelayRounds === null
+      ? {}
+      : { strikeDelayRounds: parseNumber(level.strikeDelayRounds, `${path}.strikeDelayRounds`) }),
   }
 }
 

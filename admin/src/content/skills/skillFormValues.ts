@@ -71,6 +71,8 @@ export type LevelRow = {
   costs: CostRow[]
   effects: EffectRow[]
   strikes: StrikeRow[]
+  // 出手延後的回合；清空時是 null，存檔時不寫
+  strikeDelayRounds?: number | null
 }
 
 export type SkillFormValues = {
@@ -268,9 +270,10 @@ const levelToRow = (level: SkillLevelVo): LevelRow => ({
   costs: level.costs.map(costToRow),
   effects: level.effects.map(effectToRow),
   strikes: (level.strikes ?? []).map(strikeToRow),
+  strikeDelayRounds: level.strikeDelayRounds ?? null,
 })
 
-// 不能有出手清單的技能（攻擊技能與普通攻擊命中後的技能以外）或出手清單是空的時，該級沒有 strikes，效果也不寫生效時機
+// 不能有出手清單的技能（攻擊技能與普通攻擊命中後的技能以外）或出手清單是空的時，該級沒有 strikes 與延後回合，效果也不寫生效時機
 const levelFromRow = (row: LevelRow, index: number, withStrikes: boolean): SkillLevelVo => {
   const hasStrikes = withStrikes && row.strikes.length > 0
   return {
@@ -281,6 +284,9 @@ const levelFromRow = (row: LevelRow, index: number, withStrikes: boolean): Skill
     costs: row.costs.map(costFromRow),
     effects: row.effects.map((effect) => effectFromLevelRow(effect, hasStrikes)),
     ...(hasStrikes ? { strikes: row.strikes.map(strikeFromRow) } : {}),
+    ...(!hasStrikes || row.strikeDelayRounds === undefined || row.strikeDelayRounds === null
+      ? {}
+      : { strikeDelayRounds: row.strikeDelayRounds }),
   }
 }
 

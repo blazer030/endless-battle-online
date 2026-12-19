@@ -2,6 +2,7 @@ import type { ContentElement } from "../shared/elements"
 import type {
   EffectExtensionTrigger,
   EffectStackingTrigger,
+  SkillArmor,
   SkillAttackKind,
   SkillEffectVo,
   SkillEffectTrigger,
@@ -11,6 +12,7 @@ import type {
   SkillScalingVo,
   SkillStat,
   SkillTarget,
+  StrikeDamageType,
 } from "./SkillVo"
 
 export type EffectKind = SkillEffectVo["kind"]
@@ -60,6 +62,9 @@ export type EffectRow = {
   chanceBonus?: { opponentHitPointsAbove?: number | null; amount?: number | null } | null
   // 每回合回復要等增益；不勾時不寫
   whileBuffed?: boolean
+  // 改用另一種護甲：哪一種傷害、改用哪一種護甲
+  damageType?: StrikeDamageType
+  armor?: SkillArmor
 }
 
 // 沒有回合的種類：不顯示回合欄，也不能延長
@@ -72,13 +77,18 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "Execute" ||
   kind === "Cleanse" ||
   kind === "Rescue" ||
-  kind === "CastAmplify"
+  kind === "CastAmplify" ||
+  kind === "ShortenCooldown"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
 
 // 有回合但不能延長的種類
-export const extendable = (kind: EffectKind) => !withoutRounds(kind) && kind !== "Reflect"
+export const extendable = (kind: EffectKind) =>
+  !withoutRounds(kind) &&
+  kind !== "Reflect" &&
+  kind !== "ArmorSubstitution" &&
+  kind !== "DamageToSkillPoints"
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
 
@@ -135,6 +145,12 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds: 0, hitPointsBelow: 25, percentOfMaximumHitPoints: 40, uses: 1 }
     case "CastAmplify":
       return { kind, rounds: 0, chance: 25, percent: 100 }
+    case "ArmorSubstitution":
+      return { kind, rounds, damageType: "Physical", armor: "MagicArmor" }
+    case "DamageToSkillPoints":
+      return { kind, rounds, percent: 50 }
+    case "ShortenCooldown":
+      return { kind, rounds: 0, percent: 50, when: "AnyStrikeHit" }
   }
 }
 
@@ -356,5 +372,16 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       }
     case "CastAmplify":
       return { kind, chance: row.chance ?? 0, percent: row.percent ?? 0, rounds: 0 }
+    case "ArmorSubstitution":
+      return {
+        kind,
+        damageType: row.damageType ?? "Physical",
+        armor: row.armor ?? "MagicArmor",
+        rounds,
+      }
+    case "DamageToSkillPoints":
+      return { kind, percent: row.percent ?? 0, rounds }
+    case "ShortenCooldown":
+      return { kind, percent: row.percent ?? 0 }
   }
 }
