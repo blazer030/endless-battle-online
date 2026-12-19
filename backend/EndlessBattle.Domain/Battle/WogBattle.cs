@@ -487,28 +487,16 @@ public static class WogBattle
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
                         anyBonusKinds: hitKinds);
-                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
-                result = result.Lowered(skillPointsLoss);
-                var damage = result.Damage;
-                // 兩面的一下任一份打中就算打中，打中的任一份暴擊就算暴擊；怪物追加出手的選面照第一份打中的那份
-                var landedPart = result.Parts.FirstOrDefault(part => part.Hit);
-                var hitPart = landedPart is not null;
-
-                Damage(defender, damage);
-                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
-                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
-                Execute(attacker, defender, result, hitSeconds);
-                var reflectedDown = Reflect(defender, attacker, result, hitSeconds);
-                Rescue(hitSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds);
                 if (reflectedDown)
                 {
                     break;
                 }
 
-                if (EvadedPhysical(result) && defender.Caster.Evaded())
-                {
-                    ApplyModifiers();
-                }
+                var damage = result.Damage;
+                // 兩面的一下任一份打中就算打中，打中的任一份暴擊就算暴擊；怪物追加出手的選面照第一份打中的那份
+                var landedPart = result.Parts.FirstOrDefault(part => part.Hit);
+                var hitPart = landedPart is not null;
 
                 // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
                 var landedHit = strikeHits.Count > 0 && hitPart;
@@ -662,25 +650,14 @@ public static class WogBattle
                 var defending = ModifiersOf(defender, attacker);
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, pending.SkillPointsSpent, normalAttackKinds: hitKinds);
-                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
-                result = result.Lowered(skillPointsLoss);
-                var damage = result.Damage;
-                var hitPart = result.Parts.Any(part => part.Hit);
-                Damage(defender, damage);
-                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
-                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
-                Execute(attacker, defender, result, hitSeconds);
-                var reflectedDown = Reflect(defender, attacker, result, hitSeconds);
-                Rescue(hitSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds);
                 if (reflectedDown)
                 {
                     return Over();
                 }
 
-                if (EvadedPhysical(result) && defender.Caster.Evaded())
-                {
-                    ApplyModifiers();
-                }
+                var damage = result.Damage;
+                var hitPart = result.Parts.Any(part => part.Hit);
 
                 if (hitPart)
                 {
@@ -755,26 +732,15 @@ public static class WogBattle
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
-                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
-                result = result.Lowered(skillPointsLoss);
-                var damage = result.Damage;
-                // 兩面的一下任一份打中就算打中
-                var hitPart = result.Parts.Any(part => part.Hit);
-                Damage(defender, damage);
-                Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
-                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
-                Execute(attacker, defender, result, atSeconds);
-                var reflectedDown = Reflect(defender, attacker, result, atSeconds);
-                Rescue(atSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, atSeconds);
                 if (reflectedDown)
                 {
                     return true;
                 }
 
-                if (EvadedPhysical(result) && defender.Caster.Evaded())
-                {
-                    ApplyModifiers();
-                }
+                var damage = result.Damage;
+                // 兩面的一下任一份打中就算打中
+                var hitPart = result.Parts.Any(part => part.Hit);
 
                 if (hitPart)
                 {
@@ -808,6 +774,26 @@ public static class WogBattle
             }
 
             return Over();
+        }
+
+        // 一下的結算，行動、延遲出手與追加出手共用：改扣 SP、扣 HP、記攻擊事件、處決、反射、低血回復，
+        // 攻擊方沒被反射打倒時再看迴避後生效的效果。回傳扣掉改扣 SP 那一份之後的結果，與攻擊方是否被反射打倒
+        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds)
+        {
+            var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
+            result = result.Lowered(skillPointsLoss);
+            Damage(defender, result.Damage);
+            Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, result.Damage, result.ElementMultiplier, defender.HealthPoints)
+                { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
+            Execute(attacker, defender, result, atSeconds);
+            var reflectedDown = Reflect(defender, attacker, result, atSeconds);
+            Rescue(atSeconds);
+            if (!reflectedDown && EvadedPhysical(result) && defender.Caster.Evaded())
+            {
+                ApplyModifiers();
+            }
+
+            return (result, reflectedDown);
         }
 
         // 打中的一下之後：先給累加的效果加層（這一下自己不吃新的一層），再由物理判定打中的第一份試一次物理命中後的技能、
