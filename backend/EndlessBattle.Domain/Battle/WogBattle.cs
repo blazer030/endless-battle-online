@@ -310,6 +310,15 @@ public static class WogBattle
             return after;
         }
 
+        // 傷害改扣 SP（規格 skill-effects「Taking a share of damage from SP」）：damage 是護甲、抵抗、減傷、上限都算完的一次傷害，
+        // holderModifiers 是 holder 這時的修正；從 holder 的 SP 扣掉改扣的那一份並回傳，呼叫端只把剩下的扣 HP
+        static int TakeSkillPoints(Fighter holder, int damage, BattleModifiers holderModifiers)
+        {
+            var share = holderModifiers.SkillPointsShareOf(damage, holder.ManaPoints);
+            holder.ManaPoints -= share;
+            return share;
+        }
+
         // 扣守方的 HP；對怪物的傷害計入累計傷害
         void Damage(Fighter defender, int damage)
         {
@@ -469,13 +478,16 @@ public static class WogBattle
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
                         anyBonusKinds: hitKinds);
+                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
+                result = result.Lowered(skillPointsLoss);
                 var damage = result.Damage;
                 // 兩面的一下任一份打中就算打中，打中的任一份暴擊就算暴擊；怪物追加出手的選面照第一份打中的那份
                 var landedPart = result.Parts.FirstOrDefault(part => part.Hit);
                 var hitPart = landedPart is not null;
 
                 Damage(defender, damage);
-                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
+                Record(new AttackEvent(hitSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
+                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
                 Execute(attacker, defender, result, hitSeconds);
                 var reflectedDown = Reflect(defender, attacker, result, hitSeconds);
                 Rescue(hitSeconds);
@@ -582,11 +594,14 @@ public static class WogBattle
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
+                var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
+                result = result.Lowered(skillPointsLoss);
                 var damage = result.Damage;
                 // 兩面的一下任一份打中就算打中
                 var hitPart = result.Parts.Any(part => part.Hit);
                 Damage(defender, damage);
-                Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints) { Target = defender.Side });
+                Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, damage, result.ElementMultiplier, defender.HealthPoints)
+                    { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
                 Execute(attacker, defender, result, atSeconds);
                 var reflectedDown = Reflect(defender, attacker, result, atSeconds);
                 Rescue(atSeconds);
@@ -679,18 +694,21 @@ public static class WogBattle
                     break;
                 }
 
-                var (damage, trueDamage) = RoundResolver.Reflected(result, effect.Percent, attacker.State, ModifiersOf(attacker, holder));
-                if (damage <= 0)
+                var attackerModifiers = ModifiersOf(attacker, holder);
+                var (reflected, trueDamage) = RoundResolver.Reflected(result, effect.Percent, attacker.State, attackerModifiers);
+                if (reflected <= 0)
                 {
                     continue;
                 }
 
                 var restore = effect.RestorePercentOfMaximumHitPoints is { } percent ? BattleModifiers.Round(holder.Initial.MaxHealthPoints * percent / 100) : 0;
+                var skillPointsLoss = TakeSkillPoints(attacker, reflected, attackerModifiers);
+                var damage = reflected - skillPointsLoss;
                 Damage(attacker, damage);
                 var heal = Math.Clamp(restore, 0, holder.Initial.MaxHealthPoints - holder.HealthPoints);
                 holder.HealthPoints += heal;
                 Record(new SkillEvent(atSeconds, holder.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, holder.ManaPoints, heal, damage, attacker.HealthPoints,
-                    TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected) { Opponent = attacker.Side });
+                    OpponentManaPointsLoss: skillPointsLoss, TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected) { Opponent = attacker.Side });
                 RescueReflected(attacker, atSeconds);
             }
 
@@ -791,8 +809,11 @@ public static class WogBattle
             cast = cast with { OpponentDamage = opponent.Caster.Current.Capped(cast.OpponentDamage, opponent.Initial.MaxHealthPoints) };
             caster.HealthPoints = cast.HealthPointsAfter;
             caster.ManaPoints = cast.ManaPointsAfter;
-            Damage(opponent, cast.OpponentDamage);
+            // 先扣削減的 SP，傷害改扣的那一份以剩下的 SP 為限，事件的削減 SP 是兩者相加
             opponent.ManaPoints = Math.Max(0, opponent.ManaPoints - cast.OpponentManaPointsLoss);
+            var skillPointsLoss = TakeSkillPoints(opponent, cast.OpponentDamage, opponent.Caster.Current);
+            cast = cast with { OpponentDamage = cast.OpponentDamage - skillPointsLoss, OpponentManaPointsLoss = cast.OpponentManaPointsLoss + skillPointsLoss };
+            Damage(opponent, cast.OpponentDamage);
             opponent.Caster.Silence(cast.SilenceRounds);
             if (cast.Cleanses > 0)
             {
@@ -860,11 +881,13 @@ public static class WogBattle
 
                 foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
+                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
+                    var skillPointsLoss = TakeSkillPoints(target, tick, target.Caster.Current);
+                    var damage = tick - skillPointsLoss;
                     Damage(target, damage);
                     var tickSeconds = Act();
                     Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true) { Opponent = target.Side });
+                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side });
                     Rescue(tickSeconds);
                     if (target.HealthPoints == 0)
                     {

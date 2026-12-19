@@ -43,6 +43,9 @@ public sealed record AttackEvent(
     // 被打的一方（規格 pet-combat「Battle events report the pet」）；TargetHealthPointsAfter 是它的 HP
     public CombatSide Target { get; init; }
 
+    // 被打的一方改扣的 SP（規格 skill-effects「Taking a share of damage from SP」）；Damage 與 Parts 是扣 HP 的那一份，沒有改扣時 0
+    public int TargetManaPointsLoss { get; init; }
+
     // 各份逐一比對，不比清單的參照
     public bool Equals(AttackEvent? other) =>
         other is not null
@@ -53,6 +56,7 @@ public sealed record AttackEvent(
         && ElementMultiplier.Equals(other.ElementMultiplier)
         && Target == other.Target
         && TargetHealthPointsAfter == other.TargetHealthPointsAfter
+        && TargetManaPointsLoss == other.TargetManaPointsLoss
         && Stunned == other.Stunned;
 
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);

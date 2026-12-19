@@ -53,6 +53,9 @@ public sealed record BattleModifiers(
 
     public bool MagicOnPhysicalArmor { get; init; }
 
+    // 傷害改扣 SP 的百分比，好幾個時相加（用的時候最多 99）（規格 skill-effects「Taking a share of damage from SP」）
+    public double DamageToSkillPointsPercent { get; init; }
+
     // 對手的暴擊傷害加減（百分點），加在對手那一面的暴擊傷害上（規格 skill-effects「Lowering the opponent's critical damage」）
     public double EnemyPhysicalCriticalDamageBonus { get; init; }
 
@@ -110,6 +113,12 @@ public sealed record BattleModifiers(
         DamageType.Magic => MagicOnPhysicalArmor ? holder.PhysicalArmor : holder.MagicArmor,
         _ => throw new ArgumentOutOfRangeException(nameof(damageType), damageType, "真實傷害不過護甲"),
     };
+
+    // 一次傷害改扣的 SP：傷害 × 百分比（最多 99）無條件捨去，最多到 skillPoints；傷害 1 以上時扣 HP 的那一份至少 1
+    public int SkillPointsShareOf(int damage, int skillPoints) =>
+        damage > 0 && DamageToSkillPointsPercent > 0
+            ? Math.Clamp((int)Math.Floor(damage * Math.Min(99, DamageToSkillPointsPercent) / 100 + 1e-9), 0, skillPoints)
+            : 0;
 
     public int? DamageCapOf(int maxHealthPoints) =>
         DamageCapPercent is { } percent ? Math.Max(1, Round(maxHealthPoints * percent / 100)) : null;

@@ -231,6 +231,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ArmorSubstitution":
                 AllowEffect(element, kind, "kind", "rounds", "damageType", "armor");
                 return new ArmorSubstitutionEffect(Enum<DamageType>(element, "damageType", "傷害類型"), Enum<SkillArmor>(element, "armor", "護甲"), rounds);
+            case "DamageToSkillPoints":
+                AllowEffect(element, kind, "kind", "rounds", "percent");
+                return new DamageToSkillPointsEffect(Double(element, "percent"), rounds);
             case "DamageCap":
                 AllowEffect(element, kind, "kind", "percentOfMaximumHitPoints");
                 return new DamageCapEffect(Double(element, "percentOfMaximumHitPoints"));

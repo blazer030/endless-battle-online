@@ -189,6 +189,10 @@ public enum SkillArmor { PhysicalArmor, MagicArmor }
 //（規格 skill-effects「Taking damage on the other armor」）
 public sealed record ArmorSubstitutionEffect(DamageType DamageType, SkillArmor Armor, int Rounds) : SkillEffect(Rounds);
 
+// 持續期間，持有者受到的每一次傷害在護甲、魔法抵抗、減傷、單次傷害上限都算完之後，Percent% 改從 SP 扣（無條件捨去、最多到當下的 SP），
+// 其餘扣 HP（規格 skill-effects「Taking a share of damage from SP」）
+public sealed record DamageToSkillPointsEffect(double Percent, int Rounds) : SkillEffect(Rounds);
+
 // 迴避觸發後，持有者下一次行動的每一下照出手調整 AlwaysHit、AlwaysCritical 處理；一定有 trigger Evaded、rounds 0
 //（規格 skill-effects「Guaranteeing the hits of the next action」）
 public sealed record GuaranteedStrikeEffect(bool AlwaysHit, bool AlwaysCritical, int Rounds = 0) : SkillEffect(Rounds);

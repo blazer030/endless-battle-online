@@ -1952,6 +1952,7 @@
           "damage",
           "elementMultiplier",
           "targetHealthPointsAfter",
+          "targetManaPointsLoss",
           "stunned",
           "atSeconds"
         ],
@@ -1983,6 +1984,10 @@
             "format": "double"
           },
           "targetHealthPointsAfter": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetManaPointsLoss": {
             "type": "integer",
             "format": "int32"
           },

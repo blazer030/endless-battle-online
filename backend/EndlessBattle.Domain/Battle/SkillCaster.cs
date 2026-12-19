@@ -1144,6 +1144,9 @@ public sealed class SkillCaster
                         _ => throw new ArgumentOutOfRangeException(nameof(equipped), substitution.DamageType, "真實傷害沒有護甲可換"),
                     };
                     break;
+                case DamageToSkillPointsEffect share:
+                    modifiers = modifiers with { DamageToSkillPointsPercent = modifiers.DamageToSkillPointsPercent + share.Percent };
+                    break;
                 case DamageCapEffect cap:
                     modifiers = modifiers with { DamageCapPercent = Math.Min(modifiers.DamageCapPercent ?? double.MaxValue, cap.PercentOfMaximumHitPoints) };
                     break;

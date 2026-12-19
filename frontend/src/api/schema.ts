@@ -2281,6 +2281,8 @@ export interface components {
             elementMultiplier: number;
             /** Format: int32 */
             targetHealthPointsAfter: number;
+            /** Format: int32 */
+            targetManaPointsLoss: number;
             stunned: boolean;
             /** Format: double */
             atSeconds: number;

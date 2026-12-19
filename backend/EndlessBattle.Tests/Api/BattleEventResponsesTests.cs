@@ -52,6 +52,16 @@ public sealed class BattleEventResponsesTests
             json.GetProperty("parts").GetRawText());
     }
 
+    // 規格 skill-effects「Taking a share of damage from SP」：攻擊事件帶改扣的 SP，沒有時 0
+    [Fact]
+    public void AttackEvent_CarriesTheTargetsSkillPointLoss()
+    {
+        var hit = new AttackEvent(0, CombatSide.Monster, [new StrikePart(AttackKind.Physical, true, false, false, 150)], Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850);
+
+        Assert.Equal(150, Serialize(hit with { TargetManaPointsLoss = 150 }).GetProperty("targetManaPointsLoss").GetInt32());
+        Assert.Equal(0, Serialize(hit).GetProperty("targetManaPointsLoss").GetInt32());
+    }
+
     // 暈眩的那一下沒有出手：parts 是空的
     [Fact]
     public void AttackEvent_StunnedHasNoParts()

@@ -51,6 +51,7 @@ public abstract record BattleEventResponse(double AtSeconds)
             attack.Damage,
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,
+            attack.TargetManaPointsLoss,
             attack.Stunned),
         SkillEvent skill => new SkillEventResponse(
             skill.AtSeconds,
@@ -139,7 +140,7 @@ public sealed record EncounterEventResponse(
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 
 // Parts 是這一下的各份（一份或兩份），Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
-// TargetHealthPointsAfter 是被打的一方（Target）的 HP
+// TargetHealthPointsAfter 是被打的一方（Target）的 HP；TargetManaPointsLoss 是它這一下改扣的 SP（Damage 與 Parts 是扣 HP 的那一份），沒有時 0
 public sealed record AttackEventResponse(
     double AtSeconds,
     CombatSide Attacker,
@@ -148,6 +149,7 @@ public sealed record AttackEventResponse(
     int Damage,
     double ElementMultiplier,
     int TargetHealthPointsAfter,
+    int TargetManaPointsLoss,
     bool Stunned) : BattleEventResponse(AtSeconds);
 
 // 一份的結果：Damage 是扣過護甲、魔法抵抗與減傷後的傷害，沒中時為 0；Resisted 表示魔法抵抗生效
