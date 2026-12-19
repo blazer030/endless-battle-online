@@ -4019,6 +4019,11 @@ public class JsonGameContentTests
             "的 ShortenCooldown 不能有 rounds" },
         { Meteor(MeteorLevel(effects: "[" + ShortenOnCritical + ", " + ResetOnCritical + "]")), "ShortenCooldown 50 with when in a level that also has ResetCooldown",
             "的 ShortenCooldown 不能和 ResetCooldown 放在同一級" },
+        { Meteor(MeteorLevel(cooldown: 0, effects: "[" + ShortenOnCritical + "]")), "ShortenCooldown 50 with when in a level with cooldown 0", "的 ShortenCooldown 只能放在冷卻至少 1 的一級" },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical", "trigger": "Evaded" }]""")), "ShortenCooldown 50 with when and trigger Evaded",
+            "的 ShortenCooldown 不能有 trigger、whileHitPointsBelow、extension、openingRounds" },
+        { Meteor(MeteorLevel(effects: """[{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical", "chance": 50 }]""")), "ShortenCooldown 50 with when and chance 50",
+            "的 ShortenCooldown 不能有 chance" },
     };
 
     [Theory]

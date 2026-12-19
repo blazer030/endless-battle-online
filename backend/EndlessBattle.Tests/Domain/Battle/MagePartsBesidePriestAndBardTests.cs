@@ -145,4 +145,35 @@ public class MagePartsBesidePriestAndBardTests
         var landing = third.FindIndex(battleEvent => battleEvent is SkillEvent { SkillId: "monster-meteor", TriggerKind: SkillTriggerKind.Delayed });
         Assert.Equal(CombatSide.Player, Assert.IsType<AttackEvent>(third[landing + 1]).Target);
     }
+
+    // design「和祈禱師、吟遊詩人零件的關係」：合奏（每招 +50%）放大另一招的魔法減傷 10%，魔力盾（改用魔法護甲、改扣 SP 50%）也算一招，N = 2 → 20%；
+    // 改扣 SP 的 50% 不放大。怪物護甲後 400 的魔法一下 → 320，HP −160、SP −160
+    [Fact]
+    public void A_buff_amplify_counts_the_shield_and_leaves_its_skill_point_share_alone()
+    {
+        var ensemble = AlwaysOn("ensemble", 8, new BuffAmplifyEffect(50));
+        var shield = Support("mana-shield", 1, PhysicalOnMagicArmor(), ShareWithSkillPoints());
+
+        var outcome = WogBattle.Run(Holder(), Monster(magic: 400), [shield, Support("guard", 2, MagicReduction()), ensemble], new ScriptedRandom(Roll));
+
+        var hit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Monster);
+        Assert.Equal((160, 160), (hit.Damage, hit.TargetManaPointsLoss));
+    }
+
+    // design 同上：解除減益解不掉施放者自己身上的改扣 SP 與降自己的魔法護甲。持有者魔法護甲 100、魔力盾降 30%；
+    // 第 2 回合 HP 不滿時解除減益發動，之後怪物的魔法一下和第 1 回合一樣
+    [Fact]
+    public void A_cleanse_leaves_the_holders_own_shield_alone()
+    {
+        var cleanse = new EquippedSkill(new SkillDefinition("cleanse", "治癒術", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.HitPointsBelow, 100)], [], [new CleanseEffect(2)])]) { Role = SkillRole.Support }, 1, 2);
+        var shield = Support("mana-shield", 1, LowerOwnMagicArmor(), ShareWithSkillPoints());
+
+        var outcome = WogBattle.Run(Holder() with { MagicArmor = 100 }, Monster(magic: 400), [shield, cleanse], new ScriptedRandom(Roll));
+
+        AttackEvent MonsterHit(int round) => Round(outcome, round).OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Monster);
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { SkillId: "cleanse" });
+        Assert.True(MonsterHit(1).TargetManaPointsLoss > 0);
+        Assert.Equal((MonsterHit(1).Damage, MonsterHit(1).TargetManaPointsLoss), (MonsterHit(2).Damage, MonsterHit(2).TargetManaPointsLoss));
+    }
 }

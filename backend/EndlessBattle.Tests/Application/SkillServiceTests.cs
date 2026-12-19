@@ -672,16 +672,18 @@ public class SkillServiceTests
             new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var mage = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-12" }, CancellationToken);
+        var mage = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-12", Money = 10_000_000 }, CancellationToken);
         await skillBook.UpsertAsync(mage.Id, new LearnedSkill("skill-165", 3), CancellationToken);
         await skillBook.UpsertAsync(mage.Id, new LearnedSkill("skill-183", 2), CancellationToken);
 
         var overview = await released.GetAsync(AccountId, CancellationToken);
         var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(2, "skill-183")], CancellationToken);
+        var upgraded = await released.LearnAsync(AccountId, "skill-183", CancellationToken);
 
         var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-183");
         Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
         Assert.Equal(["skill-741", "skill-742", "skill-743"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
         Assert.Equal([new SkillSlot(2, "skill-183")], equipped.Slots);
+        Assert.Equal(3, Assert.Single(upgraded.Skills, skill => skill.Id == "skill-183").Level);
     }
 }

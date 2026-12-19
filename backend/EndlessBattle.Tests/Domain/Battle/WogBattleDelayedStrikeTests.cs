@@ -485,4 +485,100 @@ public class WogBattleDelayedStrikeTests
         bool Activates(int round) => Round(outcome, round).Any(battleEvent => IsActivation(battleEvent, "meteor"));
         Assert.Equal([true, false, false, true], Enumerable.Range(1, 4).Select(Activates));
     }
+
+    // 怪物 SP 1000、第 1 回合發動改扣 SP 50%（10 回合）
+    private static EquippedSkill ManaShield() => Support("mana-shield", 100, 10, new DamageToSkillPointsEffect(50, Rounds: 10));
+
+    private static CombatantState ShieldedMonster() => Monster() with { ManaPoints = 1000, MaxManaPoints = 1000 };
+
+    // 規格 skill-effects「Taking part of the damage from SP」：延遲的一下打在改扣 SP 生效中的一方，400 的一下 HP 200、SP 200
+    [Fact]
+    public void A_delayed_hit_on_a_shielded_side_takes_its_share_from_skill_points()
+    {
+        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
+
+        var third = Round(outcome, 3);
+        Assert.True(IsDelayed(third[1]));
+        Assert.Equal((200, 200), (((AttackEvent)third[2]).Damage, ((AttackEvent)third[2]).TargetManaPointsLoss));
+    }
+
+    // 同上，追加出手（迴響：魔法傷害的 10%）的一下 10：HP 5、SP 5
+    [Fact]
+    public void A_follow_up_hit_on_a_shielded_side_takes_its_share_from_skill_points()
+    {
+        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Echo()], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
+
+        var first = Round(outcome, 1);
+        var followUp = first.FindIndex(battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.FollowUp });
+        var echo = Assert.IsType<AttackEvent>(first[followUp + 1]);
+        Assert.Equal((5, 5), (echo.Damage, echo.TargetManaPointsLoss));
+    }
+
+    // 寵物自己的延遲出手照樣落下：第 1 回合發動（照物理傷害 400%，寵物的物理 10），第 3 回合開頭打怪物 40
+    [Fact]
+    public void A_pets_delayed_strikes_land_on_the_monster()
+    {
+        var physical = new SkillStrike(StrikeSource.PhysicalDamage, 400, 1, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WithPet(Pet(10_000, 0, Delayed(2, [physical], id: "pet-meteor")), []);
+
+        Assert.Contains(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, SkillId: "pet-meteor", Triggered: false });
+        var third = Round(outcome, 3);
+        var landing = third.FindIndex(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, TriggerKind: SkillTriggerKind.Delayed });
+        Assert.True(landing >= 0);
+        var hit = Assert.IsType<AttackEvent>(third[landing + 1]);
+        Assert.Equal((CombatSide.Pet, CombatSide.Monster, 40), (hit.Attacker, hit.Target, hit.Damage));
+    }
+
+    // 怪物 HP 上限 1000、開場 500，常駐低血回復（低於 25%、一次、回復 40%）；第 1、2 回合各吃 100，落下時 300
+    private static readonly EquippedSkill MonsterGrace = new(new SkillDefinition("grace", "神恩", SkillType.Passive, SkillTiming.BeforeAttack, "",
+        [new SkillLevel(1, 0, 0, [], [], [new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 40, Uses: 1)])]), 1, 1);
+
+    // design「和祈禱師、吟遊詩人零件的關係」：延遲出手命中後的封鎖機率加成讀那一下、低血回復之後的 HP。
+    // 150 的一下打到 150（15%）→ 回復到 550（55%）；封鎖機率 1、對手 HP 高於 50% 時 +99：讀回復後的 HP 才封得住每回合發動的輔助技能
+    [Fact]
+    public void A_silence_bonus_of_a_delayed_hit_reads_the_health_points_after_the_rescue()
+    {
+        var roar = Support("roar", 100, 0, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 10, Amount: null, Scaling: null, Rounds: 1));
+        var silencing = Magic(150) with { OnHit = [new SilenceEffect(Chance: 1, Rounds: 1) { ChanceBonus = new SilenceChanceBonus(OpponentHitPointsAbove: 50, Amount: 99) }] };
+        var monster = Monster(hp: 1000) with { HealthPoints = 500 };
+
+        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [silencing])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar, MonsterGrace with { Slot = 2 }]);
+
+        var third = Round(outcome, 3);
+        Assert.Equal((150, SkillTriggerKind.Rescued), (((AttackEvent)third[2]).TargetHealthPointsAfter, ((SkillEvent)third[3]).TriggerKind!.Value));
+        Assert.DoesNotContain(third, battleEvent => battleEvent is SkillEvent { SkillId: "roar" });
+    }
+
+    // design 同上：延遲出手被反射時，施放者的低血回復每一下之後檢查。主角 HP 上限 1000、開場 460，第 1、2 回合的普通攻擊各被反射 100，落下時 260；
+    // 兩下各 100 都被反射：第一下後 160 → 回復 400 到 560，第二下後 460
+    [Fact]
+    public void A_reflected_delayed_hit_sets_off_the_casters_rescue_after_each_hit()
+    {
+        var mirror = Support("mirror", 100, 10, new ReflectEffect(100, Rounds: 5));
+        var grace = new EquippedSkill(MonsterGrace.Skill, 1, 4);
+
+        var outcome = WogBattle.Run(Player(hp: 460), Monster(), [Delayed(2, [Magic(100, hits: 2)]), grace], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
+
+        string Describe(BattleEvent battleEvent) => battleEvent switch
+        {
+            SkillEvent { TriggerKind: { } kind } skill => $"{skill.Caster} {kind}",
+            AttackEvent attack => $"{attack.Attacker} hit",
+            _ => battleEvent.GetType().Name,
+        };
+        Assert.Equal(["Player Delayed", "Player hit", "Monster Reflected", "Player Rescued", "Player hit", "Monster Reflected"], Round(outcome, 3).Skip(1).Take(6).Select(Describe));
+        Assert.Equal(460, ((SkillEvent)Round(outcome, 3)[6]).OpponentHealthPointsAfter);
+    }
+
+    // design 同上：等出手打完、照傷害回復的效果用落下的各下傷害合計：兩下各 100、回復 50% → 100
+    [Fact]
+    public void A_restore_by_damage_waiting_for_a_landing_uses_the_damage_of_all_its_hits()
+    {
+        var drain = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeHit };
+        var meteor = new EquippedSkill(Delayed(2, [Magic(100, hits: 2)]).Skill with { Levels = [Level(10, effects: drain) with { Strikes = [Magic(100, hits: 2)], StrikeDelayRounds = 2 }] }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(), [meteor], new ScriptedRandom(Fallback));
+
+        Assert.Equal([100], Round(outcome, 3).OfType<SkillEvent>().Where(skill => skill is { SkillId: "meteor", TriggerKind: null } && skill.Heal > 0).Select(skill => skill.Heal));
+    }
 }
