@@ -414,7 +414,8 @@ public static class SkillPartRules
         {
             ArmorSubstitutionEffect or DamageToSkillPointsEffect when role == SkillRole.Attack => $"的攻擊技能不能有 {KindOf(effect)}",
             ArmorSubstitutionEffect { DamageType: not (DamageType.Physical or DamageType.Magic) } substitution => $"的 ArmorSubstitution 的 damageType 不能是 {substitution.DamageType}",
-            ArmorSubstitutionEffect { DamageType: DamageType.Physical, Armor: SkillArmor.PhysicalArmor } or ArmorSubstitutionEffect { DamageType: DamageType.Magic, Armor: SkillArmor.MagicArmor }
+            // 只有兩種組合：物理改用魔法護甲、魔法改用物理護甲
+            ArmorSubstitutionEffect substitution when (substitution.DamageType, substitution.Armor) is not ((DamageType.Physical, SkillArmor.MagicArmor) or (DamageType.Magic, SkillArmor.PhysicalArmor))
                 => "的 ArmorSubstitution 的 armor 必須是另一種護甲",
             DamageToSkillPointsEffect { Percent: <= 0 or > 99 } => "的 DamageToSkillPoints 的 percent 必須大於 0、最多 99",
             ArmorSubstitutionEffect or DamageToSkillPointsEffect when effect.Rounds < 1 => $"的 {KindOf(effect)} 的 rounds 至少要 1",
@@ -438,7 +439,8 @@ public static class SkillPartRules
         {
             ArmorSubstitutionEffect => "ArmorSubstitution",
             DamageToSkillPointsEffect => "DamageToSkillPoints",
-            _ => "ShortenCooldown",
+            ShortenCooldownEffect => "ShortenCooldown",
+            _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "不是魔導師的零件"),
         };
     }
 

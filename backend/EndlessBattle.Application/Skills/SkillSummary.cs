@@ -213,7 +213,7 @@ public static class SkillSummary
             ResetCooldownEffect => "不進入冷卻",
             ShortenCooldownEffect shorten => $"冷卻縮短 {Number(shorten.Percent)}%",
             ArmorSubstitutionEffect substitution =>
-                $"受到的{(substitution.DamageType == DamageType.Physical ? "物理" : "魔法")}傷害改用{(substitution.Armor == SkillArmor.MagicArmor ? "魔法" : "物理")}護甲計算",
+                $"受到的{SubstitutedDamageName(substitution.DamageType)}傷害改用{ArmorName(substitution.Armor)}計算",
             DamageToSkillPointsEffect toSkillPoints => $"受到的傷害 {Number(toSkillPoints.Percent)}% 改扣 SP",
             MultiHitEffect multiHit => $"{AttackKindName(multiHit.AttackKind)}連擊 {multiHit.Hits} 次",
             DamageReductionEffect reduction => $"受到的{AttackKindName(reduction.AttackKind)}傷害 -{Number(reduction.Percent)}%",
@@ -299,6 +299,20 @@ public static class SkillSummary
         SkillScalingBasis.PhysicalArmor => "物理護甲",
         SkillScalingBasis.SkillPoints => "SP",
         _ => throw new ArgumentOutOfRangeException(nameof(basis), basis, "未知的能力基準"),
+    };
+
+    private static string SubstitutedDamageName(DamageType damageType) => damageType switch
+    {
+        DamageType.Physical => "物理",
+        DamageType.Magic => "魔法",
+        _ => throw new ArgumentOutOfRangeException(nameof(damageType), damageType, "改用另一種護甲只有物理與魔法"),
+    };
+
+    private static string ArmorName(SkillArmor armor) => armor switch
+    {
+        SkillArmor.PhysicalArmor => "物理護甲",
+        SkillArmor.MagicArmor => "魔法護甲",
+        _ => throw new ArgumentOutOfRangeException(nameof(armor), armor, "未知的護甲"),
     };
 
     private static string AttackKindName(SkillAttackKind kind) => kind switch

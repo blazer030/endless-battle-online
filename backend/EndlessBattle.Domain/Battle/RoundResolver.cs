@@ -25,6 +25,11 @@ public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double Elemen
     // 從各份的傷害扣掉 amount：先扣魔法類型的那一份，再扣其他的，每一份最低 0；護甲前的傷害不變
     public StrikeResult Lowered(int amount)
     {
+        if (amount <= 0)
+        {
+            return this;
+        }
+
         var parts = Parts.ToList();
         foreach (var index in Enumerable.Range(0, parts.Count).OrderBy(index => parts[index].DamageType == DamageType.Magic ? 0 : 1))
         {

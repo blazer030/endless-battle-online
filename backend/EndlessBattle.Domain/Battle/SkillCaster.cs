@@ -175,9 +175,11 @@ public sealed class SkillCaster
             return [];
         }
 
-        var due = pendingStrikes.Where(pending => pending.DueRound == round + 1).ToList();
-        pendingStrikes.RemoveAll(due.Contains);
+        var due = pendingStrikes.Where(IsDue).ToList();
+        pendingStrikes.RemoveAll(IsDue);
         return due;
+
+        bool IsDue(PendingStrikes pending) => pending.DueRound == round + 1;
     }
 
     // 這次出手發動了攻擊技能（有沒有出手清單都算）；這時打中的不是普通攻擊

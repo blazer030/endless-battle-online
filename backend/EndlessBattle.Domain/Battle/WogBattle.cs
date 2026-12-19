@@ -621,7 +621,12 @@ public static class WogBattle
         {
             if (attacker == monsterFighter)
             {
-                AimAt(pending.Target == CombatSide.Pet && !petFallen ? petFighter! : playerFighter);
+                AimAt(pending.Target switch
+                {
+                    CombatSide.Pet when !petFallen => petFighter!,
+                    CombatSide.Pet or CombatSide.Player => playerFighter,
+                    _ => throw new ArgumentOutOfRangeException(nameof(pending), pending.Target, "怪物的延遲出手只會打寵物或主角"),
+                });
             }
 
             ApplyModifiers();
