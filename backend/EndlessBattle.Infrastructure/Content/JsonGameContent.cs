@@ -1849,11 +1849,12 @@ public sealed class JsonGameContent : IGameContent
             PhysicalPercent = strike.PhysicalPercent,
             MagicPercent = strike.MagicPercent,
             When = strike.When is null ? null : Name<StrikeWhen>(strike.When, "when"),
-            CountsAsNormalAttack = strike.CountsAsNormalAttack?.ValueKind switch
+            // 沒寫是 Undefined；寫成 null 是 Null，要拒絕（JsonElement? 會把 null 讀成沒寫）
+            CountsAsNormalAttack = strike.CountsAsNormalAttack.ValueKind switch
             {
-                null or JsonValueKind.False => false,
+                JsonValueKind.Undefined or JsonValueKind.False => false,
                 JsonValueKind.True => true,
-                _ => throw Problem($"的 countsAsNormalAttack 必須是 true 或 false：{strike.CountsAsNormalAttack}"),
+                _ => throw Problem($"的 countsAsNormalAttack 必須是 true 或 false：{strike.CountsAsNormalAttack.GetRawText()}"),
             },
             Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],
             // 用讀 effects 的同一段程式；能不能放在 onHit 由 SkillPartRules 檢查
@@ -2190,7 +2191,7 @@ public sealed class JsonGameContent : IGameContent
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫
     private sealed record StrikeEntry(
         string? Source, double? Percent, double? PhysicalPercent, double? MagicPercent, double? Hits, string? DamageType, string? JudgedAs,
-        IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit, string? When, JsonElement? CountsAsNormalAttack)
+        IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit, string? When, JsonElement CountsAsNormalAttack)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }

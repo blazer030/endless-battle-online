@@ -75,6 +75,33 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         Assert.Equal(("invalidDraft", "技能 iron-skin 的攻擊技能只能放主動欄"), (body.GetProperty("reason").GetString(), body.GetProperty("error").GetString()));
     }
 
+    // 規格 skill-strikes「Where the flag is accepted」：countsAsNormalAttack 寫成 null 不是沒寫，發布被拒、訊息點名技能與欄位。
+    // 後台存檔的 countsAsNormalAttack 是 bool?，送 null 等於沒寫，所以直接把草稿檔改成 null 再發布
+    [Fact]
+    public async Task Publish_StrikeFlagOfNullIsRefused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = new JsonArray(JsonNode.Parse("""{"source": "PhysicalDamage", "percent": 64, "hits": 5, "damageType": "Physical", "countsAsNormalAttack": true}"""));
+        }
+        (await client.PutAsJsonAsync("/admin/content/skills/two-sided-blade", skill, CancellationToken)).EnsureSuccessStatusCode();
+        var draftSkills = Path.Combine(directories.Draft, "skills.json");
+        var draft = await File.ReadAllTextAsync(draftSkills, CancellationToken);
+        Assert.Contains("\"countsAsNormalAttack\": true", draft);
+        await File.WriteAllTextAsync(draftSkills, draft.Replace("\"countsAsNormalAttack\": true", "\"countsAsNormalAttack\": null"), CancellationToken);
+
+        var response = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("invalidDraft", body.GetProperty("reason").GetString());
+        Assert.Contains("two-sided-blade 第 1 級的出手設定（strikes）的 countsAsNormalAttack 必須是 true 或 false", body.GetProperty("error").GetString());
+    }
+
     [Fact]
     public async Task Publish_OfficialContentChangedAfterTheDraftIsRefused()
     {

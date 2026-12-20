@@ -4047,6 +4047,8 @@ public class JsonGameContentTests
         { FlaggedMeteor("true", delay: 2), "meteor", "an entry of a level with strikeDelayRounds 2 with countsAsNormalAttack true", "的 countsAsNormalAttack 不能和 strikeDelayRounds 一起用" },
         { FlaggedMeteor("false", delay: 2), "meteor", "an entry of a level with strikeDelayRounds 2 with countsAsNormalAttack false", null },
         { FlaggedMeteor("1"), "meteor", "an entry with countsAsNormalAttack 1", "的 countsAsNormalAttack 必須是 true 或 false" },
+        // null 不是沒寫（規格寫「neither true nor false」），和 stacking 的 resetOnMiss: null 一樣拒絕
+        { FlaggedMeteor("null"), "meteor", "an entry with countsAsNormalAttack null", "的 countsAsNormalAttack 必須是 true 或 false" },
     };
 
     [Theory]
