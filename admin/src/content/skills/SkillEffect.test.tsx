@@ -1807,6 +1807,116 @@ describe("skill level effects of the fighter parts", () => {
   })
 })
 
+describe("skill level effects of the elemental swordsman parts", () => {
+  const previewOf = (expected: unknown[], text: string) => ({
+    "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+      effects: JSON.stringify(body.level.effects) === JSON.stringify(expected) ? text : "其他",
+      problem: null,
+    }),
+  })
+
+  // 規格 admin-console「Make a defense element random」：常駐一級的防禦屬性選隨機、打開排除劣勢屬性，預覽顯示後台產生的文字
+  it("MakesADefenseElementRandom", async () => {
+    const random = {
+      kind: "DefenseElement",
+      element: "Random",
+      excludeDisadvantaged: true,
+      rounds: 0,
+    }
+    const calls = renderSkillPage(
+      alwaysOnWith([{ kind: "DefenseElement", element: "Random", rounds: 0 }]),
+      previewOf([random], "每回合隨機換上一種防禦屬性（不會是被對手剋制的屬性）"),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "效果 1 排除劣勢屬性" }))
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "每回合隨機換上一種防禦屬性（不會是被對手剋制的屬性）",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([random])
+  })
+
+  // 同一條需求：排除劣勢屬性只在選隨機時出現，換成固定的屬性就不存
+  it("OffersTheDisadvantagedSwitchOnlyForARandomElement", async () => {
+    const calls = renderSkillPage(
+      alwaysOnWith([
+        { kind: "DefenseElement", element: "Random", excludeDisadvantaged: true, rounds: 0 },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 屬性" }), "地")
+
+    expect(within(dialog).queryByRole("checkbox", { name: "效果 1 排除劣勢屬性" })).toBeNull()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "DefenseElement", element: "Earth", rounds: 0 },
+    ])
+  })
+
+  // 隨機屬性只放在時機攻擊前的常駐一級（與載入時相同）：有發動條件的一級不給
+  it("OffersARandomElementOnlyOnAnAlwaysOnLevel", async () => {
+    renderSkillPage(skillWith([{ kind: "AttackElement", element: "Fire", rounds: 0 }]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 屬性" }))
+
+    await waitFor(() => expect(visibleOptions()).toEqual(["地", "水", "火", "木", "風", "毒"]))
+  })
+
+  // 規格 admin-console「Add a next-hit effect」：輔助技能有發動條件的一級加下一擊，預覽顯示後台產生的文字
+  it("AddsANextHitEffect", async () => {
+    const nextHit = { kind: "NextHit", damagePercent: 30, alwaysCritical: true }
+    const calls = renderSkillPage(
+      skillWith([statChange]),
+      previewOf([nextHit], "下一擊傷害 +30%、必定暴擊"),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "下一擊")
+    await setNumber(dialog, "效果 1 傷害 %", "30")
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "效果 1 必定暴擊" }))
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "下一擊傷害 +30%、必定暴擊",
+      ),
+    )
+    expect(within(dialog).queryByLabelText("效果 1 回合")).toBeNull()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([nextHit])
+  })
+
+  // 下一擊只放在輔助技能有發動條件的一級、不在命中後（與載入時相同）
+  it.each([
+    ["an always-on level", alwaysOnWith([statChange])],
+    ["an attack skill", attackSkillWith([statChange])],
+  ])("OffersNoNextHitOn %s", async (_name, skills) => {
+    renderSkillPage(skills)
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 種類" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
+    expect(visibleOptions()).not.toContain("下一擊")
+  })
+
+  it("OffersNoNextHitAfterAHit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
+    expect(visibleOptions()).not.toContain("下一擊")
+  })
+})
+
 describe("official skill content", () => {
   it("goes through the converter unchanged for all 121 skills", () => {
     const dtos = officialSkills()

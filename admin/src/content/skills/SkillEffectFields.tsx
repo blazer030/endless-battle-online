@@ -1,7 +1,7 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Checkbox, Col, Form, InputNumber, Row, Select } from "antd"
 import type { ReactNode } from "react"
-import { contentElements, elementLabels, type ContentElement } from "../shared/elements"
+import { elementLabels, skillEffectElements, type SkillEffectElement } from "../shared/elements"
 import { requiredNumber } from "../shared/rules"
 import {
   defaultEffectRow,
@@ -59,6 +59,7 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "ArmorSubstitution", label: "改用另一種護甲" },
   { value: "DamageToSkillPoints", label: "傷害改扣 SP" },
   { value: "ShortenCooldown", label: "縮短冷卻" },
+  { value: "NextHit", label: "下一擊" },
 ]
 
 // 改用另一種護甲只用在物理與魔法傷害（真實傷害不看護甲）
@@ -120,9 +121,10 @@ const modeChoices = (modes: EffectMode[]) =>
 
 const statChoices = skillStatChoices.map((value) => ({ value, label: statLabels[value] }))
 
-const elementChoices = contentElements
-  .filter((element): element is Exclude<ContentElement, "None"> => element !== "None")
-  .map((value) => ({ value, label: elementLabels[value] }))
+const elementChoices = (random: boolean) =>
+  skillEffectElements
+    .filter((element) => random || element !== "Random")
+    .map((value) => ({ value, label: value === "Random" ? "隨機" : elementLabels[value] }))
 
 function Field({ span = 6, children }: { span?: number; children: ReactNode }) {
   return <Col span={span}>{children}</Col>
@@ -272,6 +274,7 @@ const levelOnlyKinds: EffectKind[] = [
   "ArmorSubstitution",
   "DamageToSkillPoints",
   "ShortenCooldown",
+  "NextHit",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -289,6 +292,9 @@ type RowProps = {
   timing?: boolean
   // 這一級沒有發動條件（常駐）時才給能力增減累加
   alwaysOn?: boolean
+  // 下一擊只給輔助技能有發動條件的一級；隨機屬性只給時機攻擊前的常駐一級（與載入時相同）
+  nextHit?: boolean
+  randomElement?: boolean
 }
 
 export function EffectRowFields({
@@ -299,6 +305,8 @@ export function EffectRowFields({
   onHit = false,
   timing = false,
   alwaysOn = false,
+  nextHit = false,
+  randomElement = false,
 }: RowProps) {
   const form = Form.useFormInstance()
   const path = [...listPath, rowName]
@@ -307,6 +315,7 @@ export function EffectRowFields({
   const target = Form.useWatch([...path, "target"], form) as SkillTarget | undefined
   const stacking = Form.useWatch([...path, "stacking", "trigger"], form) as string | undefined
   const extension = Form.useWatch([...path, "extension", "trigger"], form) as string | undefined
+  const element = Form.useWatch([...path, "element"], form) as SkillEffectElement | undefined
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
   // 開場回合給能力增減與暈眩；命中後的效果都沒有
   const onCaster = kind === "StatChange" && target === "Caster"
@@ -435,7 +444,11 @@ export function EffectRowFields({
             <Select
               aria-label={`${label} 種類`}
               virtual={false}
-              options={onHit ? onHitKindChoices : effectKindChoices}
+              options={
+                onHit
+                  ? onHitKindChoices
+                  : effectKindChoices.filter((choice) => nextHit || choice.value !== "NextHit")
+              }
               onChange={(next: EffectKind) =>
                 form.setFieldValue(
                   path,
@@ -585,7 +598,17 @@ export function EffectRowFields({
         {(kind === "AttackElement" || kind === "DefenseElement") && (
           <Field>
             <Form.Item name={[rowName, "element"]} label="屬性">
-              <Select aria-label={`${label} 屬性`} options={elementChoices} />
+              <Select
+                aria-label={`${label} 屬性`}
+                options={elementChoices(!onHit && randomElement)}
+              />
+            </Form.Item>
+          </Field>
+        )}
+        {(kind === "AttackElement" || kind === "DefenseElement") && element === "Random" && (
+          <Field>
+            <Form.Item name={[rowName, "excludeDisadvantaged"]} valuePropName="checked" label=" ">
+              <Checkbox aria-label={`${label} 排除劣勢屬性`}>排除劣勢屬性</Checkbox>
             </Form.Item>
           </Field>
         )}
@@ -625,6 +648,16 @@ export function EffectRowFields({
           </>
         )}
         {kind === "Execute" && number("opponentHitPointsBelow", "對手 HP 低於")}
+        {kind === "NextHit" && (
+          <>
+            {optionalNumber("damagePercent", "傷害 %（可不填）", "傷害 %")}
+            <Field>
+              <Form.Item name={[rowName, "alwaysCritical"]} valuePropName="checked" label=" ">
+                <Checkbox aria-label={`${label} 必定暴擊`}>必定暴擊</Checkbox>
+              </Form.Item>
+            </Field>
+          </>
+        )}
         {kind !== undefined && !withoutRounds(kind) && number("rounds", "回合", true)}
         {kind === "Reflect" && (
           <Field>
@@ -735,7 +768,9 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
   const strikes = Form.useWatch(["levels", levelIndex, "strikes"], form) as unknown[] | undefined
   const conditions = Form.useWatch(["levels", levelIndex, "conditions"], form) as
     unknown[] | undefined
+  const skillTiming = Form.useWatch("timing", form) as string | undefined
   const timing = role === "Attack" && (strikes?.length ?? 0) > 0
+  const alwaysOn = (conditions?.length ?? 0) === 0
   return (
     <Form.List name={["levels", levelIndex, "effects"]}>
       {(rows, { add, remove }) => (
@@ -748,7 +783,9 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
               label={`效果 ${index + 1}`}
               onRemove={() => remove(row.name)}
               timing={timing}
-              alwaysOn={(conditions?.length ?? 0) === 0}
+              alwaysOn={alwaysOn}
+              nextHit={role === "Support" && !alwaysOn}
+              randomElement={alwaysOn && skillTiming === "BeforeAttack"}
             />
           ))}
           <Button onClick={() => add(defaultEffectRow("StatChange"))}>新增效果</Button>

@@ -101,6 +101,18 @@ describe("MonsterFormModal", () => {
     }
   })
 
+  // 規格 admin-console「Monsters cannot be given a random element」：怪物的屬性仍是六個屬性與無
+  it("MonsterElementChoicesHaveNoRandom", async () => {
+    renderMonsters()
+    const dialog = await openEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "屬性" }))
+
+    await waitFor(() =>
+      expect(visibleOptions()).toEqual(["無", "地", "水", "火", "木", "風", "毒"]),
+    )
+  })
+
   // 規格「Structured fields are edited item by item」：怪物不再給職業經驗
   it("has no job experience input", async () => {
     renderMonsters()
