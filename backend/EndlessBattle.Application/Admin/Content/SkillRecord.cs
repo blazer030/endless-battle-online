@@ -138,6 +138,7 @@ public sealed record StrikeModifierRecord
 [JsonDerivedType(typeof(HitPointsBelowConditionRecord), "HitPointsBelow")]
 [JsonDerivedType(typeof(HitPointsBelowOpponentConditionRecord), "HitPointsBelowOpponent")]
 [JsonDerivedType(typeof(StatAboveConditionRecord), "StatAbove")]
+[JsonDerivedType(typeof(SkillPointsBelowConditionRecord), "SkillPointsBelow")]
 public abstract record SkillConditionRecord;
 
 public sealed record ChanceConditionRecord : SkillConditionRecord
@@ -151,6 +152,11 @@ public sealed record HitPointsBelowConditionRecord : SkillConditionRecord
 }
 
 public sealed record HitPointsBelowOpponentConditionRecord : SkillConditionRecord;
+
+public sealed record SkillPointsBelowConditionRecord : SkillConditionRecord
+{
+    public required int Percent { get; init; }
+}
 
 public sealed record StatAboveConditionRecord : SkillConditionRecord
 {
@@ -236,6 +242,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ArmorSubstitutionEffectRecord), "ArmorSubstitution")]
 [JsonDerivedType(typeof(DamageToSkillPointsEffectRecord), "DamageToSkillPoints")]
 [JsonDerivedType(typeof(ShortenCooldownEffectRecord), "ShortenCooldown")]
+[JsonDerivedType(typeof(NextHitEffectRecord), "NextHit")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -589,16 +596,45 @@ public sealed record ReduceSkillPointsEffectRecord : SkillEffectRecord
     public required int Rounds { get; init; }
 }
 
+// 屬性效果的屬性：六個屬性與每回合隨機（Random）；沒有無屬性，怪物的屬性另用 ContentElement
+public enum SkillEffectElement
+{
+    Earth = 1,
+    Water = 2,
+    Fire = 3,
+    Wood = 4,
+    Wind = 5,
+    Poison = 6,
+    Random = 7,
+}
+
+// excludeDisadvantaged 只和 Random 一起寫；沒寫時不寫這個鍵
 public sealed record AttackElementEffectRecord : SkillEffectRecord
 {
-    public required ContentElement Element { get; init; }
+    public required SkillEffectElement Element { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ExcludeDisadvantaged { get; init; }
 
     public required int Rounds { get; init; }
 }
 
 public sealed record DefenseElementEffectRecord : SkillEffectRecord
 {
-    public required ContentElement Element { get; init; }
+    public required SkillEffectElement Element { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ExcludeDisadvantaged { get; init; }
 
     public required int Rounds { get; init; }
+}
+
+// 下一擊；damagePercent、alwaysCritical 沒寫時不寫這個鍵，至少要一項由 SkillPartRules 檢查
+public sealed record NextHitEffectRecord : SkillEffectRecord
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DamagePercent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AlwaysCritical { get; init; }
 }

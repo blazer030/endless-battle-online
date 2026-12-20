@@ -2012,4 +2012,134 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
             ["effects"] = new JsonArray(JsonNode.Parse(effect)),
         },
     };
+
+    // 規格 content-draft「Skill records carry the elemental swordsman parts」：SP 低於＋下一擊（輔助、有條件）、隨機屬性與排除劣勢（常駐）、
+    // 一部分轉真實傷害（攻擊技能的出手），存進草稿、內容有效、讀回、再存不變
+    [Fact]
+    public async Task Skills_ReadAndWriteTheElementalSwordsmanParts()
+    {
+        const string condition = """{"kind": "SkillPointsBelow", "percent": 50}""";
+        const string nextHit = """{"kind": "NextHit", "damagePercent": 30, "alwaysCritical": true}""";
+        const string element = """{"kind": "DefenseElement", "element": "Random", "excludeDisadvantaged": true, "rounds": 0}""";
+        const string modifier = """{"kind": "TrueDamageShare", "percent": 30}""";
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var support = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in support!["levels"]!.AsArray())
+        {
+            level!["conditions"] = new JsonArray(JsonNode.Parse(condition));
+            level["effects"] = new JsonArray(JsonNode.Parse(nextHit));
+        }
+
+        var passive = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in passive!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(element));
+        }
+
+        var attack = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in attack!["levels"]!.AsArray())
+        {
+            level!["strikes"]![0]!["modifiers"] = new JsonArray(JsonNode.Parse(modifier));
+        }
+
+        foreach (var (id, skill) in new[] { ("burst", support), ("iron-skin", passive), ("two-sided-blade", attack) })
+        {
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{id}", skill, CancellationToken);
+            var body = await response.Content.ReadAsStringAsync(CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {body}");
+            Assert.True(JsonDocument.Parse(body).RootElement.GetProperty("valid").GetBoolean(), body);
+        }
+
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        foreach (var id in new[] { "burst", "iron-skin", "two-sided-blade" })
+        {
+            var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{id}", CancellationToken);
+            var again = await client.PutAsJsonAsync($"/admin/content/skills/{id}", saved, CancellationToken);
+            Assert.True(again.IsSuccessStatusCode, $"{again.StatusCode}");
+        }
+
+        Assert.Contains(condition, draft);
+        Assert.Contains(nextHit, draft);
+        Assert.Contains(element, draft);
+        Assert.Contains(modifier, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 同一條規格的「A broken part is rejected」：違反載入規則的零件 400、訊息點名技能與等級、不寫草稿
+    [Theory]
+    [InlineData("burst", """{"kind": "NextHit"}""", null, "技能 burst 第 1 級的 NextHit 必須有 damagePercent 或 alwaysCritical true")]
+    [InlineData("burst", """{"kind": "NextHit", "damagePercent": 30}""", """{"kind": "SkillPointsBelow", "percent": 0}""", "技能 burst 第 1 級的條件 SkillPointsBelow 的 percent 必須是 1～100")]
+    [InlineData("iron-skin", """{"kind": "DefenseElement", "element": "Earth", "excludeDisadvantaged": false, "rounds": 0}""", null, "技能 iron-skin 第 1 級的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫")]
+    [InlineData("burst", """{"kind": "AttackElement", "element": "Random", "rounds": 0}""", null, "技能 burst 第 1 級的 element Random 只能放在沒有發動條件（常駐）的一級")]
+    public async Task Skills_RejectABrokenElementalSwordsmanPartAndKeepTheDraft(string skillId, string effect, string? condition, string message)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+            if (condition is not null)
+            {
+                level["conditions"] = new JsonArray(JsonNode.Parse(condition));
+            }
+        }
+
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 同一條規格的「An effect cannot have no element」：效果的屬性沒有 None，解析時 400、不寫草稿（改型別前是存進草稿、回報內容無效）
+    [Fact]
+    public async Task Skills_RejectAnEffectWithoutAnElement()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "DefenseElement", "element": "None", "rounds": 0}"""));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 同一條規格的「The released content is read once the records know the parts」：暫存的正式內容副本加上用四種零件的三招後，
+    // 列出技能、存一隻有技能的怪物、存一個有奧義的職業都照常成功
+    [Fact]
+    public async Task Skills_AreReadWhenTheContentUsesTheElementalSwordsmanParts()
+    {
+        const string swordsmanSkills = """
+            {"id": "test-drain", "name": "汲取", "slotType": "Active", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 1, "levels": [{"level": 1, "money": 500, "cooldown": 6, "conditions": [{"kind": "SkillPointsBelow", "percent": 50}], "costs": [], "effects": [{"kind": "NextHit", "damagePercent": 30, "alwaysCritical": true}]}]},
+                {"id": "test-guard", "name": "護體", "slotType": "Passive", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 1, "levels": [{"level": 1, "money": 500, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "DefenseElement", "element": "Random", "excludeDisadvantaged": true, "rounds": 0}, {"kind": "AttackElement", "element": "Random", "rounds": 0}]}]},
+                {"id": "test-slash", "name": "斬", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 1, "levels": [{"level": 1, "money": 500, "cooldown": 3, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [], "strikes": [{"source": "PhysicalDamage", "percent": 150, "damageType": "Physical", "modifiers": [{"kind": "TrueDamageShare", "percent": 30}]}]}]},
+            """;
+        using var directories = new AdminContentDirectories(OfficialContent);
+        var skillsFile = Path.Combine(directories.Official, "skills.json");
+        var skills = await File.ReadAllTextAsync(skillsFile, CancellationToken);
+        await File.WriteAllTextAsync(skillsFile, skills.Replace("\"skills\": [\n", "\"skills\": [\n    " + swordsmanSkills + "\n", StringComparison.Ordinal), CancellationToken);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var list = await client.GetAsync("/admin/content/skills", CancellationToken);
+        Assert.True(list.IsSuccessStatusCode, $"{list.StatusCode} {await list.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Contains("test-drain", await list.Content.ReadAsStringAsync(CancellationToken));
+
+        foreach (var path in new[] { "/admin/content/monsters/monster-1", "/admin/content/jobs/job-6" })
+        {
+            var record = await client.GetFromJsonAsync<JsonObject>(path, CancellationToken);
+            var response = await client.PutAsJsonAsync(path, record, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{path} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+    }
 }

@@ -97,6 +97,24 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the elemental swordsman parts」：SP 低於、下一擊、隨機屬性與排除劣勢、一部分轉真實傷害，
+    // 整檔讀成紀錄再寫回逐字不變（沒寫的鍵維持沒寫：只有 alwaysCritical 的下一擊、沒寫 excludeDisadvantaged 的隨機屬性、固定屬性）
+    [Fact]
+    public void ElementalSwordsmanParts_RoundTripUnchanged()
+    {
+        const string swordsman = """
+            {"id": "swordsman", "name": "元素", "slotType": "Active", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 3, "levels": [{"level": 1, "money": 500, "cooldown": 6, "conditions": [{"kind": "SkillPointsBelow", "percent": 50}], "costs": [], "effects": [{"kind": "NextHit", "damagePercent": 30}, {"kind": "NextHit", "alwaysCritical": true}, {"kind": "NextHit", "damagePercent": 12.5, "alwaysCritical": false}]}, {"level": 2, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "AttackElement", "element": "Random", "rounds": 0}, {"kind": "DefenseElement", "element": "Random", "excludeDisadvantaged": true, "rounds": 0}, {"kind": "DefenseElement", "element": "Fire", "rounds": 0}]}, {"level": 3, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [], "strikes": [{"source": "PhysicalDamage", "percent": 150, "damageType": "Physical", "modifiers": [{"kind": "TrueDamageShare", "percent": 30}]}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + swordsman + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(swordsman, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {

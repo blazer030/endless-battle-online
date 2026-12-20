@@ -1,5 +1,5 @@
 import type { components } from "../../api/schema"
-import { contentElements } from "../shared/elements"
+import { skillEffectElements } from "../shared/elements"
 import {
   ContentParseError,
   parseArray,
@@ -65,6 +65,7 @@ function parseCondition(item: unknown, path: string): SkillConditionVo {
   switch (kind) {
     case "Chance":
     case "HitPointsBelow":
+    case "SkillPointsBelow":
       return { kind, percent: parseNumber(part.percent, `${path}.percent`) }
     case "HitPointsBelowOpponent":
       return { kind }
@@ -271,8 +272,26 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
     case "DefenseElement":
       return {
         kind,
-        element: parseOneOf(part.element, `${path}.element`, contentElements),
+        element: parseOneOf(part.element, `${path}.element`, skillEffectElements),
+        ...(part.excludeDisadvantaged === undefined || part.excludeDisadvantaged === null
+          ? {}
+          : {
+              excludeDisadvantaged: parseBoolean(
+                part.excludeDisadvantaged,
+                `${path}.excludeDisadvantaged`,
+              ),
+            }),
         rounds: rounds(),
+      }
+    case "NextHit":
+      return {
+        kind,
+        ...(part.damagePercent === undefined || part.damagePercent === null
+          ? {}
+          : { damagePercent: number("damagePercent") }),
+        ...(part.alwaysCritical === undefined || part.alwaysCritical === null
+          ? {}
+          : { alwaysCritical: parseBoolean(part.alwaysCritical, `${path}.alwaysCritical`) }),
       }
     case "ResetCooldown":
       return { kind }

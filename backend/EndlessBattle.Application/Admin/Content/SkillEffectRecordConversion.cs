@@ -19,6 +19,7 @@ public static class SkillEffectRecordConversion
         HitPointsBelowConditionRecord below => new SkillCondition(SkillConditionKind.HitPointsBelow, below.Percent),
         HitPointsBelowOpponentConditionRecord => new SkillCondition(SkillConditionKind.HitPointsBelowOpponent, 0),
         StatAboveConditionRecord above => new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = above.Stat },
+        SkillPointsBelowConditionRecord below => new SkillCondition(SkillConditionKind.SkillPointsBelow, below.Percent),
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "未知的條件紀錄"),
     };
 
@@ -77,8 +78,9 @@ public static class SkillEffectRecordConversion
                 WhileBuffed = overTime.WhileBuffed,
             },
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
-            AttackElementEffectRecord element => new AttackElementEffect(new FixedElement((int)element.Element), element.Rounds),
-            DefenseElementEffectRecord element => new DefenseElementEffect(new FixedElement((int)element.Element), element.Rounds),
+            AttackElementEffectRecord element => new AttackElementEffect(ToElement(element.Element, element.ExcludeDisadvantaged), element.Rounds),
+            DefenseElementEffectRecord element => new DefenseElementEffect(ToElement(element.Element, element.ExcludeDisadvantaged), element.Rounds),
+            NextHitEffectRecord next => new NextHitEffect(next.DamagePercent, next.AlwaysCritical ?? false),
             ResetCooldownEffectRecord => new ResetCooldownEffect(),
             ArmorIgnoreEffectRecord ignore => new ArmorIgnoreEffect(ignore.Percent)
             {
@@ -106,6 +108,10 @@ public static class SkillEffectRecordConversion
             OpeningRounds = effect.OpeningRounds,
         };
     }
+
+    // 固定屬性寫了 excludeDisadvantaged 由 SkillPartsCheck 在轉換前擋下，這裡不看
+    private static EffectElement ToElement(SkillEffectElement element, bool? excludeDisadvantaged) =>
+        element == SkillEffectElement.Random ? new RandomElement(excludeDisadvantaged ?? false) : new FixedElement((int)element);
 
     private static IReadOnlyList<SkillScaling>? ToScaling(IReadOnlyList<SkillScalingRecord>? scaling) =>
         scaling?.Select(term => new SkillScaling(term.Basis, term.Ratio)).ToList();

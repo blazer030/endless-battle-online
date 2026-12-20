@@ -106,14 +106,18 @@ export const blankStrikeRow: StrikeRow = {
 
 // 傷害倍率、無視護甲用百分比，命中率、暴擊率用百分點，必定命中、必定暴擊沒有數值
 export const modifierValueField = (kind: StrikeModifierKind): "percent" | "amount" | null =>
-  kind === "DamageMultiplier" || kind === "IgnoreArmor" || kind === "DamagePerSkillPointSpent"
+  kind === "DamageMultiplier" ||
+  kind === "IgnoreArmor" ||
+  kind === "DamagePerSkillPointSpent" ||
+  kind === "TrueDamageShare"
     ? "percent"
     : kind === "HitRate" || kind === "CriticalChance"
       ? "amount"
       : null
 
-// 每消耗 1 SP 加傷害沒有機率
-export const hasChance = (kind: StrikeModifierKind) => kind !== "DamagePerSkillPointSpent"
+// 每消耗 1 SP 加傷害、一部分轉真實傷害沒有機率
+export const hasChance = (kind: StrikeModifierKind) =>
+  kind !== "DamagePerSkillPointSpent" && kind !== "TrueDamageShare"
 
 // 只有傷害倍率可以看對手的 HP
 export const hasOpponentThreshold = (kind: StrikeModifierKind) => kind === "DamageMultiplier"
@@ -165,6 +169,7 @@ export const defaultConditionRow = (kind: ConditionRow["kind"]): ConditionRow =>
     case "Chance":
       return { kind, percent: 100 }
     case "HitPointsBelow":
+    case "SkillPointsBelow":
       return { kind, percent: 50 }
     case "HitPointsBelowOpponent":
       return { kind }
@@ -185,6 +190,7 @@ function conditionFromRow(row: ConditionRow): SkillConditionVo {
   switch (row.kind) {
     case "Chance":
     case "HitPointsBelow":
+    case "SkillPointsBelow":
       return { kind: row.kind, percent: row.percent ?? 0 }
     case "HitPointsBelowOpponent":
       return { kind: row.kind }

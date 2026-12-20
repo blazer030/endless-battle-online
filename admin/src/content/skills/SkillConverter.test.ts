@@ -202,6 +202,74 @@ describe("SkillConverter", () => {
     }
   })
 
+  // 規格 content-draft「Skill records carry the elemental swordsman parts」：SP 低於、下一擊、隨機屬性與排除劣勢、一部分轉真實傷害原樣往返
+  it("ElementalSwordsmanParts_ConvertBothWays", () => {
+    const drain = skillDto({
+      maxLevel: 3,
+      levels: [
+        skillLevel(1, {
+          conditions: [{ kind: "SkillPointsBelow", percent: 50 }],
+          effects: [{ kind: "NextHit", damagePercent: 30 }],
+        }),
+        skillLevel(2, {
+          conditions: [{ kind: "SkillPointsBelow", percent: 50 }],
+          effects: [{ kind: "NextHit", alwaysCritical: true }],
+        }),
+        skillLevel(3, {
+          conditions: [{ kind: "SkillPointsBelow", percent: 50 }],
+          effects: [{ kind: "NextHit", damagePercent: 12.5, alwaysCritical: false }],
+        }),
+      ],
+    })
+    const guard = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            { kind: "AttackElement", element: "Random", rounds: 0 },
+            { kind: "DefenseElement", element: "Random", excludeDisadvantaged: true, rounds: 0 },
+            { kind: "DefenseElement", element: "Fire", rounds: 0 },
+          ],
+        }),
+      ],
+    })
+    const slash = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          strikes: [
+            {
+              source: "PhysicalDamage",
+              percent: 150,
+              damageType: "Physical",
+              modifiers: [{ kind: "TrueDamageShare", percent: 30 }],
+            },
+          ],
+        }),
+      ],
+    })
+
+    for (const dto of [drain, guard, slash]) {
+      expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+      expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+    }
+  })
+
+  // 效果的屬性沒有無屬性（與後端相同）
+  it("refuses an effect element of None", () => {
+    const dto = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [{ kind: "DefenseElement", element: "None", rounds: 0 } as never],
+        }),
+      ],
+    })
+
+    expect(() => convert(dto)).toThrow("skills[0].levels[0].effects[0].element")
+  })
+
   it.each([
     [
       { kind: "ArmorSubstitution", damageType: "Fire", armor: "MagicArmor", rounds: 4 },

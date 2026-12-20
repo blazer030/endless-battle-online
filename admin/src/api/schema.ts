@@ -2087,7 +2087,7 @@ export interface components {
         SkillArmor: "PhysicalArmor" | "MagicArmor";
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
-        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"];
+        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"] | components["schemas"]["SkillConditionRecordSkillPointsBelowConditionRecord"];
         SkillConditionRecordChanceConditionRecord: {
             /** @enum {string} */
             kind?: "Chance";
@@ -2103,6 +2103,12 @@ export interface components {
         SkillConditionRecordHitPointsBelowOpponentConditionRecord: {
             /** @enum {string} */
             kind?: "HitPointsBelowOpponent";
+        };
+        SkillConditionRecordSkillPointsBelowConditionRecord: {
+            /** @enum {string} */
+            kind?: "SkillPointsBelow";
+            /** Format: int32 */
+            percent: number;
         };
         SkillConditionRecordStatAboveConditionRecord: {
             /** @enum {string} */
@@ -2137,7 +2143,9 @@ export interface components {
             /** Format: int32 */
             maximum?: null | number;
         };
-        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"] | components["schemas"]["SkillEffectRecordCastAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorSubstitutionEffectRecord"] | components["schemas"]["SkillEffectRecordDamageToSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordShortenCooldownEffectRecord"];
+        /** @enum {unknown} */
+        SkillEffectElement: "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison" | "Random";
+        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"] | components["schemas"]["SkillEffectRecordCastAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorSubstitutionEffectRecord"] | components["schemas"]["SkillEffectRecordDamageToSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordShortenCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordNextHitEffectRecord"];
         SkillEffectRecordActsFirstEffectRecord: {
             /** @enum {string} */
             kind?: "ActsFirst";
@@ -2183,7 +2191,8 @@ export interface components {
         SkillEffectRecordAttackElementEffectRecord: {
             /** @enum {string} */
             kind?: "AttackElement";
-            element: components["schemas"]["ContentElement"];
+            element: components["schemas"]["SkillEffectElement"];
+            excludeDisadvantaged?: null | boolean;
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
@@ -2319,7 +2328,8 @@ export interface components {
         SkillEffectRecordDefenseElementEffectRecord: {
             /** @enum {string} */
             kind?: "DefenseElement";
-            element: components["schemas"]["ContentElement"];
+            element: components["schemas"]["SkillEffectElement"];
+            excludeDisadvantaged?: null | boolean;
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
@@ -2411,6 +2421,20 @@ export interface components {
             hits: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordNextHitEffectRecord: {
+            /** @enum {string} */
+            kind?: "NextHit";
+            /** Format: double */
+            damagePercent?: null | number;
+            alwaysCritical?: null | boolean;
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */

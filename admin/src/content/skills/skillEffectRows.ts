@@ -1,4 +1,4 @@
-import type { ContentElement } from "../shared/elements"
+import type { SkillEffectElement } from "../shared/elements"
 import type {
   EffectExtensionTrigger,
   EffectStackingTrigger,
@@ -39,7 +39,10 @@ export type EffectRow = {
   hits?: number
   uses?: number
   resource?: SkillResource
-  element?: ContentElement
+  element?: SkillEffectElement
+  // 只和 Random 一起存檔
+  excludeDisadvantaged?: boolean
+  damagePercent?: number
   // 只在這一級有出手時顯示與存檔
   when?: SkillEffectWhen
   trigger?: SkillEffectTrigger
@@ -83,7 +86,8 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "Cleanse" ||
   kind === "Rescue" ||
   kind === "CastAmplify" ||
-  kind === "ShortenCooldown"
+  kind === "ShortenCooldown" ||
+  kind === "NextHit"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
@@ -156,6 +160,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, percent: 50 }
     case "ShortenCooldown":
       return { kind, rounds: 0, percent: 50, when: "AnyStrikeHit" }
+    case "NextHit":
+      return { kind, rounds: 0, damagePercent: 30 }
   }
 }
 
@@ -363,7 +369,14 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       }
     case "AttackElement":
     case "DefenseElement":
-      return { kind, element: row.element ?? "Earth", rounds }
+      return {
+        kind,
+        element: row.element ?? "Earth",
+        ...(row.element === "Random" && row.excludeDisadvantaged !== undefined
+          ? { excludeDisadvantaged: row.excludeDisadvantaged }
+          : {}),
+        rounds,
+      }
     case "ResetCooldown":
       return { kind }
     case "ArmorIgnore":
@@ -420,5 +433,14 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, percent: row.percent ?? 0, rounds }
     case "ShortenCooldown":
       return { kind, percent: row.percent ?? 0 }
+    // 兩個欄位沒填就不送，至少要一項由後端擋下
+    case "NextHit":
+      return {
+        kind,
+        ...(row.damagePercent === undefined || row.damagePercent === null
+          ? {}
+          : { damagePercent: row.damagePercent }),
+        ...(row.alwaysCritical === undefined ? {} : { alwaysCritical: row.alwaysCritical }),
+      }
   }
 }

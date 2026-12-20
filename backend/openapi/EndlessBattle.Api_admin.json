@@ -3457,6 +3457,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillConditionRecordStatAboveConditionRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord"
           }
         ],
         "discriminator": {
@@ -3465,7 +3468,8 @@
             "Chance": "#/components/schemas/SkillConditionRecordChanceConditionRecord",
             "HitPointsBelow": "#/components/schemas/SkillConditionRecordHitPointsBelowConditionRecord",
             "HitPointsBelowOpponent": "#/components/schemas/SkillConditionRecordHitPointsBelowOpponentConditionRecord",
-            "StatAbove": "#/components/schemas/SkillConditionRecordStatAboveConditionRecord"
+            "StatAbove": "#/components/schemas/SkillConditionRecordStatAboveConditionRecord",
+            "SkillPointsBelow": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord"
           }
         }
       },
@@ -3510,6 +3514,23 @@
               "HitPointsBelowOpponent"
             ],
             "type": "string"
+          }
+        }
+      },
+      "SkillConditionRecordSkillPointsBelowConditionRecord": {
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "SkillPointsBelow"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3639,6 +3660,17 @@
           }
         }
       },
+      "SkillEffectElement": {
+        "enum": [
+          "Earth",
+          "Water",
+          "Fire",
+          "Wood",
+          "Wind",
+          "Poison",
+          "Random"
+        ]
+      },
       "SkillEffectRecord": {
         "required": [
           "kind"
@@ -3737,6 +3769,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordShortenCooldownEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordNextHitEffectRecord"
           }
         ],
         "discriminator": {
@@ -3772,7 +3807,8 @@
             "CastAmplify": "#/components/schemas/SkillEffectRecordCastAmplifyEffectRecord",
             "ArmorSubstitution": "#/components/schemas/SkillEffectRecordArmorSubstitutionEffectRecord",
             "DamageToSkillPoints": "#/components/schemas/SkillEffectRecordDamageToSkillPointsEffectRecord",
-            "ShortenCooldown": "#/components/schemas/SkillEffectRecordShortenCooldownEffectRecord"
+            "ShortenCooldown": "#/components/schemas/SkillEffectRecordShortenCooldownEffectRecord",
+            "NextHit": "#/components/schemas/SkillEffectRecordNextHitEffectRecord"
           }
         }
       },
@@ -3990,7 +4026,13 @@
             "type": "string"
           },
           "element": {
-            "$ref": "#/components/schemas/ContentElement"
+            "$ref": "#/components/schemas/SkillEffectElement"
+          },
+          "excludeDisadvantaged": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "rounds": {
             "type": "integer",
@@ -4602,7 +4644,13 @@
             "type": "string"
           },
           "element": {
-            "$ref": "#/components/schemas/ContentElement"
+            "$ref": "#/components/schemas/SkillEffectElement"
+          },
+          "excludeDisadvantaged": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "rounds": {
             "type": "integer",
@@ -5005,6 +5053,73 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordNextHitEffectRecord": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "NextHit"
+            ],
+            "type": "string"
+          },
+          "damagePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "alwaysCritical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "when": {
             "oneOf": [

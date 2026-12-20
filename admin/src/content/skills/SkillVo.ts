@@ -1,4 +1,4 @@
-import type { ContentElement } from "../shared/elements"
+import type { SkillEffectElement } from "../shared/elements"
 
 export const skillSlotTypes = ["Active", "Passive"] as const
 export type SkillSlotType = (typeof skillSlotTypes)[number]
@@ -101,6 +101,7 @@ export const strikeModifierKinds = [
   "AlwaysCritical",
   "IgnoreArmor",
   "DamagePerSkillPointSpent",
+  "TrueDamageShare",
 ] as const
 export type StrikeModifierKind = (typeof strikeModifierKinds)[number]
 
@@ -150,7 +151,7 @@ export type SkillResource = (typeof skillResources)[number]
 export type SkillScalingVo = { readonly basis: SkillBasis; readonly ratio: number }
 
 export type SkillConditionVo =
-  | { readonly kind: "Chance" | "HitPointsBelow"; readonly percent: number }
+  | { readonly kind: "Chance" | "HitPointsBelow" | "SkillPointsBelow"; readonly percent: number }
   | { readonly kind: "HitPointsBelowOpponent" }
   | { readonly kind: "StatAbove"; readonly stat: SkillBasis }
 
@@ -289,9 +290,13 @@ type SkillEffectPartVo =
     }
   | {
       readonly kind: "AttackElement" | "DefenseElement"
-      readonly element: ContentElement
+      readonly element: SkillEffectElement
+      // 只和 Random 一起；沒寫時沒有這個鍵
+      readonly excludeDisadvantaged?: boolean
       readonly rounds: number
     }
+  // 下一擊；兩個欄位沒寫時沒有這個鍵（至少要一項，由後端檢查）
+  | { readonly kind: "NextHit"; readonly damagePercent?: number; readonly alwaysCritical?: boolean }
   // 等出手打完、when 成立時清掉這次發動開始的冷卻；只有 kind 與 when
   | { readonly kind: "ResetCooldown" }
   // 常駐的無視護甲（只放在常駐的一級）；沒有累加時沒有 stacking

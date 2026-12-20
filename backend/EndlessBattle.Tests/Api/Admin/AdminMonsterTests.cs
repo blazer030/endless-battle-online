@@ -550,4 +550,20 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal("rarity", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「A monster cannot have a random element」：Random 只是技能效果的屬性，怪物的屬性照「不認得的值」回 400、不寫草稿
+    [Fact]
+    public async Task Monsters_RejectTheRandomElement()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-sprite");
+        monster["element"] = "Random";
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

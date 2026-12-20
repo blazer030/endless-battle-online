@@ -9,6 +9,13 @@ public sealed class SkillPartsCheck : IContentRecordCheck<SkillRecord>
     {
         foreach (var (level, index) in record.Levels.Select((level, index) => (level, index)))
         {
+            // 轉成 Domain 的固定屬性就沒有這個旗標了，所以在轉換前看；訊息與讀內容檔相同
+            if (FixedElementWithExclusion(level) is { } kind)
+            {
+                return Task.FromResult<ContentFieldError?>(new ContentFieldError($"levels[{index}].effects",
+                    $"技能 {record.Id} 第 {level.Level} 級的 {kind} 的 excludeDisadvantaged 只能和 element Random 一起寫"));
+            }
+
             if (SkillPartRules.LevelPartsProblem(SkillEffectRecordConversion.ToLevel(level), record.Role ?? SkillRole.Support, record.Timing) is { } problem)
             {
                 return Task.FromResult<ContentFieldError?>(new ContentFieldError($"levels[{index}].effects", $"技能 {record.Id} 第 {level.Level} 級{problem}"));
@@ -17,4 +24,12 @@ public sealed class SkillPartsCheck : IContentRecordCheck<SkillRecord>
 
         return Task.FromResult<ContentFieldError?>(null);
     }
+
+    private static string? FixedElementWithExclusion(SkillLevelRecord level) =>
+        level.Effects.Concat((level.Strikes ?? []).SelectMany(strike => strike.OnHit ?? [])).Select(effect => effect switch
+        {
+            AttackElementEffectRecord { Element: not SkillEffectElement.Random, ExcludeDisadvantaged: not null } => "AttackElement",
+            DefenseElementEffectRecord { Element: not SkillEffectElement.Random, ExcludeDisadvantaged: not null } => "DefenseElement",
+            _ => null,
+        }).FirstOrDefault(kind => kind is not null);
 }
