@@ -35,6 +35,7 @@ export const skillStatChoices = [
   "PhysicalCriticalDamage",
   "MagicCriticalDamage",
   "EscapeRate",
+  "SkillActivationChance",
 ] as const
 export type SkillStat = (typeof skillStatChoices)[number]
 
@@ -262,6 +263,15 @@ type SkillEffectPartVo =
   | {
       readonly kind: "DamageOverTime"
       readonly scaling: readonly SkillScalingVo[]
+      readonly rounds: number
+      // 疊層（只放在出手的 onHit）；沒寫時沒有這個鍵
+      readonly layers?: { readonly perApplication: number; readonly maximum: number }
+    }
+  // 強化持續傷害（只放在常駐的一級）；兩個欄位沒寫時沒有這個鍵（至少要一項，由後端檢查）
+  | {
+      readonly kind: "DamageOverTimeBoost"
+      readonly percent?: number
+      readonly critical?: boolean
       readonly rounds: number
     }
   // 施放者每有一招發動中的輔助技能，那些技能的增益 +percent%（只放在常駐的一級）

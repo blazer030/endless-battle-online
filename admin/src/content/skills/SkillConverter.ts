@@ -244,7 +244,25 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
     case "BuffAmplify":
       return { kind, percent: number("percent"), rounds: rounds() }
     case "DamageOverTime":
-      return { kind, scaling: parseScaling(part, path), rounds: rounds() }
+      return {
+        kind,
+        scaling: parseScaling(part, path),
+        rounds: rounds(),
+        ...(part.layers === undefined || part.layers === null
+          ? {}
+          : { layers: parseLayers(part.layers, `${path}.layers`) }),
+      }
+    case "DamageOverTimeBoost":
+      return {
+        kind,
+        ...(part.percent === undefined || part.percent === null
+          ? {}
+          : { percent: number("percent") }),
+        ...(part.critical === undefined || part.critical === null
+          ? {}
+          : { critical: parseBoolean(part.critical, `${path}.critical`) }),
+        rounds: rounds(),
+      }
     case "Endure":
       return { kind, uses: number("uses"), rounds: rounds() }
     case "FreeSkillPoints":
@@ -352,6 +370,14 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return { kind, percent: number("percent") }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
+  }
+}
+
+function parseLayers(item: unknown, path: string) {
+  const layers = parseObject(item, path)
+  return {
+    perApplication: parseNumber(layers.perApplication, `${path}.perApplication`),
+    maximum: parseNumber(layers.maximum, `${path}.maximum`),
   }
 }
 

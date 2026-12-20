@@ -38,6 +38,7 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "PercentDamage", label: "百分比傷害" },
   { value: "ElementAdvantage", label: "屬性剋制" },
   { value: "DamageOverTime", label: "持續傷害" },
+  { value: "DamageOverTimeBoost", label: "強化持續傷害" },
   { value: "ReduceSkillPoints", label: "減少 SP" },
   { value: "AttackElement", label: "攻擊屬性" },
   { value: "DefenseElement", label: "防禦屬性" },
@@ -84,6 +85,7 @@ const statLabels: Record<SkillStat, string> = {
   PhysicalCriticalDamage: "物理暴擊傷害",
   MagicCriticalDamage: "魔法暴擊傷害",
   EscapeRate: "逃跑率",
+  SkillActivationChance: "技能發動機率",
   HitRating: "命中",
   EvasionRating: "迴避",
   PhysicalCriticalRating: "物理暴擊",
@@ -275,6 +277,7 @@ const levelOnlyKinds: EffectKind[] = [
   "DamageToSkillPoints",
   "ShortenCooldown",
   "NextHit",
+  "DamageOverTimeBoost",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(

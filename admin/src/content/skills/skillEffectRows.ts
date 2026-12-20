@@ -43,6 +43,10 @@ export type EffectRow = {
   // 只和 Random 一起存檔
   excludeDisadvantaged?: boolean
   damagePercent?: number
+  // 持續傷害的疊層；清空時是 null，兩格都空才不存
+  layers?: { perApplication?: number | null; maximum?: number | null } | null
+  // 強化持續傷害可以暴擊；不勾時不寫
+  critical?: boolean
   // 只在這一級有出手時顯示與存檔
   when?: SkillEffectWhen
   trigger?: SkillEffectTrigger
@@ -122,6 +126,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, percent: 0 }
     case "DamageOverTime":
       return { kind, rounds, scaling: defaultScaling() }
+    case "DamageOverTimeBoost":
+      return { kind, rounds: 0, percent: 0 }
     case "RestoreOverTime":
       return { kind, rounds, resource: "HitPoints", mode: "scaling", scaling: defaultScaling() }
     case "Endure":
@@ -200,6 +206,15 @@ const lowHitPointsOf = (row: EffectRow) => {
   return below === null && multiplier === null
     ? {}
     : { lowHitPoints: { below: below ?? 0, multiplier: multiplier ?? 0 } }
+}
+
+// 疊層兩格都空才不送；只填一格時照樣送出、缺的給 0，由後端擋下（同低血加倍）
+const layersOf = (row: EffectRow) => {
+  const perApplication = row.layers?.perApplication ?? null
+  const maximum = row.layers?.maximum ?? null
+  return perApplication === null && maximum === null
+    ? {}
+    : { layers: { perApplication: perApplication ?? 0, maximum: maximum ?? 0 } }
 }
 
 // 機率加成兩格都空才不送；只填一格時照樣送出、缺的給 0，由後端擋下（同低血加倍）
@@ -343,7 +358,15 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     case "BuffAmplify":
       return { kind, percent: row.percent ?? 0, rounds }
     case "DamageOverTime":
-      return { kind, scaling: scalingOf(row), rounds }
+      return { kind, scaling: scalingOf(row), rounds, ...layersOf(row) }
+    // 兩個欄位沒填就不送，至少要一項由後端擋下
+    case "DamageOverTimeBoost":
+      return {
+        kind,
+        ...(row.percent === undefined || row.percent === null ? {} : { percent: row.percent }),
+        ...(row.critical === undefined ? {} : { critical: row.critical }),
+        rounds,
+      }
     case "RestoreOverTime":
       return {
         kind,
