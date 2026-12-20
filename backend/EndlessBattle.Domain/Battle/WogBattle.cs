@@ -521,8 +521,9 @@ public static class WogBattle
 
                 HitSkills(attacker, result, hitSeconds);
 
-                // 普通攻擊打中（攻擊技能打的不算普通攻擊）：普通攻擊命中後的效果當場生效；對手還站著時追加出手
-                if (!attacker.Caster.IsAttacking && hitPart)
+                // 普通攻擊打中：普通攻擊命中後的效果當場生效；對手還站著時追加出手。攻擊技能打的只有視為普通攻擊的那一筆算
+                var normalAttack = strikeHits.Count > 0 ? strikeHits[hit].Strike.CountsAsNormalAttack : !attacker.Caster.IsAttacking;
+                if (normalAttack && hitPart)
                 {
                     foreach (var cast in attacker.Caster.NormalAttackLanded(attacker.HealthPoints, attacker.ManaPoints))
                     {
@@ -530,7 +531,7 @@ public static class WogBattle
                     }
                 }
 
-                if (!attacker.Caster.IsAttacking && defender.HealthPoints > 0 && hitPart)
+                if (normalAttack && defender.HealthPoints > 0 && hitPart)
                 {
                     FollowUp(attacker, attacker == playerFighter ? hitKinds : [landedPart!.Kind], hitSeconds);
                 }

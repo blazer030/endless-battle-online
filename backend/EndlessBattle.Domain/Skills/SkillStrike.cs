@@ -34,19 +34,24 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
 
     public double? MagicPercent { get; init; }
 
+    // 這一筆的每一下同時算一次普通攻擊（規格 skill-strikes「A strike entry can count as a normal attack」）
+    public bool CountsAsNormalAttack { get; init; }
+
     // 清單照內容比對，不比參考
     public bool Equals(SkillStrike? other) =>
-        other is not null && (Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, When)
-            == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs, other.PhysicalPercent, other.MagicPercent, other.When)
+        other is not null && (Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, When, CountsAsNormalAttack)
+            == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs, other.PhysicalPercent, other.MagicPercent, other.When, other.CountsAsNormalAttack)
         && Modifiers.SequenceEqual(other.Modifiers) && OnHit.SequenceEqual(other.OnHit);
 
-    public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, (When, Modifiers.Count + OnHit.Count));
+    public override int GetHashCode() =>
+        HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, (When, CountsAsNormalAttack, Modifiers.Count + OnHit.Count));
 
     // ToString 只印內容寫的值：SinglePercent、JudgedSide 在沒寫的來源會丟例外，不能被記錄型別預設的 ToString 讀到
     private bool PrintMembers(System.Text.StringBuilder builder)
     {
         builder.Append($"Source = {Source}, Percent = {Percent}, Hits = {Hits}, DamageType = {DamageType}, JudgedAs = {JudgedAs}, ");
-        builder.Append($"PhysicalPercent = {PhysicalPercent}, MagicPercent = {MagicPercent}, When = {When}, Modifiers = {Modifiers.Count}, OnHit = {OnHit.Count}");
+        builder.Append($"PhysicalPercent = {PhysicalPercent}, MagicPercent = {MagicPercent}, When = {When}, CountsAsNormalAttack = {CountsAsNormalAttack}, ");
+        builder.Append($"Modifiers = {Modifiers.Count}, OnHit = {OnHit.Count}");
         return true;
     }
 

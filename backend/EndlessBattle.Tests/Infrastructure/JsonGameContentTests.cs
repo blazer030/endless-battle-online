@@ -1352,6 +1352,28 @@ public class JsonGameContentTests
         Assert.Equal([null, StrikeWhen.AllPreviousStrikesHit], strikes.Select(strike => strike.When));
     }
 
+    // 規格 skill-strikes「A strike entry can count as a normal attack」：出手一筆的 countsAsNormalAttack 讀進來；沒寫的是 false
+    [Fact]
+    public void Strike_entry_can_count_as_a_normal_attack()
+    {
+        var flagged = PierceStrike.Replace("\"damageType\": \"True\"", "\"damageType\": \"True\", \"countsAsNormalAttack\": true");
+        var strikes = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{PierceStrike}, {flagged}]")))
+            .GetSkill("pierce").LevelAt(1).Strikes;
+
+        Assert.Equal([false, true], strikes.Select(strike => strike.CountsAsNormalAttack));
+    }
+
+    // 規格 skill-strikes「Where the flag is accepted」的 countsAsNormalAttack 1：不是 true 或 false 就拒絕，訊息指出技能與等級
+    [Fact]
+    public void Strike_entry_flag_must_be_true_or_false()
+    {
+        var flagged = PierceStrike.Replace("\"damageType\": \"True\"", "\"damageType\": \"True\", \"countsAsNormalAttack\": 1");
+
+        var error = Assert.Throws<GameContentException>(() => LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{flagged}]"))));
+
+        Assert.Contains("pierce 第 1 級的出手設定（strikes）的 countsAsNormalAttack 必須是 true 或 false", error.Message);
+    }
+
     private static string WithHits(int hits) => PierceStrike.Replace("\"percent\": 150", $"\"percent\": 150, \"hits\": {hits}");
 
     // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
