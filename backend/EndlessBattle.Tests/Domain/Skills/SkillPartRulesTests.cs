@@ -289,6 +289,7 @@ public class SkillPartRulesTests
     {
         { "SkillPointsBelow percent 100", LowSkillPoints(100) },
         { "NextHit damagePercent 30", WithConditions(Next) },
+        { "NextHit damagePercent 1000", WithConditions(new NextHitEffect(1000, AlwaysCritical: false)) },
         { "NextHit 只有 alwaysCritical true", WithConditions(new NextHitEffect(null, AlwaysCritical: true)) },
         { "隨機防禦屬性 rounds 0、常駐", AlwaysOn(RandomDefense) },
         { "隨機攻擊屬性排除劣勢、rounds 0、常駐", AlwaysOn(new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), Rounds: 0)) },
