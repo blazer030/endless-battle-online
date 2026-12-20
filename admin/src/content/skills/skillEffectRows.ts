@@ -91,7 +91,8 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "Rescue" ||
   kind === "CastAmplify" ||
   kind === "ShortenCooldown" ||
-  kind === "NextHit"
+  kind === "NextHit" ||
+  kind === "DamageOverTimeBoost"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
@@ -127,7 +128,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "DamageOverTime":
       return { kind, rounds, scaling: defaultScaling() }
     case "DamageOverTimeBoost":
-      return { kind, rounds: 0, percent: 0 }
+      return { kind, rounds: 0 }
     case "RestoreOverTime":
       return { kind, rounds, resource: "HitPoints", mode: "scaling", scaling: defaultScaling() }
     case "Endure":
@@ -243,9 +244,17 @@ const stackingOf = (row: EffectRow) => {
       }
 }
 
-// 累加只給作用在自己身上、用百分比的能力增減（表單只對這些列、而且只在沒有發動條件的一級顯示）
-export const stackable = (row: { kind?: EffectKind; target?: SkillTarget; mode?: EffectMode }) =>
-  row.kind === "StatChange" && row.target === "Caster" && row.mode === "percent"
+// 累加只給作用在自己身上、用百分比的能力增減，技能發動機率除外（表單只對這些列、而且只在沒有發動條件的一級顯示）
+export const stackable = (row: {
+  kind?: EffectKind
+  target?: SkillTarget
+  stat?: SkillStat
+  mode?: EffectMode
+}) =>
+  row.kind === "StatChange" &&
+  row.target === "Caster" &&
+  row.stat !== "SkillActivationChance" &&
+  row.mode === "percent"
 
 // 清空的選填機率不送出
 const optionalChance = (row: EffectRow) =>

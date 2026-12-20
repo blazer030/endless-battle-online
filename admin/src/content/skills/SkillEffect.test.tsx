@@ -1917,6 +1917,142 @@ describe("skill level effects of the elemental swordsman parts", () => {
   })
 })
 
+describe("skill level effects of the hexer parts", () => {
+  const saved = { exists: true, valid: true, error: null }
+
+  // 規格 admin-console「Add a boost」：常駐一級加強化持續傷害 15%、暴擊不勾，存檔沒有 critical，預覽顯示後台產生的文字
+  it("AddsABoost", async () => {
+    const boost = { kind: "DamageOverTimeBoost", percent: 15, rounds: 0 }
+    const calls = renderSkillPage(alwaysOnWith([statChange]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects.at(-1)) === JSON.stringify(boost)
+            ? "持續傷害 +15%"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 2 種類" }),
+      "強化持續傷害",
+    )
+    await setNumber(dialog, "效果 2 百分比", "15")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent("持續傷害 +15%"),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange, boost])
+  })
+
+  // 同一條需求：強化持續傷害只有百分比與暴擊兩格（回合固定 0、不延長、沒有生效時機），勾暴擊存成 critical true
+  it("ShowsOnlyThePercentAndTheCriticalSwitchOfABoost", async () => {
+    const calls = renderSkillPage(
+      alwaysOnWith([{ kind: "DamageOverTimeBoost", percent: 15, rounds: 0 }]),
+    )
+    const dialog = await openSkillEdit()
+
+    expect(effectFields(dialog).toSorted()).toEqual(["種類", "百分比", "暴擊"].toSorted())
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 百分比"))
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "效果 1 暴擊" }))
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "DamageOverTimeBoost", critical: true, rounds: 0 },
+    ])
+  })
+
+  // 強化持續傷害只放在常駐的一級（與載入時相同）：有發動條件的一級、命中後都不給
+  it("OffersTheBoostOnlyOnAnAlwaysOnLevel", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 種類" }))
+    await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
+    expect(visibleOptions()).not.toContain("強化持續傷害")
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+    await waitFor(() => expect(visibleOptions()).toContain("持續傷害"))
+    expect(visibleOptions()).not.toContain("強化持續傷害")
+  })
+
+  // 規格 admin-console「Change the skill chance of 虛弱印記」：skill-802 第 10 級的技能發動機率改成 −40%，存檔與預覽都照新的數字
+  it("ChangesTheSkillChanceOf虛弱印記", async () => {
+    const weakened = {
+      kind: "StatChange",
+      target: "Opponent",
+      stat: "SkillActivationChance",
+      percent: -40,
+      rounds: 5,
+    }
+    const text = "對手技能發動機率 -40%，5 回合"
+    const calls = renderSkillPage(
+      officialSkills().filter((skill) => skill.id === "skill-802"),
+      {
+        "PUT /admin/content/skills/skill-802": saved,
+        "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+          effects: body.level.effects.some(
+            (effect) => JSON.stringify(effect) === JSON.stringify(weakened),
+          )
+            ? text
+            : "其他",
+          problem: null,
+        }),
+      },
+    )
+    const dialog = await openSkillEdit("skill-802")
+    await userEvent.click(within(dialog).getByText("第 10 級"))
+    const level = within(dialog).getByTestId("active-level")
+
+    await setNumber(level, "效果 4 百分比", "-40")
+
+    await waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[9]!.effects[3]).toEqual(weakened)
+  })
+
+  // 同一條需求：技能發動機率只能用百分比、不能累加（與載入時相同）
+  it("OffersOnlyAPercentForTheSkillChance", async () => {
+    renderSkillPage(alwaysOnWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 能力" }),
+      "技能發動機率",
+    )
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 方式" }))
+
+    // 剛關閉的能力選單還在收合，只看最後打開的方式選單
+    await waitFor(() =>
+      expect(
+        [
+          ...[...document.querySelectorAll(".ant-select-dropdown")]
+            .at(-1)!
+            .querySelectorAll(".ant-select-item-option-content"),
+        ].map((option) => option.textContent),
+      ).toEqual(["百分比"]),
+    )
+    expect(within(dialog).queryByRole("combobox", { name: "效果 1 累加" })).toBeNull()
+  })
+
+  // 作用在對手的技能發動機率只放在有發動條件的一級（與載入時相同）
+  it.each([
+    ["an always-on level", alwaysOnWith, false],
+    ["a level with conditions", skillWith, true],
+  ])("OffersTheOpponentsSkillChanceOn %s: %s", async (_name, skills, offered) => {
+    renderSkillPage(skills([{ ...statChange, target: "Opponent" }]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 能力" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("物理傷害"))
+    expect(visibleOptions().includes("技能發動機率")).toBe(offered)
+  })
+})
+
 describe("official skill content", () => {
   it("goes through the converter unchanged for all 124 skills", () => {
     const dtos = officialSkills()

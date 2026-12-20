@@ -869,3 +869,76 @@ describe("skill level strikes of the fighter parts", () => {
     )
   })
 })
+
+describe("skill strikes of the hexer parts", () => {
+  const saved = { exists: true, valid: true, error: null }
+  const layered = {
+    kind: "DamageOverTime",
+    scaling: [{ basis: "MagicDamage", ratio: 0.1 }],
+    rounds: 4,
+  }
+
+  // 規格 admin-console「Raise the layer limit of 施毒」：skill-801 第 1 級的層數上限 5 改 6，存檔的效果與預覽都照新的上限
+  it("RaisesTheLayerLimitOf施毒", async () => {
+    const text = "命中後 每層每回合造成 魔法傷害×10% 傷害，4 回合（每次 1 層，最多 6 層）"
+    const calls = renderSkillPage([releasedSkill("skill-801").released], {
+      "PUT /admin/content/skills/skill-801": saved,
+      "POST /admin/content/skills/preview": (body: {
+        level: { strikes?: { onHit?: { layers?: { maximum: number } }[] }[] }
+      }) => ({
+        effects: body.level.strikes?.[0]?.onHit?.[0]?.layers?.maximum === 6 ? text : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit("skill-801")
+    const level = activeLevel(dialog)
+
+    await setNumber(entry(level, 1), "命中後效果 1 層數上限", "6")
+
+    await waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.onHit).toEqual([
+      { ...layered, layers: { perApplication: 1, maximum: 6 } },
+    ])
+  })
+
+  // 同一條需求：兩格都清空就不再疊層
+  it("ClearsTheLayers", async () => {
+    const calls = renderSkillPage(
+      attackSkill([
+        skillLevel(1, {
+          strikes: [
+            { ...strike, onHit: [{ ...layered, layers: { perApplication: 1, maximum: 5 } }] },
+          ] as StrikeDto[],
+        }),
+      ]),
+    )
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.clear(within(first).getByLabelText("命中後效果 1 每次層數"))
+    await userEvent.clear(within(first).getByLabelText("命中後效果 1 層數上限"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.onHit).toEqual([layered])
+  })
+
+  // 後台在 StrictMode 下（開發時 admin 的跑法）打開正式的 skill-801：layers 兩個數字都在，原樣存回的出手和內容檔相同
+  it("SkillForm_KeepsTheReleasedLayersUnderStrictMode", async () => {
+    const { file, released } = releasedSkill("skill-801")
+    const calls = renderSkillPage(
+      [released],
+      { "PUT /admin/content/skills/skill-801": saved },
+      { strictMode: true },
+    )
+    const dialog = await openSkillEdit("skill-801")
+    const first = entry(activeLevel(dialog), 1)
+
+    expect(within(first).getByLabelText("命中後效果 1 每次層數")).toHaveValue("1")
+    expect(within(first).getByLabelText("命中後效果 1 層數上限")).toHaveValue("5")
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels.map((level) => level.strikes)).toEqual(
+      file.levels.map((level) => level.strikes),
+    )
+  })
+})

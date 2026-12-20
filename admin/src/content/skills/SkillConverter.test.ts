@@ -256,6 +256,67 @@ describe("SkillConverter", () => {
     }
   })
 
+  // 規格 content-draft「Skill records carry the hexer parts」：疊層的持續傷害、強化持續傷害與技能發動機率經過轉換與表單值都不變
+  it("HexerParts_ConvertBothWays", () => {
+    const poison = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          strikes: [
+            {
+              source: "MagicDamage",
+              percent: 70,
+              damageType: "Magic",
+              onHit: [
+                {
+                  kind: "DamageOverTime",
+                  scaling: [{ basis: "MagicDamage", ratio: 0.1 }],
+                  rounds: 4,
+                  layers: { perApplication: 1, maximum: 5 },
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+    })
+    const mastery = skillDto({
+      maxLevel: 2,
+      levels: [
+        skillLevel(1, {
+          conditions: [],
+          effects: [{ kind: "DamageOverTimeBoost", critical: true, rounds: 0 }],
+        }),
+        skillLevel(2, {
+          conditions: [],
+          effects: [{ kind: "DamageOverTimeBoost", percent: 12.5, critical: false, rounds: 0 }],
+        }),
+      ],
+    })
+    const mark = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            {
+              kind: "StatChange",
+              target: "Opponent",
+              stat: "SkillActivationChance",
+              percent: -50,
+              rounds: 5,
+            },
+          ],
+        }),
+      ],
+    })
+
+    for (const dto of [poison, mastery, mark]) {
+      expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+      expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+    }
+  })
+
   // 效果的屬性沒有無屬性（與後端相同）
   it("refuses an effect element of None", () => {
     const dto = skillDto({

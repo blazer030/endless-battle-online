@@ -319,6 +319,13 @@ export function EffectRowFields({
   const stacking = Form.useWatch([...path, "stacking", "trigger"], form) as string | undefined
   const extension = Form.useWatch([...path, "extension", "trigger"], form) as string | undefined
   const element = Form.useWatch([...path, "element"], form) as SkillEffectElement | undefined
+  const stat = Form.useWatch([...path, "stat"], form) as SkillStat | undefined
+  // 技能發動機率只能用百分比；作用在對手的只放在有發動條件的一級（與載入時相同）
+  const skillChance = kind === "StatChange" && stat === "SkillActivationChance"
+  const offeredStats = statChoices.filter(
+    (choice) =>
+      choice.value !== "SkillActivationChance" || !alwaysOn || onHit || target !== "Opponent",
+  )
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
   // 開場回合給能力增減與暈眩；命中後的效果都沒有
   const onCaster = kind === "StatChange" && target === "Caster"
@@ -330,7 +337,7 @@ export function EffectRowFields({
   const ownSide = kind === "StatChange" && target === "OwnSide"
   const opening = !onHit && !ownSide && kind !== undefined && openable(kind)
   const extendable = !onHit && !ownSide && kind !== undefined && extendableKind(kind)
-  const stackableRow = !onHit && alwaysOn && stackable({ kind, target, mode })
+  const stackableRow = !onHit && alwaysOn && stackable({ kind, target, stat, mode })
   const nestedNumber = (name: string[], text: string) => (
     <Field>
       <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
@@ -450,7 +457,11 @@ export function EffectRowFields({
               options={
                 onHit
                   ? onHitKindChoices
-                  : effectKindChoices.filter((choice) => nextHit || choice.value !== "NextHit")
+                  : effectKindChoices.filter(
+                      (choice) =>
+                        (nextHit || choice.value !== "NextHit") &&
+                        (alwaysOn || choice.value !== "DamageOverTimeBoost"),
+                    )
               }
               onChange={(next: EffectKind) =>
                 form.setFieldValue(
@@ -473,10 +484,25 @@ export function EffectRowFields({
             </Field>
             <Field>
               <Form.Item name={[rowName, "stat"]} label="能力">
-                <Select aria-label={`${label} 能力`} options={statChoices} />
+                <Select
+                  aria-label={`${label} 能力`}
+                  virtual={false}
+                  options={offeredStats}
+                  onChange={(next: SkillStat) => {
+                    if (next === "SkillActivationChance") {
+                      const row = form.getFieldValue(path) as { percent?: number | null }
+                      form.setFieldValue(path, {
+                        ...row,
+                        mode: "percent",
+                        percent: row.percent ?? 0,
+                        stacking: undefined,
+                      })
+                    }
+                  }}
+                />
               </Form.Item>
             </Field>
-            {modeSelect(["percent", "amount", "scaling"])}
+            {modeSelect(skillChance ? ["percent"] : ["percent", "amount", "scaling"])}
             {mode !== "scaling" && modeValue()}
             {optionalChance}
             {stackableRow && stackingFields}
@@ -498,6 +524,32 @@ export function EffectRowFields({
           <>
             {attackKind}
             {number("percent", "百分比")}
+          </>
+        )}
+        {kind === "DamageOverTime" && onHit && (
+          <>
+            {optionalNestedNumber(
+              ["layers", "perApplication"],
+              "每次層數（可不填）",
+              "每次層數",
+              true,
+            )}
+            {optionalNestedNumber(["layers", "maximum"], "層數上限（可不填）", "層數上限", true)}
+          </>
+        )}
+        {kind === "DamageOverTimeBoost" && (
+          <>
+            {optionalNumber("percent", "百分比（可不填）", "百分比")}
+            <Field>
+              <Form.Item
+                name={[rowName, "critical"]}
+                valuePropName="checked"
+                label=" "
+                normalize={(checked: boolean) => (checked ? true : undefined)}
+              >
+                <Checkbox aria-label={`${label} 暴擊`}>持續傷害可暴擊</Checkbox>
+              </Form.Item>
+            </Field>
           </>
         )}
         {kind === "Restore" && (
@@ -705,7 +757,7 @@ export function EffectRowFields({
             </Form.Item>
           </Field>
         )}
-        {timing && (
+        {timing && kind !== "DamageOverTimeBoost" && (
           <Field>
             <Form.Item
               name={[rowName, "when"]}
