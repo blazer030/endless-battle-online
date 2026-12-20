@@ -124,6 +124,39 @@ public class AdminContentUpdateTests(MySqlDatabaseFixture database)
             job!["proficiencyRequirements"]!.AsArray().Select(requirement => (requirement!["jobId"]!.GetValue<string>(), requirement["level"]!.GetValue<int>())));
     }
 
+    // 規格 content-draft「Skill records carry the hexer parts」的「Round trip」：咒術師的三招、奧義與 job-19 讀出來原樣存回，
+    // 草稿與正式內容逐字相同；job-19 的兩筆熟練度條件照原順序
+    [Fact]
+    public async Task HexerRecords_ReadAndWrittenBack_EqualTheReleasedContent()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        foreach (var path in new[]
+                 {
+                     "/admin/content/skills/skill-801", "/admin/content/skills/skill-802", "/admin/content/skills/skill-803",
+                     "/admin/content/skills/skill-614", "/admin/content/jobs/job-19",
+                 })
+        {
+            var record = await client.GetFromJsonAsync<JsonObject>(path, CancellationToken);
+            var response = await client.PutAsJsonAsync(path, record, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{path} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        foreach (var file in new[] { "skills.json", "jobs.json", "job-skills.json" })
+        {
+            Assert.Equal(
+                await File.ReadAllTextAsync(Path.Combine(directories.Official, file), CancellationToken),
+                await File.ReadAllTextAsync(Path.Combine(directories.Draft, file), CancellationToken));
+        }
+
+        var job = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-19", CancellationToken);
+        Assert.Equal(
+            [("job-7", 3), ("job-8", 3)],
+            job!["proficiencyRequirements"]!.AsArray().Select(requirement => (requirement!["jobId"]!.GetValue<string>(), requirement["level"]!.GetValue<int>())));
+    }
+
     private static IReadOnlyList<string> DifferentLines(string official, string draft)
     {
         var before = official.Split('\n');
