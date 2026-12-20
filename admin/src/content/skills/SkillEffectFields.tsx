@@ -7,6 +7,7 @@ import {
   defaultEffectRow,
   extendable as extendableKind,
   openable,
+  stackable,
   withoutRounds,
   type EffectKind,
   type EffectMode,
@@ -314,6 +315,7 @@ export function EffectRowFields({
   const ownSide = kind === "StatChange" && target === "OwnSide"
   const opening = !onHit && !ownSide && kind !== undefined && openable(kind)
   const extendable = !onHit && !ownSide && kind !== undefined && extendableKind(kind)
+  const stackableRow = !onHit && stackable({ kind, target, mode })
   const nestedNumber = (name: string[], text: string) => (
     <Field>
       <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
@@ -390,6 +392,31 @@ export function EffectRowFields({
       </Form.Item>
     </Field>
   )
+  // 累加：觸發選了才有層數、回合與落空歸零
+  const stackingFields = (
+    <>
+      <Field>
+        <Form.Item name={[rowName, "stacking", "trigger"]} label="累加" {...noneAsEmpty}>
+          <Select aria-label={`${label} 累加`} options={stackingChoices} />
+        </Form.Item>
+      </Field>
+      {stacking !== undefined && (
+        <>
+          {nestedNumber(["stacking", "maximum"], "最多層數")}
+          {optionalNestedNumber(["stacking", "rounds"], "累加回合（可不填）", "累加回合", true)}
+          <Field>
+            <Form.Item
+              name={[rowName, "stacking", "resetOnMiss"]}
+              valuePropName="checked"
+              label=" "
+            >
+              <Checkbox aria-label={`${label} 落空時歸零`}>落空時歸零</Checkbox>
+            </Form.Item>
+          </Field>
+        </>
+      )}
+    </>
+  )
   const modeValue = () =>
     mode === "scaling" ? (
       <ScalingList rowName={rowName} label={label} />
@@ -433,6 +460,7 @@ export function EffectRowFields({
             {modeSelect(["percent", "amount", "scaling"])}
             {mode !== "scaling" && modeValue()}
             {optionalChance}
+            {stackableRow && stackingFields}
           </>
         )}
         {kind === "BonusDamage" && (
@@ -561,12 +589,7 @@ export function EffectRowFields({
         {kind === "ArmorIgnore" && (
           <>
             {number("percent", "百分比")}
-            <Field>
-              <Form.Item name={[rowName, "stacking", "trigger"]} label="累加" {...noneAsEmpty}>
-                <Select aria-label={`${label} 累加`} options={stackingChoices} />
-              </Form.Item>
-            </Field>
-            {stacking !== undefined && nestedNumber(["stacking", "maximum"], "最多層數")}
+            {stackingFields}
           </>
         )}
         {kind === "ReduceCooldown" && (

@@ -717,3 +717,71 @@ describe("skill level strikes of the swordsman parts", () => {
     ).toBeNull()
   })
 })
+
+describe("skill level strikes of the fighter parts", () => {
+  const meteor: StrikeDto = {
+    source: "PhysicalDamage",
+    percent: 64,
+    hits: 5,
+    damageType: "Physical",
+    countsAsNormalAttack: true,
+  }
+  const sixth: StrikeDto = {
+    source: "PhysicalDamage",
+    percent: 150,
+    damageType: "Physical",
+    when: "AllPreviousStrikesHit",
+    countsAsNormalAttack: true,
+  }
+
+  // 規格 admin-console「Take the flag off the sixth hit of 流星拳」：第二筆關掉標記後存檔，第二筆沒有 countsAsNormalAttack、第一筆還在；
+  // 預覽顯示後台產生的出手句
+  it("SkillForm_TakesTheFlagOffTheSixthHit", async () => {
+    const line = "造成 5 次 64% 物理傷害（視為普通攻擊），全部命中後再造成 150% 物理傷害"
+    const unflagged: StrikeDto = {
+      source: "PhysicalDamage",
+      percent: 150,
+      damageType: "Physical",
+      when: "AllPreviousStrikesHit",
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [meteor, sixth] })]), {
+      "POST /admin/content/skills/preview": (body: { level: { strikes: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.strikes) === JSON.stringify([meteor, unflagged])
+            ? line
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+    const level = activeLevel(dialog)
+
+    expect(within(entry(level, 1)).getByLabelText("視為普通攻擊")).toBeChecked()
+    expect(within(entry(level, 2)).getByLabelText("視為普通攻擊")).toBeChecked()
+    await userEvent.click(within(entry(level, 2)).getByLabelText("視為普通攻擊"))
+    await waitFor(() => expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(line))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([meteor, unflagged])
+  })
+
+  it("SkillForm_PutsTheFlagOnAStrike", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(entry(activeLevel(dialog), 1)).getByLabelText("視為普通攻擊"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([
+      { ...strike, countsAsNormalAttack: true },
+    ])
+  })
+
+  it("SkillForm_KeepsTheFlagThroughTheFormValues", () => {
+    const dto = attackSkill([skillLevel(1, { strikes: [meteor, sixth] })])[0]!
+
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(SkillConverter.toVo(dto))))).toEqual(
+      dto,
+    )
+  })
+})

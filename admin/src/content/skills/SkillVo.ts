@@ -133,6 +133,8 @@ export type SkillStrikeVo = {
   readonly onHit?: readonly SkillEffectVo[]
   // 前面每一筆都命中（或都暴擊）才打這一筆；沒有時沒有這個鍵
   readonly when?: StrikeWhen
+  // 這一筆的每一下視為普通攻擊；沒有時沒有這個鍵
+  readonly countsAsNormalAttack?: boolean
 }
 
 export const strikeWhens = ["AllPreviousStrikesHit", "AllPreviousStrikesCritical"] as const
@@ -181,10 +183,15 @@ export type EffectExtensionVo = {
   readonly maximum: number
 }
 
-// 無視護甲每次攻擊命中再疊一層，最多 maximum 層
+// 每次攻擊命中再疊一層，最多 maximum 層；rounds 回合沒有再命中就清掉、resetOnMiss 時落空就清掉，沒設定時沒有這兩個鍵
 export const effectStackingTriggers = ["AttackHit"] as const
 export type EffectStackingTrigger = (typeof effectStackingTriggers)[number]
-export type EffectStackingVo = { readonly trigger: EffectStackingTrigger; readonly maximum: number }
+export type EffectStackingVo = {
+  readonly trigger: EffectStackingTrigger
+  readonly maximum: number
+  readonly rounds?: number
+  readonly resetOnMiss?: boolean
+}
 
 // whileHitPointsBelow：施放者 HP 低於最大 HP 的這個百分比時才算；openingRounds：只在戰鬥的第 1～N 回合有效
 export type SkillEffectVo = SkillEffectPartVo & {
@@ -205,6 +212,8 @@ type SkillEffectPartVo =
       readonly scaling?: readonly SkillScalingVo[]
       readonly chance?: number
       readonly rounds: number
+      // 只給作用在自己身上、用百分比的常駐能力增減；沒有累加時沒有 stacking
+      readonly stacking?: EffectStackingVo
     }
   | {
       readonly kind: "BonusDamage"

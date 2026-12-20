@@ -64,6 +64,7 @@ describe("skill level effects", () => {
         "百分比",
         "機率",
         "回合",
+        "累加",
         "延長",
         "HP 低於",
         "觸發",
@@ -1650,6 +1651,119 @@ describe("skill form of the mage parts", () => {
     expect(visibleOptions()).not.toContain("改用另一種護甲")
     expect(visibleOptions()).not.toContain("傷害改扣 SP")
     expect(visibleOptions()).not.toContain("縮短冷卻")
+  })
+})
+
+describe("skill level effects of the fighter parts", () => {
+  const stacked = (maximum: number, more: object = { rounds: 5, resetOnMiss: true }) => ({
+    kind: "StatChange",
+    target: "Caster",
+    stat: "PhysicalDamage",
+    percent: 5,
+    rounds: 0,
+    stacking: { trigger: "AttackHit", maximum, ...more },
+  })
+  const qi = [stacked(10), { ...stacked(10), stat: "MagicDamage" }]
+  const armorIgnore = {
+    kind: "ArmorIgnore",
+    percent: 2,
+    stacking: { trigger: "AttackHit", maximum: 5 },
+  }
+
+  // 規格 admin-console「Change the layers of 氣貫」：物理傷害那一個的最多層數改 8、清掉回合 → 存成沒有 rounds；預覽顯示後台產生的文字
+  it("changes the layers of flowing qi", async () => {
+    const line = "每次攻擊命中 自己物理傷害 +5%（最多 8 層，落空時歸零）"
+    const expected = stacked(8, { resetOnMiss: true })
+    const calls = renderSkillPage(skillWith(qi), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects: JSON.stringify(body.level.effects[0]) === JSON.stringify(expected) ? line : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    expect(within(dialog).getByLabelText("效果 1 落空時歸零")).toBeChecked()
+    await setNumber(dialog, "效果 1 最多層數", "8")
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 累加回合"))
+    await waitFor(() => expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(line))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([expected, qi[1]])
+  })
+
+  it("sets the layers of a stat change on the caster", async () => {
+    const calls = renderSkillPage(skillWith([{ ...statChange, rounds: 0 }]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 累加" }),
+      "每次攻擊命中",
+    )
+    await setNumber(dialog, "效果 1 最多層數", "10")
+    await setNumber(dialog, "效果 1 累加回合", "5")
+    await userEvent.click(within(dialog).getByLabelText("效果 1 落空時歸零"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([stacked(10)])
+  })
+
+  it("drops the layers of a stat change when they are turned off", async () => {
+    const calls = renderSkillPage(skillWith(qi))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 累加" }), "不累加")
+    await saveSkill(dialog, calls)
+
+    const plain = {
+      kind: "StatChange",
+      target: "Caster",
+      stat: "PhysicalDamage",
+      percent: 5,
+      rounds: 0,
+    }
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([plain, qi[1]])
+  })
+
+  // 規格 admin-console「Stacking is not offered where it cannot be saved」：對象是對手（或不是用百分比）時沒有累加
+  it.each([
+    ["對手", "百分比"],
+    ["自己", "固定值"],
+  ])("does not offer stacking on a stat change of %s by %s", async (target, mode) => {
+    renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), target)
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), mode)
+
+    await waitFor(() => expect(effectFields(dialog)).not.toContain("累加"))
+  })
+
+  it("sets the rounds and the reset of a stacking armor ignore", async () => {
+    const calls = renderSkillPage(skillWith([armorIgnore]))
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 累加回合", "3")
+    await userEvent.click(within(dialog).getByLabelText("效果 1 落空時歸零"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { ...armorIgnore, stacking: { ...armorIgnore.stacking, rounds: 3, resetOnMiss: true } },
+    ])
+  })
+
+  it("clears the rounds and the reset of a stacking armor ignore", async () => {
+    const calls = renderSkillPage(
+      skillWith([
+        { ...armorIgnore, stacking: { ...armorIgnore.stacking, rounds: 3, resetOnMiss: true } },
+      ]),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 累加回合"))
+    await userEvent.click(within(dialog).getByLabelText("效果 1 落空時歸零"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([armorIgnore])
   })
 })
 

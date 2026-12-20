@@ -246,6 +246,11 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
           </Col>
         ) : null}
         <Col flex="none">
+          <Form.Item name={[rowName, "countsAsNormalAttack"]} valuePropName="checked" label=" ">
+            <Checkbox aria-label="視為普通攻擊">視為普通攻擊</Checkbox>
+          </Form.Item>
+        </Col>
+        <Col flex="none">
           <Form.Item>
             <Button aria-label={`移除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
           </Form.Item>

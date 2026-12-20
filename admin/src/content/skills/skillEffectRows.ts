@@ -45,8 +45,13 @@ export type EffectRow = {
   trigger?: SkillEffectTrigger
   whileHitPointsBelow?: number
   role?: SkillRole
-  // 觸發清掉時只剩數值，存檔時不寫
-  stacking?: { trigger?: EffectStackingTrigger; maximum?: number }
+  // 觸發清掉時只剩數值，存檔時不寫；回合清空時是 null、落空歸零不勾時不寫
+  stacking?: {
+    trigger?: EffectStackingTrigger
+    maximum?: number
+    rounds?: number | null
+    resetOnMiss?: boolean
+  }
   extension?: { trigger?: EffectExtensionTrigger; rounds?: number; maximum?: number }
   // 反射的回復；清空時是 null，存檔時不寫
   restore?: { percentOfMaximumHitPoints?: number | null }
@@ -200,6 +205,27 @@ const chanceBonusOf = (row: EffectRow) => {
     : { chanceBonus: { opponentHitPointsAbove: above ?? 0, amount: amount ?? 0 } }
 }
 
+// 累加的觸發清掉時不送；最多層數空白給 0，由後端擋下（同 extension）
+const stackingOf = (row: EffectRow) => {
+  const stacking = row.stacking
+  return stacking?.trigger === undefined
+    ? {}
+    : {
+        stacking: {
+          trigger: stacking.trigger,
+          maximum: stacking.maximum ?? 0,
+          ...(stacking.rounds === undefined || stacking.rounds === null
+            ? {}
+            : { rounds: stacking.rounds }),
+          ...(stacking.resetOnMiss === true ? { resetOnMiss: true } : {}),
+        },
+      }
+}
+
+// 累加只給作用在自己身上、用百分比的能力增減（表單只對這些列顯示）
+export const stackable = (row: { kind?: EffectKind; target?: SkillTarget; mode?: EffectMode }) =>
+  row.kind === "StatChange" && row.target === "Caster" && row.mode === "percent"
+
 // 清空的選填機率不送出
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
@@ -259,6 +285,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
             : { percent: row.percent ?? 0 }),
         ...optionalChance(row),
         rounds,
+        ...(stackable(row) ? stackingOf(row) : {}),
       }
     case "BonusDamage":
       return {
@@ -331,9 +358,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return {
         kind,
         percent: row.percent ?? 0,
-        ...(row.stacking?.trigger === undefined
-          ? {}
-          : { stacking: { trigger: row.stacking.trigger, maximum: row.stacking.maximum ?? 0 } }),
+        ...stackingOf(row),
       }
     case "ReduceCooldown":
       return { kind, role: row.role ?? "Attack", amount: row.amount ?? 0 }

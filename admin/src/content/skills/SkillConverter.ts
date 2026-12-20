@@ -139,8 +139,19 @@ function parseStacking(item: unknown, path: string) {
   return {
     trigger: parseOneOf(stacking.trigger, `${path}.trigger`, effectStackingTriggers),
     maximum: parseNumber(stacking.maximum, `${path}.maximum`),
+    ...(stacking.rounds === undefined || stacking.rounds === null
+      ? {}
+      : { rounds: parseNumber(stacking.rounds, `${path}.rounds`) }),
+    ...(stacking.resetOnMiss === undefined || stacking.resetOnMiss === null
+      ? {}
+      : { resetOnMiss: parseBoolean(stacking.resetOnMiss, `${path}.resetOnMiss`) }),
   }
 }
+
+const optionalStacking = (part: Record<string, unknown>, path: string) =>
+  part.stacking === undefined || part.stacking === null
+    ? {}
+    : { stacking: parseStacking(part.stacking, `${path}.stacking`) }
 
 function parseLowHitPoints(item: unknown, path: string) {
   const low = parseObject(item, path)
@@ -189,6 +200,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         scaling: parseOptionalScaling(part, path),
         chance: optional("chance"),
         rounds: rounds(),
+        ...optionalStacking(part, path),
       }
     case "BonusDamage":
       return {
@@ -268,9 +280,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return {
         kind,
         percent: number("percent"),
-        ...(part.stacking === undefined || part.stacking === null
-          ? {}
-          : { stacking: parseStacking(part.stacking, `${path}.stacking`) }),
+        ...optionalStacking(part, path),
       }
     case "ReduceCooldown":
       return {
@@ -379,6 +389,14 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
     ...(strike.when === undefined || strike.when === null
       ? {}
       : { when: parseOneOf(strike.when, `${path}.when`, strikeWhens) }),
+    ...(strike.countsAsNormalAttack === undefined || strike.countsAsNormalAttack === null
+      ? {}
+      : {
+          countsAsNormalAttack: parseBoolean(
+            strike.countsAsNormalAttack,
+            `${path}.countsAsNormalAttack`,
+          ),
+        }),
   }
 }
 

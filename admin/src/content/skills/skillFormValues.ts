@@ -62,6 +62,8 @@ export type StrikeRow = {
   onHit: EffectRow[]
   // 前面每一筆都命中才打；照常出手時沒有
   when?: StrikeWhen | null
+  // 視為普通攻擊；不勾時不存
+  countsAsNormalAttack?: boolean
 }
 
 export type LevelRow = {
@@ -248,6 +250,7 @@ const strikeFromRow = (
     modifiers,
     onHit,
     when,
+    countsAsNormalAttack,
   }: StrikeRow,
   index: number,
 ): SkillStrikeVo => ({
@@ -261,6 +264,7 @@ const strikeFromRow = (
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
   ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),
   ...(index === 0 || when === undefined || when === null ? {} : { when }),
+  ...(countsAsNormalAttack === true ? { countsAsNormalAttack } : {}),
 })
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({
