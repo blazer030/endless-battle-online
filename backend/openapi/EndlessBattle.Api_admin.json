@@ -6443,7 +6443,8 @@
           "AlwaysHit",
           "AlwaysCritical",
           "IgnoreArmor",
-          "DamagePerSkillPointSpent"
+          "DamagePerSkillPointSpent",
+          "TrueDamageShare"
         ]
       },
       "StrikeModifierRecord": {

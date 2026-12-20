@@ -86,6 +86,7 @@ public enum StrikeModifierKind
     AlwaysCritical,
     IgnoreArmor,
     DamagePerSkillPointSpent,
+    TrueDamageShare,
 }
 
 // 出手一筆的一項調整（規格 skill-strikes「Strike entries can carry adjustments」）：Percent 給 DamageMultiplier、IgnoreArmor，

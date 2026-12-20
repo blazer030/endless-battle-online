@@ -290,6 +290,18 @@ public class SkillSummaryTests
         Assert.Equal(line, SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
     }
 
+    // 規格 skill-strikes「Part of a hit can be true damage」的 Load rules and text
+    [Theory]
+    [InlineData(30, "造成 100% 物理傷害（30% 轉為真實傷害）")]
+    [InlineData(12.5, "造成 100% 物理傷害（12.5% 轉為真實傷害）")]
+    public void TrueDamageShare_IsDescribed(double percent, string line)
+    {
+        var strike = StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with { Modifiers = [ModifierOf(StrikeModifierKind.TrueDamageShare, percent: percent)] };
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 2) with { Strikes = [strike] };
+
+        Assert.Equal(line, SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
     // 規格 skill-strikes「Effects on hit and waiting effects」：出手列 → 命中後效果 → 其他效果（有 when 的加前綴）
     [Fact]
     public void On_hit_and_waiting_effect_parts()
@@ -619,4 +631,26 @@ public class SkillSummaryTests
     public void A_shorten_cooldown_is_written_after_its_when() =>
         Assert.Equal("2 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%",
             EffectText(Meteor(new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }), SkillRole.Attack));
+
+    // 規格 skill-effects「Effect text describes the elemental swordsman parts」的例表：每一列一句
+    public static TheoryData<SkillCondition?, SkillEffect, string> ElementalSwordsmanPartTexts => new()
+    {
+        { new SkillCondition(SkillConditionKind.SkillPointsBelow, 50), new NextHitEffect(30, AlwaysCritical: false), "SP 低於 50%" },
+        { null, new NextHitEffect(30, AlwaysCritical: false), "下一擊傷害 +30%" },
+        { null, new NextHitEffect(null, AlwaysCritical: true), "下一擊必定暴擊" },
+        { null, new NextHitEffect(30, AlwaysCritical: true), "下一擊傷害 +30%、必定暴擊" },
+        { null, new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0), "每回合隨機換上一種防禦屬性" },
+        { null, new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0), "每回合隨機換上一種防禦屬性（不會是被對手剋制的屬性）" },
+        { null, new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0), "每回合隨機附上一種攻擊屬性" },
+        { null, new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0), "每回合隨機附上一種攻擊屬性（不會是被對手剋制的屬性）" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ElementalSwordsmanPartTexts))]
+    public void ElementalSwordsmanParts_AreDescribed(SkillCondition? condition, SkillEffect effect, string text) =>
+        Assert.Contains(text, SkillSummary.Of(Level(condition is null ? [] : [condition], [], [effect])));
+
+    [Fact]
+    public void A_fixed_element_keeps_its_text() =>
+        Assert.Contains("防禦屬性轉為地", SkillSummary.Of(Level([], [], [new DefenseElementEffect(new FixedElement(1), 0)])));
 }

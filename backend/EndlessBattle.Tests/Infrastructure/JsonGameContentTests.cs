@@ -5015,4 +5015,53 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, rejection);
         }
     }
+
+    // 規格 skill-effects「The elemental swordsman parts are refused where they are not supported」：內容檔才寫得出來的列、明寫 null 的布林，
+    // 加上兩列經 SkillPartRules 擋下的（證明載入走同一套規則；其餘的列在 SkillPartRulesTests）。訊息點名技能與等級
+    private const string LowSkillPointsNextHit = """[{ "kind": "NextHit", "damagePercent": 30 }]""";
+
+    private static string ConditionedSkill(string conditions, string effects) =>
+        ComposedSkillJson("blade", 1, ComposedLevel(1, conditions, effects, cooldown: 3));
+
+    public static TheoryData<string, string> ElementalSwordsmanParts_RefusedAtLoad => new()
+    {
+        { ConditionedSkill("""[{ "kind": "SkillPointsBelow", "percent": 12.5 }]""", LowSkillPointsNextHit), "的 percent 必須是整數" },
+        { ConditionedSkill("""[{ "kind": "SkillPointsBelow", "percent": 0 }]""", LowSkillPointsNextHit), "的條件 SkillPointsBelow 的 percent 必須是 1～100" },
+        { ConditionedSkill(ChanceForty, """[{ "kind": "NextHit", "damagePercent": 30, "rounds": 1 }]"""), "的 NextHit 不能有 rounds" },
+        { ConditionedSkill(ChanceForty, """[{ "kind": "NextHit", "damagePercent": 30, "chance": 50 }]"""), "的 NextHit 不能有 chance" },
+        { ConditionedSkill(ChanceForty, """[{ "kind": "NextHit", "damagePercent": 30, "stacking": { "trigger": "AttackHit", "maximum": 3 } }]"""), "的 NextHit 不能有 stacking" },
+        { ConditionedSkill(ChanceForty, """[{ "kind": "NextHit", "damagePercent": 30, "target": "Caster" }]"""), "的 NextHit 不能有 target" },
+        { ConditionedSkill(ChanceForty, """[{ "kind": "NextHit", "alwaysCritical": null }]"""), "的 alwaysCritical 必須是 true 或 false" },
+        { AlwaysOnSkill("blade", """[{ "kind": "DefenseElement", "element": "Earth", "excludeDisadvantaged": true }]"""), "的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫" },
+        { AlwaysOnSkill("blade", """[{ "kind": "DefenseElement", "element": "Earth", "excludeDisadvantaged": false }]"""), "的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫" },
+        { AlwaysOnSkill("blade", """[{ "kind": "DefenseElement", "element": "Light" }]"""), "的屬性無法辨識：Light" },
+        { AlwaysOnSkill("blade", """[{ "kind": "AttackElement", "element": "Random", "excludeDisadvantaged": null }]"""), "的 excludeDisadvantaged 必須是 true 或 false" },
+        { AlwaysOnSkill("blade", """[{ "kind": "AttackElement", "element": "Random", "rounds": 3 }]"""), "的 element Random 的 rounds 必須是 0" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ElementalSwordsmanParts_RefusedAtLoad))]
+    public void Load_RefusedElementalSwordsmanPart_NamesTheSkillAndLevel(string skill, string problem)
+    {
+        var message = Assert.Throws<GameContentException>(() => LoadSkills(skill)).Message;
+
+        Assert.Equal($"技能 blade 第 1 級{problem}", message);
+    }
+
+    // 接受的列讀成對應的零件
+    [Fact]
+    public void Load_ElementalSwordsmanParts()
+    {
+        var content = LoadSkills(string.Join(", ",
+            SkillJson("low", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, """[{ "kind": "SkillPointsBelow", "percent": 100 }]""", LowSkillPointsNextHit, cooldown: 3)),
+            SkillJson("focus", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "NextHit", "alwaysCritical": true }]""", cooldown: 3)),
+            AlwaysOnSkill("guard", """[{ "kind": "DefenseElement", "element": "Random", "rounds": 0 }]"""),
+            AlwaysOnSkill("blade", """[{ "kind": "AttackElement", "element": "Random", "excludeDisadvantaged": true, "rounds": 0 }]""")));
+
+        Assert.Equal(new SkillCondition(SkillConditionKind.SkillPointsBelow, 100), content.GetSkill("low").LevelAt(1).Conditions.Single());
+        Assert.Equal(new NextHitEffect(30, AlwaysCritical: false), content.GetSkill("low").LevelAt(1).Effects.Single());
+        Assert.Equal(new NextHitEffect(null, AlwaysCritical: true), content.GetSkill("focus").LevelAt(1).Effects.Single());
+        Assert.Equal(new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0), content.GetSkill("guard").LevelAt(1).Effects.Single());
+        Assert.Equal(new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0), content.GetSkill("blade").LevelAt(1).Effects.Single());
+    }
 }

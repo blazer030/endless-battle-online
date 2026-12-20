@@ -44,6 +44,12 @@ public sealed class SkillCaster
     private readonly IReadOnlyList<EquippedSkill> skills;
     private readonly Dictionary<EquippedSkill, int> remainingRounds = new(ByReference);
 
+    // 隨機屬性效果擲到的屬性，留到那個效果下一次擲之前；以效果的參照為鍵（同一筆定義在不同技能裡也分開記）
+    private readonly Dictionary<EquippedSkill, Dictionary<SkillEffect, int>> rolledElements = new(ByReference);
+
+    // 發動過、還沒丟出下一擊的「下一擊」效果
+    private readonly Dictionary<EquippedSkill, IReadOnlyList<NextHitEffect>> nextHits = new(ByReference);
+
     // 冷卻中的技能：值是還要經過幾個回合開頭才能再發動。每場戰鬥建立新的 SkillCaster，冷卻自然歸零
     private readonly Dictionary<EquippedSkill, int> cooldowns = new(ByReference);
 
@@ -583,6 +589,69 @@ public sealed class SkillCaster
 
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
+    // 每回合擲隨機屬性（規格 skill-effects「Element effects can roll a random element each round」）：裝著的技能依欄位順序，先攻擊屬性、再防禦屬性，
+    // 每個效果擲一次；opponentElement 是對手進戰鬥時的屬性（0 是無屬性，不排除任何候選）。被沉默照擲。沒有這種效果時不擲骰
+    public void RollElements(IRandomSource random, int opponentElement)
+    {
+        var rolled = false;
+        foreach (var attack in new[] { true, false })
+        {
+            foreach (var equipped in skills)
+            {
+                foreach (var effect in equipped.Skill.LevelAt(equipped.Level).Effects)
+                {
+                    var element = (attack, effect) switch
+                    {
+                        (true, AttackElementEffect { Element: RandomElement random1 }) => random1,
+                        (false, DefenseElementEffect { Element: RandomElement random2 }) => random2,
+                        _ => null,
+                    };
+                    if (element is null)
+                    {
+                        continue;
+                    }
+
+                    var candidates = ElementTable.Elements.Select(option => option.Id)
+                        .Where(candidate => !element.ExcludeDisadvantaged || opponentElement == 0 || !Disadvantaged(attack, candidate, opponentElement)).ToList();
+                    if (!rolledElements.TryGetValue(equipped, out var elements))
+                    {
+                        elements = new Dictionary<SkillEffect, int>(ReferenceEqualityComparer.Instance);
+                        rolledElements[equipped] = elements;
+                    }
+
+                    elements[effect] = candidates[PhpRandom.Between(random, 1, candidates.Count) - 1];
+                    rolled = true;
+                }
+            }
+        }
+
+        if (rolled)
+        {
+            Recompute();
+        }
+
+        // 攻擊屬性打對手是被剋的倍率、防禦屬性被對手打是剋制的倍率
+        static bool Disadvantaged(bool attack, int candidate, int opponent) => attack
+            ? ElementTable.Multiplier(candidate, opponent) == ElementTable.Disadvantage
+            : ElementTable.Multiplier(opponent, candidate) == ElementTable.Advantage;
+    }
+
+    private int? RolledElement(EquippedSkill equipped, SkillEffect effect) =>
+        rolledElements.TryGetValue(equipped, out var elements) && elements.TryGetValue(effect, out var element) ? element : null;
+
+    // 丟出下一擊：生效中的下一擊（各技能的傷害百分比相加）套在這一下，然後全部結束；沒有時 null
+    public NextHitBoost? UseNextHit()
+    {
+        if (nextHits.Count == 0)
+        {
+            return null;
+        }
+
+        var boosts = nextHits.Values.SelectMany(effects => effects).ToList();
+        nextHits.Clear();
+        return new NextHitBoost(boosts.Sum(effect => effect.DamagePercent ?? 0), boosts.Any(effect => effect.AlwaysCritical));
+    }
+
     public IReadOnlyList<SkillCast> CastBeforeAttack(
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0, int opponentMaxHealthPoints = 0) =>
         Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints),
@@ -889,7 +958,7 @@ public sealed class SkillCaster
             // 不耗 SP 生效中：SP 夠不夠都能發動、不扣 SP，消耗量照算（給依 SP 消耗量加傷害的調整）
             var (healthPointsCost, manaPointsCost, moneyCost) = CostsOf(level, manaPoints);
             var freeSkillPoints = FreeSkillPoints();
-            if (remainingRounds.ContainsKey(equipped) || !ConditionsWithoutRollHold(level, healthPoints, opponent.HealthPoints)
+            if (remainingRounds.ContainsKey(equipped) || !ConditionsWithoutRollHold(level, healthPoints, manaPoints, opponent.HealthPoints)
                 || !CanPay(level, healthPoints, manaPoints, healthPointsCost, manaPointsCost, moneyCost, freeSkillPoints)
                 || RestoresOnlyFullResources(level, healthPoints, manaPoints) || !ChanceConditionsHold(level, random))
             {
@@ -905,6 +974,12 @@ public sealed class SkillCaster
 
             // 等出手打完的效果（有 when）發動時不結算、不擲骰、不生效
             var atActivation = level.Effects.Where(effect => effect.When is null).ToList();
+            // 下一擊：再發動時換成新的、不疊
+            if (atActivation.OfType<NextHitEffect>().ToList() is { Count: > 0 } boosts)
+            {
+                nextHits[equipped] = boosts;
+            }
+
             var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent, critical);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
@@ -947,10 +1022,12 @@ public sealed class SkillCaster
         }
     }
 
-    private bool ConditionsWithoutRollHold(SkillLevel level, int healthPoints, int opponentHealthPoints) =>
+    // SP 低於看扣消耗前的 SP；最大 SP 0 時永遠不成立
+    private bool ConditionsWithoutRollHold(SkillLevel level, int healthPoints, int manaPoints, int opponentHealthPoints) =>
         level.Conditions.All(condition => condition.Kind switch
         {
             SkillConditionKind.HitPointsBelow => (long)healthPoints * 100 < (long)condition.Percent * caster.MaxHealthPoints,
+            SkillConditionKind.SkillPointsBelow => (long)manaPoints * 100 < (long)condition.Percent * caster.MaxManaPoints,
             SkillConditionKind.HitPointsBelowOpponent => healthPoints < opponentHealthPoints,
             SkillConditionKind.StatAbove => StatOf(condition.Stat!.Value, caster) > StatOf(condition.Stat.Value, opponentStats),
             _ => true,
@@ -1137,10 +1214,11 @@ public sealed class SkillCaster
         _ => false,
     };
 
-    // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除
+    // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除。
+    // 下一擊不是持續中的效果：效果只有下一擊的技能不算（規格 skill-effects「Strengthening the next hit」）
     private bool IsAmplified(EquippedSkill equipped) =>
         equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
-        && !equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is BuffAmplifyEffect);
+        && equipped.Skill.LevelAt(equipped.Level).Effects is var effects && !effects.Any(effect => effect is BuffAmplifyEffect) && !effects.All(effect => effect is NextHitEffect);
 
     // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）；新增對象時要在這裡決定它算哪一邊
     private static SkillTarget SelfOrOpponent(SkillTarget target) => target switch
@@ -1261,6 +1339,13 @@ public sealed class SkillCaster
                     break;
                 case DefenseElementEffect { Element: FixedElement element }:
                     modifiers = modifiers with { DefenseElement = element.Element };
+                    break;
+                // 隨機屬性：擲過之後用擲到的；還沒擲過時不給屬性
+                case AttackElementEffect { Element: RandomElement } element when RolledElement(equipped, element) is { } rolledAttack:
+                    modifiers = modifiers with { AttackElement = rolledAttack };
+                    break;
+                case DefenseElementEffect { Element: RandomElement } element when RolledElement(equipped, element) is { } rolledDefense:
+                    modifiers = modifiers with { DefenseElement = rolledDefense };
                     break;
                 case ElementAdvantageEffect advantage:
                     modifiers = modifiers with { ElementAdvantagePercent = modifiers.ElementAdvantagePercent + advantage.Percent };

@@ -201,4 +201,104 @@ public class SkillPartRulesTests
 
         Assert.Equal(problem, SkillPartRules.FindStrikeProblem(SkillRole.Attack, SkillTiming.BeforeAttack, [(1, strikes, false, false, 4, null)])?.Message);
     }
+
+    private static StrikeModifier TrueShare(double? percent = 30, double? amount = null, int? chance = null) => new(StrikeModifierKind.TrueDamageShare, percent, amount, chance);
+
+    // 規格 skill-strikes「Part of a hit can be true damage」的 Load rules and text（說明文字在 SkillSummaryTests）；null 是接受
+    public static TheoryData<SkillStrike, string?> TrueDamageShare_Rows => new()
+    {
+        { OneHit with { Modifiers = [TrueShare(30)] }, null },
+        { OneHit with { Modifiers = [TrueShare(100)] }, null },
+        { OneHit with { Modifiers = [TrueShare(12.5)] }, null },
+        { OneHit with { Modifiers = [TrueShare(0)] }, "的 modifiers 的 TrueDamageShare 的 percent 必須是 1～100" },
+        { OneHit with { Modifiers = [TrueShare(0.5)] }, "的 modifiers 的 TrueDamageShare 的 percent 必須是 1～100" },
+        { OneHit with { Modifiers = [TrueShare(101)] }, "的 modifiers 的 TrueDamageShare 的 percent 必須是 1～100" },
+        { OneHit with { Modifiers = [TrueShare(null)] }, "的 modifiers 的 TrueDamageShare 缺少 percent" },
+        { OneHit with { Modifiers = [TrueShare(chance: 50)] }, "的 modifiers 的 TrueDamageShare 不能有 chance" },
+        { OneHit with { Modifiers = [TrueShare(amount: 10)] }, "的 modifiers 的 TrueDamageShare 不能有 amount" },
+        { OneHit with { Modifiers = [TrueShare() with { OpponentHitPointsBelow = 30 }] }, "的 modifiers 的 TrueDamageShare 不能有 opponentHitPointsBelow" },
+        { OneHit with { Modifiers = [TrueShare(), TrueShare()] }, "的 modifiers 同一種調整只能有一個：TrueDamageShare" },
+        { OneHit with { DamageType = DamageType.True, Modifiers = [TrueShare()] }, "的 modifiers 的 TrueDamageShare 不能放在造成真實傷害的一筆" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TrueDamageShare_Rows))]
+    public void TrueDamageShare_Rows_are_checked(SkillStrike strike, string? problem) =>
+        Assert.Equal(problem is null ? null : "第 1 級的出手設定（strikes）" + problem,
+            SkillPartRules.FindStrikeProblem(SkillRole.Attack, SkillTiming.BeforeAttack, [(1, [strike], false, false, 4, null)])?.Message);
+
+    // 規格 skill-effects「The elemental swordsman parts are refused where they are not supported」的例表。
+    // 內容檔才寫得出來的列（percent 12.5、NextHit 的 rounds／chance／stacking／target、固定屬性的 excludeDisadvantaged、不認得的屬性名稱）
+    // 由讀內容檔的地方擋，在 JsonGameContentTests
+    private static readonly SkillCondition[] Chance100 = [new SkillCondition(SkillConditionKind.Chance, 100)];
+
+    private static SkillLevel WithConditions(params SkillEffect[] effects) => new(1, 0, 3, Chance100, [], effects);
+
+    private static SkillLevel AlwaysOn(params SkillEffect[] effects) => new(1, 0, 0, [], [], effects);
+
+    private static readonly NextHitEffect Next = new(30, AlwaysCritical: false);
+
+    private static SkillLevel LowSkillPoints(int percent) => new(1, 0, 3, [new SkillCondition(SkillConditionKind.SkillPointsBelow, percent)], [], [Next]);
+
+    private static readonly DefenseElementEffect RandomDefense = new(new RandomElement(ExcludeDisadvantaged: false), Rounds: 0);
+
+    private static readonly AttackElementEffect RandomAttack = new(new RandomElement(ExcludeDisadvantaged: false), Rounds: 0);
+
+    private static readonly EffectExtension Extended = new(EffectExtensionTrigger.AttackSkillHit, 1, 2);
+
+    private const string NextHitTiming = "的 NextHit 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    private const string RandomTiming = "的 element Random 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    public static TheoryData<string, SkillLevel, SkillRole, SkillTiming, string> ElementalSwordsmanParts_RefusedRows => new()
+    {
+        { "SkillPointsBelow percent 0", LowSkillPoints(0), SkillRole.Support, SkillTiming.BeforeAttack, "的條件 SkillPointsBelow 的 percent 必須是 1～100" },
+        { "SkillPointsBelow percent 101", LowSkillPoints(101), SkillRole.Support, SkillTiming.BeforeAttack, "的條件 SkillPointsBelow 的 percent 必須是 1～100" },
+        { "NextHit 兩項都沒有", WithConditions(new NextHitEffect(null, AlwaysCritical: false)), SkillRole.Support, SkillTiming.BeforeAttack, "的 NextHit 必須有 damagePercent 或 alwaysCritical true" },
+        { "NextHit alwaysCritical false、沒有 damagePercent", WithConditions(new NextHitEffect(null, AlwaysCritical: false)), SkillRole.Support, SkillTiming.BeforeAttack, "的 NextHit 必須有 damagePercent 或 alwaysCritical true" },
+        { "NextHit damagePercent 0", WithConditions(new NextHitEffect(0, AlwaysCritical: false)), SkillRole.Support, SkillTiming.BeforeAttack, "的 NextHit 的 damagePercent 必須大於 0、最多 1000" },
+        { "NextHit damagePercent 1001", WithConditions(new NextHitEffect(1001, AlwaysCritical: false)), SkillRole.Support, SkillTiming.BeforeAttack, "的 NextHit 的 damagePercent 必須大於 0、最多 1000" },
+        { "NextHit 在常駐的一級", AlwaysOn(Next), SkillRole.Support, SkillTiming.BeforeAttack, "的 NextHit 只能放在有發動條件的一級" },
+        { "NextHit 在攻擊技能", WithConditions(Next) with { Strikes = [OneHit] }, SkillRole.Attack, SkillTiming.BeforeAttack, "的 NextHit 只能放在輔助技能" },
+        { "NextHit 在 onHit", WithConditions() with { Strikes = [OneHit with { OnHit = [Next] }] }, SkillRole.Attack, SkillTiming.BeforeAttack, "的 onHit 效果不能是 NextHit" },
+        { "NextHit 有 when", WithConditions(Next with { When = SkillEffectWhen.AnyStrikeHit }), SkillRole.Support, SkillTiming.BeforeAttack, NextHitTiming },
+        { "NextHit 有 trigger", WithConditions(Next with { Trigger = SkillEffectTrigger.Evaded }), SkillRole.Support, SkillTiming.BeforeAttack, NextHitTiming },
+        { "NextHit 有 whileHitPointsBelow", WithConditions(Next with { WhileHitPointsBelow = 50 }), SkillRole.Support, SkillTiming.BeforeAttack, NextHitTiming },
+        { "NextHit 有 extension", WithConditions(Next with { Extension = Extended }), SkillRole.Support, SkillTiming.BeforeAttack, NextHitTiming },
+        { "NextHit 有 openingRounds", WithConditions(Next with { OpeningRounds = 2 }), SkillRole.Support, SkillTiming.BeforeAttack, NextHitTiming },
+        { "隨機防禦屬性在有條件的一級", WithConditions(RandomDefense), SkillRole.Support, SkillTiming.BeforeAttack, "的 element Random 只能放在沒有發動條件（常駐）的一級" },
+        { "隨機攻擊屬性 rounds 3", AlwaysOn(RandomAttack with { Rounds = 3 }), SkillRole.Support, SkillTiming.BeforeAttack, "的 element Random 的 rounds 必須是 0" },
+        { "隨機攻擊屬性在 onHit", WithConditions() with { Strikes = [OneHit with { OnHit = [RandomAttack] }] }, SkillRole.Attack, SkillTiming.BeforeAttack, "的 onHit 效果不能是 element Random" },
+        { "隨機防禦屬性有 when", AlwaysOn(RandomDefense with { When = SkillEffectWhen.AnyStrikeHit }), SkillRole.Support, SkillTiming.BeforeAttack, RandomTiming },
+        { "隨機防禦屬性有 trigger", AlwaysOn(RandomDefense with { Trigger = SkillEffectTrigger.Evaded }), SkillRole.Support, SkillTiming.BeforeAttack, RandomTiming },
+        { "隨機防禦屬性有 whileHitPointsBelow", AlwaysOn(RandomDefense with { WhileHitPointsBelow = 50 }), SkillRole.Support, SkillTiming.BeforeAttack, RandomTiming },
+        { "隨機防禦屬性有 extension", AlwaysOn(RandomDefense with { Extension = Extended }), SkillRole.Support, SkillTiming.BeforeAttack, RandomTiming },
+        { "隨機防禦屬性有 openingRounds", AlwaysOn(RandomDefense with { OpeningRounds = 2 }), SkillRole.Support, SkillTiming.BeforeAttack, RandomTiming },
+        { "隨機攻擊屬性在普通攻擊命中後的常駐一級", AlwaysOn(RandomAttack) with { Strikes = [OneHit] }, SkillRole.Support, SkillTiming.AfterNormalAttackHit, "的 element Random 只能放在時機 BeforeAttack 的技能" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ElementalSwordsmanParts_RefusedRows))]
+    public void ElementalSwordsmanParts_are_refused(string row, SkillLevel level, SkillRole role, SkillTiming timing, string problem)
+    {
+        Assert.NotEmpty(row);
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(level, role, timing));
+    }
+
+    public static TheoryData<string, SkillLevel> ElementalSwordsmanParts_AcceptedRows => new()
+    {
+        { "SkillPointsBelow percent 100", LowSkillPoints(100) },
+        { "NextHit damagePercent 30", WithConditions(Next) },
+        { "NextHit 只有 alwaysCritical true", WithConditions(new NextHitEffect(null, AlwaysCritical: true)) },
+        { "隨機防禦屬性 rounds 0、常駐", AlwaysOn(RandomDefense) },
+        { "隨機攻擊屬性排除劣勢、rounds 0、常駐", AlwaysOn(new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), Rounds: 0)) },
+    };
+
+    [Theory]
+    [MemberData(nameof(ElementalSwordsmanParts_AcceptedRows))]
+    public void ElementalSwordsmanParts_are_accepted(string row, SkillLevel level)
+    {
+        Assert.NotEmpty(row);
+        Assert.Null(SkillPartRules.LevelPartsProblem(level, SkillRole.Support, SkillTiming.BeforeAttack));
+    }
 }

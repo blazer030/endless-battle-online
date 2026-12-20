@@ -5,7 +5,7 @@ namespace EndlessBattle.Domain.Skills;
 
 // 技能每一級由發動條件、消耗、效果組成；數值都寫在內容檔，戰鬥只依種類與數值計算
 
-public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove }
+public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove, SkillPointsBelow }
 
 // Chance：Percent 是 1～100 的機率；HitPointsBelow：自己的 HP 低於最大 HP 的 Percent%；
 // HitPointsBelowOpponent：自己的 HP 比對手低；StatAbove：自己的 Stat 比對手高
@@ -233,6 +233,9 @@ public sealed record SilenceEffect(int Chance, int Rounds) : SkillEffect(Rounds)
 
 public sealed record SilenceChanceBonus(int OpponentHitPointsAbove, int Amount);
 
+// 發動後自己的下一擊傷害 ×（1＋DamagePercent÷100）、可以必定暴擊；丟出那一下就結束，不算持續中的效果（規格 skill-effects「Strengthening the next hit」）
+public sealed record NextHitEffect(double? DamagePercent, bool AlwaysCritical) : SkillEffect(Rounds: 0);
+
 public sealed record AttackElementEffect(EffectElement Element, int Rounds) : SkillEffect(Rounds);
 
 public sealed record DefenseElementEffect(EffectElement Element, int Rounds) : SkillEffect(Rounds);
@@ -242,6 +245,9 @@ public abstract record EffectElement;
 
 // 固定的一種，Element 1～6：地、水、火、木、風、毒
 public sealed record FixedElement(int Element) : EffectElement;
+
+// 每回合擲一次（規格 skill-effects「Element effects can roll a random element each round」）；ExcludeDisadvantaged 時候選拿掉劣勢的那一個
+public sealed record RandomElement(bool ExcludeDisadvantaged) : EffectElement;
 
 // 屬性剋制（倍率大於 1）時，倍率再提高 Percent%
 public sealed record ElementAdvantageEffect(double Percent, int Rounds) : SkillEffect(Rounds);
@@ -281,6 +287,7 @@ public static class SkillPartRules
         ?? PriestPartsProblem(level)
         ?? BardPartsProblem(level, role)
         ?? MagePartsProblem(level, role)
+        ?? ElementalSwordsmanPartsProblem(level, role, timing)
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level, role)
         ?? ResetCooldownProblem(level)
@@ -312,6 +319,43 @@ public static class SkillPartRules
         }
 
         return null;
+    }
+
+    // 元素劍士的零件（規格 skill-effects「The elemental swordsman parts are refused where they are not supported」）：SP 低於的範圍；
+    // 下一擊只放在輔助技能有發動條件的一級、隨機屬性只放在時機 BeforeAttack 的常駐一級、rounds 0，兩者都不在命中後效果裡、不帶 when、trigger、whileHitPointsBelow、extension、openingRounds。
+    // 排在其他規則之前，訊息指出是哪一個零件；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? ElementalSwordsmanPartsProblem(SkillLevel level, SkillRole role, SkillTiming timing)
+    {
+        if (level.Conditions.Any(condition => condition is { Kind: SkillConditionKind.SkillPointsBelow, Percent: < 1 or > 100 }))
+        {
+            return "的條件 SkillPointsBelow 的 percent 必須是 1～100";
+        }
+
+        static bool IsRandomElement(SkillEffect effect) => effect is AttackElementEffect { Element: RandomElement } or DefenseElementEffect { Element: RandomElement };
+
+        if (level.Strikes.SelectMany(strike => strike.OnHit).FirstOrDefault(effect => effect is NextHitEffect || IsRandomElement(effect)) is { } onHit)
+        {
+            return $"的 onHit 效果不能是 {(onHit is NextHitEffect ? "NextHit" : "element Random")}";
+        }
+
+        static bool CarriesTiming(SkillEffect effect) =>
+            effect.When is not null || effect.Trigger is not null || effect.WhileHitPointsBelow is not null || effect.Extension is not null || effect.OpeningRounds is not null;
+
+        var alwaysOn = level.Conditions.Count == 0;
+        return level.Effects.Select(effect => effect switch
+        {
+            NextHitEffect { DamagePercent: null, AlwaysCritical: false } => "的 NextHit 必須有 damagePercent 或 alwaysCritical true",
+            NextHitEffect { DamagePercent: <= 0 or > 1000 } => "的 NextHit 的 damagePercent 必須大於 0、最多 1000",
+            NextHitEffect next when CarriesTiming(next) => "的 NextHit 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            NextHitEffect when role != SkillRole.Support => "的 NextHit 只能放在輔助技能",
+            NextHitEffect when alwaysOn => "的 NextHit 只能放在有發動條件的一級",
+            _ when !IsRandomElement(effect) => null,
+            { Rounds: not 0 } => "的 element Random 的 rounds 必須是 0",
+            _ when CarriesTiming(effect) => "的 element Random 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+            _ when !alwaysOn => "的 element Random 只能放在沒有發動條件（常駐）的一級",
+            _ when timing != SkillTiming.BeforeAttack => "的 element Random 只能放在時機 BeforeAttack 的技能",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
     }
 
     // 回復與每回合回復的量恰好一種、scaling 不是空的（內容檔讀取時也檢查；後台的紀錄可以省略這些欄位）；
@@ -985,6 +1029,7 @@ public static class SkillPartRules
             var problem = modifier switch
             {
                 { Chance: < 1 or > 100 } => "的 chance 必須是 1～100",
+                { Kind: StrikeModifierKind.TrueDamageShare, Chance: not null } => "不能有 chance",
                 { OpponentHitPointsBelow: not null, Kind: not StrikeModifierKind.DamageMultiplier } => "不能有 opponentHitPointsBelow",
                 { OpponentHitPointsBelow: < 1 or > 99 } => "的 opponentHitPointsBelow 必須是 1～99",
                 { OpponentHitPointsBelow: not null, Chance: not null } => "的 opponentHitPointsBelow 不能和 chance 一起用",
@@ -992,10 +1037,10 @@ public static class SkillPartRules
                 { OpponentHitPointsShareAboveOwn: not null, Kind: not StrikeModifierKind.DamageMultiplier } => "不能有 opponentHitPointsShareAboveOwn",
                 { OpponentHitPointsShareAboveOwn: not null, Chance: not null } => "的 opponentHitPointsShareAboveOwn 不能和 chance 一起用",
                 { OpponentHitPointsShareAboveOwn: not null, OpponentHitPointsBelow: not null } => "的 opponentHitPointsShareAboveOwn 不能和 opponentHitPointsBelow 一起用",
-                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Amount: not null } => "不能有 amount",
-                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Percent: null } => "缺少 percent",
+                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor or StrikeModifierKind.TrueDamageShare, Amount: not null } => "不能有 amount",
+                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor or StrikeModifierKind.TrueDamageShare, Percent: null } => "缺少 percent",
                 { Kind: StrikeModifierKind.DamageMultiplier, Percent: <= 0 or > MaximumStrikePercent } => $"的 percent 必須大於 0、不能超過 {MaximumStrikePercent}",
-                { Kind: StrikeModifierKind.IgnoreArmor, Percent: < 1 or > 100 } => "的 percent 必須是 1～100",
+                { Kind: StrikeModifierKind.IgnoreArmor or StrikeModifierKind.TrueDamageShare, Percent: < 1 or > 100 } => "的 percent 必須是 1～100",
                 { Kind: StrikeModifierKind.DamagePerSkillPointSpent, Chance: not null } => "的 DamagePerSkillPointSpent 不能有 chance",
                 { Kind: StrikeModifierKind.DamagePerSkillPointSpent, Amount: not null } => "的 DamagePerSkillPointSpent 不能有 amount",
                 { Kind: StrikeModifierKind.DamagePerSkillPointSpent, Percent: null or <= 0 } => "的 DamagePerSkillPointSpent 的 percent 必須大於 0",
@@ -1009,7 +1054,7 @@ public static class SkillPartRules
                     when strike.Source is not (StrikeSource.BothDamage or StrikeSource.NormalAttack) && strike.JudgedSide == AttackKind.Magic
                     => "不能放在照魔法判定的一筆",
                 // 真實傷害不吃護甲
-                { Kind: StrikeModifierKind.IgnoreArmor } when strike.DamageType == DamageType.True => "不能放在造成真實傷害的一筆",
+                { Kind: StrikeModifierKind.IgnoreArmor or StrikeModifierKind.TrueDamageShare } when strike.DamageType == DamageType.True => "不能放在造成真實傷害的一筆",
                 _ => null,
             };
             if (problem is not null)

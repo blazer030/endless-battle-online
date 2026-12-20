@@ -95,6 +95,15 @@ public static class WogBattle
             petActs = PetStep();
             AimAt(petActs ? petFighter! : playerFighter);
 
+            // 寵物步驟之後、輔助階段之前擲隨機屬性：主角、在場的寵物、怪物；對手看進戰鬥時的屬性，怪物的對手是這回合的目標
+            playerFighter.Caster.RollElements(random, monsterFighter.Initial.Element);
+            if (PetOnField())
+            {
+                petFighter!.Caster.RollElements(random, monsterFighter.Initial.Element);
+            }
+
+            monsterFighter.Caster.RollElements(random, monsterTarget.Initial.Element);
+
             CastEach(playerFighter, (opponent, settle) => playerFighter.Caster.CastBeforeAttack(() => ResourcesOf(playerFighter), random, opponent, settle));
             if (monsterFighter.HealthPoints == 0)
             {
@@ -460,12 +469,17 @@ public static class WogBattle
             var attackSeconds = Act();
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
+            var firstThrown = true;
             for (var hit = 0; hit < hits; hit++)
             {
                 if (strikeHits.Count > 0 && !progress.Throws(strikeHits[hit]))
                 {
                     continue;
                 }
+
+                // 這次出手丟出的第一下吃生效中的下一擊並用掉它
+                var nextHit = firstThrown ? attacker.Caster.UseNextHit() : null;
+                firstThrown = false;
 
                 // 怪物的每一下打這回合的目標：寵物在這次出手中倒下，剩下的打主角
                 defender = OpponentOf(attacker);
@@ -483,10 +497,10 @@ public static class WogBattle
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = strikeHits.Count > 0
                     ? RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strikeHits[hit].Strike, random,
-                        attacking, defending, attacker.Caster.AttackSkillPointsSpent, normalAttackKinds: hitKinds)
+                        attacking, defending, attacker.Caster.AttackSkillPointsSpent, normalAttackKinds: hitKinds, nextHit: nextHit)
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
-                        anyBonusKinds: hitKinds);
+                        anyBonusKinds: hitKinds, nextHit: nextHit);
                 (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds);
                 if (reflectedDown)
                 {

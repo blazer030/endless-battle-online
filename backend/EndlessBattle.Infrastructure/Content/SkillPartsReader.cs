@@ -212,11 +212,14 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
                 return new ReduceSkillPointsEffect(lossAmount, lossPercent, rounds);
             case "AttackElement":
-                AllowEffect(element, kind, "kind", "rounds", "element");
-                return new AttackElementEffect(new FixedElement(Element(element)), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "element", "excludeDisadvantaged");
+                return new AttackElementEffect(EffectElement(element, kind), rounds);
             case "DefenseElement":
-                AllowEffect(element, kind, "kind", "rounds", "element");
-                return new DefenseElementEffect(new FixedElement(Element(element)), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "element", "excludeDisadvantaged");
+                return new DefenseElementEffect(EffectElement(element, kind), rounds);
+            case "NextHit":
+                AllowEffect(element, kind, "kind", "damagePercent", "alwaysCritical");
+                return new NextHitEffect(OptionalDouble(element, "damagePercent"), OptionalBool(element, "alwaysCritical") ?? false);
             case "ElementAdvantage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new ElementAdvantageEffect(Double(element, "percent"), rounds);
@@ -332,6 +335,20 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
     // 內容檔寫屬性名稱，轉成 ElementTable 的 1～6
     private static readonly string[] ElementNames = ["Earth", "Water", "Fire", "Wood", "Wind", "Poison"];
+
+    // 屬性效果的 element：六個屬性名稱之一，或 Random（可以帶 excludeDisadvantaged，省略是 false）
+    private EffectElement EffectElement(JsonElement element, string kind)
+    {
+        if (element.TryGetProperty("element", out var name) && name.ValueKind == JsonValueKind.String && name.GetString() == "Random")
+        {
+            return new RandomElement(OptionalBool(element, "excludeDisadvantaged") ?? false);
+        }
+
+        var fixedElement = Element(element);
+        return element.TryGetProperty("excludeDisadvantaged", out _)
+            ? throw Rejected($"的 {kind} 的 excludeDisadvantaged 只能和 element Random 一起寫")
+            : new FixedElement(fixedElement);
+    }
 
     private int Element(JsonElement element)
     {

@@ -59,6 +59,7 @@ public static class SkillSummary
     {
         SkillConditionKind.Chance => $"機率 {condition.Percent}%",
         SkillConditionKind.HitPointsBelow => $"HP 低於 {condition.Percent}%",
+        SkillConditionKind.SkillPointsBelow => $"SP 低於 {condition.Percent}%",
         SkillConditionKind.HitPointsBelowOpponent => "HP 比對手低",
         SkillConditionKind.StatAbove => $"{BasisName(condition.Stat!.Value)}比對手高",
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition.Kind, "未知的發動條件"),
@@ -164,6 +165,7 @@ public static class SkillSummary
         StrikeModifierKind.AlwaysCritical => "必定暴擊",
         StrikeModifierKind.IgnoreArmor => modifier.Percent == 100 ? "無視護甲" : $"無視 {Number(modifier.Percent!.Value)}% 護甲",
         StrikeModifierKind.DamagePerSkillPointSpent => $"每消耗 1 SP 傷害 +{Number(modifier.Percent!.Value)}%",
+        StrikeModifierKind.TrueDamageShare => $"{Number(modifier.Percent!.Value)}% 轉為真實傷害",
         _ => throw new ArgumentOutOfRangeException(nameof(modifier), modifier.Kind, "未知的出手調整"),
     };
 
@@ -214,8 +216,11 @@ public static class SkillSummary
             ReduceSkillPointsEffect loss => $"削減對手 SP {(loss.Amount is { } amount ? amount.ToString(CultureInfo.InvariantCulture) : $"最大值×{Number(loss.PercentOfMaximum!.Value)}%")}",
             SilenceEffect silence => $"封鎖對手技能 機率 {silence.Chance}%"
                 + (silence.ChanceBonus is { } bonus ? $"（對手 HP 高於 {bonus.OpponentHitPointsAbove}% 時 +{bonus.Amount}）" : ""),
+            AttackElementEffect { Element: RandomElement random } => $"每回合隨機附上一種攻擊屬性{ExcludedText(random)}",
+            DefenseElementEffect { Element: RandomElement random } => $"每回合隨機換上一種防禦屬性{ExcludedText(random)}",
             AttackElementEffect element => $"攻擊屬性轉為{ElementName(element.Element)}",
             DefenseElementEffect element => $"防禦屬性轉為{ElementName(element.Element)}",
+            NextHitEffect next => "下一擊" + string.Join("、", new[] { next.DamagePercent is { } percent ? $"傷害 +{Number(percent)}%" : null, next.AlwaysCritical ? "必定暴擊" : null }.OfType<string>()),
             ElementAdvantageEffect advantage => $"剋制時屬性傷害 +{Number(advantage.Percent)}%",
             ResetCooldownEffect => "不進入冷卻",
             ShortenCooldownEffect shorten => $"冷卻縮短 {Number(shorten.Percent)}%",
@@ -255,6 +260,8 @@ public static class SkillSummary
         + (restore.LowHitPoints is { } low ? $"（HP 低於 {low.Below}% 時 ×{Number(low.Multiplier)}）" : "");
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
+
+    private static string ExcludedText(RandomElement random) => random.ExcludeDisadvantaged ? "（不會是被對手剋制的屬性）" : "";
 
     private static string ElementName(EffectElement element) => element switch
     {

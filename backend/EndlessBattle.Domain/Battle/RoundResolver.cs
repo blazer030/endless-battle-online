@@ -5,6 +5,12 @@ using EndlessBattle.Domain.Skills;
 namespace EndlessBattle.Domain.Battle;
 
 // 一次出手裡的一份：Kind 是判定面；沒命中時 Damage 是 0；Resisted 表示被魔法抵抗減半（只有魔法類型）
+// 出手一方的「下一擊」套在這一下上：傷害 ×（1＋DamagePercent÷100）、AlwaysCritical 時每一份打中就暴擊（規格 skill-effects「Strengthening the next hit」）
+public sealed record NextHitBoost(double DamagePercent, bool AlwaysCritical)
+{
+    public double Factor => 1 + DamagePercent / 100;
+}
+
 public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage)
 {
     // 造成的類型；普通攻擊等於判定面，技能的一擊是出手設定的類型
@@ -86,7 +92,8 @@ public static class RoundResolver
         IRandomSource random,
         BattleModifiers? attackerModifiers = null,
         BattleModifiers? defenderModifiers = null,
-        IReadOnlyList<AttackKind>? anyBonusKinds = null)
+        IReadOnlyList<AttackKind>? anyBonusKinds = null,
+        NextHitBoost? nextHit = null)
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
@@ -96,7 +103,14 @@ public static class RoundResolver
         {
             var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
             var range = (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
-            parts.Add(Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
+            // 下一擊：上下限乘倍率、四捨五入後再擲；追加傷害不乘
+            if (nextHit is { Factor: not 1 } boost)
+            {
+                range = new DamageRange(DerivedStatsRound(range.Minimum * boost.Factor), DerivedStatsRound(range.Maximum * boost.Factor));
+            }
+
+            parts.Add(Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
+                nextHit is { AlwaysCritical: true } ? HitAdjustments.None with { AlwaysCritical = true } : null));
         }
 
         return Result(parts, elementMultiplier, defender, defenderSkills);
@@ -112,7 +126,8 @@ public static class RoundResolver
         BattleModifiers? attackerModifiers = null,
         BattleModifiers? defenderModifiers = null,
         int skillPointsSpent = 0,
-        IReadOnlyList<AttackKind>? normalAttackKinds = null)
+        IReadOnlyList<AttackKind>? normalAttackKinds = null,
+        NextHitBoost? nextHit = null)
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
@@ -120,21 +135,21 @@ public static class RoundResolver
         if (strike.Source == StrikeSource.NormalAttack)
         {
             return NormalAttackHit(attacker, defender, strike, normalAttackKinds ?? throw new ArgumentNullException(nameof(normalAttackKinds), "來源是普通攻擊的出手要給普通攻擊的面"),
-                random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent);
+                random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent, nextHit);
         }
 
         if (strike.Source == StrikeSource.BothDamage)
         {
-            return BothDamageHit(attacker, defender, strike, random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent);
+            return BothDamageHit(attacker, defender, strike, random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent, nextHit);
         }
 
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
         var modifiers = RollModifiers(strike, attacker, defender, random);
-        var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent);
+        var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent, nextHit);
         var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
-            HitAdjustments.Of(modifiers));
+            HitAdjustments.Of(modifiers, nextHit));
         return Result([part], elementMultiplier, defender, defenderSkills);
     }
 
@@ -149,23 +164,37 @@ public static class RoundResolver
         BattleModifiers attackerSkills,
         BattleModifiers defenderSkills,
         double elementMultiplier,
-        int skillPointsSpent)
+        int skillPointsSpent,
+        NextHitBoost? nextHit)
     {
         var modifiers = RollModifiers(strike, attacker, defender, random);
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent ?? 100;
         var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent ?? 0;
         var share = strike.SinglePercent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
+        if (nextHit is { Factor: not 1 } boost)
+        {
+            share *= boost.Factor;
+        }
+
         var parts = kinds.Select(kind => Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind),
             (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0), random, attackerSkills, defenderSkills, elementMultiplier,
-            attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers), share)).ToList();
+            attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers, nextHit), share)).ToList();
         return Result(parts, elementMultiplier, defender, defenderSkills);
     }
 
     // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率），上下限各自四捨五入；追加傷害不乘
-    private static DamageRange ScaledByModifiers(DamageRange range, IReadOnlyList<StrikeModifier> modifiers, int skillPointsSpent)
+    // 下一擊的倍率和這兩個調整相乘，套在同一個地方
+    private static DamageRange ScaledByModifiers(DamageRange range, IReadOnlyList<StrikeModifier> modifiers, int skillPointsSpent, NextHitBoost? nextHit = null)
     {
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent;
         var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent;
+        if (nextHit is { Factor: not 1 } boost)
+        {
+            var spentFactor = perSkillPoint is { } spentGrowth && skillPointsSpent > 0 ? 1 + skillPointsSpent * spentGrowth / 100 : 1;
+            var boosted = (damagePercent ?? 100) / 100 * spentFactor * boost.Factor;
+            return new DamageRange(DerivedStatsRound(range.Minimum * boosted), DerivedStatsRound(range.Maximum * boosted));
+        }
+
         if (perSkillPoint is { } growth && skillPointsSpent > 0)
         {
             var multiplier = (damagePercent ?? 100) / 100 * (1 + skillPointsSpent * growth / 100);
@@ -187,7 +216,8 @@ public static class RoundResolver
         BattleModifiers attackerSkills,
         BattleModifiers defenderSkills,
         double elementMultiplier,
-        int skillPointsSpent)
+        int skillPointsSpent,
+        NextHitBoost? nextHit)
     {
         IReadOnlyList<AttackKind> kinds = [AttackKind.Physical, AttackKind.Magic];
         var modifiers = RollModifiers(strike, attacker, defender, random);
@@ -198,8 +228,8 @@ public static class RoundResolver
                 ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有物理與魔法的百分比");
             var damage = (physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
             var range = new DamageRange(DerivedStatsRound(damage.Minimum * percent / 100), DerivedStatsRound(damage.Maximum * percent / 100));
-            return Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), ScaledByModifiers(range, modifiers, skillPointsSpent), random, attackerSkills, defenderSkills,
-                elementMultiplier, attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers));
+            return Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), ScaledByModifiers(range, modifiers, skillPointsSpent, nextHit), random, attackerSkills, defenderSkills,
+                elementMultiplier, attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers, nextHit));
         }).ToList();
         return Result(parts, elementMultiplier, defender, defenderSkills);
     }
@@ -342,9 +372,17 @@ public static class RoundResolver
             return (new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType }, beforeArmor);
         }
 
+        // 一部分轉成真實傷害：那一部分不過護甲、魔法抵抗與減傷；其餘是 0 時整份就是真實的那部分，不過護甲也不擲魔法抵抗
+        var trueShare = adjusted.TrueDamageSharePercent > 0 ? DerivedStatsRound(beforeArmor * adjusted.TrueDamageSharePercent / 100) : 0;
+        var rest = beforeArmor - trueShare;
+        if (trueShare > 0 && rest <= 0)
+        {
+            return (new StrikePart(judged, Hit: true, critical, Resisted: false, trueShare) { DamageType = damageType }, beforeArmor);
+        }
+
         var defense = DefenseKindOf(damageType);
         var physicalDefense = defense == AttackKind.Physical;
-        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(defenderSkills.ArmorAgainst(damageType, defender), attackerSkills.ArmorIgnorePercent), attacker.ArmorPenetration);
+        var damage = CombatFormulas.Mitigate(rest, adjusted.ArmorAfterIgnoring(defenderSkills.ArmorAgainst(damageType, defender), attackerSkills.ArmorIgnorePercent), attacker.ArmorPenetration);
 
         var resisted = !physicalDefense && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
@@ -352,15 +390,15 @@ public static class RoundResolver
             damage = CombatFormulas.ResistMagic(damage);
         }
 
-        return (new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage)) { DamageType = damageType }, beforeArmor);
+        return (new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage) + trueShare) { DamageType = damageType }, beforeArmor);
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);
 
     // 出手一筆的調整這一下實際有的部分（規格 skill-strikes「Adjustments change the hits of their entry」）；普通攻擊沒有
-    private sealed record HitAdjustments(double HitPoints, double CriticalPoints, bool AlwaysHit, bool AlwaysCritical, double IgnoreArmorPercent)
+    private sealed record HitAdjustments(double HitPoints, double CriticalPoints, bool AlwaysHit, bool AlwaysCritical, double IgnoreArmorPercent, double TrueDamageSharePercent)
     {
-        public static HitAdjustments None { get; } = new(0, 0, false, false, 0);
+        public static HitAdjustments None { get; } = new(0, 0, false, false, 0, 0);
 
         // 無視護甲只減正的護甲，算在穿甲之前；負的護甲不動。standingPercent 是常駐的無視護甲，和這一下的調整相加、最多 100
         // 護甲×（100−百分比）÷100 再四捨五入；不寫成 ×(1−百分比÷100)，避免 1−0.9 的浮點誤差把剛好 .5 的結果捨掉
@@ -370,14 +408,17 @@ public static class RoundResolver
             return armor > 0 && percent > 0 ? DerivedStatsRound(armor * (100 - percent) / 100) : armor;
         }
 
-        public static HitAdjustments Of(IReadOnlyList<StrikeModifier> modifiers)
+        public static HitAdjustments Of(IReadOnlyList<StrikeModifier> modifiers, NextHitBoost? nextHit = null)
         {
             double Amount(StrikeModifierKind kind) => modifiers.Where(modifier => modifier.Kind == kind).Sum(modifier => modifier.Amount ?? 0);
 
             bool Has(StrikeModifierKind kind) => modifiers.Any(modifier => modifier.Kind == kind);
 
-            return new(Amount(StrikeModifierKind.HitRate), Amount(StrikeModifierKind.CriticalChance), Has(StrikeModifierKind.AlwaysHit), Has(StrikeModifierKind.AlwaysCritical),
-                modifiers.Where(modifier => modifier.Kind == StrikeModifierKind.IgnoreArmor).Sum(modifier => modifier.Percent ?? 0));
+            double Percent(StrikeModifierKind kind) => modifiers.Where(modifier => modifier.Kind == kind).Sum(modifier => modifier.Percent ?? 0);
+
+            return new(Amount(StrikeModifierKind.HitRate), Amount(StrikeModifierKind.CriticalChance), Has(StrikeModifierKind.AlwaysHit),
+                Has(StrikeModifierKind.AlwaysCritical) || nextHit is { AlwaysCritical: true },
+                Percent(StrikeModifierKind.IgnoreArmor), Percent(StrikeModifierKind.TrueDamageShare));
         }
     }
 }

@@ -853,6 +853,7 @@ public sealed class JsonGameContent : IGameContent
                 {
                     SkillConditionKind.Chance => condition.Percent is >= 1 and <= 100,
                     SkillConditionKind.HitPointsBelow => condition.Percent is >= 1 and <= 99,
+                    SkillConditionKind.SkillPointsBelow => condition.Percent is >= 1 and <= 100,
                     SkillConditionKind.StatAbove => condition.Stat is not (null or SkillScalingBasis.SkillPoints),
                     _ => true,
                 }, $"的條件 {condition.Kind} 的數值超出範圍");
