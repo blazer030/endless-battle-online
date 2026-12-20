@@ -256,7 +256,11 @@ public static class SkillSummary
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 
-    private static string ElementName(int element) => ElementTable.Name(element);
+    private static string ElementName(EffectElement element) => element switch
+    {
+        FixedElement fixedElement => ElementTable.Name(fixedElement.Element),
+        _ => throw new ArgumentOutOfRangeException(nameof(element), element, "沒有說明文字的屬性"),
+    };
 
     // 累加的括號：最多幾層，有 rounds、resetOnMiss 時再接持續回合與落空歸零
     private static string StackingText(EffectStacking stacking)

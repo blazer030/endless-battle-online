@@ -77,8 +77,8 @@ public static class SkillEffectRecordConversion
                 WhileBuffed = overTime.WhileBuffed,
             },
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
-            AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
-            DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
+            AttackElementEffectRecord element => new AttackElementEffect(new FixedElement((int)element.Element), element.Rounds),
+            DefenseElementEffectRecord element => new DefenseElementEffect(new FixedElement((int)element.Element), element.Rounds),
             ResetCooldownEffectRecord => new ResetCooldownEffect(),
             ArmorIgnoreEffectRecord ignore => new ArmorIgnoreEffect(ignore.Percent)
             {

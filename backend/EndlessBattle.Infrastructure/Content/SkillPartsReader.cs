@@ -213,10 +213,10 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 return new ReduceSkillPointsEffect(lossAmount, lossPercent, rounds);
             case "AttackElement":
                 AllowEffect(element, kind, "kind", "rounds", "element");
-                return new AttackElementEffect(Element(element), rounds);
+                return new AttackElementEffect(new FixedElement(Element(element)), rounds);
             case "DefenseElement":
                 AllowEffect(element, kind, "kind", "rounds", "element");
-                return new DefenseElementEffect(Element(element), rounds);
+                return new DefenseElementEffect(new FixedElement(Element(element)), rounds);
             case "ElementAdvantage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new ElementAdvantageEffect(Double(element, "percent"), rounds);

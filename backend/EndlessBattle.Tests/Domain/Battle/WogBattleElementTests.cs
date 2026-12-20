@@ -23,8 +23,8 @@ public class WogBattleElementTests
     {
         List<EquippedSkill> skills = effect switch
         {
-            "AttackElement" => [ElementSkill(new AttackElementEffect(effectElement, Rounds: 3))],
-            "DefenseElement" => [ElementSkill(new DefenseElementEffect(effectElement, Rounds: 3))],
+            "AttackElement" => [ElementSkill(new AttackElementEffect(new FixedElement(effectElement), Rounds: 3))],
+            "DefenseElement" => [ElementSkill(new DefenseElementEffect(new FixedElement(effectElement), Rounds: 3))],
             _ => [],
         };
 

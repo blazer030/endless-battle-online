@@ -228,7 +228,7 @@ public class WogBattleMonsterSkillTests
     public void Run_MonsterAttackElement_AppliesToItsHit()
     {
         // 火 3 剋木 4：100 × 1.2 = 120
-        var element = Skill("魔劍-火", [], new AttackElementEffect(3, Rounds: 3));
+        var element = Skill("魔劍-火", [], new AttackElementEffect(new FixedElement(3), Rounds: 3));
 
         var outcome = RunWithMonsterSkill(element, MonsterAttacksFirst, Player(element: 4));
 
@@ -239,7 +239,7 @@ public class WogBattleMonsterSkillTests
     public void Run_MonsterDefenseElement_AppliesToPlayerHit()
     {
         // 火 3 打防禦屬性轉成木 4 的怪物：100 × 1.2 = 120
-        var element = Skill("魔盾-木", [], new DefenseElementEffect(4, Rounds: 3));
+        var element = Skill("魔盾-木", [], new DefenseElementEffect(new FixedElement(4), Rounds: 3));
 
         var outcome = RunWithMonsterSkill(element, PlayerAttacksFirst, Player(element: 3));
 

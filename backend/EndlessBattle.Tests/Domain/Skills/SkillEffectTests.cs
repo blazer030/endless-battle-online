@@ -564,7 +564,7 @@ public class SkillEffectTests
     public void AttackElement_ChangesElementMultiplier()
     {
         // 魔劍-火：攻擊屬性轉成火（3），打木（4）的怪是剋制 1.2
-        var caster = AlwaysOn(Player(), new AttackElementEffect(Element: 3, Rounds: 0));
+        var caster = AlwaysOn(Player(), new AttackElementEffect(Element: new FixedElement(3), Rounds: 0));
         var attacker = caster.Current.AttackingAs(Player());
 
         Assert.Equal(1.2, RoundResolver.Strike(attacker, Monster() with { Element = 4 }, [AttackKind.Magic], new ScriptedRandom(0.0)).ElementMultiplier);

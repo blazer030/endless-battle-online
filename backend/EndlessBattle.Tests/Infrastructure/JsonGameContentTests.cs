@@ -1763,7 +1763,7 @@ public class JsonGameContentTests
 
         Assert.Equal(20, Assert.IsType<BonusDamageEffect>(level.Effects[0]).Chance);
         Assert.Equal(new SilenceEffect(10, 2), level.Effects[1]);
-        Assert.Equal(new AttackElementEffect(3, 5), level.Effects[2]);
+        Assert.Equal(new AttackElementEffect(new FixedElement(3), 5), level.Effects[2]);
         Assert.Equal(2, Assert.IsType<RestoreEffect>(level.Effects[3]).PercentOfMaximum);
     }
 

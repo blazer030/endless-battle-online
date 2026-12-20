@@ -233,10 +233,15 @@ public sealed record SilenceEffect(int Chance, int Rounds) : SkillEffect(Rounds)
 
 public sealed record SilenceChanceBonus(int OpponentHitPointsAbove, int Amount);
 
-// Element 1～6：地、水、火、木、風、毒
-public sealed record AttackElementEffect(int Element, int Rounds) : SkillEffect(Rounds);
+public sealed record AttackElementEffect(EffectElement Element, int Rounds) : SkillEffect(Rounds);
 
-public sealed record DefenseElementEffect(int Element, int Rounds) : SkillEffect(Rounds);
+public sealed record DefenseElementEffect(EffectElement Element, int Rounds) : SkillEffect(Rounds);
+
+// 屬性效果給的屬性
+public abstract record EffectElement;
+
+// 固定的一種，Element 1～6：地、水、火、木、風、毒
+public sealed record FixedElement(int Element) : EffectElement;
 
 // 屬性剋制（倍率大於 1）時，倍率再提高 Percent%
 public sealed record ElementAdvantageEffect(double Percent, int Rounds) : SkillEffect(Rounds);

@@ -1256,10 +1256,10 @@ public sealed class SkillCaster
                 case StunEffect stun:
                     modifiers = modifiers with { StunChance = Math.Max(modifiers.StunChance, stun.Chance) };
                     break;
-                case AttackElementEffect element:
+                case AttackElementEffect { Element: FixedElement element }:
                     modifiers = modifiers with { AttackElement = element.Element };
                     break;
-                case DefenseElementEffect element:
+                case DefenseElementEffect { Element: FixedElement element }:
                     modifiers = modifiers with { DefenseElement = element.Element };
                     break;
                 case ElementAdvantageEffect advantage:
