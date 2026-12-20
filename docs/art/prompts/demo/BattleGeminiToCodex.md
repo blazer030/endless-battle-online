@@ -458,6 +458,9 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 量現用待機格：人高 268（約 3 頭身）。`FULL['minstrel-f']` 寫暗灰青長波浪髮、酒紅小帽斜戴插米白羽毛、酒紅天鵝絨上身泡泡袖、米白襯衫袖、長裙到腳踝、單肩短披風、編繩腰帶、尖頭鞋；小帽每格都戴著。
   - 包在 `.design-work/out/prompt-pack-11-minstrel-f/pose/`（prompt-pose.txt 約 12.3k 字）。改產生器後重跑男吟遊詩人，提示詞逐字相同。
   - 同日重出（使用者：「男的產好了就讓女的參考男的 Gemini 動作圖」）：`make_posepack.py minstrel-f 女吟遊詩人 --ref=minstrel-m --pose=minstrel-m`，加圖 3 `3-男吟遊詩人動作圖（照動作）.png`（男吟遊詩人 12/20 確定的 Gemini 圖，1152×864）。各格文字不變，prompt-pose.txt 約 12.9k 字。男生那張揮擊格的左手使用者說不太自然；文字寫左手張開甩到身後，跟圖 3 不同時以文字為準。再重跑男吟遊詩人的包，四個檔都逐字相同。
+  - Gemini 圖（使用者：「動作看起來ok」）存 `gemini/minstrel-f-pose/gemini-pose.webp`（1152×864）→ `post11.py … trial-gempose-minstrel-f` → 放大 1.75 倍到 `minstrel-f-pose-x175/` → `make.py minstrel-f-pose-x175 msftpl`。畫風錨點 `msfstyle-codex-idle.png` 用現用待機格。
+  - Codex brief `msfbrief-*` 由男吟遊詩人那份改：外觀換成長波浪髮到腰、小帽斜戴插羽毛、天鵝絨上身配泡泡袖、長裙到腳踝、短披風、編繩腰帶；舉起、揮擊一樣寫同一隻右手、左手空著。`run-msf.sh`。
+  - 膚色中位數 A (249,212,181)、B (251,211,177)、C (249,218,192) 偏淺偏粉；`skinfix.py` 把 B、C 校正成 A 張，另存 `msfs-A/B/C.png` 再 `post.py msfs src=minstrel-f-pose-x175`（比例 A 0.732、B 0.716、C 0.723），校正後 11 格都在 (249～250,210～213,178～183)。`post11.py codexfromgem/msfs-4x3.png minstrel-f-codexfromgem trial-msfcfg-minstrel-f`（360×316，anchor 0.9272）。對照 `compare4.py msf` → `shots/cfg4msf-*.png`。素材庫 v616 放候選（`minstrel-f-codexgem`）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
