@@ -2,7 +2,7 @@
 
 ### Requirement: Skill records carry the elemental swordsman parts
 
-A skill record of the admin SHALL carry, with the same names as the content file: the condition kind `SkillPointsBelow` (`percent`); the effect kind `NextHit` (optional `damagePercent`, optional `alwaysCritical`); the value `Random` of the `element` of `AttackElement` and `DefenseElement` effects together with the optional `excludeDisadvantaged`; and the strike adjustment kind `TrueDamageShare` (`percent`). The `element` of these two effect records SHALL be of a type of its own whose values are the six element names and `Random`; the element of a monster record SHALL keep its type, none and the six elements, so a monster record with the element `Random` SHALL be rejected with status 400 as any unknown value is. A field left out of the content SHALL stay left out when the record is written back. Reading a skill and writing it back unchanged SHALL leave its content the same. A write that breaks a load rule of these parts SHALL be rejected with status 400 and the loader's message, and SHALL leave the draft unchanged. A job record for `job-18` SHALL be read and written with the existing job record fields.
+A skill record of the admin SHALL carry, with the same names as the content file: the condition kind `SkillPointsBelow` (`percent`); the effect kind `NextHit` (optional `damagePercent`, optional `alwaysCritical`); the value `Random` of the `element` of `AttackElement` and `DefenseElement` effects together with the optional `excludeDisadvantaged`; and the strike adjustment kind `TrueDamageShare` (`percent`). The `element` of these two effect records SHALL be of a type of its own whose values are the six element names and `Random`; the element of a monster record SHALL keep its type, none and the six elements, so a monster record with the element `Random` SHALL be rejected with status 400 as any unknown value is. The value none SHALL NOT be a value of the effect's element: a skill record whose `AttackElement` or `DefenseElement` effect has the element `None` SHALL be rejected with status 400 and SHALL leave the draft unchanged, where it was saved and reported as invalid content before. A field left out of the content SHALL stay left out when the record is written back. Reading a skill and writing it back unchanged SHALL leave its content the same. A write that breaks a load rule of these parts SHALL be rejected with status 400 and the loader's message, and SHALL leave the draft unchanged. A job record for `job-18` SHALL be read and written with the existing job record fields.
 
 #### Scenario: Round trip
 
@@ -18,6 +18,11 @@ A skill record of the admin SHALL carry, with the same names as the content file
 #### Scenario: A monster cannot have a random element
 
 - **WHEN** the admin writes a monster record whose `element` is `Random`
+- **THEN** the response is 400 and the draft is unchanged
+
+#### Scenario: An effect cannot have no element
+
+- **WHEN** the admin writes a skill whose level has a `DefenseElement` effect with the `element` `None`
 - **THEN** the response is 400 and the draft is unchanged
 
 #### Scenario: A broken part is rejected

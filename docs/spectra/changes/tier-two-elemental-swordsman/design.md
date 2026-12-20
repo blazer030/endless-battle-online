@@ -155,7 +155,7 @@ Lv 10 在出手加調整 `TrueDamageShare` 30%。
 
 同一方同時有好幾個同類的屬性效果時（固定或隨機），技能順序在後的蓋過前面的——這是現有程式的做法（`ApplyComposed` 依欄位順序後蓋前），這次寫進規格。被蓋過的隨機效果照樣擲一次（耗用的亂數只看裝了什麼，不看誰蓋過誰）。實作時先用測試確認現況確實是後蓋前，不是的話停下回報。
 
-後台紀錄的屬性（Claude 的決定、可改）：`AttackElement`、`DefenseElement` 兩種效果紀錄的 `element` 改用自己的列舉（六個屬性名稱加 `Random`，暫名 `SkillEffectElement`），怪物紀錄的 `ContentElement` 不動。比較過另一個做法「在 `ContentElement` 加 `Random`，再讓怪物的載入與存檔拒絕它」：那樣怪物的 API 文件與後台怪物表單的型別都會多出一個不能用的值，要多寫一條拒絕規則、多濾一次選項。分開之後怪物這邊完全不用改，怪物紀錄寫 `Random` 照「不認得的值」回 400。效果的屬性本來就不該是無屬性（後台表單現在就把 None 濾掉）；改型別後效果紀錄寫 `None` 會在解析時被拒絕——實作時先用測試確認現況寫 `None` 的結果，現況是「接受並存檔」的話停下回報。
+後台紀錄的屬性（Claude 的決定、可改）：`AttackElement`、`DefenseElement` 兩種效果紀錄的 `element` 改用自己的列舉（六個屬性名稱加 `Random`，暫名 `SkillEffectElement`），怪物紀錄的 `ContentElement` 不動。比較過另一個做法「在 `ContentElement` 加 `Random`，再讓怪物的載入與存檔拒絕它」：那樣怪物的 API 文件與後台怪物表單的型別都會多出一個不能用的值，要多寫一條拒絕規則、多濾一次選項。分開之後怪物這邊完全不用改，怪物紀錄寫 `Random` 照「不認得的值」回 400。效果的屬性本來就不該是無屬性（後台表單現在就把 None 濾掉）；改型別後效果紀錄寫 `None` 會在解析時被拒絕——實作時先用測試確認現況寫 `None` 的結果，現況是「接受並存檔」的話停下回報。2026-12-20 EBO-dev 實測：現況是 200、寫進草稿、回 `valid: false`「…的屬性無法辨識：None」（讀內容檔本來就拒絕）。主對話決定照改（Claude 的決定、可改）：改成解析時 400、草稿不變，和其他壞掉的技能零件一致；正式內容與後台表單都寫不出 `None`，沒有既有資料受影響。規格 content-draft 補了一句與情境「An effect cannot have no element」。
 
 Domain 這邊，效果的屬性現在是一個整數（`AttackElementEffect(int Element, int Rounds)`）。先做一次結構性重構把它換成能表示「固定的一種」的小型別、行為不變（任務 1.1，單獨的 refactor commit），再在上面加「隨機」。
 
