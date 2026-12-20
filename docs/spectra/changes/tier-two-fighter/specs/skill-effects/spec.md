@@ -2,9 +2,9 @@
 
 ### Requirement: Stacking a stat change on attack hits
 
-A `StatChange` effect on the caster with `percent` (greater than 0) and `rounds` 0, in a level without conditions, SHALL accept `stacking` with `trigger` `AttackHit` and `maximum` (at least 1). Its value SHALL be `percent` × its current layers and SHALL be combined with other stat changes by the existing rules. The layers SHALL start at 0 in every battle, SHALL go up by one after each hit of the caster that lands — a normal attack, a hit of a skill's strikes or a follow-up hit; a two-sided hit lands when either part lands — and SHALL stop at `maximum`. The hit that adds a layer SHALL be computed with the layers before it. Damage over time, reflected damage, an execution and a pet's hits SHALL NOT add layers.
+A `StatChange` effect on the caster with `percent` (greater than 0) and `rounds` 0, in a level without conditions, SHALL accept `stacking` with `trigger` `AttackHit` and `maximum` (at least 1). Its value SHALL be `percent` × its current layers and SHALL be combined with other stat changes by the existing rules. The layers SHALL start at 0 in every battle, SHALL go up by one after each hit of the caster that lands — a normal attack, a hit of a skill's strikes or a follow-up hit; a two-sided hit lands when either part lands — and SHALL stop at `maximum`. The hit that adds a layer SHALL be computed with the layers before it. A hit of the caster's delayed strikes (capability `skill-strikes`, 「A level's strikes can be delayed」) is a hit of a skill's strikes: one that lands SHALL add a layer and one of which no part lands SHALL be a miss. A hit that lands SHALL add its layer whether its damage is taken from the defender's HP or, under `DamageToSkillPoints`, from the defender's SP. Damage over time, reflected damage, an execution and a pet's hits SHALL NOT add layers.
 
-A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional `rounds` (at least 1) and an optional `resetOnMiss` (true or false, taken as false when absent). With `rounds` N the layers SHALL stay through the N rounds that begin with the round of the caster's latest hit that landed (a hit that lands at the maximum counts too) and SHALL drop to 0 at the start of the round after them. With `resetOnMiss` true the layers SHALL drop to 0 right after a hit of the caster of which no part lands, so that the next hit of the same action is computed with 0 layers; a follow-up hit of the caster of which no part lands SHALL drop them as any other hit of the caster does. An action lost to a stun, a strike entry skipped by its `when`, a magic part lowered by magic resistance and a pet's miss SHALL NOT drop the layers. A silence on the caster SHALL NOT change any of this: while the caster is silenced the layers go up, run out and drop as they do otherwise. Every effect with `stacking` SHALL keep its own layers.
+A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional `rounds` (at least 1) and an optional `resetOnMiss` (true or false, taken as false when absent). With `rounds` N the layers SHALL stay through the N rounds that begin with the round of the caster's latest hit that landed (a hit that lands at the maximum counts too) and SHALL drop to 0 in the countdown of the round after them (step 3 of the round order, capability `battle-turn-flow`), as a lasting effect in its last round does. Delayed strikes land before that countdown, so a delayed hit of the caster thrown at the beginning of that round SHALL still be computed with the layers, and when it lands the N rounds SHALL begin again with the round of the landing. With `resetOnMiss` true the layers SHALL drop to 0 right after a hit of the caster of which no part lands, so that the next hit of the same action is computed with 0 layers; a follow-up hit of the caster of which no part lands SHALL drop them as any other hit of the caster does. An action lost to a stun, a strike entry skipped by its `when`, a magic part lowered by magic resistance and a pet's miss SHALL NOT drop the layers. A silence on the caster SHALL NOT change any of this: while the caster is silenced the layers go up, run out and drop as they do otherwise. Every effect with `stacking` SHALL keep its own layers.
 
 #### Scenario: Layers raise the value
 
@@ -36,6 +36,20 @@ A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional
 - **WHEN** the caster is stunned for the rounds of a row and then makes a hit
 - **THEN** the hit is computed with the layers of the row
 
+#### Scenario: A delayed hit lands before the layers run out
+
+- **GIVEN** the same effect with `stacking` `rounds` 5, a caster with 3 layers whose latest hit landed in round 2, who is stunned in rounds 3 to 6, and whose delayed strikes of one hit are due in round 7
+
+##### Example: the delayed hit of round 7
+
+| The delayed hit | Layers for the delayed hit | Layers for the caster's hit in its action of round 7 | Layers for the caster's first hit of round 12 when no hit lands in rounds 8 to 11 |
+| --- | --- | --- | --- |
+| lands | 3 | 4 | 0 |
+| misses, without `resetOnMiss` | 3 | 0 | 0 |
+
+- **WHEN** the delayed hit of a row is thrown at the beginning of round 7
+- **THEN** the layers are those of the row: a landing in round 7 keeps the layers through rounds 7 to 11
+
 #### Scenario: A hit that lands keeps the layers alive
 
 - **GIVEN** the same effect with `stacking` `rounds` 5 and a caster at the maximum of 10 layers
@@ -65,6 +79,8 @@ A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional
 | a strike entry with `when` `AllPreviousStrikesHit` is skipped | 6 |
 | the caster's pet misses | 6 |
 | a follow-up hit of the caster, thrown by a skill of timing `AfterNormalAttackHit`, misses | 0 |
+| a hit of the caster's delayed strikes misses | 0 |
+| a hit of the caster lands and its whole damage is taken from the defender's SP by `DamageToSkillPoints` | 7 |
 
 - **WHEN** the event of a row happens
 - **THEN** the caster has the layers of the row
@@ -112,7 +128,7 @@ The effect text generated for a skill level SHALL describe a `StatChange` with `
 
 ### Requirement: The fighter parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: an effect other than a `StatChange` or an `ArmorIgnore` has `stacking`; a `StatChange` with `stacking` targets the opponent, targets `OwnSide` (when the content accepts that target value), has `amount` or `scaling` instead of `percent`, has a `percent` of 0 or below, has `rounds` other than 0, is in a level with conditions, is among a strike's `onHit` effects, or also has `chance`, `trigger`, `when`, `whileHitPointsBelow`, `openingRounds` or `extension`; a `stacking` has a `maximum` below 1, a `rounds` below 1, or a `resetOnMiss` that is neither true nor false.
+Loading the content, and checking a draft, SHALL refuse a skill, with a `GameContentException` that names the skill and the level, when any of these holds: an effect other than a `StatChange` or an `ArmorIgnore` has `stacking`; a `StatChange` with `stacking` targets the opponent, targets `OwnSide`, has `amount` or `scaling` instead of `percent`, has a `percent` of 0 or below, has `rounds` other than 0, is in a level with conditions, is among a strike's `onHit` effects, or also has `chance`, `trigger`, `when`, `whileHitPointsBelow`, `openingRounds` or `extension`; a `stacking` has a `maximum` below 1, a `rounds` below 1, or a `resetOnMiss` that is neither true nor false.
 
 #### Scenario: Unsupported placements are refused
 
@@ -123,7 +139,7 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 | `DamageReduction` with `stacking` | refused |
 | `StatChange` opponent `PhysicalArmor` −5 percent with `stacking` | refused |
 | `StatChange` caster `PhysicalCriticalDamage` amount 5 with `stacking` | refused |
-| `StatChange` `OwnSide` `PhysicalDamage` +5 percent with `stacking` (when the content accepts the target `OwnSide`) | refused |
+| `StatChange` `OwnSide` `PhysicalDamage` +5 percent with `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` with `scaling` and `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` −5 percent with `stacking` | refused |
 | `StatChange` caster `PhysicalDamage` 0 percent with `stacking` | refused |
@@ -144,6 +160,35 @@ Loading the content, and checking a draft, SHALL refuse a skill, with a `GameCon
 
 - **WHEN** the content is loaded with a skill whose level is that of a row
 - **THEN** the result is as the row says
+
+### Requirement: The fighter parts beside the priest, bard and mage parts
+
+The parts of this change SHALL meet the parts of the priest, of the bard and of the mage as the definitions of those parts already say:
+
+- `Rescue` (「Restoring once when HP falls low」): a follow-up hit thrown after a hit of a flagged entry is a hit, so the side it damages SHALL be checked after it as after any hit.
+- Being buffed (「A restore over rounds can wait for a buff」): a `StatChange` with `stacking` is an effect of an always-on skill and SHALL NOT make its holder buffed, whatever its layers.
+- `BuffAmplify` and `CastAmplify`: neither SHALL change the value, the layers or the `maximum` of a `StatChange` with `stacking`, and an always-on skill that holds one SHALL NOT count towards the N of `BuffAmplify`.
+- `Cleanse` (「Removing harmful effects from the caster」): the lowering an attack skill puts on its own caster is not an effect of an opposing combatant and SHALL NOT be ended by anyone's `Cleanse`; layers are not an effect of an opposing combatant either and SHALL NOT be changed by it.
+- `GuaranteedStrike` (「Guaranteeing the hits of the next action」): the follow-up hits thrown between the hits of a flagged entry are follow-up strikes made in the same action and SHALL be treated as that requirement says.
+- Delayed strikes (capability `skill-strikes`, 「A level's strikes can be delayed」): an entry of a level with `strikeDelayRounds` cannot have `countsAsNormalAttack` true, so a delayed hit SHALL never bring a `NormalAttackHit` effect into force or be followed; the layers of a `stacking` SHALL meet delayed hits as 「Stacking a stat change on attack hits」 says.
+
+#### Scenario: A stacked stat change is not a buff
+
+- **GIVEN** a holder with an always-on `RestoreOverTime` with `whileBuffed` true and an always-on `StatChange` on its own `PhysicalDamage` of +5 percent with `stacking` of maximum 10, at 4 layers, and no other positive effect
+- **WHEN** the restore step of a round comes
+- **THEN** nothing is restored
+
+#### Scenario: Amplifying leaves the layers alone
+
+- **GIVEN** a caster with physical damage 100 to 100, an always-on `BuffAmplify` of 10 percent, one lasting support skill with conditions in force, and an always-on `StatChange` on its own `PhysicalDamage` of +5 percent with `stacking` of maximum 10, at 2 layers
+- **WHEN** a hit of the caster is computed
+- **THEN** the stacked change is +10 percent, and the always-on skill is not counted in N
+
+#### Scenario: A cleanse leaves the skill's own lowering
+
+- **GIVEN** a caster whose attack skill has a `StatChange` on its own `HitRating` of −30 percent with `rounds` 1 and whose after-hit support skill has a `Cleanse` of count 2
+- **WHEN** the support skill is activated between the hits of the attack skill
+- **THEN** the later hits of the attack skill are still judged with the lowered hit rating
 
 ## MODIFIED Requirements
 

@@ -1,6 +1,6 @@
 ## Why
 
-二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好，我知道有不少新機制，就不要一次做太多」）。劍士、騎士、刺客已經做完封存，這次做格鬥家：機制成品的對照表把現有的武術家（job-15）改名為格鬥家，並從盜賊系改成「戰士＋盜賊」複合線。三招技能與奧義的效果寫在機制成品；其中使用者明確定下的是流星拳「視為普通攻擊」與 Lv 10 的彗星拳（2026-12-15），其餘的數字（百分比、SP、冷卻、150%）是 Claude 擬的示意值、沒有模擬過，鐵布衫的最高等級是「暫定 Lv 5」。
+二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好，我知道有不少新機制，就不要一次做太多」）。劍士、騎士、刺客、祈禱師、吟遊詩人、魔導師已經做完封存，這次做格鬥家：機制成品的對照表把現有的武術家（job-15）改名為格鬥家，並從盜賊系改成「戰士＋盜賊」複合線。三招技能與奧義的效果寫在機制成品；其中使用者明確定下的是流星拳「視為普通攻擊」與 Lv 10 的彗星拳（2026-12-15），其餘的數字（百分比、SP、冷卻、150%）是 Claude 擬的示意值、沒有模擬過，鐵布衫的最高等級是「暫定 Lv 5」。
 
 現在遊戲裡 job-15 還叫武術家，掛的是原版的七招技能，奧義「連環」是暫代的內容（這一回合物理攻擊三次）。
 
@@ -32,17 +32,18 @@ Non-Goals 寫在 design.md 的 Goals / Non-Goals。
 ### Modified Capabilities
 
 - `skill-strikes`: 出手清單的一筆可以帶 `countsAsNormalAttack`；「普通攻擊命中後的追加出手」把這種出手算成普通攻擊。
-- `skill-effects`: 累加可以放在自己的能力增減、可以設定持續回合與落空歸零；「普通攻擊命中時減少冷卻」把視為普通攻擊的出手算進去；新零件的說明文字、載入限制、雙方適用。
+- `skill-effects`: 累加可以放在自己的能力增減、可以設定持續回合與落空歸零；「普通攻擊命中時減少冷卻」把視為普通攻擊的出手算進去；新零件的說明文字、載入限制、雙方適用，以及遇到祈禱師、吟遊詩人、魔導師零件（含延遲出手）時怎麼算。
+- `battle-turn-flow`: 暫定類型與冷卻的例外清單加上 skill-761～763。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件；職業表單情境裡 job-15 的名稱改成格鬥家。
 - `missions`: 正式內容再移除三個任務。
 - `combat-formulas`: 職業表與傷害例子裡 job-15 的名稱改成格鬥家（只改名稱）。
 - `character-stats`: 職業表裡 job-15 的名稱改成格鬥家（只改名稱）。
-- `wog-content-import`: 匯入例外多一隻任務怪；技能條件的情境改成「正式內容目前沒有帶技能條件的任務」（四個有技能條件的任務到這份為止都移出了）。
+- `wog-content-import`: 匯入例外多一隻任務怪（共九隻、八個任務）；技能條件的情境改成「正式內容目前沒有帶技能條件的任務」（四個有技能條件的任務到這份為止都移出了）；多一條「輝煌都市傳說」移出的情境。
 
 ## Impact
 
-- Affected specs: tier-two-fighter-skills（新）、skill-strikes、skill-effects、content-draft、admin-console、missions、wog-content-import、combat-formulas、character-stats
+- Affected specs: tier-two-fighter-skills（新）、skill-strikes、skill-effects、battle-turn-flow、content-draft、admin-console、missions、wog-content-import、combat-formulas、character-stats
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json、backend/content/missions.json、backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs

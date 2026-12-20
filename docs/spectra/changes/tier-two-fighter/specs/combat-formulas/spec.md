@@ -10,13 +10,13 @@ Every job in the content SHALL define damage weights for the four base stats (a 
 | job-7 術士 | intelligence 1.3, spirit 0.3 | 0.5 | 1 | 70 | Magic |
 | job-8 盜賊 | agility 1.0, strength 0.6 | 1 | 0.5 | 65 | Physical |
 | job-9 樂手 | spirit 1.0, intelligence 0.6 | 0.5 | 1 | 70 | Magic |
-| job-10 狂戰士 | strength 1.5, agility 0.3 | 1 | 0.5 | 55 | Physical |
+| job-10 劍士 | strength 1.5, agility 0.3 | 1 | 0.5 | 55 | Physical |
 | job-11 騎士 | strength 1.2, spirit 0.3 | 0.9 | 0.5 | 85 | Physical |
 | job-12 魔導師 | intelligence 1.6, spirit 0.2 | 0.5 | 1 | 65 | Magic |
-| job-13 風水師 | intelligence 1.1, spirit 0.6 | 0.5 | 0.9 | 80 | Magic |
+| job-13 祈禱師 | intelligence 1.1, spirit 0.6 | 0.5 | 0.9 | 80 | Magic |
 | job-14 刺客 | agility 1.2, strength 0.5 | 1 | 0.5 | 60 | Physical |
 | job-15 格鬥家 | agility 0.9, strength 0.8 | 1 | 0.1 | 75 | Both |
-| job-16 舞者 | spirit 1.1, agility 0.6 | 0.3 | 0.7 | 70 | Both |
+| job-16 吟遊詩人 | spirit 1.1, agility 0.6 | 0.3 | 0.7 | 70 | Both |
 | job-17 獸師 | spirit 0.9, strength 0.8 | 0.6 | 0.4 | 70 | Both |
 
 #### Scenario: Official jobs load with the table's values
@@ -48,9 +48,9 @@ A character's base damage SHALL be the sum of each effective base stat (base sta
 
 #### Scenario: A mixed job
 
-##### Example: 舞者 without equipment
+##### Example: 吟遊詩人 without equipment
 
-- **GIVEN** a 舞者 (spirit 1.1, agility 0.6, physical multiplier 0.3, magic multiplier 0.7, stability 70) with effective spirit 100 and effective agility 50 and no equipment
+- **GIVEN** a 吟遊詩人 (spirit 1.1, agility 0.6, physical multiplier 0.3, magic multiplier 0.7, stability 70) with effective spirit 100 and effective agility 50 and no equipment
 - **WHEN** its damage is computed
 - **THEN** base damage is 140, the physical maximum is 42 and minimum 29, and the magic maximum is 98 and minimum 69
 

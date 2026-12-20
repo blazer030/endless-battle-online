@@ -4,9 +4,9 @@
 
 A strike entry SHALL accept an optional `countsAsNormalAttack`, true or false, taken as false when it is absent. A hit of an entry with `countsAsNormalAttack` true SHALL stay a hit of an attack skill in every respect — its source, percent, adjustments and `onHit` effects, the level's effects with `when`, the `extension` trigger `AttackSkillHit` and the `stacking` trigger `AttackHit` — and SHALL in addition count as a normal attack of its caster. Right after each hit of the entry that lands (a two-sided hit lands when either part lands) and before the next hit of the action, the caster's effects with the trigger `NormalAttackHit` SHALL come into force as they do after a normal attack that lands, and then, when the defender is still standing, the caster's skills of timing `AfterNormalAttackHit` SHALL be tried as they are after a normal attack that lands.
 
-The hits thrown by such a follow-up skill SHALL be computed with the modifiers in force at that moment, which include the effects of the attack skill on its caster. They SHALL NOT count as hits of the attack skill: they SHALL NOT count for a later entry's `when` `AllPreviousStrikesHit`, for the level's effects with `when`, or for an entry's `onHit` effects. When a follow-up leaves the hero or the monster at 0 HP, or leaves the attacker itself at 0 HP (a reflection of the follow-up hit can fell the attacker, and the attacker can be a pet), the remaining hits of the action SHALL NOT be thrown and no random number SHALL be used for them. When a follow-up of a monster leaves the pet at 0 HP, the fight goes on and the remaining hits of the action SHALL be aimed at the hero, as the remaining hits of a monster's strikes are when the pet falls (capability `pet-combat`). A `MultiHit` effect SHALL NOT change the number of hits of the entry; this rule is provisional until the interaction of `MultiHit` with such entries is decided (see the Open Questions of the design).
+The hits thrown by such a follow-up skill SHALL be computed with the modifiers in force at that moment, which include the effects of the attack skill on its caster. They SHALL NOT count as hits of the attack skill: they SHALL NOT count for a later entry's `when` (`AllPreviousStrikesHit` or `AllPreviousStrikesCritical`), for the level's effects with `when`, or for an entry's `onHit` effects. When a follow-up leaves the hero or the monster at 0 HP, or leaves the attacker itself at 0 HP (a reflection of the follow-up hit can fell the attacker, and the attacker can be a pet), the remaining hits of the action SHALL NOT be thrown and no random number SHALL be used for them. When a follow-up of a monster leaves the pet at 0 HP, the fight goes on and the remaining hits of the action SHALL be aimed at the hero, as the remaining hits of a monster's strikes are when the pet falls (capability `pet-combat`). A `MultiHit` effect SHALL NOT change the number of hits of the entry; this rule is provisional until the interaction of `MultiHit` with such entries is decided (see the Open Questions of the design).
 
-The flag SHALL behave the same in a monster's skill and in a pet's skill; the hits of a pet SHALL count for the pet's own effects and skills and not for its owner's. A follow-up entry of source `NormalAttack` thrown after a hit of a flagged entry SHALL use, for a character, the sides of the job's normal attack, and for a monster or a pet the side of the part of that hit that landed (the first part that landed when the hit has two), with no roll for the side. Content loading and the draft check SHALL fail, naming the skill and the level, when `countsAsNormalAttack` is neither true nor false, or is true on an entry of a skill of timing `AfterNormalAttackHit`. The strike line of the effect summary SHALL write `視為普通攻擊` first inside the parentheses of the entry, before its adjustments.
+The flag SHALL behave the same in a monster's skill and in a pet's skill; the hits of a pet SHALL count for the pet's own effects and skills and not for its owner's. A follow-up entry of source `NormalAttack` thrown after a hit of a flagged entry SHALL use, for a character, the sides of the job's normal attack, and for a monster or a pet the side of the part of that hit that landed (the first part that landed when the hit has two), with no roll for the side. Content loading and the draft check SHALL fail, naming the skill and the level, when `countsAsNormalAttack` is neither true nor false, is true on an entry of a skill of timing `AfterNormalAttackHit`, or is true on an entry of a level with `strikeDelayRounds`: delayed strikes are not an action and never count as a normal attack (「A level's strikes can be delayed」). The strike line of the effect summary SHALL write `視為普通攻擊` first inside the parentheses of the entry, before its adjustments.
 
 #### Scenario: Each hit that lands is followed
 
@@ -42,6 +42,12 @@ The flag SHALL behave the same in a monster's skill and in a pet's skill; the hi
 - **GIVEN** an attack skill with one entry of 5 hits with `countsAsNormalAttack` true and a follow-up skill of the caster
 - **WHEN** the follow-up hit after the second hit leaves the monster at 0 HP
 - **THEN** the third, fourth and fifth hits are not thrown
+
+#### Scenario: The follow-up hits do not count for a wait on criticals either
+
+- **GIVEN** an attack skill whose first entry is 2 hits with `countsAsNormalAttack` true and whose second entry has `when` `AllPreviousStrikesCritical`, and a follow-up skill of the caster
+- **WHEN** both hits of the first entry land as criticals and a follow-up hit thrown between them lands without a critical
+- **THEN** the second entry is thrown
 
 #### Scenario: The follow-up is thrown under the skill's own effects
 
@@ -101,6 +107,8 @@ The flag SHALL behave the same in a monster's skill and in a pet's skill; the hi
 | an entry of an attack skill with `countsAsNormalAttack` false | loads, and behaves as an entry without the field |
 | an entry of a skill of timing `AfterNormalAttackHit` with `countsAsNormalAttack` true | refused |
 | an entry of a skill of timing `AfterNormalAttackHit` with `countsAsNormalAttack` false | loads |
+| an entry of a level with `strikeDelayRounds` 2 with `countsAsNormalAttack` true | refused |
+| an entry of a level with `strikeDelayRounds` 2 with `countsAsNormalAttack` false | loads |
 | an entry with `countsAsNormalAttack` 1 | refused |
 
 - **WHEN** the content is loaded with the entry of a row
