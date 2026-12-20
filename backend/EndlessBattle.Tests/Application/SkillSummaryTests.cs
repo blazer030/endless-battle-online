@@ -541,6 +541,29 @@ public class SkillSummaryTests
         Assert.EndsWith("每有一招發動中的輔助技能，增益效果 +10%", SkillSummary.Of(Level([], [], [new BuffAmplifyEffect(10)])));
 
     // 規格 skill-effects「Effect text describes the swordsman parts」的表：四個新零件各一句
+    private static StatChangeEffect StackedChange(SkillStat stat, EffectStacking stacking) =>
+        new(SkillTarget.Caster, stat, Percent: 5, Amount: null, Scaling: null, Rounds: 0) { Stacking = stacking };
+
+    private static readonly EffectStacking TenLayers = new(EffectStackingTrigger.AttackHit, 10);
+    private static readonly EffectStacking FiveLayers = new(EffectStackingTrigger.AttackHit, 5);
+
+    // 規格 skill-effects「Effect text describes the fighter parts」的措辭表
+    public static TheoryData<SkillEffect, string> FighterPartLines => new()
+    {
+        { StackedChange(SkillStat.PhysicalDamage, TenLayers with { Rounds = 5, ResetOnMiss = true }), "每次攻擊命中 自己物理傷害 +5%（最多 10 層，持續 5 回合，落空時歸零）" },
+        { StackedChange(SkillStat.MagicDamage, TenLayers), "每次攻擊命中 自己魔法傷害 +5%（最多 10 層）" },
+        { new ArmorIgnoreEffect(2) { Stacking = FiveLayers with { ResetOnMiss = true } }, "每次攻擊命中 再無視 2% 護甲（最多 5 層，落空時歸零）" },
+        { new ArmorIgnoreEffect(2) { Stacking = FiveLayers with { Rounds = 3 } }, "每次攻擊命中 再無視 2% 護甲（最多 5 層，持續 3 回合）" },
+        { new ArmorIgnoreEffect(2) { Stacking = FiveLayers }, "每次攻擊命中 再無視 2% 護甲（最多 5 層）" },
+    };
+
+    [Theory]
+    [MemberData(nameof(FighterPartLines))]
+    public void Fighter_parts_are_written_out(SkillEffect effect, string text)
+    {
+        Assert.EndsWith(text, SkillSummary.Of(Level([], [], [effect])));
+    }
+
     [Fact]
     public void Swordsman_parts_are_written_out()
     {

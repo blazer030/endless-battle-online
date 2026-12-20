@@ -4570,6 +4570,64 @@ public class JsonGameContentTests
         AssertSkillsRejected(skill, "的 resetOnMiss 必須是 true 或 false");
     }
 
+    // 累加的能力增減：自己的物理傷害 +5%、最多 10 層；extra 接在效果的最後（逗號開頭）
+    private static string Stacked(string stat = "PhysicalDamage", string value = "\"percent\": 5", string target = "Caster", string rounds = "0", string extra = "", string stacking = "\"maximum\": 10") =>
+        $$"""{ "kind": "StatChange", "target": "{{target}}", "stat": "{{stat}}", {{value}}, "rounds": {{rounds}}, "stacking": { "trigger": "AttackHit", {{stacking}} }{{extra}} }""";
+
+    // 規格 skill-effects「The fighter parts are refused where they are not supported」：對手的能力增減不能帶 stacking
+    [Fact]
+    public void StackingOnOpponentStatChange_IsRefused()
+    {
+        AssertSkillsRejected(AlwaysOnEffect("momentum", Stacked("PhysicalArmor", "\"percent\": -5", target: "Opponent")), "momentum 第 1 級");
+    }
+
+    // 同一條規格的例表：可以載入的標 true，其餘各違反一項
+    public static TheoryData<string, bool> FighterStackingEffects => new()
+    {
+        { AlwaysOnEffect("momentum", """{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "stacking": { "trigger": "AttackHit", "maximum": 10 } }"""), false },
+        { AlwaysOnEffect("momentum", Stacked("PhysicalArmor", "\"percent\": -5", target: "Opponent")), false },
+        { AlwaysOnEffect("momentum", Stacked("PhysicalCriticalDamage", "\"amount\": 5")), false },
+        { AlwaysOnEffect("momentum", Stacked(target: "OwnSide")), false },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"scaling\": [{ \"basis\": \"Strength\", \"ratio\": 1 }]")), false },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": -5")), false },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": 0")), false },
+        { AlwaysOnEffect("momentum", Stacked(rounds: "3")), false },
+        { SkillJson("momentum", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, """[{ "kind": "Chance", "percent": 100 }]""", "[" + Stacked() + "]")), false },
+        { SkillJson("momentum", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{Stacked()}}] }]""")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"trigger\": \"Evaded\"")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"openingRounds\": 3")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"chance\": 50")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"when\": \"AnyStrikeHit\"")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"whileHitPointsBelow\": 50")), false },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"extension\": { \"trigger\": \"AttackSkillHit\", \"rounds\": 1, \"maximum\": 2 }")), false },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 0")), false },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 0")), false },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"resetOnMiss\": 1")), false },
+        { AlwaysOnEffect("momentum", Stacked("HitRating", "\"percent\": 2", stacking: "\"maximum\": 5")), true },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 5, \"resetOnMiss\": true")), true },
+    };
+
+    [Theory]
+    [MemberData(nameof(FighterStackingEffects))]
+    public void Stacked_stat_change_is_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.NotNull(Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("momentum").LevelAt(1).Effects.Single()).Stacking);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "momentum 第 1 級");
+        }
+    }
+
+    // 無視護甲的 stacking.rounds 也至少要 1
+    [Fact]
+    public void Armor_ignore_stacking_rounds_must_be_at_least_one()
+    {
+        AssertSkillsRejected(AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 0 } }"""), "cleave 第 1 級");
+    }
+
     // 無視護甲和減少冷卻一樣沒有 rounds 欄位（後台紀錄也沒有），寫了就擋下，回合數是 0 也一樣
     [Theory]
     [InlineData(0)]

@@ -285,6 +285,7 @@ public static class SkillPartRules
         ?? FreeSkillPointsProblem(level)
         ?? ReflectProblem(level)
         ?? AlwaysOnEffectProblem(level)
+        ?? StackedStatChangeProblem(level)
         ?? OpeningRoundsProblem(level)
         ?? AssassinEffectProblem(level);
 
@@ -667,7 +668,7 @@ public static class SkillPartRules
                 (_, EndureEffect { Uses: < 1 }) => "的 uses 至少要 1",
                 (_, BuffAmplifyEffect { Percent: <= 0 }) => "的 percent 要大於 0",
                 (_, ArmorIgnoreEffect { Percent: <= 0 or > 100 }) => "的 percent 必須大於 0、最多 100",
-                (_, ArmorIgnoreEffect { Stacking.Maximum: < 1 }) => "的 stacking.maximum 至少要 1",
+                (_, ArmorIgnoreEffect { Stacking: { } stacking }) when StackingProblem(stacking) is { } stackingProblem => stackingProblem,
                 (_, ArmorIgnoreEffect { Stacking: { } stacking } ignore) when ignore.Percent * stacking.Maximum > 100 => "的 percent × stacking.maximum 不能超過 100",
                 (_, DamageCapEffect { PercentOfMaximumHitPoints: <= 0 or > 100 }) => "的 percentOfMaximumHitPoints 必須大於 0、最多 100",
                 (_, DamageCapEffect { Rounds: not 0 }) => "的 rounds 必須是 0",
@@ -678,6 +679,50 @@ public static class SkillPartRules
             if (problem is not null)
             {
                 return $"的效果 {NameOf(effect)} {problem}";
+            }
+        }
+
+        return null;
+    }
+
+    // stacking 自己的數值：maximum 至少 1、有 rounds 時至少 1（resetOnMiss 是不是 true／false 由讀取擋下）
+    private static string? StackingProblem(EffectStacking stacking) => stacking switch
+    {
+        { Maximum: < 1 } => "的 stacking.maximum 至少要 1",
+        { Rounds: < 1 } => "的 stacking.rounds 至少要 1",
+        _ => null,
+    };
+
+    // 累加的能力增減（規格 skill-effects「The fighter parts are refused where they are not supported」）：只放在常駐一級的效果清單、
+    // 作用在自己、用大於 0 的 percent、rounds 0，沒有 chance、trigger、when、whileHitPointsBelow、openingRounds、extension。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? StackedStatChangeProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is StatChangeEffect { Stacking: not null }))
+        {
+            return "的 onHit 效果 StatChange 不能有 stacking";
+        }
+
+        foreach (var change in level.Effects.OfType<StatChangeEffect>().Where(change => change.Stacking is not null))
+        {
+            var problem = change switch
+            {
+                { Target: not SkillTarget.Caster } => "帶 stacking 時只能作用在自己（Caster）",
+                { Percent: null } => "帶 stacking 時只能用 percent",
+                { Percent: <= 0 } => "帶 stacking 時 percent 要大於 0",
+                { Rounds: not 0 } => "帶 stacking 時 rounds 必須是 0",
+                _ when level.Conditions is not [] => "帶 stacking 時只能放在沒有發動條件（常駐）的一級",
+                { Chance: not null } => "帶 stacking 時不能有 chance",
+                { Trigger: not null } => "帶 stacking 時不能有 trigger",
+                { When: not null } => "帶 stacking 時不能有 when",
+                { WhileHitPointsBelow: not null } => "帶 stacking 時不能有 whileHitPointsBelow",
+                { OpeningRounds: not null } => "帶 stacking 時不能有 openingRounds",
+                { Extension: not null } => "帶 stacking 時不能有 extension",
+                _ => StackingProblem(change.Stacking!),
+            };
+            if (problem is not null)
+            {
+                return $"的效果 StatChange {problem}";
             }
         }
 

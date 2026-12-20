@@ -205,6 +205,7 @@ public static class SkillSummary
     {
         var text = effect switch
         {
+            StatChangeEffect { Stacking: { } stacking } change => $"每次攻擊命中 {TargetName(change.Target)}{StatName(change.Stat)} {StatValue(change)}{StackingText(stacking)}",
             StatChangeEffect change => $"{TargetName(change.Target)}{StatName(change.Stat)} {StatValue(change)}{ChanceText(change.Chance)}",
             BonusDamageEffect bonus => $"追加{AttackKindName(bonus.AttackKind)}傷害 {Scaling(bonus.Scaling)}{ChanceText(bonus.Chance)}",
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
@@ -228,7 +229,7 @@ public static class SkillSummary
             FreeSkillPointsEffect => "技能不消耗 SP",
             ActsFirstEffect => "必定先手",
             ReduceCooldownEffect reduction => $"{(reduction.Role == SkillRole.Attack ? "攻擊" : "輔助")}技能冷卻 -{reduction.Amount}",
-            ArmorIgnoreEffect { Stacking: { } stacking } ignore => $"每次攻擊命中 再無視 {Number(ignore.Percent)}% 護甲（最多 {stacking.Maximum} 層）",
+            ArmorIgnoreEffect { Stacking: { } stacking } ignore => $"每次攻擊命中 再無視 {Number(ignore.Percent)}% 護甲{StackingText(stacking)}",
             ArmorIgnoreEffect ignore => $"攻擊無視 {Number(ignore.Percent)}% 護甲",
             BuffAmplifyEffect amplify => $"每有一招發動中的輔助技能，增益效果 +{Number(amplify.Percent)}%",
             CastAmplifyEffect amplify => $"施放輔助技能時 {amplify.Chance}% 機率，這次的增益效果 +{Number(amplify.Percent)}%",
@@ -256,6 +257,23 @@ public static class SkillSummary
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 
     private static string ElementName(int element) => ElementTable.Name(element);
+
+    // 累加的括號：最多幾層，有 rounds、resetOnMiss 時再接持續回合與落空歸零
+    private static string StackingText(EffectStacking stacking)
+    {
+        List<string> parts = [$"最多 {stacking.Maximum} 層"];
+        if (stacking.Rounds is { } rounds)
+        {
+            parts.Add($"持續 {rounds} 回合");
+        }
+
+        if (stacking.ResetOnMiss)
+        {
+            parts.Add("落空時歸零");
+        }
+
+        return $"（{string.Join("，", parts)}）";
+    }
 
     private static string StatValue(StatChangeEffect change) =>
         change.Percent is { } percent ? $"{Signed(percent)}%"
