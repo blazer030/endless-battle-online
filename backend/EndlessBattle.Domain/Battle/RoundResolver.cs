@@ -322,6 +322,20 @@ public static class RoundResolver
         return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 
+    // 持續傷害一跳的暴擊（規格 skill-effects「Strengthening damage over time」）：照魔法判定的一下的暴擊率擲一次，暴擊傷害也照它（和 Part 相同的算法）；
+    // 出手調整與迴避後的必定暴擊不算。暴擊時回傳暴擊傷害（%），沒有時 null
+    public static double? TickCritical(CombatantState attacker, CombatantState defender, BattleModifiers attackerSkills, BattleModifiers defenderSkills, IRandomSource random)
+    {
+        var chance = CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(AttackKind.Magic));
+        if (!CombatFormulas.Roll(chance, random))
+        {
+            return null;
+        }
+
+        var criticalDamage = attacker.CriticalDamageOf(AttackKind.Magic) + attackerSkills.CriticalDamageFor(AttackKind.Magic);
+        return defenderSkills.EnemyCriticalDamageFor(AttackKind.Magic) is var lowered and not 0 ? Math.Max(100, criticalDamage + lowered) : criticalDamage;
+    }
+
     // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦（真實：不過護甲、魔法抵抗與減傷）；range 是這一份的傷害上下限。命中的一下至少 1
     private static (StrikePart Part, int BeforeArmor) Part(
         CombatantState attacker,

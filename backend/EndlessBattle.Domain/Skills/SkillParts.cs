@@ -126,6 +126,10 @@ public sealed record DamageOverTimeEffect(IReadOnlyList<SkillScaling> Scaling, i
 // 每次施加加幾層、最多幾層
 public sealed record DamageOverTimeLayers(int PerApplication, int Maximum);
 
+// 強化持續傷害（規格 skill-effects「Strengthening damage over time」）：只在常駐的一級；自己的技能造成的每一跳 × (1 + 百分比合計 ÷ 100)，
+// Critical 時每一跳照魔法判定的一下擲暴擊
+public sealed record DamageOverTimeBoostEffect(double? Percent, bool Critical, int Rounds = 0) : SkillEffect(Rounds);
+
 // 發動時不回復；接下來 Rounds 回合的開頭（持續傷害之後）各回復施放者 Scaling 的 HP 或 SP，最多補滿
 public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList<SkillScaling>? Scaling, int Rounds) : SkillEffect(Rounds)
 {

@@ -1045,13 +1045,22 @@ public static class WogBattle
 
                 foreach (var (equipped, amount, layers) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(amount, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
+                    // 強化持續傷害：自己的百分比合計與暴擊，都在乘抵抗率與捨入之前（規格 skill-effects「Strengthening damage over time」）
+                    var (attacking, defending) = (ModifiersOf(caster, target), ModifiersOf(target, caster));
+                    var boosted = amount * (1 + attacking.DamageOverTimePercent / 100);
+                    var criticalDamage = attacking.DamageOverTimeCritical ? RoundResolver.TickCritical(caster.Now, target.Now, attacking, defending, random) : null;
+                    if (criticalDamage is { } percent)
+                    {
+                        boosted = boosted * percent / 100;
+                    }
+
+                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(boosted, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
                     var skillPointsLoss = TakeSkillPoints(target, tick, target.Caster.Current);
                     var damage = tick - skillPointsLoss;
                     Damage(target, damage);
                     var tickSeconds = Act();
                     Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side, Layers = layers });
+                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side, Layers = layers, Critical = criticalDamage is not null });
                     Rescue(tickSeconds);
                     if (target.HealthPoints == 0)
                     {

@@ -1506,6 +1506,13 @@ public sealed class SkillCaster
                 case DamageCapEffect cap:
                     modifiers = modifiers with { DamageCapPercent = Math.Min(modifiers.DamageCapPercent ?? double.MaxValue, cap.PercentOfMaximumHitPoints) };
                     break;
+                case DamageOverTimeBoostEffect boost:
+                    modifiers = modifiers with
+                    {
+                        DamageOverTimePercent = modifiers.DamageOverTimePercent + (boost.Percent ?? 0),
+                        DamageOverTimeCritical = modifiers.DamageOverTimeCritical || boost.Critical,
+                    };
+                    break;
                 case ArmorIgnoreEffect ignore:
                     var ignoreLayers = ignore.Stacking is null ? 1 : LayersOf(ignore);
                     modifiers = modifiers with { ArmorIgnorePercent = modifiers.ArmorIgnorePercent + ignore.Percent * ignoreLayers };

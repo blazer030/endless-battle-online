@@ -81,6 +81,9 @@ public sealed record SkillEvent(
 
     // 疊層的持續傷害結算時的層數；其他事件 null
     public int? Layers { get; init; }
+
+    // 持續傷害的這一跳有沒有暴擊（規格 skill-effects「Strengthening damage over time」）
+    public bool Critical { get; init; }
 }
 
 // 寵物這回合登場（登場的擲骰擲中）
