@@ -83,6 +83,9 @@ public sealed class SkillCaster
     // 觸發後生效中的效果（沒擲中自己機率的不算）、它落在哪一方與從第幾回合起算：照各自的回合數持續，出手結束也不失效
     private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted, int Started)>> triggeredEffects = new(ByReference);
 
+    // 命中後施加的持續傷害：每招、每個受害對象各一筆，照各自的回合數持續（和其他觸發的效果分開存）
+    private readonly Dictionary<EquippedSkill, List<DamageOverTimeOnTarget>> damageOverTime = new(ByReference);
+
     // 這一回合的延遲出手正在落下（規格 skill-strikes「A level's strikes can be delayed」）：回合開頭還沒倒數，
     // 這時開始的效果、技能持續、冷卻與封鎖都從落下的那一回合起算
     private bool landing;
@@ -298,6 +301,7 @@ public sealed class SkillCaster
                 attacksDone.Remove(skill);
                 triggeredEntries.Remove(skill);
                 triggeredEffects.Remove(skill);
+                damageOverTime.Remove(skill);
                 afflicted.Remove(skill);
                 expired = true;
             }
@@ -508,6 +512,21 @@ public sealed class SkillCaster
                     afflictions.Add(new Affliction(equipped, rank, remaining, effects.Count + index));
                 }
             }
+
+            var order = effects.Count + triggered.Count;
+            foreach (var target in damageOverTime.GetValueOrDefault(equipped, []))
+            {
+                foreach (var (effect, started) in target.Ticks)
+                {
+                    var remaining = effect.Rounds - (round - started);
+                    if (target.Afflicted == side && effect.Rounds >= 1 && remaining > 0 && AfflictionRank(effect, equipped) is { } rank)
+                    {
+                        afflictions.Add(new Affliction(equipped, rank, remaining, order));
+                    }
+
+                    order++;
+                }
+            }
         }
 
         return afflictions;
@@ -533,9 +552,13 @@ public sealed class SkillCaster
             {
                 (liftedEffects.TryGetValue(affliction.Skill, out var indexes) ? indexes : liftedEffects[affliction.Skill] = []).Add(affliction.Order);
             }
-            else
+            else if (affliction.Order - levelEffects < triggeredEffects.GetValueOrDefault(affliction.Skill, []).Count)
             {
                 triggeredEffects[affliction.Skill].RemoveAt(affliction.Order - levelEffects);
+            }
+            else
+            {
+                RemoveDamageOverTime(affliction.Skill, affliction.Order - levelEffects - triggeredEffects.GetValueOrDefault(affliction.Skill, []).Count);
             }
         }
 
@@ -859,7 +882,18 @@ public sealed class SkillCaster
             triggeredEffects[equipped] = inForce = [];
         }
 
-        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)).Select(effect => (effect, Target, round + LandingOffset)));
+        foreach (var effect in effects.Where((_, index) => !missed.Contains(index)))
+        {
+            if (effect is DamageOverTimeEffect lingering)
+            {
+                DamageOverTimeOn(equipped, Target).Ticks.Add((lingering, round + LandingOffset));
+            }
+            else
+            {
+                inForce.Add((effect, Target, round + LandingOffset));
+            }
+        }
+
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
             ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
@@ -931,6 +965,7 @@ public sealed class SkillCaster
                 extendedRounds.Remove(equipped);
                 triggeredEntries[equipped] = [];
                 triggeredEffects.Remove(equipped);
+                damageOverTime.Remove(equipped);
                 settle(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
                 cast++;
                 continue;
@@ -993,6 +1028,7 @@ public sealed class SkillCaster
             attacksDone.Remove(equipped);
             triggeredEntries[equipped] = [];
             triggeredEffects.Remove(equipped);
+            damageOverTime.Remove(equipped);
             if (role == SkillRole.Attack)
             {
                 attacking = equipped;
@@ -1239,6 +1275,48 @@ public sealed class SkillCaster
     // 有生效中的不耗 SP 效果
     private bool FreeSkillPoints() => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<FreeSkillPointsEffect>().Any());
 
+    // 這一招落在 afflicted 身上的持續傷害；第一次落在那個對象身上時建立
+    private DamageOverTimeOnTarget DamageOverTimeOn(EquippedSkill equipped, CombatSide? afflicted)
+    {
+        if (!damageOverTime.TryGetValue(equipped, out var targets))
+        {
+            damageOverTime[equipped] = targets = [];
+        }
+
+        var found = targets.Find(target => target.Afflicted == afflicted);
+        if (found is null)
+        {
+            found = new DamageOverTimeOnTarget(afflicted);
+            targets.Add(found);
+        }
+
+        return found;
+    }
+
+    // 移除這一招的第 index 份命中後持續傷害（各對象依建立順序、各自依施加順序接著編號）
+    private void RemoveDamageOverTime(EquippedSkill equipped, int index)
+    {
+        foreach (var target in damageOverTime[equipped])
+        {
+            if (index < target.Ticks.Count)
+            {
+                target.Ticks.RemoveAt(index);
+                return;
+            }
+
+            index -= target.Ticks.Count;
+        }
+    }
+
+    // 一招落在一個對象身上的持續傷害
+    private sealed class DamageOverTimeOnTarget(CombatSide? afflicted)
+    {
+        public CombatSide? Afflicted { get; } = afflicted;
+
+        // 施加的持續傷害與從第幾回合起算
+        public List<(DamageOverTimeEffect Effect, int Started)> Ticks { get; } = [];
+    }
+
     private bool IsInEffect(EquippedSkill equipped) =>
         equipped.Skill.IsAlwaysOn || remainingRounds.ContainsKey(equipped);
 
@@ -1281,7 +1359,10 @@ public sealed class SkillCaster
         bool Lands(SkillEffect effect, CombatSide? on) => facing is null || on is null || on == facing || !SkillPartRules.LandsOnOpponent(effect);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, [])
             .Where(entry => round - entry.Started < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, entry.Afflicted))
-            .Select(entry => entry.Effect);
+            .Select(entry => entry.Effect)
+            .Concat(damageOverTime.GetValueOrDefault(equipped, []).SelectMany(target => target.Ticks
+                .Where(entry => round - entry.Started < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, target.Afflicted))
+                .Select(entry => (SkillEffect)entry.Effect)));
         return equipped.Skill.LevelAt(equipped.Level).Effects
             .Where((effect, index) => effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && lifted?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
