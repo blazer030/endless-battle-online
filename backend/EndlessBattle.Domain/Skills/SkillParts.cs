@@ -298,6 +298,7 @@ public static class SkillPartRules
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? StatChangeAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        ?? HexerPartsProblem(level)
         ?? PriestPartsProblem(level)
         ?? BardPartsProblem(level, role)
         ?? MagePartsProblem(level, role)
@@ -516,6 +517,88 @@ public static class SkillPartRules
             ShortenCooldownEffect => "ShortenCooldown",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "不是魔導師的零件"),
         };
+    }
+
+    // 咒術師的零件（規格 skill-effects「The hexer parts are refused where they are not supported」）：疊層只放在出手的 onHit、一級最多一個、
+    // 不和不疊層的持續傷害同級；強化持續傷害只放在常駐一級的效果清單；技能發動機率只用 percent、不低於 −100、不疊層，落在對手身上時不放在常駐一級。
+    // 排在其他規則之前，訊息指出是哪一個零件；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? HexerPartsProblem(SkillLevel level)
+    {
+        var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();
+        if (level.Effects.Any(effect => effect is DamageOverTimeEffect { Layers: not null }))
+        {
+            return "的 DamageOverTime 的 layers 只能放在 onHit";
+        }
+
+        if (onHit.Any(effect => effect is DamageOverTimeBoostEffect))
+        {
+            return "的 onHit 效果不能是 DamageOverTimeBoost";
+        }
+
+        var layered = onHit.OfType<DamageOverTimeEffect>().Where(poison => poison.Layers is not null).ToList();
+        var layeredProblem = layered.Select(poison => poison switch
+        {
+            { Layers.PerApplication: < 1 } => "的 DamageOverTime 的 layers.perApplication 至少要 1",
+            { Layers: var layers } when layers!.Maximum < layers.PerApplication => "的 DamageOverTime 的 layers.maximum 不能小於 perApplication",
+            { Layers.Maximum: > 99 } => "的 DamageOverTime 的 layers.maximum 最多 99",
+            { Rounds: < 1 } => "的 DamageOverTime 帶 layers 時 rounds 至少要 1",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
+        if (layeredProblem is not null)
+        {
+            return layeredProblem;
+        }
+
+        if (layered.Count > 1)
+        {
+            return "一級最多一個帶 layers 的 DamageOverTime";
+        }
+
+        if (layered.Count == 1 && level.Effects.Concat(onHit).Any(effect => effect is DamageOverTimeEffect { Layers: null }))
+        {
+            return "的 DamageOverTime 帶 layers 與不帶 layers 的不能放在同一級";
+        }
+
+        foreach (var effect in level.Effects)
+        {
+            var problem = effect switch
+            {
+                DamageOverTimeBoostEffect { Percent: null, Critical: false } => "的 DamageOverTimeBoost 必須有 percent 或 critical true",
+                DamageOverTimeBoostEffect { Percent: <= 0 or > 1000 } => "的 DamageOverTimeBoost 的 percent 必須大於 0、最多 1000",
+                DamageOverTimeBoostEffect { Rounds: not 0 } => "的 DamageOverTimeBoost 的 rounds 必須是 0",
+                DamageOverTimeBoostEffect when effect.When is not null || effect.Trigger is not null || effect.WhileHitPointsBelow is not null
+                    || effect.Extension is not null || effect.OpeningRounds is not null
+                    => "的 DamageOverTimeBoost 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds",
+                DamageOverTimeBoostEffect when level.Conditions is not [] => "的 DamageOverTimeBoost 只能放在沒有發動條件（常駐）的一級",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return problem;
+            }
+        }
+
+        foreach (var change in level.Effects.Concat(onHit).OfType<StatChangeEffect>().Where(change => change.Stat == SkillStat.SkillActivationChance))
+        {
+            var problem = change switch
+            {
+                { Percent: null } => "只能用 percent",
+                { Percent: < -100 } => "的 percent 不能小於 -100",
+                { Stacking: not null } => "不能有 stacking",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 StatChange 的 SkillActivationChance {problem}";
+            }
+
+            if (change.Target == SkillTarget.Opponent && level.Conditions is [])
+            {
+                return "的效果 StatChange 作用在對手的 SkillActivationChance 只能放在有發動條件的一級";
+            }
+        }
+
+        return null;
     }
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>

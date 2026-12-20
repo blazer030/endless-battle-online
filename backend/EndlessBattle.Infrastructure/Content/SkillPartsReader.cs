@@ -199,8 +199,14 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new PercentDamageEffect(Double(element, "percent"), rounds);
             case "DamageOverTime":
-                AllowEffect(element, kind, "kind", "rounds", "scaling");
-                return new DamageOverTimeEffect(OptionalScaling(element) ?? throw Rejected("的效果 DamageOverTime 必須有 scaling"), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "scaling", "layers");
+                return new DamageOverTimeEffect(OptionalScaling(element) ?? throw Rejected("的效果 DamageOverTime 必須有 scaling"), rounds)
+                {
+                    Layers = OptionalLayers(element),
+                };
+            case "DamageOverTimeBoost":
+                AllowEffect(element, kind, "kind", "rounds", "percent", "critical");
+                return new DamageOverTimeBoostEffect(OptionalDouble(element, "percent"), OptionalBool(element, "critical") ?? false, rounds);
             case "ReduceSkillPoints":
                 AllowEffect(element, kind, "kind", "rounds", "amount", "percentOfMaximum");
                 var lossAmount = OptionalInt(element, "amount");
@@ -262,6 +268,23 @@ internal sealed class SkillPartsReader(string skillId, int level)
     }
 
     // 累加：{ trigger, maximum, rounds?, resetOnMiss? }，前兩項要有（數值範圍由 SkillPartRules 檢查）
+    // 疊層：{ perApplication, maximum }，兩項都要有；寫成 null 也算不是物件（數值範圍由 SkillPartRules 檢查）
+    private DamageOverTimeLayers? OptionalLayers(JsonElement element)
+    {
+        if (!element.TryGetProperty("layers", out var layers))
+        {
+            return null;
+        }
+
+        if (layers.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 layers 必須是物件");
+        }
+
+        Allow(layers, "layers", "perApplication", "maximum");
+        return new DamageOverTimeLayers(Int(layers, "perApplication"), Int(layers, "maximum"));
+    }
+
     private EffectStacking? OptionalStacking(JsonElement element)
     {
         if (!element.TryGetProperty("stacking", out var stacking))

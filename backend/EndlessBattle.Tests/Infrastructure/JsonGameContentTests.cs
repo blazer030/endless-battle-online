@@ -5067,4 +5067,55 @@ public class JsonGameContentTests
         Assert.Equal(new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0), content.GetSkill("guard").LevelAt(1).Effects.Single());
         Assert.Equal(new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0), content.GetSkill("blade").LevelAt(1).Effects.Single());
     }
+
+    // 規格 skill-effects「The hexer parts are refused where they are not supported」：內容檔才寫得出來的列（別的種類帶 layers、layers 缺鍵或多鍵、
+    // 寫成 null、疊層的持續傷害帶 chance、critical 寫成 null），加上三列經 SkillPartRules 擋下的（證明載入走同一套規則；其餘的列在 SkillPartRulesTests）。訊息點名技能與等級
+    private const string PoisonLayers = """{ "perApplication": 1, "maximum": 5 }""";
+
+    private static string PoisonOnHit(string layers, string extra = "") =>
+        $$"""{ "kind": "DamageOverTime", "scaling": [{ "basis": "MagicDamage", "ratio": 0.1 }], "rounds": 4, "layers": {{layers}}{{extra}} }""";
+
+    private static string StrikeSkill(string onHit) =>
+        SkillJson("hex", "Active", "BeforeAttack", "Attack", 1, ComposedLevel(1, """[{ "kind": "Chance", "percent": 100 }]""", "[]", cooldown: 1)[..^1]
+            + $$""", "strikes": [{ "source": "MagicDamage", "percent": 70, "damageType": "Magic", "onHit": [{{onHit}}] }] }""");
+
+    public static TheoryData<string, string> HexerParts_RefusedAtLoad => new()
+    {
+        { StrikeSkill("""{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalDamage", "percent": -10, "rounds": 3, "layers": { "perApplication": 1, "maximum": 5 } }"""),
+            "的 StatChange 不能有 layers" },
+        { StrikeSkill(PoisonOnHit("""{ "maximum": 5 }""")), "缺少 perApplication" },
+        { StrikeSkill(PoisonOnHit("""{ "perApplication": 1 }""")), "缺少 maximum" },
+        { StrikeSkill(PoisonOnHit("""{ "perApplication": 1, "maximum": 5, "rounds": 4 }""")), "的 layers 不能有 rounds" },
+        { StrikeSkill(PoisonOnHit(PoisonLayers, """, "chance": 50""")), "的 DamageOverTime 不能有 chance" },
+        { StrikeSkill(PoisonOnHit("null")), "的 layers 必須是物件" },
+        { AlwaysOnEffect("hex", """{ "kind": "DamageOverTimeBoost", "critical": null, "rounds": 0 }"""), "的 critical 必須是 true 或 false" },
+        { StrikeSkill(PoisonOnHit("""{ "perApplication": 1, "maximum": 100 }""")), "的 DamageOverTime 的 layers.maximum 最多 99" },
+        { AlwaysOnEffect("hex", """{ "kind": "DamageOverTimeBoost", "percent": 1001, "rounds": 0 }"""), "的 DamageOverTimeBoost 的 percent 必須大於 0、最多 1000" },
+        { AlwaysOnEffect("hex", """{ "kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 5 }"""),
+            "的效果 StatChange 作用在對手的 SkillActivationChance 只能放在有發動條件的一級" },
+    };
+
+    [Theory]
+    [MemberData(nameof(HexerParts_RefusedAtLoad))]
+    public void Load_RefusedHexerPart_NamesTheSkillAndLevel(string skill, string problem)
+    {
+        var message = Assert.Throws<GameContentException>(() => LoadSkills(skill)).Message;
+
+        Assert.Equal($"技能 hex 第 1 級{problem}", message);
+    }
+
+    // 接受的列讀成對應的零件
+    [Fact]
+    public void Load_HexerParts()
+    {
+        var content = LoadSkills(string.Join(", ",
+            StrikeSkill(PoisonOnHit(PoisonLayers)),
+            AlwaysOnSkill("boost", """[{ "kind": "DamageOverTimeBoost", "percent": 15, "rounds": 0 }, { "kind": "DamageOverTimeBoost", "critical": true, "rounds": 0 }]"""),
+            ComposedSkillJson("mark", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 5 }]""", cooldown: 3))));
+
+        var poison = Assert.IsType<DamageOverTimeEffect>(content.GetSkill("hex").LevelAt(1).Strikes.Single().OnHit.Single());
+        Assert.Equal((new DamageOverTimeLayers(1, 5), 4), (poison.Layers, poison.Rounds));
+        Assert.Equal([new DamageOverTimeBoostEffect(15, Critical: false), new DamageOverTimeBoostEffect(null, Critical: true)], content.GetSkill("boost").LevelAt(1).Effects);
+        Assert.Equal(new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 5), content.GetSkill("mark").LevelAt(1).Effects.Single());
+    }
 }

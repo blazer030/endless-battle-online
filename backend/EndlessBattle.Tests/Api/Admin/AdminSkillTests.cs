@@ -1357,6 +1357,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 skill-effects「The hexer parts are refused where they are not supported」：預覽回和存檔、載入同一個問題、沒有文字
+    [Fact]
+    public async Task Preview_reports_a_refused_hexer_part()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview",
+            PreviewOf("""{"kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 0}"""), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Equal("第 1 級的效果 StatChange 作用在對手的 SkillActivationChance 只能放在有發動條件的一級", preview.GetProperty("problem").GetString());
+    }
+
     // 缺陷：預覽三項都沒有的能力增減時產生文字出錯（500）；現在回 problem、沒有文字
     [Fact]
     public async Task Preview_reports_a_stat_change_without_an_amount()

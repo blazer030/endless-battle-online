@@ -302,4 +302,84 @@ public class SkillPartRulesTests
         Assert.NotEmpty(row);
         Assert.Null(SkillPartRules.LevelPartsProblem(level, SkillRole.Support, SkillTiming.BeforeAttack));
     }
+
+    // 規格 skill-effects「The hexer parts are refused where they are not supported」的例表。內容檔才寫得出來的列
+    //（別的種類帶 layers、layers 缺鍵或多鍵、寫成 null、疊層的持續傷害帶 chance、critical 寫成 null）由讀內容檔的地方擋，在 JsonGameContentTests
+    private static readonly SkillScaling[] PoisonScaling = [new SkillScaling(SkillScalingBasis.MagicDamage, 0.1)];
+
+    private static DamageOverTimeEffect Poison(int perApplication = 1, int maximum = 5, int rounds = 4) =>
+        new(PoisonScaling, rounds) { Layers = new DamageOverTimeLayers(perApplication, maximum) };
+
+    private static readonly DamageOverTimeEffect PlainPoison = new(PoisonScaling, 4);
+
+    private static SkillLevel PoisonStrike(params SkillEffect[] onHit) => new(1, 0, 1, Chance100, [], []) { Strikes = [OneHit with { OnHit = onHit }] };
+
+    private static StatChangeEffect ActivationChance(SkillTarget target, double? percent, double? amount = null, int rounds = 0) =>
+        new(target, SkillStat.SkillActivationChance, percent, amount, Scaling: null, rounds);
+
+    private const string BoostTiming = "的 DamageOverTimeBoost 不能有 when、trigger、whileHitPointsBelow、extension、openingRounds";
+
+    public static TheoryData<string, SkillLevel, SkillRole, string> HexerParts_RefusedRows => new()
+    {
+        { "layers 在一級的效果清單", WithConditions(Poison()), SkillRole.Support, "的 DamageOverTime 的 layers 只能放在 onHit" },
+        { "layers 的 perApplication 0", PoisonStrike(Poison(perApplication: 0)), SkillRole.Attack, "的 DamageOverTime 的 layers.perApplication 至少要 1" },
+        { "layers 的 maximum 小於 perApplication", PoisonStrike(Poison(perApplication: 3, maximum: 2)), SkillRole.Attack, "的 DamageOverTime 的 layers.maximum 不能小於 perApplication" },
+        { "layers 的 maximum 100", PoisonStrike(Poison(maximum: 100)), SkillRole.Attack, "的 DamageOverTime 的 layers.maximum 最多 99" },
+        { "疊層的持續傷害 rounds 0", PoisonStrike(Poison(rounds: 0)), SkillRole.Attack, "的 DamageOverTime 帶 layers 時 rounds 至少要 1" },
+        { "一級兩個疊層的持續傷害", PoisonStrike(Poison(), Poison()), SkillRole.Attack, "一級最多一個帶 layers 的 DamageOverTime" },
+        { "疊層與不疊層在同一個 onHit", PoisonStrike(Poison(), PlainPoison), SkillRole.Attack, "的 DamageOverTime 帶 layers 與不帶 layers 的不能放在同一級" },
+        { "疊層在 onHit、不疊層在效果清單", PoisonStrike(Poison()) with { Effects = [PlainPoison] }, SkillRole.Attack, "的 DamageOverTime 帶 layers 與不帶 layers 的不能放在同一級" },
+        { "ResetCooldown 和 rounds 2 以上的疊層", PoisonStrike(Poison()) with { Effects = [new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeHit }] }, SkillRole.Attack,
+            "的 ResetCooldown 不能和持續 2 回合以上的效果放在同一級" },
+        { "DamageOverTimeBoost 在有條件的一級", WithConditions(new DamageOverTimeBoostEffect(15, Critical: false)), SkillRole.Support, "的 DamageOverTimeBoost 只能放在沒有發動條件（常駐）的一級" },
+        { "DamageOverTimeBoost 在 onHit", PoisonStrike(new DamageOverTimeBoostEffect(15, Critical: false)), SkillRole.Attack, "的 onHit 效果不能是 DamageOverTimeBoost" },
+        { "DamageOverTimeBoost 兩項都沒有", AlwaysOn(new DamageOverTimeBoostEffect(null, Critical: false)), SkillRole.Support, "的 DamageOverTimeBoost 必須有 percent 或 critical true" },
+        { "DamageOverTimeBoost percent 0", AlwaysOn(new DamageOverTimeBoostEffect(0, Critical: false)), SkillRole.Support, "的 DamageOverTimeBoost 的 percent 必須大於 0、最多 1000" },
+        { "DamageOverTimeBoost percent -5", AlwaysOn(new DamageOverTimeBoostEffect(-5, Critical: true)), SkillRole.Support, "的 DamageOverTimeBoost 的 percent 必須大於 0、最多 1000" },
+        { "DamageOverTimeBoost percent 1001", AlwaysOn(new DamageOverTimeBoostEffect(1001, Critical: false)), SkillRole.Support, "的 DamageOverTimeBoost 的 percent 必須大於 0、最多 1000" },
+        { "DamageOverTimeBoost rounds 3", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false, Rounds: 3)), SkillRole.Support, "的 DamageOverTimeBoost 的 rounds 必須是 0" },
+        { "DamageOverTimeBoost 有 trigger", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false) { Trigger = SkillEffectTrigger.Evaded }), SkillRole.Support, BoostTiming },
+        { "DamageOverTimeBoost 有 when", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false) { When = SkillEffectWhen.AnyStrikeHit }), SkillRole.Support, BoostTiming },
+        { "DamageOverTimeBoost 有 openingRounds", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false) { OpeningRounds = 2 }), SkillRole.Support, BoostTiming },
+        { "DamageOverTimeBoost 有 whileHitPointsBelow", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false) { WhileHitPointsBelow = 50 }), SkillRole.Support, BoostTiming },
+        { "SkillActivationChance 用 amount", WithConditions(ActivationChance(SkillTarget.Opponent, percent: null, amount: 10, rounds: 5)), SkillRole.Support,
+            "的效果 StatChange 的 SkillActivationChance 只能用 percent" },
+        { "SkillActivationChance 用 scaling", WithConditions(new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, null, null, [new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], 5)),
+            SkillRole.Support, "的效果 StatChange 的 SkillActivationChance 只能用 percent" },
+        { "SkillActivationChance percent -101", WithConditions(ActivationChance(SkillTarget.Opponent, -101, rounds: 5)), SkillRole.Support,
+            "的效果 StatChange 的 SkillActivationChance 的 percent 不能小於 -100" },
+        { "對手的 SkillActivationChance 在常駐的一級", AlwaysOn(ActivationChance(SkillTarget.Opponent, -50)), SkillRole.Support,
+            "的效果 StatChange 作用在對手的 SkillActivationChance 只能放在有發動條件的一級" },
+        { "常駐的自己 SkillActivationChance 帶 stacking", AlwaysOn(ActivationChance(SkillTarget.Caster, 20) with { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 3) }),
+            SkillRole.Support, "的效果 StatChange 的 SkillActivationChance 不能有 stacking" },
+    };
+
+    [Theory]
+    [MemberData(nameof(HexerParts_RefusedRows))]
+    public void HexerParts_RefusedRows_are_refused(string row, SkillLevel level, SkillRole role, string problem)
+    {
+        Assert.NotEmpty(row);
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(level, role, SkillTiming.BeforeAttack));
+    }
+
+    public static TheoryData<string, SkillLevel, SkillRole> HexerParts_AcceptedRows => new()
+    {
+        { "onHit 的持續傷害 rounds 4、layers 1 與 5", PoisonStrike(Poison()), SkillRole.Attack },
+        { "layers 的 maximum 99", PoisonStrike(Poison(perApplication: 2, maximum: 99)), SkillRole.Attack },
+        { "onHit 的持續傷害不帶 layers", PoisonStrike(PlainPoison), SkillRole.Attack },
+        { "DamageOverTimeBoost percent 1000", AlwaysOn(new DamageOverTimeBoostEffect(1000, Critical: false)), SkillRole.Support },
+        { "常駐的 DamageOverTimeBoost percent 15", AlwaysOn(new DamageOverTimeBoostEffect(15, Critical: false)), SkillRole.Support },
+        { "常駐的 DamageOverTimeBoost critical true", AlwaysOn(new DamageOverTimeBoostEffect(null, Critical: true)), SkillRole.Support },
+        { "對手的 SkillActivationChance −50、rounds 5", WithConditions(ActivationChance(SkillTarget.Opponent, -50, rounds: 5)), SkillRole.Support },
+        { "對手的 SkillActivationChance −100", WithConditions(ActivationChance(SkillTarget.Opponent, -100, rounds: 5)), SkillRole.Support },
+        { "常駐的自己 SkillActivationChance 20", AlwaysOn(ActivationChance(SkillTarget.Caster, 20)), SkillRole.Support },
+    };
+
+    [Theory]
+    [MemberData(nameof(HexerParts_AcceptedRows))]
+    public void HexerParts_AcceptedRows_are_accepted(string row, SkillLevel level, SkillRole role)
+    {
+        Assert.NotEmpty(row);
+        Assert.Null(SkillPartRules.LevelPartsProblem(level, role, SkillTiming.BeforeAttack));
+    }
 }

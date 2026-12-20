@@ -872,7 +872,7 @@ public sealed class JsonGameContent : IGameContent
                     // 對手的暴擊傷害只能用點數（規格 skill-effects「Lowering the opponent's critical damage」）
                     StatChangeEffect { Target: SkillTarget.Opponent, Stat: SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage } change => change.Amount is not null,
                     StatChangeEffect { Target: SkillTarget.Opponent } change => change.Stat is SkillStat.PhysicalDamage or SkillStat.MagicDamage
-                        or SkillStat.PhysicalArmor or SkillStat.MagicArmor or SkillStat.HitRate || SkillPartRules.RatingTargetOf(change.Stat) is not null,
+                        or SkillStat.PhysicalArmor or SkillStat.MagicArmor or SkillStat.HitRate or SkillStat.SkillActivationChance || SkillPartRules.RatingTargetOf(change.Stat) is not null,
                     MultiHitEffect multiHit => multiHit.Hits >= 2,
                     DamageReductionEffect reduction => reduction.Percent is > 0 and < 100,
                     StunEffect stun => stun.Chance is >= 1 and <= 100,
