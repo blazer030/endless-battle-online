@@ -372,8 +372,9 @@ public static class RoundResolver
             return (new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType }, beforeArmor);
         }
 
-        // 一部分轉成真實傷害：那一部分不過護甲、魔法抵抗與減傷；其餘是 0 時整份就是真實的那部分，不過護甲也不擲魔法抵抗
-        var trueShare = adjusted.TrueDamageSharePercent > 0 ? DerivedStatsRound(beforeArmor * adjusted.TrueDamageSharePercent / 100) : 0;
+        // 一部分轉成真實傷害：那一部分不過護甲、魔法抵抗與減傷；其餘是 0 時整份就是真實的那部分，不過護甲也不擲魔法抵抗。
+        // 護甲前 ≤ 0 的一份不切分，和沒有這個調整一樣
+        var trueShare = adjusted.TrueDamageSharePercent > 0 && beforeArmor > 0 ? DerivedStatsRound(beforeArmor * adjusted.TrueDamageSharePercent / 100) : 0;
         var rest = beforeArmor - trueShare;
         if (trueShare > 0 && rest <= 0)
         {

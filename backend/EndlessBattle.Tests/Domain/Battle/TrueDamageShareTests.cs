@@ -98,6 +98,27 @@ public class TrueDamageShareTests
         Assert.False(part.Resisted);
     }
 
+    // 規格例表的「magic 0」兩列與缺陷（護甲前負數會算出負的傷害）：護甲前 ≤ 0 的一份不切分，
+    // 傷害、抵抗與耗用的亂數都和沒有調整的同一下相同
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(0, 100)]
+    [InlineData(-10, 30)]
+    public void A_part_without_damage_before_armor_is_not_split(int beforeArmor, double percent)
+    {
+        var attacker = Fighter(magic: new DamageRange(beforeArmor, beforeArmor));
+        var defender = Fighter(physicalArmor: 1000, magicArmor: 1000);
+        var random = new ScriptedRandom(0.0, 0.99, 0.0);
+        var withoutShare = new ScriptedRandom(0.0, 0.99, 0.0);
+        var plain = new SkillStrike(StrikeSource.MagicDamage, 100, Hits: 1, DamageType.Magic, JudgedAs: null);
+
+        var part = Assert.Single(RoundResolver.SkillHit(attacker, defender, Magic(percent), random).Parts);
+        var expected = Assert.Single(RoundResolver.SkillHit(attacker, defender, plain, withoutShare).Parts);
+
+        Assert.Equal((expected.Damage, expected.Resisted), (part.Damage, part.Resisted));
+        Assert.Equal(withoutShare.Consumed, random.Consumed);
+    }
+
     // 怪物打角色：護甲把 140 減成 70，事件裡一份物理、數字是合計 130
     [Fact]
     public void The_event_keeps_the_type()
