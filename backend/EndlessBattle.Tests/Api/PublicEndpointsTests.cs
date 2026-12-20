@@ -142,6 +142,24 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["十字斬", "戰吼", "斬鐵"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
     }
 
+    // 規格 tier-two-fighter-skills「The job list shows 格鬥家」：job-15 叫格鬥家、上一階是盜賊、只要盜賊熟練度 Lv 3，教流星拳、心眼、鐵布衫（奧義氣貫見 FighterSkillsTests）
+    [Fact]
+    public async Task PublicJobs_ListTheFighter()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        var fighter = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-15");
+        Assert.Equal(("格鬥家", "job-8"), (fighter.GetProperty("name").GetString(), fighter.GetProperty("parentId").GetString()));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"jobId":"job-8","name":"盜賊","level":3}]"""),
+            JsonNode.Parse(fighter.GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Equal(["流星拳", "心眼", "鐵布衫"], fighter.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
+    }
+
     // 規格 tier-two-priest-skills「The job list shows 祈禱師」：job-13 叫祈禱師、要術士熟練度 Lv 3，教聖光、治癒術、默禱（奧義神恩見 PriestSkillsTests）
     [Fact]
     public async Task PublicJobs_ListThePriest()

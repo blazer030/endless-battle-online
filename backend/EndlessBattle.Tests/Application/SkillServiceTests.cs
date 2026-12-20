@@ -636,6 +636,32 @@ public class SkillServiceTests
         Assert.Equal([new SkillSlot(1, "skill-242")], equipped.Slots);
     }
 
+    // 規格 tier-two-fighter-skills「Old skills stay learned」（正式內容）：學過 skill-261 Lv 2 的角色轉成格鬥家，
+    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；新的流星拳 skill-761 列在格鬥家教的技能、還沒學
+    [Fact]
+    public async Task An_old_skill_stays_learned_as_a_fighter()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var inventory = new InMemoryInventoryRepository();
+        var releasedAdventure = new AdventureService(
+            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
+        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
+        var fighter = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-15" }, CancellationToken);
+        await skillBook.UpsertAsync(fighter.Id, new LearnedSkill("skill-261", 2), CancellationToken);
+
+        var overview = await released.GetAsync(AccountId, CancellationToken);
+        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-261")], CancellationToken);
+
+        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-261");
+        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
+        Assert.Equal(["skill-761", "skill-762", "skill-763"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
+        var meteor = Assert.Single(overview.Skills, skill => skill.Id == "skill-761");
+        Assert.Equal(("流星拳", 0), (meteor.Name, meteor.Level));
+        Assert.Equal([new SkillSlot(1, "skill-261")], equipped.Slots);
+    }
+
     // 規格 tier-two-priest-skills「Old skills stay learned」（正式內容）：學過 skill-203 Lv 2 的角色轉成祈禱師，
     // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；祈禱師教的是聖光、治癒術、默禱
     [Fact]
