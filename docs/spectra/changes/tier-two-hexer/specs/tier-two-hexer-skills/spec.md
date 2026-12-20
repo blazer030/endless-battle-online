@@ -53,18 +53,23 @@ The released content SHALL define the job `job-19` named 咒術師 with the valu
 
 ### Requirement: job-19 teaches three skills
 
-The job–skill relation SHALL pair `job-19` with exactly `skill-801`, `skill-802` and `skill-803`, and no other job with them. The three skills SHALL have no prerequisite skill. The skill `skill-434`, also named 施毒, SHALL stay in the released content unchanged and unpaired with any job, SHALL stay usable by the monsters that list it, and a character who learned it SHALL keep it and be able to upgrade and equip it.
+The job–skill relation SHALL pair `job-19` with exactly `skill-801`, `skill-802` and `skill-803`, and no other job with them. The three skills SHALL have no prerequisite skill. The older skill `skill-434`, also named 施毒, SHALL be removed from the released content: `skill-801` is the only skill named 施毒. The monster `monster-470`, the only monster that listed `skill-434`, SHALL list `skill-801` in its place at the same level 10 and rate 8, and nothing else in the released content SHALL name `skill-434`. A migration SHALL delete every character's learned record of `skill-434` and every skill slot that holds it; the money spent on its levels is not refunded.
 
 #### Scenario: The job list shows the skills
 
 - **WHEN** the player requests the job list with the released content
 - **THEN** `job-19` lists the skills 施毒, 虛弱印記 and 厄運 with the ids `skill-801`, `skill-802` and `skill-803`, and the mastery skill 蝕骨
 
-#### Scenario: The two skills named 施毒 are separate
+#### Scenario: The old 施毒 is gone
 
-- **GIVEN** a character who learned `skill-434` at level 2 and then, as 咒術師, learns `skill-801`
-- **WHEN** the character opens the skill overview
-- **THEN** `skill-434` is listed at level 2 and `skill-801` at level 1, each with its own effects
+- **WHEN** the released content is loaded
+- **THEN** it has no `skill-434`, exactly one skill is named 施毒, and `monster-470` lists `skill-801` at level 10 with rate 8
+
+#### Scenario: A character who learned the old 施毒 loses it
+
+- **GIVEN** a character who learned `skill-434` at level 2 and holds it in skill slot 1, and another skill in slot 2
+- **WHEN** the migration has run and the character opens the skill overview
+- **THEN** `skill-434` is not among the learned skills, slot 1 is empty, slot 2 is as it was, and the character's next battle runs
 
 ### Requirement: 施毒 (skill-801)
 
@@ -181,8 +186,8 @@ The job–skill relation SHALL pair `job-19` with exactly `skill-801`, `skill-80
 
 #### Scenario: It works on any job and on any damage over time
 
-- **GIVEN** a 戰士 who mastered 咒術師 and has `skill-614` and `skill-434` equipped
-- **WHEN** a tick of `skill-434` is settled
+- **GIVEN** a 戰士 who mastered 咒術師 and has `skill-614` equipped beside a skill of his own whose `DamageOverTime` has no `layers`
+- **WHEN** a tick of that skill is settled
 - **THEN** the tick is rolled for a critical with the 戰士's magic critical chance
 
 ### Requirement: The job pages and the skill pages name the hexer

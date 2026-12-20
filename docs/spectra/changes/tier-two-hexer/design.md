@@ -81,7 +81,13 @@
 
 二階每個職業留 10 個技能編號（劍士 711～、騎士 721～、刺客 731～；元素劍士 791～）；咒術師用 801～809。job-18 與 skill-613 留給元素劍士。動工前再查一次這五個編號沒有被占用。
 
-新的施毒（skill-801）和舊的施毒（skill-434）同名、是兩招不同的技能：舊的不改名、不刪，留在內容裡給怪物用，學過的角色照樣看得到、能用。這是騎士的反擊（skill-722 與 skill-153）與一階的連擊、急影、祝福之曲的做法。學過舊施毒的角色在技能頁會看到兩招同名的技能，等舊技能整理時一起處理。
+**舊的施毒（skill-434）移除**（使用者 2026-12-21：「怪物用的換成新的這個，然後移掉舊刺客的」；取代原本「兩招同名並存」的做法，本文件其他地方寫 skill-434 留著、同名並存的都作廢）：
+
+- `monster-skills.json` 裡 monster-470（黃昏門衛）那一列改成 skill-801，等級 10、發動率 8 照舊（Claude 的決定、可改：等級與發動率沿用原本那一列）。它是唯一用 skill-434 的怪物；道具、任務、職業都沒有用到。
+- skill-434 從 `skills.json` 刪除；它的圖示清單項目與素材庫的紀錄照「功能定稿就收尾」處理（R2 上的檔不用刪）。
+- 存檔：新增一支 dml migration（下一個版本號），`DELETE` `character_skill_slots` 與 `character_skills` 裡 `skill_id = 'skill-434'` 的列，先刪技能欄再刪習得紀錄。只用 `DELETE … WHERE`，不用 DROP／TRUNCATE。不退還升級花掉的錢（Claude 的決定、可改，已問使用者）：skill-434 第 2 級起每一級要錢（Lv 10 那一級 1,662,300），要退的話 migration 得照等級算累計金額加回 `characters.money`；遊戲還沒正式上線、只有測試存檔，先不退。
+- 主規格 tier-two-assassin-skills「job-14 is 刺客 and teaches three skills」原本寫 skill-434 留在內容裡，這份用 MODIFIED 把它從那一句拿掉；`AssassinSkillsTests.The_old_skills_stay_in_the_content` 的 skill-434 那一列跟著拿掉。
+- 黃昏門衛的魔法傷害是 57500：Lv 10 的施毒每層每回合是魔法傷害的 10%、每次 2 層、最多 10 層，疊滿每回合 57500 點真實傷害，比舊施毒（智力 ×10%）重得多。它的遇敵率是 0（目前遇不到），數值留給怪物重調時處理；平衡報告若因此變動要在回報列出。
 
 ### 職業紀錄：兩個前置職業、parentId 用術士
 
@@ -170,7 +176,7 @@
 
 ### 蝕骨：強化持續傷害的暴擊
 
-一個效果：`DamageOverTimeBoost` `critical` true。帶到任何職業都有效，舊的施毒（skill-434）這類不疊層的持續傷害也會暴擊。
+一個效果：`DamageOverTimeBoost` `critical` true。帶到任何職業都有效，其他技能不疊層的持續傷害也會暴擊。
 
 ### 學習金額與發動條件
 
@@ -305,7 +311,7 @@ job-proficiency-levels 的通則「由兩個一階職業轉來的二階職業，
 - **技能發動機率減半對怪物的影響很大**：怪物的技能全靠發動率 → 只有 Lv 10 才有、持續 5 回合、冷卻 7。
 - **`parentId` 只有一個**：印章與「前一階職業」只跟術士那一線；進階路線兩邊都會列（已由 job-routes-from-requirements 解決）。
 - **新增職業讓平衡報告其他職業的列跟著變**（平均能力總和）→ 重存基準時回報幅度，不當成回歸。
-- **同名的施毒** → 只有學過舊施毒的角色會同時看到兩招；等舊技能整理時處理。
+- **同名的施毒** → 已不存在：舊的 skill-434 在這次移除（2026-12-21）。
 - **和元素劍士提案重複的工作**（寫死職業數量的測試、基準、`jobTexts.ts`、職業圖的任務）→ 這一份的規格與測試不寫職業數量，誰先做都成立；後做的那一份在逐職業的清單各加自己的一筆、基準再存一次。兩份都不改主規格的職業對照表，封存時不會互相蓋掉。元素劍士提案裡還寫著數量的句子列在「給主對話」。
 - **這次 MODIFIED 的三條現有條文會和別的變更排隊**：combat-formulas「Spirit resists stun, silence and damage over time」、skill-strikes「Triggered effects last their rounds」、pet-combat「The monster's effects on an opponent fall on its target of that round」都是以 2026-12-15 的主規格全文為底。目前其他待做的變更沒有改這三條；tier-two-tamer（六條）與 tier-two-bard（一條）改的是 pet-combat 的**其他**條文，不會互相蓋掉。但只要有別的變更先封存並動到這三條之一，後封存的那一份要先把自己的 MODIFIED 重新以當時的主規格為底（只留自己加的那一句與情境），否則會把對方的改動蓋回去。
 - **立繪、圖示還是佔位圖**的期間，咒術師在職業列表與角色頁顯示佔位。
