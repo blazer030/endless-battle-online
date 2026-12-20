@@ -1,12 +1,12 @@
 ## Why
 
-二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好，我知道有不少新機制，就不要一次做太多」）。劍士、騎士、刺客已經做完封存。改版後的名單有兩個現在內容裡沒有的職業：元素劍士（戰士＋術士）與咒術師（術士＋盜賊）。這份做咒術師：靠上毒與削弱取勝的複合線，打血厚的怪最划算、怕異常狀態抵抗高的怪。
+二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好，我知道有不少新機制，就不要一次做太多」）。劍士、騎士、刺客、祈禱師、吟遊詩人、魔導師、格鬥家、元素劍士都已經做完封存（2026-12-21 以當時的主規格重併過這份）。改版後的名單有兩個現在內容裡沒有的職業：元素劍士（戰士＋術士）與咒術師（術士＋盜賊）。這份做咒術師：靠上毒與削弱取勝的複合線，打血厚的怪最划算、怕異常狀態抵抗高的怪。
 
-現在 `backend/content/jobs.json` 只到 job-17，沒有任何職業的轉職條件要求兩個職業；持續傷害每招只有一份、不能疊，也不能暴擊。
+現在 `backend/content/jobs.json` 到 job-18（元素劍士，第一個要求兩個職業的）；持續傷害每招只有一份、不能疊，也不能暴擊。
 
 ## What Changes
 
-- **新職業**：`jobs.json` 新增 job-19 咒術師（二階，`parentId` 是術士 job-7，轉職條件是術士熟練度 Lv 3 **與**盜賊熟練度 Lv 3）。成長、傷害、戰鬥權重、暴擊傷害、補正、熟練度獎勵都是這次擬的暫定值（見 design.md）。job-18 留給同時在寫的元素劍士提案。
+- **新職業**：`jobs.json` 新增 job-19 咒術師（二階，`parentId` 是術士 job-7，轉職條件是術士熟練度 Lv 3 **與**盜賊熟練度 Lv 3）。成長、傷害、戰鬥權重、暴擊傷害、補正、熟練度獎勵都是這次擬的暫定值（見 design.md）。job-18 是元素劍士。
 - **技能**：job-19 教三招新技能，奧義是新的 skill-614。
   - 施毒（skill-801），主動攻擊、共 10 級。一下 70% 魔法傷害，命中後讓對手中毒 4 回合：每次疊 1 層（Lv 5 起 2 層）、最多 5 層（Lv 10 是 10 層），每層每回合造成相當於自身魔法傷害 10% 的真實傷害；施毒成功時重新計算回合數，被抵抗時不疊層、也不重新計算。SP 消耗 14 逐級降到 5；冷卻 1 回合（每 2 回合能放 1 次）。
   - 虛弱印記（skill-802），主動輔助、共 10 級。3～5 回合內對手的物理傷害與魔法傷害降低 10～25%；Lv 5 起期間對手的命中值降低 30%；Lv 6 起冷卻 8 變 7；Lv 10 期間對手技能的發動機率減半。
@@ -36,9 +36,10 @@
 
 ### Modified Capabilities
 
-- `skill-effects`: 新增疊層的持續傷害、強化持續傷害、技能發動機率的增減；它們的說明文字、載入限制，以及對怪物與寵物同樣成立。
+- `skill-effects`: 新增疊層的持續傷害、強化持續傷害、技能發動機率的增減；它們的說明文字、載入限制、對怪物與寵物同樣成立，以及遇到祈禱師、吟遊詩人、魔導師、格鬥家、元素劍士的零件時怎麼算。
 - `combat-formulas`: 異常狀態抵抗的條文：疊層的持續傷害在施加時擲一次抵抗，沒過就不加層、不重新計算回合；末句補上寵物。
-- `skill-strikes`: 「Triggered effects last their rounds」加例外：`onHit` 裡疊層的持續傷害不算進技能的持續回合。
+- `skill-strikes`: 「Triggered effects last their rounds」加例外：`onHit` 裡疊層的持續傷害不算進技能的持續回合；「Attack skill levels can define a strike」的情境「Only the new skills have strikes」清單加 skill-801。
+- `battle-turn-flow`: 「Existing skills carry a provisional role and cooldown」的例外清單加 skill-801～803。
 - `pet-combat`: 「The monster's effects on an opponent fall on its target of that round」加例外：怪物疊層的持續傷害不佔那一招的持續，主角與寵物各有層數與剩餘回合。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件。
@@ -46,7 +47,7 @@
 
 ## Impact
 
-- Affected specs: tier-two-hexer-skills（新）、skill-effects、combat-formulas、skill-strikes、pet-combat、content-draft、admin-console、adventure-screen
+- Affected specs: tier-two-hexer-skills（新）、skill-effects、combat-formulas、skill-strikes、battle-turn-flow、pet-combat、content-draft、admin-console、adventure-screen
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs

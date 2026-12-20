@@ -82,7 +82,7 @@ A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be 
 
 ### Requirement: Strengthening damage over time
 
-An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the status resistance rate and before the rounding of the tick. For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
+An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0 and at most 1000, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the status resistance rate and before the rounding of the tick. For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
 
 A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no `Execute`, no on-hit effect, layer, extension or follow-up. The effect SHALL stay in force while its holder is silenced. It SHALL NOT change the ticks of another combatant's skills: a hero's boost SHALL NOT change the pet's damage over time, nor the pet's the hero's. A battle in which no combatant has the effect SHALL consume the same random numbers as before this requirement.
 
@@ -216,6 +216,86 @@ The generated effect text SHALL describe the new parts with these sentences, in 
 - **WHEN** the text of a level with the part of a row is generated
 - **THEN** it contains the text of the row
 
+### Requirement: The hexer parts beside the priest, bard, mage, fighter and elemental swordsman parts
+
+The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 格鬥家 and 元素劍士 SHALL meet the hexer parts as follows; where a point only repeats an existing rule it says so.
+
+- `Cleanse` (「Removing harmful effects from the caster」): a layered damage over time on the caster is one harmful `DamageOverTime` effect, whatever its layers. Ending it SHALL remove every layer and its rounds at once, and its rounds left SHALL be the rounds used for the order among the effects to end. An application that passes afterwards SHALL start from no layers. A `StatChange` of the opponent's `SkillActivationChance` with a negative `percent` is a harmful `StatChange` as any other negative one is.
+- Delayed strikes (capability `skill-strikes`, 「A level's strikes can be delayed」): a layered damage over time in the `onHit` list of a delayed entry SHALL be applied when the first hit of that entry lands at the landing, not at the activation. The landing comes after the damage-over-time step and before the countdown of its round, so the first tick of an application made there SHALL be at the start of the next round, and an application that passes in the round of the last tick of the layers already there SHALL add to those layers and count the rounds anew — the layers are only removed by a countdown that finds no rounds left.
+- Follow-up strikes and entries with `countsAsNormalAttack`: a layered damage over time in the `onHit` list of such an entry SHALL be applied as in any entry, when the first hit of the entry lands.
+- `DamageToSkillPoints`, `DamageCap`, `Endure` and `Rescue`: a tick, with or without layers, raised or critical, is a tick of damage over time for each of them, as their requirements already say. A critical tick that is split SHALL keep `critical` true in its skill event.
+- `stacking` (「Stacking a stat change on attack hits」): the layers of a `stacking` and the `layers` of a damage over time are separate things. A tick SHALL NOT add a layer to a `stacking`, as that requirement already says. A `StatChange` of `SkillActivationChance` SHALL NOT take a `stacking`.
+- `BuffAmplify` and `CastAmplify`: a `StatChange` of the caster's or the own side's `SkillActivationChance` with a positive `percent`, put up by a support skill, SHALL be amplified by both as any positive stat change on the caster is. A `DamageOverTimeBoost` is an always-on effect: it SHALL NOT be amplified, SHALL NOT be counted by a `BuffAmplify` and SHALL NOT make its holder buffed for `whileBuffed`. A support skill whose only effects are stat changes of the opponent SHALL draw no `CastAmplify` roll, as before.
+- `NextHit`: a tick SHALL neither take the effect nor use it up, as that requirement already says, and its `alwaysCritical` SHALL NOT make a tick critical.
+- `AllPreviousStrikesCritical`, the `trigger` values `Critical` and `AttackHit`, and `Execute`: a critical tick is not a critical hit and a tick is not a hit; none of these SHALL see it.
+- `SkillPointsBelow` and the other conditions without a roll: `SkillActivationChance` SHALL change only `Chance` conditions. A skill whose conditions hold no `Chance` SHALL activate as before, and in a skill with both only the `Chance` is scaled.
+- `TrueDamageShare` and the element of a hit: the `onHit` list of an entry SHALL start when the first hit of the entry lands, whatever share of that hit is true damage and whatever element it has. A tick has no element.
+
+#### Scenario: A cleanse ends a layered poison whole
+
+- **GIVEN** a monster whose layered `DamageOverTime` (20 per layer, `rounds` 4) has 3 layers and 2 rounds left on the player, and no other harmful effect on the player
+- **WHEN** the player's skill with `Cleanse` `count` 1 is activated
+- **THEN** the player takes no tick in the following rounds, and the monster's next application that passes starts from no layers: the player has `perApplication` layers with 4 rounds
+
+#### Scenario: A delayed strike applies its layers at the landing
+
+- **GIVEN** an attack skill with `strikeDelayRounds` 2 whose entry has an `onHit` layered `DamageOverTime` (20 per layer, `rounds` 4, 1 layer per application), activated in round 1, the application passing
+- **WHEN** the strikes land in round 3
+- **THEN** there is no tick in rounds 2 and 3, and rounds 4 to 7 each begin with a tick of 20
+
+#### Scenario: A landing in the round of the last tick adds to the layers
+
+- **GIVEN** layers of that skill at 2 on the monster whose last tick is at the start of round 5, and a delayed entry of the same level that lands in round 5 with a passing application of 1 layer
+- **WHEN** rounds 6 to 9 begin
+- **THEN** each tick is for 3 layers
+
+#### Scenario: A follow-up strike applies layers
+
+- **GIVEN** a skill of timing `AfterNormalAttackHit` whose entry has an `onHit` layered `DamageOverTime`, and a caster whose normal attack lands
+- **WHEN** the follow-up hit lands and the application passes
+- **THEN** the layers of that skill on the monster grow by `perApplication`
+
+#### Scenario: A tick is split into skill points and keeps its critical
+
+##### Example: a holder of `DamageToSkillPoints` 50% with enough SP, a layered tick that is critical
+
+| Tick after resistance | HP lost | SP lost | Skill event |
+| --- | --- | --- | --- |
+| 80 | 40 | 40 | `damage` 40, `opponentManaPointsLoss` 40, `critical` true, `layers` set |
+
+- **WHEN** the tick of the row is settled
+- **THEN** the holder loses what the row says and the event is as the row says
+
+#### Scenario: The next hit and the hit triggers do not see a tick
+
+- **GIVEN** a caster with a `NextHit` of `alwaysCritical` in force, a skill with `trigger` `Critical`, and a `DamageOverTimeBoost` with `critical` whose tick is critical at the start of a round
+- **WHEN** the tick is settled and the caster then makes its attack
+- **THEN** the tick was rolled at its own critical chance, the `trigger` `Critical` effect did not come into force from the tick, and the attack takes the `NextHit`
+
+#### Scenario: Amplifying and the boost
+
+##### Example: what is amplified
+
+| Effect in force on the caster | A `BuffAmplify` of 10% counts it as a buff | Value with the amplifying |
+| --- | --- | --- |
+| a support skill's `StatChange` of the caster's `SkillActivationChance` +20% | yes | +22% |
+| an always-on `DamageOverTimeBoost` `percent` 15 | no | 15% |
+
+- **WHEN** the effect of a row is in force beside the `BuffAmplify`
+- **THEN** it is counted and valued as the row says
+
+#### Scenario: Only the chance condition is scaled
+
+##### Example: a caster under `SkillActivationChance` −50%
+
+| Conditions of the skill | Result |
+| --- | --- |
+| `SkillPointsBelow` 50 only, SP at 40% | activates, no roll |
+| `Chance` 100 and `SkillPointsBelow` 50, SP at 40% | activates on a roll of 50 or less |
+
+- **WHEN** the skill of a row is tried
+- **THEN** the result is as the row says
+
 ### Requirement: The hexer parts are refused where they are not supported
 
 Content loading SHALL fail with a `GameContentException` that names the skill and the level for each refused row below, and SHALL accept the accepted rows. Saving a draft in the admin SHALL apply the same rules.
@@ -235,6 +315,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | a layered `DamageOverTime` with `rounds` 0 | refused |
 | two layered `DamageOverTime` in one level | refused |
 | a layered `DamageOverTime` with `chance` | refused |
+| `layers` written as `null` | refused |
 | a level with a layered `DamageOverTime` in an `onHit` list and a `DamageOverTime` without `layers` in its effects or in an `onHit` list | refused |
 | a level with a `ResetCooldown` and an `onHit` layered `DamageOverTime` with `rounds` 2 or more | refused, as any `onHit` effect of 2 or more rounds is |
 | an `onHit` `DamageOverTime` with `rounds` 4 and `layers` 1 and 5 | accepted |
@@ -244,12 +325,16 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | `DamageOverTimeBoost` with neither `percent` nor `critical` true | refused |
 | `DamageOverTimeBoost` with `percent` 0 or below | refused |
 | `DamageOverTimeBoost` with `rounds` other than 0 | refused |
+| `DamageOverTimeBoost` with `percent` 1000 | accepted |
+| `DamageOverTimeBoost` with `percent` 1001 | refused |
+| `DamageOverTimeBoost` with `critical` written as `null` | refused |
 | `DamageOverTimeBoost` with `trigger`, `when`, `openingRounds` or `whileHitPointsBelow` | refused |
 | an always-on `DamageOverTimeBoost` with `percent` 15 | accepted |
 | an always-on `DamageOverTimeBoost` with `critical` true | accepted |
 | `StatChange` of `SkillActivationChance` with `amount` or `scaling` | refused |
 | `StatChange` of `SkillActivationChance` with `percent` below −100 | refused |
 | a `StatChange` of the opponent's `SkillActivationChance` in a level without conditions | refused |
+| an always-on `StatChange` of the caster's `SkillActivationChance` with a `stacking` | refused |
 | `StatChange` of the opponent's `SkillActivationChance` with `percent` −50 and `rounds` 5 | accepted |
 | an always-on `StatChange` of the caster's `SkillActivationChance` with `percent` 20 | accepted |
 

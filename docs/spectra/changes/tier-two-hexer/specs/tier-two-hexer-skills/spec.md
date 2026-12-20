@@ -205,6 +205,11 @@ The game frontend's job texts SHALL have an entry for `job-19` with the English 
 - **WHEN** the player opens 咒術師's detail and the four skills
 - **THEN** each text of the table is shown
 
+#### Scenario: 咒術師 is on the advancement routes of 術士 and 盜賊
+
+- **WHEN** the player opens 術士's detail and then 盜賊's detail
+- **THEN** each `進階路線` has one row for 咒術師, as the `character-screen` capability says of a job that names the job in a proficiency requirement, and 咒術師's own detail shows 術士's row under `前一階職業`
+
 ### Requirement: The hexer's images are imported when they arrive
 
 The five job images of `job-19` — the portraits `portraits/job-19-male` and `portraits/job-19-female`, the job icon `job-icons/job-19`, the job scene `job-scenes/job-19` and the job background `job-backgrounds/job-19` — and the skill icons of `skill-801`, `skill-802`, `skill-803` and `skill-614` SHALL be content images of their categories in the `content-assets` capability: each SHALL be imported with the specification of its category when its source image is delivered, and the content manifest is not required to list any of them before that. As long as an image is not in the manifest, every screen SHALL show the placeholder of its category in its place and SHALL NOT report a load failure. `job-19` SHALL use the seal of `job-7` and SHALL NOT have a seal of its own.
