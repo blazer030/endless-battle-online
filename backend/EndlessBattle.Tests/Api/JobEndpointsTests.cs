@@ -826,4 +826,21 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
                 requirement.GetProperty("jobId").GetString(), requirement.GetProperty("name").GetString(), requirement.GetProperty("level").GetInt32(),
                 requirement.GetProperty("currentLevel").GetInt32(), requirement.GetProperty("met").GetBoolean())));
     }
+
+    // 規格 tier-two-hexer-skills「The job list shows the skills」：正式內容的職業清單裡，咒術師教施毒、虛弱印記、厄運三招，奧義是蝕骨
+    [Fact]
+    public async Task JobList_ShowsTheHexersSkillsAndMastery()
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, _) = await CreateOfficialCharacterAsync(factory, "job-7");
+
+        var hexer = (await JobsByIdAsync(client))["job-19"];
+
+        Assert.Equal(
+            [("skill-801", "施毒"), ("skill-802", "虛弱印記"), ("skill-803", "厄運")],
+            hexer.GetProperty("skills").EnumerateArray().Select(skill => (skill.GetProperty("id").GetString(), skill.GetProperty("name").GetString())));
+        var mastery = hexer.GetProperty("masterySkill");
+        Assert.Equal(("skill-614", "蝕骨"), (mastery.GetProperty("id").GetString(), mastery.GetProperty("name").GetString()));
+    }
 }
