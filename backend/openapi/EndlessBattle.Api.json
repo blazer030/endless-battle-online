@@ -2535,6 +2535,8 @@
           "triggerKind",
           "opponent",
           "silenceRounds",
+          "critical",
+          "layers",
           "atSeconds"
         ],
         "properties": {
@@ -2627,6 +2629,16 @@
           },
           "silenceRounds": {
             "type": "integer",
+            "format": "int32"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "layers": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "atSeconds": {

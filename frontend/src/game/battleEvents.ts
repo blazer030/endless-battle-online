@@ -89,6 +89,10 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly triggerKind: SkillTriggerKind | null
   readonly opponent: CombatSide | null
   readonly silenceRounds: number
+  // 持續傷害的這一跳有沒有暴擊
+  readonly critical: boolean
+  // 疊層持續傷害的這一跳是當下的層數，其他事件 null
+  readonly layers: number | null
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量

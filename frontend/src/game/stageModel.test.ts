@@ -84,6 +84,8 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   triggerKind: null,
   opponent: null,
   silenceRounds: 0,
+  critical: false,
+  layers: null,
   atSeconds: 1,
   ...overrides,
 })
@@ -569,6 +571,20 @@ describe("damage lines", () => {
     expect(stageCuesFor(missed)).toEqual([
       { type: "monsterAttack", target: "hero", damage: null },
       { type: "damage", target: "hero", lines: [line({ missed: true })] },
+    ])
+  })
+
+  // 規格 adventure-screen「Battle log lines for layered and critical damage over time」：暴擊的一跳照暴擊那樣顯示、用真實傷害的顏色，
+  // 不演技能、不顯示層數
+  it("CriticalTick_IsShownAsACriticalTrueDamageNumber", () => {
+    const tick = skill({ lasting: true, trueDamage: true, damage: 60, critical: true, layers: 2 })
+
+    expect(stageCuesFor(tick)).toEqual([
+      {
+        type: "damage",
+        target: "monster",
+        lines: [line({ kind: "True", damage: 60, critical: true })],
+      },
     ])
   })
 

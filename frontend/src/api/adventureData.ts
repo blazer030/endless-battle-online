@@ -137,6 +137,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
             : parseOneOf(dto.triggerKind, skillTriggerKinds, `${path}.triggerKind`),
         opponent: dto.opponent === null ? null : side("opponent"),
         silenceRounds: number("silenceRounds"),
+        critical: flag("critical"),
+        layers: parseNullableNumber(dto.layers, `${path}.layers`),
       }
     case "potion":
       return {

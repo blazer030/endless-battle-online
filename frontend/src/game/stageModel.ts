@@ -359,7 +359,13 @@ const trueDamageCue = (event: SkillEvent): StageCue[] =>
           type: "damage",
           target: stageTarget(skillOpponent(event)),
           lines: [
-            { kind: "True", damage: event.damage, critical: false, resisted: false, missed: false },
+            {
+              kind: "True",
+              damage: event.damage,
+              critical: event.critical,
+              resisted: false,
+              missed: false,
+            },
           ],
         },
       ]

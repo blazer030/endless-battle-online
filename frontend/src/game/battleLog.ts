@@ -98,9 +98,11 @@ const describeAttack = (event: AttackEvent, names: Names): LogEntry => {
 const skillPointsTaken = (amount: number, target: string): LogEntry[] =>
   amount > 0 ? [{ text: `${target}失去 ${formatNumber(amount)} 點 SP。`, kind: "normal" }] : []
 
-// 持續效果每回合的結算：回復（HP、SP）或持續傷害；target 是受到效果的一方（「你」或怪物名）
+// 持續效果每回合的結算：回復（HP、SP）或持續傷害；target 是受到效果的一方（「你」或怪物名）；
+// 疊層的持續傷害寫層數、暴擊的一跳接「暴擊！」，主角與寵物的暴擊和它們的暴擊攻擊一樣是強調的條目
 const describeLasting = (event: SkillEvent, healed: string, damaged: string): LogEntry[] => {
-  const lasting = `${event.skillName}持續作用，`
+  const layers = event.layers === null ? "" : `（${formatNumber(event.layers)} 層）`
+  const lasting = `${event.skillName}持續作用${layers}，`
   if (event.heal > 0 || event.manaPointsGain > 0) {
     return [
       ...(event.heal > 0
@@ -122,7 +124,10 @@ const describeLasting = (event: SkillEvent, healed: string, damaged: string): Lo
     ]
   }
   return [
-    { text: `${lasting}${damaged}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" },
+    {
+      text: `${lasting}${event.critical ? "暴擊！" : ""}${damaged}受到 ${formatNumber(event.damage)} 點傷害。`,
+      kind: event.critical && event.caster !== "Monster" ? "trigger" : "normal",
+    },
   ]
 }
 

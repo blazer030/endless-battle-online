@@ -186,6 +186,8 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   triggerKind: null,
   opponent: null,
   silenceRounds: 0,
+  critical: false,
+  layers: null,
   ...overrides,
 })
 

@@ -2488,6 +2488,9 @@ export interface components {
             opponent: null | components["schemas"]["CombatSide"];
             /** Format: int32 */
             silenceRounds: number;
+            critical: boolean;
+            /** Format: int32 */
+            layers: null | number;
             /** Format: double */
             atSeconds: number;
         };

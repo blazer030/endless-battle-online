@@ -73,7 +73,9 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.Triggered,
             skill.TriggerKind,
             skill.Opponent,
-            skill.SilenceRounds),
+            skill.SilenceRounds,
+            skill.Critical,
+            skill.Layers),
         PetEnterEvent enter => new PetEnterEventResponse(enter.AtSeconds, enter.PetName, enter.HealthPoints, enter.MaxHealthPoints),
         PetIdleEvent idle => new PetIdleEventResponse(idle.AtSeconds, idle.PetName, idle.Stunned),
         PetDefeatEvent defeat => new PetDefeatEventResponse(defeat.AtSeconds, defeat.PetName),
@@ -181,7 +183,11 @@ public sealed record SkillEventResponse(
     bool Triggered,
     SkillTriggerKind? TriggerKind,
     CombatSide? Opponent,
-    int SilenceRounds) : BattleEventResponse(AtSeconds);
+    int SilenceRounds,
+    // 持續傷害的這一跳有沒有暴擊；其他事件 false
+    bool Critical,
+    // 疊層持續傷害的這一跳是當下的層數；其他事件 null
+    int? Layers) : BattleEventResponse(AtSeconds);
 
 // 寵物登場（登場的擲骰擲中）
 public sealed record PetEnterEventResponse(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEventResponse(AtSeconds);

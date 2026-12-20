@@ -75,6 +75,8 @@ const eventDtos = [
     triggerKind: null,
     opponent: "Monster",
     silenceRounds: 0,
+    critical: false,
+    layers: null,
   },
   {
     type: "potion",
@@ -279,6 +281,17 @@ test("AdvanceConverter_KeepsTriggered", () => {
   const skillDto = eventDtos.find((dto) => dto.type === "skill")!
 
   expect(attackOf({ ...skillDto, triggered: true })).toMatchObject({ triggered: true })
+})
+
+// 規格 adventure-screen「Battle log lines for layered and critical damage over time」：技能事件帶 critical 與 layers（沒有層數時 null）
+test("SkillEvent_ConvertsCriticalAndLayers", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+
+  expect(attackOf({ ...skillDto, lasting: true, critical: true, layers: 3 })).toMatchObject({
+    critical: true,
+    layers: 3,
+  })
+  expect(attackOf(skillDto)).toMatchObject({ critical: false, layers: null })
 })
 
 // 規格 adventure-screen：技能事件帶 triggerKind（null、FollowUp、Endured、Reflected、Executed、Rescued），其他值拒絕

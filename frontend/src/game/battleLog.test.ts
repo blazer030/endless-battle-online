@@ -92,6 +92,8 @@ const skill = (overrides: Partial<SkillEvent>) =>
     triggerKind: null,
     opponent: null,
     silenceRounds: 0,
+    critical: false,
+    layers: null,
     ...overrides,
   })
 
@@ -1191,6 +1193,59 @@ test("describePlaybackItem_WritesALethalExecutionBeforeTheDefeat", () => {
     ),
   ).toEqual([
     { text: "致命暗殺直取要害，史萊姆受到 140 點傷害。", kind: "normal" },
+    { text: "史萊姆倒下了。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「Battle log lines for layered and critical damage over time」的「The lines are written」：
+// 層數寫在「持續作用」後面，暴擊接在逗號後；只有主角暴擊的兩句是強調的條目
+test.each([
+  [{ damage: 40, layers: 2 }, "施毒持續作用（2 層），史萊姆受到 40 點傷害。", "normal"],
+  [{ damage: 60, critical: true }, "施毒持續作用，暴擊！史萊姆受到 60 點傷害。", "trigger"],
+  [
+    { damage: 60, layers: 2, critical: true },
+    "施毒持續作用（2 層），暴擊！史萊姆受到 60 點傷害。",
+    "trigger",
+  ],
+  [
+    { caster: "Monster" as const, opponent: "Player" as const, damage: 40, layers: 3 },
+    "施毒持續作用（3 層），你受到 40 點傷害。",
+    "normal",
+  ],
+  [{ damage: 25 }, "施毒持續作用，史萊姆受到 25 點傷害。", "normal"],
+] satisfies [Partial<SkillEvent>, string, LogLineKind][])(
+  "LayeredAndCriticalTicks_AreWritten %#",
+  (overrides, text, kind) => {
+    const tick = skill({
+      skillName: "施毒",
+      lasting: true,
+      trueDamage: true,
+      opponent: "Monster",
+      ...overrides,
+    })
+
+    expect(describePlaybackItem(tick, "史萊姆")).toEqual([{ text, kind }])
+  },
+)
+
+// 同一條的「A critical tick that ends the fight」：暴擊的一跳打倒怪物時照樣寫那一句，接著照致命的持續傷害之後一樣結束
+test("CriticalTickThatEndsTheFight_IsWrittenAndTheFightEnds", () => {
+  const tick = skill({
+    skillName: "施毒",
+    lasting: true,
+    trueDamage: true,
+    opponent: "Monster",
+    damage: 60,
+    critical: true,
+    opponentHealthPointsAfter: 0,
+  })
+
+  expect(
+    [tick, event({ type: "defeat", loser: "Monster" })].flatMap((item) =>
+      describePlaybackItem(item, "史萊姆"),
+    ),
+  ).toEqual([
+    { text: "施毒持續作用，暴擊！史萊姆受到 60 點傷害。", kind: "trigger" },
     { text: "史萊姆倒下了。", kind: "normal" },
   ])
 })

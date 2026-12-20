@@ -274,6 +274,8 @@ describe("BattlePlayback", () => {
     triggerKind: null,
     opponent: amounts.damage === undefined ? null : "Player",
     silenceRounds: 0,
+    critical: false,
+    layers: null,
   })
 
   const logOf = (items: PlaybackItem[]) =>

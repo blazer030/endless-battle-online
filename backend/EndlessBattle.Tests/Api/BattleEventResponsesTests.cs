@@ -80,6 +80,19 @@ public sealed class BattleEventResponsesTests
         Assert.True(json.GetProperty("trueDamage").GetBoolean());
     }
 
+    // 規格 adventure-screen「Battle log lines for layered and critical damage over time」：技能事件帶 critical（暴擊的一跳才是 true）
+    // 與 layers（疊層持續傷害的一跳是層數，其他事件 null）
+    [Fact]
+    public void SkillEvent_CarriesCriticalAndLayers()
+    {
+        var tick = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 60, Lasting: true, TrueDamage: true)
+            { Critical = true, Layers = 2 });
+        var cast = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", Level: 1, ManaPointsAfter: 10, Heal: 0));
+
+        Assert.Equal((true, 2), (tick.GetProperty("critical").GetBoolean(), tick.GetProperty("layers").GetInt32()));
+        Assert.Equal((false, JsonValueKind.Null), (cast.GetProperty("critical").GetBoolean(), cast.GetProperty("layers").ValueKind));
+    }
+
     // 規格 skill-strikes：遊戲 API 的技能事件帶 triggered，觸發的事件是 true、其他是 false
     [Theory]
     [InlineData(true)]
