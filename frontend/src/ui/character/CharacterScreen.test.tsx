@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import jobIconPlaceholder from "../../assets/placeholders/job-icons.svg"
+import jobScenePlaceholder from "../../assets/placeholders/job-scenes.svg"
+import jobBackgroundPlaceholder from "../../assets/placeholders/job-backgrounds.svg"
 import { makeCharacter, makeInventory, makeItem, makeJobChoice } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { CharacterScreen, type CharacterScreenApi } from "./CharacterScreen"
@@ -656,6 +659,120 @@ test("TwoRequirementsOneMet", async () => {
   expect(detail).toHaveTextContent("還有 1 項條件未達成")
   expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
   expect(within(detail).queryByRole("button", { name: "戰士" })).toBeNull()
+})
+
+// 正式內容的元素劍士（job-18）：上一階戰士，要戰士 Lv 3 與術士 Lv 3；清單還沒有它的任何圖
+const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current = false) =>
+  makeJobChoice({
+    id: "job-18",
+    name: "元素劍士",
+    tier: 2,
+    parentId: "job-6",
+    parentName: "戰士",
+    proficiencyRequirements: [
+      {
+        jobId: "job-6",
+        name: "戰士",
+        level: 3,
+        currentLevel: warriorLevel,
+        met: warriorLevel >= 3,
+      },
+      {
+        jobId: "job-7",
+        name: "術士",
+        level: 3,
+        currentLevel: sorcererLevel,
+        met: sorcererLevel >= 3,
+      },
+    ],
+    current,
+    eligible: !current && warriorLevel >= 3 && sorcererLevel >= 3,
+  })
+
+// 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
+// 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用戰士的
+test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getMyCharacter: vi
+        .fn()
+        .mockResolvedValue({ ...warrior, jobId: "job-18", jobName: "元素劍士" }),
+      getJobs: vi
+        .fn()
+        .mockResolvedValue([
+          ...jobChoices({ current: "job-18", proficiency: { "job-6": 19_000, "job-7": 19_000 } }),
+          elementalSwordsman(3, 3, true),
+        ]),
+    }),
+  })
+
+  const portrait = document.querySelector(".character__portrait")!
+  expect(portrait).toHaveTextContent("立繪待補")
+  expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+  openJobs()
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+  const row = within(jobsList()).getByRole("button", { name: "元素劍士" })
+  expect(row.querySelector('img[data-asset="job-scenes/job-18"]')).toHaveAttribute(
+    "src",
+    jobScenePlaceholder,
+  )
+  expect(row.querySelector('img[data-asset="job-icons/job-18"]')).toHaveAttribute(
+    "src",
+    jobIconPlaceholder,
+  )
+  fireEvent.click(row)
+  const detail = jobDetailRegion()
+  expect(detail.querySelector('img[data-asset="job-backgrounds/job-18"]')).toHaveAttribute(
+    "src",
+    jobBackgroundPlaceholder,
+  )
+  expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
+    "data-asset",
+    "job-seals/job-6",
+  )
+})
+
+// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、還有 1 項條件未達成、前一階職業是戰士
+test("ElementalSwordsmanDetailListsBothConditions", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi
+        .fn()
+        .mockResolvedValue([
+          ...jobChoices({ proficiency: { "job-6": 19_000 } }),
+          elementalSwordsman(3, 0),
+        ]),
+    }),
+  })
+
+  openDetailOf("元素劍士", "Class II")
+
+  const detail = jobDetailRegion()
+  expect(conditionTextsIn(detail)).toEqual([
+    "✓戰士熟練度 Lv 3目前 Lv 3",
+    "✕術士熟練度 Lv 3目前 Lv 0",
+  ])
+  expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
+  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(detail).toHaveTextContent("前一階職業")
+  expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
+  expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
+})
+
+// 規格同一份的「元素劍士 is on 戰士's advancement route only」
+test("ElementalSwordsmanIsOnTheWarriorRouteOnly", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue([...jobChoices(), elementalSwordsman(0, 0)]),
+    }),
+  })
+
+  openDetailOf("戰士")
+  expect(within(jobDetailRegion()).getByRole("button", { name: "元素劍士" })).toBeInTheDocument()
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "術士" }))
+
+  expect(within(jobDetailRegion()).queryByRole("button", { name: "元素劍士" })).toBeNull()
 })
 
 // 規格「Detail proficiency at level 5」：沒有數字、整條金色

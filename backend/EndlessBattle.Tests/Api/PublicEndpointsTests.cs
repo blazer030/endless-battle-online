@@ -178,6 +178,25 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["聖光", "治癒術", "默禱"], priest.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
     }
 
+    // 規格 tier-two-elemental-swordsman「The job list shows both requirements」的條件部分：job-18 叫元素劍士、二階、上一階戰士，
+    // 條件是戰士 Lv 3 在前、術士 Lv 3 在後，沒有起始 HP（教的技能見 3.3）
+    [Fact]
+    public async Task PublicJobs_ListBothConditionsOfTheElementalSwordsman()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-18");
+        Assert.Equal(("元素劍士", 2, "job-6"), (swordsman.GetProperty("name").GetString(), swordsman.GetProperty("tier").GetInt32(), swordsman.GetProperty("parentId").GetString()));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"jobId":"job-6","name":"戰士","level":3},{"jobId":"job-7","name":"術士","level":3}]"""),
+            JsonNode.Parse(swordsman.GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingHealthPoints").ValueKind);
+    }
+
     [Fact]
     public async Task PublicJobs_WarriorListsSkillsInTeachingOrder()
     {

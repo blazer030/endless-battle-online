@@ -11,6 +11,9 @@ public class OfficialJobStatsTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
+    // 原版的 12 個職業與之後新增的二轉職業；只斷言包含，新增職業時不用改總數
+    private static readonly HashSet<string> OfficialJobIds = [.. Enumerable.Range(6, 13).Select(number => $"job-{number}")];
+
     public static TheoryData<string, BaseStat, int, int, int, int, int?, int?> Jobs => new()
     {
         { "job-6", BaseStat.Strength, 40, 60, 2, 4, 350, 60 },
@@ -119,13 +122,13 @@ public class OfficialJobStatsTests
         { "job-17", "hit A0.7 P0.3; statusResistance P1.15; physicalArmor S0.2; magicArmor P0.25" },
     };
 
-    // combat-weight-defaults「12 個職業全部改成新預設」：物理暴擊抵抗只看力量 1、魔法暴擊只看智力 1；術士與魔導師的魔法護甲仍摻智力
+    // combat-weight-defaults「12 個職業全部改成新預設」（之後新增的職業也是）：物理暴擊抵抗只看力量 1、魔法暴擊只看智力 1；術士與魔導師的魔法護甲仍摻智力
     [Fact]
     public void CombatWeights_CriticalValuesUseTheNewDefaults()
     {
         var jobs = Content.AllJobs.Where(job => job.Tier == 1 || job.Tier == 2).ToList();
 
-        Assert.Equal(12, jobs.Count);
+        Assert.Superset(OfficialJobIds, jobs.Select(job => job.Id).ToHashSet());
         Assert.All(jobs, job => Assert.Equal(
             (new StatWeights(1, 0, 0, 0), new StatWeights(0, 1, 0, 0)),
             (job.CombatWeights.PhysicalCriticalResistance, job.CombatWeights.MagicCritical)));
@@ -200,13 +203,13 @@ public class OfficialJobStatsTests
         Assert.All(Content.AllJobs, job => Assert.Equal(5, job.ProficiencyLevelBonuses.Count));
     }
 
-    // 規格同一條：12 個職業都有奧義、都只有一級；戰士的是被動
+    // 規格同一條：每個職業都有奧義、都只有一級；戰士的是被動
     [Fact]
     public void Load_OfficialJobsCarryMasterySkills()
     {
         var masteries = Content.AllJobs.Select(job => Content.GetSkill(job.MasterySkillId ?? throw new InvalidOperationException($"{job.Id} 沒有奧義"))).ToList();
 
-        Assert.Equal(12, masteries.Count);
+        Assert.Superset(OfficialJobIds, Content.AllJobs.Select(job => job.Id).ToHashSet());
         Assert.All(masteries, skill => Assert.Equal(1, skill.MaxLevel));
         Assert.Equal(SkillType.Passive, Content.GetSkill(Content.GetJob("job-6").MasterySkillId!).Type);
     }
@@ -223,6 +226,13 @@ public class OfficialJobStatsTests
         Assert.DoesNotContain("\"proficiencyRequired\"", text, StringComparison.Ordinal);
     }
 
+    // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」：一階沒有條件；二階的第一筆是上一階 Lv 3；
+    // 由兩個一階職業轉來的二階職業在上一階之後再要求另一個職業 Lv 3，逐個列在這張表，不在表裡的二階恰好一筆
+    private static readonly Dictionary<string, ProficiencyRequirement[]> MoreThanOneRequirement = new()
+    {
+        ["job-18"] = [new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 3)],
+    };
+
     [Fact]
     public void Load_OfficialJobsCarryProficiencyRequirements()
     {
@@ -231,7 +241,14 @@ public class OfficialJobStatsTests
         Assert.All(Content.AllJobs, job =>
         {
             Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
-            Assert.Equal(job.ParentId is null ? [] : [new ProficiencyRequirement(job.ParentId, 3)], job.ProficiencyRequirements);
+            if (job.ParentId is null)
+            {
+                Assert.Empty(job.ProficiencyRequirements);
+                return;
+            }
+
+            Assert.Equal(new ProficiencyRequirement(job.ParentId, 3), job.ProficiencyRequirements[0]);
+            Assert.Equal(MoreThanOneRequirement.GetValueOrDefault(job.Id) ?? [new ProficiencyRequirement(job.ParentId, 3)], job.ProficiencyRequirements);
         });
     }
 }

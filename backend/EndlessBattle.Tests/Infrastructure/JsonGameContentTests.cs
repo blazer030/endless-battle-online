@@ -292,6 +292,7 @@ public class JsonGameContentTests
             ["job-15"] = Damage(0.8, 0, 0.9, 0, 1, 0.1, 75, NormalAttack.Both),
             ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70, NormalAttack.Both),
             ["job-17"] = Damage(0.8, 0, 0, 0.9, 0.6, 0.4, 70, NormalAttack.Both),
+            ["job-18"] = Damage(0.9, 0.9, 0, 0, 0.6, 0.6, 70, NormalAttack.Both),
         };
 
         Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));
@@ -502,13 +503,15 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
+    private static readonly HashSet<string> OfficialJobIds = [.. Enumerable.Range(6, 13).Select(number => $"job-{number}")];
+
     [Fact]
     public void Load_ShippedContent_IsValid()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
         Assert.NotEmpty(content.EncountersOf(content.StartingPlaceId));
-        // 原版 12 個職業：一轉 4 個、二轉 8 個
-        Assert.Equal(12, content.AllJobs.Count);
+        // 原版的 12 個職業（一轉 4 個、二轉 8 個）與之後新增的二轉職業都在；不寫總數，新增職業時不用改
+        Assert.Superset(OfficialJobIds, content.AllJobs.Select(job => job.Id).ToHashSet());
         Assert.All(content.AllJobs, job => Assert.False(CustomContent.IsCustom(job.Id)));
         Assert.All(
             content.AllJobs.Where(job => job.Tier == 2),

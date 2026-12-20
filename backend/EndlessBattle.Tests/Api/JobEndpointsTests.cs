@@ -5,6 +5,8 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -693,5 +695,83 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
 
             Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
         }
+    }
+
+    // 正式內容（job-6 戰士、job-7 術士、job-8 盜賊、job-18 元素劍士）的 API 主機
+    private static WebApplicationFactory<Program> WithOfficialContent(EndlessBattleApiFactory factory) =>
+        factory.WithWebHostBuilder(builder => builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+    private async Task<(HttpClient Client, long CharacterId)> CreateOfficialCharacterAsync(WebApplicationFactory<Program> factory, string jobId)
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var name = TestNames.Unique("元素");
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, jobId))).EnsureSuccessStatusCode();
+        await using var context = database.CreateDbContext();
+        var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
+        return (client, characterId);
+    }
+
+    private static async Task AddOfficialProficiencyAsync(WebApplicationFactory<Program> factory, long characterId, string jobId, long proficiency)
+    {
+        if (proficiency == 0)
+        {
+            return;
+        }
+
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, CancellationToken);
+    }
+
+    // 規格 tier-two-elemental-swordsman「Both first-tier jobs are needed」：熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點
+    [Theory]
+    [InlineData("job-6", 19_000, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-7")]
+    [InlineData("job-7", 10_000, 19_000, "PROFICIENCY_LEVEL_TOO_LOW:job-6")]
+    [InlineData("job-8", 0, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-6,PROFICIENCY_LEVEL_TOO_LOW:job-7")]
+    [InlineData("job-7", 19_000, 19_000, null)]
+    public async Task ChangeToElementalSwordsman_NeedsBothJobs(string startingJobId, long warriorPoints, long sorcererPoints, string? reasons)
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, startingJobId);
+        await AddOfficialProficiencyAsync(factory, characterId, "job-6", warriorPoints);
+        await AddOfficialProficiencyAsync(factory, characterId, "job-7", sorcererPoints);
+
+        var response = await ChangeAsync(client, "job-18");
+
+        if (reasons is null)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+            Assert.Equal("job-18", me.GetProperty("jobId").GetString());
+            var jobs = await JobsByIdAsync(client);
+            Assert.Equal("元素劍士", jobs["job-18"].GetProperty("name").GetString());
+            return;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(reasons.Split(','), problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal(startingJobId, (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
+    }
+
+    // 規格同一份的「Mastery is reached at proficiency level 5」：元素劍士熟練度 50,000 點（Lv 5）→ 會了奧義元素共鳴，技能總覽的元素劍士一欄也列出它
+    [Fact]
+    public async Task MasteringTheElementalSwordsman_GrantsSkill613()
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-6");
+        await AddOfficialProficiencyAsync(factory, characterId, "job-18", 49_999);
+        var before = (await JobsByIdAsync(client))["job-18"].GetProperty("masterySkill");
+        await AddOfficialProficiencyAsync(factory, characterId, "job-18", 1);
+
+        var mastery = (await JobsByIdAsync(client))["job-18"].GetProperty("masterySkill");
+        var overview = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+
+        Assert.Equal(("skill-613", "元素共鳴", false, true),
+            (mastery.GetProperty("id").GetString(), mastery.GetProperty("name").GetString(), before.GetProperty("mastered").GetBoolean(), mastery.GetProperty("mastered").GetBoolean()));
+        var group = overview.GetProperty("jobs").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "job-18");
+        var listed = group.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-613");
+        Assert.Equal((1, true), (listed.GetProperty("level").GetInt32(), listed.GetProperty("mastery").GetBoolean()));
     }
 }

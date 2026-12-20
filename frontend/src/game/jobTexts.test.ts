@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { jobTexts } from "./jobTexts"
 
-// backend/content/jobs.json 的 12 個職業（2026-12-02 抽出）；前端測試不讀後端內容檔
+// backend/content/jobs.json 的職業（2026-12-02 抽出 12 個，2026-12-20 加元素劍士）；前端測試不讀後端內容檔
 const jobIds = [
   "job-6",
   "job-7",
@@ -15,12 +15,21 @@ const jobIds = [
   "job-15",
   "job-16",
   "job-17",
+  "job-18",
 ]
 
 describe("jobTexts", () => {
   it.each(jobIds)("%s 有英文名與介紹", (id) => {
     expect(jobTexts[id]?.english).toMatch(/^[A-Z][a-z]+$/)
     expect(jobTexts[id]?.description).not.toBe("")
+  })
+
+  // 規格 tier-two-elemental-swordsman「The job pages and the skill pages name 元素劍士」
+  it("Class II 的元素劍士用 Spellblade 與一句介紹", () => {
+    expect(jobTexts["job-18"]).toEqual({
+      english: "Spellblade",
+      description: "將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。",
+    })
   })
 
   it("Class II 的劍士用 Swordsman 與一句介紹", () => {
