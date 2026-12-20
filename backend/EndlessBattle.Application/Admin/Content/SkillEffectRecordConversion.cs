@@ -67,7 +67,11 @@ public static class SkillEffectRecordConversion
             },
             PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),
             ElementAdvantageEffectRecord advantage => new ElementAdvantageEffect(advantage.Percent, advantage.Rounds),
-            DamageOverTimeEffectRecord overTime => new DamageOverTimeEffect(ToScaling(overTime.Scaling)!, overTime.Rounds),
+            DamageOverTimeEffectRecord overTime => new DamageOverTimeEffect(ToScaling(overTime.Scaling)!, overTime.Rounds)
+            {
+                Layers = overTime.Layers is { } layers ? new DamageOverTimeLayers(layers.PerApplication, layers.Maximum) : null,
+            },
+            DamageOverTimeBoostEffectRecord boost => new DamageOverTimeBoostEffect(boost.Percent, boost.Critical ?? false, boost.Rounds),
             BuffAmplifyEffectRecord amplify => new BuffAmplifyEffect(amplify.Percent, amplify.Rounds),
             ActsFirstEffectRecord first => new ActsFirstEffect(first.Rounds),
             FreeSkillPointsEffectRecord free => new FreeSkillPointsEffect(free.Rounds),

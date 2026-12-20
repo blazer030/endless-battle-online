@@ -1642,6 +1642,23 @@
           }
         }
       },
+      "DamageOverTimeLayersRecord": {
+        "required": [
+          "perApplication",
+          "maximum"
+        ],
+        "type": "object",
+        "properties": {
+          "perApplication": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DamageTermResponse": {
         "required": [
           "stat",
@@ -3772,6 +3789,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordNextHitEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordDamageOverTimeBoostEffectRecord"
           }
         ],
         "discriminator": {
@@ -3808,7 +3828,8 @@
             "ArmorSubstitution": "#/components/schemas/SkillEffectRecordArmorSubstitutionEffectRecord",
             "DamageToSkillPoints": "#/components/schemas/SkillEffectRecordDamageToSkillPointsEffectRecord",
             "ShortenCooldown": "#/components/schemas/SkillEffectRecordShortenCooldownEffectRecord",
-            "NextHit": "#/components/schemas/SkillEffectRecordNextHitEffectRecord"
+            "NextHit": "#/components/schemas/SkillEffectRecordNextHitEffectRecord",
+            "DamageOverTimeBoost": "#/components/schemas/SkillEffectRecordDamageOverTimeBoostEffectRecord"
           }
         }
       },
@@ -4427,6 +4448,80 @@
           }
         }
       },
+      "SkillEffectRecordDamageOverTimeBoostEffectRecord": {
+        "required": [
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "DamageOverTimeBoost"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "critical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SkillEffectRecordDamageOverTimeEffectRecord": {
         "required": [
           "scaling",
@@ -4448,6 +4543,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "layers": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageOverTimeLayersRecord"
+              }
+            ]
           },
           "when": {
             "oneOf": [

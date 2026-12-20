@@ -243,6 +243,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(DamageToSkillPointsEffectRecord), "DamageToSkillPoints")]
 [JsonDerivedType(typeof(ShortenCooldownEffectRecord), "ShortenCooldown")]
 [JsonDerivedType(typeof(NextHitEffectRecord), "NextHit")]
+[JsonDerivedType(typeof(DamageOverTimeBoostEffectRecord), "DamageOverTimeBoost")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -538,6 +539,29 @@ public sealed record ResetCooldownEffectRecord : SkillEffectRecord;
 public sealed record DamageOverTimeEffectRecord : SkillEffectRecord
 {
     public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
+
+    public required int Rounds { get; init; }
+
+    // 疊層（只放在出手的 onHit）；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DamageOverTimeLayersRecord? Layers { get; init; }
+}
+
+public sealed record DamageOverTimeLayersRecord
+{
+    public required int PerApplication { get; init; }
+
+    public required int Maximum { get; init; }
+}
+
+// 強化持續傷害；percent、critical 沒寫時不寫這個鍵，至少要一項由 SkillPartRules 檢查
+public sealed record DamageOverTimeBoostEffectRecord : SkillEffectRecord
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Percent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Critical { get; init; }
 
     public required int Rounds { get; init; }
 }

@@ -2130,6 +2130,80 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 content-draft「Skill records carry the hexer parts」：疊層的持續傷害（攻擊技能出手的 onHit）、強化持續傷害（常駐）、
+    // 對手的技能發動機率（輔助、有條件），存進草稿、內容有效、讀回、再存不變
+    [Fact]
+    public async Task Skills_ReadAndWriteTheHexerParts()
+    {
+        const string poison = """{"kind": "DamageOverTime", "scaling": [{"basis": "MagicDamage", "ratio": 0.1}], "rounds": 4, "layers": {"perApplication": 2, "maximum": 10}}""";
+        const string boost = """{"kind": "DamageOverTimeBoost", "percent": 15, "critical": true, "rounds": 0}""";
+        const string chance = """{"kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 5}""";
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var support = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in support!["levels"]!.AsArray())
+        {
+            level!["conditions"] = new JsonArray(JsonNode.Parse("""{"kind": "Chance", "percent": 100}"""));
+            level["effects"] = new JsonArray(JsonNode.Parse(chance));
+        }
+
+        var passive = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in passive!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(boost));
+        }
+
+        var attack = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in attack!["levels"]!.AsArray())
+        {
+            level!["strikes"]![0]!["onHit"] = new JsonArray(JsonNode.Parse(poison));
+        }
+
+        foreach (var (id, skill) in new[] { ("burst", support), ("iron-skin", passive), ("two-sided-blade", attack) })
+        {
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{id}", skill, CancellationToken);
+            var body = await response.Content.ReadAsStringAsync(CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {body}");
+            Assert.True(JsonDocument.Parse(body).RootElement.GetProperty("valid").GetBoolean(), body);
+        }
+
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        foreach (var id in new[] { "burst", "iron-skin", "two-sided-blade" })
+        {
+            var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{id}", CancellationToken);
+            var again = await client.PutAsJsonAsync($"/admin/content/skills/{id}", saved, CancellationToken);
+            Assert.True(again.IsSuccessStatusCode, $"{again.StatusCode}");
+        }
+
+        Assert.Contains(poison, draft);
+        Assert.Contains(boost, draft);
+        Assert.Contains(chance, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 同一條規格的「A broken part is rejected」：出手 onHit 的疊層每次 0 層，400、訊息點名技能與等級、不寫草稿
+    [Fact]
+    public async Task Skills_RejectABrokenHexerPartAndKeepTheDraft()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"]![0]!["onHit"] = new JsonArray(JsonNode.Parse(
+                """{"kind": "DamageOverTime", "scaling": [{"basis": "MagicDamage", "ratio": 0.1}], "rounds": 4, "layers": {"perApplication": 0, "maximum": 10}}"""));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/two-sided-blade", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 two-sided-blade 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.Contains("perApplication 至少要 1", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 同一條規格的「An effect cannot have no element」：效果的屬性沒有 None，解析時 400、不寫草稿（改型別前是存進草稿、回報內容無效）
     [Fact]
     public async Task Skills_RejectAnEffectWithoutAnElement()
