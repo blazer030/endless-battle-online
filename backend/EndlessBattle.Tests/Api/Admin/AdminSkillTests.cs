@@ -1299,6 +1299,24 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         }
     }
 
+    // 缺陷：固定屬性帶 excludeDisadvantaged（含 false）存檔會被拒，預覽卻產生文字；現在回同一個問題、沒有文字
+    [Theory]
+    [InlineData("""{"kind": "DefenseElement", "element": "Earth", "excludeDisadvantaged": false, "rounds": 0}""", "第 1 級的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫")]
+    [InlineData("""{"kind": "AttackElement", "element": "Fire", "excludeDisadvantaged": true, "rounds": 0}""", "第 1 級的 AttackElement 的 excludeDisadvantaged 只能和 element Random 一起寫")]
+    public async Task Preview_reports_a_fixed_element_with_the_exclusion(string effect, string problem)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(effect), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Equal(problem, preview.GetProperty("problem").GetString());
+    }
+
     // 缺陷：預覽兩項都沒有的每回合回復與回復時產生文字出錯（500）；現在回 problem、沒有文字
     [Theory]
     [InlineData("""{"kind": "RestoreOverTime", "resource": "SkillPoints", "rounds": 0}""", "第 1 級的效果 RestoreOverTime 必須恰好有 scaling、percentOfMaximum 其中一項")]

@@ -24,6 +24,17 @@ public sealed class SkillPreviewTextTests
         Assert.Equal(new SkillPreview(null, "技能的出手設定（strikes）只有攻擊技能與普通攻擊命中後的技能可以有"), preview);
     }
 
+    // 缺陷的最小重現：固定屬性帶 excludeDisadvantaged false，預覽回和存檔檢查相同的問題
+    [Fact]
+    public void A_fixed_element_with_the_exclusion_is_reported()
+    {
+        var level = LevelWith() with { Strikes = null, Effects = [new DefenseElementEffectRecord { Element = SkillEffectElement.Earth, ExcludeDisadvantaged = false, Rounds = 0 }] };
+
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.BeforeAttack, Level = level });
+
+        Assert.Equal(new SkillPreview(null, "第 3 級的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫"), preview);
+    }
+
     private static readonly SkillStrikeRecord Strike = new() { Source = StrikeSource.PhysicalDamage, Percent = 150, DamageType = DamageType.Physical };
 
     private static SkillLevelRecord LevelWith(params SkillStrikeRecord[] strikes) => new()

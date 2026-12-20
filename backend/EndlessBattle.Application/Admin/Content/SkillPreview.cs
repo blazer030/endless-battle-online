@@ -31,6 +31,12 @@ public static class SkillPreviewText
             return new SkillPreview(null, strikeProblem.Level is null ? $"技能{strikeProblem.Message}" : strikeProblem.Message);
         }
 
+        // 固定屬性的 excludeDisadvantaged 轉成 Domain 就看不到了，和存檔檢查一樣在轉換前看
+        if (SkillPartsCheck.FixedElementProblem(record) is { } fixedElement)
+        {
+            return new SkillPreview(null, $"第 {record.Level} 級{fixedElement}");
+        }
+
         var level = SkillEffectRecordConversion.ToLevel(record);
         if (SkillPartRules.LevelPartsProblem(level, request.Role, request.Timing) is { } problem)
         {
