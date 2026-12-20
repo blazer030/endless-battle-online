@@ -47,6 +47,23 @@ const setNumber = async (scope: HTMLElement, label: string, value: string) => {
   await userEvent.type(input, value)
 }
 
+// 正式內容的一個技能：file 是內容檔裡的樣子，released 是後台讀到的樣子（沒有前置、不掛職業）
+const releasedSkill = (id: string) => {
+  const { skills } = readOfficialContent("skills.json") as {
+    skills: (Omit<SkillDto, "levels" | "jobIds" | "prerequisite"> & {
+      levels: (Omit<SkillDto["levels"][number], "learningCost"> & { money: number })[]
+    })[]
+  }
+  const file = skills.find((skill) => skill.id === id)!
+  const released: SkillDto = {
+    ...file,
+    prerequisite: null,
+    jobIds: [],
+    levels: file.levels.map(({ money, ...level }) => ({ ...level, learningCost: money })),
+  }
+  return { file, released }
+}
+
 describe("skill level strikes", () => {
   // 規格 admin-console「Giving a level a strike」：下數 1 不寫 hits
   it("SkillForm_SavesTheStrikesOfEachLevel", async () => {
@@ -647,18 +664,7 @@ describe("skill level strikes of the tier-one parts", () => {
   // 規格 content-draft「A two-sided strike round-trips」：正式內容的元素斬在 StrictMode 下（開發時 admin 的跑法）打開，
   // 兩個倍率都在，原樣存回的出手不變
   it("SkillForm_KeepsTheReleasedTwoSidedStrikesUnderStrictMode", async () => {
-    const { skills } = readOfficialContent("skills.json") as {
-      skills: (Omit<SkillDto, "levels" | "jobIds" | "prerequisite"> & {
-        levels: (Omit<SkillDto["levels"][number], "learningCost"> & { money: number })[]
-      })[]
-    }
-    const file = skills.find((skill) => skill.id === "skill-791")!
-    const released: SkillDto = {
-      ...file,
-      prerequisite: null,
-      jobIds: [],
-      levels: file.levels.map(({ money, ...level }) => ({ ...level, learningCost: money })),
-    }
+    const { file, released } = releasedSkill("skill-791")
     const calls = renderSkillPage(
       [released],
       { "PUT /admin/content/skills/skill-791": { exists: true, valid: true, error: null } },
