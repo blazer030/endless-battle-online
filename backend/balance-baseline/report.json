@@ -1,5 +1,5 @@
 {
-  "savedAt": "2026-12-20T22:16:18.654159+00:00",
+  "savedAt": "2026-12-20T23:12:23.142792+00:00",
   "reports": [
     {
       "assumptions": {
@@ -182,10 +182,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9942857142857143,
-          "damagePerSecond": 6.444127957931639,
-          "roundsSurvived": 30.323250296559902,
-          "expPerHour": 6961.125
+          "winRate": 0.9985714285714286,
+          "damagePerSecond": 6.600519832749463,
+          "roundsSurvived": 31.277809768099253,
+          "expPerHour": 7082.75
         },
         {
           "placeId": 2,
@@ -350,10 +350,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.5216666666666666,
-          "damagePerSecond": 9.116200447134522,
-          "roundsSurvived": 12.89373437998877,
-          "expPerHour": 34585.125
+          "winRate": 0.575,
+          "damagePerSecond": 10.78082590715825,
+          "roundsSurvived": 12.714361652953684,
+          "expPerHour": 47055.25
         },
         {
           "placeId": 3,
@@ -519,7 +519,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 6.932656333511491,
+          "damagePerSecond": 8.690717976126848,
           "roundsSurvived": 5.371123684217715,
           "expPerHour": 17
         },
@@ -687,7 +687,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 5.351180628665965,
+          "damagePerSecond": 6.476763423071138,
           "roundsSurvived": 3.0099636477820315,
           "expPerHour": 17
         },
@@ -854,9 +854,9 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.2,
-          "damagePerSecond": 46.78096034566869,
-          "roundsSurvived": 9.99247128600205,
+          "winRate": 0.202,
+          "damagePerSecond": 58.33932552954292,
+          "roundsSurvived": 10.0014373474615,
           "expPerHour": 14.5
         },
         {
@@ -1023,9 +1023,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 49.59975407316323,
-          "roundsSurvived": 7.984993781157491,
-          "expPerHour": 17
+          "damagePerSecond": 63.43469871063942,
+          "roundsSurvived": 7.989993777263413,
+          "expPerHour": 17.5
         },
         {
           "placeId": 7,
@@ -1191,7 +1191,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 3.1975370696154815,
+          "damagePerSecond": 4.025885900980146,
           "roundsSurvived": 1.6683278273009001,
           "expPerHour": 13
         },
@@ -1695,9 +1695,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7142857142857143,
-          "damagePerSecond": 39.54301994301994,
-          "roundsSurvived": 12.276161105571914,
-          "expPerHour": 171786.625
+          "damagePerSecond": 44.98873496727051,
+          "roundsSurvived": 11.998623922112701,
+          "expPerHour": 187333.625
         },
         {
           "placeId": 11,
@@ -1863,7 +1863,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 5.5466399197592775,
+          "damagePerSecond": 6.4779338014042125,
           "roundsSurvived": 2.01197784978514,
           "expPerHour": 18.5
         },
@@ -2031,7 +2031,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 3.3605751040484297,
+          "damagePerSecond": 3.3764661369655693,
           "roundsSurvived": 1.0990909090909091,
           "expPerHour": 14.5
         },
@@ -2199,7 +2199,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.9588014981273405,
+          "damagePerSecond": 4.98501872659176,
           "roundsSurvived": 1.115552228032131,
           "expPerHour": 16
         },
@@ -2367,7 +2367,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 16.13350900307422,
+          "damagePerSecond": 17.673693456302153,
           "roundsSurvived": 1.3799990944887832,
           "expPerHour": 11.5
         },
@@ -2535,7 +2535,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 9.223656480505795,
+          "damagePerSecond": 11.239199157007377,
           "roundsSurvived": 2.2488847472963522,
           "expPerHour": 11.5
         },
@@ -2870,10 +2870,10 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.16666666666666666,
-          "damagePerSecond": 35.136559730174916,
-          "roundsSurvived": 7.185983480497746,
-          "expPerHour": 1592
+          "winRate": 0.17166666666666666,
+          "damagePerSecond": 45.10343198992443,
+          "roundsSurvived": 7.163820704375667,
+          "expPerHour": 4753
         },
         {
           "placeId": 18,
@@ -3039,7 +3039,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 31.156948753610784,
+          "damagePerSecond": 39.764630362683214,
           "roundsSurvived": 4.376662388404313,
           "expPerHour": 17
         },
@@ -3207,7 +3207,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 20.28773307163886,
+          "damagePerSecond": 24.734838076545632,
           "roundsSurvived": 2.1599982897875774,
           "expPerHour": 14.5
         },
@@ -3969,33 +3969,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": -0.0008627976524201483,
-          "roundsSurvivedChange": 0.011110551568506141,
-          "winRateChange": -0.00013605442176870382
+          "damagePerSecondChange": -0.0008459329339563983,
+          "roundsSurvivedChange": 0.007500002277075765,
+          "winRateChange": -3.174603174602693E-05
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.09868715060457538,
-          "roundsSurvivedChange": -0.0021957596842921935,
-          "winRateChange": -0.0003401360544217675
+          "damagePerSecondChange": 0.09910647617571486,
+          "roundsSurvivedChange": -0.0008512362295054625,
+          "winRateChange": 0.0020000000000000057
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.034277949095112066,
-          "roundsSurvivedChange": 0.019409955210911694,
-          "winRateChange": 0.0007709750566893455
+          "damagePerSecondChange": 0.03721466768435861,
+          "roundsSurvivedChange": 0.01616003587367809,
+          "winRateChange": 0.0016190476190476246
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.004330380435761591,
-          "roundsSurvivedChange": 4.883145496940349E-05,
-          "winRateChange": -0.0005895691609977325
+          "damagePerSecondChange": 0.0022120786741708282,
+          "roundsSurvivedChange": 0.003037041548660074,
+          "winRateChange": 0.001269841269841274
         }
       ]
     },
@@ -4180,10 +4180,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.96,
-          "damagePerSecond": 4.510166059133252,
-          "roundsSurvived": 25.577358490566038,
-          "expPerHour": 6764.125
+          "winRate": 0.9628571428571429,
+          "damagePerSecond": 4.758231420507996,
+          "roundsSurvived": 25.934698289565713,
+          "expPerHour": 6602.625
         },
         {
           "placeId": 2,
@@ -4348,10 +4348,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.295,
-          "damagePerSecond": 5.371150416887561,
-          "roundsSurvived": 12.228339412290962,
-          "expPerHour": 10852.875
+          "winRate": 0.425,
+          "damagePerSecond": 6.933394206868564,
+          "roundsSurvived": 12.214616817571374,
+          "expPerHour": 23603.875
         },
         {
           "placeId": 3,
@@ -4517,7 +4517,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.356005552380175,
+          "damagePerSecond": 5.615089409651343,
           "roundsSurvived": 5.864904127095087,
           "expPerHour": 13
         },
@@ -4685,7 +4685,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.214068892701597,
+          "damagePerSecond": 5.064537415863798,
           "roundsSurvived": 3.5068933046816526,
           "expPerHour": 18.5
         },
@@ -4853,7 +4853,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 22.912101143889224,
+          "damagePerSecond": 30.48524984948826,
           "roundsSurvived": 9.4075,
           "expPerHour": 14.5
         },
@@ -5021,9 +5021,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 25.443587754915825,
-          "roundsSurvived": 7.8075,
-          "expPerHour": 9
+          "damagePerSecond": 34.6476051720998,
+          "roundsSurvived": 7.81375,
+          "expPerHour": 12
         },
         {
           "placeId": 7,
@@ -5189,7 +5189,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 2.0737477976340295,
+          "damagePerSecond": 2.6619682859300275,
           "roundsSurvived": 1.6649917574665472,
           "expPerHour": 14
         },
@@ -5357,7 +5357,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.125,
-          "damagePerSecond": 2.5952712100139084,
+          "damagePerSecond": 2.6486787204450626,
           "roundsSurvived": 1.2854875683301006,
           "expPerHour": 15
         },
@@ -5692,10 +5692,10 @@
           "statTotal": 359,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.6914285714285714,
-          "damagePerSecond": 24.284728033472803,
-          "roundsSurvived": 12.391526061809095,
-          "expPerHour": 134054.375
+          "winRate": 0.7057142857142857,
+          "damagePerSecond": 28.528827730360565,
+          "roundsSurvived": 12.2067430549831,
+          "expPerHour": 152009.125
         },
         {
           "placeId": 11,
@@ -5861,7 +5861,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 3.7105,
+          "damagePerSecond": 4.3115,
           "roundsSurvived": 2.0199518176630646,
           "expPerHour": 18
         },
@@ -6029,7 +6029,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 2.182643221781055,
+          "damagePerSecond": 2.1939875212705617,
           "roundsSurvived": 1.1027272727272728,
           "expPerHour": 14.5
         },
@@ -6197,7 +6197,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 3.2295465170640485,
+          "damagePerSecond": 3.241234221598878,
           "roundsSurvived": 1.1199958240275019,
           "expPerHour": 16.5
         },
@@ -6365,7 +6365,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 10.420415224913494,
+          "damagePerSecond": 11.585640138408305,
           "roundsSurvived": 1.4212486011332666,
           "expPerHour": 12.5
         },
@@ -6533,7 +6533,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 5.693915181315305,
+          "damagePerSecond": 7.473878303626306,
           "roundsSurvived": 2.442216225374523,
           "expPerHour": 12.5
         },
@@ -6869,7 +6869,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 19.023932426091037,
+          "damagePerSecond": 25.977006100422336,
           "roundsSurvived": 7.383983025326378,
           "expPerHour": 14
         },
@@ -7037,7 +7037,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 17.61258684102983,
+          "damagePerSecond": 24.021863506334288,
           "roundsSurvived": 4.638326532268036,
           "expPerHour": 18
         },
@@ -7205,7 +7205,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 13.22390406919599,
+          "damagePerSecond": 16.217023786121487,
           "roundsSurvived": 2.1583316244405193,
           "expPerHour": 14.5
         },
@@ -7967,33 +7967,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": -0.0008627976524201483,
-          "roundsSurvivedChange": 0.011110551568506141,
-          "winRateChange": -0.00013605442176870382
+          "damagePerSecondChange": -0.0008459329339563983,
+          "roundsSurvivedChange": 0.007500002277075765,
+          "winRateChange": -3.174603174602693E-05
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.09868715060457538,
-          "roundsSurvivedChange": -0.0021957596842921935,
-          "winRateChange": -0.0003401360544217675
+          "damagePerSecondChange": 0.09910647617571486,
+          "roundsSurvivedChange": -0.0008512362295054625,
+          "winRateChange": 0.0020000000000000057
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.034277949095112066,
-          "roundsSurvivedChange": 0.019409955210911694,
-          "winRateChange": 0.0007709750566893455
+          "damagePerSecondChange": 0.03721466768435861,
+          "roundsSurvivedChange": 0.01616003587367809,
+          "winRateChange": 0.0016190476190476246
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.004330380435761591,
-          "roundsSurvivedChange": 4.883145496940349E-05,
-          "winRateChange": -0.0005895691609977325
+          "damagePerSecondChange": 0.0022120786741708282,
+          "roundsSurvivedChange": 0.003037041548660074,
+          "winRateChange": 0.001269841269841274
         }
       ]
     },
@@ -8179,9 +8179,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 1,
-          "damagePerSecond": 12.026852312282447,
-          "roundsSurvived": 23.424190800681433,
-          "expPerHour": 7317.25
+          "damagePerSecond": 11.493988320164892,
+          "roundsSurvived": 25.12119113573407,
+          "expPerHour": 7312.625
         },
         {
           "placeId": 2,
@@ -8346,10 +8346,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.6216666666666667,
-          "damagePerSecond": 15.862910653976051,
-          "roundsSurvived": 10.097418322492045,
-          "expPerHour": 64453.625
+          "winRate": 0.7033333333333334,
+          "damagePerSecond": 17.979621780241278,
+          "roundsSurvived": 10.205420290043318,
+          "expPerHour": 70202.875
         },
         {
           "placeId": 3,
@@ -8515,7 +8515,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 14.287265547877592,
+          "damagePerSecond": 17.092003948667326,
           "roundsSurvived": 4.854429670831023,
           "expPerHour": 16
         },
@@ -8683,7 +8683,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 11.056186581856732,
+          "damagePerSecond": 13.081326669695592,
           "roundsSurvived": 2.998058149252001,
           "expPerHour": 16.5
         },
@@ -8850,10 +8850,10 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.2,
-          "damagePerSecond": 89.510359565177,
-          "roundsSurvived": 7.61,
-          "expPerHour": 23
+          "winRate": 0.202,
+          "damagePerSecond": 106.56893834028743,
+          "roundsSurvived": 7.62804068487613,
+          "expPerHour": 4398.625
         },
         {
           "placeId": 6,
@@ -9019,7 +9019,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 97.75339891676799,
+          "damagePerSecond": 117.4656792306842,
           "roundsSurvived": 6.50375,
           "expPerHour": 8.5
         },
@@ -9187,7 +9187,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 5.688256048387097,
+          "damagePerSecond": 7.037046370967742,
           "roundsSurvived": 1.6633264714254479,
           "expPerHour": 13
         },
@@ -9691,9 +9691,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7142857142857143,
-          "damagePerSecond": 70.54052882531425,
-          "roundsSurvived": 8.697123664436086,
-          "expPerHour": 209197
+          "damagePerSecond": 76.50886524822695,
+          "roundsSurvived": 8.669535194406372,
+          "expPerHour": 212997.25
         },
         {
           "placeId": 11,
@@ -9859,7 +9859,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 9.787863590772316,
+          "damagePerSecond": 11.349047141424272,
           "roundsSurvived": 2.0099631199427535,
           "expPerHour": 16.5
         },
@@ -10027,7 +10027,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 5.738554672720394,
+          "damagePerSecond": 5.763526295875899,
           "roundsSurvived": 1.0990909090909091,
           "expPerHour": 14.5
         },
@@ -10195,7 +10195,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 8.525650035137035,
+          "damagePerSecond": 8.54860623096744,
           "roundsSurvived": 1.1155513961543768,
           "expPerHour": 16.5
         },
@@ -10363,7 +10363,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 29.148880105401844,
+          "damagePerSecond": 31.948177426438296,
           "roundsSurvived": 1.3799986417336203,
           "expPerHour": 12
         },
@@ -10531,7 +10531,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 18.741974157453043,
+          "damagePerSecond": 22.265618755827894,
           "roundsSurvived": 2.221105657199123,
           "expPerHour": 13.5
         },
@@ -10866,10 +10866,10 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.16666666666666666,
-          "damagePerSecond": 72.10496877039247,
-          "roundsSurvived": 6.1739858069291795,
-          "expPerHour": 805.75
+          "winRate": 0.18333333333333332,
+          "damagePerSecond": 88.21871811520268,
+          "roundsSurvived": 6.207032389845345,
+          "expPerHour": 9496.5
         },
         {
           "placeId": 18,
@@ -11035,7 +11035,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 66.61007381676075,
+          "damagePerSecond": 80.68475900998698,
           "roundsSurvived": 4.369993592384762,
           "expPerHour": 17.5
         },
@@ -11203,7 +11203,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 36.324749361116574,
+          "damagePerSecond": 43.93748771378022,
           "roundsSurvived": 2.1583316244405193,
           "expPerHour": 14.5
         },
@@ -11965,33 +11965,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": -0.0008627976524201483,
-          "roundsSurvivedChange": 0.011110551568506141,
-          "winRateChange": -0.00013605442176870382
+          "damagePerSecondChange": -0.0008459329339563983,
+          "roundsSurvivedChange": 0.007500002277075765,
+          "winRateChange": -3.174603174602693E-05
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.09868715060457538,
-          "roundsSurvivedChange": -0.0021957596842921935,
-          "winRateChange": -0.0003401360544217675
+          "damagePerSecondChange": 0.09910647617571486,
+          "roundsSurvivedChange": -0.0008512362295054625,
+          "winRateChange": 0.0020000000000000057
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.034277949095112066,
-          "roundsSurvivedChange": 0.019409955210911694,
-          "winRateChange": 0.0007709750566893455
+          "damagePerSecondChange": 0.03721466768435861,
+          "roundsSurvivedChange": 0.01616003587367809,
+          "winRateChange": 0.0016190476190476246
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.004330380435761591,
-          "roundsSurvivedChange": 4.883145496940349E-05,
-          "winRateChange": -0.0005895691609977325
+          "damagePerSecondChange": 0.0022120786741708282,
+          "roundsSurvivedChange": 0.003037041548660074,
+          "winRateChange": 0.001269841269841274
         }
       ]
     },
@@ -12176,10 +12176,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9985714285714286,
-          "damagePerSecond": 6.437790055248619,
-          "roundsSurvived": 37.056151940545,
-          "expPerHour": 6925.125
+          "winRate": 1,
+          "damagePerSecond": 6.867469879518072,
+          "roundsSurvived": 40.57368672071949,
+          "expPerHour": 6849
         },
         {
           "placeId": 2,
@@ -12344,10 +12344,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.5716666666666667,
-          "damagePerSecond": 8.1327575331166,
-          "roundsSurvived": 15.60484941447155,
-          "expPerHour": 37477.5
+          "winRate": 0.605,
+          "damagePerSecond": 10.054877712140451,
+          "roundsSurvived": 14.985209752599497,
+          "expPerHour": 50880.25
         },
         {
           "placeId": 3,
@@ -12513,9 +12513,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 6.893241464736394,
+          "damagePerSecond": 8.967871796856855,
           "roundsSurvived": 6.129464090571316,
-          "expPerHour": 11
+          "expPerHour": 91.25
         },
         {
           "placeId": 4,
@@ -12681,7 +12681,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 5.469707013124752,
+          "damagePerSecond": 6.925891555084184,
           "roundsSurvived": 3.3999589376939894,
           "expPerHour": 18
         },
@@ -12848,10 +12848,10 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.2,
-          "damagePerSecond": 41.98619116994996,
-          "roundsSurvived": 10.995000000000001,
-          "expPerHour": 17
+          "winRate": 0.212,
+          "damagePerSecond": 54.55694277203879,
+          "roundsSurvived": 11.049318940800756,
+          "expPerHour": 9830.5
         },
         {
           "placeId": 6,
@@ -13017,8 +13017,8 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 44.75710187093385,
-          "roundsSurvived": 8.653746630160969,
+          "damagePerSecond": 58.74726340025043,
+          "roundsSurvived": 8.652496630647729,
           "expPerHour": 8.5
         },
         {
@@ -13185,7 +13185,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 3.144768395809668,
+          "damagePerSecond": 3.9765240439227565,
           "roundsSurvived": 1.6649958787230723,
           "expPerHour": 15
         },
@@ -13353,7 +13353,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.125,
-          "damagePerSecond": 3.219683655536028,
+          "damagePerSecond": 3.2226127709431753,
           "roundsSurvived": 1.1499959435769187,
           "expPerHour": 18.5
         },
@@ -13689,9 +13689,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7142857142857143,
-          "damagePerSecond": 36.851242378548484,
-          "roundsSurvived": 14.395857764703544,
-          "expPerHour": 169714.25
+          "damagePerSecond": 42.36519058295964,
+          "roundsSurvived": 14.64992663399624,
+          "expPerHour": 184146.375
         },
         {
           "placeId": 11,
@@ -13857,7 +13857,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 5.247435576682512,
+          "damagePerSecond": 6.123592694520891,
           "roundsSurvived": 2.0239740040036187,
           "expPerHour": 18.5
         },
@@ -14025,7 +14025,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 3.217934165720772,
+          "damagePerSecond": 3.2326901248581157,
           "roundsSurvived": 1.0990909090909091,
           "expPerHour": 14.5
         },
@@ -14193,7 +14193,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.8320449754040755,
+          "damagePerSecond": 4.845631295385336,
           "roundsSurvived": 1.1155530599111263,
           "expPerHour": 16.5
         },
@@ -14361,7 +14361,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 15.993911719939117,
+          "damagePerSecond": 17.549032398347467,
           "roundsSurvived": 1.3974995415027751,
           "expPerHour": 11
         },
@@ -14529,7 +14529,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 9.660860031672554,
+          "damagePerSecond": 12.355950785722987,
           "roundsSurvived": 2.408885931386211,
           "expPerHour": 10.5
         },
@@ -14864,10 +14864,10 @@
           "statTotal": 465,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.16666666666666666,
-          "damagePerSecond": 33.32087710639498,
-          "roundsSurvived": 8.057987650593638,
-          "expPerHour": 801.75
+          "winRate": 0.18833333333333332,
+          "damagePerSecond": 43.72258246405413,
+          "roundsSurvived": 8.113361146291956,
+          "expPerHour": 12649.5
         },
         {
           "placeId": 18,
@@ -15033,7 +15033,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 31.128373168851194,
+          "damagePerSecond": 40.705281418658444,
           "roundsSurvived": 4.886664278267704,
           "expPerHour": 14.5
         },
@@ -15201,7 +15201,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 19.631858407079648,
+          "damagePerSecond": 23.99724680432645,
           "roundsSurvived": 2.15999914489345,
           "expPerHour": 15
         },
@@ -15963,33 +15963,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": -0.0008627976524201483,
-          "roundsSurvivedChange": 0.011110551568506141,
-          "winRateChange": -0.00013605442176870382
+          "damagePerSecondChange": -0.0008459329339563983,
+          "roundsSurvivedChange": 0.007500002277075765,
+          "winRateChange": -3.174603174602693E-05
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.09868715060457538,
-          "roundsSurvivedChange": -0.0021957596842921935,
-          "winRateChange": -0.0003401360544217675
+          "damagePerSecondChange": 0.09910647617571486,
+          "roundsSurvivedChange": -0.0008512362295054625,
+          "winRateChange": 0.0020000000000000057
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.034277949095112066,
-          "roundsSurvivedChange": 0.019409955210911694,
-          "winRateChange": 0.0007709750566893455
+          "damagePerSecondChange": 0.03721466768435861,
+          "roundsSurvivedChange": 0.01616003587367809,
+          "winRateChange": 0.0016190476190476246
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.004330380435761591,
-          "roundsSurvivedChange": 4.883145496940349E-05,
-          "winRateChange": -0.0005895691609977325
+          "damagePerSecondChange": 0.0022120786741708282,
+          "roundsSurvivedChange": 0.003037041548660074,
+          "winRateChange": 0.001269841269841274
         }
       ]
     },
@@ -16174,10 +16174,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9042857142857142,
-          "damagePerSecond": 4.829411242340822,
-          "roundsSurvived": 21.094593472302964,
-          "expPerHour": 6326.375
+          "winRate": 0.9157142857142857,
+          "damagePerSecond": 4.913937000807682,
+          "roundsSurvived": 21.382876789538948,
+          "expPerHour": 6616.125
         },
         {
           "placeId": 2,
@@ -16342,10 +16342,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.3016666666666667,
-          "damagePerSecond": 5.740297029702971,
-          "roundsSurvived": 11.480407973530939,
-          "expPerHour": 11074.75
+          "winRate": 0.37,
+          "damagePerSecond": 6.802296882083312,
+          "roundsSurvived": 11.58099815674654,
+          "expPerHour": 22911.875
         },
         {
           "placeId": 3,
@@ -16511,7 +16511,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.903730999539383,
+          "damagePerSecond": 5.871764163979733,
           "roundsSurvived": 5.090176311413413,
           "expPerHour": 15.5
         },
@@ -16679,7 +16679,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.578316690442225,
+          "damagePerSecond": 5.241940085592011,
           "roundsSurvived": 3.1535984007107953,
           "expPerHour": 16
         },
@@ -16847,7 +16847,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 29.91875886229043,
+          "damagePerSecond": 36.02118608724664,
           "roundsSurvived": 8.252476285987683,
           "expPerHour": 21
         },
@@ -17015,8 +17015,8 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 29.723420223145045,
-          "roundsSurvived": 6.956244582364032,
+          "damagePerSecond": 36.620345412798244,
+          "roundsSurvived": 6.968744572628838,
           "expPerHour": 9.5
         },
         {
@@ -17183,7 +17183,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 2.2432230788361105,
+          "damagePerSecond": 2.8311365332006964,
           "roundsSurvived": 1.674991707961842,
           "expPerHour": 13.5
         },
@@ -17686,10 +17686,10 @@
           "statTotal": 359,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.6757142857142857,
-          "damagePerSecond": 28.07943469785575,
-          "roundsSurvived": 9.86836992994643,
-          "expPerHour": 128325.5
+          "winRate": 0.6914285714285714,
+          "damagePerSecond": 30.88473880118085,
+          "roundsSurvived": 9.799343118136099,
+          "expPerHour": 142836.25
         },
         {
           "placeId": 11,
@@ -17855,7 +17855,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 3.8880118401578687,
+          "damagePerSecond": 4.524420325604342,
           "roundsSurvived": 2.0319664445908234,
           "expPerHour": 19.5
         },
@@ -18023,7 +18023,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 2.1837776517300056,
+          "damagePerSecond": 2.1939875212705617,
           "roundsSurvived": 1.1027272727272728,
           "expPerHour": 14.5
         },
@@ -18191,7 +18191,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 3.127485380116959,
+          "damagePerSecond": 3.1466666666666665,
           "roundsSurvived": 1.125551358868908,
           "expPerHour": 16.5
         },
@@ -18359,7 +18359,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 10.432763907139728,
+          "damagePerSecond": 11.393780113885239,
           "roundsSurvived": 1.3799986417336203,
           "expPerHour": 11.5
         },
@@ -18527,7 +18527,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 5.7821574037577195,
+          "damagePerSecond": 7.022993036394692,
           "roundsSurvived": 2.2288834158786597,
           "expPerHour": 11
         },
@@ -18863,7 +18863,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 22.37702376851533,
+          "damagePerSecond": 28.064071650017222,
           "roundsSurvived": 6.525984997735637,
           "expPerHour": 15.5
         },
@@ -19031,7 +19031,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 20.39614799797263,
+          "damagePerSecond": 25.843689812468323,
           "roundsSurvived": 4.57665995602157,
           "expPerHour": 12.5
         },
@@ -19199,7 +19199,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 14.04124513618677,
+          "damagePerSecond": 17.04669260700389,
           "roundsSurvived": 2.1599982897875774,
           "expPerHour": 15
         },
@@ -19961,33 +19961,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": -0.0008627976524201483,
-          "roundsSurvivedChange": 0.011110551568506141,
-          "winRateChange": -0.00013605442176870382
+          "damagePerSecondChange": -0.0008459329339563983,
+          "roundsSurvivedChange": 0.007500002277075765,
+          "winRateChange": -3.174603174602693E-05
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.09868715060457538,
-          "roundsSurvivedChange": -0.0021957596842921935,
-          "winRateChange": -0.0003401360544217675
+          "damagePerSecondChange": 0.09910647617571486,
+          "roundsSurvivedChange": -0.0008512362295054625,
+          "winRateChange": 0.0020000000000000057
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.034277949095112066,
-          "roundsSurvivedChange": 0.019409955210911694,
-          "winRateChange": 0.0007709750566893455
+          "damagePerSecondChange": 0.03721466768435861,
+          "roundsSurvivedChange": 0.01616003587367809,
+          "winRateChange": 0.0016190476190476246
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.004330380435761591,
-          "roundsSurvivedChange": 4.883145496940349E-05,
-          "winRateChange": -0.0005895691609977325
+          "damagePerSecondChange": 0.0022120786741708282,
+          "roundsSurvivedChange": 0.003037041548660074,
+          "winRateChange": 0.001269841269841274
         }
       ]
     },
@@ -20172,10 +20172,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9328571428571428,
-          "damagePerSecond": 5.8449689937987594,
-          "roundsSurvived": 20.84721032765566,
-          "expPerHour": 6611.875
+          "winRate": 0.9585714285714285,
+          "damagePerSecond": 6.122990770507103,
+          "roundsSurvived": 21.73429588066238,
+          "expPerHour": 6856.125
         },
         {
           "placeId": 2,
@@ -20340,10 +20340,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.425,
-          "damagePerSecond": 7.342048172665072,
-          "roundsSurvived": 10.821587404487365,
-          "expPerHour": 15607.625
+          "winRate": 0.44,
+          "damagePerSecond": 8.25745555619897,
+          "roundsSurvived": 10.628380458203244,
+          "expPerHour": 20446.5
         },
         {
           "placeId": 3,
@@ -20509,7 +20509,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 5.047053744873732,
+          "damagePerSecond": 5.738614288797756,
           "roundsSurvived": 4.387542496689013,
           "expPerHour": 16
         },
@@ -20677,7 +20677,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.226017557861133,
+          "damagePerSecond": 4.616121308858739,
           "roundsSurvived": 2.721528618113574,
           "expPerHour": 16
         },
@@ -20845,7 +20845,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 33.454893099252565,
+          "damagePerSecond": 38.021901616547886,
           "roundsSurvived": 8.0175,
           "expPerHour": 18.5
         },
@@ -21013,8 +21013,8 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 34.891481128371936,
-          "roundsSurvived": 6.24125,
+          "damagePerSecond": 39.88583604351239,
+          "roundsSurvived": 6.23875,
           "expPerHour": 11
         },
         {
@@ -21181,7 +21181,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 2.6825782092772386,
+          "damagePerSecond": 2.941477885652643,
           "roundsSurvived": 1.5124950082672997,
           "expPerHour": 12.5
         },
@@ -21685,9 +21685,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7142857142857143,
-          "damagePerSecond": 34.85410992387737,
-          "roundsSurvived": 9.870811959630128,
-          "expPerHour": 157693.25
+          "damagePerSecond": 37.03843091843381,
+          "roundsSurvived": 9.873182376367163,
+          "expPerHour": 159526.5
         },
         {
           "placeId": 11,
@@ -21853,7 +21853,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 4.99582617235453,
+          "damagePerSecond": 5.487846795973484,
           "roundsSurvived": 2.02,
           "expPerHour": 20
         },
@@ -22021,7 +22021,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 3.2792043399638335,
+          "damagePerSecond": 3.300904159132007,
           "roundsSurvived": 1.1054521335589813,
           "expPerHour": 10.5
         },
@@ -22189,7 +22189,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.840236686390533,
+          "damagePerSecond": 4.856167501137915,
           "roundsSurvived": 1.1244444444444444,
           "expPerHour": 16
         },
@@ -22357,7 +22357,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 14.921217353766458,
+          "damagePerSecond": 15.639974098856033,
           "roundsSurvived": 1.3862490903877358,
           "expPerHour": 12
         },
@@ -22525,7 +22525,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 7.273533897130181,
+          "damagePerSecond": 8.086510467211978,
           "roundsSurvived": 2.0255505818279147,
           "expPerHour": 11.5
         },
@@ -22861,7 +22861,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 25.940947183784836,
+          "damagePerSecond": 29.64373416488014,
           "roundsSurvived": 5.75598676784651,
           "expPerHour": 16
         },
@@ -23029,7 +23029,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 23.794843813940798,
+          "damagePerSecond": 26.55081162187969,
           "roundsSurvived": 3.399995014670066,
           "expPerHour": 17
         },
@@ -23197,7 +23197,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 19.346236559139786,
+          "damagePerSecond": 20.188172043010752,
           "roundsSurvived": 1.4866654895760179,
           "expPerHour": 17.5
         },
@@ -23959,33 +23959,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": 0.00034743448662407424,
-          "roundsSurvivedChange": 0.006255077924030105,
-          "winRateChange": 0.00126984126984127
+          "damagePerSecondChange": 0.003525584735752144,
+          "roundsSurvivedChange": 0.006341503968474279,
+          "winRateChange": 0.0013378684807256245
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.10525422916677464,
-          "roundsSurvivedChange": -0.006588317195727273,
-          "winRateChange": 0.002176870748299325
+          "damagePerSecondChange": 0.10412782924049753,
+          "roundsSurvivedChange": -0.004326628981919507,
+          "winRateChange": 0.00126984126984127
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.03628751018298125,
-          "roundsSurvivedChange": 0.011888166152790794,
-          "winRateChange": 0.002675736961451249
+          "damagePerSecondChange": 0.035335203847358825,
+          "roundsSurvivedChange": 0.008621952212195695,
+          "winRateChange": 0.0012471655328798194
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.0018022776220804112,
-          "roundsSurvivedChange": 0.002170456962762724,
-          "winRateChange": 0.0004308390022675727
+          "damagePerSecondChange": 0.00255222773627834,
+          "roundsSurvivedChange": 0.0018532002108556736,
+          "winRateChange": -0.0008843537414965987
         }
       ]
     },
@@ -24170,10 +24170,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.8585714285714285,
-          "damagePerSecond": 3.997201710066071,
-          "roundsSurvived": 20.542355492340334,
-          "expPerHour": 6352.25
+          "winRate": 0.8657142857142858,
+          "damagePerSecond": 4.0321478490448825,
+          "roundsSurvived": 20.646719504760117,
+          "expPerHour": 6124
         },
         {
           "placeId": 2,
@@ -24338,10 +24338,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.16666666666666666,
-          "damagePerSecond": 4.005648441030275,
-          "roundsSurvived": 10.02105029913583,
-          "expPerHour": 39.375
+          "winRate": 0.17,
+          "damagePerSecond": 4.599683365373742,
+          "roundsSurvived": 10.031650198811123,
+          "expPerHour": 366.75
         },
         {
           "placeId": 3,
@@ -24507,7 +24507,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 3.4284900284900286,
+          "damagePerSecond": 3.785944919278253,
           "roundsSurvived": 5.041872754866957,
           "expPerHour": 14
         },
@@ -24675,7 +24675,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 3.4728461757179416,
+          "damagePerSecond": 3.871481376172875,
           "roundsSurvived": 3.1643889181217384,
           "expPerHour": 13
         },
@@ -24843,7 +24843,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 16.41355617455896,
+          "damagePerSecond": 19.435840297121633,
           "roundsSurvived": 7.744962907265769,
           "expPerHour": 17.5
         },
@@ -25011,9 +25011,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 17.750041093638703,
-          "roundsSurvived": 6.5062500000000005,
-          "expPerHour": 9.5
+          "damagePerSecond": 21.377926421404684,
+          "roundsSurvived": 6.50125,
+          "expPerHour": 10
         },
         {
           "placeId": 7,
@@ -25179,7 +25179,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 1.7218024824608742,
+          "damagePerSecond": 1.9063680518078792,
           "roundsSurvived": 1.5116255085463846,
           "expPerHour": 12
         },
@@ -25682,10 +25682,10 @@
           "statTotal": 359,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.49714285714285716,
-          "damagePerSecond": 19.779794673411693,
-          "roundsSurvived": 10.41464105822234,
-          "expPerHour": 77727.875
+          "winRate": 0.5428571428571428,
+          "damagePerSecond": 22.023180197189006,
+          "roundsSurvived": 10.35296062287504,
+          "expPerHour": 96133.25
         },
         {
           "placeId": 11,
@@ -25851,7 +25851,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 3.336935166994106,
+          "damagePerSecond": 3.6296660117878194,
           "roundsSurvived": 2.021914671490928,
           "expPerHour": 22.5
         },
@@ -26019,7 +26019,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 2.0896439544550875,
+          "damagePerSecond": 2.10446412434484,
           "roundsSurvived": 1.107269506125073,
           "expPerHour": 10.5
         },
@@ -26187,7 +26187,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 3.096701310438319,
+          "damagePerSecond": 3.113420695887935,
           "roundsSurvived": 1.1344393686530858,
           "expPerHour": 16.5
         },
@@ -26355,7 +26355,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 9.5552688172043,
+          "damagePerSecond": 10.066236559139785,
           "roundsSurvived": 1.403748618357659,
           "expPerHour": 12.5
         },
@@ -26523,7 +26523,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.326481257557437,
+          "damagePerSecond": 4.863361547762999,
           "roundsSurvived": 2.122215708361853,
           "expPerHour": 12
         },
@@ -26859,7 +26859,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 13.910576742438474,
+          "damagePerSecond": 16.480556077399964,
           "roundsSurvived": 6.137981186264563,
           "expPerHour": 15.5
         },
@@ -27027,7 +27027,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 13.248315570256032,
+          "damagePerSecond": 15.435011637878231,
           "roundsSurvived": 3.8383277052868445,
           "expPerHour": 17.5
         },
@@ -27195,7 +27195,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 12.709798657718121,
+          "damagePerSecond": 13.25744966442953,
           "roundsSurvived": 1.4849982363441374,
           "expPerHour": 16.5
         },
@@ -27957,33 +27957,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": 0.00034743448662407424,
-          "roundsSurvivedChange": 0.006255077924030105,
-          "winRateChange": 0.00126984126984127
+          "damagePerSecondChange": 0.003525584735752144,
+          "roundsSurvivedChange": 0.006341503968474279,
+          "winRateChange": 0.0013378684807256245
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.10525422916677464,
-          "roundsSurvivedChange": -0.006588317195727273,
-          "winRateChange": 0.002176870748299325
+          "damagePerSecondChange": 0.10412782924049753,
+          "roundsSurvivedChange": -0.004326628981919507,
+          "winRateChange": 0.00126984126984127
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.03628751018298125,
-          "roundsSurvivedChange": 0.011888166152790794,
-          "winRateChange": 0.002675736961451249
+          "damagePerSecondChange": 0.035335203847358825,
+          "roundsSurvivedChange": 0.008621952212195695,
+          "winRateChange": 0.0012471655328798194
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.0018022776220804112,
-          "roundsSurvivedChange": 0.002170456962762724,
-          "winRateChange": 0.0004308390022675727
+          "damagePerSecondChange": 0.00255222773627834,
+          "roundsSurvivedChange": 0.0018532002108556736,
+          "winRateChange": -0.0008843537414965987
         }
       ]
     },
@@ -28168,10 +28168,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9942857142857143,
-          "damagePerSecond": 11.879398592450416,
-          "roundsSurvived": 16.505388168022872,
-          "expPerHour": 7121.25
+          "winRate": 0.9985714285714286,
+          "damagePerSecond": 11.965550547327753,
+          "roundsSurvived": 16.873057941875345,
+          "expPerHour": 7321
         },
         {
           "placeId": 2,
@@ -28336,10 +28336,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.5033333333333333,
-          "damagePerSecond": 14.166203173564535,
-          "roundsSurvived": 8.177784374950301,
-          "expPerHour": 41932.625
+          "winRate": 0.5116666666666667,
+          "damagePerSecond": 15.207481005260082,
+          "roundsSurvived": 8.168595911004209,
+          "expPerHour": 50990.125
         },
         {
           "placeId": 3,
@@ -28505,7 +28505,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 11.164998312900686,
+          "damagePerSecond": 12.262737599820042,
           "roundsSurvived": 4.139174426958558,
           "expPerHour": 20
         },
@@ -28673,7 +28673,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 8.540680713128038,
+          "damagePerSecond": 9.33679092382496,
           "roundsSurvived": 2.7046668164066747,
           "expPerHour": 13.5
         },
@@ -28841,7 +28841,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 72.57336956521739,
+          "damagePerSecond": 78.81884057971014,
           "roundsSurvived": 6.245,
           "expPerHour": 20
         },
@@ -29009,8 +29009,8 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 77.69047935201168,
-          "roundsSurvived": 5.323741707567434,
+          "damagePerSecond": 84.93354577441413,
+          "roundsSurvived": 5.324991705620396,
           "expPerHour": 11
         },
         {
@@ -29177,7 +29177,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 4.875404530744337,
+          "damagePerSecond": 5.311488673139158,
           "roundsSurvived": 1.5099688537777687,
           "expPerHour": 12.5
         },
@@ -29681,9 +29681,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7142857142857143,
-          "damagePerSecond": 65.7718547767906,
-          "roundsSurvived": 7.218099114196793,
-          "expPerHour": 211033
+          "damagePerSecond": 68.61800926448988,
+          "roundsSurvived": 7.1098125662667195,
+          "expPerHour": 208236.25
         },
         {
           "placeId": 11,
@@ -29849,7 +29849,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 8.854755468173998,
+          "damagePerSecond": 9.578274760383387,
           "roundsSurvived": 2.0139556560222527,
           "expPerHour": 22.5
         },
@@ -30017,7 +30017,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 5.575330077771749,
+          "damagePerSecond": 5.607885693615482,
           "roundsSurvived": 1.105451329596132,
           "expPerHour": 10.5
         },
@@ -30185,7 +30185,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 8.336367774237596,
+          "damagePerSecond": 8.36140191169777,
           "roundsSurvived": 1.1244444444444444,
           "expPerHour": 16.5
         },
@@ -30353,7 +30353,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 27.126620570440796,
+          "damagePerSecond": 28.318063958513395,
           "roundsSurvived": 1.3862486355820516,
           "expPerHour": 13.5
         },
@@ -30521,7 +30521,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 14.989520748917144,
+          "damagePerSecond": 16.411904429230123,
           "roundsSurvived": 2.0055493997869864,
           "expPerHour": 13
         },
@@ -30857,7 +30857,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 57.875426233234826,
+          "damagePerSecond": 63.22777904069107,
           "roundsSurvived": 4.987984711157973,
           "expPerHour": 12.5
         },
@@ -31025,7 +31025,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 56.60301917584659,
+          "damagePerSecond": 61.17611859105127,
           "roundsSurvived": 3.4683282478080435,
           "expPerHour": 15
         },
@@ -31193,7 +31193,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 33.818523489932886,
+          "damagePerSecond": 35.208590604026845,
           "roundsSurvived": 1.4849982363441374,
           "expPerHour": 16.5
         },
@@ -31955,33 +31955,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": 0.00034743448662407424,
-          "roundsSurvivedChange": 0.006255077924030105,
-          "winRateChange": 0.00126984126984127
+          "damagePerSecondChange": 0.003525584735752144,
+          "roundsSurvivedChange": 0.006341503968474279,
+          "winRateChange": 0.0013378684807256245
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.10525422916677464,
-          "roundsSurvivedChange": -0.006588317195727273,
-          "winRateChange": 0.002176870748299325
+          "damagePerSecondChange": 0.10412782924049753,
+          "roundsSurvivedChange": -0.004326628981919507,
+          "winRateChange": 0.00126984126984127
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.03628751018298125,
-          "roundsSurvivedChange": 0.011888166152790794,
-          "winRateChange": 0.002675736961451249
+          "damagePerSecondChange": 0.035335203847358825,
+          "roundsSurvivedChange": 0.008621952212195695,
+          "winRateChange": 0.0012471655328798194
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.0018022776220804112,
-          "roundsSurvivedChange": 0.002170456962762724,
-          "winRateChange": 0.0004308390022675727
+          "damagePerSecondChange": 0.00255222773627834,
+          "roundsSurvivedChange": 0.0018532002108556736,
+          "winRateChange": -0.0008843537414965987
         }
       ]
     },
@@ -32166,10 +32166,10 @@
           "statTotal": 45,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.9728571428571429,
-          "damagePerSecond": 5.848752857000894,
-          "roundsSurvived": 25.814550534224335,
-          "expPerHour": 7014.625
+          "winRate": 0.9742857142857143,
+          "damagePerSecond": 6.121621621621622,
+          "roundsSurvived": 25.691502118474702,
+          "expPerHour": 6901.75
         },
         {
           "placeId": 2,
@@ -32334,10 +32334,10 @@
           "statTotal": 80,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.445,
-          "damagePerSecond": 6.739936996849843,
-          "roundsSurvived": 12.732537205952951,
-          "expPerHour": 15189.875
+          "winRate": 0.4666666666666667,
+          "damagePerSecond": 7.512317066819437,
+          "roundsSurvived": 12.602194492254732,
+          "expPerHour": 19832.125
         },
         {
           "placeId": 3,
@@ -32503,7 +32503,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 5.143125469571751,
+          "damagePerSecond": 5.95022539444027,
           "roundsSurvived": 4.969185379445992,
           "expPerHour": 15
         },
@@ -32671,7 +32671,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 4.106595206193241,
+          "damagePerSecond": 4.576447818966801,
           "roundsSurvived": 2.91496479511117,
           "expPerHour": 12.5
         },
@@ -32839,7 +32839,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 30.93928798474253,
+          "damagePerSecond": 35.960108073744436,
           "roundsSurvived": 8.745000000000001,
           "expPerHour": 15.5
         },
@@ -33007,7 +33007,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 33.076301615798926,
+          "damagePerSecond": 38.45436408977556,
           "roundsSurvived": 6.97625,
           "expPerHour": 12.5
         },
@@ -33175,7 +33175,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 2.607803429188605,
+          "damagePerSecond": 2.911030106655866,
           "roundsSurvived": 1.5124962561973856,
           "expPerHour": 12.5
         },
@@ -33679,9 +33679,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.7071428571428572,
-          "damagePerSecond": 31.955063331423844,
-          "roundsSurvived": 11.629634610896405,
-          "expPerHour": 152117.25
+          "damagePerSecond": 34.556987380650334,
+          "roundsSurvived": 11.708689422346277,
+          "expPerHour": 171263.375
         },
         {
           "placeId": 11,
@@ -33847,7 +33847,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 4.744094488188976,
+          "damagePerSecond": 5.106299212598425,
           "roundsSurvived": 2.0239665766987334,
           "expPerHour": 22
         },
@@ -34015,7 +34015,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 3.1685352622061482,
+          "damagePerSecond": 3.190235081374322,
           "roundsSurvived": 1.1054529375229998,
           "expPerHour": 10.5
         },
@@ -34183,7 +34183,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.678652708238507,
+          "damagePerSecond": 4.6923076923076925,
           "roundsSurvived": 1.1244444444444444,
           "expPerHour": 16.5
         },
@@ -34351,7 +34351,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 14.811194833153928,
+          "damagePerSecond": 15.453606027987083,
           "roundsSurvived": 1.3862495451937187,
           "expPerHour": 11.5
         },
@@ -34519,7 +34519,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 7.336104035393484,
+          "damagePerSecond": 8.212897171202574,
           "roundsSurvived": 2.081107278501022,
           "expPerHour": 14
         },
@@ -34855,7 +34855,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 25.95613880570724,
+          "damagePerSecond": 30.059010040514355,
           "roundsSurvived": 6.311990326451608,
           "expPerHour": 13.5
         },
@@ -35023,7 +35023,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 23.804968779062044,
+          "damagePerSecond": 26.45117576723794,
           "roundsSurvived": 3.4699966080189557,
           "expPerHour": 19
         },
@@ -35191,7 +35191,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 19.006711409395972,
+          "damagePerSecond": 19.803489932885906,
           "roundsSurvived": 1.4849994121142471,
           "expPerHour": 16.5
         },
@@ -35953,33 +35953,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": 0.00034743448662407424,
-          "roundsSurvivedChange": 0.006255077924030105,
-          "winRateChange": 0.00126984126984127
+          "damagePerSecondChange": 0.003525584735752144,
+          "roundsSurvivedChange": 0.006341503968474279,
+          "winRateChange": 0.0013378684807256245
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.10525422916677464,
-          "roundsSurvivedChange": -0.006588317195727273,
-          "winRateChange": 0.002176870748299325
+          "damagePerSecondChange": 0.10412782924049753,
+          "roundsSurvivedChange": -0.004326628981919507,
+          "winRateChange": 0.00126984126984127
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.03628751018298125,
-          "roundsSurvivedChange": 0.011888166152790794,
-          "winRateChange": 0.002675736961451249
+          "damagePerSecondChange": 0.035335203847358825,
+          "roundsSurvivedChange": 0.008621952212195695,
+          "winRateChange": 0.0012471655328798194
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.0018022776220804112,
-          "roundsSurvivedChange": 0.002170456962762724,
-          "winRateChange": 0.0004308390022675727
+          "damagePerSecondChange": 0.00255222773627834,
+          "roundsSurvivedChange": 0.0018532002108556736,
+          "winRateChange": -0.0008843537414965987
         }
       ]
     },
@@ -36165,9 +36165,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.8571428571428571,
-          "damagePerSecond": 4.018507807981492,
-          "roundsSurvived": 17.50575561443899,
-          "expPerHour": 5560.5
+          "damagePerSecond": 4.103775153833361,
+          "roundsSurvived": 17.489331126981362,
+          "expPerHour": 5683.75
         },
         {
           "placeId": 2,
@@ -36333,9 +36333,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 3.6483385840813174,
+          "damagePerSecond": 4.103429828211377,
           "roundsSurvived": 9.338950125891083,
-          "expPerHour": 15
+          "expPerHour": 78.625
         },
         {
           "placeId": 3,
@@ -36501,7 +36501,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 3.4220738577091594,
+          "damagePerSecond": 3.7725850198205717,
           "roundsSurvived": 4.349438423000098,
           "expPerHour": 20
         },
@@ -36669,7 +36669,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 3.4260525915792672,
+          "damagePerSecond": 3.8191214470284236,
           "roundsSurvived": 2.8743477484348374,
           "expPerHour": 20
         },
@@ -36837,7 +36837,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.2,
-          "damagePerSecond": 18.334305541587046,
+          "damagePerSecond": 20.849240671829428,
           "roundsSurvived": 6.789999999999999,
           "expPerHour": 16.5
         },
@@ -37005,9 +37005,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 18.548920863309352,
+          "damagePerSecond": 21.450419161676646,
           "roundsSurvived": 5.725,
-          "expPerHour": 11
+          "expPerHour": 12
         },
         {
           "placeId": 7,
@@ -37173,7 +37173,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.07692307692307693,
-          "damagePerSecond": 1.7997580970299691,
+          "damagePerSecond": 1.9379115710253998,
           "roundsSurvived": 1.5116255085463846,
           "expPerHour": 12
         },
@@ -37676,10 +37676,10 @@
           "statTotal": 359,
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
-          "winRate": 0.3357142857142857,
-          "damagePerSecond": 21.04306277250194,
-          "roundsSurvived": 8.185077067403189,
-          "expPerHour": 60244.625
+          "winRate": 0.38571428571428573,
+          "damagePerSecond": 22.91646980434914,
+          "roundsSurvived": 8.229642232914857,
+          "expPerHour": 71698.25
         },
         {
           "placeId": 11,
@@ -37845,7 +37845,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 3.3527555231852393,
+          "damagePerSecond": 3.6683661082787085,
           "roundsSurvived": 2.029932956342726,
           "expPerHour": 20
         },
@@ -38013,7 +38013,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.08333333333333333,
-          "damagePerSecond": 2.0896439544550875,
+          "damagePerSecond": 2.10446412434484,
           "roundsSurvived": 1.107269506125073,
           "expPerHour": 10.5
         },
@@ -38181,9 +38181,9 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 3.1762304377409842,
-          "roundsSurvived": 1.1300000000000001,
-          "expPerHour": 17
+          "damagePerSecond": 2.985546522131888,
+          "roundsSurvived": 1.1366615809325238,
+          "expPerHour": 16.5
         },
         {
           "placeId": 14,
@@ -38349,7 +38349,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1111111111111111,
-          "damagePerSecond": 9.47985347985348,
+          "damagePerSecond": 9.927601809954751,
           "roundsSurvived": 1.3862486355820516,
           "expPerHour": 12
         },
@@ -38517,7 +38517,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.1,
-          "damagePerSecond": 4.394246575342466,
+          "damagePerSecond": 4.881369863013699,
           "roundsSurvived": 2.037771523107664,
           "expPerHour": 12
         },
@@ -38853,7 +38853,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.16666666666666666,
-          "damagePerSecond": 14.430989718558521,
+          "damagePerSecond": 16.622079135943505,
           "roundsSurvived": 5.341983626103828,
           "expPerHour": 18.5
         },
@@ -39021,7 +39021,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 13.816813369052175,
+          "damagePerSecond": 15.712718458987116,
           "roundsSurvived": 3.6199946920898944,
           "expPerHour": 13
         },
@@ -39189,7 +39189,7 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "winRate": 0.14285714285714285,
-          "damagePerSecond": 12.812332439678285,
+          "damagePerSecond": 13.35603217158177,
           "roundsSurvived": 1.4866649010313924,
           "expPerHour": 17
         },
@@ -39951,33 +39951,33 @@
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "strength",
-          "damagePerSecondChange": 0.00034743448662407424,
-          "roundsSurvivedChange": 0.006255077924030105,
-          "winRateChange": 0.00126984126984127
+          "damagePerSecondChange": 0.003525584735752144,
+          "roundsSurvivedChange": 0.006341503968474279,
+          "winRateChange": 0.0013378684807256245
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "intelligence",
-          "damagePerSecondChange": 0.10525422916677464,
-          "roundsSurvivedChange": -0.006588317195727273,
-          "winRateChange": 0.002176870748299325
+          "damagePerSecondChange": 0.10412782924049753,
+          "roundsSurvivedChange": -0.004326628981919507,
+          "winRateChange": 0.00126984126984127
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "agility",
-          "damagePerSecondChange": 0.03628751018298125,
-          "roundsSurvivedChange": 0.011888166152790794,
-          "winRateChange": 0.002675736961451249
+          "damagePerSecondChange": 0.035335203847358825,
+          "roundsSurvivedChange": 0.008621952212195695,
+          "winRateChange": 0.0012471655328798194
         },
         {
           "jobId": "job-19",
           "jobName": "\u5492\u8853\u5E2B",
           "stat": "spirit",
-          "damagePerSecondChange": 0.0018022776220804112,
-          "roundsSurvivedChange": 0.002170456962762724,
-          "winRateChange": 0.0004308390022675727
+          "damagePerSecondChange": 0.00255222773627834,
+          "roundsSurvivedChange": 0.0018532002108556736,
+          "winRateChange": -0.0008843537414965987
         }
       ]
     }
