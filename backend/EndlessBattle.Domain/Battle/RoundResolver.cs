@@ -106,7 +106,7 @@ public static class RoundResolver
             // 下一擊：上下限乘倍率、四捨五入後再擲；追加傷害不乘
             if (nextHit is { Factor: not 1 } boost)
             {
-                range = new DamageRange(DerivedStatsRound(range.Minimum * boost.Factor), DerivedStatsRound(range.Maximum * boost.Factor));
+                range = new DamageRange(ScaledRound(range.Minimum * boost.Factor), ScaledRound(range.Maximum * boost.Factor));
             }
 
             parts.Add(Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
@@ -192,7 +192,7 @@ public static class RoundResolver
         {
             var spentFactor = perSkillPoint is { } spentGrowth && skillPointsSpent > 0 ? 1 + skillPointsSpent * spentGrowth / 100 : 1;
             var boosted = (damagePercent ?? 100) / 100 * spentFactor * boost.Factor;
-            return new DamageRange(DerivedStatsRound(range.Minimum * boosted), DerivedStatsRound(range.Maximum * boosted));
+            return new DamageRange(ScaledRound(range.Minimum * boosted), ScaledRound(range.Maximum * boosted));
         }
 
         if (perSkillPoint is { } growth && skillPointsSpent > 0)
@@ -364,7 +364,7 @@ public static class RoundResolver
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         if (damageShare != 1)
         {
-            beforeArmor = DerivedStatsRound(beforeArmor * damageShare);
+            beforeArmor = ScaledRound(beforeArmor * damageShare);
         }
 
         if (damageType == DamageType.True)
@@ -394,6 +394,9 @@ public static class RoundResolver
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);
+
+    // 乘上下一擊之類的倍率後先取到小數第 6 位，免得 50 × 1.15 這種浮點誤差把 57.5 算成 57（同 CombatFormulas.Round）
+    private static int ScaledRound(double value) => DerivedStatsRound(Math.Round(value, 6));
 
     // 出手一筆的調整這一下實際有的部分（規格 skill-strikes「Adjustments change the hits of their entry」）；普通攻擊沒有
     private sealed record HitAdjustments(double HitPoints, double CriticalPoints, bool AlwaysHit, bool AlwaysCritical, double IgnoreArmorPercent, double TrueDamageSharePercent)

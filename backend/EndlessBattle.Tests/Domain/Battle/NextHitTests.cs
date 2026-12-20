@@ -70,6 +70,28 @@ public class NextHitTests
     private static List<int> HitsOf(BattleOutcome outcome, CombatSide side) =>
         [.. outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == side && !attack.Stunned).Select(attack => attack.Damage)];
 
+    // 50 × 1.15 用浮點相乘是 57.4999…；照規格的倍率應是 57.5，四捨五入成 58。三條出手路徑各釘一條
+    [Fact]
+    public void A_normal_attack_takes_the_exact_percent() =>
+        Assert.Equal(58, HitsOf(WogBattle.Run(Fighter(50), Harmless, [Initiative, Boosting(new NextHitEffect(15, AlwaysCritical: false))], new ScriptedRandom(0.5)), CombatSide.Player)[0]);
+
+    [Fact]
+    public void A_skill_strike_takes_the_exact_percent() =>
+        Assert.Equal(58, HitsOf(WogBattle.Run(Fighter(50), Harmless, [Initiative, Boosting(new NextHitEffect(15, AlwaysCritical: false)), AttackOf(hits: 1)], new ScriptedRandom(0.5)), CombatSide.Player)[0]);
+
+    // 機率 100、冷卻 40 的攻擊技能：一筆來源普通攻擊 100%
+    [Fact]
+    public void A_strike_from_the_normal_attack_takes_the_exact_percent()
+    {
+        var followingTheNormalAttack = new EquippedSkill(new SkillDefinition("follow", "follow", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, ChanceAlways, [], []) { Strikes = [new SkillStrike(StrikeSource.NormalAttack, 100, 1, DamageType: null, JudgedAs: null)] }])
+            { Role = SkillRole.Attack }, 1, 2);
+
+        var outcome = WogBattle.Run(Fighter(50), Harmless, [Initiative, Boosting(new NextHitEffect(15, AlwaysCritical: false)), followingTheNormalAttack], new ScriptedRandom(0.5));
+
+        Assert.Equal(58, HitsOf(outcome, CombatSide.Player)[0]);
+    }
+
     [Fact]
     public void Only_the_next_hit_is_stronger()
     {
