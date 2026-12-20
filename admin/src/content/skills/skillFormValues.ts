@@ -286,7 +286,9 @@ const levelFromRow = (row: LevelRow, index: number, withStrikes: boolean): Skill
     cooldown: row.cooldown,
     conditions: row.conditions.map(conditionFromRow),
     costs: row.costs.map(costFromRow),
-    effects: row.effects.map((effect) => effectFromLevelRow(effect, hasStrikes)),
+    effects: row.effects.map((effect) =>
+      effectFromLevelRow(effect, hasStrikes, row.conditions.length === 0),
+    ),
     ...(hasStrikes ? { strikes: row.strikes.map(strikeFromRow) } : {}),
     ...(!hasStrikes || row.strikeDelayRounds === undefined || row.strikeDelayRounds === null
       ? {}

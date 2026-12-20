@@ -222,7 +222,7 @@ const stackingOf = (row: EffectRow) => {
       }
 }
 
-// 累加只給作用在自己身上、用百分比的能力增減（表單只對這些列顯示）
+// 累加只給作用在自己身上、用百分比的能力增減（表單只對這些列、而且只在沒有發動條件的一級顯示）
 export const stackable = (row: { kind?: EffectKind; target?: SkillTarget; mode?: EffectMode }) =>
   row.kind === "StatChange" && row.target === "Caster" && row.mode === "percent"
 
@@ -232,7 +232,11 @@ const optionalChance = (row: EffectRow) =>
 
 // 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow、extension、openingRounds 有值、
 // 而且這一列的種類與對象有那個欄位時才寫（表單只對這些列顯示）
-export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
+export const effectFromLevelRow = (
+  row: EffectRow,
+  hasStrikes: boolean,
+  alwaysOn = true,
+): SkillEffectVo => {
   const onCaster = row.kind === "StatChange" && row.target === "Caster"
   const ownSide = row.kind === "StatChange" && row.target === "OwnSide"
   const extension = row.extension
@@ -241,8 +245,16 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
     row.kind === "ReduceCooldown" ||
     row.kind === "GuaranteedStrike" ||
     row.kind === "Execute"
+  // 有發動條件的一級不給能力增減累加，存檔也不寫
+  const converted = effectFromRow(row)
+  const effect =
+    !alwaysOn && converted.kind === "StatChange" && "stacking" in converted
+      ? (Object.fromEntries(
+          Object.entries(converted).filter(([key]) => key !== "stacking"),
+        ) as SkillEffectVo)
+      : converted
   return {
-    ...effectFromRow(row),
+    ...effect,
     ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
     ...(row.trigger === undefined || row.trigger === null || !triggered
       ? {}

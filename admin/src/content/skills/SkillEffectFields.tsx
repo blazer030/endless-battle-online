@@ -287,6 +287,8 @@ type RowProps = {
   onHit?: boolean
   // 這一級有出手時才選生效時機
   timing?: boolean
+  // 這一級沒有發動條件（常駐）時才給能力增減累加
+  alwaysOn?: boolean
 }
 
 export function EffectRowFields({
@@ -296,6 +298,7 @@ export function EffectRowFields({
   onRemove,
   onHit = false,
   timing = false,
+  alwaysOn = false,
 }: RowProps) {
   const form = Form.useFormInstance()
   const path = [...listPath, rowName]
@@ -315,7 +318,7 @@ export function EffectRowFields({
   const ownSide = kind === "StatChange" && target === "OwnSide"
   const opening = !onHit && !ownSide && kind !== undefined && openable(kind)
   const extendable = !onHit && !ownSide && kind !== undefined && extendableKind(kind)
-  const stackableRow = !onHit && stackable({ kind, target, mode })
+  const stackableRow = !onHit && alwaysOn && stackable({ kind, target, mode })
   const nestedNumber = (name: string[], text: string) => (
     <Field>
       <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
@@ -730,6 +733,8 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
   const form = Form.useFormInstance()
   const role = Form.useWatch("role", form) as string | undefined
   const strikes = Form.useWatch(["levels", levelIndex, "strikes"], form) as unknown[] | undefined
+  const conditions = Form.useWatch(["levels", levelIndex, "conditions"], form) as
+    unknown[] | undefined
   const timing = role === "Attack" && (strikes?.length ?? 0) > 0
   return (
     <Form.List name={["levels", levelIndex, "effects"]}>
@@ -743,6 +748,7 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
               label={`效果 ${index + 1}`}
               onRemove={() => remove(row.name)}
               timing={timing}
+              alwaysOn={(conditions?.length ?? 0) === 0}
             />
           ))}
           <Button onClick={() => add(defaultEffectRow("StatChange"))}>新增效果</Button>

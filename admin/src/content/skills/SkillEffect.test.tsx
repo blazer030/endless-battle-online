@@ -16,6 +16,14 @@ const skillWith = (effects: unknown[]) => [
   skillDto({ maxLevel: 1, levels: [skillLevel(1, { effects: effects as never })] }),
 ]
 
+// 沒有發動條件（常駐）的一級：能力增減的累加只在這種級給
+const alwaysOnWith = (effects: unknown[]) => [
+  skillDto({
+    maxLevel: 1,
+    levels: [skillLevel(1, { conditions: [], effects: effects as never })],
+  }),
+]
+
 const attackSkillWith = (effects: unknown[]) => [
   skillDto({
     role: "Attack",
@@ -64,7 +72,6 @@ describe("skill level effects", () => {
         "百分比",
         "機率",
         "回合",
-        "累加",
         "延長",
         "HP 低於",
         "觸發",
@@ -1674,7 +1681,7 @@ describe("skill level effects of the fighter parts", () => {
   it("changes the layers of flowing qi", async () => {
     const line = "每次攻擊命中 自己物理傷害 +5%（最多 8 層，落空時歸零）"
     const expected = stacked(8, { resetOnMiss: true })
-    const calls = renderSkillPage(skillWith(qi), {
+    const calls = renderSkillPage(alwaysOnWith(qi), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects: JSON.stringify(body.level.effects[0]) === JSON.stringify(expected) ? line : "其他",
         problem: null,
@@ -1692,7 +1699,7 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("sets the layers of a stat change on the caster", async () => {
-    const calls = renderSkillPage(skillWith([{ ...statChange, rounds: 0 }]))
+    const calls = renderSkillPage(alwaysOnWith([{ ...statChange, rounds: 0 }]))
     const dialog = await openSkillEdit()
 
     await chooseOption(
@@ -1708,7 +1715,7 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("drops the layers of a stat change when they are turned off", async () => {
-    const calls = renderSkillPage(skillWith(qi))
+    const calls = renderSkillPage(alwaysOnWith(qi))
     const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 累加" }), "不累加")
@@ -1729,13 +1736,46 @@ describe("skill level effects of the fighter parts", () => {
     ["對手", "百分比"],
     ["自己", "固定值"],
   ])("does not offer stacking on a stat change of %s by %s", async (target, mode) => {
-    renderSkillPage(skillWith([statChange]))
+    renderSkillPage(alwaysOnWith([{ ...statChange, rounds: 0 }]))
     const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), target)
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), mode)
 
     await waitFor(() => expect(effectFields(dialog)).not.toContain("累加"))
+  })
+
+  // 規格 admin-console「Stacking is not offered where it cannot be saved」：有發動條件的一級不給累加（例：skill-761 第 1 級的命中 −30%）
+  it("does not offer stacking on a stat change of a level with conditions", async () => {
+    renderSkillPage([
+      skillDto({
+        maxLevel: 1,
+        levels: [
+          skillLevel(1, {
+            conditions: [{ kind: "Chance", percent: 100 }],
+            effects: [
+              { kind: "StatChange", target: "Caster", stat: "HitRating", percent: -30, rounds: 1 },
+            ] as never,
+          }),
+        ],
+      }),
+    ])
+    const dialog = await openSkillEdit()
+
+    await waitFor(() => expect(effectFields(dialog)).toContain("能力"))
+    expect(effectFields(dialog)).not.toContain("累加")
+  })
+
+  // 同一個情境：有發動條件的一級裡帶累加的能力增減（後端會擋），存檔時不寫 stacking
+  it("does not save the layers of a stat change of a level with conditions", async () => {
+    const calls = renderSkillPage(skillWith([qi[0]]))
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "StatChange", target: "Caster", stat: "PhysicalDamage", percent: 5, rounds: 0 },
+    ])
   })
 
   it("sets the rounds and the reset of a stacking armor ignore", async () => {
