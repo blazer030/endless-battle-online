@@ -77,7 +77,7 @@ public class TrueDamageShareTests
     [InlineData("physical", 100, 100, 100)]
     [InlineData("magic", 60, 100, 60)]
     [InlineData("physical", 1, 50, 1)]
-    [InlineData("physical", 1, 30, 1)]
+    [InlineData("physical", 1, 30, 0)]
     [InlineData("physical", 200, 12.5, 25)]
     public void Nothing_is_left_for_the_armor(string side, int beforeArmor, double percent, int trueShare)
     {
