@@ -56,6 +56,28 @@ public class MonsterEffectTargetTests
         Assert.DoesNotContain(Round(outcome, 2).Concat(Round(outcome, 3)).Concat(Round(outcome, 4)), battleEvent => battleEvent is SkillEvent { Lasting: true, Opponent: CombatSide.Player });
     }
 
+    // 規格「A layered poison is applied to the hero and then to the pet」：怪物 SP 20、每次 10、冷卻 1，只在第 1、3 回合施放，每次 1 層 25、4 回合。
+    // 寵物登場率 50：第 1 回合擲 0.5 沒登場（怪物打主角），第 2 回合的登場擲骰（第 11 個亂數）擲 0.1 登場，第 3 回合活力過、怪物打寵物。
+    // 第 4 回合主角與寵物各掉 25、各 1 層；主角的最後一跳在第 5 回合，寵物的跳到第 7 回合
+    [Fact]
+    public void A_layered_poison_is_applied_to_the_hero_and_then_to_the_pet()
+    {
+        var poison = new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], 4) { Layers = new DamageOverTimeLayers(1, 5) };
+        var bite = new EquippedSkill(new SkillDefinition("bite", "撕咬", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)], [new SkillCost(SkillCostKind.SkillPoints, 10)], [])
+                { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = [poison] }] }]) { Role = SkillRole.Attack }, 1, 1);
+
+        var outcome = Run(Hero(), Monster(at: 25) with { ManaPoints = 20, MaxManaPoints = 20 }, Pet(entry: 50), [bite],
+            random: new ScriptedRandom(0.5, [.. Enumerable.Repeat(0.5, 10), 0.1]));
+
+        var ticks = outcome.Events.OfType<SkillEvent>().Where(skill => skill is { Lasting: true, SkillId: "bite" }).ToList();
+        Assert.Equal([(CombatSide.Player, 25, (int?)1), (CombatSide.Pet, 25, (int?)1)],
+            Round(outcome, 4).OfType<SkillEvent>().Where(skill => skill.Lasting).Select(skill => (skill.Opponent!.Value, skill.Damage, skill.Layers)));
+        Assert.Equal(4, ticks.Count(tick => tick.Opponent == CombatSide.Player));
+        Assert.DoesNotContain(Round(outcome, 6), battleEvent => battleEvent is SkillEvent { Lasting: true, Opponent: CombatSide.Player });
+        Assert.Contains(Round(outcome, 7), battleEvent => battleEvent is SkillEvent { Lasting: true, Opponent: CombatSide.Pet });
+    }
+
     // 規格「Armor broken on the pet leaves the hero's armor alone」：第 1 回合咬在寵物身上，破甲 50% 掛在寵物上；
     // 600 的一下對護甲 100 的寵物是 600²÷700 = 514，寵物剩 486（48.6%），第 2 回合活力擲 0.5 沒過、怪物打主角：仍照主角的護甲 100 算 514
     [Fact]
