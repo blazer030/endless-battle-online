@@ -167,11 +167,11 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var martialist = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-15", CancellationToken);
-        martialist!["damage"]!["magicMultiplier"] = 0;
-        martialist["damage"]!["normalAttack"] = "Both";
+        var fighter = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-15", CancellationToken);
+        fighter!["damage"]!["magicMultiplier"] = 0;
+        fighter["damage"]!["normalAttack"] = "Both";
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-15", martialist, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-15", fighter, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);

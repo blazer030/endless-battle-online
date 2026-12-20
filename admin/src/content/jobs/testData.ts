@@ -72,7 +72,7 @@ export const jobs = [
   }),
   jobDto({
     id: "job-15",
-    name: "武術家",
+    name: "格鬥家",
     damage: {
       weights: { strength: 0.8, intelligence: 0, agility: 0.8, spirit: 0 },
       physicalMultiplier: 1,

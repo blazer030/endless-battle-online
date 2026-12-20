@@ -156,7 +156,7 @@ describe("JobListPage", () => {
     })
   })
 
-  // 規格 admin-console「Changing a job's normal attack」：武術家從兩面改成物理，其他傷害設定不變
+  // 規格 admin-console「Changing a job's normal attack」：格鬥家從兩面改成物理，其他傷害設定不變
   it("JobForm_ChangesTheNormalAttack", async () => {
     const calls = renderJobs({ "PUT /admin/content/jobs/job-15": savedStatus })
     const dialog = await openEdit("job-15")
@@ -168,8 +168,8 @@ describe("JobListPage", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
-    const martialist = jobs.find((job) => job.id === "job-15")!
-    expect(lastPut(calls).damage).toEqual({ ...martialist.damage, normalAttack: "Physical" })
+    const fighter = jobs.find((job) => job.id === "job-15")!
+    expect(lastPut(calls).damage).toEqual({ ...fighter.damage, normalAttack: "Physical" })
   })
 
   // 規格 admin-console「A side without damage cannot be chosen」：存檔被拒時，普通攻擊旁顯示檢查失敗

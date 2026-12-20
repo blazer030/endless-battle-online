@@ -36,6 +36,13 @@ describe("jobTexts", () => {
     expect(jobTexts["job-16"]?.description).not.toContain("舞者")
   })
 
+  // 規格 tier-two-fighter-skills「The job detail shows the new English name」
+  it("Class II 的格鬥家用 Fighter，介紹寫格鬥家、不再寫武術家", () => {
+    expect(jobTexts["job-15"]?.english).toBe("Fighter")
+    expect(jobTexts["job-15"]?.description).toContain("格鬥家")
+    expect(jobTexts["job-15"]?.description).not.toContain("武術家")
+  })
+
   it("Class II 的祈禱師用 Priest 與一句介紹", () => {
     expect(jobTexts["job-13"]).toEqual({
       english: "Priest",
