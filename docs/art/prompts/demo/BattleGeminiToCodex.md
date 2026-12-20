@@ -467,6 +467,9 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 圖 1 改用男劍士新版待機（同職業的男生，跟女吟遊詩人、女魔導師一樣）：`REFS['swordsman-m']` 寫不照他的短翹髮、臉、棕皮手套、單邊肩甲與體型。圖 3 是男劍士 12/14 確定的 Gemini 動作圖。各格文字沿用 12/14 那包（舉起、揮擊、閃避、勝利照男劍士，倒下補沒有手碰到劍）。
   - 男劍士的原圖存在 `out/prompt-pack-11-swordsman-m/pose/gemini-pose.webp`，透明底有雜點，切格資料夾裡沒有原圖：產生器找不到 `gemini/<鍵>-pose/gemini-pose.webp` 時，改用 post11 切好的 11 格排回 4×3（白底、腳底對齊），圖 3 為 2080×1560。
   - 舊包備份在 `out/prompt-pack-11-swordsman-f/pose-before-20261220/`（含 12/14 的女劍士 Gemini 圖）。重跑男劍士、女吟遊詩人的包：提示詞與圖逐字相同；男劍士的 prompts.md 只差喝藥那行（之後拿掉沒面罩職業的「面罩拉到脖子」，跟這次無關）。
+  - Gemini 圖（使用者貼回）存 `gemini/swordsman-f-pose2/gemini-pose.webp`（1152×864）→ `post11.py … trial-gempose2-swordsman-f` → 放大 1.75 倍到 `swordsman-f-pose2-x175/` → `make.py swordsman-f-pose2-x175 swfptpl`。畫風錨點 `swfpstyle-codex-idle.png` 用現用待機格。
+  - Codex `run-swfp.sh`：共通說明沿用 `swfbrief-common.txt`；B 只寫受擊 > <（閃避格用她自己的 Gemini 格，不再換男劍士的格）；C 沿用 `swfbrief-C2` 的臉不偏紅。三張各一次。
+  - 膚色 A (250,222,194)、B (248,218,191)、C (241～248,209,176) 偏紅；`skinfix.py` 把 B、C 校正成 A 張 → `swfps-*` → `post.py swfps src=swordsman-f-pose2-x175`（比例 0.685、0.674、0.685）→ `post11.py codexfromgem/swfps-4x3.png swordsman-f-codexfromgem2 trial-swfpcfg-swordsman-f`（360×335，anchor 0.9343）。對照 `compare4.py swfp` → `shots/cfg4swfp-*.png`。素材庫 v620 候選 `swordsman-f-codexgem2`（v619 是畫布類型自己的更新，板子沒變）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
