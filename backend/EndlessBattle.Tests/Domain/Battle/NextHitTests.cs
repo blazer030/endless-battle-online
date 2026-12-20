@@ -168,6 +168,19 @@ public class NextHitTests
         Assert.Equal([(1, 130), (1, 20), (2, 100), (2, 20)], PlayerHits(outcome).Take(4));
     }
 
+    // 下一擊在普通攻擊命中後的輔助技能（欄位 1）發動，同一回合接著的迴響（欄位 3）20 不乘、也不用掉；
+    // 第 2 回合的普通攻擊才吃到 130
+    [Fact]
+    public void A_follow_up_strike_after_the_activation_leaves_it_in_force()
+    {
+        var afterHit = new EquippedSkill(new SkillDefinition("focus", "focus", SkillType.Active, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 40, ChanceAlways, [], [Thirty])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Fighter(100), Harmless, [Initiative, afterHit, Echo()], new ScriptedRandom(0.5));
+
+        Assert.Equal([(1, 100), (1, 20), (2, 130), (2, 20)], PlayerHits(outcome).Take(4));
+    }
+
     // 怪物先攻：主角反射 30% 的 30 不乘；之後主角自己的一下照樣 130
     [Fact]
     public void Reflected_damage_does_not_take_it()
