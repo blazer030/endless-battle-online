@@ -231,6 +231,7 @@ public class OfficialJobStatsTests
     private static readonly Dictionary<string, ProficiencyRequirement[]> MoreThanOneRequirement = new()
     {
         ["job-18"] = [new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 3)],
+        ["job-19"] = [new ProficiencyRequirement("job-7", 3), new ProficiencyRequirement("job-8", 3)],
     };
 
     [Fact]

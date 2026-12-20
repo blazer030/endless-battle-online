@@ -784,6 +784,91 @@ test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
 })
 
+// 正式內容的咒術師（job-19）：上一階術士，要術士 Lv 3 與盜賊 Lv 3；清單還沒有它的任何圖
+const hexer = (sorcererLevel: number, thiefLevel: number, current = false) =>
+  makeJobChoice({
+    id: "job-19",
+    name: "咒術師",
+    tier: 2,
+    parentId: "job-7",
+    parentName: "術士",
+    proficiencyRequirements: [
+      {
+        jobId: "job-7",
+        name: "術士",
+        level: 3,
+        currentLevel: sorcererLevel,
+        met: sorcererLevel >= 3,
+      },
+      { jobId: "job-8", name: "盜賊", level: 3, currentLevel: thiefLevel, met: thiefLevel >= 3 },
+    ],
+    current,
+    eligible: !current && sorcererLevel >= 3 && thiefLevel >= 3,
+  })
+
+// 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The job is shown before its images arrive」：
+// 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用術士的
+test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-19", jobName: "咒術師" }),
+      getJobs: vi
+        .fn()
+        .mockResolvedValue([
+          ...jobChoices({ current: "job-19", proficiency: { "job-7": 19_000, "job-8": 19_000 } }),
+          hexer(3, 3, true),
+        ]),
+    }),
+  })
+
+  const portrait = document.querySelector(".character__portrait")!
+  expect(portrait).toHaveTextContent("立繪待補")
+  expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+  openJobs()
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+  const row = within(jobsList()).getByRole("button", { name: "咒術師" })
+  expect(row.querySelector('img[data-asset="job-scenes/job-19"]')).toHaveAttribute(
+    "src",
+    jobScenePlaceholder,
+  )
+  expect(row.querySelector('img[data-asset="job-icons/job-19"]')).toHaveAttribute(
+    "src",
+    jobIconPlaceholder,
+  )
+  fireEvent.click(row)
+  const detail = jobDetailRegion()
+  expect(detail.querySelector('img[data-asset="job-backgrounds/job-19"]')).toHaveAttribute(
+    "src",
+    jobBackgroundPlaceholder,
+  )
+  expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
+    "data-asset",
+    "job-seals/job-7",
+  )
+})
+
+// 規格同一份的「咒術師 is on the advancement routes of 術士 and 盜賊」：兩邊各一列，咒術師的前一階職業是術士
+test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue([...jobChoices(), hexer(0, 0)]),
+    }),
+  })
+
+  openDetailOf("術士")
+  expect(within(jobDetailRegion()).getAllByRole("button", { name: "咒術師" })).toHaveLength(1)
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "盜賊" }))
+  const thiefRoute = within(jobDetailRegion()).getAllByRole("button", { name: "咒術師" })
+  expect(thiefRoute).toHaveLength(1)
+
+  fireEvent.click(thiefRoute[0]!)
+  const detail = jobDetailRegion()
+  expect(detail).toHaveTextContent("前一階職業")
+  expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
+  expect(within(detail).queryByRole("button", { name: "盜賊" })).toBeNull()
+})
+
 // 規格「Detail proficiency at level 5」：沒有數字、整條金色
 test("DetailProficiencyAtLevelFive", async () => {
   await renderCharacter({

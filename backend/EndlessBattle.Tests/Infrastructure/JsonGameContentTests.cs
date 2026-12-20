@@ -293,6 +293,7 @@ public class JsonGameContentTests
             ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70, NormalAttack.Both),
             ["job-17"] = Damage(0.8, 0, 0, 0.9, 0.6, 0.4, 70, NormalAttack.Both),
             ["job-18"] = Damage(0.9, 0.9, 0, 0, 0.6, 0.6, 70, NormalAttack.Both),
+            ["job-19"] = Damage(0, 1.2, 0.4, 0, 0.5, 1, 70, NormalAttack.Magic),
         };
 
         Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));

@@ -697,7 +697,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         }
     }
 
-    // 正式內容（job-6 戰士、job-7 術士、job-8 盜賊、job-18 元素劍士）的 API 主機
+    // 正式內容（job-6 戰士、job-7 術士、job-8 盜賊、job-18 元素劍士、job-19 咒術師）的 API 主機
     private static WebApplicationFactory<Program> WithOfficialContent(EndlessBattleApiFactory factory) =>
         factory.WithWebHostBuilder(builder => builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
 
@@ -773,5 +773,57 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         var group = overview.GetProperty("jobs").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "job-18");
         var listed = group.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-613");
         Assert.Equal((1, true), (listed.GetProperty("level").GetInt32(), listed.GetProperty("mastery").GetBoolean()));
+    }
+
+    // 規格 tier-two-hexer-skills「Both jobs are needed」：術士轉咒術師；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點、Lv 5 是 50,000 點
+    [Theory]
+    [InlineData(19_000, 19_000, null)]
+    [InlineData(19_000, 10_000, "PROFICIENCY_LEVEL_TOO_LOW:job-8")]
+    [InlineData(10_000, 50_000, "PROFICIENCY_LEVEL_TOO_LOW:job-7")]
+    [InlineData(0, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-7,PROFICIENCY_LEVEL_TOO_LOW:job-8")]
+    public async Task ChangeToHexer_NeedsBothJobs(long sorcererPoints, long thiefPoints, string? reasons)
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-7");
+        await AddOfficialProficiencyAsync(factory, characterId, "job-7", sorcererPoints);
+        await AddOfficialProficiencyAsync(factory, characterId, "job-8", thiefPoints);
+
+        var response = await ChangeAsync(client, "job-19");
+
+        if (reasons is null)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+            Assert.Equal("job-19", me.GetProperty("jobId").GetString());
+            Assert.Equal("咒術師", (await JobsByIdAsync(client))["job-19"].GetProperty("name").GetString());
+            return;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(reasons.Split(','), problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal("job-7", (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
+    }
+
+    // 規格「The job list shows both conditions」：術士 Lv 3（19,000 點）、盜賊 Lv 1（4,000 點）→ 咒術師不能轉，術士一項達成、盜賊一項沒有，上一階是術士
+    [Fact]
+    public async Task JobList_ShowsBothConditionsOfTheHexer()
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-7");
+        await AddOfficialProficiencyAsync(factory, characterId, "job-7", 19_000);
+        await AddOfficialProficiencyAsync(factory, characterId, "job-8", 4_000);
+
+        var hexer = (await JobsByIdAsync(client))["job-19"];
+
+        Assert.False(hexer.GetProperty("eligible").GetBoolean());
+        Assert.Equal("job-7", hexer.GetProperty("parentId").GetString());
+        Assert.Equal(
+            [("job-7", "術士", 3, 3, true), ("job-8", "盜賊", 3, 1, false)],
+            hexer.GetProperty("proficiencyRequirements").EnumerateArray().Select(requirement => (
+                requirement.GetProperty("jobId").GetString(), requirement.GetProperty("name").GetString(), requirement.GetProperty("level").GetInt32(),
+                requirement.GetProperty("currentLevel").GetInt32(), requirement.GetProperty("met").GetBoolean())));
     }
 }

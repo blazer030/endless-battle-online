@@ -30,4 +30,5 @@ export const jobTexts: Record<string, JobText> = {
     english: "Spellblade",
     description: "將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。",
   },
+  "job-19": { english: "Hexer", description: "用毒與詛咒磨垮對手的咒術師。" },
 }

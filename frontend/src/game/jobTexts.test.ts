@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { jobTexts } from "./jobTexts"
 
-// backend/content/jobs.json 的職業（2026-12-02 抽出 12 個，2026-12-20 加元素劍士）；前端測試不讀後端內容檔
+// backend/content/jobs.json 的職業（2026-12-02 抽出 12 個，2026-12-20 加元素劍士，2026-12-21 加咒術師）；前端測試不讀後端內容檔
 const jobIds = [
   "job-6",
   "job-7",
@@ -16,6 +16,7 @@ const jobIds = [
   "job-16",
   "job-17",
   "job-18",
+  "job-19",
 ]
 
 describe("jobTexts", () => {
@@ -29,6 +30,14 @@ describe("jobTexts", () => {
     expect(jobTexts["job-18"]).toEqual({
       english: "Spellblade",
       description: "將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。",
+    })
+  })
+
+  // 規格 tier-two-hexer-skills「The job pages and the skill pages name the hexer」
+  it("Class II 的咒術師用 Hexer 與一句介紹", () => {
+    expect(jobTexts["job-19"]).toEqual({
+      english: "Hexer",
+      description: "用毒與詛咒磨垮對手的咒術師。",
     })
   })
 
