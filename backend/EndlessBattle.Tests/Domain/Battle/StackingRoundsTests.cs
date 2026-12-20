@@ -205,8 +205,19 @@ public class StackingRoundsTests
         Assert.Equal([135], PlayerHitsByRound(outcome)[3]);
     }
 
-    // 被 when 略過的一筆不是落空：第一筆落空（歸零）、第二筆命中（1 層）、第三筆 AllPreviousStrikesHit 被略過 → 還是 1 層。
-    // 規格例表這一列寫「6 層 → 6」，但第三筆要被略過，同一次出手前面一定有落空的一下、已經歸零，那一列做不出來；這裡照它要說的「略過不算落空」測
+    // 規格例表「the first hit of an action misses and the strike entry after it ... is skipped」：6 層，第一下落空歸零、後面那筆被略過 → 0 層
+    [Fact]
+    public void A_miss_and_a_skipped_strike_entry_leave_no_layers()
+    {
+        var waiting = Physical(1) with { When = StrikeWhen.AllPreviousStrikesHit };
+
+        var hits = PlayerHitsByRound(Run([Strikes("six", 1, [Physical(6)]), Strikes("pair", 2, [Missing(), waiting]), Momentum(resetOnMiss: true)]));
+
+        Assert.Equal([0], hits[2]);
+        Assert.Equal([100], hits[3]);
+    }
+
+    // 被 when 略過的一筆不加也不減：第一筆落空（歸零）、第二筆命中（1 層）、第三筆 AllPreviousStrikesHit 被略過 → 還是 1 層
     [Fact]
     public void A_strike_entry_skipped_by_its_when_is_not_a_miss()
     {
@@ -297,5 +308,33 @@ public class StackingRoundsTests
 
         Assert.Equal(CombatFormulas.Mitigate(100, 96, 0), hits[1][2]);
         Assert.Equal([0, CombatFormulas.Mitigate(100, 100, 0)], hits[2]);
+    }
+
+    // 無視護甲 percent%、最多 maximum 層、落空不歸零
+    private static EquippedSkill Piercing(int percent, int maximum) =>
+        new(new SkillDefinition("armor-piercing", "斬鐵", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new ArmorIgnoreEffect(percent) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, maximum) }])]), 1, 4);
+
+    // 每個效果各自記層數：第 1 回合三下（兩個都 3 層）；第 2 回合第一下落空 → 落空歸零的氣貫 0 層、不歸零的無視護甲還是 3 層，
+    // 第二下傷害 100、護甲 100 無視 6%
+    [Fact]
+    public void A_miss_drops_only_the_layers_that_reset()
+    {
+        var monster = Monster() with { PhysicalArmor = 100 };
+
+        var hits = PlayerHitsByRound(Run([Strikes("three", 1, [Physical(3)]), Strikes("pair", 2, [Missing(), Physical(1)]), Momentum(resetOnMiss: true), Piercing(2, 5)], monster));
+
+        Assert.Equal([0, CombatFormulas.Mitigate(100, 94, 0)], hits[2]);
+    }
+
+    // 最多層數各算各的：第 1 回合六下 → 氣貫 6 層（130）、無視護甲停在 2 層（無視 4%）
+    [Fact]
+    public void Each_effect_stops_at_its_own_maximum()
+    {
+        var monster = Monster() with { PhysicalArmor = 100 };
+
+        var hits = PlayerHitsByRound(Run([Strikes("six", 1, [Physical(6)]), Momentum(), Piercing(2, 2)], monster));
+
+        Assert.Equal([CombatFormulas.Mitigate(130, 96, 0)], hits[2]);
     }
 }

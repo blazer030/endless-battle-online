@@ -4583,43 +4583,44 @@ public class JsonGameContentTests
         AssertSkillsRejected(AlwaysOnEffect("momentum", Stacked("PhysicalArmor", "\"percent\": -5", target: "Opponent")), "momentum 第 1 級");
     }
 
-    // 同一條規格的例表：可以載入的標 true，其餘各違反一項
-    public static TheoryData<string, bool> FighterStackingEffects => new()
+    // 同一條規格的例表：可以載入的訊息是 null，其餘各違反一項、訊息接在「技能 momentum 第 1 級」之後。
+    // extension 那一列先被 extension 的規則擋下（rounds 0 不能有 extension），到不了累加的檢查
+    public static TheoryData<string, string?> FighterStackingEffects => new()
     {
-        { AlwaysOnEffect("momentum", """{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "stacking": { "trigger": "AttackHit", "maximum": 10 } }"""), false },
-        { AlwaysOnEffect("momentum", Stacked("PhysicalArmor", "\"percent\": -5", target: "Opponent")), false },
-        { AlwaysOnEffect("momentum", Stacked("PhysicalCriticalDamage", "\"amount\": 5")), false },
-        { AlwaysOnEffect("momentum", Stacked(target: "OwnSide")), false },
-        { AlwaysOnEffect("momentum", Stacked(value: "\"scaling\": [{ \"basis\": \"Strength\", \"ratio\": 1 }]")), false },
-        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": -5")), false },
-        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": 0")), false },
-        { AlwaysOnEffect("momentum", Stacked(rounds: "3")), false },
-        { SkillJson("momentum", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, """[{ "kind": "Chance", "percent": 100 }]""", "[" + Stacked() + "]")), false },
-        { SkillJson("momentum", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{Stacked()}}] }]""")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"trigger\": \"Evaded\"")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"openingRounds\": 3")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"chance\": 50")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"when\": \"AnyStrikeHit\"")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"whileHitPointsBelow\": 50")), false },
-        { AlwaysOnEffect("momentum", Stacked(extra: ", \"extension\": { \"trigger\": \"AttackSkillHit\", \"rounds\": 1, \"maximum\": 2 }")), false },
-        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 0")), false },
-        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 0")), false },
-        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"resetOnMiss\": 1")), false },
-        { AlwaysOnEffect("momentum", Stacked("HitRating", "\"percent\": 2", stacking: "\"maximum\": 5")), true },
-        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 5, \"resetOnMiss\": true")), true },
+        { AlwaysOnEffect("momentum", """{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "stacking": { "trigger": "AttackHit", "maximum": 10 } }"""), "的 DamageReduction 不能有 stacking" },
+        { AlwaysOnEffect("momentum", Stacked("PhysicalArmor", "\"percent\": -5", target: "Opponent")), "的效果 StatChange 帶 stacking 時只能作用在自己（Caster）" },
+        { AlwaysOnEffect("momentum", Stacked("PhysicalCriticalDamage", "\"amount\": 5")), "的效果 StatChange 帶 stacking 時只能用 percent" },
+        { AlwaysOnEffect("momentum", Stacked(target: "OwnSide")), "的效果 StatChange 帶 stacking 時只能作用在自己（Caster）" },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"scaling\": [{ \"basis\": \"Strength\", \"ratio\": 1 }]")), "的效果 StatChange 帶 stacking 時只能用 percent" },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": -5")), "的效果 StatChange 帶 stacking 時 percent 要大於 0" },
+        { AlwaysOnEffect("momentum", Stacked(value: "\"percent\": 0")), "的效果 StatChange 帶 stacking 時 percent 要大於 0" },
+        { AlwaysOnEffect("momentum", Stacked(rounds: "3")), "的效果 StatChange 帶 stacking 時 rounds 必須是 0" },
+        { SkillJson("momentum", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, """[{ "kind": "Chance", "percent": 100 }]""", "[" + Stacked() + "]")), "的效果 StatChange 帶 stacking 時只能放在沒有發動條件（常駐）的一級" },
+        { SkillJson("momentum", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{Stacked()}}] }]""")), "的 onHit 效果 StatChange 不能有 stacking" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"trigger\": \"Evaded\"")), "的效果 StatChange 帶 stacking 時不能有 trigger" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"openingRounds\": 3")), "的效果 StatChange 帶 stacking 時不能有 openingRounds" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"chance\": 50")), "的效果 StatChange 帶 stacking 時不能有 chance" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"when\": \"AnyStrikeHit\"")), "的效果 StatChange 帶 stacking 時不能有 when" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"whileHitPointsBelow\": 50")), "的效果 StatChange 帶 stacking 時不能有 whileHitPointsBelow" },
+        { AlwaysOnEffect("momentum", Stacked(extra: ", \"extension\": { \"trigger\": \"AttackSkillHit\", \"rounds\": 1, \"maximum\": 2 }")), "的效果 extension 只能放在持續至少 1 回合的效果" },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 0")), "的效果 StatChange 的 stacking.maximum 至少要 1" },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 0")), "的效果 StatChange 的 stacking.rounds 至少要 1" },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"resetOnMiss\": 1")), "的 resetOnMiss 必須是 true 或 false" },
+        { AlwaysOnEffect("momentum", Stacked("HitRating", "\"percent\": 2", stacking: "\"maximum\": 5")), null },
+        { AlwaysOnEffect("momentum", Stacked(stacking: "\"maximum\": 10, \"rounds\": 5, \"resetOnMiss\": true")), null },
     };
 
     [Theory]
     [MemberData(nameof(FighterStackingEffects))]
-    public void Stacked_stat_change_is_checked_at_load(string skill, bool loads)
+    public void Stacked_stat_change_is_checked_at_load(string skill, string? refusal)
     {
-        if (loads)
+        if (refusal is null)
         {
             Assert.NotNull(Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("momentum").LevelAt(1).Effects.Single()).Stacking);
         }
         else
         {
-            AssertSkillsRejected(skill, "momentum 第 1 級");
+            AssertSkillsRejected(skill, "momentum 第 1 級" + refusal);
         }
     }
 
@@ -4627,7 +4628,7 @@ public class JsonGameContentTests
     [Fact]
     public void Armor_ignore_stacking_rounds_must_be_at_least_one()
     {
-        AssertSkillsRejected(AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 0 } }"""), "cleave 第 1 級");
+        AssertSkillsRejected(AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 0 } }"""), "cleave 第 1 級的效果 ArmorIgnore 的 stacking.rounds 至少要 1");
     }
 
     // 無視護甲和減少冷卻一樣沒有 rounds 欄位（後台紀錄也沒有），寫了就擋下，回合數是 0 也一樣
