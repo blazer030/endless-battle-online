@@ -10,17 +10,17 @@ public class HexerPartsForMonstersTests
 {
     private static readonly BattleRatings Ratings = new(10, 10, 10, 10, 10, 10, 10, StatusResistance: 0);
 
-    private static CombatantState Hero(int strength = 10) =>
+    private static CombatantState Hero(int strength = 10, int statusResistance = 0) =>
         new(10_000, 10_000, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings };
+            { EntryRatings = Ratings with { StatusResistance = statusResistance } };
 
-    private static CombatantState Monster(int strength = 20, int manaPoints = 0) =>
+    private static CombatantState Monster(int strength = 20, int manaPoints = 0, int statusResistance = 0) =>
         new(100_000, 100_000, manaPoints, manaPoints, Damage.Fixed(10), null, 0, 0, Agility: 100, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings };
+            { EntryRatings = Ratings with { StatusResistance = statusResistance } };
 
-    private static BattlePet Pet(int hp = 1000, double entry = 100, int strength = 10, params EquippedSkill[] skills) =>
+    private static BattlePet Pet(int hp = 1000, double entry = 100, int strength = 10, int statusResistance = 0, params EquippedSkill[] skills) =>
         new("小白", new CombatantState(hp, hp, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings }, skills, entry);
+            { EntryRatings = Ratings with { StatusResistance = statusResistance } }, skills, entry);
 
     // 機率 100 的攻擊技能：照物理傷害打一下，打中時疊層的持續傷害（一層＝力量 × 1、4 回合）；skillPoints 是每次的 SP 消耗
     private static EquippedSkill Poisoner(string id, int perApplication, int cooldown, int skillPoints = 0) =>
@@ -58,6 +58,33 @@ public class HexerPartsForMonstersTests
     // 第 1 回合寵物登場失敗（登場率 50、擲 0.5），第 2 回合的登場擲骰（第 11 個亂數）擲 0.1 → 登場；第 3 回合活力過、是怪物的目標。
     // 怪物 SP 20、每次 10、冷卻 1：只在第 1、3 回合施放
     private static ScriptedRandom PetEntersInRoundTwo() => new(0.5, [.. Enumerable.Repeat(0.5, 10), 0.1]);
+
+    // 規格 combat-formulas「Spirit resists stun, silence and damage over time」：疊層的一跳不乘抵抗率。三方的異常狀態抵抗值 10 對精神 10（抵抗率 30%），
+    // 施加擲 0.5 會過；每一跳都是一層的量（主角、寵物的力量 10，怪物的 20）× 層數，不是打七折
+    [Fact]
+    public void Layered_ticks_between_the_hero_and_the_monster_are_not_reduced_by_resistance()
+    {
+        var outcome = WogBattle.Run(Hero(statusResistance: 10), Monster(statusResistance: 10), [Poisoner("hero-poison", perApplication: 1, cooldown: 1)], null,
+            new ScriptedRandom(0.5), pet: null, monsterSkills: [Poisoner("monster-poison", perApplication: 1, cooldown: 1)]);
+
+        var ticks = Ticks(outcome).Where(tick => tick.Round <= 8).ToList();
+        Assert.Contains(ticks, tick => tick is { Caster: CombatSide.Player, Opponent: CombatSide.Monster });
+        Assert.Contains(ticks, tick => tick is { Caster: CombatSide.Monster, Opponent: CombatSide.Player });
+        Assert.All(ticks, tick => Assert.Equal(tick.Layers * (tick.Caster == CombatSide.Monster ? 20 : 10), tick.Damage));
+    }
+
+    [Fact]
+    public void Layered_ticks_between_the_pet_and_the_monster_are_not_reduced_by_resistance()
+    {
+        var outcome = WogBattle.Run(Hero(statusResistance: 10), Monster(statusResistance: 10), [], null, new ScriptedRandom(0.5),
+            Pet(statusResistance: 10, skills: Poisoner("pet-poison", perApplication: 1, cooldown: 1)),
+            monsterSkills: [Poisoner("monster-poison", perApplication: 1, cooldown: 1)]);
+
+        var ticks = Ticks(outcome).Where(tick => tick.Round <= 8).ToList();
+        Assert.Contains(ticks, tick => tick is { Caster: CombatSide.Pet, Opponent: CombatSide.Monster });
+        Assert.Contains(ticks, tick => tick is { Caster: CombatSide.Monster, Opponent: CombatSide.Pet });
+        Assert.All(ticks, tick => Assert.Equal(tick.Layers * (tick.Caster == CombatSide.Monster ? 20 : 10), tick.Damage));
+    }
 
     // 規格「A monster's poison is kept per target」：第 1 回合疊在主角身上、第 3 回合疊在寵物身上，各 1 層 20；
     // 第 4 回合兩邊各跳 20、1 層，主角的最後一跳在第 5 回合

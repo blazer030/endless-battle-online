@@ -100,6 +100,16 @@ public class DamageOverTimeBoostTests
         Assert.Equal((2, tick), (Ticks(outcome)[0].Round, Ticks(outcome)[0].Damage));
     }
 
+    // 疊層的一跳帶強化與暴擊、抵抗率 30%（怪物抵抗值 10 對主角精神 10）：一層 20 × 1 層 × 1.15 × 暴擊 150% = 34.5 → 35，不乘抵抗率；
+    // 擲 0.01：施加（70%）與暴擊都過
+    [Fact]
+    public void A_raised_critical_layered_tick_is_not_reduced_by_resistance()
+    {
+        var outcome = WogBattle.Run(Hero(magicCritical: 100), Monster(statusResistance: 10), [Initiative, Hex(1), AlwaysOn("boost", 2, Boost(15, critical: true))], new ScriptedRandom(0.01));
+
+        Assert.Equal((2, 35, true), Ticks(outcome)[0]);
+    }
+
     private static EquippedSkill GuaranteedOnEvasion => AlwaysOn("guaranteed", 5, new GuaranteedStrikeEffect(AlwaysHit: true, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded });
 
     // 規格「A guaranteed critical does not reach a tick」：主角先攻落空、怪物落空 → 主角下一次出手必中必暴擊；第 2 回合開頭的那一跳在出手之前，
@@ -168,11 +178,11 @@ public class DamageOverTimeBoostTests
     {
         var (outcome, random) = BoostBaseline.Run();
 
-        Assert.Equal(("curse:45,hex:17,curse:45,hex:17,curse:45,hex:34,hex:34,curse:45,hex:50,curse:45,hex:50,curse:45,hex:50,hex:50,curse:45,hex:50,curse:45,hex:50,curse:45,hex:50,hex:50,curse:45,hex:50,curse:45,hex:50,curse:45,hex:50,hex:50,curse:45,hex:50,curse:45,hex:50", 137), (BoostBaseline.Dump(outcome), random.Consumed));
+        Assert.Equal(("curse:45,hex:24,curse:45,hex:24,curse:45,hex:48,hex:48,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72", 130), (BoostBaseline.Dump(outcome), random.Consumed));
     }
 }
 
-// 沒有強化的戰鬥：暴擊值不是 0、有不疊層與疊層的持續傷害（期望值取自這一項之前的程式）
+// 沒有強化的戰鬥：暴擊值不是 0、有不疊層與疊層的持續傷害（期望值取自這一項之前的程式；疊層的一跳不乘抵抗率之後，hex 從 17／34／50 變成 24／48／72）
 internal static class BoostBaseline
 {
     private static BattleRatings Ratings(int hit, int critical) => new(Hit: hit, Evasion: 10, PhysicalCritical: critical, MagicCritical: critical,

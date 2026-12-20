@@ -11,8 +11,8 @@ public class LayeredDamageOverTimeTests
     private static BattleRatings Ratings(int hit, int statusResistance = 0) => new(Hit: hit, Evasion: 0, PhysicalCritical: 0, MagicCritical: 0,
         PhysicalCriticalResistance: 100, MagicCriticalResistance: 100, MagicResistance: 0, StatusResistance: statusResistance);
 
-    private static CombatantState Hero(int manaPoints, int magic = 200) =>
-        new(100_000, 100_000, manaPoints, manaPoints, Damage.Fixed(10), Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 20)
+    private static CombatantState Hero(int manaPoints, int magic = 200, int spirit = 10) =>
+        new(100_000, 100_000, manaPoints, manaPoints, Damage.Fixed(10), Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: spirit, Element: 0, Strength: 20, Intelligence: 20)
             { EntryRatings = Ratings(hit: 100) };
 
     private static CombatantState Monster(int statusResistance = 0, int healthPoints = 1_000_000) =>
@@ -163,10 +163,10 @@ public class LayeredDamageOverTimeTests
         return rounds;
     }
 
-    // 例表：一層的量、層數、抵抗率（怪物的抵抗值對主角精神 10）、傷害上限 → 第 2 回合那一跳
+    // 例表：一層的量、層數、抵抗率（怪物的抵抗值對主角精神 10）、傷害上限 → 第 2 回合那一跳；抵抗率 30% 不改一跳
     [Theory]
     [InlineData(125, 3, 0, 1_000_000, 0, 38)]
-    [InlineData(200, 2, 10, 1_000_000, 0, 28)]
+    [InlineData(200, 2, 10, 1_000_000, 0, 40)]
     [InlineData(200, 5, 0, 500, 10, 50)]
     public void A_tick_is_one_amount(int magic, int layers, int statusResistance, int monsterHealthPoints, double damageCap, int tick)
     {
@@ -177,6 +177,19 @@ public class LayeredDamageOverTimeTests
             new ScriptedRandom(0.5), pet: null, monsterSkills: monsterSkills);
 
         Assert.Equal((2, layers, tick), Ticks(outcome)[0]);
+    }
+
+    // 規格 combat-formulas「Resistance by ratio」最後一欄：抵抗率 12／30／40／48% 時，疊層的一跳 100 仍是 100（施加照樣要擲過）
+    [Theory]
+    [InlineData(1000, 4000)]
+    [InlineData(1000, 1000)]
+    [InlineData(2000, 1000)]
+    [InlineData(4000, 1000)]
+    public void A_layered_tick_is_not_reduced_by_resistance(int statusResistance, int spirit)
+    {
+        var outcome = WogBattle.Run(Hero(manaPoints: 10, magic: 1000, spirit), Monster(statusResistance), [Hex(cooldown: 1, Poison(1, 1))], new ScriptedRandom(0.01));
+
+        Assert.Equal((2, 1, 100), Ticks(outcome)[0]);
     }
 
     // 規格「A `DamageOverTime` without `layers` SHALL behave as before」：一級效果裡的持續傷害與 onHit 的持續傷害（都不疊層），

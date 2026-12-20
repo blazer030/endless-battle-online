@@ -1038,7 +1038,7 @@ public static class WogBattle
             return playerFighter.HealthPoints == 0;
         }
 
-        // 回合開頭結算持續傷害，我方造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
+        // 回合開頭結算持續傷害，我方造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，不疊層的只乘（1−對手的抵抗率）。回傳是否有人倒下
         bool DamageOverTime()
         {
             // 主角的、在場寵物的、怪物對主角的、怪物對在場寵物的依序結算；寵物在這裡倒下時戰鬥繼續
@@ -1063,7 +1063,9 @@ public static class WogBattle
                         boosted = boosted * percent / 100;
                     }
 
-                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(boosted, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
+                    // 疊層的一跳不乘抵抗率：抵抗只在施加時擲（規格 combat-formulas「Spirit resists stun, silence and damage over time」）
+                    var resistance = layers is null ? ResistanceOf(target, caster) : 0;
+                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(boosted, resistance), target.Initial.MaxHealthPoints);
                     var skillPointsLoss = TakeSkillPoints(target, tick, target.Caster.Current);
                     var damage = tick - skillPointsLoss;
                     Damage(target, damage);
