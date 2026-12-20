@@ -42,7 +42,9 @@ public sealed record BattleModifiers(
     int? DefenseElement = null,
     double ElementAdvantagePercent = 0,
     double DamageOverTimePercent = 0,
-    bool DamageOverTimeCritical = false)
+    bool DamageOverTimeCritical = false,
+    double SkillActivationChance = 1,
+    double EnemySkillActivationChance = 1)
 {
     // 常駐的無視護甲：自己每一下攻擊無視對手護甲的百分比（和出手調整的 IgnoreArmor 相加、最多 100）
     public double ArmorIgnorePercent { get; init; }

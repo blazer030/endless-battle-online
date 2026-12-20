@@ -48,6 +48,15 @@ public static class WogBattle
         var monsterTarget = playerFighter;
         // 寵物這回合有沒有動：寵物步驟決定，整回合不變
         var petActs = false;
+        // 對手落在這一方的技能發動機率增減，擲 Chance 條件時當下取（規格 skill-effects「Changing the activation chance of skills」）
+        playerFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Player).EnemySkillActivationChance;
+        if (petFighter is not null)
+        {
+            petFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Pet).EnemySkillActivationChance;
+        }
+
+        monsterFighter.Caster.OpponentSkillActivationChance = () => playerFighter.Caster.Against(CombatSide.Monster).EnemySkillActivationChance
+            * (PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).EnemySkillActivationChance : 1);
         // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲
         IReadOnlyList<EquippedSkill> petStunRolled = [];
         var potionsUsed = 0;

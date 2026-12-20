@@ -129,4 +129,21 @@ public class SkillActivationRateTests
 
         Assert.Equal((2, 0, 0), (cast.Equipped.Level, cast.ManaPointsCost, cast.ManaPointsAfter));
     }
+
+    // 規格 skill-effects「Changing the activation chance of skills」：怪物的發動率與武器技能的發動率就是 Chance 條件，一起乘。
+    // 對手讓這一方 −50：怪物發動率 40 擲 20 發動、21 不發動；武器發動率 12 擲 6 發動、7 不發動
+    [Theory]
+    [InlineData(false, 0.195, 1)]
+    [InlineData(false, 0.205, 0)]
+    [InlineData(true, 0.055, 1)]
+    [InlineData(true, 0.065, 0)]
+    public void A_monsters_activation_rate_and_a_weapon_skills_rate_are_scaled(bool weapon, double roll, int expectedCasts)
+    {
+        IReadOnlyList<EquippedSkill> skills = weapon
+            ? SkillLoadout.WithWeaponSkill([], new WeaponSkillSpec("burst", 2, 12), FindSkill)
+            : [new EquippedSkill(Skill([new SkillCondition(SkillConditionKind.Chance, 50)], Effect).WithActivationRate(40), 1, 1)];
+        var caster = new SkillCaster(Combatant(), skills) { OpponentSkillActivationChance = () => 0.5 };
+
+        Assert.Equal(expectedCasts, caster.CastBeforeAttack(1000, 100, new ScriptedRandom(roll)).Count);
+    }
 }

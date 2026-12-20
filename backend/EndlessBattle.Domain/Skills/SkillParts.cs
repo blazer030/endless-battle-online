@@ -53,6 +53,9 @@ public enum SkillStat
     MagicCriticalResistanceRating,
     MagicResistanceRating,
     StatusResistanceRating,
+
+    // 技能發動機率（規格 skill-effects「Changing the activation chance of skills」）：只用 percent，乘在 Chance 條件上
+    SkillActivationChance,
 }
 
 // SkillPoints 用發動前（扣消耗前）的 SP

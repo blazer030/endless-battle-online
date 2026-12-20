@@ -150,6 +150,9 @@ public sealed class SkillCaster
     // 對手的效果這時開始會落在哪一方，由戰鬥指定；null 表示不分（直接建立的施放者），之後對哪一方都算
     public CombatSide? Target { get; set; }
 
+    // 對手落在這一方的技能發動機率增減（倍率），擲 Chance 條件時當下取；由戰鬥指定，直接建立的施放者沒有
+    public Func<double> OpponentSkillActivationChance { get; set; } = () => 1;
+
     // 面對 side 時的修正值：自己身上的效果全部算，落在對手身上的效果只算落在 side 的（以及不屬於哪一方的）
     public BattleModifiers Against(CombatSide side)
     {
@@ -1111,9 +1114,13 @@ public sealed class SkillCaster
         });
 
     // 依序擲每個 Chance 條件；前面的條件不成立就不擲
-    private static bool ChanceConditionsHold(SkillLevel level, IRandomSource random) =>
+    // Chance 條件照樣擲；機率乘上自己與對手的技能發動機率增減，夾在 0～100（規格 skill-effects「Changing the activation chance of skills」）
+    private bool ChanceConditionsHold(SkillLevel level, IRandomSource random) =>
         level.Conditions.Where(condition => condition.Kind == SkillConditionKind.Chance)
-            .All(condition => PhpRandom.Between(random, 1, 100) <= condition.Percent);
+            .All(condition => PhpRandom.Between(random, 1, 100) <= ActivationChance(condition.Percent));
+
+    private double ActivationChance(double percent) =>
+        Math.Clamp(Math.Round(percent * Current.SkillActivationChance * OpponentSkillActivationChance(), 6), 0, 100);
 
     // Percent 以最大值為基準；All 是目前全部的 SP；PercentOfCurrent 以目前的 SP 為基準、不超過 Maximum
     private (int HealthPoints, int ManaPoints, int Money) CostsOf(SkillLevel level, int manaPoints)
@@ -1541,6 +1548,8 @@ public sealed class SkillCaster
                 (SkillTarget.Opponent, SkillStat.MagicDamage) => modifiers with { EnemyMagicDamage = modifiers.EnemyMagicDamage * multiplier },
                 (SkillTarget.Opponent, SkillStat.PhysicalArmor) => modifiers with { EnemyPhysicalArmor = modifiers.EnemyPhysicalArmor * multiplier },
                 (SkillTarget.Opponent, SkillStat.MagicArmor) => modifiers with { EnemyMagicArmor = modifiers.EnemyMagicArmor * multiplier },
+                (SkillTarget.Caster, SkillStat.SkillActivationChance) => modifiers with { SkillActivationChance = modifiers.SkillActivationChance * multiplier },
+                (SkillTarget.Opponent, SkillStat.SkillActivationChance) => modifiers with { EnemySkillActivationChance = modifiers.EnemySkillActivationChance * multiplier },
                 _ => throw new ArgumentOutOfRangeException(nameof(equipped), (target, stat), "這項能力不能用百分比增減"),
             };
         }
