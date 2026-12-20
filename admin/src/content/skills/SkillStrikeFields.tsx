@@ -63,10 +63,8 @@ const modifierKindLabels: Record<StrikeModifierKind, string> = {
   TrueDamageShare: "一部分轉真實傷害",
 }
 
-// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）。
+// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲與一部分轉真實傷害（與載入時相同）。
 // 兩面與普通攻擊的一筆沒有傷害類型、也沒有固定的判定面，每一種都給；表單裡前一個來源留下的判定與類型不算數
-// 一部分轉真實傷害的編輯欄位還沒做，先不給選（讀到的照樣帶過）
-const offeredModifierKinds = strikeModifierKinds.filter((kind) => kind !== "TrueDamageShare")
 
 const fittingModifierKinds = (
   source: StrikeSource,
@@ -74,14 +72,14 @@ const fittingModifierKinds = (
   damageType: StrikeDamageType,
 ) =>
   hasDamageType(source)
-    ? offeredModifierKinds.filter(
+    ? strikeModifierKinds.filter(
         (kind) =>
           !(
             judgedSideOf(source, judgedAs) === "Magic" &&
             (kind === "HitRate" || kind === "AlwaysHit")
-          ) && !(damageType === "True" && kind === "IgnoreArmor"),
+          ) && !(damageType === "True" && (kind === "IgnoreArmor" || kind === "TrueDamageShare")),
       )
-    : offeredModifierKinds
+    : strikeModifierKinds
 
 // 倍率大於 0、不超過 10000（與載入時相同）；空白交給必填的規則
 const strikePercentRange = {

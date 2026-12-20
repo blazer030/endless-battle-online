@@ -225,6 +225,35 @@ describe("skill level strikes", () => {
     ])
   })
 
+  // 規格 admin-console「Add a true damage share to a strike」：存成 { kind: TrueDamageShare, percent: 30 }，預覽的出手那一段帶後台產生的文字
+  it("AddsATrueDamageShare", async () => {
+    const physical: StrikeDto = { source: "PhysicalDamage", percent: 100, damageType: "Physical" }
+    const share = { kind: "TrueDamageShare", percent: 30 }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [physical] })]), {
+      "POST /admin/content/skills/preview": (body: {
+        level: { strikes?: { modifiers?: unknown[] }[] }
+      }) => ({
+        effects:
+          JSON.stringify(body.level.strikes?.[0]?.modifiers) === JSON.stringify([share])
+            ? "造成 100% 物理傷害（30% 轉為真實傷害）"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    const row = await addAdjustment(first, "一部分轉真實傷害")
+    await setNumber(row, "百分比", "30")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent("30% 轉為真實傷害"),
+    )
+    expect(within(row).queryByLabelText("機率")).toBeNull()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([{ ...physical, modifiers: [share] }])
+  })
+
   // 規格 admin-console「Change the threshold of 要害狙擊」：傷害倍率的門檻改成 40，存成帶 opponentHitPointsBelow 的調整；清空就不寫
   it("SkillForm_SavesTheOpponentHitPointsThresholdOfAMultiplier", async () => {
     const multiplied: StrikeDto = {
@@ -337,11 +366,17 @@ describe("skill level strikes", () => {
     await userEvent.click(within(adjustment(first, 2)).getByRole("combobox", { name: "種類" }))
 
     await waitFor(() =>
-      expect(visibleOptions()).toEqual(["傷害倍率", "暴擊率", "無視護甲", "每消耗 1 SP 加傷害"]),
+      expect(visibleOptions()).toEqual([
+        "傷害倍率",
+        "暴擊率",
+        "無視護甲",
+        "每消耗 1 SP 加傷害",
+        "一部分轉真實傷害",
+      ]),
     )
   })
 
-  // 真實傷害的一筆不給無視護甲
+  // 真實傷害的一筆不給無視護甲與一部分轉真實傷害
   it("SkillForm_OffersNoIgnoreArmorOnATrueStrike", async () => {
     renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
     const dialog = await openSkillEdit()
@@ -387,6 +422,7 @@ describe("skill level strikes", () => {
             "必定暴擊",
             "無視護甲",
             "每消耗 1 SP 加傷害",
+            "一部分轉真實傷害",
           ]),
         ),
       )

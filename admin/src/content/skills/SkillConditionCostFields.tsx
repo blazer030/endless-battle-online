@@ -15,6 +15,7 @@ const conditionKindChoices: { value: ConditionRow["kind"]; label: string }[] = [
   { value: "HitPointsBelow", label: "HP 低於" },
   { value: "HitPointsBelowOpponent", label: "HP 比對手低" },
   { value: "StatAbove", label: "能力比對手高" },
+  { value: "SkillPointsBelow", label: "SP 低於" },
 ]
 
 const costKindChoices: { value: CostRow["kind"]; label: string }[] = [
@@ -50,7 +51,7 @@ function ConditionRowFields({ levelIndex, rowName, index, onRemove }: RowProps) 
           />
         </Form.Item>
       </Col>
-      {(kind === "Chance" || kind === "HitPointsBelow") && (
+      {(kind === "Chance" || kind === "HitPointsBelow" || kind === "SkillPointsBelow") && (
         <Col span={6}>
           <Form.Item name={[rowName, "percent"]} label="百分比" rules={[requiredNumber("百分比")]}>
             <InputNumber

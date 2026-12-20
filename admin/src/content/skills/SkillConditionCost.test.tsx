@@ -51,6 +51,23 @@ describe("skill level conditions", () => {
     expect(lastSkillPut(calls).levels[0].conditions).toEqual([{ kind: "HitPointsBelowOpponent" }])
   })
 
+  // 規格 admin-console「Choose the SP condition」：存成 { kind: SkillPointsBelow, percent: 50 }
+  it("ChoosesTheSkillPointsCondition", async () => {
+    const calls = renderSkillPage(skillWith({}))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "條件 1 種類" }), "SP 低於")
+    const percent = within(dialog).getByLabelText("條件 1 百分比")
+    await userEvent.clear(percent)
+    await userEvent.type(percent, "50")
+
+    expect(within(dialog).queryByRole("combobox", { name: "條件 1 能力" })).not.toBeInTheDocument()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].conditions).toEqual([
+      { kind: "SkillPointsBelow", percent: 50 },
+    ])
+  })
+
   it("sends an empty list after removing every condition", async () => {
     const calls = renderSkillPage(skillWith({}))
     const dialog = await openSkillEdit()
