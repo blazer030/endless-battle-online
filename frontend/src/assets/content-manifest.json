@@ -401,6 +401,10 @@
       "file": "skills/skill-611.90a2637a82ee.webp",
       "original": "skills/skill-611.f6d9447287fe.png"
     },
+    "skills/skill-613": {
+      "file": "skills/skill-613.2171ef19fff6.webp",
+      "original": "skills/skill-613.f03d66452d9c.png"
+    },
     "skills/skill-701": {
       "file": "skills/skill-701.da552c3e186a.webp",
       "original": "skills/skill-701.715dd83560bc.png"
@@ -516,6 +520,18 @@
     "skills/skill-773": {
       "file": "skills/skill-773.9258c9003ddc.webp",
       "original": "skills/skill-773.bbe32e38b4b9.png"
+    },
+    "skills/skill-791": {
+      "file": "skills/skill-791.39bf39e8371c.webp",
+      "original": "skills/skill-791.1cac0b56aebc.png"
+    },
+    "skills/skill-792": {
+      "file": "skills/skill-792.dc5b86095cbf.webp",
+      "original": "skills/skill-792.b9fdd7a53293.png"
+    },
+    "skills/skill-793": {
+      "file": "skills/skill-793.e14acb9968b9.webp",
+      "original": "skills/skill-793.6984fd562c4a.png"
     }
   }
 }

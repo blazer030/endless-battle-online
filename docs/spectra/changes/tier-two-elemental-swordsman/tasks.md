@@ -32,8 +32,8 @@
 
 ## 5. 圖
 
-- [ ] 5.1 [after: 3.3] 技能圖示（design「圖」；tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」）：回報主對話需要 EBO-design 交付 skill-791、792、793、613 四張來源圖（不自己動畫布）。做 6.2 之前到的圖用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，確認 `pnpm cli missing skills` 不再列出那一張、其他沒到的照樣列出；沒到的逐張列在回報裡，由主對話記進 `.spectra/todos.json`。列完即完成，不等圖。（2026-12-16 EBO-design 已交付四張：`.design-work/out/skill-codex/skill-<技能編號>.png`，`--dry-run` 預覽在 `.asset-preview/skills/`；照這個任務的時機正式匯入，不用再等交付。）
-- [ ] 5.2 [after: 3.2] 職業圖（design「圖」；tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」）：回報主對話需要 EBO-design 交付立繪男女、職業圖示、職業場景、職業詳細背景與戰鬥圖。做 6.2 之前到的圖用 `pnpm cli import portraits job-18-male|job-18-female`、`job-icons job-18`、`job-scenes job-18`、`job-backgrounds job-18` 匯入，立繪到了才照 `docs/art/README.md` 量 `figureBounds`、`feetOffsets`、`headCenters`、`detailPortraitLefts` 補進前端的對照表；戰鬥圖只收進素材庫、不接進遊戲。沒到的逐張列在回報裡，由主對話記進 `.spectra/todos.json`。列完即完成，不等圖。
+- [x] 5.1 [after: 3.3] 技能圖示（design「圖」；tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」）：回報主對話需要 EBO-design 交付 skill-791、792、793、613 四張來源圖（不自己動畫布）。做 6.2 之前到的圖用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，確認 `pnpm cli missing skills` 不再列出那一張、其他沒到的照樣列出；沒到的逐張列在回報裡，由主對話記進 `.spectra/todos.json`。列完即完成，不等圖。（2026-12-16 EBO-design 已交付四張：`.design-work/out/skill-codex/skill-<技能編號>.png`，`--dry-run` 預覽在 `.asset-preview/skills/`；照這個任務的時機正式匯入，不用再等交付。）
+- [x] 5.2 [after: 3.2] 職業圖（design「圖」；tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」）：回報主對話需要 EBO-design 交付立繪男女、職業圖示、職業場景、職業詳細背景與戰鬥圖。做 6.2 之前到的圖用 `pnpm cli import portraits job-18-male|job-18-female`、`job-icons job-18`、`job-scenes job-18`、`job-backgrounds job-18` 匯入，立繪到了才照 `docs/art/README.md` 量 `figureBounds`、`feetOffsets`、`headCenters`、`detailPortraitLefts` 補進前端的對照表；戰鬥圖只收進素材庫、不接進遊戲。沒到的逐張列在回報裡，由主對話記進 `.spectra/todos.json`。列完即完成，不等圖。
 
 ## 6. 驗收
 
