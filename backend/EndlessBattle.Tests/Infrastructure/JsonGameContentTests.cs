@@ -4536,6 +4536,17 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-effects「Stacking a stat change on attack hits」：自己的能力增減可以帶 stacking
+    [Fact]
+    public void Stat_change_reads_its_stacking()
+    {
+        var skill = AlwaysOnEffect("momentum", """{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": { "trigger": "AttackHit", "maximum": 10 } }""");
+
+        var change = Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("momentum").LevelAt(1).Effects.Single());
+
+        Assert.Equal(new EffectStacking(EffectStackingTrigger.AttackHit, 10), change.Stacking);
+    }
+
     // 無視護甲和減少冷卻一樣沒有 rounds 欄位（後台紀錄也沒有），寫了就擋下，回合數是 0 也一樣
     [Theory]
     [InlineData(0)]

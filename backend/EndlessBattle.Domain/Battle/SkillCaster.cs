@@ -116,7 +116,12 @@ public sealed class SkillCaster
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
         stackingEffects = [.. this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects)
-            .SelectMany(effect => effect is ArmorIgnoreEffect { Stacking: { } stacking } ? new[] { (effect, stacking) } : [])];
+            .SelectMany(effect => effect switch
+            {
+                ArmorIgnoreEffect { Stacking: { } stacking } => new[] { (effect, stacking) },
+                StatChangeEffect { Stacking: { } stacking } => [(effect, stacking)],
+                _ => [],
+            })];
         rescues = [.. this.skills.Where(equipped => equipped.Skill.IsAlwaysOn)
             .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects
                 .Select((effect, index) => (equipped, effect, index))
@@ -1180,7 +1185,8 @@ public sealed class SkillCaster
             switch (effect)
             {
                 case StatChangeEffect { Percent: { } percent } change:
-                    percents[(SelfOrOpponent(change.Target), change.Stat)] = percents.GetValueOrDefault((SelfOrOpponent(change.Target), change.Stat)) + Amplified(change.Target, percent, amplify);
+                    var value = change.Stacking is null ? percent : percent * LayersOf(change);
+                    percents[(SelfOrOpponent(change.Target), change.Stat)] = percents.GetValueOrDefault((SelfOrOpponent(change.Target), change.Stat)) + Amplified(change.Target, value, amplify);
                     break;
                 case StatChangeEffect change:
                     flats[(SelfOrOpponent(change.Target), change.Stat)] = flats.GetValueOrDefault((SelfOrOpponent(change.Target), change.Stat))

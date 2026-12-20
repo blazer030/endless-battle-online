@@ -97,11 +97,14 @@ public enum SkillEffectTrigger { Evaded, NormalAttackHit, CriticalHit }
 // 效果等出手打完後的生效條件：至少一下打中、每一下都打中、至少一下打中且暴擊
 public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit, AnyStrikeCritical }
 
-// Percent、Amount、Scaling 恰好一項有值；可為負。Chance：效果自己的機率，技能發動後才擲（只有對手的能力增減可以有）
+// Percent、Amount、Scaling 恰好一項有值；可為負。Chance：效果自己的機率，技能發動後才擲（只有對手的能力增減可以有）。
+// 有 Stacking 時值是 Percent × 目前層數（規格 skill-effects「Stacking a stat change on attack hits」）
 public sealed record StatChangeEffect(
     SkillTarget Target, SkillStat Stat, double? Percent, double? Amount, IReadOnlyList<SkillScaling>? Scaling, int Rounds) : SkillEffect(Rounds)
 {
     public int? Chance { get; init; }
+
+    public EffectStacking? Stacking { get; init; }
 }
 
 // Chance：效果自己的機率，技能發動後才擲

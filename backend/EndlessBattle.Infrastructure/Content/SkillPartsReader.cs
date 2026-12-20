@@ -103,7 +103,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         switch (kind)
         {
             case "StatChange":
-                AllowEffect(element, kind, "kind", "rounds", "target", "stat", "percent", "amount", "scaling", "chance");
+                AllowEffect(element, kind, "kind", "rounds", "target", "stat", "percent", "amount", "scaling", "chance", "stacking");
                 var percent = OptionalDouble(element, "percent");
                 var amount = OptionalDouble(element, "amount");
                 var scaling = OptionalScaling(element);
@@ -121,6 +121,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     Enum<SkillTarget>(element, "target", "對象"), Enum<SkillStat>(element, "stat", "能力"), percent, amount, scaling, rounds)
                 {
                     Chance = OptionalInt(element, "chance"),
+                    Stacking = OptionalStacking(element),
                 };
             case "BonusDamage":
                 AllowEffect(element, kind, "kind", "rounds", "attackKind", "scaling", "chance");
