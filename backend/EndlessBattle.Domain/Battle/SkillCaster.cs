@@ -1215,10 +1215,11 @@ public sealed class SkillCaster
     };
 
     // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除。
-    // 下一擊不是持續中的效果：效果只有下一擊的技能不算（規格 skill-effects「Strengthening the next hit」）
+    // 下一擊不是持續中的效果：效果只有下一擊的技能不算（規格 skill-effects「Strengthening the next hit」）；沒有效果、只有出手的照樣算
     private bool IsAmplified(EquippedSkill equipped) =>
         equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
-        && equipped.Skill.LevelAt(equipped.Level).Effects is var effects && !effects.Any(effect => effect is BuffAmplifyEffect) && !effects.All(effect => effect is NextHitEffect);
+        && equipped.Skill.LevelAt(equipped.Level).Effects is var effects && !effects.Any(effect => effect is BuffAmplifyEffect)
+        && !(effects.Count > 0 && effects.All(effect => effect is NextHitEffect));
 
     // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）；新增對象時要在這裡決定它算哪一邊
     private static SkillTarget SelfOrOpponent(SkillTarget target) => target switch

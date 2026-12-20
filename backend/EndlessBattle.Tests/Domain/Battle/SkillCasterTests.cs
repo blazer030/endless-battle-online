@@ -604,6 +604,25 @@ public class SkillCasterTests
         Assert.Equal(33, Assert.Single(caster.RestoreOverTimeBySkill()).HealthPoints);
     }
 
+    // 缺陷：有條件、只有出手沒有效果的輔助技能發動後照樣算一招（「只有下一擊」的排除不能套到空的效果清單）；
+    // 每回合回復 30 × 1.2 = 36
+    [Fact]
+    public void A_conditional_follow_up_without_effects_is_counted()
+    {
+        var restore = new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], Rounds: 3);
+        var echo = new EquippedSkill(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null)],
+            }]) { Role = SkillRole.Support }, 1, 4);
+        var caster = new SkillCaster(Player(sp: 0) with { Spirit = 100 }, [LastingSupport("c", 1, restore), echo, Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 50, manaPoints: 0, new ScriptedRandom(0.0));
+        Assert.Single(caster.CastFollowUp(healthPoints: 50, manaPoints: 0, new ScriptedRandom(0.0)));
+
+        Assert.Equal(36, Assert.Single(caster.RestoreOverTimeBySkill()).HealthPoints);
+    }
+
     // 規格 skill-effects「Always-on skills are left alone」：常駐的減傷 8% 不放大、也不算一招（發動中的另一招 +20% 只 ×1.1）
     [Fact]
     public void Always_on_buffs_are_left_alone()
