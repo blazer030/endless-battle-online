@@ -4025,6 +4025,53 @@ public class JsonGameContentTests
         }
     }
 
+    // 普通攻擊命中後的常駐技能，一筆來源普通攻擊 20%；flag 有值時那一筆寫 countsAsNormalAttack
+    private static string FollowUpSkill(bool? flag)
+    {
+        var level = ComposedLevel(1, "[]", "[]", costs: "[]");
+        var strike = flag is { } value ? $$"""[{ "source": "NormalAttack", "percent": 20, "countsAsNormalAttack": {{(value ? "true" : "false")}} }]""" : NormalAttackStrike;
+        return SkillJson("echo", "Passive", "AfterNormalAttackHit", "Support", 1, level[..level.LastIndexOf('}')] + $$""", "strikes": {{strike}} }""");
+    }
+
+    // 攻擊技能一筆 400% 魔法出手寫 countsAsNormalAttack；delay 有值時那一級寫 strikeDelayRounds
+    private static string FlaggedMeteor(string flag, int? delay = null) =>
+        Meteor(MeteorLevel(delay: delay).Replace("\"damageType\": \"Magic\" }", $"\"damageType\": \"Magic\", \"countsAsNormalAttack\": {flag} }}"));
+
+    // 規格 skill-strikes「Where the flag is accepted」的例表：拒絕時訊息指出技能與等級
+    public static TheoryData<string, string, string, string?> FlaggedStrikeEntries => new()
+    {
+        { FlaggedMeteor("true"), "meteor", "an entry of an attack skill with countsAsNormalAttack true", null },
+        { FlaggedMeteor("false"), "meteor", "an entry of an attack skill with countsAsNormalAttack false", null },
+        { FollowUpSkill(true), "echo", "an entry of a skill of timing AfterNormalAttackHit with countsAsNormalAttack true", "的時機是普通攻擊命中後，不能有 countsAsNormalAttack" },
+        { FollowUpSkill(false), "echo", "an entry of a skill of timing AfterNormalAttackHit with countsAsNormalAttack false", null },
+        { FlaggedMeteor("true", delay: 2), "meteor", "an entry of a level with strikeDelayRounds 2 with countsAsNormalAttack true", "的 countsAsNormalAttack 不能和 strikeDelayRounds 一起用" },
+        { FlaggedMeteor("false", delay: 2), "meteor", "an entry of a level with strikeDelayRounds 2 with countsAsNormalAttack false", null },
+        { FlaggedMeteor("1"), "meteor", "an entry with countsAsNormalAttack 1", "的 countsAsNormalAttack 必須是 true 或 false" },
+    };
+
+    [Theory]
+    [MemberData(nameof(FlaggedStrikeEntries))]
+    public void Strike_flag_is_accepted_only_where_it_can_count(string skill, string id, string row, string? refusal)
+    {
+        Assert.NotEmpty(row);
+        if (refusal is null)
+        {
+            Assert.NotEmpty(LoadSkills(skill).GetSkill(id).LevelAt(1).Strikes);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, $"{id} 第 1 級的出手設定（strikes）{refusal}");
+        }
+    }
+
+    // false 和沒寫一樣
+    [Fact]
+    public void Strike_flag_false_is_the_same_as_absent()
+    {
+        Assert.False(Assert.Single(LoadSkills(FlaggedMeteor("false")).GetSkill("meteor").LevelAt(1).Strikes).CountsAsNormalAttack);
+        Assert.False(Assert.Single(LoadSkills(FollowUpSkill(false)).GetSkill("echo").LevelAt(1).Strikes).CountsAsNormalAttack);
+    }
+
     private const string ShortenOnCritical = """{ "kind": "ShortenCooldown", "percent": 50, "when": "AnyStrikeCritical" }""";
 
     // 規格 skill-strikes「An effect can shorten the skill's cooldown」的 Load checks 例表

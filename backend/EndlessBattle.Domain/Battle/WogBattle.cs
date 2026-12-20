@@ -536,7 +536,8 @@ public static class WogBattle
                     FollowUp(attacker, attacker == playerFighter ? hitKinds : [landedPart!.Kind], hitSeconds);
                 }
 
-                if (Over())
+                // 攻擊方（可能是寵物）在追加出手裡被反射打倒時，剩下的下不打
+                if (Over() || attacker.HealthPoints == 0)
                 {
                     break;
                 }

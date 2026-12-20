@@ -237,4 +237,108 @@ public class CountsAsNormalAttackTests
         Assert.Equal(events, AfterCast(outcome).Count(battleEvent => battleEvent is SkillEvent { SkillId: "intent", Triggered: true }));
         Assert.Equal([1, again], RoundsUsed(outcome, "meteor-fist").Take(2));
     }
+
+    // 怪物與寵物的戰鬥值：迴避 0（打它的物理一定中）、暴擊值 0（不暴擊）
+    private static readonly BattleRatings Steady = new(Hit: 100, Evasion: 0, PhysicalCritical: 0, MagicCritical: 0,
+        PhysicalCriticalResistance: 100, MagicCriticalResistance: 100, MagicResistance: 100, StatusResistance: 100);
+
+    // 怪物：物理 physical、魔法 magic
+    private static CombatantState Beast(int physical, int magic = 0, int hp = 100_000) =>
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(physical), magic > 0 ? Damage.Fixed(magic) : null, PhysicalArmor: 0, MagicArmor: 0,
+            Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 10) { EntryRatings = Steady };
+
+    // 一筆 hits 下、100% 物理傷害帶標記、機率 100、冷卻 10 的攻擊技能（怪物與寵物用）
+    private static EquippedSkill FlaggedAttack(int hits) => StrikesSkill([Physical(100, hits)]);
+
+    private static BattlePet Pet(int hp, int physical, params EquippedSkill[] skills) =>
+        new("小白", new CombatantState(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(physical), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: physical, Intelligence: 10)
+            { EntryRatings = Steady }, skills, EntryPercent: 100);
+
+    private static List<BattleEvent> FirstRound(BattleOutcome outcome) => [.. outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 })];
+
+    // 規格「A monster's flagged hits are followed」：怪物一筆 2 下帶標記，兩下都打中站著的主角 → 怪物兩筆 FollowUp。擲骰一律 0.5：命中、不暴擊
+    [Fact]
+    public void A_monsters_flagged_hits_are_followed()
+    {
+        var outcome = WogBattle.Run(Player(), Beast(100), [], null, new ScriptedRandom(0.5), null, monsterSkills: [FlaggedAttack(2), Echo()]);
+
+        Assert.Equal(2, FirstRound(outcome).Count(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, TriggerKind: SkillTriggerKind.FollowUp }));
+    }
+
+    // 規格「A pet's flagged hits count for the pet only」：寵物帶標記的一下打中，主人的迴響不試——
+    // 第 1 回合主人的 FollowUp 只有主人自己普通攻擊之後那一筆。擲骰一律 0.5
+    [Fact]
+    public void A_pets_flagged_hits_count_for_the_pet_only()
+    {
+        var outcome = WogBattle.Run(Player(), Beast(0), [Echo()], null, new ScriptedRandom(0.5), Pet(228, 15, FlaggedAttack(2)));
+
+        var round = FirstRound(outcome);
+        Assert.Equal(2, round.Count(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet, Damage: > 0 }));
+        Assert.Single(round, battleEvent => battleEvent is SkillEvent { SkillId: "echo" });
+    }
+
+    // 規格「A monster's follow-up that fells the pet does not end the action」：怪物這回合打寵物（24 HP），一筆 3 下 20 帶標記；
+    // 第一下 20、追擊 4 打倒寵物 → 記寵物倒下，第二、三下改打主角（各自也有追擊）。擲骰一律 0.5
+    [Fact]
+    public void A_monsters_follow_up_that_fells_the_pet_does_not_end_the_action()
+    {
+        var outcome = WogBattle.Run(Player(), Beast(20), [], null, new ScriptedRandom(0.5), Pet(24, 0), monsterSkills: [FlaggedAttack(3), Echo()]);
+
+        var round = FirstRound(outcome);
+        var monsterHits = round.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Select(attack => (attack.Target, attack.Damage)).ToList();
+        Assert.Equal([(CombatSide.Pet, 20), (CombatSide.Pet, 4), (CombatSide.Player, 20), (CombatSide.Player, 4), (CombatSide.Player, 20), (CombatSide.Player, 4)], monsterHits);
+        var defeat = round.FindIndex(battleEvent => battleEvent is PetDefeatEvent);
+        Assert.True(defeat > round.FindIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster, Damage: 4 }));
+    }
+
+    // 怪物身上整場生效的反射 100%
+    private static EquippedSkill MonsterReflect() =>
+        new(new SkillDefinition("thorns", "荊棘", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new ReflectEffect(100, Rounds: 40)])]), 1, 2);
+
+    // 規格「An attacker felled in its follow-up throws nothing more」：寵物（110 HP、物理 100）一筆 3 下帶標記、帶迴響，怪物反射 100%：
+    // 第一下 100 反射 100（剩 10）、追擊 20 反射 20 打倒寵物 → 第二、三下不打也不擲骰：和只有 1 下的同一招，整場的事件數與用掉的亂數都相同。擲骰一律 0.5
+    [Fact]
+    public void An_attacker_felled_in_its_follow_up_throws_nothing_more()
+    {
+        var threeHits = new ScriptedRandom(0.5);
+        var oneHit = new ScriptedRandom(0.5);
+
+        var outcome = WogBattle.Run(Player(), Beast(0), [], null, threeHits, Pet(110, 100, FlaggedAttack(3), Echo()), monsterSkills: [MonsterReflect()]);
+        var baseline = WogBattle.Run(Player(), Beast(0), [], null, oneHit, Pet(110, 100, FlaggedAttack(1), Echo()), monsterSkills: [MonsterReflect()]);
+
+        Assert.Equal(2, FirstRound(outcome).Count(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet }));
+        Assert.Contains(FirstRound(outcome), battleEvent => battleEvent is PetDefeatEvent);
+        Assert.Equal((baseline.Events.Count, oneHit.Consumed), (outcome.Events.Count, threeHits.Consumed));
+    }
+
+    // 規格「A monster's follow-up uses the side that landed」：怪物物理 100、魔法 200（普通攻擊要擲面：0.5 會選到魔法），
+    // 帶標記的一下打物理 → 追擊只有一份物理，沒有擲選面的骰。擲骰一律 0.5
+    [Fact]
+    public void A_monsters_follow_up_uses_the_side_that_landed()
+    {
+        var outcome = WogBattle.Run(Player(), Beast(100, magic: 200), [], null, new ScriptedRandom(0.5), null, monsterSkills: [FlaggedAttack(1), Echo()]);
+
+        var round = FirstRound(outcome);
+        var followUp = round.FindIndex(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, TriggerKind: SkillTriggerKind.FollowUp });
+        var extra = Assert.IsType<AttackEvent>(round[followUp + 1]);
+        Assert.Equal(AttackKind.Physical, Assert.Single(extra.Parts).Kind);
+    }
+
+    // 設計「給主對話」最後一點：普通攻擊連打 3 下的寵物（110 HP、物理 100）帶迴響，第一下之後追擊的反射打倒牠 → 剩下兩下不打。
+    // 和不連打的同一隻寵物，整場的事件數與用掉的亂數都相同。擲骰一律 0.5
+    [Fact]
+    public void A_multi_hit_pet_felled_in_its_follow_up_throws_nothing_more()
+    {
+        var combo = new EquippedSkill(new SkillDefinition("combo", "連擊", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new MultiHitEffect(SkillAttackKind.Physical, 3, Rounds: 0)])]), 1, 1);
+        var threeHits = new ScriptedRandom(0.5);
+        var oneHit = new ScriptedRandom(0.5);
+
+        var outcome = WogBattle.Run(Player(), Beast(0), [], null, threeHits, Pet(110, 100, combo, Echo()), monsterSkills: [MonsterReflect()]);
+        var baseline = WogBattle.Run(Player(), Beast(0), [], null, oneHit, Pet(110, 100, Echo()), monsterSkills: [MonsterReflect()]);
+
+        Assert.Equal(2, FirstRound(outcome).Count(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet }));
+        Assert.Equal((baseline.Events.Count, oneHit.Consumed), (outcome.Events.Count, threeHits.Consumed));
+    }
 }

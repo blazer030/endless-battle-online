@@ -189,6 +189,19 @@ public class SkillSummaryTests
             ],
             "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害"
         },
+        // 規格 skill-strikes「The strike line names the flag」：視為普通攻擊寫在那一筆的括號裡、調整之前
+        { [StrikeOf(StrikeSource.PhysicalDamage, 40, 5, DamageType.Physical) with { CountsAsNormalAttack = true }], "造成 5 次 40% 物理傷害（視為普通攻擊）" },
+        {
+            [StrikeOf(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical) with { CountsAsNormalAttack = true, Modifiers = [new StrikeModifier(StrikeModifierKind.AlwaysHit, null, null, null)] }],
+            "造成 2 次 100% 物理傷害（視為普通攻擊、必定命中）"
+        },
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 64, 5, DamageType.Physical) with { CountsAsNormalAttack = true },
+                StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical) with { CountsAsNormalAttack = true, When = StrikeWhen.AllPreviousStrikesHit },
+            ],
+            "造成 5 次 64% 物理傷害（視為普通攻擊），全部命中後再造成 150% 物理傷害（視為普通攻擊）"
+        },
     };
 
     [Theory]

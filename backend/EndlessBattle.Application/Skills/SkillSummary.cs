@@ -102,7 +102,7 @@ public static class SkillSummary
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
-        string.Join("，", strikes.Select((strike, index) => WaitPrefix(strike.When, index) + StrikeText(strike) + ModifiersText(strike.Modifiers)));
+        string.Join("，", strikes.Select((strike, index) => WaitPrefix(strike.When, index) + StrikeText(strike) + ModifiersText(strike)));
 
     private static string WaitPrefix(StrikeWhen? when, int index) => when switch
     {
@@ -145,8 +145,14 @@ public static class SkillSummary
         _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),
     };
 
-    private static string ModifiersText(IReadOnlyList<StrikeModifier> modifiers) =>
-        modifiers.Count == 0 ? "" : $"（{string.Join("、", modifiers.Select(modifier => ModifierText(modifier) + ChanceText(modifier.Chance)))}）";
+    // 視為普通攻擊寫在括號的最前面（規格 skill-strikes「The strike line names the flag」），接著是各項調整
+    private static string ModifiersText(SkillStrike strike)
+    {
+        var parts = (strike.CountsAsNormalAttack ? ["視為普通攻擊"] : Enumerable.Empty<string>())
+            .Concat(strike.Modifiers.Select(modifier => ModifierText(modifier) + ChanceText(modifier.Chance)))
+            .ToList();
+        return parts.Count == 0 ? "" : $"（{string.Join("、", parts)}）";
+    }
 
     private static string ModifierText(StrikeModifier modifier) => modifier.Kind switch
     {
