@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { StrictMode } from "react"
 import { MemoryRouter } from "react-router"
 import { expect } from "vitest"
 import { App } from "../App"
@@ -9,7 +10,12 @@ import type { SkillDto } from "../content/skills/SkillConverter"
 
 const savedStatus = { exists: true, valid: true, error: null }
 
-export function renderSkillPage(list: unknown, routes: Record<string, unknown> = {}): FetchCall[] {
+// strictMode：照 main.tsx 包一層 StrictMode，開發時 admin 就是這樣跑的
+export function renderSkillPage(
+  list: unknown,
+  routes: Record<string, unknown> = {},
+  { strictMode = false }: { strictMode?: boolean } = {},
+): FetchCall[] {
   const calls = mockFetch({
     "GET /admin/content/skills": list,
     "GET /admin/content/jobs": jobs,
@@ -17,11 +23,12 @@ export function renderSkillPage(list: unknown, routes: Record<string, unknown> =
     "PUT /admin/content/skills/skill-1": savedStatus,
     ...routes,
   })
-  render(
+  const page = (
     <MemoryRouter initialEntries={["/skills"]}>
       <App />
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+  render(strictMode ? <StrictMode>{page}</StrictMode> : page)
   return calls
 }
 

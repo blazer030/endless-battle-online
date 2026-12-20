@@ -173,7 +173,7 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
             <Select aria-label="來源" options={sourceChoices} />
           </Form.Item>
         </Col>
-        {/* 兩面各有一個倍率，換成其他來源時清掉（preserve false） */}
+        {/* 兩面各有一個倍率；換成其他來源時由 strikeFromRow 不送出。不用 preserve false：StrictMode 掛載兩次會清掉讀進來的值 */}
         {source === "BothDamage" ? (
           <>
             <Col span={4}>
@@ -181,7 +181,6 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
                 label="物理倍率"
                 name={[rowName, "physicalPercent"]}
                 rules={[requiredNumber("物理倍率"), strikePercentRange]}
-                preserve={false}
               >
                 <InputNumber aria-label="物理倍率" addonAfter="%" style={{ width: "100%" }} />
               </Form.Item>
@@ -191,7 +190,6 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
                 label="魔法倍率"
                 name={[rowName, "magicPercent"]}
                 rules={[requiredNumber("魔法倍率"), strikePercentRange]}
-                preserve={false}
               >
                 <InputNumber aria-label="魔法倍率" addonAfter="%" style={{ width: "100%" }} />
               </Form.Item>

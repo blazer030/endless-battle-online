@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
+import { readOfficialContent } from "../../test/officialContent"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
 import { SkillConverter, type SkillDto } from "./SkillConverter"
 import { skillFromValues, skillToValues } from "./skillFormValues"
@@ -641,6 +642,47 @@ describe("skill level strikes of the tier-one parts", () => {
     const reopened = entry(activeLevel(await openSkillEdit()), 1)
     expect(within(reopened).getByLabelText("物理倍率")).toHaveValue("90")
     expect(within(reopened).getByLabelText("魔法倍率")).toHaveValue("120")
+  })
+
+  // 規格 content-draft「A two-sided strike round-trips」：正式內容的元素斬在 StrictMode 下（開發時 admin 的跑法）打開，
+  // 兩個倍率都在，原樣存回的出手不變
+  it("SkillForm_KeepsTheReleasedTwoSidedStrikesUnderStrictMode", async () => {
+    const { skills } = readOfficialContent("skills.json") as {
+      skills: (Omit<SkillDto, "levels" | "jobIds" | "prerequisite"> & {
+        levels: (Omit<SkillDto["levels"][number], "learningCost"> & { money: number })[]
+      })[]
+    }
+    const file = skills.find((skill) => skill.id === "skill-791")!
+    const released: SkillDto = {
+      ...file,
+      prerequisite: null,
+      jobIds: [],
+      levels: file.levels.map(({ money, ...level }) => ({ ...level, learningCost: money })),
+    }
+    const calls = renderSkillPage(
+      [released],
+      { "PUT /admin/content/skills/skill-791": { exists: true, valid: true, error: null } },
+      { strictMode: true },
+    )
+    const dialog = await openSkillEdit("skill-791")
+    const first = entry(activeLevel(dialog), 1)
+
+    expect(within(first).getByLabelText("物理倍率")).toHaveValue("90")
+    expect(within(first).getByLabelText("魔法倍率")).toHaveValue("90")
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels.map((level) => level.strikes)).toEqual(
+      file.levels.map((level) => level.strikes),
+    )
+  })
+
+  // 最小重現：StrictMode 下打開兩面的出手，兩個倍率還在
+  it("SkillForm_ShowsTwoSidedPercentagesUnderStrictMode", async () => {
+    const twoSided = { source: "BothDamage", physicalPercent: 90, magicPercent: 120 } as StrikeDto
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [twoSided] })]), {}, { strictMode: true })
+    const first = entry(activeLevel(await openSkillEdit()), 1)
+
+    expect(within(first).getByLabelText("物理倍率")).toHaveValue("90")
+    expect(within(first).getByLabelText("魔法倍率")).toHaveValue("120")
   })
 
   // 規格 admin-console「Switching away clears the two percentages」：改回物理傷害後不再送出那兩個倍率
