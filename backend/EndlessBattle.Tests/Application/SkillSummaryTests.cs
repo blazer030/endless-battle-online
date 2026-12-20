@@ -653,4 +653,42 @@ public class SkillSummaryTests
     [Fact]
     public void A_fixed_element_keeps_its_text() =>
         Assert.Contains("防禦屬性轉為地", SkillSummary.Of(Level([], [], [new DefenseElementEffect(new FixedElement(1), 0)])));
+
+    // 規格 skill-effects「Effect text describes the hexer parts」的例表：每一列一句；疊層的放在只有一筆出手的一級的命中後效果
+    private static readonly SkillScaling[] TenthOfMagicDamage = [new SkillScaling(SkillScalingBasis.MagicDamage, 0.1)];
+
+    public static TheoryData<string, SkillLevel, string> HexerPartTexts => new()
+    {
+        { "每次 1 層、最多 5 層", HexerPoisonLevel(1, 5), "命中後 每層每回合造成 魔法傷害×10% 傷害，4 回合（每次 1 層，最多 5 層）" },
+        { "每次 2 層、最多 10 層", HexerPoisonLevel(2, 10), "命中後 每層每回合造成 魔法傷害×10% 傷害，4 回合（每次 2 層，最多 10 層）" },
+        { "強化 15%", Level([], [], [new DamageOverTimeBoostEffect(15, Critical: false)]), "持續傷害 +15%" },
+        { "可以暴擊", Level([], [], [new DamageOverTimeBoostEffect(null, Critical: true)]), "持續傷害可以暴擊" },
+        { "兩項都有", Level([], [], [new DamageOverTimeBoostEffect(15, Critical: true)]), "持續傷害 +15%、持續傷害可以暴擊" },
+        { "對手的發動機率", Level([new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            [new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 5)]), "對手技能發動機率 -50%，5 回合" },
+        { "自己的發動機率", Level([new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            [new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 3)]), "自己技能發動機率 +20%，3 回合" },
+    };
+
+    private static SkillLevel HexerPoisonLevel(int perApplication, int maximum) =>
+        Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [], cooldown: 1) with
+        {
+            Strikes = [StrikeOf(StrikeSource.MagicDamage, 70, 1, DamageType.Magic) with
+            {
+                OnHit = [new DamageOverTimeEffect(TenthOfMagicDamage, 4) { Layers = new DamageOverTimeLayers(perApplication, maximum) }],
+            }],
+        };
+
+    [Theory]
+    [MemberData(nameof(HexerPartTexts))]
+    public void HexerParts_AreDescribed(string row, SkillLevel level, string text)
+    {
+        Assert.NotEmpty(row);
+        Assert.Contains(text, SkillSummary.Of(level));
+    }
+
+    // 不疊層的持續傷害照舊
+    [Fact]
+    public void A_plain_damage_over_time_keeps_its_text() =>
+        Assert.Contains("每回合造成 魔法傷害×10% 傷害，4 回合", SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [new DamageOverTimeEffect(TenthOfMagicDamage, 4)])));
 }

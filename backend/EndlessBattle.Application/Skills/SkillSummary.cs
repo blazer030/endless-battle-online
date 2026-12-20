@@ -211,7 +211,8 @@ public static class SkillSummary
             StatChangeEffect change => $"{TargetName(change.Target)}{StatName(change.Stat)} {StatValue(change)}{ChanceText(change.Chance)}",
             BonusDamageEffect bonus => $"追加{AttackKindName(bonus.AttackKind)}傷害 {Scaling(bonus.Scaling)}{ChanceText(bonus.Chance)}",
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
-            DamageOverTimeEffect overTime => $"每回合造成 {Scaling(overTime.Scaling)} 傷害",
+            DamageOverTimeEffect overTime => $"{(overTime.Layers is null ? "" : "每層")}每回合造成 {Scaling(overTime.Scaling)} 傷害",
+            DamageOverTimeBoostEffect boost => string.Join("、", new[] { boost.Percent is { } percent ? $"持續傷害 +{Number(percent)}%" : null, boost.Critical ? "持續傷害可以暴擊" : null }.OfType<string>()),
             RestoreOverTimeEffect overTime => $"{(overTime.WhileBuffed ? "有增益時 " : "")}每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {(overTime.Scaling is { } scaling ? Scaling(scaling) : $"最大值×{Number(overTime.PercentOfMaximum!.Value)}%")}",
             ReduceSkillPointsEffect loss => $"削減對手 SP {(loss.Amount is { } amount ? amount.ToString(CultureInfo.InvariantCulture) : $"最大值×{Number(loss.PercentOfMaximum!.Value)}%")}",
             SilenceEffect silence => $"封鎖對手技能 機率 {silence.Chance}%"
@@ -247,9 +248,14 @@ public static class SkillSummary
             RescueEffect rescue => $"HP 低於 {rescue.HitPointsBelow}% 時回復最大 HP 的 {Number(rescue.PercentOfMaximumHitPoints)}%（每場 {rescue.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
-        // 反射的回復寫在回合數之後
-        var reflectRestore = effect is ReflectEffect { RestorePercentOfMaximumHitPoints: { } share } ? $"（每次反射回復最大 HP {Number(share)}%）" : "";
-        return (effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text) + reflectRestore;
+        // 反射的回復與疊層寫在回合數之後
+        var after = effect switch
+        {
+            ReflectEffect { RestorePercentOfMaximumHitPoints: { } share } => $"（每次反射回復最大 HP {Number(share)}%）",
+            DamageOverTimeEffect { Layers: { } layers } => $"（每次 {layers.PerApplication} 層，最多 {layers.Maximum} 層）",
+            _ => "",
+        };
+        return (effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text) + after;
     }
 
     // 低血加倍寫在回復量（含暴擊加倍）之後
@@ -319,6 +325,7 @@ public static class SkillSummary
         SkillStat.MagicCriticalResistanceRating => "魔法暴擊抵抗",
         SkillStat.MagicResistanceRating => "魔法抵抗",
         SkillStat.StatusResistanceRating => "異常狀態抵抗",
+        SkillStat.SkillActivationChance => "技能發動機率",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
 
