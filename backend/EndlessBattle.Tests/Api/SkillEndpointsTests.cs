@@ -4,9 +4,12 @@ using System.Text;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using MySql.Data.MySqlClient;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -585,5 +588,43 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(["REQUEST_INVALID"], await response.ReadReasonsAsync());
+    }
+
+    // 規格 tier-two-hexer-skills「job-19 teaches three skills」的「A character who learned the old 施毒 loses it」：正式內容（已沒有 skill-434）的戰士
+    // 學過 skill-434 Lv 2 放在技能欄 1、重斬 Lv 1 放在技能欄 2；套用移除舊施毒的 migration 後，技能總覽沒有 skill-434、欄 1 是空的、欄 2 不變，下一場戰鬥跑得完
+    [Fact]
+    public async Task A_character_who_learned_the_old_poison_loses_it()
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = api.WithWebHostBuilder(builder => builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("施毒"), "job-6"))).EnsureSuccessStatusCode();
+        await client.EnterAdventureAsync();
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        var character = (await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken))!;
+        await ExecuteAsync($"""
+            INSERT INTO character_skills (character_id, skill_id, level) VALUES ({character.Id}, 'skill-434', 2), ({character.Id}, 'skill-701', 1);
+            INSERT INTO character_skill_slots (character_id, slot, skill_id) VALUES ({character.Id}, 1, 'skill-434'), ({character.Id}, 2, 'skill-701');
+            """);
+
+        await ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(BackendPaths.BackendDirectory, "db", "dml", "V000000040__remove_old_poison_skill.sql"), CancellationToken));
+
+        var overview = await ReadOkAsync(await client.GetAsync("/api/skills", CancellationToken));
+        Assert.DoesNotContain("skill-434", overview.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("id").GetString()));
+        Assert.Contains("skill-701", overview.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("id").GetString()));
+        Assert.Equal([(2, "skill-701")], overview.GetProperty("slots").EnumerateArray().Select(slot => (slot.GetProperty("slot").GetInt32(), slot.GetProperty("skillId").GetString())));
+        var current = (await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken))!;
+        await characters.UpdateAsync(current with { LastSettledAt = api.Clock.UtcNow.AddSeconds(-1.5), SavedWait = new SavedWait("interval", 5, null, null, null) }, CancellationToken);
+        var advanced = await ReadOkAsync(await client.PostAsync("/api/adventure/advance", null, CancellationToken));
+        Assert.Equal(1, advanced.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new MySqlConnection(database.ConnectionString);
+        await connection.OpenAsync(CancellationToken);
+        await new MySqlScript(connection, sql).ExecuteAsync(CancellationToken);
     }
 }

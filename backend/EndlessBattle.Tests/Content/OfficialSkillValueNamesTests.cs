@@ -18,14 +18,16 @@ public class OfficialSkillValueNamesTests
     public void OfficialSkills_KeepTheirNumbersAfterTheRename()
     {
         // combat-stat-weights 把急影、獸騎、正義火雷各拆成兩個戰鬥值，效果多 30 個
-        Assert.Equal((76, 509, 750), (CustomContent.ImportedSkills(Content).Count(), Levels.Count(), Effects.Count()));
+        // 移除舊的施毒（skill-434，10 級、每級 2 個效果；變更 tier-two-hexer）後少 1 招、10 級、20 個效果
+        Assert.Equal((75, 499, 730), (CustomContent.ImportedSkills(Content).Count(), Levels.Count(), Effects.Count()));
 
         // 改名前：Attack 94、MagicAttack 43、Defense 54、MagicDefense 17、PhysicalCriticalCap 10、MagicCriticalCap 10
         var statChanges = Effects.OfType<StatChangeEffect>().GroupBy(effect => effect.Stat).ToDictionary(group => group.Key, group => group.Count());
         Assert.Equal(
             new Dictionary<SkillStat, int>
             {
-                [SkillStat.PhysicalDamage] = 94,
+                // 舊的施毒（skill-434）移除後少 10（每級一個對手物理傷害降低）
+                [SkillStat.PhysicalDamage] = 84,
                 [SkillStat.MagicDamage] = 43,
                 [SkillStat.PhysicalArmor] = 54,
                 [SkillStat.MagicArmor] = 17,
@@ -51,7 +53,8 @@ public class OfficialSkillValueNamesTests
             new Dictionary<SkillScalingBasis, int>
             {
                 [SkillScalingBasis.Strength] = 40,
-                [SkillScalingBasis.Intelligence] = 49,
+                // 舊的施毒（skill-434）移除後少 10（每級一個智力 × 10% 的持續傷害）
+                [SkillScalingBasis.Intelligence] = 39,
                 [SkillScalingBasis.Agility] = 7,
                 [SkillScalingBasis.Spirit] = 42,
                 [SkillScalingBasis.SkillPoints] = 15,

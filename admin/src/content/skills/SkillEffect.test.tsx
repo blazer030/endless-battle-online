@@ -1918,16 +1918,16 @@ describe("skill level effects of the elemental swordsman parts", () => {
 })
 
 describe("official skill content", () => {
-  it("goes through the converter unchanged for all 125 skills", () => {
+  it("goes through the converter unchanged for all 124 skills", () => {
     const dtos = officialSkills()
 
-    expect(dtos).toHaveLength(125)
+    expect(dtos).toHaveLength(124)
     for (const dto of dtos) {
       expect(SkillConverter.toDto(SkillConverter.toVo(dto))).toEqual(dto)
     }
   })
 
-  it("goes through the form values unchanged for all 125 skills", () => {
+  it("goes through the form values unchanged for all 124 skills", () => {
     for (const dto of officialSkills()) {
       const vo = SkillConverter.toVo(dto)
 

@@ -45,6 +45,9 @@ public class WogImportTests
             "mission-328", "mission-329", "mission-330", "mission-331", "mission-332", "mission-333", "mission-334", "mission-335", "mission-336",
             "mission-337", "mission-338", "mission-339"];
 
+    // 舊的施毒（skill-434）移除，唯一用它的 monster-470 改帶 skill-801（變更 tier-two-hexer）
+    private static readonly string[] RemovedSkills = ["skill-434"];
+
     private static readonly string[] RemovedMonsters =
         ["monster-473", "monster-475", "monster-476", "monster-479", "monster-480", "monster-481", "monster-483", "monster-485", "monster-490"];
 
@@ -550,7 +553,7 @@ public class WogImportTests
         {
             "道具" => Content.AllItems.Count(item => !CustomContent.IsCustom(item.Id)),
             "怪物" => Content.AllMonsters.Count + RemovedMonsters.Length,
-            "技能" => CustomContent.ImportedSkills(Content).Count(),
+            "技能" => CustomContent.ImportedSkills(Content).Count() + RemovedSkills.Length,
             "任務" => Content.AllMissions.Count + RemovedMissions.Length,
             "配方" => Content.AllRecipes.Count,
             _ => Content.HonourShop.Count(exchange => !CustomContent.IsCustom(exchange.Id)),

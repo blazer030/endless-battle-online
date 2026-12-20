@@ -65,13 +65,12 @@ public class AssassinSkillsTests
         Assert.Equal("致命暗殺", Content.GetSkill(job.MasterySkillId!).Name);
     }
 
-    // 同上：舊的五招還在、沒有職業教
+    // 同上：舊的四招還在、沒有職業教（舊的施毒 skill-434 在 tier-two-hexer 移除）
     [Theory]
     [InlineData("skill-227")]
     [InlineData("skill-235")]
     [InlineData("skill-242")]
     [InlineData("skill-248")]
-    [InlineData("skill-434")]
     public void The_old_skills_stay_in_the_content(string skillId)
     {
         Assert.NotNull(Content.GetSkill(skillId));
