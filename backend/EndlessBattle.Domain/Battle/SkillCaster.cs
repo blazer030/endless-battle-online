@@ -24,6 +24,9 @@ public sealed record SkillCast(
 // Rank 是種類的順序（暈眩 0、持續傷害 1、能力降低 2），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
 public sealed record Affliction(EquippedSkill Skill, int Rank, int RemainingRounds, int Order);
 
+// 一招這一回合的持續傷害：Amount 還沒乘抵抗率；疊層的帶層數
+public sealed record DamageOverTimeTick(EquippedSkill Skill, double Amount, int? Layers);
+
 // 等著落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：DueRound 是落下的回合，SkillPointsSpent 是發動時算出的 SP 消耗量，
 // Target 是發動那一回合效果落在的一方（怪物的延遲出手打這一方）
 public sealed record PendingStrikes(EquippedSkill Skill, int DueRound, int SkillPointsSpent, CombatSide? Target);
@@ -283,6 +286,15 @@ public sealed class SkillCaster
         }
 
         var expired = ExpireLayers() | (ages.Count > 0 || hasOpeningRounds);
+        foreach (var target in damageOverTime.Values.SelectMany(targets => targets))
+        {
+            if (target.Layered is { } layered && round - target.LayeredStarted >= layered.Rounds)
+            {
+                target.Layered = null;
+                target.Layers = 0;
+            }
+        }
+
         foreach (var skill in ages.Keys.ToList())
         {
             ages[skill]++;
@@ -301,7 +313,7 @@ public sealed class SkillCaster
                 attacksDone.Remove(skill);
                 triggeredEntries.Remove(skill);
                 triggeredEffects.Remove(skill);
-                damageOverTime.Remove(skill);
+                ClearTicks(skill);
                 afflicted.Remove(skill);
                 expired = true;
             }
@@ -566,17 +578,23 @@ public sealed class SkillCaster
     }
 
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
-    public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => entry.Damage);
+    public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => BattleModifiers.Round(entry.Amount));
 
-    public IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeBySkill() => DamageOverTimeBySkill(facing: null);
+    public IReadOnlyList<DamageOverTimeTick> DamageOverTimeBySkill() => DamageOverTimeBySkill(facing: null);
 
     // 落在 side 身上的持續傷害
-    public IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeOn(CombatSide side) => DamageOverTimeBySkill(side);
+    public IReadOnlyList<DamageOverTimeTick> DamageOverTimeOn(CombatSide side) => DamageOverTimeBySkill(side);
 
-    private IReadOnlyList<(EquippedSkill Skill, int Damage)> DamageOverTimeBySkill(CombatSide? facing) =>
-        [.. skills.Where(IsInEffect)
-            .Select(equipped => (equipped, ActiveEffects(equipped, facing).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
-            .Where(entry => entry.Item2 > 0)];
+    // 不疊層的照舊先把每個效果的量捨入成整數；疊層的是一層的量 × 層數，還沒捨入（規格 skill-effects「Damage over time can build up in layers」）
+    private IReadOnlyList<DamageOverTimeTick> DamageOverTimeBySkill(CombatSide? facing) =>
+        [.. skills.SelectMany(equipped =>
+        {
+            var plain = IsInEffect(equipped) ? ActiveEffects(equipped, facing).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped)) : 0;
+            var layered = damageOverTime.GetValueOrDefault(equipped, [])
+                .Where(target => target.Layered is not null && (facing is null || target.Afflicted is null || target.Afflicted == facing))
+                .Select(target => new DamageOverTimeTick(equipped, UnroundedScaled(target.Layered!.Scaling, equipped) * target.Layers, target.Layers));
+            return (plain > 0 ? [new DamageOverTimeTick(equipped, plain, Layers: null)] : Enumerable.Empty<DamageOverTimeTick>()).Concat(layered);
+        })];
 
     // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開；增益放大在四捨五入前乘
     // companionBuffs：夥伴正在給這一方我方的正向增益（有增益時才回復的效果也算有增益）
@@ -877,6 +895,24 @@ public sealed class SkillCaster
         var instant = Instant(equipped, effects, damage, healthPoints, manaPoints, opponent);
         var missed = RollEffectChances(effects, random);
         var silenceRounds = RollSilence(effects, random, opponent);
+        for (var index = 0; index < effects.Count; index++)
+        {
+            if (effects[index] is DamageOverTimeEffect { Layers: { } layers } layered && !missed.Contains(index))
+            {
+                if (CombatFormulas.Roll(CombatFormulas.LayeredApplicationChance(opponent.Resistance), random))
+                {
+                    var target = DamageOverTimeOn(equipped, Target);
+                    target.Layers = target.Layered is null ? layers.PerApplication : Math.Min(layers.Maximum, target.Layers + layers.PerApplication);
+                    target.Layered = layered;
+                    target.LayeredStarted = round + LandingOffset;
+                }
+                else
+                {
+                    missed.Add(index);
+                }
+            }
+        }
+
         if (!triggeredEffects.TryGetValue(equipped, out var inForce))
         {
             triggeredEffects[equipped] = inForce = [];
@@ -884,6 +920,11 @@ public sealed class SkillCaster
 
         foreach (var effect in effects.Where((_, index) => !missed.Contains(index)))
         {
+            if (effect is DamageOverTimeEffect { Layers: not null })
+            {
+                continue;
+            }
+
             if (effect is DamageOverTimeEffect lingering)
             {
                 DamageOverTimeOn(equipped, Target).Ticks.Add((lingering, round + LandingOffset));
@@ -965,7 +1006,7 @@ public sealed class SkillCaster
                 extendedRounds.Remove(equipped);
                 triggeredEntries[equipped] = [];
                 triggeredEffects.Remove(equipped);
-                damageOverTime.Remove(equipped);
+                ClearTicks(equipped);
                 settle(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
                 cast++;
                 continue;
@@ -1028,7 +1069,7 @@ public sealed class SkillCaster
             attacksDone.Remove(equipped);
             triggeredEntries[equipped] = [];
             triggeredEffects.Remove(equipped);
-            damageOverTime.Remove(equipped);
+            ClearTicks(equipped);
             if (role == SkillRole.Attack)
             {
                 attacking = equipped;
@@ -1096,12 +1137,15 @@ public sealed class SkillCaster
         && (Money is null || Money >= moneyCost);
 
     // 持續中不重複發動：直到最長的效果結束（含有 when 的與每一筆的命中後效果，不看有沒有觸發）；只在發動回合生效的效果（出手也是）至少擋住同一回合
-    private static int LastingRounds(SkillLevel level) => LongestRounds(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)));
+    private static int LastingRounds(SkillLevel level) => LongestRounds(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit).Where(Lasts)));
+
+    // 疊層的持續傷害不讓技能停在持續中（規格 skill-strikes「Triggered effects last their rounds」）
+    private static bool Lasts(SkillEffect effect) => effect is not DamageOverTimeEffect { Layers: not null };
 
     // 出手延後 delay 回合的一級：發動時生效的效果（沒有 when 的）與「延後回合 + 落下時才生效的效果（有 when 的與命中後效果）」較長的那個
     private static int DelayedLastingRounds(SkillLevel level, int delay) =>
         Math.Max(LongestRounds(level.Effects.Where(effect => effect.When is null)),
-            delay + LongestRounds(level.Effects.Where(effect => effect.When is not null).Concat(level.Strikes.SelectMany(strike => strike.OnHit))));
+            delay + LongestRounds(level.Effects.Where(effect => effect.When is not null).Concat(level.Strikes.SelectMany(strike => strike.OnHit).Where(Lasts))));
 
     private static int LongestRounds(IEnumerable<SkillEffect> effects) => effects.Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
 
@@ -1293,6 +1337,15 @@ public sealed class SkillCaster
         return found;
     }
 
+    // 技能到期或重新發動：不疊層的命中後持續傷害跟著結束；疊層的照自己的回合數
+    private void ClearTicks(EquippedSkill equipped)
+    {
+        foreach (var target in damageOverTime.GetValueOrDefault(equipped, []))
+        {
+            target.Ticks.Clear();
+        }
+    }
+
     // 移除這一招的第 index 份命中後持續傷害（各對象依建立順序、各自依施加順序接著編號）
     private void RemoveDamageOverTime(EquippedSkill equipped, int index)
     {
@@ -1313,8 +1366,15 @@ public sealed class SkillCaster
     {
         public CombatSide? Afflicted { get; } = afflicted;
 
-        // 施加的持續傷害與從第幾回合起算
+        // 施加的不疊層持續傷害與從第幾回合起算
         public List<(DamageOverTimeEffect Effect, int Started)> Ticks { get; } = [];
+
+        // 疊層的持續傷害：生效中的效果、層數與最後一次施加成功的回合；回合用完時 Layered 回到 null
+        public DamageOverTimeEffect? Layered { get; set; }
+
+        public int Layers { get; set; }
+
+        public int LayeredStarted { get; set; }
     }
 
     private bool IsInEffect(EquippedSkill equipped) =>

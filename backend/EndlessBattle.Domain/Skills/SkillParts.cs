@@ -117,7 +117,14 @@ public sealed record BonusDamageEffect(SkillAttackKind AttackKind, IReadOnlyList
 public sealed record PercentDamageEffect(double Percent, int Rounds) : SkillEffect(Rounds);
 
 // 持續期間每回合結束時對對手造成 Scaling 的傷害
-public sealed record DamageOverTimeEffect(IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds);
+public sealed record DamageOverTimeEffect(IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds)
+{
+    // 疊層（規格 skill-effects「Damage over time can build up in layers」）：只放在出手的 onHit；null 是不疊層
+    public DamageOverTimeLayers? Layers { get; init; }
+}
+
+// 每次施加加幾層、最多幾層
+public sealed record DamageOverTimeLayers(int PerApplication, int Maximum);
 
 // 發動時不回復；接下來 Rounds 回合的開頭（持續傷害之後）各回復施放者 Scaling 的 HP 或 SP，最多補滿
 public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList<SkillScaling>? Scaling, int Rounds) : SkillEffect(Rounds)

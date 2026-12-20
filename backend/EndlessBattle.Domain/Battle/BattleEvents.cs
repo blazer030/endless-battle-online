@@ -78,6 +78,9 @@ public sealed record SkillEvent(
 
     // 這次對 Opponent 掛上的封鎖回合數，沒有時 0
     public int SilenceRounds { get; init; }
+
+    // 疊層的持續傷害結算時的層數；其他事件 null
+    public int? Layers { get; init; }
 }
 
 // 寵物這回合登場（登場的擲骰擲中）

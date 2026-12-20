@@ -269,6 +269,15 @@ public class CombatFormulasTests
     public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
         Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.5)));
 
+    // 規格 combat-formulas「Resistance by ratio」最後一欄：疊層持續傷害的施加以 100 ×（1 − 抵抗率）擲
+    [Theory]
+    [InlineData(1000, 4000, 88)]
+    [InlineData(1000, 1000, 70)]
+    [InlineData(2000, 1000, 60)]
+    [InlineData(4000, 1000, 52)]
+    public void LayeredApplication_PassesAtOneMinusResistance(int target, int caster, double passes) =>
+        Assert.Equal(passes, Math.Round(CombatFormulas.LayeredApplicationChance(CombatFormulas.StatusResistance(target, caster)), 1));
+
     // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1；暴擊率例外，暴擊值 0 是 0%
     [Fact]
     public void Ratios_OfTwoZeros_CountBothAsOne()

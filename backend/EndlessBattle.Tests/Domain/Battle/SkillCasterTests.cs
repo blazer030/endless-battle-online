@@ -667,4 +667,36 @@ public class SkillCasterTests
 
         Assert.Equal([100, 70], after);
     }
+
+    // 規格 skill-strikes「A layered damage over time is not counted」：冷卻 1、第 1 回合發動並命中，onHit 是 4 回合的持續傷害（疊層或不疊層）、
+    // 或疊層加 3 回合的對手能力增減 → 下一次能發動的回合
+    [Theory]
+    [InlineData(true, false, 3)]
+    [InlineData(false, false, 5)]
+    [InlineData(true, true, 4)]
+    public void A_layered_damage_over_time_is_not_counted_as_lasting(bool layered, bool withStatChange, int nextRound)
+    {
+        var poison = new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.1)], 4) { Layers = layered ? new DamageOverTimeLayers(1, 5) : null };
+        SkillEffect[] onHit = withStatChange ? [poison, new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, Percent: -10, Amount: null, Scaling: null, Rounds: 3)] : [poison];
+        var skill = new EquippedSkill(new SkillDefinition("hex", "hex", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.MagicDamage, 10, 1, DamageType.Magic, JudgedAs: null) { OnHit = onHit }],
+            }]) { Role = SkillRole.Attack }, 1, 1);
+        var caster = new SkillCaster(Player(100), [skill]) { Target = CombatSide.Monster };
+        var castRounds = new List<int>();
+        for (var round = 1; round <= 6; round++)
+        {
+            caster.ExpireAtRoundStart();
+            if (caster.CastAttack(100, 100, new ScriptedRandom(0.0)).Count > 0)
+            {
+                castRounds.Add(round);
+                caster.StrikeLanded(0, damage: 10, 100, 100, new ScriptedRandom(0.0), opponentHealthPoints: 1000, opponentMaxHealthPoints: 1000);
+            }
+
+            caster.EndAttack();
+        }
+
+        Assert.Equal([1, nextRound], castRounds.Take(2));
+    }
 }

@@ -1043,15 +1043,15 @@ public static class WogBattle
                     continue;
                 }
 
-                foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
+                foreach (var (equipped, amount, layers) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
+                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(amount, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
                     var skillPointsLoss = TakeSkillPoints(target, tick, target.Caster.Current);
                     var damage = tick - skillPointsLoss;
                     Damage(target, damage);
                     var tickSeconds = Act();
                     Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side });
+                        caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side, Layers = layers });
                     Rescue(tickSeconds);
                     if (target.HealthPoints == 0)
                     {

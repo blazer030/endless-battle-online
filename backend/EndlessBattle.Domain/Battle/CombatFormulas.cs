@@ -165,8 +165,14 @@ public static class CombatFormulas
     // 暈眩、封技的機率乘（1−抵抗率）
     public static double Resist(double chance, double resistance) => chance * (1 - resistance / 100);
 
+    // 疊層持續傷害的施加機率（%）＝100 ×（1−抵抗率）
+    public static double LayeredApplicationChance(double resistance) => Resist(100, resistance);
+
     // 持續傷害乘（1−抵抗率），至少 1
-    public static int ResistDamage(int damage, double resistance) =>
+    public static int ResistDamage(int damage, double resistance) => ResistDamage((double)damage, resistance);
+
+    // 疊層的持續傷害：一層的量 × 層數不先捨入，乘完才四捨五入
+    public static int ResistDamage(double damage, double resistance) =>
         Math.Max(1, Round(damage * (1 - resistance / 100)));
 
     // 魔法抵抗觸發率（%）＝守方的魔法抵抗÷（守方的魔法抵抗＋攻方的智力）×40；跟異常狀態抵抗分開算
