@@ -197,6 +197,20 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingHealthPoints").ValueKind);
     }
 
+    // 規格 tier-two-elemental-swordsman「The job list shows both requirements」的技能部分：job-18 教元素斬、元素汲取、元素護體
+    [Fact]
+    public async Task PublicJobs_ListTheElementalSwordsmansSkills()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-18");
+        Assert.Equal(["元素斬", "元素汲取", "元素護體"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
+    }
+
     [Fact]
     public async Task PublicJobs_WarriorListsSkillsInTeachingOrder()
     {

@@ -4,11 +4,14 @@ import { ApiError } from "../../api/client"
 import jobIconPlaceholder from "../../assets/placeholders/job-icons.svg"
 import jobScenePlaceholder from "../../assets/placeholders/job-scenes.svg"
 import jobBackgroundPlaceholder from "../../assets/placeholders/job-backgrounds.svg"
+import skillPlaceholder from "../../assets/placeholders/skills.svg"
+import manifestJson from "../../assets/content-manifest.json"
 import { makeCharacter, makeInventory, makeItem, makeJobChoice } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { CharacterScreen, type CharacterScreenApi } from "./CharacterScreen"
 import { BuffVo } from "../../game/buffs"
 import { InnVo } from "../../game/inn"
+import { SkillOverviewVo } from "../../game/skillOverview"
 import {
   at,
   attackElixir,
@@ -1035,6 +1038,65 @@ test("SkillsPage_MasteryCardIsLastWithoutUpgradeRow", async () => {
   expect(card).not.toHaveTextContent("Lv")
   expect(card).not.toHaveTextContent("精通")
   expect(within(card).queryByRole("button", { name: /升級|學習/ })).toBeNull()
+})
+
+// 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
+// 清單沒有元素劍士四招的圖示時，技能頁照該類顯示佔位圖（測試時先把四張從清單拿掉，圖匯入之後也成立）
+test("ElementalSwordsmanSkillsWithoutIconsShowPlaceholders", async () => {
+  const assets: Record<string, unknown> = manifestJson.assets
+  const ids = ["skill-791", "skill-792", "skill-793", "skill-613"]
+  const removed = ids.map((id) => [`skills/${id}`, assets[`skills/${id}`]] as const)
+  for (const [key] of removed) delete assets[key]
+  try {
+    const skill = (id: string, name: string, slotType: "Active" | "Passive", mastery = false) =>
+      learnableSkill({
+        id,
+        name,
+        slotType,
+        icon: null,
+        level: 1,
+        maxLevel: mastery ? 1 : 10,
+        next: null,
+        mastery,
+      })
+    await openSkills(
+      createCharacterApi({
+        getSkills: vi.fn().mockResolvedValue(
+          SkillOverviewVo.create({
+            jobId: "job-18",
+            skills: [],
+            slots: [],
+            jobs: [
+              warriorJob({
+                jobId: "job-18",
+                jobName: "元素劍士",
+                tier: 2,
+                current: true,
+                skills: [
+                  skill("skill-791", "元素斬", "Active"),
+                  skill("skill-792", "元素汲取", "Active"),
+                  skill("skill-793", "元素護體", "Passive"),
+                  skill("skill-613", "元素共鳴", "Passive", true),
+                ],
+              }),
+            ],
+          }),
+        ),
+      }),
+    )
+
+    for (const [id, name] of [
+      ["skill-791", "元素斬"],
+      ["skill-792", "元素汲取"],
+      ["skill-793", "元素護體"],
+      ["skill-613", "元素共鳴"],
+    ]) {
+      const icon = cardOf(name).querySelector(`img[data-asset="skills/${id}"]`)
+      expect(icon).toHaveAttribute("src", skillPlaceholder)
+    }
+  } finally {
+    for (const [key, entry] of removed) if (entry !== undefined) assets[key] = entry
+  }
 })
 
 // 規格 battle-turn-flow「Skill level detail rows」：明細第一列是類型，列名「類型」
