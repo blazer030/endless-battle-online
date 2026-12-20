@@ -1611,3 +1611,52 @@ describe("pet lines", () => {
     ])
   })
 })
+
+// tier-two-fighter design「戰報與畫面」：視為普通攻擊的出手，每一下命中後可能夾著追加出手——
+// 「技能、攻擊、追擊、攻擊、攻擊、追擊、攻擊」照順序寫，追擊句在它那一下之前；播放模型把每筆事件都排進時間軸
+test("describePlaybackItem_WritesFollowUpsBetweenTheHitsOfASkill", () => {
+  const items = [
+    skill({ skillName: "流星拳" }),
+    attack({ damage: 51 }),
+    skill({ skillName: "迴響", triggered: true, triggerKind: "FollowUp" }),
+    attack({ damage: 20 }),
+    attack({ damage: 52 }),
+    skill({ skillName: "迴響", triggered: true, triggerKind: "FollowUp" }),
+    attack({ damage: 21 }),
+  ]
+
+  expect(
+    items
+      .flatMap((item) => describePlaybackItem(item, "史萊姆"))
+      .flatMap((entry) => (entry.kind === "level" ? [] : [entry.text])),
+  ).toEqual([
+    "你施展了流星拳！",
+    "你攻擊史萊姆，造成 51 點傷害。",
+    "迴響追擊！",
+    "你攻擊史萊姆，造成 20 點傷害。",
+    "你攻擊史萊姆，造成 52 點傷害。",
+    "迴響追擊！",
+    "你攻擊史萊姆，造成 21 點傷害。",
+  ])
+
+  const playback = new BattlePlayback(makeCharacter({ level: 3 }))
+  const events = items.flatMap((item, index) =>
+    item.kind === "event" ? [{ ...item.event, atSeconds: 1 + index * 0.1 }] : [],
+  )
+  playback.enqueue(
+    AdvanceVo.create({
+      events,
+      summary: makeSummary(),
+      eventsCoverAll: true,
+      character: makeCharacter({ level: 3 }),
+      mercenary: null,
+      areaPassExpiresAt: null,
+      waitSecondsLeft: 0,
+      waitEvent: null,
+      levelUp: null,
+    }),
+    0,
+  )
+
+  expect(playback.takeDue(60_000)).toHaveLength(items.length)
+})
