@@ -471,6 +471,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - Codex `run-swfp.sh`：共通說明沿用 `swfbrief-common.txt`；B 只寫受擊 > <（閃避格用她自己的 Gemini 格，不再換男劍士的格）；C 沿用 `swfbrief-C2` 的臉不偏紅。三張各一次。
   - 膚色 A (250,222,194)、B (248,218,191)、C (241～248,209,176) 偏紅；`skinfix.py` 把 B、C 校正成 A 張 → `swfps-*` → `post.py swfps src=swordsman-f-pose2-x175`（比例 0.685、0.674、0.685）→ `post11.py codexfromgem/swfps-4x3.png swordsman-f-codexfromgem2 trial-swfpcfg-swordsman-f`（360×335，anchor 0.9343）。對照 `compare4.py swfp` → `shots/cfg4swfp-*.png`。素材庫 v620 候選 `swordsman-f-codexgem2`（v619 是畫布類型自己的更新，板子沒變）。
   - 上線（使用者：「Swap it in」，素材庫 v621）：舊的現用備份在 `sticker/out/codex/heroes-before-codexgem2-swordsman-f/`、`extra-before-codexgem2-swordsman-f/`；`heroes/swordsman-f-*` 換成 `trial-swfpcfg-swordsman-f-*`，喝藥格換成 `swordsman-f-codexfromgem2` 的，`meta.json` 的 `drink-swordsman-f` 改成 360×335、anchor 0.9343（`prep_extra.py` 本來就 pop 掉 swordsman-f）。`strips.py` 輸出跟候選逐位元相同。12/15 那版用 `assetlib/patch-swordsman-f-old2-spare.py` 移到備用板。
+- **男元素劍士**（`make_posepack.py spellblade-m 男元素劍士 --ref=archmage-m`，2026-12-20 出包；使用者：「下一個」，照二階板的順序）：
+  - 使用者選（對照 `shots/spellblade-now.png`：男女現用加男劍士新版）：閃避 (a) 照男劍士新版（往後跳在半空、雙膝收起、身體和臉朝右、細劍直立胸前，大衣下襬與披肩往左後飄；現用是原地往上小跳）；舉起、揮擊 (a) 照底稿直刺（細劍往後收在右腰旁、長弓步直刺，現用就是）；倒下 (a) 細劍平放在地上、沒有手碰到（現用跪著握著插在地上的劍）；圖 1 用男魔導師新版待機。
+  - `FULL['spellblade-m']` 照現用待機格（人高 276，約 3 頭身）寫：暗灰青短亂髮、石板靛藍長大衣配銀灰符文滾邊、米白內衣、兩邊鋼肩甲與護臂、棕皮手套、鋼護膝、深棕長靴、紫寶石細劍。`DODGE['spellblade-m']` 由男劍士那句把長劍換細劍、紅腰帶換大衣下襬與披肩。底稿倒下格兩處代名詞改成 him。
+  - 包在 `.design-work/out/prompt-pack-11-spellblade-m/pose/`（prompt-pose.txt 約 12.4k 字）。產生器備份 `make_posepack-before-spellblade-m.py`。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
