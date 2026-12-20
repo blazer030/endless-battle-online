@@ -1099,6 +1099,38 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the fighter parts」的 Round trip：格鬥家的四招與劍意（skill-713）逐一讀出、原樣寫回，
+    // 草稿的 skills.json 與正式內容逐位元組相同；劍意的累加沒有 rounds 與 resetOnMiss
+    [Fact]
+    public async Task The_fighter_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        foreach (var skillId in new[] { "skill-761", "skill-762", "skill-763", "skill-610", "skill-713" })
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+        var swordIntent = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-713", CancellationToken);
+        var stackings = swordIntent!["levels"]!.AsArray()
+            .SelectMany(level => level!["effects"]!.AsArray())
+            .Select(effect => effect!["stacking"])
+            .OfType<JsonObject>()
+            .ToList();
+        Assert.NotEmpty(stackings);
+        Assert.All(stackings, stacking =>
+        {
+            Assert.False(stacking.ContainsKey("rounds"));
+            Assert.False(stacking.ContainsKey("resetOnMiss"));
+        });
+    }
+
     // 規格 admin-console「Lengthen the opening of 奇襲」：skill-733 第 1 級兩個效果的 openingRounds 3 → 4，存檔後兩個都是 4
     [Fact]
     public async Task The_opening_of_the_surprise_attack_can_be_lengthened()
