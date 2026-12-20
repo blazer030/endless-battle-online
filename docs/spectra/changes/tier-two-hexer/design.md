@@ -85,7 +85,7 @@
 
 - `monster-skills.json` 裡 monster-470（黃昏門衛）那一列改成 skill-801，等級 10、發動率 8 照舊（Claude 的決定、可改：等級與發動率沿用原本那一列）。它是唯一用 skill-434 的怪物；道具、任務、職業都沒有用到。
 - skill-434 從 `skills.json` 刪除；它的圖示清單項目與素材庫的紀錄照「功能定稿就收尾」處理（R2 上的檔不用刪）。
-- 存檔：新增一支 dml migration（下一個版本號），`DELETE` `character_skill_slots` 與 `character_skills` 裡 `skill_id = 'skill-434'` 的列，先刪技能欄再刪習得紀錄。只用 `DELETE … WHERE`，不用 DROP／TRUNCATE。不退還升級花掉的錢（Claude 的決定、可改，已問使用者）：skill-434 第 2 級起每一級要錢（Lv 10 那一級 1,662,300），要退的話 migration 得照等級算累計金額加回 `characters.money`；遊戲還沒正式上線、只有測試存檔，先不退。
+- 存檔：新增一支 dml migration（下一個版本號），`DELETE` `character_skill_slots` 與 `character_skills` 裡 `skill_id = 'skill-434'` 的列，先刪技能欄再刪習得紀錄。只用 `DELETE … WHERE`，不用 DROP／TRUNCATE。不退還升級花掉的錢（使用者 2026-12-21：「不退」）：skill-434 第 2 級起每一級要錢（Lv 10 那一級 1,662,300），要退的話 migration 得照等級算累計金額加回 `characters.money`；遊戲還沒正式上線、只有測試存檔，先不退。
 - 主規格 tier-two-assassin-skills「job-14 is 刺客 and teaches three skills」原本寫 skill-434 留在內容裡，這份用 MODIFIED 把它從那一句拿掉；`AssassinSkillsTests.The_old_skills_stay_in_the_content` 的 skill-434 那一列跟著拿掉。
 - 黃昏門衛的魔法傷害是 57500：Lv 10 的施毒每層每回合是魔法傷害的 10%、每次 2 層、最多 10 層，疊滿每回合 57500 點真實傷害，比舊施毒（智力 ×10%）重得多。它的遇敵率是 0（目前遇不到），數值留給怪物重調時處理；平衡報告若因此變動要在回報列出。
 
