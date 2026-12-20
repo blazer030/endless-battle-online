@@ -7,7 +7,7 @@ Whatever a monster's skill does to the opponent — a stat change whose target i
 While it is in force such an effect SHALL act on the afflicted combatant only:
 
 - a stat change SHALL change the afflicted combatant's abilities, for the hits it takes and the hits it throws, and SHALL NOT change the other's;
-- damage over time SHALL be taken from the afflicted combatant's HP at the start of each round, reduced by that combatant's status resistance, whether or not that combatant acts in that round;
+- damage over time SHALL be taken from the afflicted combatant's HP at the start of each round, reduced by that combatant's status resistance unless it is layered (capability `skill-effects`, "Damage over time can build up in layers"), whether or not that combatant acts in that round;
 - a `Stun` on the hero SHALL be rolled against the hero's action with the hero's status resistance, and a `Stun` on the pet SHALL be rolled against the pet's strike in the round it came into force (requirement "A pet that acts casts and strikes as a combatant of its own") and in the pet step of each later round it is still in force (requirement "A pet on the field acts only when its vigor roll passes");
 - a `Silence` SHALL be rolled with the afflicted combatant's status resistance and SHALL silence that combatant's skills only;
 - damage to current HP SHALL be computed from and taken from the afflicted combatant's HP, limited by a `DamageCap` and held by an `Endure` that combatant itself has; SP removal SHALL be taken from that combatant's SP.

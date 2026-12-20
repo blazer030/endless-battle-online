@@ -8,7 +8,7 @@ Each time the effect starts — the first hit of its entry that lands in an acti
 
 When the rounds run out, every layer SHALL be removed together, in the countdown step of the round of the last tick. An application that passes later in that same round SHALL start from no layers.
 
-A tick SHALL be settled in the damage-over-time step of the round as any tick of damage over time is: its amount SHALL be the effect's `scaling` amount × the layers, multiplied before any rounding, then multiplied by (1 − the afflicted combatant's status resistance rate), rounded half away from zero and at least 1, as true damage, limited by a `DamageCap` and held by an `Endure` of that combatant. Its skill event SHALL have `lasting` true and SHALL carry the layers in `layers`.
+A tick SHALL be settled in the damage-over-time step of the round as any tick of damage over time is: its amount SHALL be the effect's `scaling` amount × the layers, multiplied before any rounding, rounded half away from zero and at least 1, as true damage, limited by a `DamageCap` and held by an `Endure` of that combatant. The afflicted combatant's status resistance rate SHALL NOT reduce a layered tick: resistance is met once, at the application. Its skill event SHALL have `lasting` true and SHALL carry the layers in `layers`.
 
 A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be able to activate again as soon as its cooldown and its other effects allow, also while layers are in force. Layers and rounds left SHALL be kept per skill and per afflicted combatant. A `DamageOverTime` without `layers` SHALL behave as before this requirement.
 
@@ -69,12 +69,12 @@ A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be 
 
 #### Scenario: A tick is one amount
 
-##### Example: rounding and resistance
+##### Example: rounding, and resistance leaving the tick alone
 
 | Per layer | Layers | Status resistance rate | Tick |
 | --- | --- | --- | --- |
 | 12.5 | 3 | 0% | 38 |
-| 20 | 2 | 30% | 28 |
+| 20 | 2 | 30% | 40 |
 | 20 | 5 | 0%, afflicted combatant with maximum HP 500 and a `DamageCap` 10 | 50 |
 
 - **WHEN** the tick of a row is settled
@@ -82,7 +82,7 @@ A layered damage over time SHALL NOT keep its skill lasting: the skill SHALL be 
 
 ### Requirement: Strengthening damage over time
 
-An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0 and at most 1000, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the status resistance rate and before the rounding of the tick. For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
+An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0 and at most 1000, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the rounding of the tick and, for a damage over time without `layers`, before its status resistance rate; a layered tick is not reduced by resistance at all. For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
 
 A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no `Execute`, no on-hit effect, layer, extension or follow-up. The effect SHALL stay in force while its holder is silenced. It SHALL NOT change the ticks of another combatant's skills: a hero's boost SHALL NOT change the pet's damage over time, nor the pet's the hero's. A battle in which no combatant has the effect SHALL consume the same random numbers as before this requirement.
 
@@ -259,7 +259,7 @@ The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 
 
 ##### Example: a holder of `DamageToSkillPoints` 50% with enough SP, a layered tick that is critical
 
-| Tick after resistance | HP lost | SP lost | Skill event |
+| Tick | HP lost | SP lost | Skill event |
 | --- | --- | --- | --- |
 | 80 | 40 | 40 | `damage` 40, `opponentManaPointsLoss` 40, `critical` true, `layers` set |
 
