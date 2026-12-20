@@ -264,3 +264,23 @@ describe("blank cells", () => {
     expect(() => fromTables(tables, new Map())).toThrow(/typo/)
   })
 })
+
+// Excel 的工作表名稱最多 31 個字：子表的名稱太長時，中間各層縮成第一個字，匯出再匯入逐字不變（咒術師施毒的 onHit.scaling）
+describe("long child table names", () => {
+  const files: ContentFiles = new Map([
+    [
+      "skills.json",
+      '{\n  "skills": [\n' +
+        '    {"id": "s", "levels": [{"level": 1, "strikes": [{"source": "MagicDamage", "onHit": [{"kind": "DamageOverTime", "scaling": [{"basis": "MagicDamage", "ratio": 0.1}], "layers": {"perApplication": 1, "maximum": 5}}]}]}]}\n' +
+        "  ]\n}\n",
+    ],
+  ])
+
+  test("ToTables_LongChildTableNamesFitInASheetName", () => {
+    const names = toTables(files).map((table) => table.name)
+
+    expect(names).toContain("skills.l.strikes.onHit.scaling")
+    expect(names.filter((name) => name.length > 31)).toEqual([])
+    expect(fromTables(toTables(files), files).get("skills.json")).toBe(files.get("skills.json"))
+  })
+})

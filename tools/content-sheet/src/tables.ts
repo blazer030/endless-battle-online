@@ -213,6 +213,20 @@ const collectNames = (roots: readonly { name: string; rows: readonly Row[] }[]):
 
 type Built = { spec: TableSpec; rows: Row[] }
 
+// Excel 的工作表名稱最多 31 個字：太長時從第二層起把中間的層縮成第一個字，直到放得下（第一層是檔名、最後一層是欄位）
+const MaximumTableName = 31
+
+const fittingName = (name: string): string => {
+  const parts = name.split(".")
+  for (
+    let index = 1;
+    index < parts.length - 1 && parts.join(".").length > MaximumTableName;
+    index++
+  )
+    parts[index] = parts[index]!.slice(0, 1)
+  return parts.join(".")
+}
+
 const buildTables = (
   name: string,
   parent: string | null,
@@ -243,7 +257,7 @@ const buildTables = (
         }))
       })
       return buildTables(
-        `${name}.${headerOf(column.path)}`,
+        fittingName(`${name}.${headerOf(column.path)}`),
         name,
         headerOf(column.path),
         childRows,
@@ -313,6 +327,11 @@ export const toTables = (files: ContentFiles): Table[] => {
       built.push(...buildTables(name, null, property, rows, hasId))
     }
   }
+  const duplicate = built.find(
+    (table, index) => built.findIndex((other) => other.spec.name === table.spec.name) !== index,
+  )
+  if (duplicate !== undefined)
+    throw new TableError(`工作表名稱 ${duplicate.spec.name} 縮短之後和另一張重複`)
   const names = collectNames(
     built
       .filter((table) => table.spec.parent === null)
@@ -504,7 +523,10 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
       const value = buildObject(spec.columns, [], (column) => {
         const header = headerOf(column.path)
         if (column.kind === "count") {
-          const children = groups.get(`${spec.name}.${header}`)
+          const child = specs.find(
+            (candidate) => candidate.parent === spec.name && candidate.field === header,
+          )
+          const children = child === undefined ? undefined : groups.get(child.name)
           const items = key === null ? undefined : children?.get(key)
           if (items !== undefined) {
             children?.delete(key as string)
