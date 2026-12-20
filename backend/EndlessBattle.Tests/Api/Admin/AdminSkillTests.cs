@@ -1571,6 +1571,75 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the fighter parts」：視為普通攻擊的出手與累加的能力增減（含 rounds、resetOnMiss），存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Fighter_parts_round_trip()
+    {
+        const string strike = """{"source": "PhysicalDamage", "percent": 64, "hits": 5, "damageType": "Physical", "countsAsNormalAttack": true}""";
+        const string effect = """{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": {"trigger": "AttackHit", "maximum": 10, "rounds": 5, "resetOnMiss": true}}""";
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var attack = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in attack!["levels"]!.AsArray())
+        {
+            level!["strikes"] = new JsonArray(JsonNode.Parse(strike));
+        }
+
+        var passive = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in passive!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        foreach (var (id, skill) in new[] { ("two-sided-blade", attack), ("iron-skin", passive) })
+        {
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{id}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        foreach (var id in new[] { "two-sided-blade", "iron-skin" })
+        {
+            var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{id}", CancellationToken);
+            var again = await client.PutAsJsonAsync($"/admin/content/skills/{id}", saved, CancellationToken);
+            Assert.True(again.IsSuccessStatusCode, $"{again.StatusCode}");
+        }
+
+        Assert.Contains(strike, draft);
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 同一條規格的「A broken part is rejected」「The flag on a follow-up skill is rejected」：400、訊息點名技能與等級，草稿不變
+    [Theory]
+    [InlineData("iron-skin", "技能 iron-skin 第 1 級的效果 StatChange 的 stacking.maximum 至少要 1")]
+    [InlineData("skill-708", "技能 skill-708 第 1 級的出手設定（strikes）的時機是普通攻擊命中後，不能有 countsAsNormalAttack")]
+    public async Task A_broken_fighter_part_is_rejected(string skillId, string message)
+    {
+        using var directories = new AdminContentDirectories(skillId == "skill-708" ? OfficialContent : null);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            if (skillId == "skill-708")
+            {
+                level!["strikes"]![0]!["countsAsNormalAttack"] = true;
+            }
+            else
+            {
+                level!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": {"trigger": "AttackHit", "maximum": 0}}"""));
+            }
+        }
+
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格 content-draft「Skill records carry the swordsman parts」：持續效果的延長寫在效果最後，存進草稿、讀回、再存不變
     [Fact]
     public async Task Extension_round_trips()

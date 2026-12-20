@@ -35,13 +35,22 @@ public static class SkillEffectRecordConversion
             })],
             OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
             When = strike.When,
+            CountsAsNormalAttack = strike.CountsAsNormalAttack ?? false,
         };
+
+    // resetOnMiss 沒寫是 false
+    private static EffectStacking? ToStacking(EffectStackingRecord? stacking) =>
+        stacking is null ? null : new EffectStacking(stacking.Trigger, stacking.Maximum) { Rounds = stacking.Rounds, ResetOnMiss = stacking.ResetOnMiss ?? false };
 
     public static SkillEffect ToEffect(SkillEffectRecord effect)
     {
         SkillEffect converted = effect switch
         {
-            StatChangeEffectRecord change => new StatChangeEffect(change.Target, change.Stat, change.Percent, change.Amount, ToScaling(change.Scaling), change.Rounds) { Chance = change.Chance },
+            StatChangeEffectRecord change => new StatChangeEffect(change.Target, change.Stat, change.Percent, change.Amount, ToScaling(change.Scaling), change.Rounds)
+            {
+                Chance = change.Chance,
+                Stacking = ToStacking(change.Stacking),
+            },
             BonusDamageEffectRecord bonus => new BonusDamageEffect(bonus.AttackKind, ToScaling(bonus.Scaling)!, bonus.Rounds) { Chance = bonus.Chance },
             MultiHitEffectRecord multiHit => new MultiHitEffect(multiHit.AttackKind, multiHit.Hits, multiHit.Rounds),
             DamageReductionEffectRecord reduction => new DamageReductionEffect(reduction.AttackKind, reduction.Percent, reduction.Rounds),
@@ -73,7 +82,7 @@ public static class SkillEffectRecordConversion
             ResetCooldownEffectRecord => new ResetCooldownEffect(),
             ArmorIgnoreEffectRecord ignore => new ArmorIgnoreEffect(ignore.Percent)
             {
-                Stacking = ignore.Stacking is { } stacking ? new EffectStacking(stacking.Trigger, stacking.Maximum) : null,
+                Stacking = ToStacking(ignore.Stacking),
             },
             ReduceCooldownEffectRecord reduction => new ReduceCooldownEffect(reduction.Role, reduction.Amount),
             ReflectEffectRecord reflect => new ReflectEffect(reflect.Percent, reflect.Rounds) { RestorePercentOfMaximumHitPoints = reflect.Restore?.PercentOfMaximumHitPoints },

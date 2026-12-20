@@ -103,6 +103,10 @@ public sealed record SkillStrikeRecord
     // 前面每一筆都命中才打這一筆；沒有時不寫這個鍵
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StrikeWhen? When { get; init; }
+
+    // 這一筆的每一下視為普通攻擊；沒有時不寫這個鍵，寫了 false 就照寫
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CountsAsNormalAttack { get; init; }
 }
 
 // percent 或 amount 依種類，是否合規由 SkillPartRules 檢查
@@ -278,11 +282,18 @@ public sealed record ArmorIgnoreEffectRecord : SkillEffectRecord
     public EffectStackingRecord? Stacking { get; init; }
 }
 
+// rounds、resetOnMiss 沒有時不寫這個鍵；resetOnMiss 寫了 false 就照寫
 public sealed record EffectStackingRecord
 {
     public required EffectStackingTrigger Trigger { get; init; }
 
     public required int Maximum { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rounds { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ResetOnMiss { get; init; }
 }
 
 // 反射；restore 沒有時不寫這個鍵
@@ -407,6 +418,10 @@ public sealed record StatChangeEffectRecord : SkillEffectRecord
     public int? Chance { get; init; }
 
     public required int Rounds { get; init; }
+
+    // 累加；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EffectStackingRecord? Stacking { get; init; }
 }
 
 public sealed record BonusDamageEffectRecord : SkillEffectRecord

@@ -1736,6 +1736,19 @@
           "maximum": {
             "type": "integer",
             "format": "int32"
+          },
+          "rounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "resetOnMiss": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5830,6 +5843,16 @@
             "type": "integer",
             "format": "int32"
           },
+          "stacking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectStackingRecord"
+              }
+            ]
+          },
           "when": {
             "oneOf": [
               {
@@ -6288,6 +6311,12 @@
               {
                 "$ref": "#/components/schemas/StrikeWhen"
               }
+            ]
+          },
+          "countsAsNormalAttack": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

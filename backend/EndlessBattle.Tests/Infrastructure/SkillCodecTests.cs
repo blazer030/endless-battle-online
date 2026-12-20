@@ -79,6 +79,24 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the fighter parts」：視為普通攻擊、能力增減的累加、累加的回合與落空歸零，整檔讀成紀錄再寫回逐字不變
+    //（正式內容還沒有這些零件，加一招測試自己組的技能；沒寫的欄位維持沒寫，寫了 false 的維持 false）
+    [Fact]
+    public void SkillCodec_RoundTripsTheFighterParts()
+    {
+        const string fighter = """
+            {"id": "fighter", "name": "格鬥", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 2, "levels": [{"level": 1, "money": 500, "cooldown": 5, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "HitRating", "percent": -30, "rounds": 1}], "strikes": [{"source": "PhysicalDamage", "percent": 64, "hits": 5, "damageType": "Physical", "countsAsNormalAttack": true}, {"source": "PhysicalDamage", "percent": 150, "damageType": "Physical", "when": "AllPreviousStrikesHit", "countsAsNormalAttack": false}]}, {"level": 2, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": {"trigger": "AttackHit", "maximum": 10, "rounds": 5, "resetOnMiss": true}}, {"kind": "ArmorIgnore", "percent": 2, "stacking": {"trigger": "AttackHit", "maximum": 5, "resetOnMiss": false}}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + fighter + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(fighter, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {

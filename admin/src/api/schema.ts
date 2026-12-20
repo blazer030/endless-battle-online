@@ -1639,6 +1639,9 @@ export interface components {
             trigger: components["schemas"]["EffectStackingTrigger"];
             /** Format: int32 */
             maximum: number;
+            /** Format: int32 */
+            rounds?: null | number;
+            resetOnMiss?: null | boolean;
         };
         /** @enum {unknown} */
         EffectStackingTrigger: "AttackHit";
@@ -2591,6 +2594,7 @@ export interface components {
             chance?: null | number;
             /** Format: int32 */
             rounds: number;
+            stacking?: null | components["schemas"]["EffectStackingRecord"];
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
@@ -2687,6 +2691,7 @@ export interface components {
             modifiers?: null | components["schemas"]["StrikeModifierRecord"][];
             onHit?: null | components["schemas"]["SkillEffectRecord"][];
             when?: null | components["schemas"]["StrikeWhen"];
+            countsAsNormalAttack?: null | boolean;
         };
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent" | "OwnSide";
