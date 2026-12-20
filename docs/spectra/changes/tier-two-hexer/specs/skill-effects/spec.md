@@ -245,9 +245,9 @@ The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 
 
 #### Scenario: A landing in the round of the last tick adds to the layers
 
-- **GIVEN** layers of that skill at 2 on the monster whose last tick is at the start of round 5, and a delayed entry of the same level that lands in round 5 with a passing application of 1 layer
-- **WHEN** rounds 6 to 9 begin
-- **THEN** each tick is for 3 layers
+- **GIVEN** an attack skill with cooldown 3 and `strikeDelayRounds` 2 whose entry has an `onHit` layered `DamageOverTime` (20 per layer, `rounds` 4, 2 layers per application, maximum 5), activated in rounds 1 and 5, both applications passing, so that the first landing is in round 3 and its last tick is at the start of round 7
+- **WHEN** the second landing comes in round 7 and rounds 8 to 11 begin
+- **THEN** rounds 4 to 7 each begin with a tick for 2 layers, and rounds 8 to 11 each begin with a tick for 4 layers
 
 #### Scenario: A follow-up strike applies layers
 
