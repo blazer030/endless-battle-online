@@ -93,6 +93,33 @@ public class ElementalSwordsmanPartsForMonstersTests
         Assert.Equal([6, 5, 6], random.Candidates.Take(3));
     }
 
+    // 寵物不在場（進場機率 0）就不擲：第 1 回合只有主角、怪物兩次，各六個候選
+    [Fact]
+    public void A_pet_off_the_field_does_not_roll()
+    {
+        var random = new ElementRolls(0.5);
+        var pet = new BattlePet("小白", Fighter(physical: 0), [AlwaysOn("pet-guard", new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0))], EntryPercent: 0);
+
+        WogBattle.Run(Fighter(physical: 0), Fighter(physical: 0, element: 2), [AlwaysOn("blade", new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0))], null, random, pet,
+            monsterSkills: [AlwaysOn("monster-blade", new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0))]);
+
+        Assert.Equal([6, 6], random.Candidates.Take(2));
+    }
+
+    // 排除劣勢看對手進戰鬥時的屬性，不看對手技能給的屬性：怪物水（2）、常駐防禦屬性固定成火（3）。
+    // 主角的攻擊屬性照水排除火 → 候選 地水木風毒，擲第 3 個是木；木打火是 0.8（照火排除的話第 3 個是火，打火是 1.0）
+    [Fact]
+    public void The_exclusion_looks_at_the_opponents_own_element()
+    {
+        var random = new ElementRolls(0.5, 3);
+
+        var outcome = WogBattle.Run(Fighter(), Fighter(physical: 0, element: 2), [Initiative, AlwaysOn("blade", new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0))], null, random, null,
+            monsterSkills: [AlwaysOn("monster-guard", new DefenseElementEffect(new FixedElement(3), 0))]);
+
+        Assert.Equal(5, random.Candidates[0]);
+        Assert.Equal(0.8, HitsBy(outcome, CombatSide.Player).First().ElementMultiplier);
+    }
+
     // 技能事件所在的回合
     private static IEnumerable<int> RoundsOf(BattleOutcome outcome, string skillId)
     {
