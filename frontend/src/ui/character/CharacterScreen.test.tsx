@@ -1190,6 +1190,65 @@ test("ElementalSwordsmanSkillsWithoutIconsShowPlaceholders", async () => {
   }
 })
 
+// 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The skills are shown before their icons arrive」：
+// 清單沒有咒術師四招的圖示時，技能頁照該類顯示佔位圖（測試時先把四張從清單拿掉，圖匯入之後也成立）
+test("HexerSkillsWithoutIconsShowPlaceholders", async () => {
+  const assets: Record<string, unknown> = manifestJson.assets
+  const ids = ["skill-801", "skill-802", "skill-803", "skill-614"]
+  const removed = ids.map((id) => [`skills/${id}`, assets[`skills/${id}`]] as const)
+  for (const [key] of removed) delete assets[key]
+  try {
+    const skill = (id: string, name: string, slotType: "Active" | "Passive", maxLevel: number) =>
+      learnableSkill({
+        id,
+        name,
+        slotType,
+        icon: null,
+        level: 1,
+        maxLevel,
+        next: null,
+        mastery: maxLevel === 1,
+      })
+    await openSkills(
+      createCharacterApi({
+        getSkills: vi.fn().mockResolvedValue(
+          SkillOverviewVo.create({
+            jobId: "job-19",
+            skills: [],
+            slots: [],
+            jobs: [
+              warriorJob({
+                jobId: "job-19",
+                jobName: "咒術師",
+                tier: 2,
+                current: true,
+                skills: [
+                  skill("skill-801", "施毒", "Active", 10),
+                  skill("skill-802", "虛弱印記", "Active", 10),
+                  skill("skill-803", "厄運", "Passive", 5),
+                  skill("skill-614", "蝕骨", "Passive", 1),
+                ],
+              }),
+            ],
+          }),
+        ),
+      }),
+    )
+
+    for (const [id, name] of [
+      ["skill-801", "施毒"],
+      ["skill-802", "虛弱印記"],
+      ["skill-803", "厄運"],
+      ["skill-614", "蝕骨"],
+    ]) {
+      const icon = cardOf(name).querySelector(`img[data-asset="skills/${id}"]`)
+      expect(icon).toHaveAttribute("src", skillPlaceholder)
+    }
+  } finally {
+    for (const [key, entry] of removed) if (entry !== undefined) assets[key] = entry
+  }
+})
+
 // 規格 battle-turn-flow「Skill level detail rows」：明細第一列是類型，列名「類型」
 test("SkillsPage_ShowsTheRoleRow", async () => {
   const warrior = warriorJob()

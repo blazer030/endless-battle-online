@@ -342,11 +342,11 @@ public class TierOneJobSkillsTests
     public void Other_jobs_keep_their_skills(string jobId, string skillIds) =>
         Assert.Equal(skillIds.Split(' ').Order(), Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
 
-    // 只有一階四個職業、劍士、騎士、祈禱師、刺客、吟遊詩人、魔導師、格鬥家、元素劍士與上面的職業有關聯
+    // 只有一階四個職業、劍士、騎士、祈禱師、刺客、吟遊詩人、魔導師、格鬥家、元素劍士、咒術師與上面的職業有關聯
     [Fact]
     public void Only_these_jobs_teach_skills() =>
         Assert.Equal(
-            ["job-10", "job-11", "job-12", "job-13", "job-14", "job-15", "job-16", "job-17", "job-18", "job-6", "job-7", "job-8", "job-9"],
+            ["job-10", "job-11", "job-12", "job-13", "job-14", "job-15", "job-16", "job-17", "job-18", "job-19", "job-6", "job-7", "job-8", "job-9"],
             Content.AllJobs.Where(job => Content.SkillsOf(job.Id).Count > 0).Select(job => job.Id).Order());
 
     // 規格「Skills of the original game stay usable」：一階四個職業原本教的 16 招還在，名稱與等級數不變

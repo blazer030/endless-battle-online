@@ -34,6 +34,9 @@
     {"jobId": "job-13", "skillId": "skill-773"},
     {"jobId": "job-18", "skillId": "skill-791"},
     {"jobId": "job-18", "skillId": "skill-792"},
-    {"jobId": "job-18", "skillId": "skill-793"}
+    {"jobId": "job-18", "skillId": "skill-793"},
+    {"jobId": "job-19", "skillId": "skill-801"},
+    {"jobId": "job-19", "skillId": "skill-802"},
+    {"jobId": "job-19", "skillId": "skill-803"}
   ]
 }

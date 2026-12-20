@@ -75,13 +75,13 @@ public class OfficialSkillTests
         _ => false,
     };
 
-    // 一階職業的新技能與奧義照 tier-one-job-skills 的表，劍士、騎士、刺客、魔導師、吟遊詩人、格鬥家、祈禱師、元素劍士的新技能照各自規格的表，不套換算規則；
+    // 一階職業的新技能與奧義照 tier-one-job-skills 的表，劍士、騎士、刺客、魔導師、吟遊詩人、格鬥家、祈禱師、元素劍士、咒術師的新技能照各自規格的表，不套換算規則；
     // 改寫後的隕星（skill-607，規格 tier-two-mage-skills）冷卻 10、只有縮短冷卻，也不合暫定規則
     private static readonly HashSet<string> NewSkillIds =
-        [.. Enumerable.Range(601, 7).Concat(Enumerable.Range(701, 8)).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Concat(Enumerable.Range(741, 3)).Concat(Enumerable.Range(751, 3)).Concat(Enumerable.Range(761, 3)).Concat(Enumerable.Range(771, 3)).Concat(Enumerable.Range(791, 3)).Select(number => $"skill-{number}")];
+        [.. Enumerable.Range(601, 7).Concat(Enumerable.Range(701, 8)).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Concat(Enumerable.Range(741, 3)).Concat(Enumerable.Range(751, 3)).Concat(Enumerable.Range(761, 3)).Concat(Enumerable.Range(771, 3)).Concat(Enumerable.Range(791, 3)).Concat(Enumerable.Range(801, 3)).Select(number => $"skill-{number}")];
 
     // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：逐招照規則算出類型與冷卻，每一級的冷卻都相同；
-    // 攻擊技能作用在自己身上的效果持續 0 或 1 回合。skill-601～607、701～708、711～713、721～723、731～733、741～743、751～753、761～763、771～773、791～793 不在此列
+    // 攻擊技能作用在自己身上的效果持續 0 或 1 回合。skill-601～607、701～708、711～713、721～723、731～733、741～743、751～753、761～763、771～773、791～793、801～803 不在此列
     [Fact]
     public void Every_skill_follows_the_provisional_role_and_cooldown_rules()
     {

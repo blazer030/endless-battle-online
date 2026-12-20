@@ -11,13 +11,13 @@ public static partial class CustomContent
 
     // 奧義、一階職業的新技能（skill-701～708，規格 tier-one-job-skills）、劍士的新技能（skill-711～713，規格 tier-two-swordsman-skills）
     // 、騎士的新技能（skill-721～723，規格 tier-two-knight-skills）、刺客的新技能（skill-731～733，規格 tier-two-assassin-skills）、
-    // 魔導師的新技能（skill-741～743，規格 tier-two-mage-skills）、吟遊詩人的新技能（skill-751～753，規格 tier-two-bard-skills）、格鬥家的新技能（skill-761～763，規格 tier-two-fighter-skills）、祈禱師的新技能（skill-771～773，規格 tier-two-priest-skills）與元素劍士的新技能（skill-791～793，規格 tier-two-elemental-swordsman）
+    // 魔導師的新技能（skill-741～743，規格 tier-two-mage-skills）、吟遊詩人的新技能（skill-751～753，規格 tier-two-bard-skills）、格鬥家的新技能（skill-761～763，規格 tier-two-fighter-skills）、祈禱師的新技能（skill-771～773，規格 tier-two-priest-skills）、元素劍士的新技能（skill-791～793，規格 tier-two-elemental-swordsman）與咒術師的新技能（skill-801～803，規格 tier-two-hexer-skills）
     // 是 EBO 新增的技能，編號沿用 skill-n，但不是從原版匯入
     public static IEnumerable<SkillDefinition> ImportedSkills(JsonGameContent content) =>
         content.AllSkills.Where(skill => content.AllJobs.All(job => job.MasterySkillId != skill.Id) && !NewSkillIds.Contains(skill.Id));
 
     private static readonly HashSet<string> NewSkillIds =
-        [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Concat(Enumerable.Range(741, 3)).Concat(Enumerable.Range(751, 3)).Concat(Enumerable.Range(761, 3)).Concat(Enumerable.Range(771, 3)).Concat(Enumerable.Range(791, 3)).Select(number => $"skill-{number}")];
+        [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Concat(Enumerable.Range(731, 3)).Concat(Enumerable.Range(741, 3)).Concat(Enumerable.Range(751, 3)).Concat(Enumerable.Range(761, 3)).Concat(Enumerable.Range(771, 3)).Concat(Enumerable.Range(791, 3)).Concat(Enumerable.Range(801, 3)).Select(number => $"skill-{number}")];
 
     [GeneratedRegex(@"^(item|monster|job|skill|mission|recipe|honour|mercenary)-\d+$")]
     private static partial Regex OriginalId();
