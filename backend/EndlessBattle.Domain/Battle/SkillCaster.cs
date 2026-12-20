@@ -97,9 +97,11 @@ public sealed class SkillCaster
     private readonly Dictionary<EquippedSkill, double> castAmplify = new(ByReference);
     private long activationCount;
 
-    // 這一場打中的下數，給累加的效果算層數；到最多的層數就不再數
-    private int attackHitsLanded;
-    private readonly int layerLimit;
+    // 每個帶累加的效果各自的層數（規格 skill-effects「Ignoring armor as a standing effect」），以常駐那一級的效果本身當鍵；每場從 0 起
+    private readonly Dictionary<SkillEffect, int> layers = new(ReferenceEqualityComparer.Instance);
+
+    // 帶累加的效果與它的累加設定，照技能欄位與效果的順序
+    private readonly IReadOnlyList<(SkillEffect Effect, EffectStacking Stacking)> stackingEffects;
 
     // money 是施放者身上的錢；null 表示不限（怪物），金錢消耗不扣
     public SkillCaster(CombatantState caster, IReadOnlyList<EquippedSkill> skills, CombatantState? opponent = null, long? money = null)
@@ -113,7 +115,8 @@ public sealed class SkillCaster
         hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
-        layerLimit = this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects).OfType<ArmorIgnoreEffect>().Max(effect => effect.Stacking?.Maximum) ?? 0;
+        stackingEffects = [.. this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects)
+            .SelectMany(effect => effect is ArmorIgnoreEffect { Stacking: { } stacking } ? new[] { (effect, stacking) } : [])];
         rescues = [.. this.skills.Where(equipped => equipped.Skill.IsAlwaysOn)
             .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects
                 .Select((effect, index) => (equipped, effect, index))
@@ -142,15 +145,26 @@ public sealed class SkillCaster
     // 層數有變、修正要重新套用時回傳 true（規格 skill-effects「Ignoring armor as a standing effect」）
     public bool AttackHitLanded()
     {
-        if (attackHitsLanded >= layerLimit)
+        var changed = false;
+        foreach (var (effect, stacking) in stackingEffects)
         {
-            return false;
+            var current = LayersOf(effect);
+            if (current < stacking.Maximum)
+            {
+                layers[effect] = current + 1;
+                changed = true;
+            }
         }
 
-        attackHitsLanded++;
-        Recompute();
-        return true;
+        if (changed)
+        {
+            Recompute();
+        }
+
+        return changed;
     }
+
+    private int LayersOf(SkillEffect effect) => layers.GetValueOrDefault(effect);
 
     // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、技能沒有出手設定、或出手延後落下時是空清單（規格 skill-strikes）
     public IReadOnlyList<SkillStrike> AttackStrikes =>
@@ -1219,8 +1233,8 @@ public sealed class SkillCaster
                     modifiers = modifiers with { DamageCapPercent = Math.Min(modifiers.DamageCapPercent ?? double.MaxValue, cap.PercentOfMaximumHitPoints) };
                     break;
                 case ArmorIgnoreEffect ignore:
-                    var layers = ignore.Stacking is { } stacking ? Math.Min(attackHitsLanded, stacking.Maximum) : 1;
-                    modifiers = modifiers with { ArmorIgnorePercent = modifiers.ArmorIgnorePercent + ignore.Percent * layers };
+                    var ignoreLayers = ignore.Stacking is null ? 1 : LayersOf(ignore);
+                    modifiers = modifiers with { ArmorIgnorePercent = modifiers.ArmorIgnorePercent + ignore.Percent * ignoreLayers };
                     break;
             }
         }
