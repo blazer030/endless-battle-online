@@ -76,11 +76,11 @@ A `stacking`, on a `StatChange` or on an `ArmorIgnore`, SHALL accept an optional
 | --- | --- |
 | the caster is stunned and makes no hit | 6 |
 | a two-sided hit whose physical part misses and whose magic part lands | 7 |
-| a strike entry with `when` `AllPreviousStrikesHit` is skipped | 6 |
+| the first hit of an action misses and the strike entry after it, with `when` `AllPreviousStrikesHit`, is skipped | 0 (dropped by the miss; the skipped entry adds none and drops none) |
 | the caster's pet misses | 6 |
 | a follow-up hit of the caster, thrown by a skill of timing `AfterNormalAttackHit`, misses | 0 |
 | a hit of the caster's delayed strikes misses | 0 |
-| a hit of the caster lands and its whole damage is taken from the defender's SP by `DamageToSkillPoints` | 7 |
+| a hit of the caster lands and 99% of its damage, the most `DamageToSkillPoints` allows, is taken from the defender's SP | 7 |
 
 - **WHEN** the event of a row happens
 - **THEN** the caster has the layers of the row

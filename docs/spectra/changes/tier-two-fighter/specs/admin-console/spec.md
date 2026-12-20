@@ -2,7 +2,7 @@
 
 ### Requirement: The skill form edits the fighter parts
 
-The skill form SHALL let the developer switch `countsAsNormalAttack` on and off on a strike entry, set `stacking` (attack hit, maximum) on a `StatChange` effect that targets the caster with a percent, and set or clear the `rounds` and `resetOnMiss` of a `stacking` on a `StatChange` or an `ArmorIgnore`. A switch that is off and a setting that is cleared SHALL be saved as an absent field. The effect preview of the form SHALL show the generated text of these parts.
+The skill form SHALL let the developer switch `countsAsNormalAttack` on and off on a strike entry, set `stacking` (attack hit, maximum) on a `StatChange` effect that targets the caster with a percent in a level without conditions, and set or clear the `rounds` and `resetOnMiss` of a `stacking` on a `StatChange` or an `ArmorIgnore`. A switch that is off and a setting that is cleared SHALL be saved as an absent field. The effect preview of the form SHALL show the generated text of these parts.
 
 #### Scenario: Take the flag off the sixth hit of 流星拳
 
@@ -16,7 +16,7 @@ The skill form SHALL let the developer switch `countsAsNormalAttack` on and off 
 
 #### Scenario: Stacking is not offered where it cannot be saved
 
-- **WHEN** the developer edits a `StatChange` effect that targets the opponent
+- **WHEN** the developer edits a `StatChange` effect that targets the opponent, or a `StatChange` effect of a level that has conditions (as the hit rating −30 percent of `skill-761` level 1)
 - **THEN** the form does not offer `stacking` for it
 
 ## MODIFIED Requirements
