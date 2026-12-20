@@ -1,6 +1,6 @@
 ## Context
 
-現況（2026-12-15、12-16 讀內容與程式確認；標「推測」的是沒有實測的）。這份排在 tier-two-priest → bard → mage → fighter 之後、tier-two-hexer 與 tamer 之前實作；下面講內容的句子是寫提案當下的樣子，前四份做完後職業還是同一批（它們不加職業），技能會多、現有二階職業的欄位會變，所以任務一律寫「以動工時的檔案為底」，不依賴下面的數量。
+現況（2026-12-15、12-16 讀內容與程式確認；標「推測」的是沒有實測的）。2026-12-20 祈禱師、吟遊詩人、魔導師、格鬥家都已封存，主對話以當時的主規格重併了這份：三條 MODIFIED 重新對過主規格全文（只有 job-proficiency-levels 的情境把 job-10 寫成舊名，已改回劍士）、補了兩條列舉清單的 MODIFIED（見「主規格的列舉清單」）、補了新零件和前四個職業零件的關係（見「和祈禱師、吟遊詩人、魔導師、格鬥家零件的關係」）；同一天確認 job-18、skill-613、skill-791～793 在內容、測試、前端、後台、工具與主規格都沒有被用到，下面點名的既有測試都還在、名稱沒變，正式內容的怪物是 451 隻（下面寫的 457 是寫提案當下）。這份排在 tier-two-priest → bard → mage → fighter 之後、tier-two-hexer 與 tamer 之前實作；下面講內容的句子是寫提案當下的樣子，前四份做完後職業還是同一批（它們不加職業），技能會多、現有二階職業的欄位會變，所以任務一律寫「以動工時的檔案為底」，不依賴下面的數量。
 
 - 職業：`backend/content/jobs.json` 的職業是 job-6～job-17，沒有元素劍士，job-18 沒有被用到。內容、後端、前端、admin、工具與主規格裡都找不到 `job-18`、`skill-613`、`skill-791`～`skill-793`。其他提案用的編號也查過、沒有重疊：741～743（魔導師）、751～753（樂手線）、761～763（鬥士）、771～773（牧師線）、781～783（馴獸師）、801～803＋skill-614＋job-19（咒術師）。動工前再確認一次這五個編號沒有被占用。
 - 轉職條件已經能要求多個職業：`JobDefinition.ProficiencyRequirements` 是清單，`JobChange.Evaluate` 逐筆檢查、每個沒達到的各回一個 `PROFICIENCY_LEVEL_TOO_LOW:<jobId>`；載入檢查（`ProficiencyRequirement.FindProblem`）只擋自己、不存在、重複與等級範圍。規格 job-change 已有情境「A job that requires two jobs」。`parentId` 是單一值，二階必填（`JsonGameContent.ValidateJob`）。
@@ -189,6 +189,38 @@ Domain 這邊，效果的屬性現在是一個整數（`AttackElementEffect(int 
 - 戰鬥圖（Q 版貼紙風、Gemini 動作圖→Codex 重畫的流程）只產出、收進素材庫，不接進遊戲。
 - 圖到之前畫面顯示該類的佔位圖（立繪是職業圖示加「立繪待補」），不擋其他任務，**也不擋封存**（Claude 的決定、可改，和咒術師的提案同一種寫法）：規格條文寫成「圖交付時照該類規格匯入；清單裡沒有的時候顯示佔位圖」，不要求清單一定要有這九張。佔位圖的行為在職業內容與技能內容的任務裡用測試確認（不放在等圖的任務裡）；驗收時還沒到的圖，由主對話在 `.spectra/todos.json` 記一筆，圖的任務就算完成。寫提案當下二階職業的立繪只有 job-11-female 一張，其他二階都是佔位圖，所以這不是新的狀況。
 
+### 主規格的列舉清單
+
+格鬥家那次的教訓：主規格有幾條「列出全部、其餘都不是」的清單，新技能進內容時照規格寫的測試會紅。2026-12-20 把主規格搜過一遍，這份會碰到的有兩條，各用一條 MODIFIED、以主規格全文為底只加自己的編號：
+
+- skill-strikes「Attack skill levels can define a strike」的情境「Only the new skills have strikes」：清單加 skill-791（元素斬每一級都有出手設定；skill-792、793、613 沒有）。對應測試 `JsonGameContentTests.Only_the_new_skills_have_strikes`，在 3.3 一起改。
+- battle-turn-flow「Existing skills carry a provisional role and cooldown」：例外清單加 skill-791～793 與 `tier-two-elemental-swordsman`。對應 `OfficialSkillTests.NewSkillIds` 與它上方的註解（和 `Tests/Support/CustomContent.cs` 的 `NewSkillIds` 是兩個地方），在 3.3 一起改。skill-613 是奧義，照前例（skill-608～612）不列，照暫定規則應該仍通過；沒通過就停下回報。
+
+沒有改的（Claude 的決定、可改）：combat-formulas 與 character-stats 的職業表寫「each of the twelve jobs」，表裡列的十二個照樣成立（見「職業數值是暫定值」）；balance-report「One entry per job and base stat」與 content-assets「Report counts」的「12 jobs」是假設的例子，不是在講正式內容。對應的測試如果拿正式內容算數量，照「測試與任務的排法」改成不寫死，並回報。
+
+### 和祈禱師、吟遊詩人、魔導師、格鬥家零件的關係
+
+規格 skill-effects「The elemental swordsman parts beside the priest, bard, mage and fighter parts」逐點寫了，大多是把現有定義套過來；下面三點是這次新定的（Claude 的決定、可改）：
+
+- **延遲出手不吃也不用掉下一擊**：延遲出手在回合開頭落下、不是行動裡丟出的一下，和追加出手同一種處理。理由：元素汲取在輔助階段放，要強化的是同一回合自己行動的那一下；如果被暈眩留到下一回合，不該被開頭落下的隕星吃掉。發動延遲技能的那一次行動照打的普通攻擊，是行動裡的一下，吃得到、也用掉。
+- **擲到的屬性留到下一次擲之前**：延遲出手在第 2 步落下，這一回合的屬性要到第 6、7 步之間才擲，所以那一下雙方都用上一回合擲到的屬性。和魔導師定的「效果最後一回合，落下時還算」同一個道理；實作上就是不在回合開頭清掉擲到的屬性。
+- **一部分轉真實傷害遇到魔力盾**：改扣 SP 照整下的合計（真實的部分也一起分）；改用另一種護甲只影響其餘的部分，真實的部分不過護甲。
+
+其餘各點（視為普通攻擊的一筆只有第一下吃下一擊、夾在中間的追加出手不吃；吃到下一擊的那一下照常加層或歸零；下一擊與隨機屬性不算「有增益」；合奏與安可都不放大；淨化解不掉；照傷害比例回復的用含真實部分的傷害；SP 低於看當下的 SP）都是現有定義的直接結果。
+
+### 前四次審查留下的做法（實作時照做）
+
+祈禱師、吟遊詩人、魔導師、格鬥家四次審查抓到的問題，這份有同樣的風險：
+
+- **每條結算路徑都要有測試**：一下的結算有 `Attack`、`Land`（延遲出手）、`FollowUpCast`（追加出手）三條。下一擊在三條路徑各一條測試（`Attack` 吃到並用掉、`Land` 與 `FollowUpCast` 不吃也不用掉）；`TrueDamageShare` 在三條路徑各一條（三條都要拆）；隨機屬性在 `Land` 用上一回合的屬性一條。
+- **載入檢查寫在 `SkillPartRules`**，後台存草稿與預覽才會共用；每一種拒絕的測試要斷言自己那條規則的訊息片段，不能只斷言「技能名稱 第 n 級」（格鬥家那次有好幾列其實被別條規則先擋、分支刪掉測試也不會紅）。被更前面的規則先擋的列，照實斷言那條的訊息，並回報哪些分支因此到不了。
+- **JSON 明寫 `null` 要和沒寫分開**：新的布林欄位（`alwaysCritical`、`excludeDisadvantaged`）寫成 `null` 要被拒絕，不能當成沒寫（格鬥家的 `countsAsNormalAttack` 中過）；各加一列。
+- **數字的邊界**：`damagePercent` 上限 1000、回合數相加之類的地方不要溢位；有上限的欄位測上限與上限加一。
+- **後台表單要認得新欄位才能放內容**：admin 有測試把正式的 `skills.json` 經表單來回轉一次，表單不認得新欄位時會紅。任務 2.1 已經把「標籤與原樣帶過新欄位」排在內容之前；如果還是紅，把 4.1、4.2 需要的最小部分提前，並回報。
+- **後台不給存不了的選項**：表單只在後端會接受的地方提供新欄位（`NextHit` 只在輔助技能有條件的一級、`Random` 只在常駐的一級、`excludeDisadvantaged` 只在選了隨機時）。
+- **規格例子做不出來就停下回報**：例表的某一列如果照現有規則根本到不了（格鬥家有兩列），不要改成別的情況來測，回報由主對話改規格。
+- **每個效果各自的狀態要有分得出來的測試**：兩個技能的 `NextHit` 同時生效（相加、一起用掉）、同一方兩個隨機屬性效果（後蓋前、各擲各的）都要有「改成共用就會紅」的測試。
+
 ### 後台紀錄排在內容之前
 
 Context 最後一條查到：正式內容只要出現後台紀錄不認得的零件，後台讀技能、存怪物、存職業與 codec 來回的測試都會紅。所以後台的後端部分（技能紀錄的型別、紀錄與 Domain 的轉換、codec、admin 的 OpenAPI 與 `schema.ts` 重新產生）排在內容任務之前（任務 2.1），表單留在後面（任務 4.1、4.2）。`schema.ts` 重新產生後，admin 前端對種類寫了完整對照的地方（標籤表、轉換的 `switch`）會編不過，所以 2.1 一併補上最小的部分：新種類的標籤，以及轉換時原樣帶過新欄位，讓 `cd admin && pnpm check` 通過；編輯用的欄位元件留到 4.1、4.2（Claude 的決定、可改）。
@@ -200,7 +232,7 @@ Context 最後一條查到：正式內容只要出現後台紀錄不認得的零
 - 每個 commit 都要全綠，所以會因為內容變動而變紅的既有測試，放在讓它變紅的那一項任務裡一起改，不留到後面（Claude 的決定、可改，和咒術師的提案同一種排法）。
 - job-18 的 `masterySkillId` 指到 skill-613：只加職業、不填奧義，`Load_OfficialJobsCarryMasterySkills` 會紅；填了奧義而技能還沒加，內容載不起來。所以兩筆放在同一項任務、同一個 commit（3.2）；三招與 `job-skills.json` 是下一項（3.3）。
 - job-18 加入時會紅的既有測試（3.2 一起改）：`OfficialJobStatsTests.CombatWeights_CriticalValuesUseTheNewDefaults` 與 `Load_OfficialJobsCarryMasterySkills` 的職業數量、`Load_OfficialJobsCarryProficiencyRequirements`（現在斷言每個二階職業的條件「恰好是上一階 Lv 3 一筆」）、`JsonGameContentTests.Load_ShippedContent_IsValid` 的職業數量、`JsonGameContentTests.OfficialJobs_HaveTheDamageSettingsOfTheTable`（整本字典相等）、`OfficialContentSnapshotTests.OfficialContent_DefinitionsSnapshot` 的職業數量；前端 `jobTexts.test.ts` 的職業清單。
-- 三招加入時會紅的既有測試（3.3 一起改）：`TierOneJobSkillsTests.Only_these_jobs_teach_skills`；`Tests/Support/CustomContent.cs` 的 `NewSkillIds` 要加 791～793，否則 `OfficialSkillValueNamesTests`、`WogImportTests.Imported_CountsMatchSourceMinusGaps` 與內容快照的技能數量會紅。
+- 三招加入時會紅的既有測試（3.3 一起改）：`TierOneJobSkillsTests.Only_these_jobs_teach_skills`；`JsonGameContentTests.Only_the_new_skills_have_strikes` 的清單加 skill-791；`OfficialSkillTests.NewSkillIds` 與它上方的註解加 791～793（見「主規格的列舉清單」）；`Tests/Support/CustomContent.cs` 的 `NewSkillIds` 要加 791～793，否則 `OfficialSkillValueNamesTests`、`WogImportTests.Imported_CountsMatchSourceMinusGaps` 與內容快照的技能數量會紅。
 - 寫死職業數量的斷言改成不寫數量：「內容裡的每個職業都符合」加上「包含這些編號」。元素劍士是第一個加職業的提案，這次改掉之後咒術師就不用再動這些數字。內容快照本來就是記數量的，那一格照當時的值加一。
 - `Load_OfficialJobsCarryProficiencyRequirements` 的規則改寫成：一階沒有條件；二階的第一筆是上一階 Lv 3；只有一筆以外的職業逐個列在測試裡的對照表（這次只有 job-18：戰士 Lv 3、術士 Lv 3），不在表裡的二階恰好一筆。咒術師之後在表裡加自己的一筆。
 - 逐職業的對照（傷害設定的字典、`Only_these_jobs_teach_skills`、`NewSkillIds`、`jobTexts.test.ts` 的清單）以動工時的檔案為底各加自己的一筆。
@@ -221,7 +253,8 @@ Context 最後一條查到：正式內容只要出現後台紀錄不認得的零
 **行為**
 
 - 規格 tier-two-elemental-swordsman 是內容的依據：job-18 的每個欄位、四招的類型、時機、條件、消耗、冷卻、效果與每一級的數值。
-- 規格 skill-effects 新增的六條、修改的一條（發動條件的種類多 `SkillPointsBelow`）與 skill-strikes 新增的一條是四個新零件的依據；每個情境與例表的每一列都要有測試。
+- 規格 skill-effects 新增的七條、修改的一條（發動條件的種類多 `SkillPointsBelow`）與 skill-strikes 新增的一條是四個新零件的依據；每個情境與例表的每一列都要有測試。
+- 規格 skill-strikes 與 battle-turn-flow 各修改一條，只是在列舉清單加上這次的技能編號，沒有新行為。
 - 規格 job-proficiency-levels 與 job-mastery-rewards 各修改一條，只是把寫死的句子改成 job-18 加入後仍成立的寫法，沒有新行為。
 - 新零件對怪物與寵物同樣成立；這次不在它們的內容裡使用。
 - 沒有新零件的戰鬥，事件與耗用的亂數和現在完全相同。
@@ -253,7 +286,7 @@ Context 最後一條查到：正式內容只要出現後台紀錄不認得的零
 - **平衡基準的其他職業也會變**：參考角色的能力總和是所有職業的平均，多一個職業就會動；重存時要確認變動幅度小、方向一致，不是程式改壞了。之後咒術師加入時會再動一次。
 - **沒有無屬性的怪**：正式內容每隻怪都有屬性，所以元素護體 Lv 1～4 每回合有六分之一機率多吃 20%、六分之一機率少吃 20%。
 - **新職業沒有圖的期間**：立繪、圖示、場景、背景都是佔位圖，直到 EBO-design 交付。
-- **和其他提案重疊**：這份排在 priest、bard、mage、fighter 之後、hexer 與 tamer 之前。咒術師也新增職業，會碰同一批逐職業的對照與平衡基準；這次把寫死的數量拿掉，後做的以當時的檔案為底各加自己的一筆。tier-two-tamer 也有一條修改 skill-effects「Activation conditions are a list」，它排在後面，要以這份封存後的全文為底。前四份如果改了這次 MODIFIED 的三條主規格條文，動工前要先用 `/spectra-drift` 對一次、把差異併進這裡的全文。
+- **和其他提案重疊**：這份排在 priest、bard、mage、fighter 之後、hexer 與 tamer 之前。咒術師也新增職業，會碰同一批逐職業的對照與平衡基準；這次把寫死的數量拿掉，後做的以當時的檔案為底各加自己的一筆。tier-two-tamer 也有一條修改 skill-effects「Activation conditions are a list」，它排在後面，要以這份封存後的全文為底。前四份封存後主對話已在 2026-12-20 以主規格全文重併過這份的五條 MODIFIED（見 Context）。
 - **隨機屬性的擲骰多耗亂數**：有這種效果的戰鬥，每回合每個效果多擲一次，同一顆種子的戰鬥結果會和沒裝時不同；沒有這種效果的戰鬥不變（規格有情境）。
 - 完成後仍不能部署 NAS（怪物重調前）。
 
@@ -265,7 +298,7 @@ Context 最後一條查到：正式內容只要出現後台紀錄不認得的零
 2. 元素劍士要不要也出現在術士的「進階路線」？現在只出現在戰士的。
 3. 英文名 `Spellblade`、職業介紹與四招的 `description` 可以嗎？（都是 Claude 擬的，在規格 tier-two-elemental-swordsman 的表裡）
 4. 職業數值表（成長、權重、補正、熟練度獎勵）有沒有要先調的？
-5. 這次由 Claude 定的邊界，有沒有要改的：下一擊被暈眩不用掉、被沉默照用；合奏不放大下一擊；隨機屬性每回合擲（不是每次攻擊）、後面的技能蓋過前面的、怪物打寵物時照寵物的屬性排除、擲完目標倒下照用；一部分轉真實傷害時其餘是 0 就不過護甲。
+5. 這次由 Claude 定的邊界，有沒有要改的：下一擊被暈眩不用掉、被沉默照用；延遲出手（隕星那種）不吃也不用掉下一擊；擲到的屬性留到下一次擲之前（延遲出手用上一回合的屬性）；合奏不放大下一擊；隨機屬性每回合擲（不是每次攻擊）、後面的技能蓋過前面的、怪物打寵物時照寵物的屬性排除、擲完目標倒下照用；一部分轉真實傷害時其餘是 0 就不過護甲。
 6. 元素共鳴的「所有傷害提高 20%」做成物理傷害與魔法傷害各 +20%，持續傷害與反射不受影響，可以嗎？
 
 ## 給主對話

@@ -7,7 +7,7 @@ Every job in `jobs.json` SHALL have `proficiencyLevelCosts` and `proficiencyRequ
 #### Scenario: The official content
 
 - **WHEN** the official content is loaded
-- **THEN** 戰士 (`job-6`) has no proficiency requirement, 狂戰士 (`job-10`) requires `job-6` at level 3, and 元素劍士 (`job-18`) requires `job-6` at level 3 and `job-7` at level 3, in this order
+- **THEN** 戰士 (`job-6`) has no proficiency requirement, 劍士 (`job-10`) requires `job-6` at level 3, and 元素劍士 (`job-18`) requires `job-6` at level 3 and `job-7` at level 3, in this order
 
 ##### Example: rejected job content
 

@@ -117,7 +117,7 @@ An action in which the holder is stunned throws no hit and SHALL leave the effec
 
 The `element` of an `AttackElement` or `DefenseElement` effect SHALL accept the value `Random`, and an effect with `element` `Random` SHALL accept `excludeDisadvantaged`, true or false, false when left out. An effect with `element` `Random` SHALL be allowed only in a level without conditions of a skill with timing `BeforeAttack`, SHALL have `rounds` 0, and SHALL NOT have `when`, `trigger`, `whileHitPointsBelow`, `extension` or `openingRounds`. An effect with a fixed element SHALL NOT have `excludeDisadvantaged`.
 
-For every such effect of an equipped skill, one element SHALL be rolled in each round, the first round included, after the pet step and before the support phase of the round order of the `battle-turn-flow` capability, in the order player, pet on the field, monster, and for one combatant its `AttackElement` effects before its `DefenseElement` effects, each in the combatant's skill order. A pet that is not on the field at that moment SHALL NOT roll. A silence on the holder SHALL NOT stop the roll or the element, as for any always-on level. The rolled element SHALL be the holder's attack element or defense element for the whole of that round, used exactly as the element of a fixed `AttackElement` or `DefenseElement` effect is, and SHALL stay for the round even when the combatant it was rolled against falls during the round.
+For every such effect of an equipped skill, one element SHALL be rolled in each round, the first round included, after the pet step and before the support phase of the round order of the `battle-turn-flow` capability, in the order player, pet on the field, monster, and for one combatant its `AttackElement` effects before its `DefenseElement` effects, each in the combatant's skill order. A pet that is not on the field at that moment SHALL NOT roll. A silence on the holder SHALL NOT stop the roll or the element, as for any always-on level. The rolled element SHALL be the holder's attack element or defense element from that roll until the effect's next roll (so for the rest of that round and for the steps of the next round that come before its roll), used exactly as the element of a fixed `AttackElement` or `DefenseElement` effect is, and SHALL stay for the round even when the combatant it was rolled against falls during the round.
 
 The candidates SHALL be the six elements 1 to 6. With `excludeDisadvantaged` true, one element SHALL be left out when the opponent has an element: for an `AttackElement`, the element whose multiplier attacking the opponent's element is the disadvantage multiplier; for a `DefenseElement`, the element against which the opponent's element has the advantage multiplier. The opponent SHALL be the monster for a player and a pet, and the monster's target of the round, decided in the pet step, for the monster. The opponent's element SHALL be the element it entered the battle with — the element of its definition for a monster, the element of its species for a pet, none for a player — and SHALL NOT be an element given by a skill effect. When the opponent has no element, no candidate SHALL be left out. The roll SHALL pick one candidate with equal chance from the battle's random source: with the candidates in ascending order of element number, a roll of k from 1 to the number of candidates picks the k-th.
 
@@ -287,6 +287,9 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | `NextHit` with `whileHitPointsBelow` | refused |
 | `NextHit` with `extension` | refused |
 | `NextHit` with `openingRounds` | refused |
+| `NextHit` with `chance` | refused |
+| `NextHit` with `stacking` | refused |
+| `NextHit` with `target` | refused |
 | `NextHit` with `damagePercent` 30 in a level with conditions of a `Support` skill | accepted |
 | `NextHit` with only `alwaysCritical` true in a level with conditions of a `Support` skill | accepted |
 | `DefenseElement` with `element` `Random` in a level with conditions | refused |
@@ -306,6 +309,77 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 
 - **WHEN** a skill with the content of a row is loaded
 - **THEN** the result is as in the row
+
+### Requirement: The elemental swordsman parts beside the priest, bard, mage and fighter parts
+
+The parts of this change SHALL meet the parts of the priest, of the bard, of the mage and of the fighter as follows:
+
+- Delayed strikes (capability `skill-strikes`, 「A level's strikes can be delayed」) and `NextHit`: the attack a caster makes in the action that activates a level with `strikeDelayRounds` is a hit thrown in an action, so it SHALL take a `NextHit` in force and stop it. The delayed hits themselves are not thrown in an action: they SHALL neither take a `NextHit` nor stop it, as a follow-up strike does not.
+- Delayed strikes and a random element: an element rolled in a round SHALL stay its holder's element until the next roll of that effect, so a delayed hit thrown in step 2 of a round, before that round's roll, SHALL be resolved with the elements both combatants rolled in the round before.
+- `countsAsNormalAttack` (capability `skill-strikes`, 「A strike entry can count as a normal attack」): a hit of a flagged entry is a hit of a strike and SHALL take a `NextHit` as any strike hit does — only the first hit thrown in the action; the follow-up hits thrown between the hits of the entry SHALL neither take it nor stop it.
+- `stacking` (「Stacking a stat change on attack hits」): the hit that takes a `NextHit` SHALL add a layer when it lands and SHALL drop the layers of a `stacking` with `resetOnMiss` when no part of it lands, as any hit of the caster does; the `NextHit` factor SHALL multiply the damage computed with the layers before that hit.
+- Being buffed (「A restore over rounds can wait for a buff」): a `NextHit` in force and an element effect with `element` `Random` are not among the effects that make their holder buffed and SHALL NOT make it so.
+- `BuffAmplify` and `CastAmplify`: neither SHALL change the `damagePercent` of a `NextHit`, the `percent` of a `TrueDamageShare` or a rolled element. A support level whose effects are only a `NextHit` and restores given at the activation has none of the values `CastAmplify` rolls for, so no roll SHALL be made for it.
+- `Cleanse` (「Removing harmful effects from the caster」): a `NextHit` and a rolled element are effects on their own holder and SHALL NOT be ended by anyone's `Cleanse`.
+- `DamageToSkillPoints` (「Taking a share of damage from SP」): the damage of a hit with `TrueDamageShare` is the true share and the rest added together, and the split between the defender's SP and HP SHALL be made on that sum, as on any hit.
+- `ArmorSubstitution` (「Taking damage on the other armor」): the rest of a part with `TrueDamageShare` SHALL be reduced with the substituted armor as the whole part would be; the true share passes no armor and SHALL NOT be affected.
+- A `Restore` by percentage of damage in an `onHit` list SHALL use the damage of the hit with its true share included (the HP share under `DamageToSkillPoints`), as for any hit.
+- `SkillPointsBelow` SHALL read the holder's SP as it stands when the skill is tried, whatever lowered or raised it (a cost, a `Restore`, a `ReduceSkillPoints` of the opponent, the SP share of a `DamageToSkillPoints`).
+
+#### Scenario: A delayed landing leaves the next hit alone
+
+- **GIVEN** a holder with physical damage 100 to 100 who has a `NextHit` of `damagePercent` 30 in force at the beginning of a round, and delayed strikes of one hit of 100 percent of the physical damage due in that round
+- **WHEN** the delayed hit lands and then the holder's normal attack lands in its action, both without a critical
+- **THEN** the delayed hit is 100 before armor and the normal attack is 130 before armor
+
+#### Scenario: The attack of the action that starts a delayed skill takes it
+
+- **GIVEN** a holder with physical damage 100 to 100 whose `NextHit` of `damagePercent` 30 is activated in the support phase of a round, and who activates an attack skill with `strikeDelayRounds` 2 in the same round
+- **WHEN** the attack of that action lands without a critical and the delayed hit of 100 percent of the physical damage lands two rounds later
+- **THEN** the attack of the action is 130 before armor and the delayed hit is 100 before armor
+
+#### Scenario: A delayed hit uses the elements of the round before
+
+- **GIVEN** a player with an always-on `AttackElement` `Random` whose element rolls are 1 (地) in round 2 and 3 (火) in round 3, delayed strikes due in round 3, and a monster of element 2 (水)
+- **WHEN** the delayed hit lands in step 2 of round 3 and the player's hit of its action lands later in round 3
+- **THEN** the attack event of the delayed hit has `elementMultiplier` 1.2 and that of the action's hit has `elementMultiplier` 0.8
+
+#### Scenario: A flagged entry and its follow-ups
+
+- **GIVEN** a holder with physical damage 100 to 100, a `NextHit` of `damagePercent` 30 in force, an attack skill with one entry of 2 hits of 100 percent of the physical damage with `countsAsNormalAttack` true, and a skill of timing `AfterNormalAttackHit` with a strike of source `NormalAttack` at 20 percent
+- **WHEN** every hit lands without a critical
+- **THEN** the first hit of the entry is 130 before armor, the follow-up hit after it is 20, the second hit of the entry is 100 and the follow-up hit after it is 20
+
+#### Scenario: The boosted hit and the layers
+
+##### Example: an always-on `StatChange` on the caster's `PhysicalDamage` of +5 percent with `stacking` of maximum 10 and `resetOnMiss` true, 2 layers, physical damage 100 to 100 without layers, a `NextHit` of `damagePercent` 30 in force
+
+| The holder's normal attack | Damage before armor | Layers afterwards | The `NextHit` afterwards |
+| --- | --- | --- | --- |
+| lands without a critical | 143 | 3 | stopped |
+| misses | — | 0 | stopped |
+
+- **WHEN** the normal attack of a row is made
+- **THEN** the damage, the layers and the effect are those of the row
+
+#### Scenario: Neither part makes the holder buffed or is amplified
+
+- **GIVEN** a holder with physical damage 100 to 100, an always-on `RestoreOverTime` with `whileBuffed` true, an always-on `AttackElement` `Random`, an always-on `CastAmplify` of chance 100 and percent 50, and a support skill with the condition `SkillPointsBelow` 50 whose effects are a `Restore` of 10 percent of the maximum SP and a `NextHit` with `damagePercent` 30
+- **WHEN** the support skill is activated, the holder's normal attack lands without a critical, and the restore step of the next round comes
+- **THEN** no roll is made for the `CastAmplify` and no event with `triggerKind` `Amplified` is recorded, the hit is 130 before armor, and the `RestoreOverTime` restores nothing
+
+#### Scenario: A true share beside the mage's defenses
+
+##### Example: a strike of 200 physical damage before armor with `TrueDamageShare` 30; the defender's physical armor reduces 140 to 70 and its magic armor reduces 140 to 100
+
+| The defender has | HP lost | SP lost |
+| --- | --- | --- |
+| nothing else | 130 | 0 |
+| a `DamageToSkillPoints` of 50 percent and SP enough | 65 | 65 |
+| an `ArmorSubstitution` of `Physical` on `MagicArmor` | 160 | 0 |
+
+- **WHEN** the hit lands on the defender of a row
+- **THEN** the defender loses the HP and the SP of the row
 
 ## MODIFIED Requirements
 

@@ -1,6 +1,6 @@
 ## Why
 
-二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好」）。劍士、騎士、刺客已經做完封存；剩下的照 tier-two-priest → bard → mage → fighter → elemental-swordsman → hexer → tamer 的順序實作，這份排第五。改版後的二階名單有兩個內容裡沒有的職業，這次做其中一個：元素劍士（戰士＋術士複合線）。三招技能與奧義在機制成品談定了（數字是示意值）。
+二階職業一個一個換成改版後的名單與技能（使用者 2026-12-13：「二階職業可以一個一個做就好」）。劍士、騎士、刺客、祈禱師、吟遊詩人、魔導師、格鬥家已經做完封存（2026-12-20）；剩下的照 elemental-swordsman → hexer → tamer 的順序實作，這份是下一個。改版後的二階名單有兩個內容裡沒有的職業，這次做其中一個：元素劍士（戰士＋術士複合線）。三招技能與奧義在機制成品談定了（數字是示意值）。
 
 和排在前面的幾份不同的是，這次是「新增職業」：`backend/content/jobs.json` 的職業是 job-6～job-17，沒有元素劍士（前面四份只改現有職業、不加職業）；要新增一筆職業紀錄，轉職條件同時要求戰士與術士的熟練度。它是第一個加職業的提案，寫死職業數量的測試與規格句子在這次改成不寫數量。
 
@@ -37,8 +37,9 @@
 
 ### Modified Capabilities
 
-- `skill-effects`: 新增發動條件「SP 低於」、效果「下一擊」、屬性效果的隨機屬性，以及它們的說明文字與載入限制；「Activation conditions are a list」的條件種類多一個 `SkillPointsBelow`。
-- `skill-strikes`: 出手調整新增「一部分轉成真實傷害」。
+- `skill-effects`: 新增發動條件「SP 低於」、效果「下一擊」、屬性效果的隨機屬性，以及它們的說明文字與載入限制，還有這些零件遇到祈禱師、吟遊詩人、魔導師、格鬥家零件時怎麼算；「Activation conditions are a list」的條件種類多一個 `SkillPointsBelow`。
+- `skill-strikes`: 出手調整新增「一部分轉成真實傷害」；「Attack skill levels can define a strike」裡有出手設定的技能清單加上 skill-791。
+- `battle-turn-flow`: 「Existing skills carry a provisional role and cooldown」的例外清單加上 skill-791～793。
 - `content-draft`: 技能紀錄帶新零件的欄位；效果紀錄的屬性用自己的型別。
 - `job-proficiency-levels`: 「Job content carries level costs and proficiency requirements」裡正式內容二階職業的條件，補上複合職業的寫法。
 - `job-mastery-rewards`: 「Jobs define five level bonuses and an optional mastery skill」裡「12 個職業」改成每個職業。
@@ -46,7 +47,7 @@
 
 ## Impact
 
-- Affected specs: tier-two-elemental-swordsman（新）、skill-effects、skill-strikes、content-draft、admin-console、job-proficiency-levels、job-mastery-rewards
+- Affected specs: tier-two-elemental-swordsman（新）、skill-effects、skill-strikes、battle-turn-flow、content-draft、admin-console、job-proficiency-levels、job-mastery-rewards
 - Affected code:
   - Modified: backend/content/jobs.json、backend/content/skills.json、backend/content/job-skills.json
   - Modified: backend/EndlessBattle.Domain/Skills/SkillParts.cs、backend/EndlessBattle.Domain/Skills/SkillStrike.cs
