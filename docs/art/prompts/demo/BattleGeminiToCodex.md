@@ -463,6 +463,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 膚色中位數 A (249,212,181)、B (251,211,177)、C (249,218,192) 偏淺偏粉；`skinfix.py` 把 B、C 校正成 A 張，另存 `msfs-A/B/C.png` 再 `post.py msfs src=minstrel-f-pose-x175`（比例 A 0.732、B 0.716、C 0.723），校正後 11 格都在 (249～250,210～213,178～183)。`post11.py codexfromgem/msfs-4x3.png minstrel-f-codexfromgem trial-msfcfg-minstrel-f`（360×316，anchor 0.9272）。對照 `compare4.py msf` → `shots/cfg4msf-*.png`。素材庫 v616 放候選（`minstrel-f-codexgem`）。
   - 使用者：「施法的琴好像有點小，其他沒什麼問題」→ A 張加一句「施法格的琴跟待機格一樣大」重跑成 `msfcfg-A2.png`，膚色校正成 `msfs-A2.png`，`post.py msfs src=minstrel-f-pose-x175 2=A2` 只換施法格（比例 0.708）。上一版留在 `minstrel-f-codexfromgem-v1/`。素材庫 v617 候選換成這版。
   - 上線（使用者：「Swap it in」，素材庫 v618）：舊的現用備份在 `sticker/out/codex/heroes-before-codexgem-minstrel-f/`、`extra-before-codexgem-minstrel-f/`；`heroes/minstrel-f-*` 換成 `trial-msfcfg-minstrel-f-*`，`extra/drink-minstrel-f-*` 換成切格資料夾的喝藥格，`meta.json` 的 `drink-minstrel-f` 改成 360×316、anchor 0.9272；`prep_extra.py` 加 `SHEETS.pop('minstrel-f')`。`strips.py` 重產的 `minstrel-f.webp` 跟候選逐位元相同。`build.py` 的 `minstrel-f` 換成新 id、CANDS 清空；舊版用 `assetlib/patch-minstrel-f-old-spare.py` 移到備用板。
+- **女劍士重產**（`make_posepack.py swordsman-f 女劍士 --ref=swordsman-m --pose=swordsman-m`，2026-12-20 出包；使用者：「女劍士我想重新產」「男劍士才對」）：
+  - 圖 1 改用男劍士新版待機（同職業的男生，跟女吟遊詩人、女魔導師一樣）：`REFS['swordsman-m']` 寫不照他的短翹髮、臉、棕皮手套、單邊肩甲與體型。圖 3 是男劍士 12/14 確定的 Gemini 動作圖。各格文字沿用 12/14 那包（舉起、揮擊、閃避、勝利照男劍士，倒下補沒有手碰到劍）。
+  - 男劍士的原圖存在 `out/prompt-pack-11-swordsman-m/pose/gemini-pose.webp`，透明底有雜點，切格資料夾裡沒有原圖：產生器找不到 `gemini/<鍵>-pose/gemini-pose.webp` 時，改用 post11 切好的 11 格排回 4×3（白底、腳底對齊），圖 3 為 2080×1560。
+  - 舊包備份在 `out/prompt-pack-11-swordsman-f/pose-before-20261220/`（含 12/14 的女劍士 Gemini 圖）。重跑男劍士、女吟遊詩人的包：提示詞與圖逐字相同；男劍士的 prompts.md 只差喝藥那行（之後拿掉沒面罩職業的「面罩拉到脖子」，跟這次無關）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
