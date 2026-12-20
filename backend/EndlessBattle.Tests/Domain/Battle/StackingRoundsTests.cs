@@ -134,6 +134,17 @@ public class StackingRoundsTests
         Assert.Equal(damage, hits[nextRound][0]);
     }
 
+    // rounds 再大也不會因為加法溢位提早清掉：int.MaxValue 回合時，第 1 回合兩下（2 層）→ 第 2 回合那一下 110（之後 3 層）→ 暈眩過後第 7 回合 115
+    [Fact]
+    public void Layers_with_the_largest_rounds_do_not_run_out()
+    {
+        var outcome = Run([Strikes("pair", 1, [Physical(2)]), Momentum(rounds: int.MaxValue)], Monster(hp: 1000), [Stunning(4)]);
+
+        var hits = PlayerHitsByRound(outcome);
+        Assert.Equal([110], hits[2]);
+        Assert.Equal(115, hits[7][0]);
+    }
+
     // 規格「A hit that lands keeps the layers alive」：每回合命中，滿 10 層後一直是 10 層（滿層時命中也重新起算）
     [Fact]
     public void A_hit_that_lands_keeps_the_layers_alive()

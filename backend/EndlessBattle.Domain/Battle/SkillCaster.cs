@@ -200,7 +200,7 @@ public sealed class SkillCaster
         var expired = false;
         foreach (var (effect, stacking) in stackingEffects)
         {
-            if (stacking.Rounds is { } rounds && LayersOf(effect) > 0 && round >= lastLandedRounds.GetValueOrDefault(effect) + rounds)
+            if (stacking.Rounds is { } rounds && LayersOf(effect) > 0 && round - lastLandedRounds.GetValueOrDefault(effect) >= rounds)
             {
                 layers[effect] = 0;
                 expired = true;
