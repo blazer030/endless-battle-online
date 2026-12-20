@@ -28,16 +28,16 @@ public class HexerPartsBesideOthersTests
     private static EquippedSkill Support(string id, int slot, SkillTiming timing, int cooldown, params SkillEffect[] effects) =>
         new(new SkillDefinition(id, id, SkillType.Active, timing, "", [new SkillLevel(1, 0, cooldown, ChanceAlways, [], effects)]) { Role = SkillRole.Support }, 1, slot);
 
-    private static DamageOverTimeEffect Layered(int perApplication) =>
-        new([new SkillScaling(SkillScalingBasis.Strength, 1)], 4) { Layers = new DamageOverTimeLayers(perApplication, 10) };
+    private static DamageOverTimeEffect Layered(int perApplication, int maximum = 10) =>
+        new([new SkillScaling(SkillScalingBasis.Strength, 1)], 4) { Layers = new DamageOverTimeLayers(perApplication, maximum) };
 
     // 照物理傷害 percent% 打一下、打中時疊層的攻擊技能；delay 有值時出手延後
     private static EquippedSkill Poisoner(string id, int slot, int perApplication, int cooldown = 40, int? delay = null,
-        SkillTiming timing = SkillTiming.BeforeAttack, double percent = 100, int skillPoints = 0) =>
+        SkillTiming timing = SkillTiming.BeforeAttack, double percent = 100, int skillPoints = 0, int maximum = 10) =>
         new(new SkillDefinition(id, id, SkillType.Active, timing, "",
             [new SkillLevel(1, 0, cooldown, ChanceAlways, skillPoints > 0 ? [new SkillCost(SkillCostKind.SkillPoints, skillPoints)] : [], [])
             {
-                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, percent, 1, DamageType.Physical, JudgedAs: null) { OnHit = [Layered(perApplication)] }],
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, percent, 1, DamageType.Physical, JudgedAs: null) { OnHit = [Layered(perApplication, maximum)] }],
                 StrikeDelayRounds = delay,
             }]) { Role = SkillRole.Attack }, 1, slot);
 
@@ -86,6 +86,33 @@ public class HexerPartsBesideOthersTests
         var outcome = WogBattle.Run(Fighter(physical: 1), Fighter(physical: 0), [Initiative, Poisoner("poison", 1, perApplication: 1, delay: 2)], new ScriptedRandom(0.5));
 
         Assert.Equal([(4, 20), (5, 20), (6, 20), (7, 20)], Ticks(outcome).Select(tick => (tick.Round, tick.Damage)));
+    }
+
+    // 規格「A landing in the round of the last tick adds to the layers」：冷卻 3、延後 2 回合、每次 2 層、最多 5 層，第 1、5 回合發動、第 3、7 回合落下。
+    // 第一次落下的最後一跳在第 7 回合開頭；第 7 回合的落下在最後一跳之後、倒數之前，加在原本的 2 層上並重新計算回合 → 第 8～11 回合各跳 4 層
+    [Fact]
+    public void A_landing_in_the_round_of_the_last_tick_adds_to_the_layers()
+    {
+        var outcome = WogBattle.Run(Fighter(physical: 1), Fighter(physical: 0), [Initiative, Poisoner("poison", 1, perApplication: 2, cooldown: 3, delay: 2, maximum: 5)],
+            new ScriptedRandom(0.5));
+
+        var round = 0;
+        var casts = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent start)
+            {
+                round = start.Round;
+            }
+            else if (battleEvent is SkillEvent { SkillId: "poison", Lasting: false, Triggered: false })
+            {
+                casts.Add(round);
+            }
+        }
+
+        Assert.Equal([1, 5], casts.Where(castRound => castRound <= 8));
+        Assert.Equal([(4, 2), (5, 2), (6, 2), (7, 2), (8, 4), (9, 4), (10, 4), (11, 4)],
+            Ticks(outcome).Where(tick => tick.Round <= 11).Select(tick => (tick.Round, tick.Layers!.Value)));
     }
 
     // 規格「A follow-up strike applies layers」：普通攻擊打中後的攻擊技能（冷卻 0）每回合追加一下、各疊 1 層：第 2 回合 1 層、第 3 回合 2 層
