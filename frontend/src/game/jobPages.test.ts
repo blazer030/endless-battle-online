@@ -277,6 +277,42 @@ describe("jobDetail", () => {
     ])
   })
 
+  // 規格 character-screen「A job reached from two first-tier jobs is on both routes」：熟練度條件裡有術士的職業也列在術士的進階路線，
+  // 在前一階是術士的職業之後；戰士那邊同一個職業只有一列
+  it("兩個一階職業的條件：戰士與術士的進階路線各列一次", () => {
+    const jobs = [
+      ...jobsFor(veteranWarrior),
+      makeJobChoice({
+        id: "job-12",
+        name: "魔導師",
+        tier: 2,
+        parentId: "job-7",
+        parentName: "術士",
+      }),
+      makeJobChoice({
+        id: "job-18",
+        name: "元素劍士",
+        tier: 2,
+        parentId: "job-6",
+        parentName: "戰士",
+        proficiencyRequirements: [
+          { jobId: "job-6", name: "戰士", level: 3, currentLevel: 3, met: true },
+          { jobId: "job-7", name: "術士", level: 3, currentLevel: 0, met: false },
+        ],
+        eligible: false,
+      }),
+    ]
+    const routeOf = (id: string) => {
+      const job = jobs.find((candidate) => candidate.id === id)
+      if (job === undefined) throw new Error(id)
+      const { path } = jobDetail(job, jobs, characterFor(veteranWarrior))
+      return path.kind === "advance" && path.rows.map((row) => row.name)
+    }
+
+    expect(routeOf("job-6")).toEqual(["劍士", "騎士", "元素劍士"])
+    expect(routeOf("job-7")).toEqual(["魔導師", "元素劍士"])
+  })
+
   // 規格 character-screen「Locked advanced job」：戰士熟練度 Lv 2，沒有角色等級那列
   it("鎖定的二階：還有 1 項條件未達成，條件寫需要的等級與目前的等級", () => {
     const detail = detailIn(youngWarrior, "job-10")

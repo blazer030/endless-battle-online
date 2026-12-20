@@ -762,8 +762,8 @@ test("ElementalSwordsmanDetailListsBothConditions", async () => {
   expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
 })
 
-// 規格同一份的「元素劍士 is on 戰士's advancement route only」
-test("ElementalSwordsmanIsOnTheWarriorRouteOnly", async () => {
+// 規格同一份的「元素劍士 is on the advancement routes of 戰士 and 術士」：兩邊各一列，元素劍士的前一階職業仍是戰士
+test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({
       getJobs: vi.fn().mockResolvedValue([...jobChoices(), elementalSwordsman(0, 0)]),
@@ -771,11 +771,17 @@ test("ElementalSwordsmanIsOnTheWarriorRouteOnly", async () => {
   })
 
   openDetailOf("戰士")
-  expect(within(jobDetailRegion()).getByRole("button", { name: "元素劍士" })).toBeInTheDocument()
+  expect(within(jobDetailRegion()).getAllByRole("button", { name: "元素劍士" })).toHaveLength(1)
   fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
   fireEvent.click(within(jobsList()).getByRole("button", { name: "術士" }))
+  const sorcererRoute = within(jobDetailRegion()).getAllByRole("button", { name: "元素劍士" })
+  expect(sorcererRoute).toHaveLength(1)
 
-  expect(within(jobDetailRegion()).queryByRole("button", { name: "元素劍士" })).toBeNull()
+  fireEvent.click(sorcererRoute[0]!)
+  const detail = jobDetailRegion()
+  expect(detail).toHaveTextContent("前一階職業")
+  expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
+  expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
 })
 
 // 規格「Detail proficiency at level 5」：沒有數字、整條金色

@@ -322,8 +322,15 @@ export const jobDetail = (
         ? {
             kind: "advance",
             title: "進階路線",
+            // 前一階是它，或熟練度條件裡有它（例如元素劍士也在術士這邊）；照職業清單的順序，每個職業一次
             rows: jobs
-              .filter((candidate) => candidate.parentId === job.id)
+              .filter(
+                (candidate) =>
+                  candidate.parentId === job.id ||
+                  candidate.proficiencyRequirements.some(
+                    (requirement) => requirement.jobId === job.id,
+                  ),
+              )
               .map((candidate) => jobRow(candidate, character)),
           }
         : {
