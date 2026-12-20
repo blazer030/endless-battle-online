@@ -837,7 +837,7 @@ public sealed class JsonGameContent : IGameContent
             Require(Kinds(level) == signature, "的條件、消耗種類與順序必須與第 1 級相同");
             // 出手每一筆命中後的效果和這一級的效果用同一套檢查
             var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
-            var partsProblem = SkillPartRules.LevelPartsProblem(level, skill.Role);
+            var partsProblem = SkillPartRules.LevelPartsProblem(level, skill.Role, skill.Timing);
             Require(partsProblem is null, partsProblem ?? "");
             if (level.Conditions is [])
             {

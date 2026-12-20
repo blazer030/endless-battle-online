@@ -38,12 +38,12 @@ public class SkillPartRulesTests
     public void A_restore_over_rounds_has_exactly_one_amount(bool scaling, double? percentOfMaximum, string? problem) =>
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
             ChanceLevel(new RestoreOverTimeEffect(SkillResource.SkillPoints, scaling ? Spirit : null, Rounds: 3) { PercentOfMaximum = percentOfMaximum }),
-            SkillRole.Support));
+            SkillRole.Support, SkillTiming.BeforeAttack));
 
     [Fact]
     public void A_restore_over_rounds_with_an_empty_scaling_is_refused() =>
         Assert.Equal("的效果 RestoreOverTime 的 scaling 必須至少一項", SkillPartRules.LevelPartsProblem(
-            ChanceLevel(new RestoreOverTimeEffect(SkillResource.SkillPoints, [], Rounds: 3)), SkillRole.Support));
+            ChanceLevel(new RestoreOverTimeEffect(SkillResource.SkillPoints, [], Rounds: 3)), SkillRole.Support, SkillTiming.BeforeAttack));
 
     // 同樣的既有缺口：回復的 scaling、percentOfDamage、percentOfMaximum 恰好一項，效果與命中後效果都看
     [Theory]
@@ -56,15 +56,15 @@ public class SkillPartRulesTests
     {
         var restore = new RestoreEffect(SkillResource.HitPoints, scaling ? Spirit : null, percentOfDamage, Rounds: 0) { PercentOfMaximum = percentOfMaximum };
 
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(restore), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(restore), SkillRole.Support, SkillTiming.BeforeAttack));
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
-            ChanceLevel() with { Strikes = [OneHit with { OnHit = [restore] }] }, SkillRole.Attack));
+            ChanceLevel() with { Strikes = [OneHit with { OnHit = [restore] }] }, SkillRole.Attack, SkillTiming.BeforeAttack));
     }
 
     [Fact]
     public void A_restore_with_an_empty_scaling_is_refused() =>
         Assert.Equal("的效果 Restore 的 scaling 必須至少一項", SkillPartRules.LevelPartsProblem(
-            ChanceLevel(new RestoreEffect(SkillResource.HitPoints, [], null, Rounds: 0)), SkillRole.Support));
+            ChanceLevel(new RestoreEffect(SkillResource.HitPoints, [], null, Rounds: 0)), SkillRole.Support, SkillTiming.BeforeAttack));
 
     // 缺陷的最小重現：能力增減的 percent、amount、scaling 恰好一項、scaling 不是空的，效果與命中後效果都看
     [Theory]
@@ -78,15 +78,15 @@ public class SkillPartRulesTests
     {
         var change = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, percent, amount, scaling ? Spirit : null, 3);
 
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(change), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(change), SkillRole.Support, SkillTiming.BeforeAttack));
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
-            ChanceLevel() with { Strikes = [OneHit with { OnHit = [change] }] }, SkillRole.Attack));
+            ChanceLevel() with { Strikes = [OneHit with { OnHit = [change] }] }, SkillRole.Attack, SkillTiming.BeforeAttack));
     }
 
     [Fact]
     public void A_stat_change_with_an_empty_scaling_is_refused() =>
         Assert.Equal("的效果 StatChange 的 scaling 必須至少一項", SkillPartRules.LevelPartsProblem(
-            ChanceLevel(new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, null, null, [], 3)), SkillRole.Support));
+            ChanceLevel(new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, null, null, [], 3)), SkillRole.Support, SkillTiming.BeforeAttack));
 
     private static readonly ResetCooldownEffect ResetOnCritical = new() { When = SkillEffectWhen.AnyStrikeCritical };
 
@@ -116,7 +116,7 @@ public class SkillPartRulesTests
     [InlineData(SkillRole.Support, false, "的 StatChange 對象 OwnSide 不能有 scaling")]
     public void An_own_side_change_is_checked_without_the_reader(SkillRole role, bool percent, string? problem) =>
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
-            ChanceLevel(new StatChangeEffect(SkillTarget.OwnSide, SkillStat.MagicDamage, percent ? 15 : null, null, percent ? null : Spirit, 3)), role));
+            ChanceLevel(new StatChangeEffect(SkillTarget.OwnSide, SkillStat.MagicDamage, percent ? 15 : null, null, percent ? null : Spirit, 3)), role, SkillTiming.BeforeAttack));
 
     [Theory]
     [InlineData(50, 15, null)]
@@ -124,7 +124,7 @@ public class SkillPartRulesTests
     [InlineData(50, 101, "的 Silence 的 chanceBonus 的 amount 必須是 1～100")]
     public void A_silence_chance_bonus_is_checked_without_the_reader(int above, int amount, string? problem) =>
         Assert.Equal(problem, SkillPartRules.LevelPartsProblem(
-            ChanceLevel(new SilenceEffect(30, Rounds: 2) { ChanceBonus = new SilenceChanceBonus(above, amount) }), SkillRole.Support));
+            ChanceLevel(new SilenceEffect(30, Rounds: 2) { ChanceBonus = new SilenceChanceBonus(above, amount) }), SkillRole.Support, SkillTiming.BeforeAttack));
 
     [Theory]
     [InlineData(false, null)]
@@ -133,7 +133,7 @@ public class SkillPartRulesTests
     {
         var harmony = new RestoreOverTimeEffect(SkillResource.HitPoints, null, Rounds: conditions ? 2 : 0) { PercentOfMaximum = 1, WhileBuffed = true };
 
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(harmony) : AlwaysOnLevel(harmony), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(harmony) : AlwaysOnLevel(harmony), SkillRole.Support, SkillTiming.BeforeAttack));
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public class SkillPartRulesTests
     [InlineData(25, 0, 0, "的 CastAmplify 的 percent 必須大於 0")]
     [InlineData(25, 100, 2, "的 CastAmplify 的 rounds 必須是 0")]
     public void A_cast_amplify_is_checked_without_the_reader(int chance, double percent, int rounds, string? problem) =>
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(AlwaysOnLevel(new CastAmplifyEffect(chance, percent, rounds)), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(AlwaysOnLevel(new CastAmplifyEffect(chance, percent, rounds)), SkillRole.Support, SkillTiming.BeforeAttack));
 
     // 規格 skill-effects「The mage parts are refused where they are not supported」、skill-strikes「A level's strikes can be delayed」「An effect can shorten the skill's cooldown」、
     // 「A strike entry can wait for the earlier entries」：五個零件不經過內容檔的 reader，後台存檔與預覽也擋得下
@@ -151,7 +151,7 @@ public class SkillPartRulesTests
     [InlineData(SkillRole.Support, SkillArmor.PhysicalArmor, "的 ArmorSubstitution 的 armor 必須是另一種護甲")]
     [InlineData(SkillRole.Attack, SkillArmor.MagicArmor, "的攻擊技能不能有 ArmorSubstitution")]
     public void An_armor_substitution_is_checked_without_the_reader(SkillRole role, SkillArmor armor, string? problem) =>
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(new ArmorSubstitutionEffect(DamageType.Physical, armor, 4)), role));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(ChanceLevel(new ArmorSubstitutionEffect(DamageType.Physical, armor, 4)), role, SkillTiming.BeforeAttack));
 
     [Theory]
     [InlineData(50, true, null)]
@@ -161,7 +161,7 @@ public class SkillPartRulesTests
     {
         var shield = new DamageToSkillPointsEffect(percent, 4);
 
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(shield) : AlwaysOnLevel(shield), SkillRole.Support));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(conditions ? ChanceLevel(shield) : AlwaysOnLevel(shield), SkillRole.Support, SkillTiming.BeforeAttack));
     }
 
     public static TheoryData<SkillEffect[], string?> ShortenCooldownLevels => new()
@@ -176,7 +176,7 @@ public class SkillPartRulesTests
     [Theory]
     [MemberData(nameof(ShortenCooldownLevels))]
     public void A_shorten_cooldown_is_checked_without_the_reader(SkillEffect[] effects, string? problem) =>
-        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(StrikeLevel(effects), SkillRole.Attack));
+        Assert.Equal(problem, SkillPartRules.LevelPartsProblem(StrikeLevel(effects), SkillRole.Attack, SkillTiming.BeforeAttack));
 
     [Theory]
     [InlineData(SkillTiming.BeforeAttack, 10, 2, null)]

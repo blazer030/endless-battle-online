@@ -274,7 +274,7 @@ public static class SkillPartRules
     // 效果自己的機率在 1～100（能力增減不分對象都可以帶）；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     // 一級裡效果零件的規則，依序檢查、回傳第一個違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null；
     // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
-    public static string? LevelPartsProblem(SkillLevel level, SkillRole role) =>
+    public static string? LevelPartsProblem(SkillLevel level, SkillRole role, SkillTiming timing) =>
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? StatChangeAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))

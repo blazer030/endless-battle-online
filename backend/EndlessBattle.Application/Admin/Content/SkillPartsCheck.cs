@@ -9,7 +9,7 @@ public sealed class SkillPartsCheck : IContentRecordCheck<SkillRecord>
     {
         foreach (var (level, index) in record.Levels.Select((level, index) => (level, index)))
         {
-            if (SkillPartRules.LevelPartsProblem(SkillEffectRecordConversion.ToLevel(level), record.Role ?? SkillRole.Support) is { } problem)
+            if (SkillPartRules.LevelPartsProblem(SkillEffectRecordConversion.ToLevel(level), record.Role ?? SkillRole.Support, record.Timing) is { } problem)
             {
                 return Task.FromResult<ContentFieldError?>(new ContentFieldError($"levels[{index}].effects", $"技能 {record.Id} 第 {level.Level} 級{problem}"));
             }
