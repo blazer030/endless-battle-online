@@ -2699,7 +2699,7 @@ export interface components {
             ratio: number;
         };
         /** @enum {unknown} */
-        SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate" | "HitRating" | "EvasionRating" | "PhysicalCriticalRating" | "MagicCriticalRating" | "PhysicalCriticalResistanceRating" | "MagicCriticalResistanceRating" | "MagicResistanceRating" | "StatusResistanceRating";
+        SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate" | "HitRating" | "EvasionRating" | "PhysicalCriticalRating" | "MagicCriticalRating" | "PhysicalCriticalResistanceRating" | "MagicCriticalResistanceRating" | "MagicResistanceRating" | "StatusResistanceRating" | "SkillActivationChance";
         SkillStrikeRecord: {
             source: components["schemas"]["StrikeSource"];
             /** Format: double */
