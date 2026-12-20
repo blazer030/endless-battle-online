@@ -496,11 +496,12 @@ public sealed class SkillCaster
     public IReadOnlyList<Affliction> AfflictionsOn(CombatSide side)
     {
         List<Affliction> afflictions = [];
-        foreach (var equipped in skills.Where(equipped => !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)))
+        // 疊層的持續傷害不佔技能的持續，技能不在持續中也要看
+        foreach (var equipped in skills.Where(equipped => !equipped.Skill.IsAlwaysOn && (remainingRounds.ContainsKey(equipped) || damageOverTime.ContainsKey(equipped))))
         {
             var age = ages.GetValueOrDefault(equipped);
             var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
-            if (afflicted.GetValueOrDefault(equipped) == side)
+            if (remainingRounds.ContainsKey(equipped) && afflicted.GetValueOrDefault(equipped) == side)
             {
                 var missed = missedEffects.GetValueOrDefault(equipped);
                 var lifted = liftedEffects.GetValueOrDefault(equipped);
@@ -537,6 +538,18 @@ public sealed class SkillCaster
                     if (target.Afflicted == side && effect.Rounds >= 1 && remaining > 0 && AfflictionRank(effect, equipped) is { } rank)
                     {
                         afflictions.Add(new Affliction(equipped, rank, remaining, order));
+                    }
+
+                    order++;
+                }
+
+                // 疊層的持續傷害不管幾層都是一個減益，剩餘回合照最後一次施加算（規格 skill-effects「The hexer parts beside …」的 Cleanse）
+                if (target.Layered is { } layered)
+                {
+                    var remaining = layered.Rounds - (round - target.LayeredStarted);
+                    if (target.Afflicted == side && remaining > 0)
+                    {
+                        afflictions.Add(new Affliction(equipped, AfflictionRank(layered, equipped)!.Value, remaining, order));
                     }
 
                     order++;
@@ -1365,6 +1378,17 @@ public sealed class SkillCaster
             }
 
             index -= target.Ticks.Count;
+            if (target.Layered is not null)
+            {
+                // 解掉疊層的持續傷害：所有層與剩餘回合一起消失，之後再中從 0 層起算
+                if (index == 0)
+                {
+                    (target.Layered, target.Layers) = (null, 0);
+                    return;
+                }
+
+                index--;
+            }
         }
     }
 
