@@ -448,6 +448,13 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 說明 `codexfromgem/msmbrief-common.txt`＋A／B／C 各自的補句：寬簷帽每格戴著、豎琴是一個硬木框（彎頂、直柱、共鳴箱）不彎不斷；A 舉起、B 揮擊都寫「同一隻右手握琴框頂端、左手張開、琴不在左手」，揮擊再補整把琴看得到、不穿過身體和披風；受擊 `> <`、閃避雙臂抱琴；倒下雙眼漩渦、琴平放在地上沒有手碰；勝利左手舉琴右手揮；喝藥 `^ ^`、瓶子沒有軟木塞。`run-msm.sh` 三張一次過。
   - 膚色中位數 A (248,208,175)、B (250,213,179)、C (249,215,186)；照女魔導師的做法用 `skinfix.py` 把 B、C 校正成 A 張，另存 `msms-A/B/C.png` 再 `post.py msms src=minstrel-m-pose-x175`，校正後 11 格都在 (246～249,207～209,173～176)。校正前的版本留在 `minstrel-m-codexfromgem-v1/`。比例 A 0.734、B 0.712、C 0.738。對照圖 `shots/cfg4msm-full.png`。素材庫 v614 放候選。
   - 使用者：「Yes, switch」→ 上線（素材庫 v615）：現用圖備份到 `sticker/out/codex/heroes-before-codexgem-minstrel-m/`、`extra-before-codexgem-minstrel-m/`，換上 `trial-msmcfg-minstrel-m-*` 與喝藥格，`meta.json` 補 `drink-minstrel-m`，`prep_extra.py` 不再重產這組；`strips.py` 重產的條帶跟候選一模一樣。原本的 Codex 版（`a5bc6c3c16265d8c1a174ac5aa9dafdf`）移到 AssetsJSpare 標「備用」（`assetlib/patch-minstrel-m-old-spare.py`）。
+- **女吟遊詩人**（`make_posepack.py minstrel-f 吟遊詩人 --ref=minstrel-m`，2026-12-20 出包；使用者：「Female minstrel」）：
+  - 使用者選：閃避、舉起揮擊、倒下都 (a) 照男吟遊詩人新版；圖 1 用男吟遊詩人新版待機。對照 `shots/minstrel-f-now-labeled.png`（上女生現用、下男生新版）。
+  - 現用圖跟男生新版差在：閃避是原地小跳、倒下琴在腿上；舉起、揮擊底稿寫左手握琴框。
+  - 舉起、揮擊、閃避用 `_herm` 把男吟遊詩人那三句換成 she/her，帽羽換成長裙、披風與長髮往後飄；武器規則的例外男女共用（「同一隻右手、不是左手」）；倒下補「不在腿上、沒有手碰到琴」。行走、施法、集氣、受擊、勝利照底稿。
+  - 圖 1 是同職業的男生：`REFS['minstrel-m']` 寫不照他的短髮、臉、寬簷帽、條紋褲襪與體型。
+  - 量現用待機格：人高 268（約 3 頭身）。`FULL['minstrel-f']` 寫暗灰青長波浪髮、酒紅小帽斜戴插米白羽毛、酒紅天鵝絨上身泡泡袖、米白襯衫袖、長裙到腳踝、單肩短披風、編繩腰帶、尖頭鞋；小帽每格都戴著。
+  - 包在 `.design-work/out/prompt-pack-11-minstrel-f/pose/`（prompt-pose.txt 約 12.3k 字）。改產生器後重跑男吟遊詩人，提示詞逐字相同。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
