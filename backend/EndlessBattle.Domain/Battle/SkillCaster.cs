@@ -100,6 +100,9 @@ public sealed class SkillCaster
     // 每個帶累加的效果各自的層數（規格 skill-effects「Ignoring armor as a standing effect」），以常駐那一級的效果本身當鍵；每場從 0 起
     private readonly Dictionary<SkillEffect, int> layers = new(ReferenceEqualityComparer.Instance);
 
+    // 每個帶累加的效果最後一次命中在第幾回合（落下時是落下的那一回合）；stacking.rounds 從這一回合起算
+    private readonly Dictionary<SkillEffect, int> lastLandedRounds = new(ReferenceEqualityComparer.Instance);
+
     // 帶累加的效果與它的累加設定，照技能欄位與效果的順序
     private readonly IReadOnlyList<(SkillEffect Effect, EffectStacking Stacking)> stackingEffects;
 
@@ -153,6 +156,7 @@ public sealed class SkillCaster
         var changed = false;
         foreach (var (effect, stacking) in stackingEffects)
         {
+            lastLandedRounds[effect] = round + LandingOffset;
             var current = LayersOf(effect);
             if (current < stacking.Maximum)
             {
@@ -167,6 +171,43 @@ public sealed class SkillCaster
         }
 
         return changed;
+    }
+
+    // 施放者的一下沒有任何一份命中：帶 resetOnMiss 的效果層數歸零（同一次出手後面的下從 0 層算）。回傳層數有沒有變
+    public bool AttackHitMissed()
+    {
+        var changed = false;
+        foreach (var (effect, stacking) in stackingEffects)
+        {
+            if (stacking.ResetOnMiss && LayersOf(effect) > 0)
+            {
+                layers[effect] = 0;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            Recompute();
+        }
+
+        return changed;
+    }
+
+    // 回合開頭的倒數：帶 rounds 的效果，最後一次命中那一回合起算的回合數過了就歸零
+    private bool ExpireLayers()
+    {
+        var expired = false;
+        foreach (var (effect, stacking) in stackingEffects)
+        {
+            if (stacking.Rounds is { } rounds && LayersOf(effect) > 0 && round >= lastLandedRounds.GetValueOrDefault(effect) + rounds)
+            {
+                layers[effect] = 0;
+                expired = true;
+            }
+        }
+
+        return expired;
     }
 
     private int LayersOf(SkillEffect effect) => layers.GetValueOrDefault(effect);
@@ -232,7 +273,7 @@ public sealed class SkillCaster
             }
         }
 
-        var expired = ages.Count > 0 || hasOpeningRounds;
+        var expired = ExpireLayers() | (ages.Count > 0 || hasOpeningRounds);
         foreach (var skill in ages.Keys.ToList())
         {
             ages[skill]++;

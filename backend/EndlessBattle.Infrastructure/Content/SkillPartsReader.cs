@@ -258,7 +258,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         }
     }
 
-    // 累加：{ trigger, maximum }，兩項都要有（數值範圍由 SkillPartRules 檢查）
+    // 累加：{ trigger, maximum, rounds?, resetOnMiss? }，前兩項要有（數值範圍由 SkillPartRules 檢查）
     private EffectStacking? OptionalStacking(JsonElement element)
     {
         if (!element.TryGetProperty("stacking", out var stacking))
@@ -271,8 +271,12 @@ internal sealed class SkillPartsReader(string skillId, int level)
             throw Rejected("的 stacking 必須是物件");
         }
 
-        Allow(stacking, "stacking", "trigger", "maximum");
-        return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"));
+        Allow(stacking, "stacking", "trigger", "maximum", "rounds", "resetOnMiss");
+        return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"))
+        {
+            Rounds = OptionalInt(stacking, "rounds"),
+            ResetOnMiss = OptionalBool(stacking, "resetOnMiss") ?? false,
+        };
     }
 
     // 對手 HP 高時的封鎖機率加成：{ opponentHitPointsAbove, amount }，兩項都要有（數值範圍由 SkillPartRules 檢查）

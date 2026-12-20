@@ -798,11 +798,12 @@ public static class WogBattle
             return (result, reflectedDown);
         }
 
-        // 打中的一下之後：先給累加的效果加層（這一下自己不吃新的一層），再由物理判定打中的第一份試一次物理命中後的技能、
+        // 一下結算之後：打中時先給累加的效果加層（這一下自己不吃新的一層）、沒有任何一份打中時帶 resetOnMiss 的層數歸零，再由物理判定打中的第一份試一次物理命中後的技能、
         // 魔法判定打中的每一份各試一次魔法命中後的技能（規格 skill-effects「Skills can follow the caster's magic hits」）
         void HitSkills(Fighter attacker, StrikeResult result, double hitSeconds)
         {
-            if (result.Parts.Any(part => part.Hit) && attacker.Caster.AttackHitLanded())
+            var landed = result.Parts.Any(part => part.Hit);
+            if (landed ? attacker.Caster.AttackHitLanded() : attacker.Caster.AttackHitMissed())
             {
                 ApplyModifiers();
             }

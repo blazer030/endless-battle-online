@@ -169,7 +169,14 @@ public sealed record ArmorIgnoreEffect(double Percent, int Rounds = 0) : SkillEf
 }
 
 // 層數從每場 0 起，Trigger 發生一次加一層，到 Maximum 為止，持續到戰鬥結束
-public sealed record EffectStacking(EffectStackingTrigger Trigger, int Maximum);
+// Rounds：層數在最後一次命中那一回合起算 Rounds 回合內有效，之後那一回合的倒數歸零（null 是不到期）；
+// ResetOnMiss：施放者的一下沒有任何一份命中，層數馬上歸零（規格 skill-effects「Stacking a stat change on attack hits」）
+public sealed record EffectStacking(EffectStackingTrigger Trigger, int Maximum)
+{
+    public int? Rounds { get; init; }
+
+    public bool ResetOnMiss { get; init; }
+}
 
 // AttackHit：施放者的一下攻擊（普通攻擊或技能出手）打中，在那一下結算之後
 public enum EffectStackingTrigger { AttackHit }

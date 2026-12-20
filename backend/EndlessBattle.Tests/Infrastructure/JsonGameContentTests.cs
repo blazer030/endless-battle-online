@@ -4503,7 +4503,7 @@ public class JsonGameContentTests
         }
     }
 
-    // 規格 skill-effects「Ignoring armor as a standing effect」的載入檢查：前兩列可以載入，其餘各違反一項
+    // 規格 skill-effects「Ignoring armor as a standing effect」的載入檢查：可以載入的標 true，其餘各違反一項
     public static TheoryData<string, bool> ArmorIgnoreEffects => new()
     {
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25 }"""), true },
@@ -4514,7 +4514,8 @@ public class JsonGameContentTests
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 0 } }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 30, "stacking": { "trigger": "AttackHit", "maximum": 4 } }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "Evaded", "maximum": 5 } }"""), false },
-        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 1 } }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 1, "resetOnMiss": true } }"""), true },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "duration": 1 } }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 2 }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 0 }"""), false },
         { ChanceSkill("cleave", """{ "kind": "ArmorIgnore", "percent": 25 }"""), false },
@@ -4545,6 +4546,28 @@ public class JsonGameContentTests
         var change = Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("momentum").LevelAt(1).Effects.Single());
 
         Assert.Equal(new EffectStacking(EffectStackingTrigger.AttackHit, 10), change.Stacking);
+    }
+
+    // stacking 的 rounds 與 resetOnMiss（規格 skill-effects「Stacking a stat change on attack hits」）；沒寫 resetOnMiss 是 false
+    [Theory]
+    [InlineData(""", "rounds": 5, "resetOnMiss": true""", 5, true)]
+    [InlineData(""", "resetOnMiss": false""", null, false)]
+    [InlineData("", null, false)]
+    public void Stacking_reads_its_rounds_and_reset(string fields, int? rounds, bool resetOnMiss)
+    {
+        var skill = AlwaysOnEffect("momentum", $$"""{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": { "trigger": "AttackHit", "maximum": 10{{fields}} } }""");
+
+        var change = Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("momentum").LevelAt(1).Effects.Single());
+
+        Assert.Equal(new EffectStacking(EffectStackingTrigger.AttackHit, 10) { Rounds = rounds, ResetOnMiss = resetOnMiss }, change.Stacking);
+    }
+
+    [Fact]
+    public void Stacking_reset_must_be_true_or_false()
+    {
+        var skill = AlwaysOnEffect("momentum", """{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 5, "rounds": 0, "stacking": { "trigger": "AttackHit", "maximum": 10, "resetOnMiss": 1 } }""");
+
+        AssertSkillsRejected(skill, "的 resetOnMiss 必須是 true 或 false");
     }
 
     // 無視護甲和減少冷卻一樣沒有 rounds 欄位（後台紀錄也沒有），寫了就擋下，回合數是 0 也一樣
