@@ -5,7 +5,7 @@ namespace EndlessBattle.Domain.Skills;
 
 // 技能每一級由發動條件、消耗、效果組成；數值都寫在內容檔，戰鬥只依種類與數值計算
 
-public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove, SkillPointsBelow }
+public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove, SkillPointsBelow, PetAbsentOrHitPointsBelow }
 
 // Chance：Percent 是 1～100 的機率；HitPointsBelow：自己的 HP 低於最大 HP 的 Percent%；
 // HitPointsBelowOpponent：自己的 HP 比對手低；StatAbove：自己的 Stat 比對手高
@@ -286,6 +286,9 @@ public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Roun
 
 // 主角帶的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：Rolled 時擲一次登場率，否則登場率大於 0 就直接登場
 public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(Rounds);
+
+// 回復主角帶的、在場的寵物最大 HP 的這個比例，最多補滿（規格 skill-effects「Restoring the pet」）
+public sealed record PetRestoreEffect(double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
 
 // 效果與能力的共通規則：內容驗證、戰鬥與效果文字共用，要開放新的種類只改這裡
 public static class SkillPartRules

@@ -62,6 +62,12 @@ public static class WogBattle
             petFighter.Caster.CompanionSkillActivationChance = () => CompanionOf(petFighter) is { } companion ? companion.Caster.SharedWith(new BattleModifiers()).SkillActivationChance : 1;
         }
 
+        // 主角帶的寵物的狀態，給寵物的發動條件看
+        if (petFighter is not null)
+        {
+            playerFighter.Caster.PetStatus = () => new PetStatus(PetOnField(), petFallen, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, EntryChance());
+        }
+
         monsterFighter.Caster.OpponentSkillActivationChance = () => playerFighter.Caster.Against(CombatSide.Monster).EnemySkillActivationChance
             * (PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).EnemySkillActivationChance : 1);
         // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲
@@ -217,6 +223,25 @@ public static class WogBattle
 
             Record(new PetIdleEvent(clock, pet.Name, Stunned: false));
             return false;
+        }
+
+        // 主角的技能替在場的寵物回血（規格 skill-effects「Restoring the pet」）：有回復才緊接著記一筆施放者是寵物的事件，同一招、同一個時間
+        void RestorePet(Fighter caster, SkillCast cast, double atSeconds)
+        {
+            if (caster != playerFighter || cast.PetRestorePercent <= 0 || !PetOnField())
+            {
+                return;
+            }
+
+            var maximum = petFighter!.Initial.MaxHealthPoints;
+            var heal = Math.Min(maximum - petFighter.HealthPoints, (int)Math.Round(maximum * cast.PetRestorePercent / 100, MidpointRounding.AwayFromZero));
+            if (heal <= 0)
+            {
+                return;
+            }
+
+            petFighter.HealthPoints += heal;
+            Record(new SkillEvent(atSeconds, CombatSide.Pet, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level, petFighter.ManaPoints, heal, Triggered: true));
         }
 
         // 主角的技能讓場外、沒倒下的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：和發動或那一下同一個時間；
@@ -981,6 +1006,7 @@ public static class WogBattle
                 var opponent = OpponentOf(caster);
                 var at = atSeconds ?? Act();
                 Record(SkillEventOf(applied, caster.Side, opponent, at));
+                RestorePet(caster, applied, at);
                 BringPet(caster, applied, at);
                 RecordAmplified(caster, settled, at);
                 Rescue(at);

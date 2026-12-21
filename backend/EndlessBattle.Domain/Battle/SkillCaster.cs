@@ -21,7 +21,13 @@ public sealed record SkillCast(
 
     // 這次生效的寵物登場（每個一筆，true 是要擲登場率）；只有主角的才由戰鬥處理
     public IReadOnlyList<bool> PetEntries { get; init; } = [];
+
+    // 這次要替寵物回復最大 HP 的百分比；只有主角的才由戰鬥處理
+    public double PetRestorePercent { get; init; }
 }
+
+// 主角帶的寵物此刻的狀態，給寵物的發動條件看；EntryChance 是此刻的登場率（含技能的點數）
+public sealed record PetStatus(bool OnField, bool Fallen, int HealthPoints, int MaxHealthPoints, double EntryChance);
 
 // 對手的技能落在某一方身上、可以被解除的減益（規格 skill-effects「Removing harmful effects from the caster」）：
 // Rank 是種類的順序（暈眩 0、持續傷害 1、能力降低 2），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
@@ -159,6 +165,9 @@ public sealed class SkillCaster
 
     // 夥伴對象是我方的技能發動機率增減（倍率），擲 Chance 條件時當下取；由戰鬥指定，沒有夥伴時是 1
     public Func<double> CompanionSkillActivationChance { get; set; } = () => 1;
+
+    // 主角帶的寵物（規格 skill-effects「The tamer parts act only for a hero with a pet」）：只有帶著寵物的主角有；怪物、寵物、沒帶寵物的主角是 null
+    public Func<PetStatus?> PetStatus { get; set; } = () => null;
 
     // 面對 side 時的修正值：自己身上的效果全部算，落在對手身上的效果只算落在 side 的（以及不屬於哪一方的）
     public BattleModifiers Against(CombatSide side)
@@ -1128,6 +1137,7 @@ public sealed class SkillCaster
                 Cleanses = atActivation.OfType<CleanseEffect>().Sum(effect => effect.Count),
                 AmplifiedBy = amplifiedBy,
                 PetEntries = [.. atActivation.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
+                PetRestorePercent = atActivation.OfType<PetRestoreEffect>().Sum(restore => restore.PercentOfMaximumHitPoints),
             });
             cast++;
         }
@@ -1141,6 +1151,9 @@ public sealed class SkillCaster
             SkillConditionKind.SkillPointsBelow => (long)manaPoints * 100 < (long)condition.Percent * caster.MaxManaPoints,
             SkillConditionKind.HitPointsBelowOpponent => healthPoints < opponentHealthPoints,
             SkillConditionKind.StatAbove => StatOf(condition.Stat!.Value, caster) > StatOf(condition.Stat.Value, opponentStats),
+            // 寵物沒倒下，而且在場外、登場率大於 0，或在場、HP 低於門檻；沒有寵物（怪物、寵物自己、沒帶寵物的主角）永遠不成立
+            SkillConditionKind.PetAbsentOrHitPointsBelow => PetStatus() is { Fallen: false } pet
+                && (pet.OnField ? (long)pet.HealthPoints * 100 < (long)condition.Percent * pet.MaxHealthPoints : pet.EntryChance > 0),
             _ => true,
         });
 
