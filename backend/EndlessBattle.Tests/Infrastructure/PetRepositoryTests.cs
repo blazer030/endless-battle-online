@@ -42,4 +42,29 @@ public class PetRepositoryTests(MySqlDatabaseFixture database)
             Assert.Equal((id, 7, 12), (saved.Id, saved.Level, saved.IntimacyWins));
         }
     }
+
+    // 寵物的經驗與四項果實點數存進資料庫、讀得回來（design「資料表加欄位，不動現有資料以外的東西」）
+    [Fact]
+    public async Task Saves_and_loads_growth_values()
+    {
+        var characterId = await CreateCharacterAsync();
+        var now = new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
+        var pet = new Pet(0, "monster-1", "小風", PetPersonality.Aggressive, Satiety: 50, Intimacy: 60, Carried: false, now, now)
+        {
+            Level = 8,
+            Experience = 300,
+            FruitPoints = new PetBonusPoints(PhysicalDamage: 12, MagicDamage: 40, HealthPoints: 99, Entry: 100),
+        };
+
+        await using (var context = database.CreateDbContext())
+        {
+            await new PetRepository(context).AddAsync(characterId, pet, CancellationToken);
+        }
+
+        await using (var context = database.CreateDbContext())
+        {
+            var saved = Assert.Single(await new PetRepository(context).ListAsync(characterId, CancellationToken));
+            Assert.Equal((300, new PetBonusPoints(12, 40, 99, 100)), (saved.Experience, saved.FruitPoints));
+        }
+    }
 }

@@ -25,4 +25,16 @@ public sealed record Pet(
 
     // 帶著打贏的冒險戰鬥場數，滿 50 場親密度加 1、歸零（0～49）
     public int IntimacyWins { get; init; }
+
+    // 往下一級累積的經驗（只靠餵其他寵物得到）
+    public int Experience { get; init; }
+
+    // 四項果實累計的點數（各 0～100，一點 0.1%）
+    public PetBonusPoints FruitPoints { get; init; } = PetBonusPoints.None;
+}
+
+// 寵物四項加成的點數，一點 0.1%：物理傷害、魔法傷害、最大 HP、登場率
+public sealed record PetBonusPoints(int PhysicalDamage, int MagicDamage, int HealthPoints, int Entry)
+{
+    public static readonly PetBonusPoints None = new(0, 0, 0, 0);
 }

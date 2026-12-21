@@ -1,7 +1,7 @@
 ## 1. 資料表
 
-- [ ] 1.1 新增 migration `V<目前最大號加一>__add_pet_growth_columns.sql`（放 `backend/db/ddl`；2026-12-21 最大號是 `V000000040`，動工時以 `ls backend/db/ddl backend/db/dml` 為準）：`character_pets` 加 `experience`、`fruit_physical_damage`、`fruit_magic_damage`、`fruit_health_points`、`fruit_entry`，型別與預設值照 design.md「資料表加欄位，不動現有資料以外的東西」。只用 `ALTER TABLE … ADD COLUMN`。驗證：`./scripts/check-sql.sh` 通過，`docker compose up -d` 後 flyway 套用成功。
-- [ ] 1.2 [after: 1.1] 跑 `./scripts/scaffold-db.sh` 重新產生 model（產生檔不手改），Domain 的 `Pet` 加上經驗與四項果實點數，寵物的 Repository 讀寫這些欄位。先寫失敗測試 `PetRepositoryTests.Saves_and_loads_growth_values`（Testcontainers）：存一隻經驗 300、四項點數各不同的寵物，讀回來每個值都相同。
+- [x] 1.1 新增 migration `V<目前最大號加一>__add_pet_growth_columns.sql`（放 `backend/db/ddl`；2026-12-21 最大號是 `V000000040`，動工時以 `ls backend/db/ddl backend/db/dml` 為準）：`character_pets` 加 `experience`、`fruit_physical_damage`、`fruit_magic_damage`、`fruit_health_points`、`fruit_entry`，型別與預設值照 design.md「資料表加欄位，不動現有資料以外的東西」。只用 `ALTER TABLE … ADD COLUMN`。驗證：`./scripts/check-sql.sh` 通過，`docker compose up -d` 後 flyway 套用成功。
+- [x] 1.2 [after: 1.1] 跑 `./scripts/scaffold-db.sh` 重新產生 model（產生檔不手改），Domain 的 `Pet` 加上經驗與四項果實點數，寵物的 Repository 讀寫這些欄位。先寫失敗測試 `PetRepositoryTests.Saves_and_loads_growth_values`（Testcontainers）：存一隻經驗 300、四項點數各不同的寵物，讀回來每個值都相同。
 
 ## 2. 果實加成與個性（Domain）
 

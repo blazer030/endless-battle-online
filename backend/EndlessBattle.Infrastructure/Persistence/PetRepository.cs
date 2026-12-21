@@ -18,6 +18,8 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
         {
             Level = row.Level,
             IntimacyWins = row.IntimacyWins,
+            Experience = row.Experience,
+            FruitPoints = new PetBonusPoints(row.FruitPhysicalDamage, row.FruitMagicDamage, row.FruitHealthPoints, row.FruitEntry),
         }).ToList();
     }
 
@@ -66,6 +68,11 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
         row.Intimacy = pet.Intimacy;
         row.Level = pet.Level;
         row.IntimacyWins = pet.IntimacyWins;
+        row.Experience = pet.Experience;
+        row.FruitPhysicalDamage = (short)pet.FruitPoints.PhysicalDamage;
+        row.FruitMagicDamage = (short)pet.FruitPoints.MagicDamage;
+        row.FruitHealthPoints = (short)pet.FruitPoints.HealthPoints;
+        row.FruitEntry = (short)pet.FruitPoints.Entry;
         row.Carried = pet.Carried;
         row.BornAt = pet.BornAt.UtcDateTime;
         row.HungerSince = pet.HungerSince.UtcDateTime;

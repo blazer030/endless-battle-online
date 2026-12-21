@@ -29,5 +29,15 @@ public partial class CharacterPet
 
     public int IntimacyWins { get; set; }
 
+    public int Experience { get; set; }
+
+    public short FruitPhysicalDamage { get; set; }
+
+    public short FruitMagicDamage { get; set; }
+
+    public short FruitHealthPoints { get; set; }
+
+    public short FruitEntry { get; set; }
+
     public virtual Character Character { get; set; } = null!;
 }

@@ -392,6 +392,11 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasColumnName("born_at");
             entity.Property(e => e.Carried).HasColumnName("carried");
             entity.Property(e => e.CharacterId).HasColumnName("character_id");
+            entity.Property(e => e.Experience).HasColumnName("experience");
+            entity.Property(e => e.FruitEntry).HasColumnName("fruit_entry");
+            entity.Property(e => e.FruitHealthPoints).HasColumnName("fruit_health_points");
+            entity.Property(e => e.FruitMagicDamage).HasColumnName("fruit_magic_damage");
+            entity.Property(e => e.FruitPhysicalDamage).HasColumnName("fruit_physical_damage");
             entity.Property(e => e.HungerSince)
                 .HasMaxLength(6)
                 .HasColumnName("hunger_since");
