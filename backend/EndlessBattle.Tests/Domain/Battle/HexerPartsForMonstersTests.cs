@@ -193,4 +193,21 @@ public class HexerPartsForMonstersTests
         Assert.Equal(heroActivates, outcome.Events.OfType<SkillEvent>().Any(skillEvent => skillEvent.SkillId == "hero-rolled"));
     }
 
+    // 規格「Changing the activation chance of skills」：同一招的合計低於 −100 時那一份是 0，不是負的；兩招各 −120 落在主角身上，
+    // 主角機率 100 的技能從此不發動（兩個負倍率相乘會變成 4%，擲 0.001 就會發動）
+    [Fact]
+    public void Two_marks_below_minus_one_hundred_do_not_make_the_chance_positive()
+    {
+        EquippedSkill Mark(string id, int slot) => new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -60, null, null, 10),
+                 new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -60, null, null, 10)])]) { Role = SkillRole.Support }, 1, slot);
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [Rolled("hero-rolled")], null, new ScriptedRandom(0.001), pet: null,
+            monsterSkills: [Mark("mark-1", 1), Mark("mark-2", 2)]);
+
+        var afterTheMarks = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 8 });
+        Assert.Equal(2, outcome.Events.OfType<SkillEvent>().Count(skillEvent => skillEvent.SkillId.StartsWith("mark-")));
+        Assert.DoesNotContain(afterTheMarks, battleEvent => battleEvent is SkillEvent { SkillId: "hero-rolled" });
+    }
 }

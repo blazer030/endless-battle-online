@@ -40,6 +40,7 @@ public class SkillActivationChanceTests
     [InlineData(100, "-30+-20", 50)]
     [InlineData(60, "100", 100)]
     [InlineData(40, "-100", 0)]
+    [InlineData(100, "-60+-60|-60+-60", 0)]
     public void The_chance_is_scaled(int chance, string changes, int highestPassingRoll)
     {
         var slot = 2;

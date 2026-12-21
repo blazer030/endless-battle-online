@@ -1575,8 +1575,9 @@ public sealed class SkillCaster
                 (SkillTarget.Opponent, SkillStat.MagicDamage) => modifiers with { EnemyMagicDamage = modifiers.EnemyMagicDamage * multiplier },
                 (SkillTarget.Opponent, SkillStat.PhysicalArmor) => modifiers with { EnemyPhysicalArmor = modifiers.EnemyPhysicalArmor * multiplier },
                 (SkillTarget.Opponent, SkillStat.MagicArmor) => modifiers with { EnemyMagicArmor = modifiers.EnemyMagicArmor * multiplier },
-                (SkillTarget.Caster, SkillStat.SkillActivationChance) => modifiers with { SkillActivationChance = modifiers.SkillActivationChance * multiplier },
-                (SkillTarget.Opponent, SkillStat.SkillActivationChance) => modifiers with { EnemySkillActivationChance = modifiers.EnemySkillActivationChance * multiplier },
+                // 同一招合計低於 −100 時這一份是 0，不讓兩個負倍率相乘變正
+                (SkillTarget.Caster, SkillStat.SkillActivationChance) => modifiers with { SkillActivationChance = modifiers.SkillActivationChance * Math.Max(0, multiplier) },
+                (SkillTarget.Opponent, SkillStat.SkillActivationChance) => modifiers with { EnemySkillActivationChance = modifiers.EnemySkillActivationChance * Math.Max(0, multiplier) },
                 _ => throw new ArgumentOutOfRangeException(nameof(equipped), (target, stat), "這項能力不能用百分比增減"),
             };
         }
