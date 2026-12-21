@@ -33,8 +33,33 @@ public sealed record Pet(
     public PetBonusPoints FruitPoints { get; init; } = PetBonusPoints.None;
 }
 
+// 寵物的四項加成（規格 pet-growth「Fruits accumulate four bonuses」）
+public enum PetBonus
+{
+    PhysicalDamage,
+    MagicDamage,
+    HealthPoints,
+    Entry,
+}
+
 // 寵物四項加成的點數，一點 0.1%：物理傷害、魔法傷害、最大 HP、登場率
 public sealed record PetBonusPoints(int PhysicalDamage, int MagicDamage, int HealthPoints, int Entry)
 {
     public static readonly PetBonusPoints None = new(0, 0, 0, 0);
+
+    public int Of(PetBonus bonus) => bonus switch
+    {
+        PetBonus.PhysicalDamage => PhysicalDamage,
+        PetBonus.MagicDamage => MagicDamage,
+        PetBonus.HealthPoints => HealthPoints,
+        _ => Entry,
+    };
+
+    public PetBonusPoints With(PetBonus bonus, int points) => bonus switch
+    {
+        PetBonus.PhysicalDamage => this with { PhysicalDamage = points },
+        PetBonus.MagicDamage => this with { MagicDamage = points },
+        PetBonus.HealthPoints => this with { HealthPoints = points },
+        _ => this with { Entry = points },
+    };
 }

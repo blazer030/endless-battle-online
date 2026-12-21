@@ -33,36 +33,90 @@ public class PetCareTests
             HungerSince = Now.AddSeconds(-60),
         };
 
-    // 規格 pets「Menu entries」：初級四種親密度 +1、20 錢，中級四種 +2、50 錢；飽腹 10–20、18–28
+    // 規格 pets「Menu entries」：初級四種加成 1 點、親密度 +1、20 錢，中級四種 2 點、+2、50 錢；飽腹 10–20、18–28；
+    // 活力→物理傷害、香氣→魔法傷害、甜味→最大 HP、野性→登場率
     [Fact]
     public void Foods_AreTheMenu()
     {
         Assert.Equal(
             [
-                new PetFood("fruit-vigor-small", "初級活力果實", 1, 20, 10, 20),
-                new PetFood("fruit-aroma-small", "初級香氣果實", 1, 20, 10, 20),
-                new PetFood("fruit-sweet-small", "初級甜味果實", 1, 20, 10, 20),
-                new PetFood("fruit-wild-small", "初級野性果實", 1, 20, 10, 20),
-                new PetFood("fruit-vigor-medium", "中級活力果實", 2, 50, 18, 28),
-                new PetFood("fruit-aroma-medium", "中級香氣果實", 2, 50, 18, 28),
-                new PetFood("fruit-sweet-medium", "中級甜味果實", 2, 50, 18, 28),
-                new PetFood("fruit-wild-medium", "中級野性果實", 2, 50, 18, 28),
+                new PetFood("fruit-vigor-small", "初級活力果實", 1, 20, 10, 20) { Bonus = PetBonus.PhysicalDamage, Points = 1 },
+                new PetFood("fruit-aroma-small", "初級香氣果實", 1, 20, 10, 20) { Bonus = PetBonus.MagicDamage, Points = 1 },
+                new PetFood("fruit-sweet-small", "初級甜味果實", 1, 20, 10, 20) { Bonus = PetBonus.HealthPoints, Points = 1 },
+                new PetFood("fruit-wild-small", "初級野性果實", 1, 20, 10, 20) { Bonus = PetBonus.Entry, Points = 1 },
+                new PetFood("fruit-vigor-medium", "中級活力果實", 2, 50, 18, 28) { Bonus = PetBonus.PhysicalDamage, Points = 2 },
+                new PetFood("fruit-aroma-medium", "中級香氣果實", 2, 50, 18, 28) { Bonus = PetBonus.MagicDamage, Points = 2 },
+                new PetFood("fruit-sweet-medium", "中級甜味果實", 2, 50, 18, 28) { Bonus = PetBonus.HealthPoints, Points = 2 },
+                new PetFood("fruit-wild-medium", "中級野性果實", 2, 50, 18, 28) { Bonus = PetBonus.Entry, Points = 2 },
             ],
             PetCare.Foods);
     }
 
-    // 規格 pets「Feeding raises intimacy」：親密度 40、飽腹 40 吃中級活力果實 → 親密度 42、飽腹 +18～28；只擲飽腹、不改能力
+    // 規格 pets「Feeding raises intimacy」：活力 30 點、親密度 40、飽腹 40 吃中級活力果實 → 活力 32 點、親密度 42，其他三項不變
+    [Fact]
+    public void Feeding_adds_the_fruits_points_to_its_own_bonus()
+    {
+        var pet = Fed(satiety: 40) with { Intimacy = 40, FruitPoints = new PetBonusPoints(30, 5, 6, 7) };
+
+        var fed = PetCare.Feed(pet, Food("fruit-vigor-medium"), Now, new ScriptedRandom(0.0));
+
+        Assert.Equal((new PetBonusPoints(32, 5, 6, 7), 42), (fed.FruitPoints, fed.Intimacy));
+    }
+
+    // 規格 pet-growth「A bonus stops at 100 points」：甜味 99 點吃中級甜味果實 → 100
+    [Fact]
+    public void Feeding_never_raises_a_bonus_above_100_points()
+    {
+        var pet = Fed(satiety: 40) with { FruitPoints = PetBonusPoints.None with { HealthPoints = 99 } };
+
+        var fed = PetCare.Feed(pet, Food("fruit-sweet-medium"), Now, new ScriptedRandom(0.0));
+
+        Assert.Equal(100, fed.FruitPoints.HealthPoints);
+    }
+
+    // 規格 pet-growth「points per fruit」逐列（另加「A fruit raises its own bonus only」的活力 10 → 12）
+    [Theory]
+    [InlineData("fruit-vigor-small", "PhysicalDamage", 0, 1)]
+    [InlineData("fruit-aroma-medium", "MagicDamage", 40, 42)]
+    [InlineData("fruit-sweet-medium", "HealthPoints", 99, 100)]
+    [InlineData("fruit-wild-small", "Entry", 100, 100)]
+    [InlineData("fruit-vigor-medium", "PhysicalDamage", 10, 12)]
+    public void Points_per_fruit(string foodId, string bonus, int before, int after)
+    {
+        var kind = Enum.Parse<PetBonus>(bonus);
+        var pet = Fed(satiety: 40) with { FruitPoints = PetBonusPoints.None.With(kind, before) };
+
+        var fed = PetCare.Feed(pet, Food(foodId), Now, new ScriptedRandom(0.0));
+
+        Assert.Equal(PetBonusPoints.None.With(kind, after), fed.FruitPoints);
+    }
+
+    // 規格 pets「Feeding still works at full intimacy」「…at a full bonus」：只有一部分能加時照收、照加飽腹
+    [Theory]
+    [InlineData(100, "fruit-sweet-small", 10, 100, 11)]
+    [InlineData(60, "fruit-wild-medium", 100, 62, 100)]
+    public void Feeding_is_accepted_when_only_one_part_can_rise(int intimacy, string foodId, int points, int intimacyAfter, int pointsAfter)
+    {
+        var food = Food(foodId);
+        var pet = Fed(satiety: 40) with { Intimacy = intimacy, FruitPoints = PetBonusPoints.None.With(food.Bonus, points) };
+
+        Assert.Empty(PetCare.CanFeed(pet, food, 100, Now));
+        var fed = PetCare.Feed(pet, food, Now, new ScriptedRandom(0.0));
+        Assert.Equal((intimacyAfter, pointsAfter, true), (fed.Intimacy, fed.FruitPoints.Of(food.Bonus), fed.Satiety > 40));
+    }
+
+    // 規格 pets「Feeding raises intimacy」：活力 30 點、親密度 40、飽腹 40 吃中級活力果實 → 活力 32 點、親密度 42、飽腹 +18～28；只擲飽腹、不改能力
     [Theory]
     [InlineData(0.0, 58)]
     [InlineData(0.99, 68)]
     public void Feeding_raises_intimacy_by_the_fruit_amount(double satietyRoll, int satiety)
     {
-        var pet = Fed(satiety: 40) with { Intimacy = 40 };
+        var pet = Fed(satiety: 40) with { Intimacy = 40, FruitPoints = PetBonusPoints.None with { PhysicalDamage = 30 } };
         var random = new ScriptedRandom(0.5, satietyRoll);
 
         var fed = PetCare.Feed(pet, Food("fruit-vigor-medium"), Now, random);
 
-        Assert.Equal(pet with { Satiety = satiety, Intimacy = 42, HungerSince = Now }, fed);
+        Assert.Equal(pet with { Satiety = satiety, Intimacy = 42, FruitPoints = PetBonusPoints.None with { PhysicalDamage = 32 }, HungerSince = Now }, fed);
         Assert.Equal(1, random.Consumed);
     }
 
