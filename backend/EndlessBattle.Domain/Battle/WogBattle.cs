@@ -330,6 +330,8 @@ public static class WogBattle
             {
                 petFallen = true;
                 petOnField = false;
+                petFighter.Caster.EndLastingEffects();
+                monsterFighter.Caster.EndEffectsOn(CombatSide.Pet);
                 events.Add(new PetDefeatEvent(battleEvent.AtSeconds, pet!.Name));
                 if (monsterTarget == petFighter)
                 {

@@ -621,6 +621,54 @@ public sealed class SkillCaster
         Recompute();
     }
 
+    // 施放者倒下（寵物，規格 pet-combat「A pet at 0 HP leaves the fight」）：發動後還在持續的效果全部結束，含命中後施加、疊層的持續傷害與迴避觸發中的狀態；
+    // 冷卻、撐住用過的次數、累加的層數與常駐技能不變
+    public void EndLastingEffects()
+    {
+        remainingRounds.Clear();
+        ages.Clear();
+        missedEffects.Clear();
+        liftedEffects.Clear();
+        extendedRounds.Clear();
+        attacksDone.Clear();
+        triggeredEntries.Clear();
+        triggeredEffects.Clear();
+        damageOverTime.Clear();
+        afflicted.Clear();
+        evaded = false;
+        guaranteedStrike = null;
+        Recompute();
+    }
+
+    // side 倒下（寵物）：落在它身上的效果當場結束，含命中後施加、疊層的持續傷害；那一招作用在自己身上的效果、冷卻與「持續中不再發動」不變
+    public void EndEffectsOn(CombatSide side)
+    {
+        foreach (var (equipped, on) in afflicted.Where(entry => entry.Value == side).ToList())
+        {
+            var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
+            var lifted = liftedEffects.TryGetValue(equipped, out var indexes) ? indexes : liftedEffects[equipped] = [];
+            for (var index = 0; index < effects.Count; index++)
+            {
+                if (SkillPartRules.LandsOnOpponent(effects[index]))
+                {
+                    lifted.Add(index);
+                }
+            }
+        }
+
+        foreach (var triggered in triggeredEffects.Values)
+        {
+            triggered.RemoveAll(entry => entry.Afflicted == side && SkillPartRules.LandsOnOpponent(entry.Effect));
+        }
+
+        foreach (var targets in damageOverTime.Values)
+        {
+            targets.RemoveAll(target => target.Afflicted == side);
+        }
+
+        Recompute();
+    }
+
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
     public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => BattleModifiers.Round(entry.Amount));
 
