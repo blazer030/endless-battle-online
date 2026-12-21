@@ -36,7 +36,7 @@
 
 ## 4. 圖示
 
-- [ ] 4.1 四張技能圖示 [P]：回報主對話需要 EBO-design 交付 skill-781、782、783、612 四張來源圖（不自己動畫布）。做 5.2 之前到的圖用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入；沒到的圖畫面顯示技能佔位圖，不擋其他任務、不擋封存，沒到的編號記進 `.spectra/todos.json`。依據 design「圖示」、規格 tier-two-tamer-skills「The tamer's skill icons are imported when they arrive」。驗證：匯入的每一張 `cd tools/assets && pnpm cli missing skills` 不再列出；沒匯入的在技能頁顯示佔位圖、沒有載入失敗；回報裡列出哪幾張已匯入、哪幾張待補。（2026-12-16 EBO-design 已交付四張：`.design-work/out/skill-codex/skill-<技能編號>.png`，`--dry-run` 預覽在 `.asset-preview/skills/`；照這個任務的時機正式匯入，不用再等交付。）
+- [x] 4.1 四張技能圖示 [P]：回報主對話需要 EBO-design 交付 skill-781、782、783、612 四張來源圖（不自己動畫布）。做 5.2 之前到的圖用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入；沒到的圖畫面顯示技能佔位圖，不擋其他任務、不擋封存，沒到的編號記進 `.spectra/todos.json`。依據 design「圖示」、規格 tier-two-tamer-skills「The tamer's skill icons are imported when they arrive」。驗證：匯入的每一張 `cd tools/assets && pnpm cli missing skills` 不再列出；沒匯入的在技能頁顯示佔位圖、沒有載入失敗；回報裡列出哪幾張已匯入、哪幾張待補。（2026-12-16 EBO-design 已交付四張：`.design-work/out/skill-codex/skill-<技能編號>.png`，`--dry-run` 預覽在 `.asset-preview/skills/`；照這個任務的時機正式匯入，不用再等交付。）
 
 ## 5. 驗收
 
