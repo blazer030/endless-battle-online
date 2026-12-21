@@ -96,6 +96,21 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((200, 0, 0), (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32()));
     }
 
+    // 規格 pet-combat「A pet's abilities come from its species, level and intimacy」：加成的乘法不會溢位。
+    // Lv 200 的測試幽魂（HP 900）親密度 100 → 900 × 1.05^199 = 14,822,212，鐵壁 HP +10% → 16,304,433；以前 int 相乘會變成負數
+    [Fact]
+    public async Task Listing_keeps_the_bonus_of_a_large_health_points()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-wraith", personality: PetPersonality.Ironwall) with { Level = 200, Intimacy = 100 });
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal(16_304_433, pet.GetProperty("maxHealthPoints").GetInt32());
+    }
+
     // 規格 pets「Strength and battle ratings are listed」：力量、智力與八個戰鬥值照寵物進戰鬥時的值回傳（規格的數字在 PetAbilitiesTests）
     [Fact]
     public async Task Listing_carries_strength_intelligence_and_battle_ratings()

@@ -120,6 +120,29 @@ public class PetAbilitiesTests
             (abilities.ManaPoints, abilities.Defense, abilities.MagicDefense, abilities.Strength, abilities.Intelligence, abilities.Agility, abilities.Spirit, abilities.Hit, abilities.Evasion));
     }
 
+    // 規格 pet-combat「Large values keep their bonus」逐列：親密度 100、Lv 1 時比例之後的 HP 就是物種的 HP；
+    // 加成 0、100 用積極（不加 HP）配甜味點數，200 用鐵壁＋甜味 100 點。超過 int 上限停在 2,147,483,647；5→6、15→17 釘住四捨五入
+    [Theory]
+    [InlineData(3_000_000, 0, 3_000_000)]
+    [InlineData(3_000_000, 100, 3_300_000)]
+    [InlineData(2_210_750, 200, 2_652_900)]
+    [InlineData(2_000_000_000, 200, 2_147_483_647)]
+    [InlineData(5, 100, 6)]
+    [InlineData(15, 100, 17)]
+    public void Large_values_keep_their_bonus(int value, int bonusPoints, int result)
+    {
+        var personality = bonusPoints == 200 ? PetPersonality.Ironwall : PetPersonality.Aggressive;
+        var pet = TestPets.Create(personality: personality) with
+        {
+            Intimacy = 100,
+            FruitPoints = PetBonusPoints.None with { HealthPoints = Math.Min(bonusPoints, 100) },
+        };
+
+        var abilities = PetAbilities.Of(pet, Species() with { HealthPoints = value });
+
+        Assert.Equal(result, abilities.HealthPoints);
+    }
+
     // 強度係數比的是加成後的傷害：六項與主角都是 100，只有物理傷害 120；積極、活力 100 點 → 物理傷害 144，
     // 平均 (1.44 + 5) ÷ 6，係數 (1.5 − 平均) ÷ 0.5，親密度 100 的登場率 40 × 係數 ≈ 34.13%（沒有加成時是 37.33%）
     [Fact]
