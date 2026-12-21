@@ -267,7 +267,6 @@ internal sealed class SkillPartsReader(string skillId, int level)
         }
     }
 
-    // 累加：{ trigger, maximum, rounds?, resetOnMiss? }，前兩項要有（數值範圍由 SkillPartRules 檢查）
     // 疊層：{ perApplication, maximum }，兩項都要有；寫成 null 也算不是物件（數值範圍由 SkillPartRules 檢查）
     private DamageOverTimeLayers? OptionalLayers(JsonElement element)
     {
@@ -285,6 +284,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         return new DamageOverTimeLayers(Int(layers, "perApplication"), Int(layers, "maximum"));
     }
 
+    // 累加：{ trigger, maximum, rounds?, resetOnMiss? }，前兩項要有（數值範圍由 SkillPartRules 檢查）
     private EffectStacking? OptionalStacking(JsonElement element)
     {
         if (!element.TryGetProperty("stacking", out var stacking))
