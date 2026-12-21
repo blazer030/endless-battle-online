@@ -494,6 +494,20 @@ test("a full pet is told so and nothing is sent", async () => {
   expect(screen.queryByTestId("feed-effect")).not.toBeInTheDocument()
 })
 
+// 規格 companions-screen「Feeding from the fruit trough」：伺服器擋下 FULL 時也說帶名字的那句、不標失敗色
+test("the server's FULL names the pet", async () => {
+  const api = await renderStable({ pets: [{ ...rabbit, satiety: 90 }] })
+  vi.mocked(api.feedPet).mockRejectedValue(new ApiError(400, ["FULL"]))
+
+  openFruits()
+  fireEvent.click(fruit("初級活力果實"))
+  await flush()
+
+  expect(api.feedPet).toHaveBeenCalled()
+  expect(say()).toHaveTextContent("小風肚子圓滾滾的，晚點再餵吧。")
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
 // 規格 companions-screen：Fruits disabled——30 金錢：中級四顆停用、欄頭中級價格標成不夠
 test("marks the price when the money is short", async () => {
   await renderStable({ pets: [{ ...rabbit, satiety: 40 }], money: 30 })

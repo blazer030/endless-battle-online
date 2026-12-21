@@ -217,10 +217,15 @@ const scrollIntoRow = (row: HTMLUListElement | null, index: number) => {
   else row.scrollLeft = target
 }
 
+// 選中的寵物；沒選或選的那隻不在了時是第一隻
+const selectedPetOf = (pets: readonly Pet[], selectedId: number | null) =>
+  pets.find((candidate) => candidate.id === selectedId) ?? pets[0] ?? null
+
 // 獸欄：一排十格柵門（寵物從門後探出、可橫向捲動），木台上是選中寵物的資料、果實槽與動作
 export const StablePage = ({ api, character, onCharacterChange, onBack }: Props) => {
   const stage = useStage()
   const load = useCallback(() => api.getPets(), [api])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const {
     view,
     setView,
@@ -236,10 +241,14 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     api,
     load,
     onCharacterChange,
-    rejected: (reason) => ({ kind: "petRejected", reason }),
+    // 被擋下時說的是按下時選中的那隻（吃飽那句要帶名字）
+    rejected: (reason, current) => ({
+      kind: "petRejected",
+      reason,
+      name: selectedPetOf(current?.pets ?? [], selectedId)?.name,
+    }),
     failed: PetFailed,
   })
-  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [renaming, setRenaming] = useState(false)
   const [releasing, setReleasing] = useState(false)
   const [effect, setEffect] = useState<Effect | null>(null)
@@ -263,7 +272,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
   }, [view, now])
 
   const pets = view?.pets ?? []
-  const pet = pets.find((candidate) => candidate.id === selectedId) ?? pets[0] ?? null
+  const pet = selectedPetOf(pets, selectedId)
   const row = useRef<HTMLUListElement>(null)
   const { dragging, dragMoved, handlers } = useDragScroll()
   const selectedIndex = pet === null ? -1 : pets.indexOf(pet)
