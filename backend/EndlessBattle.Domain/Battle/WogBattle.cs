@@ -55,6 +55,13 @@ public static class WogBattle
             petFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Pet).EnemySkillActivationChance;
         }
 
+        // 夥伴對象是我方的技能發動機率增減（規格 skill-effects「A stat change can reach the caster's whole side」）
+        playerFighter.Caster.CompanionSkillActivationChance = () => CompanionOf(playerFighter) is { } companion ? companion.Caster.SharedWith(new BattleModifiers()).SkillActivationChance : 1;
+        if (petFighter is not null)
+        {
+            petFighter.Caster.CompanionSkillActivationChance = () => CompanionOf(petFighter) is { } companion ? companion.Caster.SharedWith(new BattleModifiers()).SkillActivationChance : 1;
+        }
+
         monsterFighter.Caster.OpponentSkillActivationChance = () => playerFighter.Caster.Against(CombatSide.Monster).EnemySkillActivationChance
             * (PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).EnemySkillActivationChance : 1);
         // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲

@@ -137,10 +137,10 @@ public class HexerPartsForMonstersTests
         Assert.Equal((2, 30, 1), (tick.Round, tick.Damage, tick.Layers));
     }
 
-    // 機率 100、冷卻 0 的輔助技能：自己的物理傷害 +1%、1 回合
-    private static EquippedSkill Rolled(string id) =>
+    // 機率 chance、冷卻 0 的輔助技能：自己的物理傷害 +1%、1 回合
+    private static EquippedSkill Rolled(string id, int chance = 100) =>
         new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, chance)], [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 1, Amount: null, Scaling: null, Rounds: 1)])]) { Role = SkillRole.Support }, 1, 1);
 
     // 規格「A monster lowers the player's skill chance」：第 1 回合怪物讓主角的發動機率 −50（10 回合）；寵物登場率 30，第 2 回合的登場擲骰（第 11 個亂數）擲 0.1 登場。
@@ -164,4 +164,33 @@ public class HexerPartsForMonstersTests
         Assert.Equal(heroActivates, secondRound.Any(skillEvent => skillEvent.SkillId == "hero-rolled"));
         Assert.Contains(secondRound, skillEvent => skillEvent.SkillId == "pet-rolled");
     }
+
+    // 規格 skill-effects「A stat change can reach the caster's whole side」：我方的技能發動機率 +100% 也讓夥伴機率 50 的技能變成 100。
+    // 擲骰一律 0.7（擲 71）：沒有加成時夥伴的技能從不發動，有加成時會發動
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void The_heros_own_side_skill_chance_reaches_the_pet(bool boosted, bool petActivates)
+    {
+        EquippedSkill[] heroSkills = boosted ? [AlwaysOn("hero-side", new StatChangeEffect(SkillTarget.OwnSide, SkillStat.SkillActivationChance, 100, null, null, 0))] : [];
+
+        var outcome = WogBattle.Run(Hero(), Monster(), heroSkills, null, new ScriptedRandom(0.7), Pet(skills: Rolled("pet-rolled", 50)));
+
+        Assert.Contains(outcome.Events, battleEvent => battleEvent is PetEnterEvent);
+        Assert.Equal(petActivates, outcome.Events.OfType<SkillEvent>().Any(skillEvent => skillEvent.SkillId == "pet-rolled"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void The_pets_own_side_skill_chance_reaches_the_hero(bool boosted, bool heroActivates)
+    {
+        EquippedSkill[] petSkills = boosted ? [AlwaysOn("pet-side", new StatChangeEffect(SkillTarget.OwnSide, SkillStat.SkillActivationChance, 100, null, null, 0))] : [];
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [Rolled("hero-rolled", 50)], null, new ScriptedRandom(0.7), Pet(skills: petSkills));
+
+        Assert.Contains(outcome.Events, battleEvent => battleEvent is PetEnterEvent);
+        Assert.Equal(heroActivates, outcome.Events.OfType<SkillEvent>().Any(skillEvent => skillEvent.SkillId == "hero-rolled"));
+    }
+
 }

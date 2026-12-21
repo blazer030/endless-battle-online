@@ -153,6 +153,9 @@ public sealed class SkillCaster
     // 對手落在這一方的技能發動機率增減（倍率），擲 Chance 條件時當下取；由戰鬥指定，直接建立的施放者沒有
     public Func<double> OpponentSkillActivationChance { get; set; } = () => 1;
 
+    // 夥伴對象是我方的技能發動機率增減（倍率），擲 Chance 條件時當下取；由戰鬥指定，沒有夥伴時是 1
+    public Func<double> CompanionSkillActivationChance { get; set; } = () => 1;
+
     // 面對 side 時的修正值：自己身上的效果全部算，落在對手身上的效果只算落在 side 的（以及不屬於哪一方的）
     public BattleModifiers Against(CombatSide side)
     {
@@ -1133,7 +1136,7 @@ public sealed class SkillCaster
             .All(condition => PhpRandom.Between(random, 1, 100) <= ActivationChance(condition.Percent));
 
     private double ActivationChance(double percent) =>
-        Math.Clamp(Math.Round(percent * Current.SkillActivationChance * OpponentSkillActivationChance(), 6), 0, 100);
+        Math.Clamp(Math.Round(percent * Current.SkillActivationChance * CompanionSkillActivationChance() * OpponentSkillActivationChance(), 6), 0, 100);
 
     // Percent 以最大值為基準；All 是目前全部的 SP；PercentOfCurrent 以目前的 SP 為基準、不超過 Maximum
     private (int HealthPoints, int ManaPoints, int Money) CostsOf(SkillLevel level, int manaPoints)
