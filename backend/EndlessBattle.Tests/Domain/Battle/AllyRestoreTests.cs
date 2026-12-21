@@ -142,6 +142,25 @@ public class AllyRestoreTests
         Assert.Equal(200, Round(outcome, 2).OfType<SkillEvent>().Single(skill => skill.Caster == CombatSide.Pet).Heal);
     }
 
+    // 普通攻擊打中後的輔助技能（追加出手，冷卻 200）也替寵物回血：第 1 回合寵物被打到 400，第 2 回合主角打中後發動，
+    // 回復 300 給比例較低的寵物（我方回復），或回復寵物最大 HP 的 30%（馴獸師的寵物回復）；緊接在追加出手的事件之後記寵物的事件
+    [Theory]
+    [InlineData("ally restore")]
+    [InlineData("pet restore")]
+    public void A_follow_up_restores_the_pet(string effect)
+    {
+        SkillEffect restore = effect == "ally restore" ? Mend() : new PetRestoreEffect(30);
+        var followUp = new EquippedSkill(new SkillDefinition("mend", "癒合", SkillType.Active, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 200, [PetHurt], [], [restore])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Hero(2000), Monster(600), [followUp], null, new ScriptedRandom(0.5), Pet());
+
+        var events = Round(outcome, 2);
+        var cast = events.FindIndex(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "mend", TriggerKind: SkillTriggerKind.FollowUp });
+        var restored = Assert.IsType<SkillEvent>(events[cast + 1]);
+        Assert.Equal((CombatSide.Pet, "mend", 300, events[cast].AtSeconds), (restored.Caster, restored.SkillId, restored.Heal, restored.AtSeconds));
+    }
+
     // 規格「The low-HP multiplier reads the ally that is healed」：主角滿血 2000、智力 100，回復智力 × 6、對象我方、HP 低於 30% 時 ×1.5；
     // 寵物最大 HP 2000，第 1 回合被打到例表的 HP，第 2 回合補
     [Theory]

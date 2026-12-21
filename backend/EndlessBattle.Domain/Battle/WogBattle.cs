@@ -864,11 +864,12 @@ public static class WogBattle
             });
         }
 
-        // 一招追加出手：記事件、打它的出手清單。回傳有一方倒下（含攻擊方被反射打倒）
+        // 一招追加出手：記事件（替寵物回血的緊接在後）、打它的出手清單。回傳有一方倒下（含攻擊方被反射打倒）
         bool FollowUpCast(Fighter attacker, IReadOnlyList<AttackKind> kinds, double atSeconds, SkillCast cast)
         {
             var defender = OpponentOf(attacker);
             Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+            RestorePet(attacker, cast, atSeconds);
             RecordAmplified(attacker, cast, atSeconds);
             Rescue(atSeconds);
             ApplyModifiers();
