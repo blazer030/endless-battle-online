@@ -62,6 +62,9 @@ public sealed class SkillCaster
     // 對象是我方的持續回復發動時選到寵物的技能：之後每跳回寵物，寵物倒下就結束
     private readonly HashSet<EquippedSkill> restoringPet = new(ByReference);
 
+    // 寵物倒下時結束了對寵物的持續回復、但還有其他效果在生效的技能：之後每回合開頭沒有效果在生效就不再算持續中
+    private readonly HashSet<EquippedSkill> endedOnPet = new(ByReference);
+
     // 隨機屬性效果擲到的屬性，留到那個效果下一次擲之前；以效果的參照為鍵（同一筆定義在不同技能裡也分開記）
     private readonly Dictionary<EquippedSkill, Dictionary<SkillEffect, int>> rolledElements = new(ByReference);
 
@@ -344,9 +347,10 @@ public sealed class SkillCaster
         foreach (var skill in remainingRounds.Keys.ToList())
         {
             remainingRounds[skill]--;
-            if (remainingRounds[skill] <= 0)
+            if (remainingRounds[skill] <= 0 || (endedOnPet.Contains(skill) && !ActiveEffects(skill).Any()))
             {
                 remainingRounds.Remove(skill);
+                endedOnPet.Remove(skill);
                 ages.Remove(skill);
                 missedEffects.Remove(skill);
                 liftedEffects.Remove(skill);
@@ -668,6 +672,7 @@ public sealed class SkillCaster
     {
         pendingStrikes.Clear();
         remainingRounds.Clear();
+        endedOnPet.Clear();
         ages.Clear();
         missedEffects.Clear();
         liftedEffects.Clear();
@@ -1196,6 +1201,7 @@ public sealed class SkillCaster
 
             // 對象是我方的持續回復在發動時選一次對象（付完消耗、這次的回復之前）
             restoringPet.Remove(equipped);
+            endedOnPet.Remove(equipped);
             if (atActivation.Any(effect => effect is RestoreOverTimeEffect over && ToAlly(over)) && PetIsLower(healthPoints))
             {
                 restoringPet.Add(equipped);
@@ -1362,7 +1368,7 @@ public sealed class SkillCaster
     private bool PetIsLower(int heroHealthPoints, int petHealed = 0) =>
         PetOnField() is { } pet && (long)(pet.HealthPoints + petHealed) * caster.MaxHealthPoints < (long)heroHealthPoints * pet.MaxHealthPoints;
 
-    // 寵物倒下（含當場回場）：對象是寵物的持續回復結束；那一招沒有其他還在生效的效果時不再算持續中，照冷卻可以再發動
+    // 寵物倒下（含當場回場）：對象是寵物的持續回復結束；那一招沒有其他還在生效的效果時當場、否則等它們結束時不再算持續中，照冷卻可以再發動
     public void EndRestoresOnPet()
     {
         foreach (var equipped in restoringPet)
@@ -1377,7 +1383,11 @@ public sealed class SkillCaster
                 }
             }
 
-            if (!ActiveEffects(equipped).Any())
+            if (ActiveEffects(equipped).Any())
+            {
+                endedOnPet.Add(equipped);
+            }
+            else
             {
                 remainingRounds.Remove(equipped);
             }

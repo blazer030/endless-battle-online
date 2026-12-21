@@ -14,6 +14,8 @@ public class AllyRestoreOverTimeTests
 
     private static readonly SkillCondition PetHurt = new(SkillConditionKind.PetAbsentOrHitPointsBelow, 100);
 
+    private static readonly SkillCondition AnyAllyHurt = new(SkillConditionKind.AllyHitPointsBelow, 100);
+
     private static CombatantState Hero(int healthPoints = 1000, int maxHealthPoints = 1000) =>
         new(healthPoints, maxHealthPoints, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 1000, Spirit: 100, Element: 0, Strength: 10, Intelligence: 10)
             { EntryRatings = Ratings };
@@ -29,9 +31,14 @@ public class AllyRestoreOverTimeTests
     private static RestoreOverTimeEffect Soothe(AllyTarget? target = AllyTarget.Ally) =>
         new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], 3) { Target = target };
 
-    private static EquippedSkill Bless(SkillCondition condition, params SkillEffect[] effects) =>
-        new(new SkillDefinition("bless", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [condition], [], effects)])
+    private static EquippedSkill Bless(SkillCondition condition, params SkillEffect[] effects) => Bless(0, condition, effects);
+
+    private static EquippedSkill Bless(int cooldown, SkillCondition condition, params SkillEffect[] effects) =>
+        new(new SkillDefinition("bless", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, cooldown, [condition], [], effects)])
             { Role = SkillRole.Support }, 1, 1);
+
+    // 施放者自己的物理傷害 +10%，1 回合
+    private static readonly StatChangeEffect Focus = new(SkillTarget.Caster, SkillStat.PhysicalDamage, 10, null, null, 1);
 
     private static readonly EquippedSkill StayBeside =
         new(new SkillDefinition("stay", "不離不棄", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new PetReviveEffect(1, 30)])]), 1, 4);
@@ -82,6 +89,37 @@ public class AllyRestoreOverTimeTests
         var third = Round(outcome, 3);
         Assert.DoesNotContain(third, battleEvent => battleEvent is SkillEvent { SkillId: "bless", Lasting: true });
         Assert.Contains(third, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "bless", Lasting: false });
+    }
+
+    // 寵物倒下結束持續回復時，同一級還有較短的效果：那個效果結束後這招就不再算持續中。條件我方任一個低於 100%、冷卻 0、消耗 1 HP；
+    // 擲 0.3，第 1 回合兩個都滿血不發動，第 2 回合發動選寵物（另帶自己的 1 回合增益）、寵物同回合倒下、沒有回場；
+    // 第 3 回合（增益已結束，主角付過 1 HP 不滿血）再發動
+    [Fact]
+    public void A_skill_ends_once_its_other_effects_end_after_the_pet_falls()
+    {
+        var bless = new EquippedSkill(new SkillDefinition("bless", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [AnyAllyHurt], [new SkillCost(SkillCostKind.HitPoints, 1)], [Soothe(), Focus])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Hero(5000, 5000), Monster(600), [bless], null, new ScriptedRandom(0.3), Pet());
+
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is PetDefeatEvent);
+        Assert.Equal([2, 3], Enumerable.Range(1, 3).Where(round => Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "bless", Lasting: false })));
+    }
+
+    // 同上，只看施放者（主角 999／1000）：選到寵物發動、寵物倒下後，過了一回合（增益結束）就能再發動
+    [Fact]
+    public void After_the_pet_falls_the_skill_can_be_cast_once_its_other_effects_end()
+    {
+        var pet = new PetStatus(OnField: true, Fallen: false, HealthPoints: 400, MaxHealthPoints: 1000, EntryChance: 100);
+        var caster = new SkillCaster(Hero(), [Bless(AnyAllyHurt, Soothe(), Focus)]) { PetStatus = () => pet };
+        caster.ExpireAtRoundStart();
+        Assert.Single(caster.CastBeforeAttack(healthPoints: 999, manaPoints: 100, new ScriptedRandom(0.5)));
+
+        pet = pet with { OnField = false, Fallen = true, HealthPoints = 0 };
+        caster.EndRestoresOnPet();
+        caster.ExpireAtRoundStart();
+
+        Assert.Single(caster.CastBeforeAttack(healthPoints: 999, manaPoints: 100, new ScriptedRandom(0.5)));
     }
 
     // percentOfMaximum 是對象的最大 HP：主角 5000／5000、寵物被打到 400／1000，每跳回最大 HP 的 10% 是寵物的 100
