@@ -216,7 +216,8 @@ public static class WogBattle
                 petStunRolled = monsterFighter.Caster.StunSources(CombatSide.Pet);
             }
 
-            if (PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
+            // 主角的寵物必定行動在生效：不擲活力
+            if (playerFighter.Caster.KeepsPetActive() || PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
             {
                 return true;
             }

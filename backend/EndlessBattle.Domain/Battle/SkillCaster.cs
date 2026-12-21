@@ -1502,6 +1502,9 @@ public sealed class SkillCaster
         effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
     // 生效中、對象是寵物的登場率點數合計（規格 pet-combat「The pet's entry is rolled once a round until it enters」）；寵物不在場時也算
+    // 有持續中的寵物必定行動（規格 skill-effects「Keeping the pet active」）
+    public bool KeepsPetActive() => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<PetAlwaysActsEffect>().Any());
+
     public double PetEntryRatePoints() =>
         changesPet ? skills.Where(IsInEffect).Sum(equipped => ActiveEffects(equipped).OfType<StatChangeEffect>()
             .Where(change => change is { Target: SkillTarget.Pet, Stat: SkillStat.EntryRate }).Sum(change => change.Amount ?? 0)) : 0;

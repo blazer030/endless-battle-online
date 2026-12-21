@@ -291,6 +291,9 @@ public sealed record PetAssistEffect(double Percent, bool? AlwaysHit = null, Pet
 // 寵物 HP×100 高於 PetHitPointsAbove×最大 HP 時，那一下護甲前的傷害再乘 (1 + Percent ÷ 100)
 public sealed record PetAssistBonus(int PetHitPointsAbove, double Percent);
 
+// 持續期間主角帶的、在場的寵物每個寵物步驟都不擲活力就行動；延續的暈眩仍先擲（規格 skill-effects「Keeping the pet active」）
+public sealed record PetAlwaysActsEffect(int Rounds) : SkillEffect(Rounds);
+
 // 主角帶的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：Rolled 時擲一次登場率，否則登場率大於 0 就直接登場
 public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(Rounds);
 
