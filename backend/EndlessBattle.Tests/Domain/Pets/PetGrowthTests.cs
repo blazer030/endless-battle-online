@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Tests.Support;
 
@@ -7,6 +8,13 @@ namespace EndlessBattle.Tests.Domain.Pets;
 public class PetGrowthTests
 {
     private static Pet At(int level, int experience) => TestPets.Create() with { Level = level, Experience = experience };
+
+    private static MonsterDefinition Species(MonsterRarity? rarity, int meet = 0) =>
+        new("monster-x", "測試", HealthPoints: 100, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: meet)
+        {
+            Experience = 1,
+            StatedRarity = rarity,
+        };
 
     // 例表「experience needed」逐列
     [Theory]
@@ -61,5 +69,24 @@ public class PetGrowthTests
         var pet = At(5, 100);
 
         Assert.Equal(pet with { Experience = 399 }, PetGrowth.Gain(pet, 299));
+    }
+
+    // 規格 pet-growth「worth of an absorbed pet」逐列：100 × 等級 × 稀有度倍率（Common 1、Uncommon 2、Rare 4、Legendary 10）
+    [Theory]
+    [InlineData(1, MonsterRarity.Common, 100)]
+    [InlineData(5, MonsterRarity.Common, 500)]
+    [InlineData(5, MonsterRarity.Uncommon, 1000)]
+    [InlineData(30, MonsterRarity.Rare, 12000)]
+    [InlineData(200, MonsterRarity.Legendary, 200000)]
+    public void Worth_is_100_times_level_times_the_rarity_multiplier(int level, MonsterRarity rarity, int worth)
+    {
+        Assert.Equal(worth, PetGrowth.Worth(At(level, 0), Species(rarity)));
+    }
+
+    // 稀有度取物種的有效值：內容沒寫、遇敵率不是 0 的是 Uncommon（規格 region-eggs）
+    [Fact]
+    public void Worth_uses_the_species_effective_rarity()
+    {
+        Assert.Equal(1000, PetGrowth.Worth(At(5, 0), Species(rarity: null, meet: 30)));
     }
 }

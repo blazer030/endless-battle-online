@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Pets;
@@ -10,6 +11,15 @@ public static class PetGrowth
 
     // Lv 200 時是 0
     public static int ExperienceToNextLevel(int level) => level >= MonsterLevel.MaximumLevel ? 0 : ExperiencePerLevel * level;
+
+    // 被餵掉時值多少（規格 pet-growth「A pet gains experience only by absorbing another pet」）：100 × 等級 × 物種有效稀有度的倍率
+    public static int Worth(Pet pet, MonsterDefinition species) => ExperiencePerLevel * pet.Level * species.Rarity switch
+    {
+        MonsterRarity.Common => 1,
+        MonsterRarity.Uncommon => 2,
+        MonsterRarity.Rare => 4,
+        _ => 10,
+    };
 
     public static Pet Gain(Pet pet, int experience)
     {
