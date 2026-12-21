@@ -806,6 +806,61 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("job-7", (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
     }
 
+    // 規格 tier-two-tamer-skills「樂手 alone is not enough」：樂手轉馴獸師；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點
+    [Theory]
+    [InlineData(19_000, 10_000, "PROFICIENCY_LEVEL_TOO_LOW:job-8")]
+    [InlineData(10_000, 19_000, "PROFICIENCY_LEVEL_TOO_LOW:job-9")]
+    [InlineData(19_000, 19_000, null)]
+    public async Task ChangeToTamer_NeedsTheMinstrelAndTheThief(long minstrelPoints, long thiefPoints, string? reasons)
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-9");
+        await AddOfficialProficiencyAsync(factory, characterId, "job-9", minstrelPoints);
+        await AddOfficialProficiencyAsync(factory, characterId, "job-8", thiefPoints);
+
+        var response = await ChangeAsync(client, "job-17");
+
+        if (reasons is null)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+            Assert.Equal("job-17", me.GetProperty("jobId").GetString());
+            Assert.Equal("馴獸師", (await JobsByIdAsync(client))["job-17"].GetProperty("name").GetString());
+            return;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(reasons.Split(','), problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal("job-9", (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
+    }
+
+    // 規格同一份的「A 馴獸師 from before the change stays」：盜賊熟練度 0 的馴獸師升一級的那場勝場之後，仍是馴獸師、熟練度照加
+    [Fact]
+    public async Task ATamerWithoutTheThiefStaysATamer()
+    {
+        await using var api = new EndlessBattleApiFactory(database);
+        await using var factory = WithOfficialContent(api);
+        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-9");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { JobId = "job-17", Experience = character.NextLevelExperience }, CancellationToken);
+        }
+
+        api.Clock.Advance(TimeSpan.FromSeconds(60));
+        var body = await AdventureEndpointsTests.AdvanceAsync(client);
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.True(body.GetProperty("summary").GetProperty("levelsGained").GetInt32() >= 1);
+        Assert.Equal("job-17", me.GetProperty("jobId").GetString());
+        Assert.True(me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "job-17").GetProperty("proficiency").GetInt64() > 0);
+        Assert.DoesNotContain(me.GetProperty("jobProficiency").EnumerateArray(), job => job.GetProperty("jobId").GetString() == "job-8" && job.GetProperty("proficiency").GetInt64() > 0);
+    }
+
     // 規格「The job list shows both conditions」：術士 Lv 3（19,000 點）、盜賊 Lv 1（4,000 點）→ 咒術師不能轉，術士一項達成、盜賊一項沒有，上一階是術士
     [Fact]
     public async Task JobList_ShowsBothConditionsOfTheHexer()

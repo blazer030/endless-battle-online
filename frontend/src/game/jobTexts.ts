@@ -25,7 +25,7 @@ export const jobTexts: Record<string, JobText> = {
   "job-14": { english: "Assassin", description: "一擊致命的刺客。" },
   "job-15": { english: "Fighter", description: "拳拳到肉、越打越猛的格鬥家。" },
   "job-16": { english: "Minstrel", description: "以歌聲鼓舞夥伴、讓對手忘了出招的吟遊詩人。" },
-  "job-17": { english: "Beastmaster", description: "能使怪物暈眩的獸師。" },
+  "job-17": { english: "Tamer", description: "與寵物並肩作戰、心意相通的馴獸師。" },
   "job-18": {
     english: "Spellblade",
     description: "將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。",

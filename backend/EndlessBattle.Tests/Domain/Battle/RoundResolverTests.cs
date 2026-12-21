@@ -616,7 +616,7 @@ public class RoundResolverTests
         Assert.Equal(1.2, result.ElementMultiplier);
     }
 
-    // 獸師（0.6／0.4）連打的後幾下只有物理出手：不分種類的追加傷害 100 只給物理那一份的 60，魔法的 40 不給
+    // 馴獸師（0.6／0.4）連打的後幾下只有物理出手：不分種類的追加傷害 100 只給物理那一份的 60，魔法的 40 不給
     [Fact]
     public void Strike_GivesOnlyThePhysicalShareOfAnyBonusWhenOnlyPhysicalStrikes()
     {

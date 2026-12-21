@@ -41,6 +41,14 @@ describe("jobTexts", () => {
     })
   })
 
+  // 規格 tier-two-tamer-skills「job-17 is 馴獸師 and teaches three skills」的名稱部分
+  it("Class II 的馴獸師用 Tamer 與一句介紹", () => {
+    expect(jobTexts["job-17"]).toEqual({
+      english: "Tamer",
+      description: "與寵物並肩作戰、心意相通的馴獸師。",
+    })
+  })
+
   it("Class II 的劍士用 Swordsman 與一句介紹", () => {
     expect(jobTexts["job-10"]).toEqual({
       english: "Swordsman",

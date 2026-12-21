@@ -307,7 +307,7 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
-    // 規格 item-use「The delivery missions still work」：正式內容的獸師（job-17）帶兩本獸師心得書LV1（item-1860，現在是材料）
+    // 規格 item-use「The delivery missions still work」：正式內容的馴獸師（job-17）帶兩本獸師心得書LV1（item-1860，現在是材料）
     // 完成 mission-259 → 兩本交出、任務完成（原本的 mission-258 暫時移除）
     [Fact]
     public async Task 交兩本獸師心得書完成任務259()

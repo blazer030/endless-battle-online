@@ -886,6 +886,26 @@ test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
   expect(within(detail).queryByRole("button", { name: "盜賊" })).toBeNull()
 })
 
+// 規格 tier-two-tamer-skills「馴獸師 is on the advancement routes of 樂手 and 盜賊」：兩邊各一列，馴獸師的前一階職業是樂手
+test("TamerIsOnTheMinstrelAndThiefRoutes", async () => {
+  await renderCharacter({
+    api: createCharacterApi({ getJobs: vi.fn().mockResolvedValue(jobChoices()) }),
+  })
+
+  openDetailOf("樂手")
+  expect(within(jobDetailRegion()).getAllByRole("button", { name: "馴獸師" })).toHaveLength(1)
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "盜賊" }))
+  const thiefRoute = within(jobDetailRegion()).getAllByRole("button", { name: "馴獸師" })
+  expect(thiefRoute).toHaveLength(1)
+
+  fireEvent.click(thiefRoute[0]!)
+  const detail = jobDetailRegion()
+  expect(detail).toHaveTextContent("前一階職業")
+  expect(within(detail).getByRole("button", { name: "樂手" })).toBeInTheDocument()
+  expect(within(detail).queryByRole("button", { name: "盜賊" })).toBeNull()
+})
+
 // 規格「Detail proficiency at level 5」：沒有數字、整條金色
 test("DetailProficiencyAtLevelFive", async () => {
   await renderCharacter({

@@ -230,6 +230,7 @@ public class OfficialJobStatsTests
     // 由兩個一階職業轉來的二階職業在上一階之後再要求另一個職業 Lv 3，逐個列在這張表，不在表裡的二階恰好一筆
     private static readonly Dictionary<string, ProficiencyRequirement[]> MoreThanOneRequirement = new()
     {
+        ["job-17"] = [new ProficiencyRequirement("job-9", 3), new ProficiencyRequirement("job-8", 3)],
         ["job-18"] = [new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 3)],
         ["job-19"] = [new ProficiencyRequirement("job-7", 3), new ProficiencyRequirement("job-8", 3)],
     };

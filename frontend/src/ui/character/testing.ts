@@ -145,7 +145,10 @@ const firstClass: [string, string][] = [
   ["job-8", "盜賊"],
   ["job-9", "樂手"],
 ]
-const secondClass: [string, string, string, string][] = [
+// 由兩個一階職業轉來的二階職業，最後兩欄是另一個要求 Lv 3 的職業
+const secondClass: (
+  [string, string, string, string] | [string, string, string, string, string, string]
+)[] = [
   ["job-10", "劍士", "job-6", "戰士"],
   ["job-11", "騎士", "job-6", "戰士"],
   ["job-12", "魔導師", "job-7", "術士"],
@@ -153,7 +156,7 @@ const secondClass: [string, string, string, string][] = [
   ["job-14", "刺客", "job-8", "盜賊"],
   ["job-15", "格鬥家", "job-8", "盜賊"],
   ["job-16", "吟遊詩人", "job-9", "樂手"],
-  ["job-17", "獸師", "job-9", "樂手"],
+  ["job-17", "馴獸師", "job-9", "樂手", "job-8", "盜賊"],
 ]
 
 type JobSituation = {
@@ -162,7 +165,7 @@ type JobSituation = {
   skills?: Record<string, JobChoiceSkill[]>
 }
 
-// GET /api/jobs：正式內容的一階 4 職、二階 8 職（前一階熟練度 Lv 3）；條件旗標照角色狀況算好
+// GET /api/jobs：正式內容的一階 4 職、二階 8 職（前一階熟練度 Lv 3，馴獸師再加盜賊 Lv 3）；條件旗標照角色狀況算好
 export const jobChoices = ({
   current = "job-6",
   proficiency = { "job-6": 2450, "job-7": 3500 },
@@ -181,24 +184,26 @@ export const jobChoices = ({
         skills: skills[id] ?? [],
       }),
     ),
-    ...secondClass.map(([id, name, parentId, parentName]) => {
-      const parentLevel = proficiencyProgressOf(proficiencyOf(parentId)).proficiencyLevel
-      const requirement = {
-        jobId: parentId,
-        name: parentName,
-        level: 3,
-        currentLevel: parentLevel,
-        met: parentLevel >= 3,
+    ...secondClass.map(([id, name, parentId, parentName, otherId, otherName]) => {
+      const requirementOf = (jobId: string, jobName: string) => {
+        const currentLevel = proficiencyProgressOf(proficiencyOf(jobId)).proficiencyLevel
+        return { jobId, name: jobName, level: 3, currentLevel, met: currentLevel >= 3 }
       }
+      const requirements = [
+        requirementOf(parentId, parentName),
+        ...(otherId !== undefined && otherName !== undefined
+          ? [requirementOf(otherId, otherName)]
+          : []),
+      ]
       return makeJobChoice({
         id,
         name,
         tier: 2,
         parentId,
         parentName,
-        proficiencyRequirements: [requirement],
+        proficiencyRequirements: requirements,
         current: id === current,
-        eligible: id !== current && requirement.met,
+        eligible: id !== current && requirements.every((requirement) => requirement.met),
         proficiency: proficiencyOf(id),
         ...proficiencyProgressOf(proficiencyOf(id)),
         skills: skills[id] ?? [],
