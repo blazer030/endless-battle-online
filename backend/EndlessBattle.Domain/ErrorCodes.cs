@@ -95,6 +95,8 @@ public static partial class ErrorCodes
     public const string PetUnknown = "PET_UNKNOWN";
     public const string FoodUnknown = "FOOD_UNKNOWN";
     public const string NothingToGain = "NOTHING_TO_GAIN";
+    public const string SamePet = "SAME_PET";
+    public const string PetCarried = "PET_CARRIED";
     public const string MercenaryHired = "MERCENARY_HIRED";
     public const string HonourOnly = "HONOUR_ONLY";
     public const string PlaceRestricted = "PLACE_RESTRICTED";
