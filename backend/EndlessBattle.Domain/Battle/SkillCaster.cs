@@ -642,9 +642,10 @@ public sealed class SkillCaster
     }
 
     // 施放者倒下（寵物，規格 pet-combat「A pet at 0 HP leaves the fight」）：發動後還在持續的效果全部結束，含命中後施加、疊層的持續傷害與迴避觸發中的狀態；
-    // 冷卻、撐住用過的次數、累加的層數與常駐技能不變
+    // 等著落下的延遲出手也取消（回場之後不會再落下）；冷卻、撐住用過的次數、累加的層數與常駐技能不變
     public void EndLastingEffects()
     {
+        pendingStrikes.Clear();
         remainingRounds.Clear();
         ages.Clear();
         missedEffects.Clear();
@@ -1418,11 +1419,16 @@ public sealed class SkillCaster
     };
 
     // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除。
-    // 下一擊不是持續中的效果：效果只有下一擊的技能不算（規格 skill-effects「Strengthening the next hit」）；沒有效果、只有出手的照樣算
+    // 下一擊不是持續中的效果：效果只有下一擊的技能不算（規格 skill-effects「Strengthening the next hit」）；沒有效果、只有出手的照樣算。
+    // 對寵物的效果不是施放者的增益：效果只有馴獸師零件的技能不算（規格 skill-effects「The tamer parts beside the parts of the other tier-two jobs」）
     private bool IsAmplified(EquippedSkill equipped) =>
         equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
         && equipped.Skill.LevelAt(equipped.Level).Effects is var effects && !effects.Any(effect => effect is BuffAmplifyEffect)
-        && !(effects.Count > 0 && effects.All(effect => effect is NextHitEffect));
+        && !(effects.Count > 0 && effects.All(effect => effect is NextHitEffect))
+        && !(effects.Count > 0 && effects.All(IsOnPet));
+
+    private static bool IsOnPet(SkillEffect effect) =>
+        effect is StatChangeEffect { Target: SkillTarget.Pet } or PetEntryEffect or PetRestoreEffect or PetAlwaysActsEffect or PetReviveEffect;
 
     // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）；新增對象時要在這裡決定它算哪一邊
     private static SkillTarget SelfOrOpponent(SkillTarget target) => target switch

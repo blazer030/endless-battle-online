@@ -133,6 +133,35 @@ public class PetFallClearsEffectsTests
         Assert.Empty(pet.AfflictionsOn(CombatSide.Monster));
     }
 
+    // 缺陷的最小重現（tier-two-tamer 1.11）：寵物等著落下的延遲出手隨倒下取消，回場（不離不棄）之後也不會落下。
+    // 第 1 回合發動延後 3 回合的出手；對照：沒倒下時第 4 回合輪到它
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void The_pets_pending_strikes_end(bool falls, int landed)
+    {
+        var ambush = new EquippedSkill(new SkillDefinition("ambush", "伏擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 200, [Always], [], []) { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)], StrikeDelayRounds = 3 }])
+            { Role = SkillRole.Attack }, 1, 1);
+        var pet = new SkillCaster(Fighter(), [ambush]) { Target = CombatSide.Monster };
+        pet.ExpireAtRoundStart();
+        Assert.Single(pet.CastAttack(1000, 100, new ScriptedRandom(0.0)));
+        pet.EndAttack();
+        if (falls)
+        {
+            pet.EndLastingEffects();
+        }
+
+        var due = 0;
+        for (var round = 2; round <= 5; round++)
+        {
+            due += pet.TakeDueStrikes().Count;
+            pet.ExpireAtRoundStart();
+        }
+
+        Assert.Equal(landed, due);
+    }
+
     // 常駐技能不受影響
     [Fact]
     public void The_pets_always_on_skill_stays()
