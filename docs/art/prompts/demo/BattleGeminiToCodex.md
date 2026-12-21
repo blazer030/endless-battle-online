@@ -475,6 +475,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 使用者選（對照 `shots/spellblade-now.png`：男女現用加男劍士新版）：閃避 (a) 照男劍士新版（往後跳在半空、雙膝收起、身體和臉朝右、細劍直立胸前，大衣下襬與披肩往左後飄；現用是原地往上小跳）；舉起、揮擊 (a) 照底稿直刺（細劍往後收在右腰旁、長弓步直刺，現用就是）；倒下 (a) 細劍平放在地上、沒有手碰到（現用跪著握著插在地上的劍）；圖 1 用男魔導師新版待機。
   - `FULL['spellblade-m']` 照現用待機格（人高 276，約 3 頭身）寫：暗灰青短亂髮、石板靛藍長大衣配銀灰符文滾邊、米白內衣、兩邊鋼肩甲與護臂、棕皮手套、鋼護膝、深棕長靴、紫寶石細劍。`DODGE['spellblade-m']` 由男劍士那句把長劍換細劍、紅腰帶換大衣下襬與披肩。底稿倒下格兩處代名詞改成 him。
   - 包在 `.design-work/out/prompt-pack-11-spellblade-m/pose/`（prompt-pose.txt 約 12.4k 字）。產生器備份 `make_posepack-before-spellblade-m.py`。
+  - 12/21 使用者貼回 Gemini 圖（1152×864）：「動作差不多，閃避還是有一點點像是往上跳」。對照 `shots/spellblade-m-dodge-options.png`（現用這格與男盜賊、男魔導師、男吟遊詩人的 Gemini 閃避格），使用者選 (a)：模板的閃避格換成男盜賊 Gemini 閃避格（上半身往左後仰、前膝抬高）。
+  - 存 `gemini/spellblade-m-pose/gemini-pose.webp` → `post11.py … trial-gempose-spellblade-m` → 放大 1.75 倍到 `spellblade-m-pose-x175/`，cell7 換成男盜賊那格（照兩者待機高度比再乘 1.75，倍率 1.03）→ `make.py spellblade-m-pose-x175 sbmtpl`。畫風錨點 `sbmstyle-codex-idle.png` 用現用待機格。
+  - Codex brief `sbmbrief-*`：外觀照現用（暗灰青短亂髮、深石板靛藍長大衣配銀灰花紋滾邊、米白內衣、鋼肩甲護臂護膝、棕皮手套、深棕長靴、紫寶石細劍）；Gemini 畫了披肩，現用沒有，寫「沒有另外的披肩，後面飄的是大衣下襬」。舉起、揮擊寫同一隻右手；B 張閃避寫「那格是另一個戴兜帽的盜賊，只照他的動作，細劍拿在他拿匕首的位置」。`run-sbm.sh` 三張一次過（膚色三張都在 (251～253,214～216,181～185)，不用校正）。
+  - `post.py sbmcfg src=spellblade-m-pose-x175`（比例 0.755、0.758、0.759）→ `post11.py codexfromgem/sbmcfg-4x3.png spellblade-m-codexfromgem trial-sbmcfg-spellblade-m`（432×331，anchor 0.9305）。對照 `compare4.py sbm` → `shots/cfg4sbm-*.png`。素材庫 v622 放候選（`spellblade-m-codexgem`＝ad76481f…）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
