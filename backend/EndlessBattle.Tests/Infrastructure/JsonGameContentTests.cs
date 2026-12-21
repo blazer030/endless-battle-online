@@ -5134,6 +5134,10 @@ public class JsonGameContentTests
 
     private static string TameAlwaysOn(string effects) => AlwaysOnSkill("tame", $"[{effects}]");
 
+    // 對象是寵物的物理傷害 +10%，再加上 extra 的欄位
+    private static string PetBoostWith(string extra, int rounds = 0) =>
+        $$"""{ "kind": "StatChange", "target": "Pet", "stat": "PhysicalDamage", "percent": 10{{extra}}, "rounds": {{rounds}} }""";
+
     private const string PetBoost = """{ "kind": "StatChange", "target": "Pet", "stat": "PhysicalDamage", "percent": 10, "rounds": 0 }""";
 
     private static string Assist(string extra = "", int percent = 80) => $$"""{ "kind": "PetAssist", "percent": {{percent}}, "rounds": 0{{extra}} }""";
@@ -5177,6 +5181,39 @@ public class JsonGameContentTests
         { TameSupport(PetRestore("15", rounds: "2")), "的效果 PetRestore 的 rounds 必須是 0" },
         { TameSupport(Nothing, PetCondition(0)), "的條件 PetAbsentOrHitPointsBelow 的 percent 必須在 1～100" },
         { TameSupport(Nothing, PetCondition(101)), "的條件 PetAbsentOrHitPointsBelow 的 percent 必須在 1～100" },
+        { TameAlwaysOn(PetBoostWith(""", "chance": 50""")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAttack(PetBoostWith("""", "when": "AnyStrikeHit" """")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAlwaysOn(PetBoostWith("""", "trigger": "Evaded" """")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAlwaysOn(PetBoostWith(""", "whileHitPointsBelow": 50""")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAlwaysOn(PetBoostWith(""", "openingRounds": 2""")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameSupport(PetBoostWith(""", "extension": { "trigger": "AttackSkillHit", "rounds": 1, "maximum": 2 }""", rounds: 3)), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAlwaysOn(PetBoostWith(""", "stacking": { "trigger": "AttackHit", "maximum": 3 }""")), "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "OwnSide", "stat": "EntryRate", "amount": 10, "rounds": 0 }"""), "的效果 StatChange 的 EntryRate 只能作用在寵物" },
+        { TameSupport("""{ "kind": "StatChange", "target": "Opponent", "stat": "EntryRate", "amount": -10, "rounds": 2 }"""), "的效果 StatChange 的 EntryRate 只能作用在寵物" },
+        { TameAttack(Assist(""", "bonus": { "petHitPointsAbove": 0, "percent": 30 }""")), "的效果 PetAssist 的 bonus.petHitPointsAbove 必須在 1～99" },
+        { TameAttack(Assist(""", "bonus": { "petHitPointsAbove": 50, "percent": 0 }""")), "的效果 PetAssist 的 bonus.percent 要大於 0" },
+        { TameAttack(Assist().Replace("\"rounds\": 0", "\"rounds\": 2")), "的效果 PetAssist 的 rounds 必須是 0" },
+        { TameAttack(Assist("""", "when": "AnyStrikeHit" """")), "的效果 PetAssist 不能有 when、trigger" },
+        { TameAttack(Assist("""", "trigger": "Evaded" """")), "的效果 PetAssist 不能有 when、trigger" },
+        { TameAttack("", Assist()), "的 onHit 效果不能是 PetAssist" },
+        { TameSupport("""{ "kind": "PetEntry", "rolled": false, "rounds": 1 }"""), "的效果 PetEntry 的 rounds 必須是 0" },
+        { TameSupport("""{ "kind": "PetEntry", "rolled": false, "trigger": "Evaded", "rounds": 0 }"""), "的效果 PetEntry 不能有 trigger" },
+        { TameSupport("""{ "kind": "PetEntry", "rolled": false, "when": "AnyStrikeHit", "rounds": 0 }"""), "的效果 PetEntry 放在輔助技能時不能有 when" },
+        { TameAttack("", """{ "kind": "PetEntry", "rolled": true, "rounds": 0 }"""), "的 onHit 效果不能是 PetEntry" },
+        { TameAttack(PetRestore("15")[..^1] + ", \"when\": \"AnyStrikeHit\" }"), "的效果 PetRestore 不能有 when、trigger" },
+        { TameSupport(PetRestore("15")[..^1] + ", \"trigger\": \"Evaded\" }"), "的效果 PetRestore 不能有 when、trigger" },
+        { TameAlwaysOn(PetRestore("15")), "的效果 PetRestore 只能放在有發動條件的一級" },
+        { TameAttack("", PetRestore("15")), "的 onHit 效果不能是 PetRestore" },
+        { TameSupport("""{ "kind": "PetAlwaysActs", "trigger": "Evaded", "rounds": 2 }"""), "的效果 PetAlwaysActs 不能有 when、trigger、extension" },
+        { TameAttack("""{ "kind": "PetAlwaysActs", "when": "AnyStrikeHit", "rounds": 2 }"""), "的效果 PetAlwaysActs 不能有 when、trigger、extension" },
+        { TameSupport("""{ "kind": "PetAlwaysActs", "extension": { "trigger": "AttackSkillHit", "rounds": 1, "maximum": 2 }, "rounds": 2 }"""),
+            "的效果 PetAlwaysActs 不能有 when、trigger、extension" },
+        { TameAttack("""{ "kind": "PetAlwaysActs", "rounds": 2 }"""), "的效果 PetAlwaysActs 不能放在攻擊技能" },
+        { TameAlwaysOn("""{ "kind": "PetAlwaysActs", "rounds": 2 }"""), "的效果 PetAlwaysActs 只能放在有發動條件的一級" },
+        { TameAttack("", """{ "kind": "PetAlwaysActs", "rounds": 2 }"""), "的 onHit 效果不能是 PetAlwaysActs" },
+        { TameAlwaysOn(PetRevive(1, "30", """, "trigger": "Evaded", "rounds": 0""")), "的效果 PetRevive 不能有 when、trigger" },
+        { TameAttack(PetRevive(1, "30", """, "when": "AnyStrikeHit", "rounds": 0""")), "的效果 PetRevive 不能有 when、trigger" },
+        { TameAttack("", PetRevive(1, "30")), "的 onHit 效果不能是 PetRevive" },
     };
 
     [Theory]
