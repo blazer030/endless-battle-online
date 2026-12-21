@@ -18,7 +18,7 @@
 
 ## 2. 內容
 
-- [ ] 2.1 治癒術與祝福之曲改成我方單體 [after: 1.7]：`backend/content/skills.json` 的 skill-772 十級、skill-707 五級照 design「內容」改，其餘數值不變；規格 tier-two-priest-skills「治癒術」與 tier-one-job-skills「樂手 skills」的全部情境用正式技能跑整場戰鬥（既有情境的預期值不變，新增「It heals the pet when the pet is lower」「Level 5 cleanses the pet when only the pet is afflicted」「祝福之曲 restores the pet when the pet is lower」）；沒帶寵物時改前改後同一顆種子的事件相同；`backend/balance-baseline/report.json` 重算後沒有變動（有變動在 4.1 回報原因）。
+- [x] 2.1 治癒術與祝福之曲改成我方單體 [after: 1.7]：`backend/content/skills.json` 的 skill-772 十級、skill-707 五級照 design「內容」改，其餘數值不變；規格 tier-two-priest-skills「治癒術」與 tier-one-job-skills「樂手 skills」的全部情境用正式技能跑整場戰鬥（既有情境的預期值不變，新增「It heals the pet when the pet is lower」「Level 5 cleanses the pet when only the pet is afflicted」「祝福之曲 restores the pet when the pet is lower」）；沒帶寵物時改前改後同一顆種子的事件相同；`backend/balance-baseline/report.json` 重算後沒有變動（有變動在 4.1 回報原因）。
 
 ## 3. 畫面與後台
 

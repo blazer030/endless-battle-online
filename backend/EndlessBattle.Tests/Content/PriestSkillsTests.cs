@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -52,14 +53,16 @@ public class PriestSkillsTests
 
     private static string Effects(IEnumerable<SkillEffect> effects) => string.Join(", ", effects.Select(effect => effect switch
     {
-        RestoreEffect { Scaling: [var term] } restore => $"Restore {restore.Resource} {term.Basis}×{term.Ratio}" + Low(restore),
+        RestoreEffect { Scaling: [var term] } restore => $"Restore {restore.Resource} {term.Basis}×{term.Ratio}" + Low(restore) + To(restore.Target),
         RestoreEffect restore => $"Restore {restore.Resource} damage {restore.PercentOfDamage}%" + Low(restore),
         RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} maximum {overTime.PercentOfMaximum}%",
-        CleanseEffect cleanse => $"Cleanse {cleanse.Count}",
+        CleanseEffect cleanse => $"Cleanse {cleanse.Count}" + To(cleanse.Target),
         StatChangeEffect change => $"{change.Target} {change.Stat} {change.Percent}%",
         RescueEffect rescue => $"Rescue below {rescue.HitPointsBelow}% restore {rescue.PercentOfMaximumHitPoints}% uses {rescue.Uses}",
         _ => effect.GetType().Name,
     } + $" {effect.Rounds} rounds"));
+
+    private static string To(AllyTarget? target) => target is { } ally ? $" to {ally}" : "";
 
     private static string Low(RestoreEffect restore) => restore.LowHitPoints is { } low ? $" below {low.Below}% ×{low.Multiplier}" : "";
 
@@ -148,12 +151,12 @@ public class PriestSkillsTests
     [InlineData(2, 28, 6, 3.3, "")]
     [InlineData(3, 30, 6, 3.7, "")]
     [InlineData(4, 32, 6, 4.0, "")]
-    [InlineData(5, 34, 6, 4.3, ", Cleanse 1 0 rounds")]
-    [InlineData(6, 36, 5, 4.7, ", Cleanse 1 0 rounds")]
-    [InlineData(7, 38, 5, 5.0, ", Cleanse 1 0 rounds")]
-    [InlineData(8, 40, 5, 5.3, ", Cleanse 1 0 rounds")]
-    [InlineData(9, 42, 5, 5.7, ", Cleanse 1 0 rounds")]
-    [InlineData(10, 44, 5, 6.0, ", Cleanse 1 0 rounds")]
+    [InlineData(5, 34, 6, 4.3, ", Cleanse 1 to Ally 0 rounds")]
+    [InlineData(6, 36, 5, 4.7, ", Cleanse 1 to Ally 0 rounds")]
+    [InlineData(7, 38, 5, 5.0, ", Cleanse 1 to Ally 0 rounds")]
+    [InlineData(8, 40, 5, 5.3, ", Cleanse 1 to Ally 0 rounds")]
+    [InlineData(9, 42, 5, 5.7, ", Cleanse 1 to Ally 0 rounds")]
+    [InlineData(10, 44, 5, 6.0, ", Cleanse 1 to Ally 0 rounds")]
     public void Heal_follows_its_table(int number, int skillPoints, int cooldown, double ratio, string cleanse)
     {
         var skill = Content.GetSkill("skill-772");
@@ -161,10 +164,10 @@ public class PriestSkillsTests
 
         Assert.Equal(("治癒術", SkillType.Active, SkillRole.Support, SkillTiming.BeforeAttack, 10), (skill.Name, skill.Type, skill.Role, skill.Timing, skill.MaxLevel));
         Assert.Equal((TenLevelMoney[number - 1], cooldown), (level.Money, level.Cooldown));
-        Assert.Equal([new SkillCondition(SkillConditionKind.HitPointsBelow, 60)], level.Conditions);
+        Assert.Equal([new SkillCondition(SkillConditionKind.AllyHitPointsBelow, 60)], level.Conditions);
         Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, skillPoints)], level.Costs);
         Assert.Empty(level.Strikes);
-        Assert.Equal($"Restore HitPoints Intelligence×{ratio}{(number == 10 ? " below 30% ×1.5" : "")} 0 rounds{cleanse}", Effects(level.Effects));
+        Assert.Equal($"Restore HitPoints Intelligence×{ratio}{(number == 10 ? " below 30% ×1.5" : "")} to Ally 0 rounds{cleanse}", Effects(level.Effects));
     }
 
     // 規格「默禱 by level」
@@ -277,6 +280,80 @@ public class PriestSkillsTests
         Assert.Equal((111, 1189), (AttackBy(outcome, 1, CombatSide.Monster).Damage, AttackBy(outcome, 1, CombatSide.Monster).TargetHealthPointsAfter));
         Assert.Single(CastsOf(Round(outcome, 2), "skill-772"));
         Assert.Equal(hit, AttackBy(outcome, 2, CombatSide.Monster).Damage);
+    }
+
+    // 寵物與祈禱師同樣的戰鬥值；最大 HP 1000、物理護甲 armor，登場率 100
+    private static BattlePet Pet(int physicalArmor = 0) =>
+        new("小白", new CombatantState(1000, 1000, 100, 100, Damage.Fixed(1), null, physicalArmor, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings }, [], EntryPercent: 100);
+
+    // 規格「It heals the pet when the pet is lower」：寵物每場滿血開打，第 1 回合登場、有動，怪物打牠 600 → 400／1000；
+    // 第 2 回合（寵物 40%、祈禱師 2000／2000）發動，回復 智力 × 3 = 300 給寵物 → 700，祈禱師沒被回復
+    [Fact]
+    public void Heal_heals_the_pet_when_the_pet_is_lower()
+    {
+        var outcome = WogBattle.Run(Priest(2000, 2000, intelligence: 100), Monster(physicalDamage: 600), [Equip("skill-772", 1)], null, new ScriptedRandom(Roll), Pet());
+
+        Assert.Equal((CombatSide.Pet, 400), (AttackBy(outcome, 1, CombatSide.Monster).Target, AttackBy(outcome, 1, CombatSide.Monster).TargetHealthPointsAfter));
+        var cast = Assert.Single(CastsOf(Round(outcome, 2), "skill-772"));
+        var pet = Assert.Single(Round(outcome, 2).OfType<SkillEvent>(), skill => skill is { Caster: CombatSide.Pet, SkillId: "skill-772" });
+        Assert.Equal((0, 300, 700), (cast.Heal, pet.Heal, 400 + pet.Heal));
+    }
+
+    // 規格「Level 5 cleanses the pet when only the pet is afflicted」：怪物第 1 回合（我方之後）放護甲 −20%、10 回合，落在這回合有動的寵物身上。
+    // 祈禱師 1300／2000（65%）第 1 回合不發動治癒術，另一招付 300 HP 掉到 1000／2000；第 2 回合發動：主角 50% 比寵物低，回復 430 給主角，
+    // 主角身上沒有減益，解掉寵物的。怪物物理傷害 200 打寵物：護甲 160 是 111（第 1 回合），解掉後護甲 200 是 100（第 2 回合）
+    [Fact]
+    public void Level_five_heal_cleanses_the_pet_when_only_the_pet_is_afflicted()
+    {
+        var lowerArmor = new EquippedSkill(new SkillDefinition("break", "破甲", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, Rounds: 10)])]), 1, 1);
+        var offering = new EquippedSkill(new SkillDefinition("offering", "獻血", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 200, [new SkillCondition(SkillConditionKind.Chance, 100)], [new SkillCost(SkillCostKind.HitPoints, 300)], [new ActsFirstEffect(1)])])
+            { Role = SkillRole.Support }, 1, 2);
+
+        var outcome = WogBattle.Run(Priest(1300, 2000, manaPoints: 100, intelligence: 100), Monster(physicalDamage: 200), [Equip("skill-772", 5), offering], null,
+            new ScriptedRandom(Roll), Pet(physicalArmor: 200), monsterSkills: [lowerArmor]);
+
+        Assert.Empty(CastsOf(Round(outcome, 1), "skill-772"));
+        Assert.Equal((CombatSide.Pet, 111), (AttackBy(outcome, 1, CombatSide.Monster).Target, AttackBy(outcome, 1, CombatSide.Monster).Damage));
+        Assert.Equal(430, Assert.Single(CastsOf(Round(outcome, 2), "skill-772")).Heal);
+        Assert.Equal((CombatSide.Pet, 100), (AttackBy(outcome, 2, CombatSide.Monster).Target, AttackBy(outcome, 2, CombatSide.Monster).Damage));
+    }
+
+    // 沒帶寵物時改前改後同一顆種子的事件相同：把正式技能換回改前的寫法（條件 HitPointsBelow、沒有 target）比整場的事件。
+    // 祈禱師從 1100／2000 開始、怪物每下 150，幾回合內就低於門檻、會反覆發動
+    [Theory]
+    [InlineData("skill-772", 1, 3)]
+    [InlineData("skill-772", 5, 11)]
+    [InlineData("skill-772", 10, 29)]
+    [InlineData("skill-707", 1, 7)]
+    [InlineData("skill-707", 5, 13)]
+    public void Without_a_pet_the_ally_skills_play_as_before(string skillId, int level, int seed)
+    {
+        var skill = Content.GetSkill(skillId);
+        var before = skill with
+        {
+            Levels = [.. skill.Levels.Select(each => each with
+            {
+                Conditions = [.. each.Conditions.Select(condition => condition.Kind == SkillConditionKind.AllyHitPointsBelow ? condition with { Kind = SkillConditionKind.HitPointsBelow } : condition)],
+                Effects = [.. each.Effects.Select(effect => effect switch
+                {
+                    RestoreEffect restore => restore with { Target = null },
+                    RestoreOverTimeEffect overTime => overTime with { Target = null },
+                    CleanseEffect cleanse => cleanse with { Target = null },
+                    _ => effect,
+                })],
+            })],
+        };
+        BattleOutcome Play(SkillDefinition definition) =>
+            WogBattle.Run(Priest(1100, 2000, intelligence: 100), Monster(physicalDamage: 150), [new EquippedSkill(definition, level, 1)], null, new SeededRandom(seed));
+
+        var now = Play(skill);
+
+        Assert.Contains(now.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Player && cast.SkillId == skillId);
+        Assert.Equal(Play(before).Events, now.Events);
     }
 
     // 規格「Level 10 heals more at low HP」：智力 100，回復 智力 × 6 = 600，HP 低於 30% 時 ×1.5 → 900

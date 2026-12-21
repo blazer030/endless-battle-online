@@ -20,7 +20,8 @@ public class TierOneJobSkillsTests
             + (change.Trigger is { } trigger ? $" {trigger}" : ""),
         ResetCooldownEffect reset => $"ResetCooldown {reset.When}",
         RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} "
-            + string.Join(" + ", overTime.Scaling!.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds",
+            + string.Join(" + ", overTime.Scaling!.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds"
+            + (overTime.Target is { } target ? $" to {target}" : ""),
         RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfDamage}% of damage"
             + (restore.CriticalMultiplier is { } multiplier ? $" critical ×{multiplier}" : ""),
         EndureEffect endure => $"Endure {endure.Uses}",
@@ -241,16 +242,16 @@ public class TierOneJobSkillsTests
 
     // 規格「樂手 skills」祝福之曲的表：HP 低於 80% 才發動、SP 消耗、冷卻 7、每回合回復 HP 精神 × 倍率
     [Theory]
-    [InlineData(1, 15, "RestoreOverTime HitPoints Spirit×0.3 3 rounds")]
-    [InlineData(2, 17, "RestoreOverTime HitPoints Spirit×0.38 3 rounds")]
-    [InlineData(3, 19, "RestoreOverTime HitPoints Spirit×0.45 3 rounds")]
-    [InlineData(4, 21, "RestoreOverTime HitPoints Spirit×0.53 3 rounds")]
-    [InlineData(5, 24, "RestoreOverTime HitPoints Spirit×0.65 4 rounds")]
+    [InlineData(1, 15, "RestoreOverTime HitPoints Spirit×0.3 3 rounds to Ally")]
+    [InlineData(2, 17, "RestoreOverTime HitPoints Spirit×0.38 3 rounds to Ally")]
+    [InlineData(3, 19, "RestoreOverTime HitPoints Spirit×0.45 3 rounds to Ally")]
+    [InlineData(4, 21, "RestoreOverTime HitPoints Spirit×0.53 3 rounds to Ally")]
+    [InlineData(5, 24, "RestoreOverTime HitPoints Spirit×0.65 4 rounds to Ally")]
     public void Blessing_levels_follow_the_table(int number, int skillPoints, string effects)
     {
         var level = Content.GetSkill("skill-707").LevelAt(number);
 
-        Assert.Equal([new SkillCondition(SkillConditionKind.HitPointsBelow, 80)], level.Conditions);
+        Assert.Equal([new SkillCondition(SkillConditionKind.AllyHitPointsBelow, 80)], level.Conditions);
         Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, skillPoints)], level.Costs);
         Assert.Equal((7, 0), (level.Cooldown, level.Strikes.Count));
         Assert.Equal(effects, Effects(level));
@@ -307,6 +308,36 @@ public class TierOneJobSkillsTests
 
         Assert.Equal([2], RoundsUsed(outcome, "skill-707").Take(1));
         Assert.Equal([(3, 30), (4, 30), (5, 30)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
+    }
+
+    // 規格「祝福之曲 restores the pet when the pet is lower」：寵物每場滿血開打，第 1 回合登場、有動，怪物打牠 300 → 700／1000；
+    // 第 2 回合（寵物 70%、樂手 1000／1000）發動，第 3、4、5 回合開頭各回寵物 30，樂手沒被回復。擲骰一律 0.5：都打中、不暴擊，寵物 70% 以下照擲
+    [Fact]
+    public void Blessing_restores_the_pet_when_the_pet_is_lower()
+    {
+        var pet = new BattlePet("小白", new CombatantState(1000, 1000, 100, 100, Damage.Fixed(1), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0),
+            [], EntryPercent: 100);
+        var hitter = Dummy() with { PhysicalDamage = Damage.Fixed(300) };
+
+        var outcome = WogBattle.Run(Musician(1000), hitter, [Equip("skill-707", 1)], null, new ScriptedRandom(0.5), pet);
+
+        Assert.Equal([2], RoundsUsed(outcome, "skill-707").Take(1));
+        Assert.Empty(LastingHeals(outcome, "skill-707"));
+        var petTicks = new List<(int Round, int Heal)>();
+        var round = 0;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Pet, Lasting: true, SkillId: "skill-707" } tick)
+            {
+                petTicks.Add((round, tick.Heal));
+            }
+        }
+
+        Assert.Equal([(3, 30), (4, 30), (5, 30)], petTicks.Where(tick => tick.Round <= 6));
     }
 
     // 規格「祝福之曲 is not used at high HP」：HP 80% 以上不發動、不扣 SP（擲骰一律 0.99：雙方都落空，HP 不變）
