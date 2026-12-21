@@ -4,11 +4,11 @@
 
 A `StatChange` effect SHALL accept the target `Pet`. With that target the effect SHALL change the abilities of the pet carried by the hero who has the effect, and SHALL NOT change the caster's or the opponent's. The stats accepted with target `Pet` SHALL be `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor` and the eight battle ratings, each with `percent` or `amount`, and `EntryRate`, a stat that exists for this target only, with `amount` in percentage points (capability `pet-combat`, requirement "The pet's entry is rolled once a round until it enters").
 
-While the effect is in force and the pet is on the field, the pet's abilities SHALL be computed in this order: the pet's own effects on itself, then the hero's changes with target `Pet` applied to that result the way a caster's own changes are applied, then — when the target `OwnSide` exists (change `tier-two-bard`) — the hero's changes with target `OwnSide`, then the monster's changes on the pet. The change SHALL hold for every hit the pet throws and every hit it takes, whether or not the pet acts in that round. The effect SHALL count down with its skill whether or not the pet is on the field, and SHALL change nothing while the pet is off the field or has fallen (`EntryRate` excepted, which acts on a pet off the field). The effect SHALL NOT end when the pet falls: it keeps counting down and acts again on a pet that a `PetRevive` returns. A change with target `Pet` SHALL NOT be multiplied by `BuffAmplify`, and SHALL NOT be raised by any other part that raises a caster's own buffs (the doubling reported as `Amplified` of change `tier-two-bard`, when that part exists); a lasting support skill that has only such changes SHALL still be counted by `BuffAmplify` as any lasting support skill is.
+While the effect is in force and the pet is on the field, the pet's abilities SHALL be computed in this order: the pet's own effects on itself, then the hero's changes with target `Pet` applied to that result the way a caster's own changes are applied, then the hero's changes with target `OwnSide`, then the monster's changes on the pet. The change SHALL hold for every hit the pet throws and every hit it takes, whether or not the pet acts in that round. The effect SHALL count down with its skill whether or not the pet is on the field, and SHALL change nothing while the pet is off the field or has fallen (`EntryRate` excepted, which acts on a pet off the field). The effect SHALL NOT end when the pet falls: it keeps counting down and acts again on a pet that a `PetRevive` returns. A change with target `Pet` SHALL NOT be multiplied by `BuffAmplify`, and SHALL NOT be raised by `CastAmplify`; a lasting support skill that has only such changes SHALL still be counted by `BuffAmplify` as any lasting support skill is.
 
 #### Scenario: The order with a change on the own side
 
-- **GIVEN** the target `OwnSide` exists, a pet on the field with physical damage 100 to 100 whose own skill raises its physical damage by 50%, a hero's always-on `StatChange` with target `Pet` raising `PhysicalDamage` by 20%, and a hero's `StatChange` with target `OwnSide` raising `PhysicalDamage` by 10% in force
+- **GIVEN** a pet on the field with physical damage 100 to 100 whose own skill raises its physical damage by 50%, a hero's always-on `StatChange` with target `Pet` raising `PhysicalDamage` by 20%, and a hero's `StatChange` with target `OwnSide` raising `PhysicalDamage` by 10% in force
 - **WHEN** the pet's physical damage in force is computed
 - **THEN** it is 198 to 198, the three changes applied in the order the pet's own, the hero's on the pet, the hero's on the own side
 
@@ -157,7 +157,7 @@ An effect of kind `PetRevive` SHALL have `uses`, at least 1, `percentOfMaximumHi
 
 Everything else of the fall SHALL stand: the lasting effects the pet cast and the monster's effects on it have stopped, the pet SHALL NOT act for the rest of that round, and the hero SHALL be the monster's target for the rest of that round. A pet that falls in the middle of its own strike — to a reflection of the monster — SHALL throw no further hit of that strike after it returns, and a pet that falls to the reflection of its `PetAssist` hit SHALL NOT make its own strike in that round. From the next pet step on the returned pet SHALL be a pet on the field like any other: it SHALL roll its vigor, unless a `PetAlwaysActs` effect of the hero is in force, in which case it acts without the roll; its SP and its cooldowns SHALL be as they were. The hero's effects on the pet — a `StatChange` with target `Pet` and `PetAlwaysActs` — SHALL NOT end when the pet falls: they keep counting down and act on the returned pet. Uses SHALL be counted per skill in slot order and under the same conditions as the uses of `Endure`. With no use left the pet SHALL leave the fight.
 
-What the pet itself has against falling SHALL come first: a pet left at 1 HP by its own `Endure` has not fallen and no use of `PetRevive` is spent; when the part `Rescue` exists (change `tier-two-priest`), the pet's own `Rescue` restores it by its own rule first, and `PetRevive` is used only when the pet reaches 0 HP.
+What the pet itself has against falling SHALL come first: a pet left at 1 HP by its own `Endure` has not fallen and no use of `PetRevive` is spent; the pet's own `Rescue` restores it by its own rule first, and `PetRevive` is used only when the pet reaches 0 HP.
 
 #### Scenario: The pet returns once
 
@@ -247,6 +247,76 @@ The parts of this change — a `StatChange` with target `Pet`, `PetAssist`, `Pet
 - **WHEN** a fight is fought
 - **THEN** the skill never activates and no random number is drawn for it
 
+### Requirement: The tamer parts beside the parts of the other tier-two jobs
+
+The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 格鬥家, 元素劍士 and 咒術師 SHALL meet the tamer parts as follows; where a point only repeats an existing rule it says so.
+
+- Delayed strikes (capability `skill-strikes`, 「A level's strikes can be delayed」): a level with `strikeDelayRounds` SHALL NOT hold a `PetAssist` or a `PetEntry`. The pet's extra hit of a `PetAssist` is a hit thrown now and SHALL NOT be delayed by anything. Pending delayed strikes of the pet are lost when it falls, as that requirement already says, and SHALL stay lost when a `PetRevive` returns it.
+- Follow-up skills (timing `AfterNormalAttackHit`): such a skill SHALL NOT hold a `PetAssist` or a `PetEntry`. The pet's extra hit SHALL NOT start a follow-up skill of the hero or of the pet, and a follow-up skill of the hero thrown in the same action comes after the extra hit only when the hero's own hit that started it comes after — the order of the hero's hits is unchanged.
+- `countsAsNormalAttack`: an attack skill whose entries count as normal attacks MAY hold a `PetAssist`; the extra hit is the pet's, so it SHALL NOT count as a normal attack of the hero for any trigger.
+- `stacking` (「Stacking a stat change on attack hits」): a `StatChange` with target `Pet` SHALL NOT take a `stacking`. The pet's extra hit SHALL add no layer to a `stacking` of the hero and none to one of the pet.
+- `SkillActivationChance`: it is not among the stats accepted with target `Pet`. A change of the hero with target `OwnSide` reaches the pet as that part already says.
+- `BuffAmplify`, `CastAmplify` and `whileBuffed`: a `StatChange` with target `Pet`, a `PetAlwaysActs` and a `PetRevive` are not effects on their caster: they SHALL NOT be amplified, SHALL NOT be counted by a `BuffAmplify`, and SHALL NOT make the hero buffed for `whileBuffed`. A support skill whose effects are only tamer parts SHALL draw no `CastAmplify` roll.
+- `Cleanse`: the tamer parts are not harmful effects and no `Cleanse` ends them. A `Cleanse` of the hero SHALL NOT end what the monster put on the pet.
+- Layered damage over time (「Damage over time can build up in layers」): the layers the monster has on the pet are effects on the pet and SHALL end with every layer when the pet falls; on a pet that a `PetRevive` returns, a later application SHALL start from no layers. The layers of the pet's own skill on the monster are effects the pet cast and SHALL end when it falls.
+- `DamageOverTimeBoost`: it raises the ticks of its holder's own skills only; the hero's does not raise the pet's ticks and a `StatChange` with target `Pet` does not either.
+- `DamageToSkillPoints`, `DamageCap`, `Endure`, `Reflect`, `Rescue` of the monster: the pet's extra hit is a hit of the pet for each of them, as the requirement 「The pet strikes along with an attack skill」 says. The pet's own `DamageToSkillPoints`, `DamageCap`, `Endure` and `Rescue` act on the hits the pet takes as before, and come before a `PetRevive`.
+- `TrueDamageShare`, a random or fixed element of the hero's skill, `NextHit` of the hero: they belong to the hero's hits and SHALL NOT change the pet's extra hit; the extra hit takes the pet's own `NextHit` when the pet has one in force and uses it up, as a hit of the pet does.
+- `Rescue` of the hero does not act for the pet, and a `PetRestore` is not a heal of the hero: nothing that looks at the hero's heals sees it.
+
+#### Scenario: The pet parts cannot be delayed or follow up
+
+##### Example: refused levels
+
+| Skill level contains | Result |
+| --- | --- |
+| `strikeDelayRounds` 2 and a `PetAssist` 80 | refused |
+| `strikeDelayRounds` 2 and a `PetEntry` with `rolled` true and `when` `AnyStrikeHit` | refused |
+| a skill of timing `AfterNormalAttackHit` with a `PetAssist` 80 | refused |
+| a skill of timing `AfterNormalAttackHit` with a `PetEntry` with `rolled` true and `when` `AnyStrikeHit` | refused |
+| a `StatChange` with target `Pet` and a `stacking` | refused |
+| a `StatChange` with target `Pet` on `SkillActivationChance` | refused |
+| an attack skill whose entry has `countsAsNormalAttack` and a `PetAssist` 80 | loads |
+
+- **WHEN** the content is loaded with the level of a row
+- **THEN** the result is as the row says
+
+#### Scenario: The extra hit starts nothing of the hero
+
+- **GIVEN** a hero with a follow-up skill of timing `AfterNormalAttackHit` and a `stacking` stat change, whose attack skill with `countsAsNormalAttack` and a `PetAssist` activates and misses with every own hit, and a pet on the field whose extra hit lands
+- **WHEN** the action is over
+- **THEN** the follow-up skill was not thrown and the `stacking` gained no layer
+
+#### Scenario: A change on the pet is not a buff of the hero
+
+##### Example: a hero with a `BuffAmplify` of 10% and a support skill raising the hero's own physical damage by 20% in force
+
+| Also in force | Buffs the `BuffAmplify` counts | The pet's change in force |
+| --- | --- | --- |
+| an always-on `StatChange` with target `Pet`, `PhysicalDamage` +20% | 1 | +20% |
+| a lasting `StatChange` with target `Pet`, `MagicDamage` +25% | 1 | +25% |
+
+- **WHEN** the effects of a row are in force
+- **THEN** the count and the pet's change are as the row says
+
+#### Scenario: A support skill of tamer parts only draws no amplify roll
+
+- **GIVEN** a scripted random source and a hero with an always-on `CastAmplify`, whose support skill holds only a `PetEntry`, a `PetRestore`, a `PetAlwaysActs` and a `StatChange` with target `Pet`
+- **WHEN** the support skill activates
+- **THEN** no random number is consumed for the `CastAmplify` and no `Amplified` event is recorded
+
+#### Scenario: The poison on the pet ends with the fall
+
+- **GIVEN** a monster's layered damage over time with 3 layers and 2 rounds left on the pet, and a hero with a `PetRevive` use left
+- **WHEN** the pet falls, returns, and the monster's next application on the pet passes
+- **THEN** no tick is taken by the pet in between, and after the application the pet has `perApplication` layers
+
+#### Scenario: The pet's pending strikes stay lost
+
+- **GIVEN** a pet whose delayed strikes are due in round 4, and a hero with a `PetRevive` use left
+- **WHEN** the pet falls and returns in round 3
+- **THEN** no strike of that skill lands in round 4
+
 ### Requirement: Effect text describes the tamer parts
 
 The effect text generated for a skill level SHALL describe the parts with the wording of the table, joined to the rest of the text by the existing rules (a `when` prefix and a trailing `，<n> 回合` included), and the trigger row SHALL describe the condition with the wording of its row.
@@ -277,10 +347,10 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 Loading the content, and checking a draft, SHALL refuse a skill when any of these holds:
 
-- a `StatChange` with target `Pet` names a stat other than `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor`, the eight battle ratings and `EntryRate`; has `scaling`, `chance`, `when`, `trigger`, `whileHitPointsBelow`, `openingRounds` or `extension`; is among a strike's `onHit`; or is in an attack skill;
+- a `StatChange` with target `Pet` names a stat other than `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor`, the eight battle ratings and `EntryRate`; has `scaling`, `chance`, `when`, `trigger`, `whileHitPointsBelow`, `openingRounds`, `extension` or `stacking`; is among a strike's `onHit`; or is in an attack skill;
 - a `StatChange` names `EntryRate` with a target other than `Pet`, or with `percent`;
-- a `PetAssist` has a `percent` of 0 or less or above 10000, a `bonus` whose `petHitPointsAbove` is outside 1 to 99 or whose `percent` is 0 or less, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without strikes or in a skill that is not an attack skill; or is the second `PetAssist` of its level;
-- a `PetEntry` has no `rolled`, has a `rounds` other than 0 or a `trigger`, is among a strike's `onHit`, is in a level without conditions, is in an attack skill without `when`, or is in a support skill with `when`;
+- a `PetAssist` has a `percent` of 0 or less or above 10000, an `alwaysHit` or a `bonus` written as `null`, a `bonus` whose `petHitPointsAbove` is outside 1 to 99 or whose `percent` is 0 or less, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without strikes, in a level with `strikeDelayRounds`, in a skill that is not an attack skill or in a skill of timing `AfterNormalAttackHit`; or is the second `PetAssist` of its level;
+- a `PetEntry` has no `rolled`, has a `rounds` other than 0 or a `trigger`, is among a strike's `onHit`, is in a level without conditions, is in an attack skill without `when`, is in a support skill with `when`, is in a level with `strikeDelayRounds`, or is in a skill of timing `AfterNormalAttackHit`;
 - a `PetRestore` has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; is in a level without conditions; or is in an attack skill;
 - a `PetAlwaysActs` has `rounds` below 1, a `when`, a `trigger` or an `extension`; is among a strike's `onHit`; is in a level without conditions; or is in an attack skill;
 - a `PetRevive` has `uses` below 1, a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` other than 0, a `when` or a `trigger`; is among a strike's `onHit`; or is in a level with conditions;
@@ -304,6 +374,10 @@ The error SHALL be a `GameContentException` that names the skill and the level.
 | `StatChange` with target `Caster` on `EntryRate` | refused |
 | `StatChange` with target `Pet` on `EntryRate` with `percent` | refused |
 | `PetAssist` 0 | refused |
+| `PetAssist` 10000 in an attack skill's level with strikes | loads |
+| `PetAssist` 10001 | refused |
+| `PetAssist` 80 with `alwaysHit` written as `null` | refused |
+| `PetAssist` 80 with `bonus` written as `null` | refused |
 | `PetAssist` 80 with bonus above 100 | refused |
 | `PetAssist` 80 in a support skill's level | refused |
 | two `PetAssist` in one level | refused |
@@ -311,13 +385,18 @@ The error SHALL be a `GameContentException` that names the skill and the level.
 | `PetEntry` in an always-on level | refused |
 | `PetEntry` without `when` in an attack skill's level | refused |
 | `PetRestore` 0 | refused |
+| `PetRestore` 100 in a support skill's level with conditions | loads |
+| `PetRestore` 101 | refused |
 | `PetRestore` 15 in an attack skill's level | refused |
 | `PetAlwaysActs` with `rounds` 0 | refused |
 | `PetRevive` with `uses` 0 | refused |
+| `PetRevive` with 1 use and 101 percent | refused |
 | `PetRevive` in a level with a `Chance` condition | refused |
 | `PetRevive` with `rounds` 3 | refused |
 | `PetRestore` 15 with `rounds` 2 | refused |
 | condition `PetAbsentOrHitPointsBelow` 0 | refused |
+| condition `PetAbsentOrHitPointsBelow` 100 | loads |
+| condition `PetAbsentOrHitPointsBelow` 101 | refused |
 | `StatChange` with target `Pet` on `PhysicalDamage` percent 10 in an always-on level | loads |
 | `PetAssist` 80 in an attack skill's level with strikes | loads |
 | `PetEntry` with `rolled` true and `when` `AnyStrikeHit` in an attack skill's level with strikes | loads |
@@ -328,7 +407,7 @@ The error SHALL be a `GameContentException` that names the skill and the level.
 
 ### Requirement: Activation conditions are a list
 
-Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove` and `PetAbsentOrHitPointsBelow`. `PetAbsentOrHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold only when the caster is the hero (requirement "The tamer parts act only for a hero with a pet") with a carried pet that has not fallen and either that pet is off the field and its entry chance (capability `pet-combat`) is above 0, or that pet is on the field and its HP × 100 is below `percent` × its maximum HP. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
+Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove`, `SkillPointsBelow` and `PetAbsentOrHitPointsBelow`. `PetAbsentOrHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold only when the caster is the hero (requirement "The tamer parts act only for a hero with a pet") with a carried pet that has not fallen and either that pet is off the field and its entry chance (capability `pet-combat`) is above 0, or that pet is on the field and its HP × 100 is below `percent` × its maximum HP. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
 
 #### Scenario: Two conditions must both hold
 
@@ -395,6 +474,7 @@ Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `
 - **GIVEN** a skill level with condition `Chance` 100 and the effect `StatChange` caster physicalDamage +50% for 3 rounds with `chance` 50
 - **WHEN** the content is loaded
 - **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
+---
 
 #### Scenario: The pet condition
 

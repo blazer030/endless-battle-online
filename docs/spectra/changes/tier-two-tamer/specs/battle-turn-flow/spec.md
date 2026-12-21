@@ -5,7 +5,7 @@
 Each round of a battle SHALL run these steps in order, and the battle SHALL end at the first step that brings a side to 0 HP:
 
 1. The round event.
-2. Damage over time: first the damage the player's effects deal to the monster, then the damage the pet's effects deal to the monster, then the damage the monster's effects deal to the player, then the damage the monster's effects deal to the pet (capability `pet-combat`); the pet falling here does not end the battle. Then restores over rounds (`RestoreOverTime`, capability `skill-effects`): the player's, then the pet's, then the monster's.
+2. Damage over time: first the damage the player's effects deal to the monster, then the damage the pet's effects deal to the monster, then the damage the monster's effects deal to the player, then the damage the monster's effects deal to the pet (capability `pet-combat`); the pet falling here does not end the battle. Then restores over rounds (`RestoreOverTime`, capability `skill-effects`): the player's, then the pet's, then the monster's. Then the delayed strikes that are due in this round (`strikeDelayRounds`, capability `skill-strikes`): the player's, then the pet's, then the monster's; the pet falling to a monster's delayed strike does not end the battle either.
 3. Lasting effects, silence and cooldowns count down by one round; effects that run out stop.
 4. The player drinks a supply potion when the supply rule says so.
 5. From round 2 on, the escape check.
@@ -14,7 +14,7 @@ Each round of a battle SHALL run these steps in order, and the battle SHALL end 
 8. The first attacker is decided between the player and the monster — a side that alone has `ActsFirst` in force (capability `skill-effects`) is the first attacker without a roll — then the first attacker's side acts, then the other side acts if it is still standing. On the player's side the player acts first and the pet, when it acts in this round, strikes right after, unless a stun of the monster on it takes that strike. When the player's attack skill has a `PetAssist` effect (capability `skill-effects`), the pet on the field throws its extra hit after the skill's strikes, inside the player's action and before its own strike; a pet brought onto the field by a `PetEntry` effect during the player's action strikes right after that action. The monster's hits are resolved against its target of this round, and against the player once the pet has fallen.
 9. Skills whose timing is `RoundEnd`: the player's, then the pet's when it acts in this round, then the monster's.
 
-In round 1 there is no damage over time and no restore over rounds, so steps 2 and 3 change nothing.
+In round 1 there is no damage over time, no restore over rounds and no delayed strike that is due, so steps 2 and 3 change nothing.
 
 #### Scenario: Damage over time is settled when the next round begins
 
@@ -64,6 +64,19 @@ In round 1 there is no damage over time and no restore over rounds, so steps 2 a
 - **WHEN** nobody falls
 - **THEN** the order of actions in step 8 is the monster, the player, the pet
 
+#### Scenario: Delayed strikes land after the restores
+
+- **GIVEN** a player's damage over time and restore over rounds in force and the player's delayed strikes due in this round, none of them lethal
+- **WHEN** the round begins
+- **THEN** the damage-over-time skill event, the restore's skill event and the skill event with `triggerKind` `Delayed` with its attack event are recorded in that order, all before any potion
+
+#### Scenario: The player's delayed strikes fall before the monster's
+
+- **GIVEN** delayed strikes of the player and of the monster due in the same round, each of which would bring the other side to 0 HP
+- **WHEN** the round begins
+- **THEN** the monster's defeat is recorded, the monster's delayed strikes are not thrown, and the player wins
+---
+
 #### Scenario: The extra hit of the pet comes inside the player's action
 
 - **GIVEN** a pet that acts in this round, the player as first attacker, and a player's attack skill with one strike and a `PetAssist` effect that activates
@@ -75,3 +88,30 @@ In round 1 there is no damage over time and no restore over rounds, so steps 2 a
 - **GIVEN** a pet off the field whose entry roll failed in the pet step, and a player's support skill with a `PetEntry` effect with `rolled` false that activates
 - **WHEN** the round runs
 - **THEN** a pet-enter event is recorded in the support phase, the pet casts after the player and strikes after the player's action, and the monster's hits of this round are resolved against the pet
+
+### Requirement: Existing skills carry a provisional role and cooldown
+
+The released skills content SHALL give every skill other than `skill-601` to `skill-607`, `skill-701` to `skill-708`, `skill-711` to `skill-713`, `skill-721` to `skill-723`, `skill-731` to `skill-733`, `skill-741` to `skill-743`, `skill-751` to `skill-753`, `skill-761` to `skill-763`, `skill-771` to `skill-773`, `skill-781` to `skill-783`, `skill-791` to `skill-793` and `skill-801` to `skill-803` a role and cooldown by these rules; those skills SHALL carry the roles and cooldowns of the capabilities that define them (`tier-one-job-skills`, `tier-two-swordsman-skills`, `tier-two-knight-skills`, `tier-two-assassin-skills`, `tier-two-mage-skills`, `tier-two-bard-skills`, `tier-two-priest-skills`, `tier-two-fighter-skills`, `tier-two-elemental-swordsman`, `tier-two-hexer-skills` and `tier-two-tamer-skills`). A skill of the active slot type with timing `BeforeAttack`, with conditions, whose effects include `MultiHit`, `BonusDamage` or `PercentDamage` SHALL be `Attack`; every other skill SHALL be `Support`. Every level of a skill SHALL carry the same cooldown, taken from the table. Caster effects of an `Attack` skill that lasted more than 1 round SHALL last 1 round.
+
+| Skill | Cooldown |
+| --- | --- |
+| `Attack` | 4 |
+| `Attack` with a `Stun` or `PercentDamage` effect | 6 |
+| `Support` with conditions, longest effect 1 round or less | 3 |
+| `Support` with conditions, longest effect N rounds, N at least 2 | N + 3 |
+| timing `AfterHit` | unchanged |
+| no conditions | 0 |
+
+#### Scenario: Released skills
+
+- **WHEN** the released content is loaded
+- **THEN** it loads without error and the skills below carry the listed values
+
+##### Example: converted skills
+
+| Skill | Effects | Role | Cooldown |
+| --- | --- | --- | --- |
+| 爆氣 (`skill-1`) | `StatChange` on the caster, 3 rounds | `Support` | 6 |
+| 連擊 (`skill-21`) | `MultiHit`, `StatChange` | `Attack` | 4 |
+| 瘟疫的微笑 | `BonusDamage`, `Stun` | `Attack` | 6 |
+| 華爾滋 (`skill-492`) | always on | `Support` | 0 |

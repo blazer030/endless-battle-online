@@ -40,6 +40,7 @@ A pet SHALL also enter outside the pet step when a `PetEntry` effect of the hero
 - **GIVEN** a pet off the field whose entry roll succeeds in round 3
 - **WHEN** round 3 runs
 - **THEN** a pet-enter event is recorded, the pet casts and strikes in round 3, the monster's hits of round 3 are resolved against the pet, and no vigor roll is made in round 3
+---
 
 #### Scenario: A skill raises the entry chance
 
@@ -94,6 +95,7 @@ In the pet step of each round after the round it entered, a pet on the field SHA
 - **GIVEN** a scripted random source, a pet on the field at half HP whose vigor roll passes, and a monster whose attack has three hits
 - **WHEN** the round runs
 - **THEN** exactly one random number is consumed for vigor in that round, in the pet step, and none before any of the monster's hits
+---
 
 #### Scenario: A pet kept active does not roll vigor
 
@@ -136,6 +138,7 @@ This capability defines no effect that forces the monster's target; a skill effe
 - **GIVEN** a pet on the field whose vigor roll failed this round
 - **WHEN** the monster attacks
 - **THEN** every hit has `target` `Player`
+---
 
 #### Scenario: A pet brought in by a skill becomes the target
 
@@ -170,6 +173,7 @@ When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of 
 - **GIVEN** a pet on the field at full HP
 - **WHEN** the hero's HP reaches 0
 - **THEN** the fight is lost
+---
 
 #### Scenario: A returned pet has lost its effects
 
@@ -179,7 +183,7 @@ When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of 
 
 ### Requirement: Effects stay with the combatant they belong to
 
-Each of the three combatants SHALL keep its own effects. An effect whose target is the caster SHALL change that caster only: a self effect cast by the hero SHALL NOT change the pet and one cast by the pet SHALL NOT change the hero. An effect of the hero SHALL reach the pet only when the effect names the pet: a `StatChange` with target `Pet` and the pet parts of capability `skill-effects` (`PetAssist`, `PetEntry`, `PetRestore`, `PetAlwaysActs`, `PetRevive`). This capability defines no effect whose target is the whole side, the hero and the pet together; such a target is left to a later change. Everything the hero and the pet put on the opponent SHALL fall on the monster: their stat changes on the opponent SHALL both apply to the monster, for hits of either of them. Every other part of a caster's skills — strike adjustments, damage multipliers, layers, extensions, guaranteed strikes, executions, reflections, damage caps, endurance — SHALL act on that caster's own hits and on hits that caster takes.
+Each of the three combatants SHALL keep its own effects. An effect whose target is the caster SHALL change that caster only: a self effect cast by the hero SHALL NOT change the pet and one cast by the pet SHALL NOT change the hero. The one exception SHALL be a `StatChange` whose target is `OwnSide` (see `skill-effects`): while it is in force on its caster it SHALL also change the caster's companion, the pet on the field for the hero and the hero for the pet; beyond that, an effect of the hero SHALL reach the pet only when the effect names the pet — a `StatChange` with target `Pet` and the pet parts of capability `skill-effects` (`PetAssist`, `PetEntry`, `PetRestore`, `PetAlwaysActs`, `PetRevive`) — and no other effect of the pet SHALL reach the hero. Everything the hero and the pet put on the opponent SHALL fall on the monster: their stat changes on the opponent SHALL both apply to the monster, for hits of either of them. Every other part of a caster's skills — strike adjustments, damage multipliers, layers, extensions, guaranteed strikes, executions, reflections, damage caps, endurance — SHALL act on that caster's own hits and on hits that caster takes.
 
 A stun chance the hero or the pet has in force SHALL be rolled against the monster's action, the hero's first and the pet's only when the hero's did not stun. A silence cast by the pet SHALL silence the monster. Damage over time cast by the pet SHALL be settled after the hero's and before the monster's, and its restores over rounds likewise.
 
@@ -201,6 +205,13 @@ A stun chance the hero or the pet has in force SHALL be rolled against the monst
 - **WHEN** the monster's turn to act comes
 - **THEN** the hero's stun roll stuns the monster and no roll is made for the pet's
 
+#### Scenario: The hero's effect on its own side reaches the pet
+
+- **GIVEN** a hero with a skill raising the physical damage of `OwnSide` by 50% in force and a pet with physical damage 100 to 100
+- **WHEN** the pet's normal attack lands on a monster with physical armor 0
+- **THEN** the monster loses 150 HP
+---
+
 #### Scenario: A change that names the pet reaches the pet only
 
 - **GIVEN** a hero with an always-on `StatChange` with target `Pet` raising `PhysicalDamage` by 20%, a hero with physical damage 100 to 100 and a pet on the field with physical damage 100 to 100
@@ -211,7 +222,7 @@ A stun chance the hero or the pet has in force SHALL be rolled against the monst
 
 The encounter event of a fight with a carried pet SHALL carry `petName`, `petMonsterId`, `petLevel`, `petMaxHealthPoints` and `petOnField` (false, as the pet starts off the field); without a carried pet all five SHALL be null. The encounter event SHALL NOT carry `petGuard`.
 
-Attack events SHALL carry `attacker` and `target`, each one of `Player`, `Monster` and `Pet`; `targetHealthPointsAfter` SHALL be the HP of the target. An attack the pet loses to a stun SHALL be an attack event with attacker `Pet` and `stunned` true, as for the player and the monster. Skill events SHALL carry `caster` with the same three values, and a skill event of a cast that did anything to an opponent — damage, SP removal, a silence or a lasting effect on the opponent, a tick of damage over time included — SHALL carry `opponent`, naming the afflicted combatant, whose HP `opponentHealthPointsAfter` is; otherwise `opponent` SHALL be null. A skill event SHALL carry `silenceRounds`, the rounds of silence that cast put on `opponent`, 0 when none. `manaPointsAfter` and `heal` SHALL be the caster's. Three event kinds SHALL be added:
+Attack events SHALL carry `attacker` and `target`, each one of `Player`, `Monster` and `Pet`; `targetHealthPointsAfter` SHALL be the HP of the target, and `targetManaPointsLoss` SHALL be the SP that hit took from the target instead of HP (capability `skill-effects`, 「Taking a share of damage from SP」), 0 when none; the `damage` of such an event SHALL be the share taken from HP. An attack the pet loses to a stun SHALL be an attack event with attacker `Pet` and `stunned` true, as for the player and the monster. Skill events SHALL carry `caster` with the same three values, and a skill event of a cast that did anything to an opponent — damage, SP removal, a silence or a lasting effect on the opponent, a tick of damage over time included — SHALL carry `opponent`, naming the afflicted combatant, whose HP `opponentHealthPointsAfter` is; otherwise `opponent` SHALL be null. A skill event SHALL carry `silenceRounds`, the rounds of silence that cast put on `opponent`, 0 when none. `manaPointsAfter` and `heal` SHALL be the caster's. Three event kinds SHALL be added:
 
 | Kind | Fields | When |
 | --- | --- | --- |

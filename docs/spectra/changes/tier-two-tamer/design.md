@@ -1,5 +1,12 @@
 ## Context
 
+**2026-12-21 重併**：這份是 2026-12-15、12-16 寫的，早於祈禱師、吟遊詩人、魔導師、格鬥家、元素劍士、咒術師與 job-routes-from-requirements；七份都已封存，主對話以現在的主規格重併：
+
+- 十二條 MODIFIED 全部以主規格的全文為底重建，只加這份自己的句子與情境（原本的差異有 59 處過時：延遲出手、救援、安可、沉默的戰報、`OwnSide`、`targetManaPointsLoss`、`SkillPointsBelow`、職業表的舊名）。pet-combat「Effects stay with the combatant they belong to」保留主規格的 `OwnSide` 例外，再加上「點名寵物的效果」。
+- skill-effects 裡寫成「如果 `OwnSide`／`Rescue`／安可存在」的條件句改成確定句（它們都在主規格了）。
+- 補兩條列舉清單的 MODIFIED、一條「和其他二階職業零件的關係」、拒絕例表的邊界列（見下面三節）。
+- 下面「現況」各段是 12-15 寫的，和現在不同的地方：職業 14 個（job-6～job-19，元素劍士與咒術師是兩個前置職業）；技能編號 600 以上多了 741～743、751～753、761～763、771～773、791～793、801～803，奧義到 skill-614；舊的施毒 skill-434 已刪；回合第 2 步多了延遲出手；「進階路線」也列出熟練度條件裡有這個職業的職業。「和其他變更的先後」一節的表已經用不到（重併做完了），保留當紀錄；任務 0.1 只剩確認。
+
 現況（2026-12-15 讀內容與程式確認）：
 
 - job-17 叫獸師，二階，`parentId` 是 job-9（樂手），`proficiencyRequirements` 只有樂手 Lv 3；`mainStat` 精神，普通攻擊 `Both`（物理 0.6、魔法 0.4）。
@@ -226,6 +233,36 @@
 - `pet-raising` 會把傷害與 HP 的加成接進寵物的戰鬥數值（`CarriedPet`、`PetAbilities`）；這份不動那些檔案，只在戰鬥中讀 `BattlePet.EntryPercent` 再加點數，程式上的重疊只剩 `WogBattle` 的寵物步驟。
 
 技能編號不衝突：這份用 781～783。
+
+### 主規格的列舉清單（2026-12-21 重併）
+
+- skill-strikes「Attack skill levels can define a strike」的情境「Only the new skills have strikes」：清單加 skill-781（夾擊每一級都有出手設定；782、783、612 沒有）。對應 `JsonGameContentTests.Only_the_new_skills_have_strikes`，在 2.2 一起改。
+- battle-turn-flow「Existing skills carry a provisional role and cooldown」：例外清單加 skill-781～783 與 `tier-two-tamer-skills`。對應 `OfficialSkillTests.NewSkillIds` 與它上方的註解、`Tests/Support/CustomContent.cs` 的 `NewSkillIds`，在 2.2 一起改。skill-612 是奧義、照前例不列；沒通過暫定規則就停下回報。
+- job-17 的轉職條件維持只有樂手 Lv 3（和騎士一樣，名單上的複合線不改條件）。元素劍士、咒術師後來做成兩個前置職業；馴獸師要不要也加盜賊 Lv 3 已問使用者，沒回覆前照原樣。
+
+### 和其他二階職業零件的關係（2026-12-21 重併）
+
+規格 skill-effects「The tamer parts beside the parts of the other tier-two jobs」逐點寫了。下面是這次新定的（Claude 的決定、可改）：
+
+- **延遲出手與追加出手的技能不能帶 `PetAssist`、`PetEntry`**（載入拒絕）：這兩個零件只走一般出手那一條結算路徑，不用替 `Land`、`FollowUpCast` 各做一套。這次的內容用不到。
+- **對象是寵物的能力增減不能帶格鬥家的 `stacking`、不能是 `SkillActivationChance`**（載入拒絕）。
+- **寵物補的一下不算主角的任何東西**：不觸發主角的追加技能、不替主角或寵物的 `stacking` 加層、不吃主角的下一擊／屬性／真實傷害份額；視為普通攻擊的技能可以帶 `PetAssist`，但那一下仍是寵物的。寵物自己有下一擊（`NextHit`）時，這一下會吃掉它（照「寵物的一下」算）。
+- **對寵物的效果不算主角的增益**：不被合奏與安可放大、不被合奏計數、不算 `whileBuffed` 的「有增益」；只有馴獸師零件的輔助技能不擲安可。
+- **怪物疊在寵物身上的毒隨倒下清空**，回場後從 0 層起；寵物排好的延遲出手倒下就沒了，回場也不會回來（主規格原有的規則）。
+- **主角的淨化不解寵物身上的東西**；主角的救援不救寵物。
+
+### 前六次審查留下的做法（實作時照做）
+
+- **每條結算路徑都要有測試**：這次的零件只走一般出手（`Attack`）與輔助階段；`Land`、`FollowUpCast` 用載入拒絕擋掉，拒絕本身要有測試。受害對象四種（主角打怪、寵物打怪、怪打主角、怪打寵物）裡，寵物補的一下要確認怪物的反射、傷害上限、不屈、改扣 SP 都照「寵物的一下」走。
+- **載入檢查寫在 `SkillPartRules`**，後台存草稿與預覽共用；拒絕例表每一列斷言自己那條規則的訊息片段，被更前面的規則先擋的列照實斷言那條訊息並回報。
+- **JSON 明寫 `null` 和沒寫分開**：`alwaysHit`、`bonus` 寫成 `null` 要被拒絕（例表有列）。後台紀錄把 `null` 當沒寫是既有做法，不動。
+- **數字的邊界**：有上限的欄位測上限與上限加一（`PetAssist.percent` 10000／10001、`PetRestore` 與 `PetRevive` 的 100／101、條件 100／101）；乘百分比後才四捨五入的地方先取到小數第 6 位；量是 0 或負數時不可算出負的結果。
+- **每一份倍率不低於 0**（咒術師那次的缺陷）：對象是寵物的百分比合計低於 −100 時那一份當 0。
+- **狀態跟著對象存**：`PetRevive` 的次數、`PetAlwaysActs` 的回合、對寵物的增減，都要有「換一隻寵物／換一場戰鬥就重來」分得出來的測試。
+- **後台表單要認得新欄位才能放內容**（1.10 已排在內容之前）；表單只在後端會接受的地方提供新欄位；StrictMode 下打開正式的 skill-781、782 確認欄位有值、原樣存回相同。
+- **依賴真實圖片清單的前端測試**先把清單項目拿掉再測（`hasContentArt` 已是每次畫才查）。
+- **沒有新零件的戰鬥，耗用的亂數不變**。
+- **規格例子做不出來就停下回報**，不改成別的情況來測。
 
 ### 後台紀錄要排在內容之前
 
