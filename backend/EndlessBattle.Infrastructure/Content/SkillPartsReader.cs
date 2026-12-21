@@ -180,6 +180,21 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ActsFirst":
                 AllowEffect(element, kind, "kind", "rounds");
                 return new ActsFirstEffect(rounds);
+            case "PetAssist":
+                AllowEffect(element, kind, "kind", "rounds", "percent", "alwaysHit", "bonus");
+                return new PetAssistEffect(Double(element, "percent"), OptionalBool(element, "alwaysHit"), OptionalPetAssistBonus(element), rounds);
+            case "PetEntry":
+                AllowEffect(element, kind, "kind", "rounds", "rolled");
+                return new PetEntryEffect(OptionalBool(element, "rolled") ?? throw Rejected("缺少 rolled"), rounds);
+            case "PetRestore":
+                AllowEffect(element, kind, "kind", "rounds", "percentOfMaximumHitPoints");
+                return new PetRestoreEffect(Double(element, "percentOfMaximumHitPoints"), rounds);
+            case "PetAlwaysActs":
+                AllowEffect(element, kind, "kind", "rounds");
+                return new PetAlwaysActsEffect(rounds);
+            case "PetRevive":
+                AllowEffect(element, kind, "kind", "rounds", "uses", "percentOfMaximumHitPoints");
+                return new PetReviveEffect(Int(element, "uses"), Double(element, "percentOfMaximumHitPoints"), rounds);
             case "Endure":
                 AllowEffect(element, kind, "kind", "rounds", "uses");
                 return new EndureEffect(Int(element, "uses"), rounds);
@@ -354,6 +369,23 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
         Allow(restore, "restore", "percentOfMaximumHitPoints");
         return Double(restore, "percentOfMaximumHitPoints");
+    }
+
+    // 寵物補一下的加成：{ petHitPointsAbove, percent }；寫成 null 也拒絕（數值範圍由 SkillPartRules 檢查）
+    private PetAssistBonus? OptionalPetAssistBonus(JsonElement element)
+    {
+        if (!element.TryGetProperty("bonus", out var bonus))
+        {
+            return null;
+        }
+
+        if (bonus.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 bonus 必須是物件");
+        }
+
+        Allow(bonus, "bonus", "petHitPointsAbove", "percent");
+        return new PetAssistBonus(Int(bonus, "petHitPointsAbove"), Double(bonus, "percent"));
     }
 
     // 內容檔寫屬性名稱，轉成 ElementTable 的 1～6

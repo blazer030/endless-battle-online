@@ -5121,4 +5121,104 @@ public class JsonGameContentTests
         Assert.Equal(new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 5), content.GetSkill("mark").LevelAt(1).Effects.Single());
         Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 0), content.GetSkill("raise").LevelAt(1).Effects.Single());
     }
+
+    // 規格 skill-effects「The tamer parts are refused where they are not supported」的例表：每一列走真正的載入，斷言自己那條規則的訊息，點名技能與等級
+    private const string ChanceAll = """[{ "kind": "Chance", "percent": 100 }]""";
+
+    private static string TameSupport(string effects, string conditions = ChanceAll) =>
+        SkillJson("tame", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, conditions, $"[{effects}]", cooldown: 3));
+
+    private static string TameAttack(string effects, string onHit = "") =>
+        SkillJson("tame", "Active", "BeforeAttack", "Attack", 1, ComposedLevel(1, ChanceAll, $"[{effects}]", cooldown: 3)[..^1]
+            + $$""", "strikes": [{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical"{{(onHit == "" ? "" : $", \"onHit\": [{onHit}]")}} }] }""");
+
+    private static string TameAlwaysOn(string effects) => AlwaysOnSkill("tame", $"[{effects}]");
+
+    private const string PetBoost = """{ "kind": "StatChange", "target": "Pet", "stat": "PhysicalDamage", "percent": 10, "rounds": 0 }""";
+
+    private static string Assist(string extra = "", int percent = 80) => $$"""{ "kind": "PetAssist", "percent": {{percent}}, "rounds": 0{{extra}} }""";
+
+    private static string PetRestore(string percent, string rounds = "0") => $$"""{ "kind": "PetRestore", "percentOfMaximumHitPoints": {{percent}}, "rounds": {{rounds}} }""";
+
+    private static string PetRevive(int uses, string percent, string rounds = """, "rounds": 0""") =>
+        $$"""{ "kind": "PetRevive", "uses": {{uses}}, "percentOfMaximumHitPoints": {{percent}}{{rounds}} }""";
+
+    private static string PetCondition(int percent) => $$"""[{ "kind": "PetAbsentOrHitPointsBelow", "percent": {{percent}} }]""";
+
+    private const string Nothing = """{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 1, "rounds": 1 }""";
+
+    public static TheoryData<string, string> TamerParts_RefusedAtLoad => new()
+    {
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "Pet", "stat": "HitRate", "percent": 10, "rounds": 0 }"""), "的效果 StatChange 對象是寵物時不能改 HitRate" },
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "Pet", "stat": "PhysicalDamage", "scaling": [{ "basis": "Strength", "ratio": 0.1 }], "rounds": 0 }"""),
+            "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking" },
+        { TameAttack("", PetBoost.Replace("\"rounds\": 0", "\"rounds\": 2")), "的 onHit 效果不能是對象是寵物的 StatChange" },
+        { TameAttack(PetBoost), "的效果 StatChange 對象是寵物時不能放在攻擊技能" },
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "Caster", "stat": "EntryRate", "amount": 10, "rounds": 0 }"""), "的效果 StatChange 的 EntryRate 只能作用在寵物" },
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "Pet", "stat": "EntryRate", "percent": 10, "rounds": 0 }"""), "的效果 StatChange 的 EntryRate 只能用 amount" },
+        { TameAttack(Assist(percent: 0)), "的效果 PetAssist 的 percent 必須大於 0、最多 10000" },
+        { TameAttack(Assist(percent: 10001)), "的效果 PetAssist 的 percent 必須大於 0、最多 10000" },
+        { TameAttack(Assist(""", "alwaysHit": null""")), "的 alwaysHit 必須是 true 或 false" },
+        { TameAttack(Assist(""", "bonus": null""")), "的 bonus 必須是物件" },
+        { TameAttack(Assist(""", "bonus": { "petHitPointsAbove": 100, "percent": 30 }""")), "的效果 PetAssist 的 bonus.petHitPointsAbove 必須在 1～99" },
+        { TameSupport(Assist()), "的效果 PetAssist 只能放在有出手的攻擊技能一級" },
+        { TameAttack(Assist() + ", " + Assist()), "一級最多一個 PetAssist" },
+        { TameSupport("""{ "kind": "PetEntry", "rounds": 0 }"""), "缺少 rolled" },
+        { TameAlwaysOn("""{ "kind": "PetEntry", "rolled": false, "rounds": 0 }"""), "的效果 PetEntry 只能放在有發動條件的一級" },
+        { TameAttack("""{ "kind": "PetEntry", "rolled": true, "rounds": 0 }"""), "的效果 PetEntry 放在攻擊技能時必須有 when" },
+        { TameSupport(PetRestore("0")), "的效果 PetRestore 的 percentOfMaximumHitPoints 必須大於 0、最多 100" },
+        { TameSupport(PetRestore("101")), "的效果 PetRestore 的 percentOfMaximumHitPoints 必須大於 0、最多 100" },
+        { TameAttack(PetRestore("15")), "的效果 PetRestore 不能放在攻擊技能" },
+        { TameSupport("""{ "kind": "PetAlwaysActs", "rounds": 0 }"""), "的效果 PetAlwaysActs 的 rounds 至少要 1" },
+        { TameAlwaysOn(PetRevive(0, "30")), "的效果 PetRevive 的 uses 至少要 1" },
+        { TameAlwaysOn(PetRevive(1, "101")), "的效果 PetRevive 的 percentOfMaximumHitPoints 必須大於 0、最多 100" },
+        { TameSupport(PetRevive(1, "30")), "的效果 PetRevive 只能放在沒有發動條件（常駐）的一級" },
+        { TameAlwaysOn(PetRevive(1, "30", """, "rounds": 3""")), "的效果 PetRevive 的 rounds 必須是 0" },
+        { TameSupport(PetRestore("15", rounds: "2")), "的效果 PetRestore 的 rounds 必須是 0" },
+        { TameSupport(Nothing, PetCondition(0)), "的條件 PetAbsentOrHitPointsBelow 的 percent 必須在 1～100" },
+        { TameSupport(Nothing, PetCondition(101)), "的條件 PetAbsentOrHitPointsBelow 的 percent 必須在 1～100" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TamerParts_RefusedAtLoad))]
+    public void Load_RefusedTamerPart_NamesTheSkillAndLevel(string skill, string problem)
+    {
+        var message = Assert.Throws<GameContentException>(() => LoadSkills(skill)).Message;
+
+        Assert.Equal($"技能 tame 第 1 級{problem}", message);
+    }
+
+    // 例表裡 loads 的列讀成對應的零件
+    public static TheoryData<string, SkillEffect?, SkillCondition?> TamerParts_Loaded => new()
+    {
+        { TameAttack(Assist(percent: 10000)), new PetAssistEffect(10000), null },
+        { TameSupport(PetRestore("100"), PetCondition(50)), new PetRestoreEffect(100), new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 50) },
+        { TameSupport(Nothing, PetCondition(100)), null, new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 100) },
+        { TameAlwaysOn(PetBoost), new StatChangeEffect(SkillTarget.Pet, SkillStat.PhysicalDamage, 10, null, null, 0), null },
+        { TameAttack(Assist()), new PetAssistEffect(80), null },
+        { TameAttack(Assist(""", "alwaysHit": true, "bonus": { "petHitPointsAbove": 50, "percent": 30 }""", 120)), new PetAssistEffect(120, true, new PetAssistBonus(50, 30)), null },
+        { TameAttack("""{ "kind": "PetEntry", "rolled": true, "when": "AnyStrikeHit", "rounds": 0 }"""), new PetEntryEffect(true) { When = SkillEffectWhen.AnyStrikeHit }, null },
+        { TameSupport("""{ "kind": "PetEntry", "rolled": false, "rounds": 0 }""", PetCondition(50)), new PetEntryEffect(false), new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 50) },
+        { TameSupport("""{ "kind": "PetAlwaysActs", "rounds": 3 }""", PetCondition(50)), new PetAlwaysActsEffect(3), new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 50) },
+        { TameAlwaysOn("""{ "kind": "StatChange", "target": "Pet", "stat": "EntryRate", "amount": 10, "rounds": 0 }"""), new StatChangeEffect(SkillTarget.Pet, SkillStat.EntryRate, null, 10, null, 0), null },
+        { TameAlwaysOn(PetRevive(1, "30")), new PetReviveEffect(1, 30), null },
+        { TameAlwaysOn(PetRevive(1, "30", "")), new PetReviveEffect(1, 30), null },
+    };
+
+    [Theory]
+    [MemberData(nameof(TamerParts_Loaded))]
+    public void Load_TamerParts(string skill, SkillEffect? effect, SkillCondition? condition)
+    {
+        var level = LoadSkills(skill).GetSkill("tame").LevelAt(1);
+
+        if (effect is not null)
+        {
+            Assert.Equal(effect, level.Effects.Single());
+        }
+
+        if (condition is not null)
+        {
+            Assert.Equal(condition, level.Conditions.Single());
+        }
+    }
 }

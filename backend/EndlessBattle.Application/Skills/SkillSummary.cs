@@ -62,6 +62,7 @@ public static class SkillSummary
         SkillConditionKind.SkillPointsBelow => $"SP 低於 {condition.Percent}%",
         SkillConditionKind.HitPointsBelowOpponent => "HP 比對手低",
         SkillConditionKind.StatAbove => $"{BasisName(condition.Stat!.Value)}比對手高",
+        SkillConditionKind.PetAbsentOrHitPointsBelow => $"寵物不在場或寵物 HP 低於 {condition.Percent}%",
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition.Kind, "未知的發動條件"),
     };
 
@@ -246,6 +247,11 @@ public static class SkillSummary
             ExecuteEffect execute => $"暴擊後對手 HP 低於 {Number(execute.OpponentHitPointsBelow)}% 時直接擊倒",
             CleanseEffect cleanse => $"解除自己身上 {cleanse.Count} 個減益",
             RescueEffect rescue => $"HP 低於 {rescue.HitPointsBelow}% 時回復最大 HP 的 {Number(rescue.PercentOfMaximumHitPoints)}%（每場 {rescue.Uses} 次）",
+            PetAssistEffect assist => $"寵物在場時追擊 {Number(assist.Percent)}% 普通攻擊的傷害{PetAssistNotes(assist)}",
+            PetEntryEffect entry => entry.Rolled ? "擲一次寵物登場" : "寵物登場",
+            PetRestoreEffect restore => $"回復寵物 HP 最大值×{Number(restore.PercentOfMaximumHitPoints)}%",
+            PetAlwaysActsEffect => "寵物必定行動",
+            PetReviveEffect revive => $"寵物倒下時以最大 HP 的 {Number(revive.PercentOfMaximumHitPoints)}% 回到場上（每場 {revive.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
         // 反射的回復與疊層寫在回合數之後
@@ -292,9 +298,18 @@ public static class SkillSummary
         return $"（{string.Join("，", parts)}）";
     }
 
+    // 寵物補一下的必定命中與 HP 加成，寫在全形括號裡
+    private static string PetAssistNotes(PetAssistEffect assist)
+    {
+        var notes = new[] { assist.AlwaysHit == true ? "必定命中" : null, assist.Bonus is { } bonus ? $"寵物 HP 高於 {bonus.PetHitPointsAbove}% 時傷害 +{Number(bonus.Percent)}%" : null }
+            .OfType<string>().ToList();
+        return notes.Count == 0 ? "" : $"（{string.Join("、", notes)}）";
+    }
+
+    // 登場率的 amount 是百分點
     private static string StatValue(StatChangeEffect change) =>
         change.Percent is { } percent ? $"{Signed(percent)}%"
-        : change.Amount is { } amount ? $"{Signed(amount)}{(SkillPartRules.IsPercentagePoint(change.Stat) ? "%" : "")}"
+        : change.Amount is { } amount ? $"{Signed(amount)}{(SkillPartRules.IsPercentagePoint(change.Stat) || change.Stat == SkillStat.EntryRate ? "%" : "")}"
         : $"+{Scaling(change.Scaling!)}";
 
     private static string Scaling(IReadOnlyList<SkillScaling> scaling) =>
@@ -326,6 +341,7 @@ public static class SkillSummary
         SkillStat.MagicResistanceRating => "魔法抵抗",
         SkillStat.StatusResistanceRating => "異常狀態抵抗",
         SkillStat.SkillActivationChance => "技能發動機率",
+        SkillStat.EntryRate => "登場率",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
 
@@ -369,6 +385,7 @@ public static class SkillSummary
     {
         SkillTarget.Caster => "自己",
         SkillTarget.OwnSide => "自己與寵物",
+        SkillTarget.Pet => "寵物",
         _ => "對手",
     };
 }

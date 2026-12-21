@@ -35,6 +35,21 @@ public sealed class SkillPreviewTextTests
         Assert.Equal(new SkillPreview(null, "第 3 級的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫"), preview);
     }
 
+    // 規格 skill-effects「The tamer parts are refused where they are not supported」：預覽回和載入相同的問題（新效果種類的紀錄在任務 1.10 才有，這裡用已有紀錄的寫法）
+    [Fact]
+    public void A_tamer_part_problem_is_reported()
+    {
+        var level = LevelWith() with
+        {
+            Strikes = null,
+            Effects = [new StatChangeEffectRecord { Target = SkillTarget.Pet, Stat = SkillStat.HitRate, Percent = 10, Rounds = 0 }],
+        };
+
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.BeforeAttack, Level = level });
+
+        Assert.Equal(new SkillPreview(null, "第 3 級的效果 StatChange 對象是寵物時不能改 HitRate"), preview);
+    }
+
     private static readonly SkillStrikeRecord Strike = new() { Source = StrikeSource.PhysicalDamage, Percent = 150, DamageType = DamageType.Physical };
 
     private static SkillLevelRecord LevelWith(params SkillStrikeRecord[] strikes) => new()

@@ -321,6 +321,7 @@ public static class SkillPartRules
         EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? StatChangeAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        ?? TamerPartsProblem(level, role, timing)
         ?? HexerPartsProblem(level)
         ?? PriestPartsProblem(level)
         ?? BardPartsProblem(level, role)
@@ -545,6 +546,112 @@ public static class SkillPartRules
     // 咒術師的零件（規格 skill-effects「The hexer parts are refused where they are not supported」）：疊層只放在出手的 onHit、一級最多一個、
     // 不和不疊層的持續傷害同級；強化持續傷害只放在常駐一級的效果清單；技能發動機率只用 percent、不低於 −100、不疊層，落在對手身上時不放在常駐一級。
     // 排在其他規則之前，訊息指出是哪一個零件；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    // 對象是寵物時可以改的能力：四項傷害與護甲、八項戰鬥值與寵物登場率
+    private static readonly SkillStat[] PetStats =
+    [
+        SkillStat.PhysicalDamage, SkillStat.MagicDamage, SkillStat.PhysicalArmor, SkillStat.MagicArmor,
+        SkillStat.HitRating, SkillStat.EvasionRating, SkillStat.PhysicalCriticalRating, SkillStat.MagicCriticalRating,
+        SkillStat.PhysicalCriticalResistanceRating, SkillStat.MagicCriticalResistanceRating, SkillStat.MagicResistanceRating, SkillStat.StatusResistanceRating,
+        SkillStat.EntryRate,
+    ];
+
+    // 馴獸師的零件名稱；不是時 null
+    private static string? TamerPartName(SkillEffect effect) => effect switch
+    {
+        StatChangeEffect { Target: SkillTarget.Pet } => "對象是寵物的 StatChange",
+        PetAssistEffect => "PetAssist",
+        PetEntryEffect => "PetEntry",
+        PetRestoreEffect => "PetRestore",
+        PetAlwaysActsEffect => "PetAlwaysActs",
+        PetReviveEffect => "PetRevive",
+        _ => null,
+    };
+
+    // 馴獸師的零件（規格 skill-effects「The tamer parts are refused where they are not supported」）；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? TamerPartsProblem(SkillLevel level, SkillRole role, SkillTiming timing)
+    {
+        var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();
+        if (onHit.Select(TamerPartName).FirstOrDefault(name => name is not null) is { } inOnHit)
+        {
+            return $"的 onHit 效果不能是{(inOnHit.StartsWith('對') ? "" : " ")}{inOnHit}";
+        }
+
+        if (level.Conditions.Any(condition => condition is { Kind: SkillConditionKind.PetAbsentOrHitPointsBelow, Percent: < 1 or > 100 }))
+        {
+            return "的條件 PetAbsentOrHitPointsBelow 的 percent 必須在 1～100";
+        }
+
+        foreach (var change in level.Effects.Concat(onHit).OfType<StatChangeEffect>().Where(change => change.Stat == SkillStat.EntryRate))
+        {
+            if (change.Target != SkillTarget.Pet)
+            {
+                return "的效果 StatChange 的 EntryRate 只能作用在寵物";
+            }
+
+            if (change.Percent is not null)
+            {
+                return "的效果 StatChange 的 EntryRate 只能用 amount";
+            }
+        }
+
+        if (level.Effects.OfType<PetAssistEffect>().Count() > 1)
+        {
+            return "一級最多一個 PetAssist";
+        }
+
+        var hasConditions = level.Conditions is not [];
+        var delayed = level.StrikeDelayRounds is not null;
+        var followUp = timing == SkillTiming.AfterNormalAttackHit;
+        foreach (var effect in level.Effects)
+        {
+            var waitsOrTriggers = effect.When is not null || effect.Trigger is not null;
+            var problem = effect switch
+            {
+                StatChangeEffect { Target: SkillTarget.Pet } change when !PetStats.Contains(change.Stat) => $"的效果 StatChange 對象是寵物時不能改 {change.Stat}",
+                StatChangeEffect { Target: SkillTarget.Pet } change when change.Scaling is not null || change.Chance is not null || waitsOrTriggers
+                    || change.WhileHitPointsBelow is not null || change.OpeningRounds is not null || change.Extension is not null || change.Stacking is not null
+                    => "的效果 StatChange 對象是寵物時不能有 scaling、chance、when、trigger、whileHitPointsBelow、openingRounds、extension、stacking",
+                StatChangeEffect { Target: SkillTarget.Pet } when role == SkillRole.Attack => "的效果 StatChange 對象是寵物時不能放在攻擊技能",
+                PetAssistEffect { Percent: <= 0 or > 10000 } => "的效果 PetAssist 的 percent 必須大於 0、最多 10000",
+                PetAssistEffect { Bonus.PetHitPointsAbove: < 1 or > 99 } => "的效果 PetAssist 的 bonus.petHitPointsAbove 必須在 1～99",
+                PetAssistEffect { Bonus.Percent: <= 0 } => "的效果 PetAssist 的 bonus.percent 要大於 0",
+                PetAssistEffect { Rounds: not 0 } => "的效果 PetAssist 的 rounds 必須是 0",
+                PetAssistEffect when waitsOrTriggers => "的效果 PetAssist 不能有 when、trigger",
+                PetAssistEffect when role != SkillRole.Attack || level.Strikes is [] => "的效果 PetAssist 只能放在有出手的攻擊技能一級",
+                PetAssistEffect when delayed => "的效果 PetAssist 不能放在有 strikeDelayRounds 的一級",
+                PetAssistEffect when followUp => "的效果 PetAssist 不能放在時機是 AfterNormalAttackHit 的技能",
+                PetEntryEffect { Rounds: not 0 } => "的效果 PetEntry 的 rounds 必須是 0",
+                PetEntryEffect when effect.Trigger is not null => "的效果 PetEntry 不能有 trigger",
+                PetEntryEffect when !hasConditions => "的效果 PetEntry 只能放在有發動條件的一級",
+                PetEntryEffect when role == SkillRole.Attack && effect.When is null => "的效果 PetEntry 放在攻擊技能時必須有 when",
+                PetEntryEffect when role != SkillRole.Attack && effect.When is not null => "的效果 PetEntry 放在輔助技能時不能有 when",
+                PetEntryEffect when delayed => "的效果 PetEntry 不能放在有 strikeDelayRounds 的一級",
+                PetEntryEffect when followUp => "的效果 PetEntry 不能放在時機是 AfterNormalAttackHit 的技能",
+                PetRestoreEffect { PercentOfMaximumHitPoints: <= 0 or > 100 } => "的效果 PetRestore 的 percentOfMaximumHitPoints 必須大於 0、最多 100",
+                PetRestoreEffect { Rounds: not 0 } => "的效果 PetRestore 的 rounds 必須是 0",
+                PetRestoreEffect when waitsOrTriggers => "的效果 PetRestore 不能有 when、trigger",
+                PetRestoreEffect when role == SkillRole.Attack => "的效果 PetRestore 不能放在攻擊技能",
+                PetRestoreEffect when !hasConditions => "的效果 PetRestore 只能放在有發動條件的一級",
+                PetAlwaysActsEffect { Rounds: < 1 } => "的效果 PetAlwaysActs 的 rounds 至少要 1",
+                PetAlwaysActsEffect when waitsOrTriggers || effect.Extension is not null => "的效果 PetAlwaysActs 不能有 when、trigger、extension",
+                PetAlwaysActsEffect when role == SkillRole.Attack => "的效果 PetAlwaysActs 不能放在攻擊技能",
+                PetAlwaysActsEffect when !hasConditions => "的效果 PetAlwaysActs 只能放在有發動條件的一級",
+                PetReviveEffect { Uses: < 1 } => "的效果 PetRevive 的 uses 至少要 1",
+                PetReviveEffect { PercentOfMaximumHitPoints: <= 0 or > 100 } => "的效果 PetRevive 的 percentOfMaximumHitPoints 必須大於 0、最多 100",
+                PetReviveEffect { Rounds: not 0 } => "的效果 PetRevive 的 rounds 必須是 0",
+                PetReviveEffect when waitsOrTriggers => "的效果 PetRevive 不能有 when、trigger",
+                PetReviveEffect when hasConditions => "的效果 PetRevive 只能放在沒有發動條件（常駐）的一級",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return problem;
+            }
+        }
+
+        return null;
+    }
+
     public static string? HexerPartsProblem(SkillLevel level)
     {
         var onHit = level.Strikes.SelectMany(strike => strike.OnHit).ToList();

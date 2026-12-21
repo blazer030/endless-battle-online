@@ -691,4 +691,30 @@ public class SkillSummaryTests
     [Fact]
     public void A_plain_damage_over_time_keeps_its_text() =>
         Assert.Contains("每回合造成 魔法傷害×10% 傷害，4 回合", SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [new DamageOverTimeEffect(TenthOfMagicDamage, 4)])));
+
+    // 規格 skill-effects「Effect text describes the tamer parts」的表
+    public static TheoryData<SkillEffect, string> TamerPartTexts => new()
+    {
+        { new StatChangeEffect(SkillTarget.Pet, SkillStat.PhysicalDamage, 10, null, null, 0), "寵物物理傷害 +10%" },
+        { new StatChangeEffect(SkillTarget.Pet, SkillStat.MagicDamage, 25, null, null, 1), "寵物魔法傷害 +25%，1 回合" },
+        { new StatChangeEffect(SkillTarget.Pet, SkillStat.EntryRate, null, 10, null, 0), "寵物登場率 +10%" },
+        { new PetAssistEffect(80), "寵物在場時追擊 80% 普通攻擊的傷害" },
+        { new PetAssistEffect(98, AlwaysHit: true), "寵物在場時追擊 98% 普通攻擊的傷害（必定命中）" },
+        { new PetAssistEffect(120, true, new PetAssistBonus(50, 30)), "寵物在場時追擊 120% 普通攻擊的傷害（必定命中、寵物 HP 高於 50% 時傷害 +30%）" },
+        { new PetEntryEffect(false), "寵物登場" },
+        { new PetEntryEffect(true) { When = SkillEffectWhen.AnyStrikeHit }, "任一下命中後 擲一次寵物登場" },
+        { new PetRestoreEffect(15), "回復寵物 HP 最大值×15%" },
+        { new PetAlwaysActsEffect(3), "寵物必定行動，3 回合" },
+        { new PetReviveEffect(1, 30), "寵物倒下時以最大 HP 的 30% 回到場上（每場 1 次）" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TamerPartTexts))]
+    public void The_tamer_parts_are_written_out(SkillEffect effect, string text) =>
+        Assert.Contains(text, SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [effect])));
+
+    // 同一張表的條件列
+    [Fact]
+    public void The_pet_condition_is_written_out() =>
+        Assert.Contains("寵物不在場或寵物 HP 低於 50%", SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 50)], [], [new PetEntryEffect(false)])));
 }
