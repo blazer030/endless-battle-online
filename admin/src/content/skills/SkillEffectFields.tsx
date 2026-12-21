@@ -61,6 +61,11 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "DamageToSkillPoints", label: "傷害改扣 SP" },
   { value: "ShortenCooldown", label: "縮短冷卻" },
   { value: "NextHit", label: "下一擊" },
+  { value: "PetAssist", label: "寵物補一下" },
+  { value: "PetEntry", label: "寵物登場" },
+  { value: "PetRestore", label: "替寵物回血" },
+  { value: "PetAlwaysActs", label: "寵物必定行動" },
+  { value: "PetRevive", label: "寵物回場" },
 ]
 
 // 改用另一種護甲只用在物理與魔法傷害（真實傷害不看護甲）
@@ -124,6 +129,23 @@ const modeChoices = (modes: EffectMode[]) =>
   modes.map((value) => ({ value, label: modeLabels[value] }))
 
 const statChoices = skillStatChoices.map((value) => ({ value, label: statLabels[value] }))
+
+// 對象是寵物時能改的能力（與載入時相同）
+const petStats: SkillStat[] = [
+  "PhysicalDamage",
+  "MagicDamage",
+  "PhysicalArmor",
+  "MagicArmor",
+  "HitRating",
+  "EvasionRating",
+  "PhysicalCriticalRating",
+  "MagicCriticalRating",
+  "PhysicalCriticalResistanceRating",
+  "MagicCriticalResistanceRating",
+  "MagicResistanceRating",
+  "StatusResistanceRating",
+  "EntryRate",
+]
 
 const elementChoices = (random: boolean) =>
   skillEffectElements
@@ -280,6 +302,11 @@ const levelOnlyKinds: EffectKind[] = [
   "ShortenCooldown",
   "NextHit",
   "DamageOverTimeBoost",
+  "PetAssist",
+  "PetEntry",
+  "PetRestore",
+  "PetAlwaysActs",
+  "PetRevive",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -324,11 +351,13 @@ export function EffectRowFields({
   const stat = Form.useWatch([...path, "stat"], form) as SkillStat | undefined
   // 技能發動機率只能用百分比；作用在對手的只放在有發動條件的一級（與載入時相同）
   const skillChance = kind === "StatChange" && stat === "SkillActivationChance"
-  // 寵物登場率只給對象是寵物的
+  // 寵物登場率只給對象是寵物的；對象是寵物時只列寵物能改的能力
+  const onPet = kind === "StatChange" && target === "Pet"
   const offeredStats = statChoices.filter(
     (choice) =>
       (choice.value !== "SkillActivationChance" || !alwaysOn || target !== "Opponent") &&
-      (choice.value !== "EntryRate" || target === "Pet"),
+      (choice.value !== "EntryRate" || target === "Pet") &&
+      (!onPet || petStats.includes(choice.value)),
   )
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
   // 開場回合給能力增減與暈眩；命中後的效果都沒有
@@ -337,8 +366,8 @@ export function EffectRowFields({
   const trigger =
     !onHit &&
     (onCaster || kind === "ReduceCooldown" || kind === "GuaranteedStrike" || kind === "Execute")
-  // 對象我方的能力增減不能延長、也沒有開場回合
-  const ownSide = kind === "StatChange" && target === "OwnSide"
+  // 對象我方或寵物的能力增減不能延長、也沒有開場回合
+  const ownSide = (kind === "StatChange" && target === "OwnSide") || onPet
   const opening = !onHit && !ownSide && kind !== undefined && openable(kind)
   const extendable = !onHit && !ownSide && kind !== undefined && extendableKind(kind)
   const stackableRow = !onHit && alwaysOn && stackable({ kind, target, stat, mode })
@@ -483,9 +512,27 @@ export function EffectRowFields({
                 <Select
                   aria-label={`${label} 對象`}
                   options={skillTargets
-                    // 對象是寵物的表單規則還沒做（任務 3.2），先不提供
-                    .filter((value) => value !== "Pet")
+                    // 命中後的效果不能作用在寵物（與載入時相同）
+                    .filter((value) => !onHit || value !== "Pet")
                     .map((value) => ({ value, label: targetLabels[value] }))}
+                  onChange={(next: SkillTarget) => {
+                    // 換到寵物時：能力不是寵物能改的改回物理傷害、依能力改回百分比
+                    if (next === "Pet") {
+                      const row = form.getFieldValue(path) as {
+                        stat?: SkillStat
+                        mode?: EffectMode
+                        percent?: number | null
+                      }
+                      const stat = row.stat !== undefined && petStats.includes(row.stat)
+                      form.setFieldValue(path, {
+                        ...row,
+                        ...(stat ? {} : { stat: "PhysicalDamage" }),
+                        ...(row.mode === "scaling"
+                          ? { mode: "percent", percent: row.percent ?? 0 }
+                          : {}),
+                      })
+                    }
+                  }}
                 />
               </Form.Item>
             </Field>
@@ -496,6 +543,11 @@ export function EffectRowFields({
                   virtual={false}
                   options={offeredStats}
                   onChange={(next: SkillStat) => {
+                    // 登場率只能用固定值
+                    if (next === "EntryRate") {
+                      const row = form.getFieldValue(path) as { amount?: number | null }
+                      form.setFieldValue(path, { ...row, mode: "amount", amount: row.amount ?? 0 })
+                    }
                     if (next === "SkillActivationChance") {
                       const row = form.getFieldValue(path) as { percent?: number | null }
                       form.setFieldValue(path, {
@@ -509,9 +561,17 @@ export function EffectRowFields({
                 />
               </Form.Item>
             </Field>
-            {modeSelect(skillChance ? ["percent"] : ["percent", "amount", "scaling"])}
+            {modeSelect(
+              skillChance
+                ? ["percent"]
+                : onPet
+                  ? stat === "EntryRate"
+                    ? ["amount"]
+                    : ["percent", "amount"]
+                  : ["percent", "amount", "scaling"],
+            )}
             {mode !== "scaling" && modeValue()}
-            {optionalChance}
+            {!onPet && optionalChance}
             {stackableRow && stackingFields}
           </>
         )}
@@ -710,6 +770,37 @@ export function EffectRowFields({
           </>
         )}
         {kind === "Execute" && number("opponentHitPointsBelow", "對手 HP 低於")}
+        {kind === "PetAssist" && (
+          <>
+            {number("percent", "百分比")}
+            <Field>
+              <Form.Item name={[rowName, "alwaysHit"]} valuePropName="checked" label=" ">
+                <Checkbox aria-label={`${label} 必定命中`}>必定命中</Checkbox>
+              </Form.Item>
+            </Field>
+            {optionalNestedNumber(
+              ["bonus", "petHitPointsAbove"],
+              "加成寵物 HP 高於（%，可不填）",
+              "加成寵物 HP 高於",
+              true,
+            )}
+            {optionalNestedNumber(["bonus", "percent"], "加成百分比（可不填）", "加成百分比")}
+          </>
+        )}
+        {kind === "PetEntry" && (
+          <Field>
+            <Form.Item name={[rowName, "rolled"]} valuePropName="checked" label=" ">
+              <Checkbox aria-label={`${label} 擲登場率`}>擲登場率</Checkbox>
+            </Form.Item>
+          </Field>
+        )}
+        {kind === "PetRestore" && number("percentOfMaximumHitPoints", "回復最大 HP %")}
+        {kind === "PetRevive" && (
+          <>
+            {number("uses", "次數", true)}
+            {number("percentOfMaximumHitPoints", "回場最大 HP %")}
+          </>
+        )}
         {kind === "NextHit" && (
           <>
             {optionalNumber("damagePercent", "傷害 %（可不填）", "傷害 %")}

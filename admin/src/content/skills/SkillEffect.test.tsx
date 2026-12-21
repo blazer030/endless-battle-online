@@ -2085,6 +2085,201 @@ describe("skill level effects of the hexer parts", () => {
   })
 })
 
+describe("skill level effects of the tamer parts", () => {
+  const saved = { exists: true, valid: true, error: null }
+  const tamerIds = ["skill-781", "skill-782", "skill-783"]
+  const previewing = (match: (effects: Record<string, unknown>[]) => boolean, text: string) => ({
+    "POST /admin/content/skills/preview": (body: {
+      level: { effects: Record<string, unknown>[] }
+    }) => ({
+      effects: match(body.level.effects) ? text : "其他",
+      problem: null,
+    }),
+  })
+  const renderTamer = (route: Record<string, unknown> = {}) =>
+    renderSkillPage(
+      officialSkills().filter((skill) => tamerIds.includes(skill.id)),
+      {
+        ...Object.fromEntries(tamerIds.map((id) => [`PUT /admin/content/skills/${id}`, saved])),
+        ...route,
+      },
+    )
+  const openLevel = async (id: string, level: number) => {
+    const dialog = await openSkillEdit(id)
+    if (level > 1) {
+      await userEvent.click(within(dialog).getByText(`第 ${level} 級`))
+    }
+    return { dialog, level: within(dialog).getByTestId("active-level") }
+  }
+
+  it.each([
+    ["寵物補一下", ["種類", "百分比", "必定命中", "加成寵物 HP 高於", "加成百分比"]],
+    ["寵物登場", ["種類", "擲登場率"]],
+    ["替寵物回血", ["種類", "回復最大 HP %"]],
+    ["寵物必定行動", ["種類", "回合"]],
+    ["寵物回場", ["種類", "次數", "回場最大 HP %"]],
+  ])("shows only the fields of %s", async (kindLabel, fields) => {
+    renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), kindLabel)
+
+    await waitFor(() => expect(effectFields(dialog).toSorted()).toEqual(fields.toSorted()))
+  })
+
+  // 對象是寵物的能力增減沒有機率、延長、HP 門檻、觸發與開場回合（後端會擋）
+  it("shows only the pet's fields for a stat change on the pet", async () => {
+    renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "寵物")
+
+    await waitFor(() =>
+      expect(effectFields(dialog).toSorted()).toEqual(
+        ["種類", "對象", "能力", "方式", "百分比", "回合"].toSorted(),
+      ),
+    )
+  })
+
+  // 對象是寵物時能力選單只列寵物能用的，含登場率
+  it("offers only the pet's stats on the pet", async () => {
+    renderSkillPage(skillWith([{ ...statChange, target: "Pet" }]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 能力" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("寵物登場率"))
+    expect(visibleOptions()).toEqual([
+      "物理傷害",
+      "魔法傷害",
+      "物理護甲",
+      "魔法護甲",
+      "命中",
+      "迴避",
+      "物理暴擊",
+      "魔法暴擊",
+      "物理暴擊抵抗",
+      "魔法暴擊抵抗",
+      "魔法抵抗",
+      "異常狀態抵抗",
+      "寵物登場率",
+    ])
+  })
+
+  // 登場率只能用固定值
+  it("saves the entry rate of the pet as an amount", async () => {
+    const calls = renderSkillPage(skillWith([{ ...statChange, target: "Pet" }]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 能力" }), "寵物登場率")
+    await setNumber(dialog, "效果 1 固定值", "10")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "StatChange", target: "Pet", stat: "EntryRate", amount: 10, rounds: 3 },
+    ])
+  })
+
+  // 規格 admin-console「Raise the pet's damage of 默契」
+  it("raises the pet's damage of 默契 and previews the text", async () => {
+    const raised = (effects: Record<string, unknown>[]) =>
+      effects.every((effect) => effect.target === "Pet" && effect.percent === 12)
+    const calls = renderTamer(previewing(raised, "寵物物理傷害 +12%、寵物魔法傷害 +12%"))
+    const { dialog, level } = await openLevel("skill-783", 1)
+
+    await setNumber(level, "效果 1 百分比", "12")
+    await setNumber(level, "效果 2 百分比", "12")
+
+    await waitFor(() =>
+      expect(within(level).getByLabelText("效果預覽")).toHaveTextContent("寵物物理傷害 +12%"),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0]!.effects).toEqual([
+      { kind: "StatChange", target: "Pet", stat: "PhysicalDamage", percent: 12, rounds: 0 },
+      { kind: "StatChange", target: "Pet", stat: "MagicDamage", percent: 12, rounds: 0 },
+    ])
+  })
+
+  // 規格 admin-console「Add the bonus to 夾擊」
+  it("adds the bonus to 夾擊 and previews the text", async () => {
+    const bonus = { petHitPointsAbove: 50, percent: 30 }
+    const text = "寵物補一下 116%（必定命中、寵物 HP 高於 50% 時傷害 +30%）"
+    const calls = renderTamer(
+      previewing((effects) => JSON.stringify(effects[0]?.bonus) === JSON.stringify(bonus), text),
+    )
+    const { dialog, level } = await openLevel("skill-781", 9)
+
+    await setNumber(level, "效果 1 加成寵物 HP 高於", "50")
+    await setNumber(level, "效果 1 加成百分比", "30")
+
+    await waitFor(() =>
+      expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(
+        "寵物 HP 高於 50% 時傷害 +30%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[8]!.effects[0]).toEqual({
+      kind: "PetAssist",
+      percent: 116,
+      alwaysHit: true,
+      bonus,
+      rounds: 0,
+    })
+  })
+
+  it("drops the bonus of 夾擊 when it is cleared", async () => {
+    const calls = renderTamer()
+    const { dialog, level } = await openLevel("skill-781", 10)
+
+    await userEvent.clear(within(level).getByLabelText("效果 1 加成寵物 HP 高於"))
+    await userEvent.clear(within(level).getByLabelText("效果 1 加成百分比"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[9]!.effects[0]).toEqual({
+      kind: "PetAssist",
+      percent: 120,
+      alwaysHit: true,
+      rounds: 0,
+    })
+  })
+
+  it("saves a pet revive chosen from the kinds", async () => {
+    const calls = renderSkillPage(alwaysOnWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "寵物回場")
+    await setNumber(dialog, "效果 1 回場最大 HP %", "40")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "PetRevive", uses: 1, percentOfMaximumHitPoints: 40, rounds: 0 },
+    ])
+  })
+
+  it("offers neither the tamer kinds nor the pet target after a hit", async () => {
+    renderSkillPage(
+      attackSkillWith([]).map((skill) => ({
+        ...skill,
+        levels: skill.levels.map((level) => ({
+          ...level,
+          strikes: level.strikes!.map((strike) => ({ ...strike, onHit: [statChange] })),
+        })),
+      })) as never,
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+    await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
+    for (const kind of ["寵物補一下", "寵物登場", "替寵物回血", "寵物必定行動", "寵物回場"]) {
+      expect(visibleOptions()).not.toContain(kind)
+    }
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 對象" }))
+    await waitFor(() => expect(visibleOptions()).toContain("對手"))
+    expect(visibleOptions()).not.toContain("寵物")
+  })
+})
+
 describe("official skill content", () => {
   it("goes through the converter unchanged for all 127 skills", () => {
     const dtos = officialSkills()

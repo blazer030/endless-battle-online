@@ -191,6 +191,26 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the tamer parts」的 Round trip：馴獸師的四招讀出、原樣寫回，草稿與正式內容相同
+    [Theory]
+    [InlineData("skill-781")]
+    [InlineData("skill-782")]
+    [InlineData("skill-783")]
+    [InlineData("skill-612")]
+    public async Task Tamer_skills_round_trip(string skillId)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
     // 一筆出手；hits 是 null 時不寫這個鍵
     private static JsonObject StrikeNode(int? hits, string? judgedAs = null)
     {
