@@ -335,7 +335,10 @@ public static class WogBattle
                 petOnField = false;
                 petFalls++;
                 petFighter.Caster.EndLastingEffects();
+                petFighter.Caster.Unsilence();
                 monsterFighter.Caster.EndEffectsOn(CombatSide.Pet);
+                monsterFighter.Caster.AimPendingStrikes(CombatSide.Pet, CombatSide.Player);
+                rescueDue.Remove(petFighter);
                 events.Add(new PetDefeatEvent(battleEvent.AtSeconds, pet!.Name));
                 if (monsterTarget == petFighter)
                 {
@@ -364,7 +367,11 @@ public static class WogBattle
             events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Level, playerFighter.ManaPoints, Heal: 0,
                 Triggered: true, TriggerKind: SkillTriggerKind.PetRevived));
             events.Add(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
+            ApplyModifiers();
         }
+
+        // fallsBefore 之後倒下過：HP 是 0，或是寵物而且之後倒下過（回場後 HP 不是 0，但那件事後面還沒結算的部分照牠倒著算）
+        bool FellSince(Fighter fighter, int fallsBefore) => fighter.HealthPoints == 0 || (fighter == petFighter && petFalls != fallsBefore);
 
         // 傷害引起的事（撐住、斬殺、反射、事件）都結算完之後，受到傷害的每一方檢查低血回復（規格 skill-effects「Restoring once when HP falls low」）：
         // 還活著、HP 低於門檻、這場還有次數時回復，記一筆觸發的技能事件，時間跟著那次傷害、不佔時間；同一方有好幾招時照欄位順序，各自看輪到時的 HP
@@ -573,6 +580,7 @@ public static class WogBattle
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
             var firstThrown = true;
+            var fallsBefore = petFalls;
             for (var hit = 0; hit < hits; hit++)
             {
                 if (strikeHits.Count > 0 && !progress.Throws(strikeHits[hit]))
@@ -648,13 +656,13 @@ public static class WogBattle
                     }
                 }
 
-                if (normalAttack && defender.HealthPoints > 0 && hitPart)
+                if (normalAttack && !FellSince(defender, fallsBefore) && hitPart)
                 {
                     FollowUp(attacker, attacker == playerFighter ? hitKinds : [landedPart!.Kind], hitSeconds);
                 }
 
-                // 攻擊方（可能是寵物）在追加出手裡被反射打倒時，剩下的下不打
-                if (Over() || attacker.HealthPoints == 0)
+                // 攻擊方（可能是寵物）在追加出手裡被反射打倒時（寵物回場了也算），剩下的下不打
+                if (Over() || FellSince(attacker, fallsBefore))
                 {
                     break;
                 }
@@ -662,7 +670,7 @@ public static class WogBattle
 
             // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效。落在這時的目標
             var waitedOn = OpponentOf(attacker);
-            if (strikeHits.Count > 0 && attacker.HealthPoints > 0
+            if (strikeHits.Count > 0 && !FellSince(attacker, fallsBefore)
                 && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
                     waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), opponentMaxHealthPoints: waitedOn.Initial.MaxHealthPoints) is { } waited)
             {
@@ -719,18 +727,19 @@ public static class WogBattle
         bool LandEach()
         {
             var landed = false;
+            var fallsBefore = petFalls;
             foreach (var fighter in Fighters())
             {
                 foreach (var pending in fighter.Caster.TakeDueStrikes())
                 {
-                    if (fighter == petFighter && petFallen)
+                    if (fighter == petFighter && (petFallen || petFalls != fallsBefore))
                     {
                         continue;
                     }
 
                     landed = true;
                     fighter.Caster.BeginLanding(pending);
-                    if (Land(fighter, pending))
+                    if (Land(fighter, pending, fallsBefore))
                     {
                         return true;
                     }
@@ -749,13 +758,13 @@ public static class WogBattle
         // 一份延遲出手落下：記一筆觸發的技能事件，再照出手清單打每一下，整次佔一個動作、各下平均分在裡面。不是一次行動：
         // 不擲暈眩、不算普通攻擊、不追加出手，迴避觸發的必定命中與必定暴擊不用在它身上、也不被它用掉。
         // 怪物的打發動那一回合的目標，是寵物而寵物已經退場時改打主角。回傳主角或怪物倒下
-        bool Land(Fighter attacker, PendingStrikes pending)
+        bool Land(Fighter attacker, PendingStrikes pending, int fallsBefore)
         {
             if (attacker == monsterFighter)
             {
                 AimAt(pending.Target switch
                 {
-                    CombatSide.Pet when !petFallen => petFighter!,
+                    CombatSide.Pet when !FellSince(petFighter!, fallsBefore) => petFighter!,
                     CombatSide.Pet or CombatSide.Player => playerFighter,
                     _ => throw new ArgumentOutOfRangeException(nameof(pending), pending.Target, "怪物的延遲出手只會打寵物或主角"),
                 });
@@ -925,17 +934,19 @@ public static class WogBattle
         // executes：攻擊方的斬殺照常試（寵物補的一下不試）
         (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, bool executes = true)
         {
+            var fallsBefore = petFalls;
             var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
             result = result.Lowered(skillPointsLoss);
             Damage(defender, result.Damage);
             Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, result.Damage, result.ElementMultiplier, defender.HealthPoints)
                 { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
-            if (executes)
+            // 這一下（或它的斬殺）打倒寵物時，就算寵物馬上回場，也不再斬殺、不反射
+            if (executes && !FellSince(defender, fallsBefore))
             {
                 Execute(attacker, defender, result, atSeconds);
             }
 
-            var reflectedDown = Reflect(defender, attacker, result, atSeconds);
+            var reflectedDown = !FellSince(defender, fallsBefore) && Reflect(defender, attacker, result, atSeconds);
             Rescue(atSeconds);
             if (!reflectedDown && EvadedPhysical(result) && defender.Caster.Evaded())
             {
@@ -986,10 +997,9 @@ public static class WogBattle
             }
 
             var fallsBefore = petFalls;
-            bool Down() => attacker.HealthPoints == 0 || (attacker == petFighter && petFalls != fallsBefore);
             foreach (var (equipped, effect) in holder.Caster.Reflects())
             {
-                if (Down())
+                if (FellSince(attacker, fallsBefore))
                 {
                     break;
                 }
@@ -1012,7 +1022,7 @@ public static class WogBattle
                 RescueReflected(attacker, atSeconds);
             }
 
-            return Down();
+            return FellSince(attacker, fallsBefore);
         }
 
         // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：
@@ -1182,6 +1192,7 @@ public static class WogBattle
                     continue;
                 }
 
+                var fallsBefore = petFalls;
                 foreach (var (equipped, amount, layers) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
                     // 強化持續傷害：自己的百分比合計與暴擊，都在乘抵抗率與捨入之前（規格 skill-effects「Strengthening damage over time」）
@@ -1203,7 +1214,7 @@ public static class WogBattle
                     Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                         caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side, Layers = layers, Critical = criticalDamage is not null });
                     Rescue(tickSeconds);
-                    if (target.HealthPoints == 0)
+                    if (FellSince(target, fallsBefore))
                     {
                         if (target == petFighter)
                         {

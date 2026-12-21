@@ -258,6 +258,18 @@ public sealed class SkillCaster
 
     public void EndLandings() => landing = false;
 
+    // 等著落下、打 from 的延遲出手改打 to（怪物瞄準的寵物倒下時改打主角，寵物回場後也不變）
+    public void AimPendingStrikes(CombatSide from, CombatSide to)
+    {
+        for (var index = 0; index < pendingStrikes.Count; index++)
+        {
+            if (pendingStrikes[index].Target == from)
+            {
+                pendingStrikes[index] = pendingStrikes[index] with { Target = to };
+            }
+        }
+    }
+
     // 這一回合（開頭還沒倒數，所以是 round + 1）要落下的延遲出手，照發動的先後；拿走後就不再等
     public IReadOnlyList<PendingStrikes> TakeDueStrikes()
     {
@@ -445,6 +457,9 @@ public sealed class SkillCaster
 
     // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
     public void Silence(int rounds) => silencedRounds = Math.Max(silencedRounds, rounds > 0 ? rounds + LandingOffset : 0);
+
+    // 這一方倒下（寵物）：對手的封鎖跟著對手落在牠身上的其他效果一起結束
+    public void Unsilence() => silencedRounds = 0;
 
     private readonly Dictionary<EquippedSkill, int> enduredUses = new(ByReference);
 
