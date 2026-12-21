@@ -1,5 +1,14 @@
 ## MODIFIED Requirements
 
+### Requirement: Companions entrance
+
+The entrance SHALL show two doors, the stable with Mira above and the mercenary hall with Barton below, each with a line and a status chip, and clicking a door SHALL open its page. Mira SHALL say `獸欄空蕩蕩的……抓到寵物就帶來給我照顧吧！` without pets, `<name>今天也很有精神喔！要來看看牠們嗎？` with a carried pet, and `孩子們都在欄裡等你呢，今天要帶誰出門？` otherwise; Barton SHALL say `想找人手？名冊上的傢伙個個都能打。` without a contract, `<name>還在<place>幹活，契約我幫你顧著。` while fighting and `<name>在後頭磨刀，隨時可以再派出去。` while resting. The stable chip SHALL read `寵物 n / <maximum>` with the maximum the pet listing gives (10), followed by `・<name> 攜帶中` when a pet is carried; the hall chip SHALL read `<name>・戰鬥中`, `<name>・休息中` or `沒有契約`.
+
+#### Scenario: Entrance with a carried pet and a fighting mercenary
+
+- **WHEN** the character has two pets with 小風 carried and a contract named 葛雷 fighting at 迷霧森林
+- **THEN** Mira says `小風今天也很有精神喔！要來看看牠們嗎？` with the chip `寵物 2 / 10・小風 攜帶中`, and Barton says `葛雷還在迷霧森林幹活，契約我幫你顧著。` with the chip `葛雷・戰鬥中`
+
 ### Requirement: Companions layout follows the stage height
 
 On the hall the counter SHALL start at pt = 330 − (844 − H) × 0.45 (rounded) for stage height H, and on the stable at pt = 250 − (780 − H) × 0.32 (rounded); the scene above it SHALL be pt + 20 tall, and the pet details, fruits, candidates and contract SHALL scroll inside the counter's remaining height; the page itself SHALL NOT scroll. On the stable the action row SHALL stay at the bottom of the counter at every stage height and SHALL NOT scroll with the details.
