@@ -479,6 +479,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 存 `gemini/spellblade-m-pose/gemini-pose.webp` → `post11.py … trial-gempose-spellblade-m` → 放大 1.75 倍到 `spellblade-m-pose-x175/`，cell7 換成男盜賊那格（照兩者待機高度比再乘 1.75，倍率 1.03）→ `make.py spellblade-m-pose-x175 sbmtpl`。畫風錨點 `sbmstyle-codex-idle.png` 用現用待機格。
   - Codex brief `sbmbrief-*`：外觀照現用（暗灰青短亂髮、深石板靛藍長大衣配銀灰花紋滾邊、米白內衣、鋼肩甲護臂護膝、棕皮手套、深棕長靴、紫寶石細劍）；Gemini 畫了披肩，現用沒有，寫「沒有另外的披肩，後面飄的是大衣下襬」。舉起、揮擊寫同一隻右手；B 張閃避寫「那格是另一個戴兜帽的盜賊，只照他的動作，細劍拿在他拿匕首的位置」。`run-sbm.sh` 三張一次過（膚色三張都在 (251～253,214～216,181～185)，不用校正）。
   - `post.py sbmcfg src=spellblade-m-pose-x175`（比例 0.755、0.758、0.759）→ `post11.py codexfromgem/sbmcfg-4x3.png spellblade-m-codexfromgem trial-sbmcfg-spellblade-m`（432×331，anchor 0.9305）。對照 `compare4.py sbm` → `shots/cfg4sbm-*.png`。素材庫 v622 放候選（`spellblade-m-codexgem`＝ad76481f…）。
+  - 12/21 第二版：使用者說「gemini 的圖有錯，應該沒有披風才對」。三份說明把「披風畫成大衣下襬」改成：沒有披風、肩上也不掛東西，圖 1 身後飄的布是錯的、不要理；大衣開衩下襬照圖 2 垂在腿邊，只隨動作輕擺、不往後飛（第一版說明另存 `sbmbrief-*-v1.txt`，圖在 `codex/sbm-v1/`）。重跑後比例 0.761、0.862、0.771，膚色 A (253,220,191)、B (251,215,189)、C (252,218,187)，差距小、不校正；432×330，anchor 0.9303。素材庫 v623 候選換成新版（`spellblade-m-codexgem`＝8b1ec8c1…；有披風的第一版檔案留在 `out/spellblade-m-codexgem-cape.webp`）。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
