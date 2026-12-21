@@ -16,6 +16,9 @@ public sealed record SkillCast(
     // 要解除施放者身上幾個減益；沒有解除減益的效果時為 0
     public int Cleanses { get; init; }
 
+    // 對象是我方的淨化要解除幾個減益（全部給同一個對象）；只有主角的才由戰鬥選對象，其他施放者解自己的
+    public int AllyCleanses { get; init; }
+
     // 這次發動擲中施放時放大的技能（欄位順序、每個技能一筆）；沒有時空的
     public IReadOnlyList<EquippedSkill> AmplifiedBy { get; init; } = [];
 
@@ -1237,7 +1240,8 @@ public sealed class SkillCaster
                 healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost)
             {
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
-                Cleanses = atActivation.OfType<CleanseEffect>().Sum(effect => effect.Count),
+                Cleanses = atActivation.OfType<CleanseEffect>().Where(effect => effect.Target is null).Sum(effect => effect.Count),
+                AllyCleanses = atActivation.OfType<CleanseEffect>().Where(effect => effect.Target == AllyTarget.Ally).Sum(effect => effect.Count),
                 AmplifiedBy = amplifiedBy,
                 PetEntries = [.. atActivation.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
                 PetRestorePercent = atActivation.OfType<PetRestoreEffect>().Sum(restore => restore.PercentOfMaximumHitPoints),

@@ -1,0 +1,116 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Domain.Battle;
+
+// 規格 skill-effects「Restores and cleanses can go to an ally」的 Cleanse：主角身上有減益就解主角的，否則寵物身上有就解寵物的，都沒有就不做事。
+// 減益用怪物的「物理傷害 −50%（5 回合）」：主角與寵物物理傷害都是 100，被削弱時打 50，同一回合兩邊的出手都看得到。
+// 三方戰鬥值相同（命中 70、暴擊 20），擲 0.5 都打中、不暴擊。怪物的減益落在那一回合的目標身上：寵物有動的回合是寵物，否則是主角。
+// 主角的淨化（機率 100、冷卻 1）第 1 回合發動（還沒有減益）、第 3 回合再發動；寵物登場率 60，第 1 回合擲 0.99 時不登場、第 2 回合登場
+public class AllyCleanseTests
+{
+    private static readonly BattleRatings Ratings = new(10, 10, 10, 10, 10, 10, 10, StatusResistance: 0);
+
+    private static CombatantState Hero(int healthPoints = 2000) =>
+        new(healthPoints, 2000, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(100), null, 0, 0, Agility: 1000, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100)
+            { EntryRatings = Ratings };
+
+    private static CombatantState Monster(int at = 1) =>
+        new(1_000_000, 1_000_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(at), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings };
+
+    private static BattlePet Pet() =>
+        new("小白", new CombatantState(1000, 1000, 100, 100, Damage.Fixed(100), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings }, [], EntryPercent: 60);
+
+    private static EquippedSkill Support(string id, int slot, int cooldown, SkillCondition condition, params SkillEffect[] effects) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, cooldown, [condition], [], effects)])
+            { Role = SkillRole.Support }, 1, slot);
+
+    private static readonly SkillCondition Always = new(SkillConditionKind.Chance, 100);
+
+    private static EquippedSkill Purify(AllyTarget? target = AllyTarget.Ally) => Support("purify", 1, 1, Always, new CleanseEffect(1) { Target = target });
+
+    private static StatChangeEffect Weaken() => new(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, 5);
+
+    // 第 1 回合落在目標身上
+    private static readonly EquippedSkill Curse = Support("curse", 1, 200, Always, Weaken());
+
+    // 怪物 HP 不滿（第 1 回合被打過）才發動：第 2 回合落在目標身上
+    private static readonly EquippedSkill Hex = Support("hex", 2, 200, new SkillCondition(SkillConditionKind.HitPointsBelow, 100), Weaken());
+
+    private static List<BattleEvent> Round(BattleOutcome outcome, int round) =>
+        [.. outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { } start || start.Round != round).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
+
+    private static int DamageBy(BattleOutcome outcome, int round, CombatSide attacker) =>
+        Round(outcome, round).OfType<AttackEvent>().First(attack => attack.Attacker == attacker).Damage;
+
+    // 例表「who is cleansed」：第 3 回合淨化之後，主角與寵物各打多少
+    [Theory]
+    [InlineData("the pet only", 100, 100)]
+    [InlineData("the hero only", 100, 100)]
+    [InlineData("both", 100, 50)]
+    [InlineData("neither", 100, 100)]
+    public void The_cleanse_goes_to_the_ally_that_has_a_harmful_effect(string on, int heroDamage, int petDamage)
+    {
+        // 寵物第 1 回合登場時減益落在寵物；不登場時落在主角，「both」再由 Hex 在第 2 回合（寵物登場、有動）落在寵物
+        var (monsterSkills, random) = on switch
+        {
+            "the pet only" => ((EquippedSkill[])[Curse], new ScriptedRandom(0.5)),
+            "the hero only" => ([Curse], new ScriptedRandom(0.5, 0.99)),
+            "both" => ([Curse, Hex], new ScriptedRandom(0.5, 0.99)),
+            _ => ([], new ScriptedRandom(0.5)),
+        };
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [Purify()], null, random, Pet(), monsterSkills: monsterSkills);
+
+        var weakenedBefore = on switch
+        {
+            "the pet only" => DamageBy(outcome, 2, CombatSide.Pet),
+            "the hero only" or "both" => DamageBy(outcome, 2, CombatSide.Player),
+            _ => 50,
+        };
+        Assert.Equal(50, weakenedBefore);
+        Assert.Contains(Round(outcome, 3), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "purify" });
+        Assert.Equal((heroDamage, petDamage), (DamageBy(outcome, 3, CombatSide.Player), DamageBy(outcome, 3, CombatSide.Pet)));
+    }
+
+    // 「The heal and the cleanse of one cast go to different allies」：主角 1900／2000，第 1 回合寵物沒登場、怪物（一下 600）的減益落在主角、打主角到 1300；
+    // 第 2 回合寵物登場、被打到 400。第 3 回合我方任一個低於 50%（寵物 40%）時發動：補血給比例較低的寵物、淨化給有減益的主角
+    [Fact]
+    public void The_heal_and_the_cleanse_of_one_cast_go_to_different_allies()
+    {
+        var both = Support("both", 1, 200, new SkillCondition(SkillConditionKind.AllyHitPointsBelow, 50),
+            new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 3)], null, 0) { Target = AllyTarget.Ally },
+            new CleanseEffect(1) { Target = AllyTarget.Ally });
+
+        var outcome = WogBattle.Run(Hero(1900), Monster(600), [both], null, new ScriptedRandom(0.5, 0.99), Pet(), monsterSkills: [Curse]);
+
+        Assert.Equal(50, DamageBy(outcome, 2, CombatSide.Player));
+        var third = Round(outcome, 3);
+        var cast = third.FindIndex(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "both" });
+        Assert.Equal((CombatSide.Pet, 300), third[cast + 1] is SkillEvent { } healed ? (healed.Caster, healed.Heal) : default);
+        Assert.Equal(100, DamageBy(outcome, 3, CombatSide.Player));
+    }
+
+    // 沒有 target 的淨化仍只解施放者自己的（馴獸師那條）：寵物身上的減益第 3 回合還在
+    [Fact]
+    public void A_cleanse_without_target_leaves_the_pet_weakened()
+    {
+        var outcome = WogBattle.Run(Hero(), Monster(), [Purify(null)], null, new ScriptedRandom(0.5), Pet(), monsterSkills: [Curse]);
+
+        Assert.Equal(50, DamageBy(outcome, 3, CombatSide.Pet));
+    }
+
+    // 沒帶寵物：同一顆種子下，事件和沒寫 target 的淨化完全相同
+    [Fact]
+    public void Without_a_pet_it_cleanses_as_without_target()
+    {
+        var ally = WogBattle.Run(Hero(), Monster(150), [Purify()], null, new SeededRandom(9), null, monsterSkills: [Curse]);
+        var self = WogBattle.Run(Hero(), Monster(150), [Purify(null)], null, new SeededRandom(9), null, monsterSkills: [Curse]);
+
+        Assert.Equal(self.Events, ally.Events);
+    }
+}

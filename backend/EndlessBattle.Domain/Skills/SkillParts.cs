@@ -291,7 +291,11 @@ public sealed record ShortenCooldownEffect(double Percent) : SkillEffect(0);
 public sealed record RescueEffect(int HitPointsBelow, double PercentOfMaximumHitPoints, int Uses, int Rounds = 0) : SkillEffect(Rounds);
 
 // 發動時解除施放者身上最多 Count 個減益（規格 skill-effects「Removing harmful effects from the caster」）
-public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Rounds);
+public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Rounds)
+{
+    // Ally：解除我方有減益的一個身上的（主角優先，規格 skill-effects「Restores and cleanses can go to an ally」）；null 是施放者自己
+    public AllyTarget? Target { get; init; }
+}
 
 // 寵物在主角的攻擊技能出手後補一下（規格 skill-effects「The pet strikes along with an attack skill」）：照來源是普通攻擊、倍率 Percent 的一下，由寵物打。
 // AlwaysHit、Bonus 沒寫是 null（內容寫成 null 在載入時被拒絕）
