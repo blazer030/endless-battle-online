@@ -449,6 +449,26 @@ public sealed class SkillCaster
     private readonly Dictionary<EquippedSkill, int> enduredUses = new(ByReference);
 
     // HP 會歸零時：生效中、這場還有次數的撐住用掉一次並回傳那一招；沒有時 null
+    // 主角帶的寵物倒下：照欄位順序找還有次數的寵物回場，用掉一次，回傳那一招與回場的 HP 比例；沒有時 null（規格 skill-effects「Returning a fallen pet」）
+    public (EquippedSkill Skill, double PercentOfMaximumHitPoints)? RevivePet()
+    {
+        foreach (var equipped in skills.Where(IsInEffect))
+        {
+            var revives = ActiveEffects(equipped).OfType<PetReviveEffect>().ToList();
+            var used = petRevivedUses.GetValueOrDefault(equipped);
+            if (used < revives.Sum(effect => effect.Uses))
+            {
+                petRevivedUses[equipped] = used + 1;
+                return (equipped, revives[0].PercentOfMaximumHitPoints);
+            }
+        }
+
+        return null;
+    }
+
+    // 每招寵物回場用過的次數；每場從 0 起
+    private readonly Dictionary<EquippedSkill, int> petRevivedUses = new(ByReference);
+
     public EquippedSkill? Endure()
     {
         foreach (var equipped in skills.Where(IsInEffect))

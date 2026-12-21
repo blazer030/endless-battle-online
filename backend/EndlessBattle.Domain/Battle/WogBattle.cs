@@ -48,6 +48,9 @@ public static class WogBattle
         var monsterTarget = playerFighter;
         // 寵物這回合有沒有動：寵物步驟決定，整回合不變
         var petActs = false;
+
+        // 寵物倒下過幾次（回場後再倒下也算）
+        var petFalls = 0;
         // 對手落在這一方的技能發動機率增減，擲 Chance 條件時當下取（規格 skill-effects「Changing the activation chance of skills」）
         playerFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Player).EnemySkillActivationChance;
         if (petFighter is not null)
@@ -330,6 +333,7 @@ public static class WogBattle
             {
                 petFallen = true;
                 petOnField = false;
+                petFalls++;
                 petFighter.Caster.EndLastingEffects();
                 monsterFighter.Caster.EndEffectsOn(CombatSide.Pet);
                 events.Add(new PetDefeatEvent(battleEvent.AtSeconds, pet!.Name));
@@ -338,7 +342,28 @@ public static class WogBattle
                     AimAt(playerFighter);
                     ApplyModifiers();
                 }
+
+                RevivePet(battleEvent.AtSeconds);
             }
+        }
+
+        // 主角的寵物回場（規格 skill-effects「Returning a fallen pet」）：倒下的事件後、同一個時間記主角的技能事件與登場事件；
+        // 這回合寵物不再行動、怪物照樣打主角，下一次寵物步驟起和在場的寵物一樣
+        void RevivePet(double atSeconds)
+        {
+            if (playerFighter.Caster.RevivePet() is not var (skill, percent))
+            {
+                return;
+            }
+
+            var maximum = petFighter!.Initial.MaxHealthPoints;
+            petFighter.HealthPoints = Math.Max(1, (int)Math.Round(maximum * percent / 100, MidpointRounding.AwayFromZero));
+            petFallen = false;
+            petOnField = true;
+            petActs = false;
+            events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Level, playerFighter.ManaPoints, Heal: 0,
+                Triggered: true, TriggerKind: SkillTriggerKind.PetRevived));
+            events.Add(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
         }
 
         // 傷害引起的事（撐住、斬殺、反射、事件）都結算完之後，受到傷害的每一方檢查低血回復（規格 skill-effects「Restoring once when HP falls low」）：
@@ -952,6 +977,7 @@ public static class WogBattle
         // 打中 holder 的一下結算、事件記下之後，holder 生效中的反射照生效的順序各反射一次（規格 skill-effects「Reflecting damage back」）：
         // 這一下把 holder 打到 0 HP 時不反射；攻擊方倒下後後面的不再反射。每次反射記一筆觸發的技能事件，時間跟著那一下。
         // 反射落在打出這一下的那一方（寵物打的反射回寵物）。回傳攻擊方是否被反射打倒
+        // 回傳攻擊方有沒有被反射打倒；寵物倒下後又回場也算（那次出手停下）
         bool Reflect(Fighter holder, Fighter attacker, StrikeResult result, double atSeconds)
         {
             if (holder.HealthPoints == 0)
@@ -959,9 +985,11 @@ public static class WogBattle
                 return false;
             }
 
+            var fallsBefore = petFalls;
+            bool Down() => attacker.HealthPoints == 0 || (attacker == petFighter && petFalls != fallsBefore);
             foreach (var (equipped, effect) in holder.Caster.Reflects())
             {
-                if (attacker.HealthPoints == 0)
+                if (Down())
                 {
                     break;
                 }
@@ -984,7 +1012,7 @@ public static class WogBattle
                 RescueReflected(attacker, atSeconds);
             }
 
-            return attacker.HealthPoints == 0;
+            return Down();
         }
 
         // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：

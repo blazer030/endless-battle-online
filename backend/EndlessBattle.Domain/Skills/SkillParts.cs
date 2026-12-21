@@ -294,6 +294,9 @@ public sealed record PetAssistBonus(int PetHitPointsAbove, double Percent);
 // 持續期間主角帶的、在場的寵物每個寵物步驟都不擲活力就行動；延續的暈眩仍先擲（規格 skill-effects「Keeping the pet active」）
 public sealed record PetAlwaysActsEffect(int Rounds) : SkillEffect(Rounds);
 
+// 主角帶的寵物倒下時用掉一次，讓牠以最大 HP 的這個比例回到場上；次數每場重算（規格 skill-effects「Returning a fallen pet」）
+public sealed record PetReviveEffect(int Uses, double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
+
 // 主角帶的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：Rolled 時擲一次登場率，否則登場率大於 0 就直接登場
 public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(Rounds);
 
