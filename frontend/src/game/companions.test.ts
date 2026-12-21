@@ -8,13 +8,15 @@ import {
   companionsCounterTop,
   deployGroups,
   stableCounterTop,
+  activationText,
+  experienceBar,
+  personalityBonus,
   feedEffect,
   fruitDisabled,
   hallChip,
   intimacyRatio,
   keeperLine,
   miraGreeting,
-  satietyRatio,
   shortPrice,
   stableChip,
   type KeeperEvent,
@@ -149,15 +151,13 @@ test.each([
   expect(stableCounterTop(height)).toBe(top)
 })
 
-// 規格 companions-screen：Bars for a pet——飽腹、親密以 100 為滿，登場率以 40% 為滿
+// 規格 companions-screen：Bars for a pet——親密以 100 為滿，登場率以 100% 為滿
 test("Ratios_CapAtFull", () => {
-  expect(satietyRatio(72)).toBeCloseTo(0.72)
-  expect(satietyRatio(130)).toBe(1)
   expect(intimacyRatio(100)).toBe(1)
   expect(intimacyRatio(20)).toBeCloseTo(0.2)
-  expect(activationRatio(20)).toBeCloseTo(0.5)
-  expect(activationRatio(40)).toBe(1)
-  expect(activationRatio(52)).toBe(1)
+  expect(activationRatio(44)).toBeCloseTo(0.44)
+  expect(activationRatio(60)).toBeCloseTo(0.6)
+  expect(activationRatio(130)).toBe(1)
 })
 
 // 規格 companions-screen：prices 表
@@ -232,4 +232,40 @@ test.each([
 ])("FeedCooldownElapsed_FromTheRemainingTime %#", (remaining, elapsed) => {
   const now = new Date("2026-11-14T08:00:00Z")
   expect(feedCooldownElapsed(new Date(now.getTime() + remaining), now)).toBe(elapsed)
+})
+
+// 規格 companions-screen「Bars for a pet」：300 / 800 → 37.5%；登場率 44 → 44%、「44.0%」
+test("experienceBar_ShowsExperienceAgainstTheNextLevel", () => {
+  expect(experienceBar(makePet({ level: 8, experience: 300, experienceToNextLevel: 800 }))).toEqual(
+    {
+      ratio: 0.375,
+      text: "300 / 800",
+      max: false,
+    },
+  )
+  expect(
+    experienceBar(makePet({ level: 30, experience: 1250, experienceToNextLevel: 3000 })).text,
+  ).toBe("1,250 / 3,000")
+  expect(activationRatio(44)).toBeCloseTo(0.44)
+  expect(activationText(44)).toBe("44.0%")
+  expect(activationText(32.4)).toBe("32.4%")
+})
+
+// 規格 companions-screen「Experience at the highest level」：Lv 200 → 滿、MAX
+test("experienceBar_IsFullAndMaxAtLevel200", () => {
+  expect(experienceBar(makePet({ level: 200, experience: 0, experienceToNextLevel: 0 }))).toEqual({
+    ratio: 1,
+    text: "MAX",
+    max: true,
+  })
+})
+
+// 規格 companions-screen「personality bonus」表
+test.each([
+  ["Aggressive", "物理傷害 +10%"],
+  ["Cold", "魔法傷害 +10%"],
+  ["Ironwall", "最大 HP +10%"],
+  ["Desperate", "登場率 +10%"],
+] as const)("personalityBonus_%s", (personality, text) => {
+  expect(personalityBonus(personality)).toBe(text)
 })

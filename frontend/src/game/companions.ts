@@ -1,6 +1,7 @@
 import { formatNumber } from "./format"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
-import type { Pet, PetFood, PetsVo } from "./pets"
+import type { Pet, PetBonusKind, PetFood, PetPersonality, PetsVo } from "./pets"
+import { baseStatLabels } from "./stats"
 import type { WorldAreaVo } from "./world"
 import { CounterReferenceHeight } from "./stageLayout"
 
@@ -118,10 +119,77 @@ export const stableCounterTop = (stageHeight: number) =>
 
 const ratio = (value: number, full: number) => Math.min(1, Math.max(0, value / full))
 
-// 飽腹、親密以 100 為滿，登場率以 40% 為滿
-export const satietyRatio = (satiety: number) => ratio(satiety, 100)
+// 親密以 100 為滿，登場率以 100% 為滿（飽腹不顯示）
 export const intimacyRatio = (intimacy: number) => ratio(intimacy, 100)
-export const activationRatio = (percent: number) => ratio(percent, 40)
+export const activationRatio = (percent: number) => ratio(percent, 100)
+export const activationText = (percent: number) => `${percent.toFixed(1)}%`
+
+export type ExperienceBar = { readonly ratio: number; readonly text: string; readonly max: boolean }
+
+// 經驗條：經驗 / 下一級所需；最高等級時全滿、寫 MAX
+export const experienceBar = (
+  pet: Pick<Pet, "level" | "maxLevel" | "experience" | "experienceToNextLevel">,
+): ExperienceBar =>
+  pet.level >= pet.maxLevel || pet.experienceToNextLevel <= 0
+    ? { ratio: 1, text: "MAX", max: true }
+    : {
+        ratio: ratio(pet.experience, pet.experienceToNextLevel),
+        text: `${formatNumber(pet.experience)} / ${formatNumber(pet.experienceToNextLevel)}`,
+        max: false,
+      }
+
+// 四項加成的名稱，順序同果實槽
+export const petBonusLabels: Record<PetBonusKind, string> = {
+  PhysicalDamage: "物理傷害",
+  MagicDamage: "魔法傷害",
+  HealthPoints: "最大 HP",
+  Entry: "登場率",
+}
+
+// 個性加的那一項（固定 +10%）
+const personalityBonusKinds: Record<PetPersonality, PetBonusKind> = {
+  Aggressive: "PhysicalDamage",
+  Cold: "MagicDamage",
+  Ironwall: "HealthPoints",
+  Desperate: "Entry",
+}
+
+export const personalityBonus = (personality: PetPersonality) =>
+  `${petBonusLabels[personalityBonusKinds[personality]]} +10%`
+
+// 寵物的能力與戰鬥數值，名稱與順序同角色頁；物種已不在內容裡時寫破折號
+const petValue = (value: number | null) => (value === null ? "—" : formatNumber(value))
+
+export type PetValueRow = { readonly label: string; readonly value: string }
+export type PetCombatRow = {
+  readonly label: string
+  readonly physical: string
+  readonly magic: string
+}
+
+export const petAbilityRows = (pet: Pet): PetValueRow[] =>
+  baseStatLabels.map(({ key, label }) => ({ label, value: petValue(pet[key]) }))
+
+export const petCombatTableRows = (pet: Pet): PetCombatRow[] => [
+  { label: "傷害", physical: petValue(pet.physicalDamage), magic: petValue(pet.magicDamage) },
+  { label: "護甲", physical: petValue(pet.physicalArmor), magic: petValue(pet.magicArmor) },
+  { label: "暴擊", physical: petValue(pet.physicalCritical), magic: petValue(pet.magicCritical) },
+  {
+    label: "暴擊抵抗",
+    physical: petValue(pet.physicalCriticalResistance),
+    magic: petValue(pet.magicCriticalResistance),
+  },
+]
+
+// 兩欄格逐列排：最大 HP｜最大 SP、命中｜魔法抵抗、迴避｜異常狀態抵抗
+export const petCombatSingleRows = (pet: Pet): PetValueRow[] => [
+  { label: "最大 HP", value: petValue(pet.maxHealthPoints) },
+  { label: "最大 SP", value: petValue(pet.maxManaPoints) },
+  { label: "命中", value: petValue(pet.hit) },
+  { label: "魔法抵抗", value: petValue(pet.magicResistance) },
+  { label: "迴避", value: petValue(pet.evasion) },
+  { label: "異常狀態抵抗", value: petValue(pet.statusResistance) },
+]
 
 // 名冊便條上的價格：滿一萬寫「n萬」
 export const shortPrice = (price: number) =>

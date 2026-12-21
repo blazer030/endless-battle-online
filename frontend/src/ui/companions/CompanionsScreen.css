@@ -419,18 +419,6 @@
   color: var(--inn-text-faded);
 }
 
-.companions-head__tag {
-  margin-left: auto;
-  flex: 0 0 auto;
-  padding: 2px 9px;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--ink);
-  background: linear-gradient(180deg, var(--companions-tag-light), var(--brass));
-}
-
 .companions-sub {
   margin: 2px 0 0;
   font-size: 12px;
@@ -755,79 +743,228 @@
   }
 }
 
-.stable-stats {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+/* ── 獸欄資料區：物種列＋個性牌、量表、「能力」「戰鬥數值」兩段；動作列在捲動區外 ── */
+.stable-body {
+  margin: 0 10px;
+  padding: 8px 10px 12px;
+  border-radius: 0 0 5px 5px;
+  background: rgb(var(--inn-well-rgb) / 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--inn-brass-rgb) / 0.28),
+    inset 0 3px 8px rgb(var(--shade-rgb) / 0.45);
 }
 
-.stable-stats li {
-  padding: 5px 0 6px;
-  border-radius: 4px;
+.stable-species {
+  margin-top: 2px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 1px;
-  background: rgb(var(--shade-rgb) / 0.28);
-  box-shadow: inset 0 0 0 1px rgb(var(--inn-brass-rgb) / 0.3);
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.stable-stats li > span {
+.stable-species .companions-sub {
+  margin: 0;
+}
+
+.stable-personality {
+  flex: 0 0 auto;
+  height: 20px;
+  border-radius: 3px;
+  display: flex;
+  overflow: hidden;
   font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--inn-text-faded);
+  line-height: 20px;
+  background: rgb(var(--shade-rgb) / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--inn-brass-rgb) / 0.6);
 }
 
-.stable-stats b {
-  font-family: var(--font-number);
-  font-size: 16px;
+.stable-personality b {
+  padding: 0 9px;
   font-weight: 700;
-  color: var(--bonus-chip-text);
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--companions-tag-light), var(--brass));
 }
 
-.stable-bars {
+.stable-personality span {
+  padding: 0 8px;
+  color: var(--bonus-panel-text);
+}
+
+.stable-meters {
   margin-top: 10px;
   display: grid;
-  grid-template-columns: auto 1fr 40px;
-  align-items: center;
-  gap: 6px 10px;
-  font-size: 11px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.stable-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 4px;
+}
+
+.stable-meter--experience {
+  grid-column: 1 / -1;
+}
+
+.stable-meter__label {
+  font-size: 12px;
   color: var(--inn-text-muted);
 }
 
-.stable-bars b {
+.stable-meter__value {
   font-family: var(--font-number);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  text-align: right;
-  color: var(--bonus-chip-text);
   font-variant-numeric: tabular-nums;
+  color: var(--bonus-chip-text);
 }
 
-.stable-bar {
+.stable-meter__bar {
+  grid-column: 1 / -1;
   height: 6px;
-  overflow: hidden;
   border-radius: 3px;
+  overflow: hidden;
   background: rgb(var(--shade-rgb) / 0.45);
 }
 
-.stable-bar i {
+.stable-meter__bar i {
   display: block;
   height: 100%;
   border-radius: 3px;
+}
+
+.stable-meter--experience i {
   background: linear-gradient(90deg, var(--stable-satiety), var(--bonus-rim));
 }
 
-.stable-bar--intimacy i {
+.stable-meter--max i {
+  background: linear-gradient(90deg, var(--brass), var(--inn-badge-text));
+}
+
+.stable-meter--intimacy i {
   background: linear-gradient(90deg, var(--stable-intimacy-dark), var(--stable-intimacy-light));
 }
 
-.stable-bar--activation i {
-  background: linear-gradient(90deg, var(--stable-activation-dark), var(--bonus-effect));
+.stable-meter--entry i {
+  background: linear-gradient(90deg, var(--stable-entry-dark), var(--stable-entry-light));
+}
+
+.stable-section {
+  margin-top: 14px;
+}
+
+.stable-section__title {
+  margin: 0 0 4px;
+  padding-bottom: 4px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: var(--companions-tag-light);
+  border-bottom: 1.5px solid rgb(var(--inn-brass-rgb) / 0.45);
+}
+
+.stable-cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 14px;
+}
+
+.stable-cell,
+.stable-combat__row {
+  padding: 5px 4px;
+  border-bottom: 1px dashed rgb(var(--inn-brass-rgb) / 0.25);
+}
+
+.stable-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stable-cell span,
+.stable-combat__row span {
+  font-size: 13px;
+  color: var(--inn-text-muted);
+}
+
+.stable-cell b,
+.stable-combat__row b {
+  font-family: var(--font-number);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--bonus-chip-text);
+}
+
+.stable-combat {
+  margin-bottom: 2px;
+}
+
+.stable-combat__row {
+  display: grid;
+  grid-template-columns: 1fr 84px 84px;
+  align-items: baseline;
+  column-gap: 14px;
+}
+
+.stable-combat__row--head {
+  margin-bottom: -6px;
+  padding-top: 0;
+  border-bottom: 0;
+}
+
+.stable-combat__row--head span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-align: right;
+  color: var(--inn-text-faded);
+}
+
+/* 動作列：貼木台下緣、不跟著捲 */
+.stable-actions {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  padding: 8px 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgb(var(--shade-rgb) / 0.35);
+  border-top: 1px solid rgb(var(--inn-brass-rgb) / 0.22);
+}
+
+.stable-actions .companions-button:not(.companions-button--small) {
+  flex: 1;
+  min-width: 0;
+}
+
+.companions-button--small {
+  flex: 0 0 72px;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  color: var(--companions-quiet-text);
+  text-shadow: none;
+  background: rgb(var(--shade-rgb) / 0.3);
+  box-shadow: inset 0 0 0 1px rgb(var(--inn-brass-rgb) / 0.45);
+}
+
+.stable-actions .companions-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stable-actions .companions-button--quiet {
+  flex: 0 0 58px;
+  padding: 0;
 }
 
 .stable-trough {

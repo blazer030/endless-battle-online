@@ -30,7 +30,20 @@ const rabbit = makePet({
   spirit: 24,
   satiety: 72,
   intimacy: 100,
-  activationPercent: 20,
+  activationPercent: 44,
+  experience: 300,
+  experienceToNextLevel: 800,
+  strength: 30,
+  intelligence: 12,
+  hit: 120,
+  evasion: 41,
+  physicalCritical: 15,
+  magicCritical: 9,
+  physicalCriticalResistance: 13,
+  magicCriticalResistance: 11,
+  magicResistance: 19,
+  statusResistance: 7,
+  maxManaPoints: 64,
   carried: true,
   nextFeedAt: ready,
 })
@@ -90,7 +103,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// 規格 companions-screen：Stable／Level and abilities
+// 規格 companions-screen：Stable——名字與 Lv、物種與歲數、個性與它加的那一項
 test("StableShowsTheSelectedPet", async () => {
   await renderStable()
 
@@ -99,29 +112,95 @@ test("StableShowsTheSelectedPet", async () => {
   expect(within(details).getByText("Lv 11")).toBeInTheDocument()
   expect(within(details).getByText("飛兔・3 歲")).toBeInTheDocument()
   expect(within(details).getByText("積極")).toBeInTheDocument()
-  const stats = within(details).getByRole("list", { name: "能力" })
-  for (const [label, value] of [
-    ["HP", "228"],
-    ["物理傷害", "46"],
-    ["魔法傷害", "38"],
-    ["物理護甲", "30"],
-    ["魔法護甲", "21"],
-    ["敏捷", "17"],
-    ["精神", "24"],
-  ])
-    expect(within(stats).getByText(label).parentElement).toHaveTextContent(value!)
+  expect(within(details).getByText("物理傷害 +10%")).toBeInTheDocument()
   for (const former of ["AT", "MT", "DEF", "出擊值"])
     expect(within(details).queryByText(former)).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: /^小風/ })).toHaveTextContent("攜帶")
 })
 
-// 規格 companions-screen：Bars for a pet——飽腹 72、親密 100、登場率 20
-test("bars use 100 and 40", async () => {
+const cell = (section: HTMLElement, label: string) =>
+  within(section).getByText(label, { selector: "span" }).parentElement!
+
+// 規格 companions-screen：Level and abilities——每個數字都是清單給的
+test("shows strength and battle ratings from the listing", async () => {
   await renderStable()
 
-  expect(bar("飽腹")).toHaveStyle({ width: "72%" })
+  const abilities = screen.getByRole("group", { name: "能力" })
+  for (const [label, value] of [
+    ["力量", "30"],
+    ["智力", "12"],
+    ["敏捷", "17"],
+    ["精神", "24"],
+  ])
+    expect(cell(abilities, label!)).toHaveTextContent(value!)
+  const combat = screen.getByRole("group", { name: "戰鬥數值" })
+  for (const [label, physical, magic] of [
+    ["傷害", "46", "38"],
+    ["護甲", "30", "21"],
+    ["暴擊", "15", "9"],
+    ["暴擊抵抗", "13", "11"],
+  ])
+    expect(cell(combat, label!)).toHaveTextContent(`${label}${physical}${magic}`)
+  for (const [label, value] of [
+    ["最大 HP", "228"],
+    ["最大 SP", "64"],
+    ["命中", "120"],
+    ["魔法抵抗", "19"],
+    ["迴避", "41"],
+    ["異常狀態抵抗", "7"],
+  ])
+    expect(cell(combat, label!)).toHaveTextContent(value!)
+})
+
+// 規格 companions-screen：Satiety is not shown
+test("shows no satiety", async () => {
+  await renderStable()
+
+  const details = screen.getByRole("region", { name: "寵物" })
+  expect(within(details).queryByText("飽腹")).not.toBeInTheDocument()
+  expect(screen.queryByRole("progressbar", { name: "飽腹" })).not.toBeInTheDocument()
+  expect(within(details).queryByText("72")).not.toBeInTheDocument()
+})
+
+// 規格 companions-screen：Bars for a pet——300 / 800、親密 100、登場率 44
+test("bars for a pet", async () => {
+  await renderStable()
+
+  expect(bar("經驗")).toHaveStyle({ width: "37.5%" })
+  expect(screen.getByText("300 / 800")).toBeInTheDocument()
   expect(bar("親密")).toHaveStyle({ width: "100%" })
-  expect(bar("登場率")).toHaveStyle({ width: "50%" })
+  expect(bar("登場率")).toHaveStyle({ width: "44%" })
+  expect(screen.getByText("44.0%")).toBeInTheDocument()
+})
+
+// 規格 companions-screen：Experience at the highest level
+test("experience reads MAX at level 200", async () => {
+  await renderStable({ pets: [{ ...rabbit, level: 200, experience: 0, experienceToNextLevel: 0 }] })
+
+  expect(bar("經驗")).toHaveStyle({ width: "100%" })
+  expect(screen.getByText("MAX")).toBeInTheDocument()
+})
+
+// 規格 companions-screen：Pet actions——動作列在木台最下面、不跟著資料捲
+test("the action row sits outside the scrolling details", async () => {
+  await renderStable()
+
+  const actions = screen.getByRole("group", { name: "動作" })
+  expect(within(actions).getByRole("button", { name: "放回獸欄" })).toBeInTheDocument()
+  expect(within(actions).getByRole("button", { name: "放生" })).toBeInTheDocument()
+  expect(screen.getByTestId("stable-scroll")).not.toContainElement(actions)
+})
+
+// 規格 companions-screen：An empty stable——只有「獸欄是空的」，沒有動作列
+test("an empty stable shows only that it is empty", async () => {
+  await renderStable({ pets: [] })
+
+  expect(screen.getByText("獸欄是空的")).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "寵物" })).toHaveTextContent("寵物 0 / 10")
+  expect(screen.queryByRole("group", { name: "動作" })).not.toBeInTheDocument()
+  const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
+  expect(stalls).toHaveLength(10)
+  expect(stalls.every((stall) => stall.getAttribute("aria-label") === "空的柵欄")).toBe(true)
 })
 
 // 標頭的上限以伺服器給的 maxPets 為準
