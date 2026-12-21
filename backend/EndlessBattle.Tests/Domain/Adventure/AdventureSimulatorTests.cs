@@ -1097,6 +1097,18 @@ public class AdventureSimulatorTests
         Assert.Equal((41, 0), (run.CarriedPet!.Intimacy, run.CarriedPet.IntimacyWins));
     }
 
+    // 規格 pet-growth「Fights give a pet no experience」：Lv 3、50 經驗的寵物打贏一場，等級與經驗都不變
+    [Fact]
+    public void A_won_fight_leaves_the_carried_pets_level_and_experience()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", intimacy: 40) with { Level = 3, Experience = 50 };
+
+        var run = RunWithPet(Hero(), seconds: 1, pet, new ScriptedRandom(0.0), Dummy);
+
+        Assert.Equal(1, run.Summary.Wins);
+        Assert.Equal((3, 50), (run.CarriedPet!.Level, run.CarriedPet.Experience));
+    }
+
     // 規格 pets「Idle time counts」：離線結算 120 勝 → 親密度 10 → 12、累計 20；勝場逐場累加、結算結束時一次交回
     [Fact]
     public void Idle_settlement_of_120_wins_adds_two_intimacy_and_keeps_20()
