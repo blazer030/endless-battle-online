@@ -13,7 +13,7 @@
 
 ## 3. 等級與經驗（Domain）
 
-- [ ] 3.1 [after: 1.2] 經驗與升級：依序一次一條——`Gaining_a_level_keeps_the_remainder`（Lv 2、150＋100 → Lv 3、50）、`Several_levels_from_one_gain`（Lv 1、0＋1000 → Lv 5、0）、`Reaching_level_200_discards_the_rest`（Lv 199、0＋50000 → Lv 200、0）；所需經驗 `100 × 等級`，有一條測試逐列對規格的「experience needed」表；上限用 `MonsterLevel.MaximumLevel`，不另外寫 200。對應規格 `pet-growth`「Pet levels and the experience they need」與 design「等級上限只有 200，不看主人的等級」。
+- [x] 3.1 [after: 1.2] 經驗與升級：依序一次一條——`Gaining_a_level_keeps_the_remainder`（Lv 2、150＋100 → Lv 3、50）、`Several_levels_from_one_gain`（Lv 1、0＋1000 → Lv 5、0）、`Reaching_level_200_discards_the_rest`（Lv 199、0＋50000 → Lv 200、0）；所需經驗 `100 × 等級`，有一條測試逐列對規格的「experience needed」表；上限用 `MonsterLevel.MaximumLevel`，不另外寫 200。對應規格 `pet-growth`「Pet levels and the experience they need」與 design「等級上限只有 200，不看主人的等級」。
 - [ ] 3.2 [after: 3.1] 被餵掉的寵物值多少：先寫 `PetGrowthTests.Worth_is_100_times_level_times_the_rarity_multiplier`，逐列對規格「worth of an absorbed pet」表（稀有度取物種的有效 `rarity`）。對應 design「升級靠餵其他寵物，戰鬥不給經驗」。
 - [ ] 3.3 [after: 3.2] 餵寵物的規則（Domain，沒有亂數）：先寫 `Absorbing_gives_the_worth_and_removes_the_other_pet`，再依序 `…_is_refused_for_the_same_pet`（`SAME_PET`）、`…_is_refused_when_the_absorbed_pet_is_carried`（`PET_CARRIED`）、`…_is_refused_at_level_200`（`MAX_LEVEL`）、`A_carried_pet_may_absorb`、`A_pet_may_pass_its_owner`；被餵掉那隻的經驗、加成、親密度不帶過來各有斷言。`ErrorCodes` 的同伴區加 `SamePet`、`PetCarried`。對應規格「A pet gains experience only by absorbing another pet」「Absorbing a pet is refused in four cases」。
 - [ ] 3.4 [after: 3.3] 戰鬥不改寵物的等級與經驗：寫 `AdventureSimulatorTests.A_won_fight_leaves_the_carried_pets_level_and_experience`（Lv 3、50 打贏後不變）。對應情境「Fights give a pet no experience」。
