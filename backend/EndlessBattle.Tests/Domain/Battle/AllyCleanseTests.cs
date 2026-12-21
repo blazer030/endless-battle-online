@@ -95,34 +95,36 @@ public class AllyCleanseTests
         Assert.Equal(100, DamageBy(outcome, 3, CombatSide.Player));
     }
 
-    // 「Each effect of a level SHALL pick its ally on its own」：一級有兩筆淨化時照清單順序一筆一筆選對象，該筆的 count 全給那一個。
-    // 用「both」的安排（主角第 1 回合、寵物第 2 回合各中一個減益），第 3 回合淨化之後主角與寵物各打多少：
-    // 兩筆都是我方時先解主角、再解寵物；我方在前、沒寫 target 在後時，我方那筆解主角，後一筆解施放者（主角）已經沒有東西，寵物的留著
+    // 「Two cleanses of one cast stay on one ally」：一次發動經由我方只淨化一個對象。用「both」的安排（主角第 1 回合、寵物第 2 回合各中一個減益），
+    // 第 3 回合淨化之後主角與寵物各打多少：兩筆我方各 1 → 只選一次、選到主角，數量用不完也不分給寵物；
+    // 我方在前、沒寫 target（2 個）在後 → 沒寫 target 的先解施放者（主角），之後才選我方的對象，主角已經沒有減益所以解寵物
     [Theory]
-    [InlineData("ally then ally", 100, 100)]
-    [InlineData("ally then caster", 100, 50)]
-    public void Each_cleanse_of_a_level_picks_its_ally_on_its_own(string effects, int heroDamage, int petDamage)
+    [InlineData("ally and ally", 100, 50)]
+    [InlineData("ally and caster", 100, 100)]
+    public void One_cast_cleanses_a_single_ally(string effects, int heroDamage, int petDamage)
     {
         var outcome = WogBattle.Run(Hero(), Monster(), [Twice(effects)], null, new ScriptedRandom(0.5, 0.99), Pet(), monsterSkills: [Curse, Hex]);
 
         Assert.Equal((heroDamage, petDamage), (DamageBy(outcome, 3, CombatSide.Player), DamageBy(outcome, 3, CombatSide.Pet)));
     }
 
-    // 同一級的淨化照清單順序、各帶自己的對象交給戰鬥
-    [Fact]
-    public void A_cast_carries_its_cleanses_in_order()
+    // 同一級的淨化交給戰鬥時，我方的數量加總成一份、沒寫 target 的另一份
+    [Theory]
+    [InlineData("ally and ally", 0, 2)]
+    [InlineData("ally and caster", 2, 1)]
+    public void A_cast_sums_its_cleanses_by_target(string effects, int ownCleanses, int allyCleanses)
     {
-        var caster = new SkillCaster(Hero(), [Twice("ally then caster")]);
+        var caster = new SkillCaster(Hero(), [Twice(effects)]);
         caster.ExpireAtRoundStart();
 
         var cast = Assert.Single(caster.CastBeforeAttack(healthPoints: 2000, manaPoints: 100, new ScriptedRandom(0.5)));
 
-        Assert.Equal([(AllyTarget.Ally, 1), (null, 2)], cast.Cleanses.Select(effect => (effect.Target, effect.Count)));
+        Assert.Equal((ownCleanses, allyCleanses), (cast.Cleanses, cast.AllyCleanses));
     }
 
     private static EquippedSkill Twice(string effects) =>
         Support("purify", 1, 1, Always, new CleanseEffect(1) { Target = AllyTarget.Ally },
-            new CleanseEffect(effects == "ally then ally" ? 1 : 2) { Target = effects == "ally then ally" ? AllyTarget.Ally : null });
+            new CleanseEffect(effects == "ally and ally" ? 1 : 2) { Target = effects == "ally and ally" ? AllyTarget.Ally : null });
 
     // 沒有 target 的淨化仍只解施放者自己的（馴獸師那條）：寵物身上的減益第 3 回合還在
     [Fact]

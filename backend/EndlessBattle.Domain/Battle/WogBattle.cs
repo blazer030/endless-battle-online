@@ -1130,22 +1130,17 @@ public static class WogBattle
             cast = cast with { OpponentDamage = cast.OpponentDamage - skillPointsLoss, OpponentManaPointsLoss = cast.OpponentManaPointsLoss + skillPointsLoss };
             Damage(opponent, cast.OpponentDamage);
             opponent.Caster.Silence(cast.SilenceRounds);
-            // 對象是我方：帶著在場寵物的主角照效果順序一筆一筆選，先看主角身上有沒有減益，沒有再看寵物；其他施放者和沒寫對象的一樣解自己的
-            if (caster == playerFighter && PetOnField())
+            // 對象是我方：帶著在場寵物的主角先解沒寫對象的（自己的），再只選一次對象——先看主角身上有沒有減益，沒有再看寵物——
+            // 同一級的數量全給牠（規格 skill-effects「Restores and cleanses can go to an ally」）；其他施放者和沒寫對象的一樣解自己的
+            var allies = caster == playerFighter && PetOnField();
+            if (cast.Cleanses + (allies ? 0 : cast.AllyCleanses) > 0)
             {
-                foreach (var effect in cast.Cleanses)
-                {
-                    if ((effect.Target == AllyTarget.Ally
-                            ? new[] { playerFighter, petFighter! }.FirstOrDefault(ally => monsterFighter.Caster.AfflictionsOn(ally.Side).Count > 0)
-                            : caster) is { } receiver)
-                    {
-                        Cleanse(receiver, effect.Count);
-                    }
-                }
+                Cleanse(caster, cast.Cleanses + (allies ? 0 : cast.AllyCleanses));
             }
-            else if (cast.Cleanses.Sum(effect => effect.Count) is var count and > 0)
+
+            if (allies && cast.AllyCleanses > 0 && new[] { playerFighter, petFighter! }.FirstOrDefault(ally => monsterFighter.Caster.AfflictionsOn(ally.Side).Count > 0) is { } afflicted)
             {
-                Cleanse(caster, count);
+                Cleanse(afflicted, cast.AllyCleanses);
             }
 
             return cast;
