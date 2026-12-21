@@ -5,7 +5,7 @@ namespace EndlessBattle.Domain.Skills;
 
 // 技能每一級由發動條件、消耗、效果組成；數值都寫在內容檔，戰鬥只依種類與數值計算
 
-public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove, SkillPointsBelow, PetAbsentOrHitPointsBelow }
+public enum SkillConditionKind { Chance, HitPointsBelow, HitPointsBelowOpponent, StatAbove, SkillPointsBelow, PetAbsentOrHitPointsBelow, AllyHitPointsBelow }
 
 // Chance：Percent 是 1～100 的機率；HitPointsBelow：自己的 HP 低於最大 HP 的 Percent%；
 // HitPointsBelowOpponent：自己的 HP 比對手低；StatAbove：自己的 Stat 比對手高

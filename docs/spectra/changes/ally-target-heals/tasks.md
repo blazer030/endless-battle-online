@@ -8,7 +8,7 @@
 
 ## 1. 零件
 
-- [ ] 1.1 條件 `AllyHitPointsBelow`：規格 skill-effects「Activation conditions are a list」新增的句子與「Restores and cleanses can go to an ally」的情境「The condition looks at both allies」（例表六列），測試放 `backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs`；條件不擲骰，沒有在場寵物時與 `HitPointsBelow` 同一顆種子的事件完全相同。design「『我方』是誰」。實作前讀 design「用可選的 `target: "Ally"`，不新增效果種類」與「前幾次審查留下的做法（實作時照做）」，後面每一項都照做。
+- [x] 1.1 條件 `AllyHitPointsBelow`：規格 skill-effects「Activation conditions are a list」新增的句子與「Restores and cleanses can go to an ally」的情境「The condition looks at both allies」（例表六列），測試放 `backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs`；條件不擲骰，沒有在場寵物時與 `HitPointsBelow` 同一顆種子的事件完全相同。design「『我方』是誰」。實作前讀 design「用可選的 `target: "Ally"`，不新增效果種類」與「前幾次審查留下的做法（實作時照做）」，後面每一項都照做。
 - [ ] 1.2 `Restore` 的 `target: "Ally"` [after: 1.1]：情境「The heal goes to the ally with the lower share of HP」（四列，含相等給主角、補到上限）、「Without a pet on the field it heals the caster」（五列）、「A share of the maximum is of the ally's maximum」；補到寵物時施放事件 `heal` 0、緊接一筆 `caster` `Pet`、`triggered` true 的事件。測試 `AllyRestoreTests.cs`。design「選對象」「回復量怎麼算」「事件」。對象的範圍照 design「『我方』是誰（Claude 的決定，可改）」。
 - [ ] 1.3 `lowHitPoints` 改看被補的對象 [after: 1.2]：規格「A restore can be multiplied while the caster's HP is low」改的那一句與情境「The low-HP multiplier reads the ally that is healed」（兩列）；沒有 `target` 的回復仍看施放者（既有的 `RestoreLowHitPointsTests` 不改預期值）。
 - [ ] 1.4 `RestoreOverTime` 的 `target: "Ally"` [after: 1.2]：情境「A restore over rounds stays with the ally picked at the cast」「The restore over rounds ends when the pet falls」（含 `PetRevive` 當場回場）；每跳記 `caster` `Pet`、`lasting` true 的事件；`percentOfMaximum` 用對象的最大 HP；補到主角時事件與現在相同。測試 `AllyRestoreOverTimeTests.cs`。design「持續回復與寵物倒下」。規格「Restoring over rounds」改的那一句。

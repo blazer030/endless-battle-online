@@ -1242,6 +1242,9 @@ public sealed class SkillCaster
             // 寵物沒倒下，而且在場外、登場率大於 0，或在場、HP 低於門檻；沒有寵物（怪物、寵物自己、沒帶寵物的主角）永遠不成立
             SkillConditionKind.PetAbsentOrHitPointsBelow => PetStatus() is { Fallen: false } pet
                 && (pet.OnField ? (long)pet.HealthPoints * 100 < (long)condition.Percent * pet.MaxHealthPoints : pet.EntryChance > 0),
+            // 我方任一個 HP 低於門檻：自己，或在場、沒倒下的寵物（只有帶寵物的主角讀得到寵物）
+            SkillConditionKind.AllyHitPointsBelow => (long)healthPoints * 100 < (long)condition.Percent * caster.MaxHealthPoints
+                || PetStatus() is { OnField: true, Fallen: false } ally && (long)ally.HealthPoints * 100 < (long)condition.Percent * ally.MaxHealthPoints,
             _ => true,
         });
 
