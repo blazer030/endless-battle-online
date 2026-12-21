@@ -151,6 +151,25 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((eater, 2, 0), (stored.Id, stored.Level, stored.Experience));
     }
 
+    // 規格 pet-growth「Absorbing removes the other pet and gives its worth」：值看被吃的那隻的物種。
+    // Lv 1、0 經驗：吃 Lv 1 Uncommon（測試狼）得 200 → Lv 2、100；吃物種已從內容移除的（monster-476）以 Common 計得 100 → Lv 2、0。
+    // 吃的與被吃的物種稀有度不同，查錯那隻會得到另一個結果
+    [Theory]
+    [InlineData("test-sprite", "test-wolf", 2, 100)]
+    [InlineData("test-wolf", "monster-476", 2, 0)]
+    public async Task Absorbing_uses_the_rarity_of_the_absorbed_species(string eaterSpecies, string eatenSpecies, int level, int experience)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", monsterId: eaterSpecies, carried: false));
+        var eaten = await GivePetAsync(factory, client, TestPets.Create(name: "乙", monsterId: eatenSpecies, carried: false));
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetId = eaten }, CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal((eater, level, experience), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
+    }
+
     // 規格 pet-growth「Absorbing a pet is refused in four cases」的 refusals 表逐列：回 400 與第一個原因，兩隻都不變。
     // 「not the character's」用另一個角色的寵物
     [Theory]

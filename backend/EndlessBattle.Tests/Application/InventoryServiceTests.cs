@@ -516,7 +516,7 @@ public class InventoryServiceTests
         Assert.Equal(2, scripted.Consumed);
     }
 
-    // 已有 3 隻寵物：400 PETS_FULL，蛋還在、沒有新寵物、角色版本不變
+    // 獸欄已滿（10 隻）：400 PETS_FULL，蛋還在、沒有新寵物、角色版本不變
     [Fact]
     public async Task Use_PetEggRejectedWhenTheStableIsFull()
     {
