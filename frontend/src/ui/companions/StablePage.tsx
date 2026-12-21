@@ -152,13 +152,23 @@ const CooldownLine = ({ until }: { until: Date }) => {
   )
 }
 
-// 柵欄列的滑鼠拖拉：觸控用原生捲動；拖超過門檻才接手，放開後那一下點擊不算選取
+// 柵欄列的滑鼠拖拉：觸控用原生捲動；拖超過門檻才接手，放開後那一下點擊不算選取。
+// 按下後在 window 上跟著滑鼠（等於 pointer capture，但不改點擊的目標），拖出柵欄列外也不斷、在列外放開才結束
 const useDragScroll = () => {
-  const drag = useRef<{ startX: number; scrollLeft: number; moved: boolean } | null>(null)
+  const drag = useRef<{
+    row: HTMLUListElement
+    startX: number
+    scrollLeft: number
+    moved: boolean
+  } | null>(null)
+  const stopListening = useRef<(() => void) | null>(null)
   const dragMoved = useRef(false)
   const [dragging, setDragging] = useState(false)
 
+  useEffect(() => () => stopListening.current?.(), [])
+
   const end = () => {
+    stopListening.current?.()
     if (drag.current?.moved) {
       dragMoved.current = true
       setTimeout(() => {
@@ -175,26 +185,38 @@ const useDragScroll = () => {
     handlers: {
       onPointerDown: (event: ReactPointerEvent<HTMLUListElement>) => {
         if (event.pointerType !== "mouse" || event.button !== 0) return
+        stopListening.current?.()
+        const pointerId = event.pointerId
         drag.current = {
+          row: event.currentTarget,
           startX: event.clientX,
           scrollLeft: event.currentTarget.scrollLeft,
           moved: false,
         }
-      },
-      onPointerMove: (event: ReactPointerEvent<HTMLUListElement>) => {
-        const current = drag.current
-        if (current === null) return
-        const distance = event.clientX - current.startX
-        if (!current.moved && Math.abs(distance) <= DragThresholdPixels) return
-        if (!current.moved) {
-          current.moved = true
-          setDragging(true)
+        const move = (moveEvent: PointerEvent) => {
+          const current = drag.current
+          if (current === null || moveEvent.pointerId !== pointerId) return
+          const distance = moveEvent.clientX - current.startX
+          if (!current.moved && Math.abs(distance) <= DragThresholdPixels) return
+          if (!current.moved) {
+            current.moved = true
+            setDragging(true)
+          }
+          current.row.scrollLeft = current.scrollLeft - distance
         }
-        event.currentTarget.scrollLeft = current.scrollLeft - distance
+        const finish = (finishEvent: PointerEvent) => {
+          if (finishEvent.pointerId === pointerId) end()
+        }
+        window.addEventListener("pointermove", move)
+        window.addEventListener("pointerup", finish)
+        window.addEventListener("pointercancel", finish)
+        stopListening.current = () => {
+          window.removeEventListener("pointermove", move)
+          window.removeEventListener("pointerup", finish)
+          window.removeEventListener("pointercancel", finish)
+          stopListening.current = null
+        }
       },
-      onPointerUp: end,
-      onPointerCancel: end,
-      onPointerLeave: end,
     },
   }
 }
