@@ -5112,11 +5112,13 @@ public class JsonGameContentTests
         var content = LoadSkills(string.Join(", ",
             StrikeSkill(PoisonOnHit(PoisonLayers)),
             AlwaysOnSkill("boost", """[{ "kind": "DamageOverTimeBoost", "percent": 15, "rounds": 0 }, { "kind": "DamageOverTimeBoost", "critical": true, "rounds": 0 }]"""),
-            ComposedSkillJson("mark", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 5 }]""", cooldown: 3))));
+            ComposedSkillJson("mark", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Opponent", "stat": "SkillActivationChance", "percent": -50, "rounds": 5 }]""", cooldown: 3)),
+            AlwaysOnEffect("raise", """{ "kind": "StatChange", "target": "Caster", "stat": "SkillActivationChance", "percent": 20, "rounds": 0 }""")));
 
         var poison = Assert.IsType<DamageOverTimeEffect>(content.GetSkill("hex").LevelAt(1).Strikes.Single().OnHit.Single());
         Assert.Equal((new DamageOverTimeLayers(1, 5), 4), (poison.Layers, poison.Rounds));
         Assert.Equal([new DamageOverTimeBoostEffect(15, Critical: false), new DamageOverTimeBoostEffect(null, Critical: true)], content.GetSkill("boost").LevelAt(1).Effects);
         Assert.Equal(new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 5), content.GetSkill("mark").LevelAt(1).Effects.Single());
+        Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 0), content.GetSkill("raise").LevelAt(1).Effects.Single());
     }
 }

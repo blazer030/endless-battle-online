@@ -31,15 +31,69 @@ public class HexerPartsBesideOthersTests
     private static DamageOverTimeEffect Layered(int perApplication, int maximum = 10) =>
         new([new SkillScaling(SkillScalingBasis.Strength, 1)], 4) { Layers = new DamageOverTimeLayers(perApplication, maximum) };
 
-    // 照物理傷害 percent% 打一下、打中時疊層的攻擊技能；delay 有值時出手延後
+    // 照物理傷害 percent% 打一下、打中時疊層的攻擊技能；delay 有值時出手延後；adjustStrike 再調整那一筆出手
     private static EquippedSkill Poisoner(string id, int slot, int perApplication, int cooldown = 40, int? delay = null,
-        SkillTiming timing = SkillTiming.BeforeAttack, double percent = 100, int skillPoints = 0, int maximum = 10) =>
-        new(new SkillDefinition(id, id, SkillType.Active, timing, "",
+        SkillTiming timing = SkillTiming.BeforeAttack, double percent = 100, int skillPoints = 0, int maximum = 10, Func<SkillStrike, SkillStrike>? adjustStrike = null)
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, percent, 1, DamageType.Physical, JudgedAs: null) { OnHit = [Layered(perApplication, maximum)] };
+        return new(new SkillDefinition(id, id, SkillType.Active, timing, "",
             [new SkillLevel(1, 0, cooldown, ChanceAlways, skillPoints > 0 ? [new SkillCost(SkillCostKind.SkillPoints, skillPoints)] : [], [])
             {
-                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, percent, 1, DamageType.Physical, JudgedAs: null) { OnHit = [Layered(perApplication, maximum)] }],
+                Strikes = [adjustStrike is null ? strike : adjustStrike(strike)],
                 StrikeDelayRounds = delay,
             }]) { Role = SkillRole.Attack }, 1, slot);
+    }
+
+    // HP 低於 below% 時發動、冷卻 40 的解除減益
+    private static EquippedSkill Cleanser(int slot, int below, int count = 1) =>
+        new(new SkillDefinition("cleanse", "cleanse", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.HitPointsBelow, below)], [], [new CleanseEffect(count)])]) { Role = SkillRole.Support }, 1, slot);
+
+    // 機率 chance、冷卻 0 的輔助技能：自己的物理傷害 +1%、1 回合
+    private static EquippedSkill Rolled(string id, int slot, int chance = 100) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, chance)], [],
+                [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 1, Amount: null, Scaling: null, Rounds: 1)])]) { Role = SkillRole.Support }, 1, slot);
+
+    // 這個技能（不含持續效果的結算與觸發）在哪幾回合發動
+    private static List<int> CastRounds(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        var rounds = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent start)
+            {
+                round = start.Round;
+            }
+            else if (battleEvent is SkillEvent { Lasting: false, Triggered: false } cast && cast.SkillId == skillId)
+            {
+                rounds.Add(round);
+            }
+        }
+
+        return rounds;
+    }
+
+    // 這個技能的持續傷害在哪幾回合跳
+    private static List<int> TickRounds(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        var rounds = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent start)
+            {
+                round = start.Round;
+            }
+            else if (battleEvent is SkillEvent { Lasting: true } tick && tick.SkillId == skillId && tick.Damage > 0)
+            {
+                rounds.Add(round);
+            }
+        }
+
+        return rounds;
+    }
 
     private static List<(int Round, CombatSide Caster, string SkillId, int Damage, int? Layers)> Ticks(BattleOutcome outcome)
     {
@@ -225,5 +279,183 @@ public class HexerPartsBesideOthersTests
         caster.CastBeforeAttack(100_000, 100, new ScriptedRandom(0.0));
 
         Assert.Equal(1.22, Math.Round(caster.Current.SkillActivationChance, 6));
+    }
+
+    // 規格「A cleanse ends a layered poison whole」的最後一句：對手的技能發動機率 −50 是減益，解得掉。
+    // 怪物第 1 回合讓主角 −50（10 回合）；主角機率 100 的技能擲骰一律 55：第 1 回合還沒被降、發動，第 2 回合只剩 50、不發動；
+    // 主角 HP 1000、每回合被打 100，第 3 回合（80%）低於 85% 時解除減益（欄位在前）先發動，同一回合稍後擲的技能回到 100、發動
+    [Fact]
+    public void A_cleansed_skill_chance_mark_stops_lowering_the_chance()
+    {
+        var mark = Support("mark", 1, SkillTiming.BeforeAttack, cooldown: 40, new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 10));
+
+        var outcome = WogBattle.Run(Fighter(physical: 1, hp: 1000), Fighter(), [Initiative, Cleanser(1, below: 85), Rolled("rolled", 2)], null, new ScriptedRandom(0.55), null,
+            monsterSkills: [mark]);
+
+        Assert.Equal([1], CastRounds(outcome, "mark"));
+        Assert.Equal([3], CastRounds(outcome, "cleanse"));
+        Assert.Equal([1, 3, 4, 5], CastRounds(outcome, "rolled").Where(round => round <= 5));
+    }
+
+    // 規格「Cleanse」的那一點：疊層的持續傷害是一個持續傷害，照剩下的回合排順序（同一種先解剩得多的）。
+    // 怪物第 1 回合疊 1 層（4 回合，第 2 回合跳過後剩 3 回合），同時另一招放普通的持續傷害（plainRounds 回合，第 2 回合剩 plainRounds − 1）。
+    // 主角第 2 回合（HP 不滿）解掉一個：剩得多的那個從第 3 回合起不再跳，另一個第 3 回合照跳
+    [Theory]
+    [InlineData(3, "monster-poison", "monster-plain")]
+    [InlineData(5, "monster-plain", "monster-poison")]
+    public void A_cleanse_orders_a_layered_poison_by_its_rounds_left(int plainRounds, string ended, string kept)
+    {
+        var plain = Support("monster-plain", 2, SkillTiming.BeforeAttack, cooldown: 40, new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], plainRounds));
+
+        var outcome = WogBattle.Run(Fighter(physical: 1, hp: 2000), Fighter(), [Initiative, Cleanser(1, below: 100)], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [Poisoner("monster-poison", 1, perApplication: 1), plain]);
+
+        Assert.Equal([2], CastRounds(outcome, "cleanse"));
+        Assert.Equal([2], TickRounds(outcome, ended));
+        Assert.Contains(3, TickRounds(outcome, kept));
+    }
+
+    // 規格「Follow-up strikes and entries with countsAsNormalAttack」：視為普通攻擊的一筆打中時照樣疊層，第 2 回合跳 1 層 20
+    [Fact]
+    public void An_entry_counted_as_a_normal_attack_applies_layers()
+    {
+        var outcome = WogBattle.Run(Fighter(physical: 1), Fighter(physical: 0),
+            [Initiative, Poisoner("poison", 1, perApplication: 1, adjustStrike: strike => strike with { CountsAsNormalAttack = true })], new ScriptedRandom(0.5));
+
+        Assert.Equal((2, 20, 1), Ticks(outcome).Select(tick => (tick.Round, tick.Damage, tick.Layers!.Value)).First());
+    }
+
+    // 規格「DamageToSkillPoints, DamageCap, Endure and Rescue」：怪物疊 2 層（40）、強化持續傷害的暴擊（必暴、200%）→ 第 2 回合開頭一跳 80。
+    // 主角 HP 50、第 1 回合被打 1 剩 49：致命的那一跳以 1 HP 撐住，撐住的事件緊接在那一跳之後（沒暴擊的 40 不致命）
+    [Fact]
+    public void A_critical_layered_tick_is_endured()
+    {
+        var outcome = WogBattle.Run(Fighter(physical: 1, hp: 50, magicCriticalResistance: 0), Fighter(physical: 1, magicCritical: 100),
+            [Initiative, AlwaysOn("guts", 1, new EndureEffect(1))], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [Poisoner("monster-poison", 1, perApplication: 2), AlwaysOn("monster-boost", 2, new DamageOverTimeBoostEffect(null, Critical: true))]);
+
+        var events = outcome.Events.ToList();
+        var index = events.FindIndex(battleEvent => battleEvent is SkillEvent { Lasting: true, Caster: CombatSide.Monster });
+        var tick = (SkillEvent)events[index];
+        Assert.Equal((80, true, (int?)2, (int?)1), (tick.Damage, tick.Critical, tick.Layers, tick.OpponentHealthPointsAfter));
+        Assert.Equal(SkillTriggerKind.Endured, Assert.IsType<SkillEvent>(events[index + 1]).TriggerKind);
+    }
+
+    // 同上的一跳 80 落在 HP 300／1000 的主角身上（第 1 回合被打 1 剩 299）：跳到 219 低於 25%，緊接著回復最大 HP 的 40%（400）；沒暴擊的 40 剩 259、不回復
+    [Fact]
+    public void A_critical_layered_tick_triggers_a_rescue()
+    {
+        var outcome = WogBattle.Run(Fighter(physical: 1, hp: 1000, magicCriticalResistance: 0) with { HealthPoints = 300 }, Fighter(physical: 1, magicCritical: 100),
+            [Initiative, AlwaysOn("prayer", 1, new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 40, Uses: 1))], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [Poisoner("monster-poison", 1, perApplication: 2), AlwaysOn("monster-boost", 2, new DamageOverTimeBoostEffect(null, Critical: true))]);
+
+        var events = outcome.Events.ToList();
+        var index = events.FindIndex(battleEvent => battleEvent is SkillEvent { Lasting: true, Caster: CombatSide.Monster });
+        var tick = (SkillEvent)events[index];
+        Assert.Equal((80, true, (int?)219), (tick.Damage, tick.Critical, tick.OpponentHealthPointsAfter));
+        var rescue = Assert.IsType<SkillEvent>(events[index + 1]);
+        Assert.Equal(((SkillTriggerKind?)SkillTriggerKind.Rescued, 400), (rescue.TriggerKind, rescue.Heal));
+    }
+
+    // 規格「stacking」那一點：自己的毒跳一下不是一下攻擊打中，不加累加的層數。常駐每層物理傷害 +5%（打中加一層）；
+    // 第 1 回合疊毒的一下 100 → 1 層，第 2、3 回合開頭各跳一下，再普通攻擊 105（1 層）、110（2 層）；一跳也加層的話會是 110、120
+    [Fact]
+    public void A_tick_does_not_add_a_layer_to_a_stacking()
+    {
+        var stacked = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 5, Amount: null, Scaling: null, Rounds: 0)
+            { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 10) };
+
+        var outcome = WogBattle.Run(Fighter(), Fighter(physical: 0), [Initiative, Poisoner("poison", 1, perApplication: 1), AlwaysOn("stacked", 2, stacked)], new ScriptedRandom(0.5));
+
+        Assert.Equal([2, 3], Ticks(outcome).Select(tick => tick.Round).Where(round => round <= 3));
+        Assert.Equal([100, 105, 110], outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).Take(3).Select(attack => attack.Damage));
+    }
+
+    // 規格「BuffAmplify and CastAmplify」：常駐的強化持續傷害不算進增益放大的招數。輔助技能的 +20% 旁邊放大 10%：
+    // 只算那一招時是 +22%；強化也被算成一招的話會是 1 + 2 × 10% → +24%，強化本身也不放大、仍是 15%
+    [Fact]
+    public void A_damage_over_time_boost_is_not_counted_by_buff_amplify()
+    {
+        var caster = new SkillCaster(Fighter(), [
+            Support("raise", 1, SkillTiming.BeforeAttack, cooldown: 40, new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 3)),
+            AlwaysOn("boost", 2, new DamageOverTimeBoostEffect(15, Critical: true)),
+            AlwaysOn("amplify", 3, new BuffAmplifyEffect(10)),
+        ]);
+        caster.ExpireAtRoundStart();
+        caster.CastBeforeAttack(100_000, 100, new ScriptedRandom(0.0));
+
+        Assert.Equal((1.22, 15), (Math.Round(caster.Current.SkillActivationChance, 6), Math.Round(caster.Current.DamageOverTimePercent, 6)));
+    }
+
+    // 規格「BuffAmplify and CastAmplify」：強化持續傷害不讓持有者算有增益。常駐的每回合回復（限有增益時）旁邊只有強化時不回復；
+    // 對照列：再有一招持續中的輔助技能給自己發動機率 +20% 時就回復
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void A_damage_over_time_boost_does_not_make_its_holder_buffed(bool withRaise, bool restores)
+    {
+        List<EquippedSkill> skills =
+        [
+            AlwaysOn("boost", 1, new DamageOverTimeBoostEffect(15, Critical: true)),
+            AlwaysOn("harmony", 2, new RestoreOverTimeEffect(SkillResource.HitPoints, null, Rounds: 0) { PercentOfMaximum = 1.5, WhileBuffed = true }),
+        ];
+        if (withRaise)
+        {
+            skills.Add(Support("raise", 3, SkillTiming.BeforeAttack, cooldown: 40, new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 3)));
+        }
+
+        var caster = new SkillCaster(Fighter(), skills);
+        caster.ExpireAtRoundStart();
+        caster.CastBeforeAttack(100_000, 100, new ScriptedRandom(0.0));
+
+        Assert.Equal(restores, caster.RestoreOverTimeBySkill().Any(entry => entry.Skill.Skill.Id == "harmony"));
+    }
+
+    // 規格「BuffAmplify and CastAmplify」：效果只有對手能力增減（對手技能發動機率 −50）的輔助技能不擲施放時放大，有沒有安可擲骰數一樣；
+    // 對照列：給自己 +20% 的輔助技能有安可時多擲一次
+    [Theory]
+    [InlineData("opponent mark", 0)]
+    [InlineData("own raise", 1)]
+    public void A_support_skill_with_only_opponent_changes_draws_no_cast_amplify_roll(string row, int extraRolls)
+    {
+        var effect = row == "opponent mark"
+            ? new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 10)
+            : new StatChangeEffect(SkillTarget.Caster, SkillStat.SkillActivationChance, 20, null, null, 3);
+
+        int Consumed(bool withEncore)
+        {
+            List<EquippedSkill> skills = [Support("support", 1, SkillTiming.BeforeAttack, cooldown: 40, effect)];
+            if (withEncore)
+            {
+                skills.Add(AlwaysOn("encore", 2, new CastAmplifyEffect(100, 10)));
+            }
+
+            var caster = new SkillCaster(Fighter(), skills);
+            caster.ExpireAtRoundStart();
+            var random = new ScriptedRandom(0.0);
+            Assert.Single(caster.CastBeforeAttack(100_000, 100, random), cast => cast.Equipped.Skill.Id == "support");
+            return random.Consumed;
+        }
+
+        Assert.Equal(extraRolls, Consumed(withEncore: true) - Consumed(withEncore: false));
+    }
+
+    // 規格「TrueDamageShare and the element of a hit」：整下都是真實傷害（無視怪物的護甲 140，照樣 100）、或帶屬性（火打水）的一下，打中時照樣疊層，第 2 回合跳 1 層 20
+    [Theory]
+    [InlineData("true damage share")]
+    [InlineData("element")]
+    public void A_true_damage_share_or_an_element_still_starts_the_on_hit_layers(string row)
+    {
+        var trueShare = row == "true damage share";
+        EquippedSkill[] skills = trueShare
+            ? [Initiative, Poisoner("poison", 1, perApplication: 1, adjustStrike: strike => strike with { Modifiers = [new StrikeModifier(StrikeModifierKind.TrueDamageShare, 100, null, null)] })]
+            : [Initiative, Poisoner("poison", 1, perApplication: 1), AlwaysOn("blade", 2, new AttackElementEffect(new FixedElement(3), 0))];
+        var monster = trueShare ? Fighter(physical: 0) with { PhysicalArmor = 140 } : Fighter(physical: 0) with { Element = 2 };
+
+        var outcome = WogBattle.Run(Fighter(), monster, skills, new ScriptedRandom(0.5));
+
+        var hit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        Assert.True(trueShare ? hit.Damage == 100 : hit.ElementMultiplier != 1);
+        Assert.Equal((2, 20, 1), Ticks(outcome).Select(tick => (tick.Round, tick.Damage, tick.Layers!.Value)).First());
     }
 }

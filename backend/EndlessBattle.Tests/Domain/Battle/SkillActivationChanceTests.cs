@@ -90,6 +90,24 @@ public class SkillActivationChanceTests
         Assert.Equal((1.1, 40), (Math.Round(caster.Current.PhysicalDamage, 6), caster.Current.StunChance));
     }
 
+    // 同一個情境實際打一場：自己 −50 時機率 100 的暈眩技能擲 50 以下才發動，暈眩照 40 ×（1 − 怪物的抵抗率）擲。
+    // 怪物異常狀態抵抗 10 對主角精神 10 → 抵抗率 30%、暈眩率 28；擲骰一律同一個數：27.5 暈到、28.5 暈不到（若被減半成 14，27.5 也暈不到）
+    [Theory]
+    [InlineData(0.275, true)]
+    [InlineData(0.285, false)]
+    public void A_lowered_casters_stun_is_rolled_at_its_own_chance_against_resistance(double roll, bool stunned)
+    {
+        var stun = new EquippedSkill(new SkillDefinition("stun", "stun", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(40, Rounds: 1)])]) { Role = SkillRole.Support }, 1, 1);
+        var monster = Fighter() with { EntryRatings = BattleRatings.Zero with { Hit = 1000, Evasion = 1000, StatusResistance = 10 } };
+
+        var outcome = WogBattle.Run(Fighter() with { EntryRatings = BattleRatings.Zero with { Hit = 1000, Evasion = 1000 } }, monster,
+            [stun, AlwaysOn("lowered", 2, Change(-50))], new ScriptedRandom(roll));
+
+        Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { SkillId: "stun" });
+        Assert.Equal(stunned, outcome.Events.OfType<AttackEvent>().Any(attack => attack is { Attacker: CombatSide.Monster, Stunned: true }));
+    }
+
     // 落在對手身上的增減從生效那一刻起算，同一回合稍後擲的技能也算：主角先攻、輔助技能讓怪物 −50；
     // 怪物發動率 100 的技能在同一回合擲 50 發動、擲 51 不發動（擲骰一律同一個數）
     [Theory]

@@ -10,17 +10,22 @@ public class HexerPartsForMonstersTests
 {
     private static readonly BattleRatings Ratings = new(10, 10, 10, 10, 10, 10, 10, StatusResistance: 0);
 
-    private static CombatantState Hero(int strength = 10, int statusResistance = 0) =>
+    // magicCritical、magicCriticalResistance 給持續傷害的暴擊用（值 100 對抵抗 0 必暴）；暴擊傷害都是 200%
+    private static CombatantState Hero(int strength = 10, int statusResistance = 0, int magicCriticalResistance = 10) =>
         new(10_000, 10_000, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings with { StatusResistance = statusResistance } };
+            { EntryRatings = Ratings with { StatusResistance = statusResistance, MagicCriticalResistance = magicCriticalResistance }, MagicCriticalDamage = 200 };
 
-    private static CombatantState Monster(int strength = 20, int manaPoints = 0, int statusResistance = 0) =>
+    private static CombatantState Monster(int strength = 20, int manaPoints = 0, int statusResistance = 0, int magicCritical = 10, int magicCriticalResistance = 10) =>
         new(100_000, 100_000, manaPoints, manaPoints, Damage.Fixed(10), null, 0, 0, Agility: 100, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings with { StatusResistance = statusResistance } };
+            { EntryRatings = Ratings with { StatusResistance = statusResistance, MagicCritical = magicCritical, MagicCriticalResistance = magicCriticalResistance }, MagicCriticalDamage = 200 };
 
-    private static BattlePet Pet(int hp = 1000, double entry = 100, int strength = 10, int statusResistance = 0, params EquippedSkill[] skills) =>
+    private static BattlePet Pet(int hp = 1000, double entry = 100, int strength = 10, int statusResistance = 0, int magicCritical = 10, int magicCriticalResistance = 10,
+        params EquippedSkill[] skills) =>
         new("小白", new CombatantState(hp, hp, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: strength, Intelligence: 10)
-            { EntryRatings = Ratings with { StatusResistance = statusResistance } }, skills, entry);
+            {
+                EntryRatings = Ratings with { StatusResistance = statusResistance, MagicCritical = magicCritical, MagicCriticalResistance = magicCriticalResistance },
+                MagicCriticalDamage = 200,
+            }, skills, entry);
 
     // 機率 100 的攻擊技能：照物理傷害打一下，打中時疊層的持續傷害（一層＝力量 × 1、4 回合）；skillPoints 是每次的 SP 消耗
     private static EquippedSkill Poisoner(string id, int perApplication, int cooldown, int skillPoints = 0, SkillScalingBasis basis = SkillScalingBasis.Strength) =>
@@ -176,6 +181,49 @@ public class HexerPartsForMonstersTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is PetEnterEvent);
         Assert.Equal(heroActivates, secondRound.Any(skillEvent => skillEvent.SkillId == "hero-rolled"));
         Assert.Contains(secondRound, skillEvent => skillEvent.SkillId == "pet-rolled");
+    }
+
+    // 「A monster lowers the player's skill chance」的另一面：第 1 回合寵物登場、是怪物的目標，怪物的 −50 落在寵物身上。
+    // 擲骰一律同一個數：擲 41 時寵物的技能（100 → 50）發動、擲 51 時不發動；主角的技能兩種都發動
+    [Theory]
+    [InlineData(0.4, true)]
+    [InlineData(0.5, false)]
+    public void A_monster_lowers_the_pets_skill_chance_only(double roll, bool petActivates)
+    {
+        var mark = new EquippedSkill(new SkillDefinition("mark", "mark", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new StatChangeEffect(SkillTarget.Opponent, SkillStat.SkillActivationChance, -50, null, null, 10)])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [Rolled("hero-rolled")], null, new ScriptedRandom(roll), Pet(skills: Rolled("pet-rolled")), monsterSkills: [mark]);
+
+        var secondRound = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Skip(1)
+            .TakeWhile(battleEvent => battleEvent is not RoundEvent).OfType<SkillEvent>().ToList();
+        Assert.Contains(outcome.Events.OfType<SkillEvent>(), skillEvent => skillEvent is { SkillId: "mark", Opponent: CombatSide.Pet });
+        Assert.Equal(petActivates, secondRound.Any(skillEvent => skillEvent.SkillId == "pet-rolled"));
+        Assert.Contains(secondRound, skillEvent => skillEvent.SkillId == "hero-rolled");
+    }
+
+    // 規格「The hexer parts work for both sides」：強化持續傷害的暴擊對寵物與怪物一樣。施放方魔法暴擊值 100、對象的魔法暴擊抵抗 0 → 必暴，
+    // 一跳 × 暴擊傷害 200%：怪物一層 20 → 40，寵物一層 10 → 20；事件帶 critical
+    [Theory]
+    [InlineData("monster on the hero", CombatSide.Monster, CombatSide.Player, 40)]
+    [InlineData("monster on the pet", CombatSide.Monster, CombatSide.Pet, 40)]
+    [InlineData("pet on the monster", CombatSide.Pet, CombatSide.Monster, 20)]
+    public void A_critical_tick_works_for_every_side(string row, CombatSide caster, CombatSide opponent, int damage)
+    {
+        var boost = AlwaysOn("boost", new DamageOverTimeBoostEffect(null, Critical: true));
+        var poisoner = Poisoner("poison", perApplication: 1, cooldown: 40);
+        var outcome = row switch
+        {
+            "monster on the hero" => WogBattle.Run(Hero(magicCriticalResistance: 0), Monster(magicCritical: 100), [], null, new ScriptedRandom(0.5), pet: null,
+                monsterSkills: [poisoner, boost]),
+            "monster on the pet" => WogBattle.Run(Hero(), Monster(magicCritical: 100), [], null, new ScriptedRandom(0.5), Pet(magicCriticalResistance: 0),
+                monsterSkills: [poisoner, boost]),
+            _ => WogBattle.Run(Hero(), Monster(magicCriticalResistance: 0), [], null, new ScriptedRandom(0.5), Pet(magicCritical: 100, skills: [poisoner, boost])),
+        };
+
+        var tick = outcome.Events.OfType<SkillEvent>().First(skillEvent => skillEvent is { Lasting: true, TrueDamage: true });
+        Assert.Equal((caster, opponent, damage, true, (int?)1), (tick.Caster, tick.Opponent!.Value, tick.Damage, tick.Critical, tick.Layers));
     }
 
     // 規格 skill-effects「A stat change can reach the caster's whole side」：我方的技能發動機率 +100% 也讓夥伴機率 50 的技能變成 100。
