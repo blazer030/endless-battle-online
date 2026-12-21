@@ -18,6 +18,9 @@ public sealed record SkillCast(
 
     // 這次發動擲中施放時放大的技能（欄位順序、每個技能一筆）；沒有時空的
     public IReadOnlyList<EquippedSkill> AmplifiedBy { get; init; } = [];
+
+    // 這次生效的寵物登場（每個一筆，true 是要擲登場率）；只有主角的才由戰鬥處理
+    public IReadOnlyList<bool> PetEntries { get; init; } = [];
 }
 
 // 對手的技能落在某一方身上、可以被解除的減益（規格 skill-effects「Removing harmful effects from the caster」）：
@@ -969,6 +972,7 @@ public sealed class SkillCaster
             ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
         {
             AfflictsOpponent = effects.Where((_, index) => !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
+            PetEntries = [.. effects.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
         };
     }
 
@@ -1123,6 +1127,7 @@ public sealed class SkillCaster
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
                 Cleanses = atActivation.OfType<CleanseEffect>().Sum(effect => effect.Count),
                 AmplifiedBy = amplifiedBy,
+                PetEntries = [.. atActivation.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
             });
             cast++;
         }

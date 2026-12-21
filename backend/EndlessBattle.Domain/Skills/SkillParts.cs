@@ -284,6 +284,9 @@ public sealed record RescueEffect(int HitPointsBelow, double PercentOfMaximumHit
 // 發動時解除施放者身上最多 Count 個減益（規格 skill-effects「Removing harmful effects from the caster」）
 public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Rounds);
 
+// 主角帶的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：Rolled 時擲一次登場率，否則登場率大於 0 就直接登場
+public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(Rounds);
+
 // 效果與能力的共通規則：內容驗證、戰鬥與效果文字共用，要開放新的種類只改這裡
 public static class SkillPartRules
 {

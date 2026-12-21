@@ -219,6 +219,31 @@ public static class WogBattle
             return false;
         }
 
+        // 主角的技能讓場外、沒倒下的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：和發動或那一下同一個時間；
+        // 從這時起寵物這回合有動、是怪物的目標。怪物或主角已經倒下時不做、不擲
+        void BringPet(Fighter caster, SkillCast cast, double atSeconds)
+        {
+            foreach (var rolled in cast.PetEntries)
+            {
+                if (caster != playerFighter || pet is null || petFighter is null || petFallen || petOnField || Over())
+                {
+                    return;
+                }
+
+                var chance = EntryChance();
+                if (rolled ? !CombatFormulas.Roll(chance, random) : chance <= 0)
+                {
+                    continue;
+                }
+
+                petOnField = true;
+                petActs = true;
+                Record(new PetEnterEvent(atSeconds, pet.Name, petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints));
+                AimAt(petFighter);
+                ApplyModifiers();
+            }
+        }
+
         // 登場率：基本項 × 強度係數（BattlePet.EntryPercent），再加主角生效中的登場率點數；係數 0（EntryPercent 0）時仍是 0
         double EntryChance() => pet!.EntryPercent > 0 ? pet.EntryPercent + playerFighter.Caster.PetEntryRatePoints() : 0;
 
@@ -956,6 +981,7 @@ public static class WogBattle
                 var opponent = OpponentOf(caster);
                 var at = atSeconds ?? Act();
                 Record(SkillEventOf(applied, caster.Side, opponent, at));
+                BringPet(caster, applied, at);
                 RecordAmplified(caster, settled, at);
                 Rescue(at);
             });
@@ -987,6 +1013,7 @@ public static class WogBattle
                 Record(SkillEventOf(cast, caster.Side, OpponentOf(caster), atSeconds) with { Triggered = true });
             }
 
+            BringPet(caster, cast, atSeconds);
             Rescue(atSeconds);
         }
 
