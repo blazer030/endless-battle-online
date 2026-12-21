@@ -133,6 +133,41 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the tamer parts」：五個新效果種類、新條件、對象 Pet 與 EntryRate，整檔讀成紀錄再寫回逐字不變（沒寫的鍵維持沒寫）
+    [Fact]
+    public void TamerParts_RoundTripUnchanged()
+    {
+        const string tamer = """
+            {"id": "tamer", "name": "馴獸", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 3, "levels": [{"level": 1, "money": 5000, "cooldown": 3, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [{"kind": "SkillPoints", "amount": 14}], "effects": [{"kind": "PetAssist", "percent": 120, "alwaysHit": true, "bonus": {"petHitPointsAbove": 50, "percent": 30}, "rounds": 0}, {"kind": "PetEntry", "rolled": true, "rounds": 0, "when": "AnyStrikeHit"}], "strikes": [{"source": "PhysicalDamage", "percent": 100, "damageType": "Physical"}]}, {"level": 2, "money": 0, "cooldown": 4, "conditions": [{"kind": "PetAbsentOrHitPointsBelow", "percent": 50}], "costs": [], "effects": [{"kind": "PetRestore", "percentOfMaximumHitPoints": 15, "rounds": 0}, {"kind": "PetEntry", "rolled": false}, {"kind": "PetAlwaysActs", "rounds": 3}, {"kind": "StatChange", "target": "Pet", "stat": "MagicDamage", "percent": 25, "rounds": 1}, {"kind": "PetAssist", "percent": 80}]}, {"level": 3, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "PetRevive", "uses": 1, "percentOfMaximumHitPoints": 30, "rounds": 0}, {"kind": "PetRevive", "uses": 2, "percentOfMaximumHitPoints": 10}, {"kind": "StatChange", "target": "Pet", "stat": "EntryRate", "amount": 10, "rounds": 0}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + tamer + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(tamer, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
+    // 新零件帶不認得的鍵：讀取失敗、點名檔案與鍵
+    [Theory]
+    [InlineData("""{"kind": "PetRevive", "uses": 1, "percentOfMaximumHitPoints": 30, "rounds": 0, "power": 3}""")]
+    [InlineData("""{"kind": "PetAssist", "percent": 80, "bonus": {"petHitPointsAbove": 50, "percent": 30, "power": 3}}""")]
+    public void TamerPart_UnknownFieldFailsAndNamesTheFile(string effect)
+    {
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace(
+            "\"effects\": [{\"kind\": \"StatChange\", \"target\": \"Caster\", \"stat\": \"PhysicalArmor\", \"percent\": 1, \"rounds\": 0}]",
+            $"\"effects\": [{effect}]", StringComparison.Ordinal);
+
+        var exception = Assert.Throws<GameContentException>(() => codec.Read(files));
+
+        Assert.Contains("skills.json", exception.Message);
+        Assert.Contains("power", exception.Message);
+    }
+
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()
     {

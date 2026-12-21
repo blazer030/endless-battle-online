@@ -3236,6 +3236,23 @@
           null
         ]
       },
+      "PetAssistBonusRecord": {
+        "required": [
+          "petHitPointsAbove",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "petHitPointsAbove": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "PlaceRecord": {
         "required": [
           "id",
@@ -3477,6 +3494,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"
           }
         ],
         "discriminator": {
@@ -3486,7 +3506,8 @@
             "HitPointsBelow": "#/components/schemas/SkillConditionRecordHitPointsBelowConditionRecord",
             "HitPointsBelowOpponent": "#/components/schemas/SkillConditionRecordHitPointsBelowOpponentConditionRecord",
             "StatAbove": "#/components/schemas/SkillConditionRecordStatAboveConditionRecord",
-            "SkillPointsBelow": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord"
+            "SkillPointsBelow": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord",
+            "PetAbsentOrHitPointsBelow": "#/components/schemas/SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"
           }
         }
       },
@@ -3531,6 +3552,23 @@
               "HitPointsBelowOpponent"
             ],
             "type": "string"
+          }
+        }
+      },
+      "SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord": {
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetAbsentOrHitPointsBelow"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3792,6 +3830,21 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordDamageOverTimeBoostEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordPetAssistEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordPetEntryEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordPetRestoreEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordPetAlwaysActsEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordPetReviveEffectRecord"
           }
         ],
         "discriminator": {
@@ -3829,7 +3882,12 @@
             "DamageToSkillPoints": "#/components/schemas/SkillEffectRecordDamageToSkillPointsEffectRecord",
             "ShortenCooldown": "#/components/schemas/SkillEffectRecordShortenCooldownEffectRecord",
             "NextHit": "#/components/schemas/SkillEffectRecordNextHitEffectRecord",
-            "DamageOverTimeBoost": "#/components/schemas/SkillEffectRecordDamageOverTimeBoostEffectRecord"
+            "DamageOverTimeBoost": "#/components/schemas/SkillEffectRecordDamageOverTimeBoostEffectRecord",
+            "PetAssist": "#/components/schemas/SkillEffectRecordPetAssistEffectRecord",
+            "PetEntry": "#/components/schemas/SkillEffectRecordPetEntryEffectRecord",
+            "PetRestore": "#/components/schemas/SkillEffectRecordPetRestoreEffectRecord",
+            "PetAlwaysActs": "#/components/schemas/SkillEffectRecordPetAlwaysActsEffectRecord",
+            "PetRevive": "#/components/schemas/SkillEffectRecordPetReviveEffectRecord"
           }
         }
       },
@@ -5290,6 +5348,359 @@
           },
           "rounds": {
             "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordPetAlwaysActsEffectRecord": {
+        "required": [
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetAlwaysActs"
+            ],
+            "type": "string"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordPetAssistEffectRecord": {
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetAssist"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "alwaysHit": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "bonus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PetAssistBonusRecord"
+              }
+            ]
+          },
+          "rounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordPetEntryEffectRecord": {
+        "required": [
+          "rolled"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetEntry"
+            ],
+            "type": "string"
+          },
+          "rolled": {
+            "type": "boolean"
+          },
+          "rounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordPetRestoreEffectRecord": {
+        "required": [
+          "percentOfMaximumHitPoints"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetRestore"
+            ],
+            "type": "string"
+          },
+          "percentOfMaximumHitPoints": {
+            "type": "number",
+            "format": "double"
+          },
+          "rounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          },
+          "openingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordPetReviveEffectRecord": {
+        "required": [
+          "uses",
+          "percentOfMaximumHitPoints"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "PetRevive"
+            ],
+            "type": "string"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentOfMaximumHitPoints": {
+            "type": "number",
+            "format": "double"
+          },
+          "rounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "when": {

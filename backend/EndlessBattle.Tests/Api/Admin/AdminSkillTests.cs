@@ -2182,6 +2182,85 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the tamer parts」：攻擊技能的寵物補一下與擲登場、輔助技能的寵物條件與四種效果、常駐的回場與登場率，
+    // 存進草稿、內容有效、讀回、再存不變
+    [Fact]
+    public async Task Skills_ReadAndWriteTheTamerParts()
+    {
+        const string assist = """{"kind": "PetAssist", "percent": 120, "alwaysHit": true, "bonus": {"petHitPointsAbove": 50, "percent": 30}, "rounds": 0}""";
+        const string rolled = """{"kind": "PetEntry", "rolled": true, "rounds": 0, "when": "AnyStrikeHit"}""";
+        const string condition = """{"kind": "PetAbsentOrHitPointsBelow", "percent": 50}""";
+        const string supportEffects = """[{"kind": "PetRestore", "percentOfMaximumHitPoints": 15, "rounds": 0}, {"kind": "PetEntry", "rolled": false, "rounds": 0}, {"kind": "PetAlwaysActs", "rounds": 3}, {"kind": "StatChange", "target": "Pet", "stat": "MagicDamage", "percent": 25, "rounds": 1}]""";
+        const string revive = """{"kind": "PetRevive", "uses": 1, "percentOfMaximumHitPoints": 30, "rounds": 0}""";
+        const string entryRate = """{"kind": "StatChange", "target": "Pet", "stat": "EntryRate", "amount": 10, "rounds": 0}""";
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var support = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in support!["levels"]!.AsArray())
+        {
+            level!["conditions"] = new JsonArray(JsonNode.Parse(condition));
+            level["effects"] = JsonNode.Parse(supportEffects);
+        }
+
+        var passive = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in passive!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(revive), JsonNode.Parse(entryRate));
+        }
+
+        var attack = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        foreach (var level in attack!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(assist), JsonNode.Parse(rolled));
+        }
+
+        foreach (var (id, skill) in new[] { ("burst", support), ("iron-skin", passive), ("two-sided-blade", attack) })
+        {
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{id}", skill, CancellationToken);
+            var body = await response.Content.ReadAsStringAsync(CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {body}");
+            Assert.True(JsonDocument.Parse(body).RootElement.GetProperty("valid").GetBoolean(), body);
+        }
+
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        foreach (var id in new[] { "burst", "iron-skin", "two-sided-blade" })
+        {
+            var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{id}", CancellationToken);
+            var again = await client.PutAsJsonAsync($"/admin/content/skills/{id}", saved, CancellationToken);
+            Assert.True(again.IsSuccessStatusCode, $"{again.StatusCode}");
+        }
+
+        var read = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        Assert.Equal(30, read!["levels"]![0]!["effects"]![0]!["bonus"]!["percent"]!.GetValue<double>());
+        foreach (var part in new[] { assist, rolled, condition, supportEffects[1..^1], revive, entryRate })
+        {
+            Assert.Contains(part, draft);
+        }
+
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 同一條規格的「A broken part is rejected」：PetAlwaysActs 的 rounds 0，400、訊息點名技能與等級、不寫草稿
+    [Fact]
+    public async Task Skills_RejectABrokenTamerPartAndKeepTheDraft()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "PetAlwaysActs", "rounds": 0}"""));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 burst 第 1 級的效果 PetAlwaysActs 的 rounds 至少要 1", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 同一條規格的「A broken part is rejected」：出手 onHit 的疊層每次 0 層，400、訊息點名技能與等級、不寫草稿
     [Fact]
     public async Task Skills_RejectABrokenHexerPartAndKeepTheDraft()

@@ -2036,6 +2036,12 @@ export interface components {
         };
         /** @enum {unknown} */
         NormalAttack: "Physical" | "Magic" | "Both" | null;
+        PetAssistBonusRecord: {
+            /** Format: int32 */
+            petHitPointsAbove: number;
+            /** Format: double */
+            percent: number;
+        };
         PlaceRecord: {
             /** Format: int32 */
             id: number;
@@ -2093,7 +2099,7 @@ export interface components {
         SkillArmor: "PhysicalArmor" | "MagicArmor";
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
-        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"] | components["schemas"]["SkillConditionRecordSkillPointsBelowConditionRecord"];
+        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"] | components["schemas"]["SkillConditionRecordSkillPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"];
         SkillConditionRecordChanceConditionRecord: {
             /** @enum {string} */
             kind?: "Chance";
@@ -2109,6 +2115,12 @@ export interface components {
         SkillConditionRecordHitPointsBelowOpponentConditionRecord: {
             /** @enum {string} */
             kind?: "HitPointsBelowOpponent";
+        };
+        SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord: {
+            /** @enum {string} */
+            kind?: "PetAbsentOrHitPointsBelow";
+            /** Format: int32 */
+            percent: number;
         };
         SkillConditionRecordSkillPointsBelowConditionRecord: {
             /** @enum {string} */
@@ -2151,7 +2163,7 @@ export interface components {
         };
         /** @enum {unknown} */
         SkillEffectElement: "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison" | "Random";
-        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"] | components["schemas"]["SkillEffectRecordCastAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorSubstitutionEffectRecord"] | components["schemas"]["SkillEffectRecordDamageToSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordShortenCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordNextHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeBoostEffectRecord"];
+        SkillEffectRecord: components["schemas"]["SkillEffectRecordStatChangeEffectRecord"] | components["schemas"]["SkillEffectRecordBonusDamageEffectRecord"] | components["schemas"]["SkillEffectRecordMultiHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageReductionEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordStunEffectRecord"] | components["schemas"]["SkillEffectRecordSilenceEffectRecord"] | components["schemas"]["SkillEffectRecordPercentDamageEffectRecord"] | components["schemas"]["SkillEffectRecordElementAdvantageEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordRestoreOverTimeEffectRecord"] | components["schemas"]["SkillEffectRecordReduceSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordAttackElementEffectRecord"] | components["schemas"]["SkillEffectRecordDefenseElementEffectRecord"] | components["schemas"]["SkillEffectRecordResetCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordEndureEffectRecord"] | components["schemas"]["SkillEffectRecordFreeSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordActsFirstEffectRecord"] | components["schemas"]["SkillEffectRecordBuffAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorIgnoreEffectRecord"] | components["schemas"]["SkillEffectRecordReduceCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordReflectEffectRecord"] | components["schemas"]["SkillEffectRecordDamageCapEffectRecord"] | components["schemas"]["SkillEffectRecordGuaranteedStrikeEffectRecord"] | components["schemas"]["SkillEffectRecordExecuteEffectRecord"] | components["schemas"]["SkillEffectRecordCleanseEffectRecord"] | components["schemas"]["SkillEffectRecordRescueEffectRecord"] | components["schemas"]["SkillEffectRecordCastAmplifyEffectRecord"] | components["schemas"]["SkillEffectRecordArmorSubstitutionEffectRecord"] | components["schemas"]["SkillEffectRecordDamageToSkillPointsEffectRecord"] | components["schemas"]["SkillEffectRecordShortenCooldownEffectRecord"] | components["schemas"]["SkillEffectRecordNextHitEffectRecord"] | components["schemas"]["SkillEffectRecordDamageOverTimeBoostEffectRecord"] | components["schemas"]["SkillEffectRecordPetAssistEffectRecord"] | components["schemas"]["SkillEffectRecordPetEntryEffectRecord"] | components["schemas"]["SkillEffectRecordPetRestoreEffectRecord"] | components["schemas"]["SkillEffectRecordPetAlwaysActsEffectRecord"] | components["schemas"]["SkillEffectRecordPetReviveEffectRecord"];
         SkillEffectRecordActsFirstEffectRecord: {
             /** @enum {string} */
             kind?: "ActsFirst";
@@ -2473,6 +2485,82 @@ export interface components {
             percent: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordPetAlwaysActsEffectRecord: {
+            /** @enum {string} */
+            kind?: "PetAlwaysActs";
+            /** Format: int32 */
+            rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordPetAssistEffectRecord: {
+            /** @enum {string} */
+            kind?: "PetAssist";
+            /** Format: double */
+            percent: number;
+            alwaysHit?: null | boolean;
+            bonus?: null | components["schemas"]["PetAssistBonusRecord"];
+            /** Format: int32 */
+            rounds?: null | number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordPetEntryEffectRecord: {
+            /** @enum {string} */
+            kind?: "PetEntry";
+            rolled: boolean;
+            /** Format: int32 */
+            rounds?: null | number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordPetRestoreEffectRecord: {
+            /** @enum {string} */
+            kind?: "PetRestore";
+            /** Format: double */
+            percentOfMaximumHitPoints: number;
+            /** Format: int32 */
+            rounds?: null | number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
+            extension?: null | components["schemas"]["EffectExtensionRecord"];
+            /** Format: int32 */
+            openingRounds?: null | number;
+        };
+        SkillEffectRecordPetReviveEffectRecord: {
+            /** @enum {string} */
+            kind?: "PetRevive";
+            /** Format: int32 */
+            uses: number;
+            /** Format: double */
+            percentOfMaximumHitPoints: number;
+            /** Format: int32 */
+            rounds?: null | number;
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */

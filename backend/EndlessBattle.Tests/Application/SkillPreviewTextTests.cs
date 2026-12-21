@@ -50,6 +50,22 @@ public sealed class SkillPreviewTextTests
         Assert.Equal(new SkillPreview(null, "第 3 級的效果 StatChange 對象是寵物時不能改 HitRate"), preview);
     }
 
+    // 新效果種類的紀錄也一樣：PetAlwaysActs 的 rounds 0
+    [Fact]
+    public void A_tamer_effect_kind_problem_is_reported()
+    {
+        var level = LevelWith() with
+        {
+            Strikes = null,
+            Conditions = [new PetAbsentOrHitPointsBelowConditionRecord { Percent = 50 }],
+            Effects = [new PetAlwaysActsEffectRecord { Rounds = 0 }],
+        };
+
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.BeforeAttack, Level = level });
+
+        Assert.Equal(new SkillPreview(null, "第 3 級的效果 PetAlwaysActs 的 rounds 至少要 1"), preview);
+    }
+
     private static readonly SkillStrikeRecord Strike = new() { Source = StrikeSource.PhysicalDamage, Percent = 150, DamageType = DamageType.Physical };
 
     private static SkillLevelRecord LevelWith(params SkillStrikeRecord[] strikes) => new()

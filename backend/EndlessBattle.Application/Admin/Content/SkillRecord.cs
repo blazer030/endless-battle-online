@@ -139,6 +139,7 @@ public sealed record StrikeModifierRecord
 [JsonDerivedType(typeof(HitPointsBelowOpponentConditionRecord), "HitPointsBelowOpponent")]
 [JsonDerivedType(typeof(StatAboveConditionRecord), "StatAbove")]
 [JsonDerivedType(typeof(SkillPointsBelowConditionRecord), "SkillPointsBelow")]
+[JsonDerivedType(typeof(PetAbsentOrHitPointsBelowConditionRecord), "PetAbsentOrHitPointsBelow")]
 public abstract record SkillConditionRecord;
 
 public sealed record ChanceConditionRecord : SkillConditionRecord
@@ -161,6 +162,11 @@ public sealed record SkillPointsBelowConditionRecord : SkillConditionRecord
 public sealed record StatAboveConditionRecord : SkillConditionRecord
 {
     public required SkillScalingBasis Stat { get; init; }
+}
+
+public sealed record PetAbsentOrHitPointsBelowConditionRecord : SkillConditionRecord
+{
+    public required int Percent { get; init; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -244,6 +250,11 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ShortenCooldownEffectRecord), "ShortenCooldown")]
 [JsonDerivedType(typeof(NextHitEffectRecord), "NextHit")]
 [JsonDerivedType(typeof(DamageOverTimeBoostEffectRecord), "DamageOverTimeBoost")]
+[JsonDerivedType(typeof(PetAssistEffectRecord), "PetAssist")]
+[JsonDerivedType(typeof(PetEntryEffectRecord), "PetEntry")]
+[JsonDerivedType(typeof(PetRestoreEffectRecord), "PetRestore")]
+[JsonDerivedType(typeof(PetAlwaysActsEffectRecord), "PetAlwaysActs")]
+[JsonDerivedType(typeof(PetReviveEffectRecord), "PetRevive")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -353,6 +364,62 @@ public sealed record CleanseEffectRecord : SkillEffectRecord
 }
 
 // 常駐的低血回復：受到傷害後 HP 低於門檻時回復一次
+// 寵物補一下；alwaysHit、bonus、rounds 沒有時不寫這個鍵（後台把 null 當沒寫）
+public sealed record PetAssistEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AlwaysHit { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PetAssistBonusRecord? Bonus { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rounds { get; init; }
+}
+
+public sealed record PetAssistBonusRecord
+{
+    public required int PetHitPointsAbove { get; init; }
+
+    public required double Percent { get; init; }
+}
+
+// 寵物登場；rounds 沒有時不寫這個鍵
+public sealed record PetEntryEffectRecord : SkillEffectRecord
+{
+    public required bool Rolled { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rounds { get; init; }
+}
+
+// 替寵物回血；rounds 沒有時不寫這個鍵
+public sealed record PetRestoreEffectRecord : SkillEffectRecord
+{
+    public required double PercentOfMaximumHitPoints { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rounds { get; init; }
+}
+
+public sealed record PetAlwaysActsEffectRecord : SkillEffectRecord
+{
+    public required int Rounds { get; init; }
+}
+
+// 寵物倒下後回場；rounds 沒有時不寫這個鍵
+public sealed record PetReviveEffectRecord : SkillEffectRecord
+{
+    public required int Uses { get; init; }
+
+    public required double PercentOfMaximumHitPoints { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rounds { get; init; }
+}
+
 public sealed record RescueEffectRecord : SkillEffectRecord
 {
     public required int HitPointsBelow { get; init; }

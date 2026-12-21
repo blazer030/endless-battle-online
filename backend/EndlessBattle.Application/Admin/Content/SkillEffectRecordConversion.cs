@@ -20,6 +20,7 @@ public static class SkillEffectRecordConversion
         HitPointsBelowOpponentConditionRecord => new SkillCondition(SkillConditionKind.HitPointsBelowOpponent, 0),
         StatAboveConditionRecord above => new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = above.Stat },
         SkillPointsBelowConditionRecord below => new SkillCondition(SkillConditionKind.SkillPointsBelow, below.Percent),
+        PetAbsentOrHitPointsBelowConditionRecord pet => new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, pet.Percent),
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "未知的條件紀錄"),
     };
 
@@ -101,6 +102,12 @@ public static class SkillEffectRecordConversion
             ArmorSubstitutionEffectRecord substitution => new ArmorSubstitutionEffect(substitution.DamageType, substitution.Armor, substitution.Rounds),
             DamageToSkillPointsEffectRecord share => new DamageToSkillPointsEffect(share.Percent, share.Rounds),
             ShortenCooldownEffectRecord shorten => new ShortenCooldownEffect(shorten.Percent),
+            PetAssistEffectRecord assist => new PetAssistEffect(assist.Percent, assist.AlwaysHit,
+                assist.Bonus is { } bonus ? new PetAssistBonus(bonus.PetHitPointsAbove, bonus.Percent) : null, assist.Rounds ?? 0),
+            PetEntryEffectRecord entry => new PetEntryEffect(entry.Rolled, entry.Rounds ?? 0),
+            PetRestoreEffectRecord restore => new PetRestoreEffect(restore.PercentOfMaximumHitPoints, restore.Rounds ?? 0),
+            PetAlwaysActsEffectRecord always => new PetAlwaysActsEffect(always.Rounds),
+            PetReviveEffectRecord revive => new PetReviveEffect(revive.Uses, revive.PercentOfMaximumHitPoints, revive.Rounds ?? 0),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with
