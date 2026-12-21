@@ -81,9 +81,10 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 0));
-        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 35, carried: false));
-        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", intimacy: 40, carried: false) with { Level = 11 });
+        // 個性冷酷（魔法傷害 +10%）：第一隻的魔法 4 × 1.1 = 4.4 仍是 4，主角不打魔法、魔法不列入登場率，其他斷言的值不受影響
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", personality: PetPersonality.Cold, intimacy: 0));
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", personality: PetPersonality.Cold, intimacy: 35, carried: false));
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-sprite", personality: PetPersonality.Cold, intimacy: 40, carried: false) with { Level = 11 });
 
         var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
 

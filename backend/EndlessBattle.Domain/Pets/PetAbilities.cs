@@ -3,10 +3,23 @@ using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Pets;
 
-// 寵物的能力現算不存：物種在寵物等級的樣子，再把「量」乘親密度比例（規格 pet-combat「A pet's abilities come from its species, level and intimacy」）
+// 寵物的能力現算不存：物種在寵物等級的樣子，再把「量」乘親密度比例，最後 HP、物理傷害、魔法傷害各乘加成
+//（規格 pet-combat「A pet's abilities come from its species, level and intimacy」）
 public static class PetAbilities
 {
-    public static MonsterDefinition Of(Pet pet, MonsterDefinition species) => Of(species, pet.Level, pet.Intimacy);
+    public static MonsterDefinition Of(Pet pet, MonsterDefinition species) => WithBonuses(Of(species, pet.Level, pet.Intimacy), PetBonuses.Total(pet));
+
+    // 加成一點 0.1%：乘 (1000＋總點數)÷1000、四捨五入；其他欄位不變
+    private static MonsterDefinition WithBonuses(MonsterDefinition abilities, PetBonusPoints bonuses)
+    {
+        static int Raised(int value, int points) => (int)Math.Round(value * (1000 + points) / 1000.0, MidpointRounding.AwayFromZero);
+        return abilities with
+        {
+            HealthPoints = Raised(abilities.HealthPoints, bonuses.HealthPoints),
+            Attack = Raised(abilities.Attack, bonuses.PhysicalDamage),
+            MagicAttack = Raised(abilities.MagicAttack, bonuses.MagicDamage),
+        };
+    }
 
     public static MonsterDefinition Of(MonsterDefinition species, int level, int intimacy)
     {

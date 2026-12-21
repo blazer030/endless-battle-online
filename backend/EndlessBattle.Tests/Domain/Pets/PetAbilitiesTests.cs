@@ -98,4 +98,48 @@ public class PetAbilitiesTests
 
         Assert.Equal((228, 46), (abilities.HealthPoints, abilities.Attack));
     }
+
+    // 規格 pet-combat「Growth bonuses are applied after the intimacy ratio」：親密度比例之後 HP 3000、物理傷害 200、魔法傷害 150，
+    // 活力 50 點、香氣 0、甜味 100 點、鐵壁（HP +100 點）→ HP 3000 × 1.2 = 3600、物理 200 × 1.05 = 210、魔法 150；
+    // 護甲、力量、智力、敏捷、精神、SP 與戰鬥值都是比例之後的值
+    [Fact]
+    public void Growth_bonuses_are_applied_after_the_intimacy_ratio()
+    {
+        var species = new MonsterDefinition("monster-x", "測試", HealthPoints: 3000, ManaPoints: 80, Attack: 200, MagicAttack: 150, Defense: 30, MagicDefense: 20,
+            Agility: 15, Spirit: 12, Element: 0, Meet: 0, Strength: 9, Intelligence: 8) { Experience = 1, Hit = 70, Evasion = 60 };
+        var now = DateTimeOffset.UnixEpoch;
+        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Ironwall, Satiety: 80, Intimacy: 100, Carried: true, now, now)
+        {
+            FruitPoints = new PetBonusPoints(PhysicalDamage: 50, MagicDamage: 0, HealthPoints: 100, Entry: 0),
+        };
+
+        var abilities = PetAbilities.Of(pet, species);
+
+        Assert.Equal((3600, 210, 150), (abilities.HealthPoints, abilities.Attack, abilities.MagicAttack));
+        Assert.Equal((80, 30, 20, 9, 8, 15, 12, (int?)70, (int?)60),
+            (abilities.ManaPoints, abilities.Defense, abilities.MagicDefense, abilities.Strength, abilities.Intelligence, abilities.Agility, abilities.Spirit, abilities.Hit, abilities.Evasion));
+    }
+
+    // 強度係數比的是加成後的傷害：六項與主角都是 100，只有物理傷害 120；積極、活力 100 點 → 物理傷害 144，
+    // 平均 (1.44 + 5) ÷ 6，係數 (1.5 − 平均) ÷ 0.5，親密度 100 的登場率 40 × 係數 ≈ 34.13%（沒有加成時是 37.33%）
+    [Fact]
+    public void The_strength_factor_compares_the_damage_after_the_bonuses()
+    {
+        static MonsterDefinition Species(int physical) =>
+            new("monster-x", "測試", HealthPoints: 100, ManaPoints: 0, Attack: physical, MagicAttack: 100, Defense: 100, MagicDefense: 100, Agility: 100, Spirit: 100, Element: 0, Meet: 0)
+            {
+                Experience = 1,
+                Stability = 100,
+            };
+        var now = DateTimeOffset.UnixEpoch;
+        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Aggressive, Satiety: 80, Intimacy: 100, Carried: true, now, now)
+        {
+            FruitPoints = PetBonusPoints.None with { PhysicalDamage = 100 },
+        };
+        var hero = CombatantState.From(Species(100));
+
+        var chance = new CarriedPet(pet, Species(120)).EntryPercent(hero);
+
+        Assert.Equal(34.1333, chance, precision: 4);
+    }
 }
