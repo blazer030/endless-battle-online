@@ -1,6 +1,14 @@
 import { formatNumber } from "./format"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
-import type { Pet, PetBonusKind, PetFood, PetPersonality, PetsVo } from "./pets"
+import {
+  petBonusKinds,
+  type Pet,
+  type PetBonuses,
+  type PetBonusKind,
+  type PetFood,
+  type PetPersonality,
+  type PetsVo,
+} from "./pets"
 import { baseStatLabels } from "./stats"
 import type { WorldAreaVo } from "./world"
 import { CounterReferenceHeight } from "./stageLayout"
@@ -11,7 +19,7 @@ export type Keeper = "mira" | "barton"
 
 export type KeeperEvent =
   | { kind: "carried" | "stored" | "petRenamed" | "released"; name: string }
-  | { kind: "petRejected"; reason: string }
+  | { kind: "petRejected"; reason: string; name?: string }
   | { kind: "petFailed" }
   | { kind: "hired"; name: string }
   | { kind: "deployed"; name: string; place: string }
@@ -27,7 +35,6 @@ const BartonFailed = "嘖，文書出了點差錯，再來一次。"
 const miraRejections: Record<string, string> = {
   NOT_ENOUGH_MONEY: "哎呀，這顆果實的錢好像不太夠。",
   NAME_INVALID: "這名字牠好像記不住呢。",
-  FULL: "牠已經吃得飽飽的了。",
   TOO_SOON: "慢慢來，讓牠先嚼完這顆。",
 }
 
@@ -63,7 +70,10 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
     case "released":
       return mira(`${event.name}回到野外去了，要保重喔。`)
     case "petRejected":
-      return mira(miraRejections[event.reason] ?? MiraFailed, true)
+      // 吃飽不是出錯：按果實時就由米菈說，伺服器擋下 FULL 也說同一句
+      return event.reason === "FULL"
+        ? mira(`${event.name ?? "牠"}肚子圓滾滾的，晚點再餵吧。`)
+        : mira(miraRejections[event.reason] ?? MiraFailed, true)
     case "petFailed":
       return mira(MiraFailed, true)
     case "hired":
@@ -195,9 +205,65 @@ export const petCombatSingleRows = (pet: Pet): PetValueRow[] => [
 export const shortPrice = (price: number) =>
   price >= 10_000 ? `${formatNumber(price / 10_000)}萬` : formatNumber(price)
 
-// 餵食成功時從柵欄上浮起的字：親密有增加才有（由餵食前後的寵物算出）
-export const feedEffect = (before: Pet, after: Pet) =>
-  after.intimacy > before.intimacy ? `♥ +${after.intimacy - before.intimacy}` : null
+const bonusKeys: Record<PetBonusKind, keyof PetBonuses> = {
+  PhysicalDamage: "physicalDamage",
+  MagicDamage: "magicDamage",
+  HealthPoints: "healthPoints",
+  Entry: "entry",
+}
+
+// 果實累計的點數（不含個性）；每項滿 100 點
+export const FruitPointsFull = 100
+export const fruitPointsOf = (pet: Pet, kind: PetBonusKind) =>
+  pet.bonuses[bonusKeys[kind]].fruitPoints
+export const fruitBonusFull = (pet: Pet, kind: PetBonusKind) =>
+  fruitPointsOf(pet, kind) >= FruitPointsFull
+export const intimacyFull = (pet: Pet) => pet.intimacy >= 100
+// 吃飽（飽腹 ≥ 100）：果實照樣能按，按了不送、由米菈說
+export const petFull = (pet: Pet) => pet.satiety >= 100
+
+// 點數 ÷ 10 的百分比：一位小數，整數時不寫小數
+const pointsPercent = (points: number) => {
+  const percent = points / 10
+  return Number.isInteger(percent) ? `${percent}` : percent.toFixed(1)
+}
+export const fruitPointsText = (points: number) => `+${pointsPercent(points)}%`
+
+// 餵食成功時從柵欄上浮起的字：加成一行、親密一行，沒增加的那部分不寫（由餵食前後的寵物算出）
+export const feedEffect = (before: Pet, after: Pet, food: PetFood): string[] => {
+  const bonusGain = fruitPointsOf(after, food.bonus) - fruitPointsOf(before, food.bonus)
+  const intimacyGain = after.intimacy - before.intimacy
+  return [
+    ...(bonusGain > 0 ? [`${petBonusLabels[food.bonus]} ${fruitPointsText(bonusGain)}`] : []),
+    ...(intimacyGain > 0 ? [`♥ +${intimacyGain}`] : []),
+  ]
+}
+
+// 果實槽：四項加成各一列（順序固定），每列初級、中級各一顆
+export type FruitRow = {
+  readonly kind: PetBonusKind
+  readonly label: string
+  readonly points: number
+  readonly foods: readonly PetFood[]
+}
+
+export const fruitRows = (pet: Pet, foods: readonly PetFood[]): FruitRow[] =>
+  petBonusKinds.map((kind) => ({
+    kind,
+    label: petBonusLabels[kind],
+    points: fruitPointsOf(pet, kind),
+    foods: foods.filter((food) => food.bonus === kind).sort((a, b) => a.cost - b.cost),
+  }))
+
+// 欄頭的價格：初級、中級
+export const fruitPrices = (foods: readonly PetFood[]) =>
+  [...new Set(foods.map((food) => food.cost))].sort((a, b) => a - b)
+
+// 果實鈕的唸法；滿的部分寫「已滿」
+export const fruitLabel = (pet: Pet, food: PetFood) =>
+  `${food.name}，${petBonusLabels[food.bonus]} ${
+    fruitBonusFull(pet, food.bonus) ? "已滿" : fruitPointsText(food.points)
+  }，親密 ${intimacyFull(pet) ? "已滿" : `+${food.intimacy}`}，${food.cost} 金錢`
 
 // 餵食冷卻（伺服器 PetCare 的 10 秒）
 export const FeedCooldownMilliseconds = 10_000
@@ -209,9 +275,11 @@ export const feedCooldownElapsed = (nextFeedAt: Date, now: Date) =>
     Math.max(0, FeedCooldownMilliseconds - (nextFeedAt.getTime() - now.getTime())),
   )
 
-// 果實停用：冷卻中、吃飽（飽腹 ≥ 100）、錢不夠
+// 果實停用：冷卻中、錢不夠、加成與親密都滿（吃飽不停用）
 export const fruitDisabled = (pet: Pet, food: PetFood, money: number, now: Date) =>
-  now.getTime() < pet.nextFeedAt.getTime() || pet.satiety >= 100 || money < food.cost
+  now.getTime() < pet.nextFeedAt.getTime() ||
+  money < food.cost ||
+  (fruitBonusFull(pet, food.bonus) && intimacyFull(pet))
 
 // 勳章所兌換 C、B 級要用的兩種勳章（大陸、王國）的道具內容圖鍵；名冊便條上畫這兩枚
 export const HonourMedalKeys = ["item-1304", "item-1305"] as const

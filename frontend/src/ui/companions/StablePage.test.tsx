@@ -3,7 +3,7 @@ import { useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
-import { PetFeedVo, type Pet } from "../../game/pets"
+import { PetFeedVo, type Pet, type PetBonuses } from "../../game/pets"
 import { makeCharacter, makePet, makePets } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { createCompanionsApi } from "./testing"
@@ -89,6 +89,11 @@ const renderStable = async ({
 }
 
 const fruit = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) })
+const openFruits = () => fireEvent.click(screen.getByRole("button", { name: "餵果實" }))
+const withFruit = (pet: Pet, key: keyof PetBonuses, fruitPoints: number): Pet => ({
+  ...pet,
+  bonuses: { ...pet.bonuses, [key]: { points: fruitPoints, fruitPoints } },
+})
 const say = () => screen.getByRole("status")
 // 失敗的那句是 alert
 const failedSay = () => screen.getByRole("alert")
@@ -286,6 +291,7 @@ test("FeedingFloatsTheEffectAndSaysNothing", async () => {
     }),
   )
 
+  openFruits()
   fireEvent.click(fruit("初級活力果實"))
   await flush()
 
@@ -306,6 +312,7 @@ test("StablePage_SlowFeedingShowsTheWaitingInkDots", async () => {
     }),
   )
 
+  openFruits()
   fireEvent.click(fruit("初級活力果實"))
   await act(async () => {
     await vi.advanceTimersByTimeAsync(450)
@@ -339,6 +346,7 @@ test("FeedingAtFullIntimacyHopsWithoutFloating", async () => {
     }),
   )
 
+  openFruits()
   fireEvent.click(fruit("初級活力果實"))
   await flush()
 
@@ -348,8 +356,9 @@ test("FeedingAtFullIntimacyHopsWithoutFloating", async () => {
 })
 
 // 規格 companions-screen：Fruits disabled
-test("FruitsDisabledWhenFullCoolingOrPoor", async () => {
-  await renderStable({ pets: [{ ...rabbit, satiety: 100 }] })
+test("FruitsDisabledWhileCooling", async () => {
+  await renderStable({ pets: [{ ...rabbit, nextFeedAt: new Date(now.getTime() + 3000) }] })
+  openFruits()
 
   for (const button of within(screen.getByRole("group", { name: "果實" })).getAllByRole("button"))
     expect(button).toBeDisabled()
@@ -358,9 +367,147 @@ test("FruitsDisabledWhenFullCoolingOrPoor", async () => {
 test("FruitsDisabledWhenPoor", async () => {
   await renderStable({ pets: [{ ...rabbit, satiety: 40 }], money: 30 })
 
+  openFruits()
   expect(fruit("初級活力果實")).toBeEnabled()
   expect(fruit("中級活力果實")).toBeDisabled()
   expect(fruit("中級活力果實")).toHaveAttribute("data-short", "true")
+})
+
+// 規格 companions-screen：Feeding from the fruit trough——按「餵果實」換成果實頁、動作列只剩「返回」
+test("opens the fruit page and returns", async () => {
+  await renderStable({ pets: [withFruit({ ...rabbit, intimacy: 88 }, "physicalDamage", 34)] })
+
+  openFruits()
+  const trough = screen.getByRole("group", { name: "果實" })
+  expect(
+    within(trough)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual([
+    expect.stringContaining("2050"),
+    expect.stringMatching(/^物理傷害\+3\.4%/),
+    expect.stringMatching(/^魔法傷害\+0%/),
+    expect.stringMatching(/^最大 HP\+0%/),
+    expect.stringMatching(/^登場率\+0%/),
+  ])
+  expect(fruit("初級活力果實")).toHaveAccessibleName(
+    "初級活力果實，物理傷害 +0.1%，親密 +1，20 金錢",
+  )
+  expect(screen.getByRole("region", { name: "寵物" })).toHaveTextContent("♥ 88")
+  expect(screen.queryByRole("group", { name: "戰鬥數值" })).not.toBeInTheDocument()
+  const actions = screen.getByRole("group", { name: "動作" })
+  expect(
+    within(actions)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["返回"])
+
+  fireEvent.click(within(actions).getByRole("button", { name: "返回" }))
+  expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
+  expect(screen.queryByRole("group", { name: "果實" })).not.toBeInTheDocument()
+})
+
+// 規格 companions-screen：Feeding a fruit——30 → 32 點、親密 88 → 90，飄兩行，那列變 +3.2%，扣 50
+test("floats the bonus and intimacy gained", async () => {
+  const before = withFruit({ ...rabbit, satiety: 40, intimacy: 88 }, "physicalDamage", 30)
+  const api = await renderStable({ pets: [before] })
+  vi.mocked(api.feedPet).mockResolvedValue(
+    PetFeedVo.create({
+      pets: makePets([withFruit({ ...before, intimacy: 90 }, "physicalDamage", 32)]),
+      character: makeCharacter({ money: 950 }),
+    }),
+  )
+
+  openFruits()
+  fireEvent.click(fruit("中級活力果實"))
+  await flush()
+
+  expect(api.feedPet).toHaveBeenCalledWith(1, "fruit-vigor-medium")
+  const lines = within(screen.getByTestId("feed-effect")).getAllByText(/./)
+  expect(lines.map((line) => line.textContent)).toEqual(["物理傷害 +0.2%", "♥ +2"])
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent(/^物理傷害\+3\.2%/)
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("950")
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+})
+
+// 規格 companions-screen：Feeding at full intimacy——只飄加成那行
+test("leaves out a part that is already full", async () => {
+  const before = withFruit({ ...rabbit, satiety: 40, intimacy: 100 }, "healthPoints", 10)
+  const api = await renderStable({ pets: [before] })
+  vi.mocked(api.feedPet).mockResolvedValue(
+    PetFeedVo.create({
+      pets: makePets([withFruit(before, "healthPoints", 11)]),
+      character: makeCharacter({ money: 980 }),
+    }),
+  )
+
+  openFruits()
+  expect(fruit("初級甜味果實")).toHaveAccessibleName(
+    "初級甜味果實，最大 HP +0.1%，親密 已滿，20 金錢",
+  )
+  fireEvent.click(fruit("初級甜味果實"))
+  await flush()
+
+  expect(screen.getByRole("button", { name: /^小風/ })).toHaveClass("stable-stall--fed")
+  expect(screen.getByTestId("feed-effect").textContent).toBe("最大 HP +0.1%")
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("980")
+})
+
+// 規格 companions-screen：A fruit with nothing left to give is disabled
+test("disables a fruit when neither part can rise", async () => {
+  await renderStable({
+    pets: [
+      withFruit(
+        withFruit({ ...rabbit, satiety: 40, intimacy: 100 }, "physicalDamage", 100),
+        "magicDamage",
+        40,
+      ),
+    ],
+  })
+
+  openFruits()
+  expect(fruit("初級活力果實")).toBeDisabled()
+  expect(fruit("中級活力果實")).toBeDisabled()
+  expect(fruit("中級活力果實")).toHaveAccessibleName(
+    "中級活力果實，物理傷害 已滿，親密 已滿，50 金錢",
+  )
+  expect(fruit("初級香氣果實")).toBeEnabled()
+  expect(fruit("中級香氣果實")).toBeEnabled()
+  expect(within(fruit("初級香氣果實")).getByText("♥+1")).toHaveClass("stable-fruit__love--full")
+  expect(within(fruit("初級香氣果實")).getByText("+0.1%")).not.toHaveClass(
+    "stable-fruit__bonus--full",
+  )
+})
+
+// 規格 companions-screen：A full pet is told so when a fruit is pressed——不送、不扣錢、米菈說話
+test("a full pet is told so and nothing is sent", async () => {
+  const api = await renderStable({ pets: [{ ...rabbit, satiety: 100, intimacy: 60 }] })
+
+  openFruits()
+  expect(fruit("初級活力果實")).toBeEnabled()
+  fireEvent.click(fruit("初級活力果實"))
+  await flush()
+
+  expect(api.feedPet).not.toHaveBeenCalled()
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("1,000")
+  expect(say()).toHaveTextContent("小風肚子圓滾滾的，晚點再餵吧。")
+  expect(screen.queryByTestId("feed-effect")).not.toBeInTheDocument()
+})
+
+// 規格 companions-screen：Fruits disabled——30 金錢：中級四顆停用、欄頭中級價格標成不夠
+test("marks the price when the money is short", async () => {
+  await renderStable({ pets: [{ ...rabbit, satiety: 40 }], money: 30 })
+
+  openFruits()
+  for (const name of ["中級活力果實", "中級香氣果實", "中級甜味果實", "中級野性果實"])
+    expect(fruit(name)).toBeDisabled()
+  for (const name of ["初級活力果實", "初級香氣果實", "初級甜味果實", "初級野性果實"])
+    expect(fruit(name)).toBeEnabled()
+  const prices = screen.getAllByTestId("fruit-price")
+  expect(prices.map((price) => [price.textContent, price.dataset.short])).toEqual([
+    ["20", "false"],
+    ["50", "true"],
+  ])
 })
 
 // 規格 companions-screen：Keepers speak——錢不夠時重讀角色
@@ -369,6 +516,7 @@ test("NotEnoughMoneyReloadsTheCharacter", async () => {
   vi.mocked(api.feedPet).mockRejectedValue(new ApiError(400, ["NOT_ENOUGH_MONEY"]))
   vi.mocked(api.getMyCharacter).mockResolvedValue(makeCharacter({ money: 15 }))
 
+  openFruits()
   fireEvent.click(fruit("初級活力果實"))
   await flush()
 
@@ -469,7 +617,7 @@ test("retry on the stable load failure popup shows the pets", async () => {
   await flush()
 
   expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
-  expect(screen.getByRole("group", { name: "果實" })).toBeInTheDocument()
+  expect(screen.getByRole("group", { name: "能力" })).toBeInTheDocument()
 })
 
 // 放生送出後改點了別隻：回應回來時停在剛點的那隻，不跳回第一隻

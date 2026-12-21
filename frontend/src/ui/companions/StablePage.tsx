@@ -14,9 +14,17 @@ import {
   feedCooldownElapsed,
   FeedCooldownMilliseconds,
   feedEffect,
+  fruitBonusFull,
   fruitDisabled,
+  fruitLabel,
+  fruitPointsText,
+  fruitPrices,
+  fruitRows,
+  FruitPointsFull,
+  intimacyFull,
   intimacyRatio,
   keeperLine,
+  petFull,
   personalityBonus,
   petAbilityRows,
   petCombatSingleRows,
@@ -73,8 +81,11 @@ const fruitImages: Record<string, string> = {
 
 const fruitImageOf = (food: PetFood) => fruitImages[food.id.split("-")[1] ?? ""] ?? fruitVigor
 
-// 餵食後跳一下；text 是浮起的字，親密沒增加時為 null
-type Effect = { petId: number; text: string | null; key: number }
+// 餵食後跳一下；lines 是浮起的字（加成、親密各一行，沒增加的不寫）
+type Effect = { petId: number; lines: string[]; key: number }
+
+// 木台捲動區顯示的頁：選中寵物的資料、餵果實
+type Page = "details" | "fruits"
 
 // 寬度取到 0.1%
 const percentWidth = (ratio: number) => ({ width: `${Math.round(ratio * 1000) / 10}%` })
@@ -227,6 +238,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
   const [renaming, setRenaming] = useState(false)
   const [releasing, setReleasing] = useState(false)
   const [effect, setEffect] = useState<Effect | null>(null)
+  const [page, setPage] = useState<Page>("details")
   const [now, setNow] = useState(() => new Date())
 
   // 餵食冷卻結束時重繪，果實才會恢復可按；等多久用實際時間算（讀資料的往返不會讓它晚到）
@@ -271,15 +283,26 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
         if (after !== undefined)
           setEffect((previous) => ({
             petId: target.id,
-            text: feedEffect(target, after),
+            lines: feedEffect(target, after, food),
             key: (previous?.key ?? 0) + 1,
           }))
         return null
       },
     )
 
+  // 吃飽時不送，由米菈說
+  const pressFruit = (target: Pet, food: PetFood) => {
+    if (petFull(target)) {
+      setEffect(null)
+      setEvent({ kind: "petRejected", reason: "FULL", name: target.name })
+      return
+    }
+    void feed(target, food)
+  }
+
   const select = (id: number) => {
     setSelectedId(id)
+    setPage("details")
     setEvent(null)
     setRenaming(false)
     setReleasing(false)
@@ -347,9 +370,20 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   <span className="stable-stall__level">{`Lv ${stall.level}`}</span>
                   {stall.carried && <span className="stable-stall__lead">攜帶</span>}
                 </button>
-                {effect?.petId === stall.id && effect.text !== null && (
+                {effect?.petId === stall.id && effect.lines.length > 0 && (
                   <span key={effect.key} className="stable-stall__effect" data-testid="feed-effect">
-                    {effect.text}
+                    {effect.lines.map((line) => (
+                      <span
+                        key={line}
+                        className={
+                          line.startsWith("♥")
+                            ? "stable-stall__effect-love"
+                            : "stable-stall__effect-bonus"
+                        }
+                      >
+                        {line}
+                      </span>
+                    ))}
                   </span>
                 )}
               </li>
@@ -375,7 +409,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
             <div className="inn-now inn-now--none">獸欄是空的</div>
           </div>
         )}
-        {pet !== null && (
+        {pet !== null && page === "details" && (
           <div className="companions-body stable-body" data-testid="stable-scroll">
             <div className="companions-head">
               {renaming ? (
@@ -447,6 +481,34 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
               </div>
               <ValueCells rows={petCombatSingleRows(pet)} />
             </section>
+          </div>
+        )}
+        {pet !== null && page === "fruits" && (
+          <div className="companions-body stable-body" data-testid="stable-scroll">
+            <div className="stable-eater">
+              <span className="stable-eater__face">
+                <ContentImage
+                  category="monsters"
+                  assetKey={pet.monsterId}
+                  alt=""
+                  placeholder={petSilhouette}
+                />
+              </span>
+              <span className="stable-eater__name">
+                <b>{pet.name}</b>
+                <span>{`Lv ${pet.level}`}</span>
+              </span>
+              <span className="stable-eater__side">
+                <b className="stable-eater__love">{`♥ ${formatNumber(pet.intimacy)}`}</b>
+                <span className="stable-meter__bar stable-meter--intimacy">
+                  <i
+                    role="progressbar"
+                    aria-label="親密"
+                    style={percentWidth(intimacyRatio(pet.intimacy))}
+                  />
+                </span>
+              </span>
+            </div>
             <div className="stable-trough" role="group" aria-label="果實">
               {now.getTime() < pet.nextFeedAt.getTime() && (
                 <CooldownLine
@@ -454,25 +516,63 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   until={pet.nextFeedAt}
                 />
               )}
-              {(view?.foods ?? []).map((food) => {
-                const short = character.money < food.cost
-                return (
-                  <button
-                    key={food.id}
-                    type="button"
-                    className={`stable-fruit${food.intimacy > 1 ? " stable-fruit--medium" : ""}`}
-                    aria-label={`${food.name}，${fruitEffect(food)}，${food.cost} 金錢`}
-                    data-short={short}
-                    disabled={fruitDisabled(pet, food, character.money, now)}
-                    onClick={() => void feed(pet, food)}
+              <div className="stable-trough__row stable-trough__row--head" role="row">
+                <span role="cell" />
+                {fruitPrices(view?.foods ?? []).map((price) => (
+                  <span
+                    key={price}
+                    role="cell"
+                    className="stable-trough__price"
+                    data-testid="fruit-price"
+                    data-short={character.money < price}
                   >
-                    <img className="stable-fruit__image" src={fruitImageOf(food)} alt="" />
-                    <span className="stable-fruit__effect">{fruitEffect(food)}</span>
-                    <span className="stable-fruit__price">
-                      <img src={purse} alt="" />
-                      {formatNumber(food.cost)}
+                    <img src={purse} alt="" />
+                    {formatNumber(price)}
+                  </span>
+                ))}
+              </div>
+              {fruitRows(pet, view?.foods ?? []).map((row) => {
+                const full = row.points >= FruitPointsFull
+                return (
+                  <div key={row.kind} className="stable-trough__row" role="row">
+                    <span role="cell" className="stable-trough__bonus">
+                      <span className="stable-trough__label">{row.label}</span>
+                      <b
+                        className={`stable-trough__points${row.points === 0 ? " stable-trough__points--zero" : ""}${full ? " stable-trough__points--full" : ""}`}
+                      >
+                        {fruitPointsText(row.points)}
+                      </b>
+                      <span
+                        className={`stable-trough__gauge${full ? " stable-trough__gauge--full" : ""}`}
+                      >
+                        <i style={percentWidth(Math.min(1, row.points / FruitPointsFull))} />
+                      </span>
                     </span>
-                  </button>
+                    {row.foods.map((food) => (
+                      <span key={food.id} role="cell">
+                        <button
+                          type="button"
+                          className={`stable-fruit${food.intimacy > 1 ? " stable-fruit--medium" : ""}`}
+                          aria-label={fruitLabel(pet, food)}
+                          data-short={character.money < food.cost}
+                          disabled={fruitDisabled(pet, food, character.money, now)}
+                          onClick={() => pressFruit(pet, food)}
+                        >
+                          <img className="stable-fruit__image" src={fruitImageOf(food)} alt="" />
+                          <span
+                            className={`stable-fruit__bonus${fruitBonusFull(pet, food.bonus) ? " stable-fruit__bonus--full" : ""}`}
+                          >
+                            {fruitPointsText(food.points)}
+                          </span>
+                          <span
+                            className={`stable-fruit__love${intimacyFull(pet) ? " stable-fruit__love--full" : ""}`}
+                          >
+                            {fruitEffect(food)}
+                          </span>
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 )
               })}
             </div>
@@ -480,7 +580,18 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
         )}
         {pet !== null && (
           <div className="stable-actions" role="group" aria-label="動作">
-            {releasing ? (
+            {page === "fruits" ? (
+              <button
+                type="button"
+                className="companions-button companions-button--muted"
+                onClick={() => {
+                  setEvent(null)
+                  setPage("details")
+                }}
+              >
+                返回
+              </button>
+            ) : releasing ? (
               <>
                 <button
                   type="button"
@@ -517,6 +628,17 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   }
                 >
                   {pet.carried ? "放回獸欄" : "攜帶"}
+                </button>
+                <button
+                  type="button"
+                  className="companions-button companions-button--small"
+                  onClick={() => {
+                    setEvent(null)
+                    setRenaming(false)
+                    setPage("fruits")
+                  }}
+                >
+                  餵果實
                 </button>
                 <button
                   type="button"

@@ -13,6 +13,7 @@ import {
   personalityBonus,
   feedEffect,
   fruitDisabled,
+  fruitPointsText,
   hallChip,
   intimacyRatio,
   keeperLine,
@@ -22,7 +23,7 @@ import {
   type KeeperEvent,
 } from "./companions"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
-import type { PetFood } from "./pets"
+import type { Pet, PetBonuses, PetFood } from "./pets"
 
 const contract = (overrides: Partial<MercenaryContract> = {}): MercenaryContract => ({
   mercenaryId: "mercenary-1",
@@ -57,7 +58,18 @@ test.each<[KeeperEvent, "mira" | "barton", string, boolean]>([
     true,
   ],
   [{ kind: "petRejected", reason: "NAME_INVALID" }, "mira", "這名字牠好像記不住呢。", true],
-  [{ kind: "petRejected", reason: "FULL" }, "mira", "牠已經吃得飽飽的了。", true],
+  [
+    { kind: "petRejected", reason: "FULL", name: "小風" },
+    "mira",
+    "小風肚子圓滾滾的，晚點再餵吧。",
+    false,
+  ],
+  [
+    { kind: "petRejected", reason: "NOTHING_TO_GAIN", name: "小風" },
+    "mira",
+    "咦，剛剛沒弄好……再試一次吧？",
+    true,
+  ],
   [{ kind: "petRejected", reason: "TOO_SOON" }, "mira", "慢慢來，讓牠先嚼完這顆。", true],
   [{ kind: "petRejected", reason: "PET_UNKNOWN" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
   [{ kind: "petFailed" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
@@ -169,12 +181,41 @@ test.each([
   expect(shortPrice(price)).toBe(text)
 })
 
-// 規格 companions-screen：Feeding a fruit（親密 88 → 89）／Feeding at full intimacy
-test("FeedEffect_ShowsTheIntimacyGainedOnlyWhenItRose", () => {
-  const before = makePet({ intimacy: 88 })
+const withFruit = (pet: Pet, key: keyof PetBonuses, fruitPoints: number): Pet => ({
+  ...pet,
+  bonuses: { ...pet.bonuses, [key]: { points: fruitPoints, fruitPoints } },
+})
 
-  expect(feedEffect(before, { ...before, intimacy: 89 })).toBe("♥ +1")
-  expect(feedEffect({ ...before, intimacy: 100 }, { ...before, intimacy: 100 })).toBeNull()
+const mediumVigor = { ...smallVigor, id: "fruit-vigor-medium", intimacy: 2, cost: 50, points: 2 }
+const smallSweet: PetFood = {
+  ...smallVigor,
+  id: "fruit-sweet-small",
+  name: "初級甜味果實",
+  bonus: "HealthPoints",
+}
+
+// 規格 companions-screen：Feeding a fruit（30 → 32 點、親密 88 → 90）／Feeding at full intimacy
+test("FeedEffect_FloatsTheBonusAndIntimacyThatRose", () => {
+  const before = withFruit(makePet({ intimacy: 88 }), "physicalDamage", 30)
+  expect(
+    feedEffect(before, withFruit({ ...before, intimacy: 90 }, "physicalDamage", 32), mediumVigor),
+  ).toEqual(["物理傷害 +0.2%", "♥ +2"])
+
+  const full = withFruit(makePet({ intimacy: 100 }), "healthPoints", 10)
+  expect(feedEffect(full, withFruit(full, "healthPoints", 11), smallSweet)).toEqual([
+    "最大 HP +0.1%",
+  ])
+  expect(feedEffect(full, full, smallSweet)).toEqual([])
+})
+
+// 規格 companions-screen「Feeding from the fruit trough」：點數 ÷ 10，整數不寫小數
+test.each([
+  [34, "+3.4%"],
+  [100, "+10%"],
+  [0, "+0%"],
+  [2, "+0.2%"],
+])("fruitPointsText_%i", (points, text) => {
+  expect(fruitPointsText(points)).toBe(text)
 })
 
 // 規格 companions-screen：Deployable places——依大陸分組、排除禁區、附建議等級
@@ -191,17 +232,21 @@ test("DeployGroups_GroupByContinentWithoutRestricted", () => {
   )
 })
 
-// 規格 companions-screen：Fruits disabled
-test("FruitDisabled_WhenCoolingFullOrPoor", () => {
+// 規格 companions-screen：Fruits disabled／A fruit with nothing left to give is disabled／吃飽不停用
+test("FruitDisabled_WhenCoolingPoorOrNothingCanRise", () => {
   const now = new Date("2026-11-14T08:00:00Z")
-  const ready = makePet({ satiety: 50, nextFeedAt: new Date(now.getTime() - 1000) })
+  const ready = makePet({ satiety: 50, intimacy: 60, nextFeedAt: new Date(now.getTime() - 1000) })
 
   expect(fruitDisabled(ready, smallVigor, 100, now)).toBe(false)
   expect(
     fruitDisabled({ ...ready, nextFeedAt: new Date(now.getTime() + 3000) }, smallVigor, 100, now),
   ).toBe(true)
-  expect(fruitDisabled({ ...ready, satiety: 100 }, smallVigor, 100, now)).toBe(true)
+  expect(fruitDisabled({ ...ready, satiety: 100 }, smallVigor, 100, now)).toBe(false)
   expect(fruitDisabled(ready, smallVigor, 19, now)).toBe(true)
+  const fullVigor = withFruit(ready, "physicalDamage", 100)
+  expect(fruitDisabled(fullVigor, smallVigor, 100, now)).toBe(false)
+  expect(fruitDisabled({ ...fullVigor, intimacy: 100 }, smallVigor, 100, now)).toBe(true)
+  expect(fruitDisabled({ ...fullVigor, intimacy: 100 }, smallSweet, 100, now)).toBe(false)
 })
 
 const entry = (price: number | null): MercenaryCatalogueEntry => ({
