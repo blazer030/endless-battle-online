@@ -333,28 +333,54 @@ public class PriestSkillsTests
     public void Without_a_pet_the_ally_skills_play_as_before(string skillId, int level, int seed)
     {
         var skill = Content.GetSkill(skillId);
-        var before = skill with
-        {
-            Levels = [.. skill.Levels.Select(each => each with
-            {
-                Conditions = [.. each.Conditions.Select(condition => condition.Kind == SkillConditionKind.AllyHitPointsBelow ? condition with { Kind = SkillConditionKind.HitPointsBelow } : condition)],
-                Effects = [.. each.Effects.Select(effect => effect switch
-                {
-                    RestoreEffect restore => restore with { Target = null },
-                    RestoreOverTimeEffect overTime => overTime with { Target = null },
-                    CleanseEffect cleanse => cleanse with { Target = null },
-                    _ => effect,
-                })],
-            })],
-        };
         BattleOutcome Play(SkillDefinition definition) =>
             WogBattle.Run(Priest(1100, 2000, intelligence: 100), Monster(physicalDamage: 150), [new EquippedSkill(definition, level, 1)], null, new SeededRandom(seed));
 
         var now = Play(skill);
 
         Assert.Contains(now.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Player && cast.SkillId == skillId);
-        Assert.Equal(Play(before).Events, now.Events);
+        Assert.Equal(Play(AsBefore(skill)).Events, now.Events);
     }
+
+    // 帶著寵物但牠一直沒登場（登場率 0），或一上場就被打倒（最大 HP 100、怪物每下 150，打中就倒、沒打中就滿血）：寵物在場時比例不會比祈禱師低，
+    // 所以同一顆種子下整場事件和改前的寫法相同
+    [Theory]
+    [InlineData("skill-772", 5, 11, "never enters")]
+    [InlineData("skill-772", 10, 29, "falls")]
+    [InlineData("skill-707", 1, 7, "never enters")]
+    [InlineData("skill-707", 5, 13, "falls")]
+    public void With_the_pet_off_the_field_or_fallen_the_ally_skills_play_as_before(string skillId, int level, int seed, string pet)
+    {
+        var skill = Content.GetSkill(skillId);
+        var carried = pet == "never enters"
+            ? Pet() with { EntryPercent = 0 }
+            : Pet() with { State = Pet().State with { HealthPoints = 100, MaxHealthPoints = 100 } };
+        BattleOutcome Play(SkillDefinition definition) =>
+            WogBattle.Run(Priest(1100, 2000, intelligence: 100), Monster(physicalDamage: 150), [new EquippedSkill(definition, level, 1)], null, new SeededRandom(seed), carried);
+
+        var now = Play(skill);
+
+        Assert.Contains(now.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Player && cast.SkillId == skillId);
+        Assert.Equal(pet == "falls", now.Events.OfType<PetDefeatEvent>().Any());
+        Assert.Equal(pet == "falls", now.Events.OfType<PetEnterEvent>().Any());
+        Assert.Equal(Play(AsBefore(skill)).Events, now.Events);
+    }
+
+    // 改前的寫法：條件 HitPointsBelow、效果沒有 target
+    private static SkillDefinition AsBefore(SkillDefinition skill) => skill with
+    {
+        Levels = [.. skill.Levels.Select(each => each with
+        {
+            Conditions = [.. each.Conditions.Select(condition => condition.Kind == SkillConditionKind.AllyHitPointsBelow ? condition with { Kind = SkillConditionKind.HitPointsBelow } : condition)],
+            Effects = [.. each.Effects.Select(effect => effect switch
+            {
+                RestoreEffect restore => restore with { Target = null },
+                RestoreOverTimeEffect overTime => overTime with { Target = null },
+                CleanseEffect cleanse => cleanse with { Target = null },
+                _ => effect,
+            })],
+        })],
+    };
 
     // 規格「Level 10 heals more at low HP」：智力 100，回復 智力 × 6 = 600，HP 低於 30% 時 ×1.5 → 900
     [Theory]

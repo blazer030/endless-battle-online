@@ -24,8 +24,10 @@ public class AllyRestoreTests
 
     private static BattlePet Pet(params EquippedSkill[] skills) => Pet(1000, skills);
 
-    private static BattlePet Pet(int maxHealthPoints, params EquippedSkill[] skills) =>
-        new("小白", new CombatantState(maxHealthPoints, maxHealthPoints, 100, 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100) { EntryRatings = Ratings }, skills, EntryPercent: 100);
+    private static BattlePet Pet(int maxHealthPoints, params EquippedSkill[] skills) => Pet(maxHealthPoints, 100, skills);
+
+    private static BattlePet Pet(int maxHealthPoints, int manaPoints, params EquippedSkill[] skills) =>
+        new("小白", new CombatantState(maxHealthPoints, maxHealthPoints, manaPoints, manaPoints, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100) { EntryRatings = Ratings }, skills, EntryPercent: 100);
 
     private static RestoreEffect Mend(AllyTarget? target = AllyTarget.Ally) =>
         new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 3)], null, 0) { Target = target };
@@ -64,14 +66,52 @@ public class AllyRestoreTests
         }
     }
 
-    // 補到寵物的事件帶寵物的 SP
+    // 補到寵物的事件帶寵物的 SP（寵物每場滿 SP 開打、最大 70；主角 100）
     [Fact]
     public void The_pets_event_carries_its_skill_points()
     {
-        var outcome = WogBattle.Run(Hero(2000), Monster(600), [Skill(PetHurt, Mend())], null, new ScriptedRandom(0.5), Pet());
+        var outcome = WogBattle.Run(Hero(2000), Monster(600), [Skill(PetHurt, Mend())], null, new ScriptedRandom(0.5), Pet(1000, 70));
 
-        var restored = Round(outcome, 2).OfType<SkillEvent>().Single(skill => skill.Caster == CombatSide.Pet);
-        Assert.Equal(100, restored.ManaPointsAfter);
+        var events = Round(outcome, 2).OfType<SkillEvent>().ToList();
+        Assert.Equal((100, 70), (events.Single(skill => skill is { Caster: CombatSide.Player, SkillId: "mend" }).ManaPointsAfter,
+            events.Single(skill => skill.Caster == CombatSide.Pet).ManaPointsAfter));
+    }
+
+    // 付完消耗才選對象：主角 1200／2000（60%）、寵物被打到 500／1000（50%）。不扣 HP 時補寵物；扣 400 HP 後主角 800（40%）較低，補主角
+    [Theory]
+    [InlineData(0, CombatSide.Pet)]
+    [InlineData(400, CombatSide.Player)]
+    public void The_ally_is_picked_after_the_costs_are_paid(int healthPointsCost, CombatSide receives)
+    {
+        List<SkillCost> costs = healthPointsCost > 0 ? [new SkillCost(SkillCostKind.HitPoints, healthPointsCost)] : [];
+        var mend = new EquippedSkill(new SkillDefinition("mend", "癒合", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 200, [PetHurt], costs, [Mend()])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Hero(1200), Monster(500), [mend], null, new ScriptedRandom(0.5), Pet());
+
+        var heal = Assert.Single(Round(outcome, 2).OfType<SkillEvent>(), skill => skill is { SkillId: "mend", Heal: > 0 });
+        Assert.Equal((receives, 300), (heal.Caster, heal.Heal));
+    }
+
+    // 同一級「沒寫 target 的回復＋我方回復」，兩筆都是智力 × 1（100）、HP 低於 30% 時 ×2；主角 500／2000（25%）。
+    // 沒寫 target 的讀付完消耗後的主角 → 200，主角到 700（35%）；我方那筆讀它要補的對象、補之前：
+    // 沒帶寵物時是主角 35% → 100；寵物 290／1000（29%）較低時補寵物、讀寵物 → 200
+    [Theory]
+    [InlineData(null, 300, 0)]
+    [InlineData(290, 200, 200)]
+    public void The_low_hit_points_multiplier_of_an_ally_restore_reads_after_the_restore_before_it(int? petHealthPoints, int heal, int petHeal)
+    {
+        RestoreEffect Plain(AllyTarget? target) =>
+            new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 1)], null, 0) { Target = target, LowHitPoints = new LowHitPoints(30, 2) };
+        var caster = new SkillCaster(Hero(500), [Skill(new SkillCondition(SkillConditionKind.Chance, 100), Plain(null), Plain(AllyTarget.Ally))])
+        {
+            PetStatus = () => petHealthPoints is { } pet ? new PetStatus(OnField: true, Fallen: false, HealthPoints: pet, MaxHealthPoints: 1000, EntryChance: 100) : null,
+        };
+        caster.ExpireAtRoundStart();
+
+        var cast = Assert.Single(caster.CastBeforeAttack(healthPoints: 500, manaPoints: 100, new ScriptedRandom(0.0)));
+
+        Assert.Equal((heal, petHeal), (cast.Heal, cast.PetHeal));
     }
 
     // 例表「the caster and the pet」裡寵物不在場或倒下的兩列：只看主角（主角 1000／2000 補 300），寵物不登場、不回場
