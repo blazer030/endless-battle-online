@@ -59,6 +59,9 @@ public sealed class SkillCaster
     private readonly IReadOnlyList<EquippedSkill> skills;
     private readonly Dictionary<EquippedSkill, int> remainingRounds = new(ByReference);
 
+    // 對象是我方的持續回復發動時選到寵物的技能：之後每跳回寵物，寵物倒下就結束
+    private readonly HashSet<EquippedSkill> restoringPet = new(ByReference);
+
     // 隨機屬性效果擲到的屬性，留到那個效果下一次擲之前；以效果的參照為鍵（同一筆定義在不同技能裡也分開記）
     private readonly Dictionary<EquippedSkill, Dictionary<SkillEffect, int>> rolledElements = new(ByReference);
 
@@ -729,15 +732,18 @@ public sealed class SkillCaster
 
     // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開；增益放大在四捨五入前乘
     // companionBuffs：夥伴正在給這一方我方的正向增益（有增益時才回復的效果也算有增益）
-    public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints)> RestoreOverTimeBySkill(bool companionBuffs = false)
+    // PetHealthPoints 是對象是我方、發動時選到寵物的那一份（最大值的比例看寵物的最大 HP）
+    public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints, int PetHealthPoints)> RestoreOverTimeBySkill(bool companionBuffs = false)
     {
         var buffed = new Lazy<bool>(() => companionBuffs || IsBuffed());
+        bool OnPet(EquippedSkill equipped, RestoreOverTimeEffect effect) => ToAlly(effect) && restoringPet.Contains(equipped);
         return [.. skills.Where(IsInEffect)
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<RestoreOverTimeEffect>().Where(effect => !effect.WhileBuffed || buffed.Value).ToList()))
             .Where(entry => entry.Item2.Count > 0)
             .Select(entry => (entry.equipped,
-                entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints).Sum(effect => Restored(effect, entry.equipped)),
-                entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Restored(effect, entry.equipped))))];
+                entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints && !OnPet(entry.equipped, effect)).Sum(effect => Restored(effect, entry.equipped, caster.MaxHealthPoints)),
+                entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Restored(effect, entry.equipped, caster.MaxManaPoints)),
+                entry.Item2.Where(effect => OnPet(entry.equipped, effect)).Sum(effect => Restored(effect, entry.equipped, PetOnField()?.MaxHealthPoints ?? 0))))];
     }
 
     // 身上有增益（規格 skill-effects「A restore over rounds can wait for a buff」）：自己有發動條件的技能（攻擊或輔助）裡，正在生效、作用在自己身上的正向效果——
@@ -755,9 +761,8 @@ public sealed class SkillCaster
         sharesWithCompanion && skills.Where(equipped => !equipped.Skill.IsAlwaysOn && IsInEffect(equipped)).Any(equipped =>
             ActiveEffects(equipped).Any(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide } change && (change.Percent ?? change.Amount) > 0));
 
-    private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped) =>
-        BattleModifiers.Round((effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)
-            : (effect.Resource == SkillResource.HitPoints ? caster.MaxHealthPoints : caster.MaxManaPoints) * effect.PercentOfMaximum!.Value / 100) * AmplifyOf(equipped));
+    private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped, int maximum) =>
+        BattleModifiers.Round((effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped) : maximum * effect.PercentOfMaximum!.Value / 100) * AmplifyOf(equipped));
 
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
@@ -1189,6 +1194,13 @@ public sealed class SkillCaster
                 nextHits[equipped] = boosts;
             }
 
+            // 對象是我方的持續回復在發動時選一次對象（付完消耗、這次的回復之前）
+            restoringPet.Remove(equipped);
+            if (atActivation.Any(effect => effect is RestoreOverTimeEffect over && ToAlly(over)) && PetIsLower(healthPoints))
+            {
+                restoringPet.Add(equipped);
+            }
+
             var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent, critical);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
@@ -1320,7 +1332,7 @@ public sealed class SkillCaster
         foreach (var effect in effects.OfType<RestoreEffect>().Where(ToAlly))
         {
             var hero = healthPoints + heal;
-            if (PetOnField() is { } pet && (long)(pet.HealthPoints + petHeal) * caster.MaxHealthPoints < (long)hero * pet.MaxHealthPoints)
+            if (PetOnField() is { } pet && PetIsLower(hero, petHeal))
             {
                 var current = pet.HealthPoints + petHeal;
                 petHeal += Math.Min(AmountOf(effect, pet.MaxHealthPoints, current, pet.MaxHealthPoints), pet.MaxHealthPoints - current);
@@ -1343,6 +1355,37 @@ public sealed class SkillCaster
     }
 
     private static bool ToAlly(RestoreEffect effect) => effect is { Resource: SkillResource.HitPoints, Target: AllyTarget.Ally };
+
+    private static bool ToAlly(RestoreOverTimeEffect effect) => effect is { Resource: SkillResource.HitPoints, Target: AllyTarget.Ally };
+
+    // 在場的寵物 HP 比例比主角（HP heroHealthPoints）低：交叉相乘精確比較，相等不算（給主角）；petHealed 是這次已經補給寵物的量
+    private bool PetIsLower(int heroHealthPoints, int petHealed = 0) =>
+        PetOnField() is { } pet && (long)(pet.HealthPoints + petHealed) * caster.MaxHealthPoints < (long)heroHealthPoints * pet.MaxHealthPoints;
+
+    // 寵物倒下（含當場回場）：對象是寵物的持續回復結束；那一招沒有其他還在生效的效果時不再算持續中，照冷卻可以再發動
+    public void EndRestoresOnPet()
+    {
+        foreach (var equipped in restoringPet)
+        {
+            var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
+            var lifted = liftedEffects.TryGetValue(equipped, out var indexes) ? indexes : liftedEffects[equipped] = [];
+            for (var index = 0; index < effects.Count; index++)
+            {
+                if (effects[index] is RestoreOverTimeEffect over && ToAlly(over))
+                {
+                    lifted.Add(index);
+                }
+            }
+
+            if (!ActiveEffects(equipped).Any())
+            {
+                remainingRounds.Remove(equipped);
+            }
+        }
+
+        restoringPet.Clear();
+        Recompute();
+    }
 
     // 我方裡的寵物：只有帶寵物的主角讀得到，而且要在場、沒倒下；其他時候 null（我方只有自己）
     private PetStatus? PetOnField() => PetStatus() is { OnField: true, Fallen: false } pet ? pet : null;

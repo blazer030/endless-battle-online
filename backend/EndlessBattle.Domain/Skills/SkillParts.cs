@@ -145,6 +145,9 @@ public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList
 
     // 常駐一級才能用：持有者身上有增益時才回復（規格 skill-effects「A restore over rounds can wait for a buff」）
     public bool WhileBuffed { get; init; }
+
+    // Ally：HP 回給發動時比例較低的我方，之後每跳都回那一個（規格 skill-effects「Restores and cleanses can go to an ally」）；null 是施放者自己
+    public AllyTarget? Target { get; init; }
 }
 
 // 發動當下削減對手的 SP：Amount 或最大 SP 的 PercentOfMaximum% 二擇一

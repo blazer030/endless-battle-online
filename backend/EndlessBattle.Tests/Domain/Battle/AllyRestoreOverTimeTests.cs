@@ -1,0 +1,121 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Domain.Battle;
+
+// 規格 skill-effects「Restores and cleanses can go to an ally」的 RestoreOverTime：發動時選一次對象，之後每跳都回那一個；跳在寵物身上時記施放者是寵物、
+// lasting 的事件；寵物倒下（含當場回場）就結束。主角精神 100（每跳精神 × 0.3 = 30），寵物最大 HP 1000、每場滿血開打；
+// 怪物只在寵物有動的回合打寵物，第 1 回合（寵物登場）打牠，第 2 回合開頭的輔助階段才發動。條件 PetAbsentOrHitPointsBelow 100、冷卻 0
+public class AllyRestoreOverTimeTests
+{
+    private static readonly BattleRatings Ratings = new(10, 10, 10, 10, 10, 10, 10, StatusResistance: 0);
+
+    private static readonly SkillCondition PetHurt = new(SkillConditionKind.PetAbsentOrHitPointsBelow, 100);
+
+    private static CombatantState Hero(int healthPoints = 1000, int maxHealthPoints = 1000) =>
+        new(healthPoints, maxHealthPoints, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(10), null, 0, 0, Agility: 1000, Spirit: 100, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings };
+
+    private static CombatantState Monster(int at) =>
+        new(1_000_000, 1_000_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(at), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings };
+
+    private static BattlePet Pet() =>
+        new("小白", new CombatantState(1000, 1000, 100, 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
+            { EntryRatings = Ratings }, [], EntryPercent: 100);
+
+    private static RestoreOverTimeEffect Soothe(AllyTarget? target = AllyTarget.Ally) =>
+        new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], 3) { Target = target };
+
+    private static EquippedSkill Bless(SkillCondition condition, params SkillEffect[] effects) =>
+        new(new SkillDefinition("bless", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [condition], [], effects)])
+            { Role = SkillRole.Support }, 1, 1);
+
+    private static readonly EquippedSkill StayBeside =
+        new(new SkillDefinition("stay", "不離不棄", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new PetReviveEffect(1, 30)])]), 1, 4);
+
+    private static List<BattleEvent> Round(BattleOutcome outcome, int round) =>
+        [.. outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { } start || start.Round != round).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
+
+    // 「A restore over rounds stays with the ally picked at the cast」：擲 0.5。第 1 回合寵物被打到 700，第 2 回合發動時寵物比例較低、選寵物，
+    // 寵物這回合有動又被打到 400；之後活力不過、怪物改打主角（700、400、100）。第 3、4、5 回合每跳都回寵物 30——第 5 回合主角 40% 已比寵物 46% 低也一樣；
+    // 主角沒被這招回復；持續中（到第 5 回合開頭的最後一跳）不再發動
+    [Fact]
+    public void A_restore_over_rounds_stays_with_the_ally_picked_at_the_cast()
+    {
+        var outcome = WogBattle.Run(Hero(), Monster(300), [Bless(PetHurt, Soothe())], null, new ScriptedRandom(0.5), Pet());
+
+        Assert.All([3, 4, 5], round =>
+        {
+            var tick = Assert.Single(Round(outcome, round).OfType<SkillEvent>(), skill => skill is { SkillId: "bless", Lasting: true });
+            Assert.Equal((CombatSide.Pet, "祝福", 1, 30, 100), (tick.Caster, tick.SkillName, tick.Level, tick.Heal, tick.ManaPointsAfter));
+        });
+        var monsterInRound4 = Round(outcome, 4).OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Monster);
+        Assert.Equal((CombatSide.Player, 400), (monsterInRound4.Target, monsterInRound4.TargetHealthPointsAfter));
+        Assert.All([3, 4, 5], round => Assert.DoesNotContain(Round(outcome, round), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "bless", Lasting: true }));
+        Assert.Equal([2], Enumerable.Range(1, 4).Where(round => Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "bless", Lasting: false })));
+    }
+
+    // 寵物的一跳和主角自己的一跳同一個時間：同樣的戰鬥，選到主角時那一跳在第 3 回合裡的時間和選到寵物時相同
+    [Fact]
+    public void The_pets_tick_takes_the_time_of_the_heros_tick()
+    {
+        var onPet = WogBattle.Run(Hero(), Monster(300), [Bless(PetHurt, Soothe())], null, new ScriptedRandom(0.5), Pet());
+        var onHero = WogBattle.Run(Hero(500), Monster(300), [Bless(PetHurt, Soothe())], null, new ScriptedRandom(0.5), Pet());
+
+        double TickSeconds(BattleOutcome outcome) => Round(outcome, 3).OfType<SkillEvent>().Single(skill => skill is { SkillId: "bless", Lasting: true }).AtSeconds;
+        double RoundSeconds(BattleOutcome outcome) => outcome.Events.OfType<RoundEvent>().Single(start => start.Round == 3).AtSeconds;
+        Assert.Equal(TickSeconds(onHero) - RoundSeconds(onHero), TickSeconds(onPet) - RoundSeconds(onPet));
+    }
+
+    // 「The restore over rounds ends when the pet falls」：擲 0.3（活力 40% 也過）。第 1 回合寵物被打到 400，第 2 回合發動選寵物、寵物有動被打 600 倒下、
+    // 不離不棄當場以 300 回場；第 3 回合開頭沒有這招的一跳（寵物、主角都沒有），而且這招已不在持續中，冷卻 0 所以第 3 回合又發動
+    [Fact]
+    public void The_restore_over_rounds_ends_when_the_pet_falls()
+    {
+        var outcome = WogBattle.Run(Hero(5000, 5000), Monster(600), [Bless(PetHurt, Soothe()), StayBeside], null, new ScriptedRandom(0.3), Pet());
+
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is PetDefeatEvent);
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.PetRevived });
+        var third = Round(outcome, 3);
+        Assert.DoesNotContain(third, battleEvent => battleEvent is SkillEvent { SkillId: "bless", Lasting: true });
+        Assert.Contains(third, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "bless", Lasting: false });
+    }
+
+    // percentOfMaximum 是對象的最大 HP：主角 5000／5000、寵物被打到 400／1000，每跳回最大 HP 的 10% 是寵物的 100
+    [Fact]
+    public void A_share_of_the_maximum_is_of_the_allys_maximum()
+    {
+        var share = new RestoreOverTimeEffect(SkillResource.HitPoints, null, 3) { PercentOfMaximum = 10, Target = AllyTarget.Ally };
+
+        var outcome = WogBattle.Run(Hero(5000, 5000), Monster(600), [Bless(PetHurt, share)], null, new ScriptedRandom(0.5), Pet());
+
+        Assert.Equal(100, Round(outcome, 3).OfType<SkillEvent>().Single(skill => skill is { SkillId: "bless", Lasting: true }).Heal);
+    }
+
+    // 選到主角時事件和沒寫 target 的相同：沒帶寵物的整場，同一顆種子
+    [Fact]
+    public void On_the_hero_the_ticks_are_as_without_target()
+    {
+        EquippedSkill With(AllyTarget? target) => Bless(new SkillCondition(SkillConditionKind.HitPointsBelow, 80), Soothe(target));
+        var monster = Monster(150) with { HealthPoints = 5000, MaxHealthPoints = 5000 };
+
+        var ally = WogBattle.Run(Hero(), monster, [With(AllyTarget.Ally)], null, new SeededRandom(3));
+        var self = WogBattle.Run(Hero(), monster, [With(null)], null, new SeededRandom(3));
+
+        Assert.Contains(self.Events, battleEvent => battleEvent is SkillEvent { SkillId: "bless", Lasting: true });
+        Assert.Equal(self.Events, ally.Events);
+    }
+
+    // 寵物比例不比主角低時選主角，之後每跳回主角（事件施放者是主角）：主角 500／1000、寵物被打到 700
+    [Fact]
+    public void A_hero_with_the_lower_share_gets_the_ticks()
+    {
+        var outcome = WogBattle.Run(Hero(500), Monster(300), [Bless(PetHurt, Soothe())], null, new ScriptedRandom(0.5), Pet());
+
+        var tick = Round(outcome, 3).OfType<SkillEvent>().Single(skill => skill is { SkillId: "bless", Lasting: true });
+        Assert.Equal((CombatSide.Player, 30), (tick.Caster, tick.Heal));
+    }
+}

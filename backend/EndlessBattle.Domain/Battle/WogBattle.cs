@@ -336,6 +336,7 @@ public static class WogBattle
                 petFalls++;
                 petFighter.Caster.EndLastingEffects();
                 petFighter.Caster.Unsilence();
+                playerFighter.Caster.EndRestoresOnPet();
                 monsterFighter.Caster.EndEffectsOn(CombatSide.Pet);
                 monsterFighter.Caster.AimPendingStrikes(CombatSide.Pet, CombatSide.Player);
                 rescueDue.Remove(petFighter);
@@ -1241,16 +1242,27 @@ public static class WogBattle
 
             foreach (var fighter in OnField())
             {
-                foreach (var (equipped, healthPoints, manaPoints) in fighter.Caster.RestoreOverTimeBySkill(CompanionOf(fighter)?.Caster.BuffsCompanion() ?? false))
+                foreach (var (equipped, healthPoints, manaPoints, petHealthPoints) in fighter.Caster.RestoreOverTimeBySkill(CompanionOf(fighter)?.Caster.BuffsCompanion() ?? false))
                 {
+                    // 同一招回主角與回寵物的一跳是同一個時間
+                    double? tickSeconds = null;
+                    double TickSeconds() => tickSeconds ??= equipped.Skill.IsAlwaysOn ? clock : Act();
                     var heal = Math.Clamp(healthPoints, 0, fighter.Initial.MaxHealthPoints - fighter.HealthPoints);
                     var gain = Math.Clamp(manaPoints, 0, fighter.Initial.MaxManaPoints - fighter.ManaPoints);
                     if (heal + gain > 0)
                     {
                         fighter.HealthPoints += heal;
                         fighter.ManaPoints += gain;
-                        Record(new SkillEvent(equipped.Skill.IsAlwaysOn ? clock : Act(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                        Record(new SkillEvent(TickSeconds(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
                             ManaPointsGain: gain, Lasting: true));
+                    }
+
+                    // 主角對象是我方、選到寵物的持續回復：記成施放者是寵物、主角這一招的持續事件
+                    var petHeal = fighter == playerFighter && PetOnField() ? Math.Clamp(petHealthPoints, 0, petFighter!.Initial.MaxHealthPoints - petFighter.HealthPoints) : 0;
+                    if (petHeal > 0)
+                    {
+                        petFighter!.HealthPoints += petHeal;
+                        Record(new SkillEvent(TickSeconds(), CombatSide.Pet, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, petFighter.ManaPoints, petHeal, Lasting: true));
                     }
                 }
             }
