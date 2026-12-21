@@ -12,7 +12,7 @@
 #### Scenario: Abilities follow level and intimacy
 
 - **GIVEN** a species with HP 200 and physical damage 40 at level 1
-- **WHEN** the owner lists a pet of that species with level 11 and intimacy 40
+- **WHEN** the owner lists a pet of that species with level 11, intimacy 40, no fruit points and the `Cold` personality
 - **THEN** the pet is listed with level 11, maximum HP 228 and physical damage 46
 
 #### Scenario: Entry chance of a pet no stronger than its owner

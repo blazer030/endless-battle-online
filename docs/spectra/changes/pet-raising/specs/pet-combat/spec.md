@@ -2,7 +2,7 @@
 
 ### Requirement: A pet's abilities come from its species, level and intimacy
 
-A pet SHALL have a species (a monster id), a level from 1 to 200 and an intimacy from 0 to 100, and SHALL NOT store any ability of its own. Its abilities in a fight and in every listing SHALL be computed in three steps: first the species is taken at the pet's level as a monster met at that level is (capability `monster-levels`), then every amount in the table below is multiplied by the intimacy ratio, (50 + intimacy × 0.5) ÷ 100, and rounded half away from zero, and last the pet's HP, physical damage and magic damage are each multiplied by (1000 + the pet's total bonus points for that value) ÷ 1000 and rounded half away from zero (capability `pet-growth`: maximum HP, physical damage and magic damage bonuses, fruit points plus personality points). No other amount SHALL be changed by the bonuses. The fields not multiplied SHALL be those of the species at that level, unchanged. The pet's damage ranges SHALL be built from the physical and magic damage after the third step with the species' stability, as a monster's are.
+A pet SHALL have a species (a monster id), a level from 1 to 200 and an intimacy from 0 to 100, and SHALL NOT store any ability of its own. Its abilities in a fight and in every listing SHALL be computed in three steps: first the species is taken at the pet's level as a monster met at that level is (capability `monster-levels`), then every amount in the table below is multiplied by the intimacy ratio, (50 + intimacy × 0.5) ÷ 100, and rounded half away from zero, and last the pet's HP, physical damage and magic damage are each multiplied by (1000 + the pet's total bonus points for that value) ÷ 1000 and rounded half away from zero (capability `pet-growth`: maximum HP, physical damage and magic damage bonuses, fruit points plus personality points). No other amount SHALL be changed by the bonuses. The multiplication SHALL NOT overflow: a result above 2,147,483,647 SHALL be 2,147,483,647, and a value SHALL never come out negative. The fields not multiplied SHALL be those of the species at that level, unchanged. The pet's damage ranges SHALL be built from the physical and magic damage after the third step with the species' stability, as a monster's are.
 
 | Multiplied by the intimacy ratio | Not multiplied |
 | --- | --- |
@@ -35,6 +35,19 @@ A battle rating the species does not set SHALL be computed from the pet's multip
 - **GIVEN** a species with element 3 and one skill set at level 1
 - **WHEN** a pet of that species has level 21 and intimacy 0
 - **THEN** the pet has element 3 and that skill at level 3, capped at the skill's maximum level
+
+#### Scenario: Large values keep their bonus
+
+##### Example: values after the intimacy ratio
+
+| Value | Bonus points | Result |
+| --- | --- | --- |
+| 3,000,000 | 0 | 3,000,000 |
+| 3,000,000 | 100 | 3,300,000 |
+| 2,210,750 | 200 | 2,652,900 |
+| 2,000,000,000 | 200 | 2,147,483,647 |
+| 5 | 100 | 6 |
+| 15 | 100 | 17 |
 
 #### Scenario: Growth bonuses are applied after the intimacy ratio
 
