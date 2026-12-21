@@ -2051,6 +2051,38 @@ describe("skill level effects of the hexer parts", () => {
     await waitFor(() => expect(visibleOptions()).toContain("物理傷害"))
     expect(visibleOptions().includes("技能發動機率")).toBe(offered)
   })
+
+  // 命中後的效果也一樣：沒有發動條件的一級，命中後不給對手的技能發動機率（後端會拒絕）
+  it.each([
+    ["an always-on level", [], false],
+    ["a level with conditions", undefined, true],
+  ])("OffersTheOpponentsSkillChanceOnHitOn %s", async (_name, conditions, offered) => {
+    renderSkillPage([
+      skillDto({
+        role: "Attack",
+        maxLevel: 1,
+        levels: [
+          skillLevel(1, {
+            ...(conditions === undefined ? {} : { conditions }),
+            strikes: [
+              {
+                source: "PhysicalDamage",
+                percent: 150,
+                damageType: "Physical",
+                onHit: [{ ...statChange, target: "Opponent" }],
+              },
+            ] as never,
+          }),
+        ],
+      }),
+    ])
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 能力" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("物理傷害"))
+    expect(visibleOptions().includes("技能發動機率")).toBe(offered)
+  })
 })
 
 describe("official skill content", () => {

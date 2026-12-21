@@ -159,6 +159,8 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
   const source = Form.useWatch([...path, "source"], form) as StrikeSource | undefined
   const damageType = Form.useWatch([...path, "damageType"], form) as StrikeDamageType | undefined
   const judgedAs = Form.useWatch([...path, "judgedAs"], form) as StrikeJudgedSide | undefined
+  const conditions = Form.useWatch(["levels", levelIndex, "conditions"], form) as
+    unknown[] | undefined
   const fitting = fittingModifierKinds(
     source ?? "PhysicalDamage",
     judgedAs ?? "Physical",
@@ -257,7 +259,11 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
         </Col>
       </Row>
       <ModifierList path={path} rowName={rowName} fitting={fitting} />
-      <OnHitEffectList strikePath={path} rowName={rowName} />
+      <OnHitEffectList
+        strikePath={path}
+        rowName={rowName}
+        alwaysOn={(conditions?.length ?? 0) === 0}
+      />
     </div>
   )
 }

@@ -323,8 +323,7 @@ export function EffectRowFields({
   // 技能發動機率只能用百分比；作用在對手的只放在有發動條件的一級（與載入時相同）
   const skillChance = kind === "StatChange" && stat === "SkillActivationChance"
   const offeredStats = statChoices.filter(
-    (choice) =>
-      choice.value !== "SkillActivationChance" || !alwaysOn || onHit || target !== "Opponent",
+    (choice) => choice.value !== "SkillActivationChance" || !alwaysOn || target !== "Opponent",
   )
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
   // 開場回合給能力增減與暈眩；命中後的效果都沒有
@@ -789,12 +788,15 @@ export function EffectRowFields({
 }
 
 // 出手一筆的命中後效果清單；rowName 是那一筆在出手清單裡的名稱，strikePath 是那一筆的完整路徑
+// alwaysOn：這一級沒有發動條件（命中後也不給對手的技能發動機率）
 export function OnHitEffectList({
   strikePath,
   rowName,
+  alwaysOn,
 }: {
   strikePath: (string | number)[]
   rowName: number
+  alwaysOn: boolean
 }) {
   return (
     <Form.List name={[rowName, "onHit"]}>
@@ -808,6 +810,7 @@ export function OnHitEffectList({
               label={`命中後效果 ${index + 1}`}
               onRemove={() => remove(row.name)}
               onHit
+              alwaysOn={alwaysOn}
             />
           ))}
           <Button onClick={() => add(defaultEffectRow("StatChange"))}>新增命中後的效果</Button>
