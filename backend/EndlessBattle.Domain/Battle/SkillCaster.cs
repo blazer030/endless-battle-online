@@ -276,6 +276,10 @@ public sealed class SkillCaster
     // 這次出手發動了攻擊技能（有沒有出手清單都算）；這時打中的不是普通攻擊
     public bool IsAttacking => attacking is not null;
 
+    // 這次出手發動的攻擊技能那一級的寵物補一下（規格 skill-effects「The pet strikes along with an attack skill」）；沒有時 null
+    public PetAssistEffect? AttackPetAssist =>
+        attacking is { } equipped ? equipped.Skill.LevelAt(equipped.Level).Effects.OfType<PetAssistEffect>().FirstOrDefault(effect => effect.When is null) : null;
+
     // 這次出手的攻擊技能算出的 SP 消耗量；沒有發動攻擊技能時是 0
     public int AttackSkillPointsSpent => attacking is null ? 0 : attackSkillPointsSpent;
 

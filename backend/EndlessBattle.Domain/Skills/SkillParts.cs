@@ -284,6 +284,13 @@ public sealed record RescueEffect(int HitPointsBelow, double PercentOfMaximumHit
 // 發動時解除施放者身上最多 Count 個減益（規格 skill-effects「Removing harmful effects from the caster」）
 public sealed record CleanseEffect(int Count, int Rounds = 0) : SkillEffect(Rounds);
 
+// 寵物在主角的攻擊技能出手後補一下（規格 skill-effects「The pet strikes along with an attack skill」）：照來源是普通攻擊、倍率 Percent 的一下，由寵物打。
+// AlwaysHit、Bonus 沒寫是 null（內容寫成 null 在載入時被拒絕）
+public sealed record PetAssistEffect(double Percent, bool? AlwaysHit = null, PetAssistBonus? Bonus = null, int Rounds = 0) : SkillEffect(Rounds);
+
+// 寵物 HP×100 高於 PetHitPointsAbove×最大 HP 時，那一下護甲前的傷害再乘 (1 + Percent ÷ 100)
+public sealed record PetAssistBonus(int PetHitPointsAbove, double Percent);
+
 // 主角帶的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：Rolled 時擲一次登場率，否則登場率大於 0 就直接登場
 public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(Rounds);
 

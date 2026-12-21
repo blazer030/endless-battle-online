@@ -523,7 +523,8 @@ public static class WogBattle
             }
 
             // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手。
-            // 打倒的是寵物時戰鬥沒有結束，這次出手剩下的改打新的目標（主角）
+            // 打倒的是寵物時戰鬥沒有結束，這次出手剩下的改打新的目標（主角）。主角發動時寵物在不在場，決定之後補不補一下
+            var petAtActivation = attacker == playerFighter && PetOnField();
             CastEach(attacker, (opponent, settle) => attacker.Caster.CastAttack(() => ResourcesOf(attacker), random, opponent, settle));
             if (Over())
             {
@@ -640,7 +641,32 @@ public static class WogBattle
                 RecordTriggered(attacker, waited, lastHitSeconds);
             }
 
+            // 主角的攻擊技能有寵物補一下：發動時就在場、現在還在場的寵物補一下，雙方都還站著才補
+            if (petAtActivation && strikeHits.Count > 0 && attacker.Caster.AttackPetAssist is { } assist && PetOnField() && !Over())
+            {
+                PetAssistHit(assist);
+            }
+
             return Over();
+        }
+
+        // 寵物補的一下：照來源是普通攻擊的一下，由寵物照自己的能力與效果打怪物、佔一個動作的時間；不是寵物的行動（不擲活力與暈眩、不試寵物的技能），
+        // 不觸發寵物的任何技能或效果（命中後技能、追加出手、累加、斬殺），也不算主角的命中。對怪物是一下普通的命中
+        void PetAssistHit(PetAssistEffect assist)
+        {
+            var pet = petFighter!;
+            UpdateHealthPoints();
+            var percent = assist.Bonus is { } bonus && (long)pet.HealthPoints * 100 > (long)bonus.PetHitPointsAbove * pet.Initial.MaxHealthPoints
+                ? assist.Percent * (100 + bonus.Percent) / 100
+                : assist.Percent;
+            var strike = new SkillStrike(StrikeSource.NormalAttack, percent, 1, DamageType: null, JudgedAs: null)
+            {
+                Modifiers = assist.AlwaysHit == true ? [new StrikeModifier(StrikeModifierKind.AlwaysHit, null, null, null)] : [],
+            };
+            var (attacking, defending) = (ModifiersOf(pet, monsterFighter), ModifiersOf(monsterFighter, pet));
+            var result = RoundResolver.SkillHit(attacking.AttackingAs(pet.Now), defending.DefendingAs(monsterFighter.Now), strike, random, attacking, defending, 0,
+                normalAttackKinds: NormalAttackKinds(pet), nextHit: pet.Caster.UseNextHit());
+            SettleHit(pet, monsterFighter, result, defending, Act(), executes: false);
         }
 
         // 這一回合要落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：主角的、寵物的、怪物的，各自照發動的先後。
@@ -868,14 +894,19 @@ public static class WogBattle
 
         // 一下的結算，行動、延遲出手與追加出手共用：改扣 SP、扣 HP、記攻擊事件、處決、反射、低血回復，
         // 攻擊方沒被反射打倒時再看迴避後生效的效果。回傳扣掉改扣 SP 那一份之後的結果，與攻擊方是否被反射打倒
-        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds)
+        // executes：攻擊方的斬殺照常試（寵物補的一下不試）
+        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, bool executes = true)
         {
             var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
             result = result.Lowered(skillPointsLoss);
             Damage(defender, result.Damage);
             Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, result.Damage, result.ElementMultiplier, defender.HealthPoints)
                 { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
-            Execute(attacker, defender, result, atSeconds);
+            if (executes)
+            {
+                Execute(attacker, defender, result, atSeconds);
+            }
+
             var reflectedDown = Reflect(defender, attacker, result, atSeconds);
             Rescue(atSeconds);
             if (!reflectedDown && EvadedPhysical(result) && defender.Caster.Evaded())
