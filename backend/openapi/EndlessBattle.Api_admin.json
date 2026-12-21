@@ -6546,7 +6546,8 @@
         "enum": [
           "Caster",
           "Opponent",
-          "OwnSide"
+          "OwnSide",
+          "Pet"
         ]
       },
       "SkillTiming": {

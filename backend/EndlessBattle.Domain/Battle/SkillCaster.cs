@@ -127,6 +127,7 @@ public sealed class SkillCaster
         this.skills = [.. skills.OrderBy(skill => skill.Slot)];
         healthPoints = caster.HealthPoints;
         sharesWithCompanion = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect is StatChangeEffect { Target: SkillTarget.OwnSide })));
+        changesPet = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect is StatChangeEffect { Target: SkillTarget.Pet })));
         hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         hasOpeningRounds = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.OpeningRounds is not null));
@@ -346,7 +347,15 @@ public sealed class SkillCaster
     // 夥伴（主角的是在場的寵物，寵物的是主角）的修正值加上這一方正在生效的我方能力增減（規格 skill-effects「A stat change can reach the caster's whole side」）：
     // 值是這一方身上生效中的、含這一方的放大，和夥伴自己的增減照不同技能的規則合併
     public BattleModifiers SharedWith(BattleModifiers companion) =>
-        sharesWithCompanion ? skills.Where(IsInEffect).Aggregate(companion, (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing: null, companionOnly: true)) : companion;
+        sharesWithCompanion ? skills.Where(IsInEffect).Aggregate(companion, (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing: null, Composing.Companion)) : companion;
+
+    // 有沒有對象是寵物的能力增減；沒有時寵物的修正值不必重算
+    private readonly bool changesPet;
+
+    // 寵物的修正值加上這一方正在生效、對象是寵物的能力增減（規格 skill-effects「Stat changes on the caster's pet」）：照自己的增減那樣合併，不放大。
+    // 只有主角帶的寵物會被問到
+    public BattleModifiers OnPet(BattleModifiers pet) =>
+        changesPet ? skills.Where(IsInEffect).Aggregate(pet, (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing: null, Composing.Pet)) : pet;
 
     // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true
     public bool Evaded()
@@ -1328,7 +1337,7 @@ public sealed class SkillCaster
     // 我方在修正值裡算成自己（給夥伴的那一份也是夥伴的「自己」）；新增對象時要在這裡決定它算哪一邊
     private static SkillTarget SelfOrOpponent(SkillTarget target) => target switch
     {
-        SkillTarget.Caster or SkillTarget.OwnSide => SkillTarget.Caster,
+        SkillTarget.Caster or SkillTarget.OwnSide or SkillTarget.Pet => SkillTarget.Caster,
         SkillTarget.Opponent => SkillTarget.Opponent,
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "沒有定義這個對象算自己還是對手"),
     };
@@ -1470,11 +1479,19 @@ public sealed class SkillCaster
     private bool HealthPointsAllow(SkillEffect effect) =>
         effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
-    // companionOnly：只套用對象是我方的能力增減，給夥伴用；我方對施放者自己就是對自己
-    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped, CombatSide? facing, bool companionOnly = false)
+    // 修正值算給誰：Own 是施放者自己（我方對自己就是對自己，對象是寵物的不算）；Companion 只套用對象是我方的能力增減，給夥伴用；
+    // Pet 只套用對象是寵物的能力增減，給主角帶的寵物用
+    private enum Composing { Own, Companion, Pet }
+
+    private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped, CombatSide? facing, Composing composing = Composing.Own)
     {
-        var effects = ActiveEffects(equipped, facing).Where(effect => !companionOnly || effect is StatChangeEffect { Target: SkillTarget.OwnSide }).ToList();
-        var amplify = AmplifyOf(equipped);
+        var effects = ActiveEffects(equipped, facing).Where(effect => composing switch
+        {
+            Composing.Companion => effect is StatChangeEffect { Target: SkillTarget.OwnSide },
+            Composing.Pet => effect is StatChangeEffect { Target: SkillTarget.Pet },
+            _ => effect is not StatChangeEffect { Target: SkillTarget.Pet },
+        }).ToList();
+        var amplify = composing == Composing.Pet ? 1 : AmplifyOf(equipped);
         var percents = new Dictionary<(SkillTarget, SkillStat), double>();
         var flats = new Dictionary<(SkillTarget, SkillStat), double>();
         var physicalReduction = 0.0;
@@ -1568,7 +1585,8 @@ public sealed class SkillCaster
                 continue;
             }
 
-            var multiplier = 1 + percent / 100;
+            // 對寵物的合計低於 −100 時這一份是 0
+            var multiplier = composing == Composing.Pet ? Math.Max(0, 1 + percent / 100) : 1 + percent / 100;
             modifiers = (target, stat) switch
             {
                 (SkillTarget.Caster, SkillStat.PhysicalDamage) => modifiers with { PhysicalDamage = modifiers.PhysicalDamage * multiplier },

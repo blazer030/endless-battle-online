@@ -52,8 +52,8 @@ export const skillBases = [
 ] as const
 export type SkillBasis = (typeof skillBases)[number]
 
-// OwnSide：施放者與在場的寵物（夥伴）
-export const skillTargets = ["Caster", "Opponent", "OwnSide"] as const
+// OwnSide：施放者與在場的寵物（夥伴）；Pet：主角帶的寵物
+export const skillTargets = ["Caster", "Opponent", "OwnSide", "Pet"] as const
 export type SkillTarget = (typeof skillTargets)[number]
 
 // 改用另一種護甲時用哪一種護甲

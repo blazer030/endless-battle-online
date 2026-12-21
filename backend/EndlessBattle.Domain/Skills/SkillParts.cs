@@ -29,7 +29,8 @@ public sealed record SkillCost(SkillCostKind Kind, int Amount)
 }
 
 // OwnSide：自己與同一方的夥伴（主角與在場的寵物；規格 skill-effects「A stat change can reach the caster's whole side」），只用在 StatChange
-public enum SkillTarget { Caster, Opponent, OwnSide }
+// Pet：施放者帶的寵物（只有主角的技能有作用）
+public enum SkillTarget { Caster, Opponent, OwnSide, Pet }
 
 // HitRate、Evasion、CriticalChance、CriticalDamage、EscapeRate 是點數（百分點），只能用 amount
 public enum SkillStat

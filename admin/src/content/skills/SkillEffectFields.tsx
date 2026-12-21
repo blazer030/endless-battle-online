@@ -100,6 +100,7 @@ const targetLabels: Record<SkillTarget, string> = {
   Caster: "自己",
   Opponent: "對手",
   OwnSide: "自己與寵物",
+  Pet: "寵物",
 }
 
 const attackKindLabels: Record<SkillAttackKind, string> = {
@@ -477,7 +478,10 @@ export function EffectRowFields({
               <Form.Item name={[rowName, "target"]} label="對象">
                 <Select
                   aria-label={`${label} 對象`}
-                  options={skillTargets.map((value) => ({ value, label: targetLabels[value] }))}
+                  options={skillTargets
+                    // 對象是寵物的表單規則還沒做（任務 3.2），先不提供
+                    .filter((value) => value !== "Pet")
+                    .map((value) => ({ value, label: targetLabels[value] }))}
                 />
               </Form.Item>
             </Field>

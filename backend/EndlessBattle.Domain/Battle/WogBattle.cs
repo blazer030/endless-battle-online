@@ -241,11 +241,16 @@ public static class WogBattle
             facing == OpponentOf(fighter) ? fighter.Modifiers : OwnModifiers(fighter, facing.Side);
 
         // fighter 自己的修正值：自己的效果，再加上夥伴對象是我方的能力增減（寵物在場時；寵物倒下後牠給主角的那一份結束）。
-        // 寵物身上的順序是寵物自己的 → 主角我方的 → 怪物落在牠身上的（後者由 StateOf 套）
+        // 寵物身上的順序是寵物自己的 → 主角對象是寵物的 → 主角我方的 → 怪物落在牠身上的（後者由 StateOf 套）
         BattleModifiers OwnModifiers(Fighter fighter, CombatSide facing)
         {
             var own = fighter.Caster.Against(facing);
-            return CompanionOf(fighter) is { } companion ? companion.Caster.SharedWith(own) : own;
+            if (CompanionOf(fighter) is not { } companion)
+            {
+                return own;
+            }
+
+            return companion.Caster.SharedWith(fighter == petFighter ? companion.Caster.OnPet(own) : own);
         }
 
         // 同一方的夥伴：主角的是在場的寵物、寵物（在場時）的是主角；怪物沒有

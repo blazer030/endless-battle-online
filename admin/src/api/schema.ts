@@ -2741,7 +2741,7 @@ export interface components {
             countsAsNormalAttack?: null | boolean;
         };
         /** @enum {unknown} */
-        SkillTarget: "Caster" | "Opponent" | "OwnSide";
+        SkillTarget: "Caster" | "Opponent" | "OwnSide" | "Pet";
         /** @enum {unknown} */
         SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit" | "AfterNormalAttackHit";
         StatBreakdownResponse: {
