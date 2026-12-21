@@ -22,8 +22,10 @@ public class AllyRestoreTests
         new(healthPoints, maxHealthPoints, ManaPoints: 100, MaxManaPoints: 100, Damage.Fixed(at), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: intelligence)
             { EntryRatings = Ratings };
 
-    private static BattlePet Pet(params EquippedSkill[] skills) =>
-        new("小白", new CombatantState(1000, 1000, 100, 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100) { EntryRatings = Ratings }, skills, EntryPercent: 100);
+    private static BattlePet Pet(params EquippedSkill[] skills) => Pet(1000, skills);
+
+    private static BattlePet Pet(int maxHealthPoints, params EquippedSkill[] skills) =>
+        new("小白", new CombatantState(maxHealthPoints, maxHealthPoints, 100, 100, Damage.Fixed(10), null, 0, 0, Agility: 10, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100) { EntryRatings = Ratings }, skills, EntryPercent: 100);
 
     private static RestoreEffect Mend(AllyTarget? target = AllyTarget.Ally) =>
         new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 3)], null, 0) { Target = target };
@@ -138,5 +140,20 @@ public class AllyRestoreTests
         var outcome = WogBattle.Run(Hero(2000), Monster(900), [Skill(PetHurt, share)], null, new ScriptedRandom(0.5), Pet());
 
         Assert.Equal(200, Round(outcome, 2).OfType<SkillEvent>().Single(skill => skill.Caster == CombatSide.Pet).Heal);
+    }
+
+    // 規格「The low-HP multiplier reads the ally that is healed」：主角滿血 2000、智力 100，回復智力 × 6、對象我方、HP 低於 30% 時 ×1.5；
+    // 寵物最大 HP 2000，第 1 回合被打到例表的 HP，第 2 回合補
+    [Theory]
+    [InlineData(600, 600)]
+    [InlineData(599, 900)]
+    public void The_low_hit_points_multiplier_reads_the_ally_that_is_healed(int petHealthPoints, int heal)
+    {
+        var mend = new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 6)], null, 0)
+            { Target = AllyTarget.Ally, LowHitPoints = new LowHitPoints(30, 1.5) };
+
+        var outcome = WogBattle.Run(Hero(2000), Monster(2000 - petHealthPoints), [Skill(PetHurt, mend)], null, new ScriptedRandom(0.5), Pet(2000));
+
+        Assert.Equal(heal, Round(outcome, 2).OfType<SkillEvent>().Single(skill => skill.Caster == CombatSide.Pet).Heal);
     }
 }
