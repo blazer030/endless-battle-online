@@ -135,9 +135,50 @@ test("EmptyStallsShowEmptyPlates", async () => {
   await renderStable()
 
   const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
-  expect(stalls).toHaveLength(3)
+  expect(stalls).toHaveLength(10)
   expect(stalls[2]).toHaveAccessibleName("空的柵欄")
   expect(stalls[2]).toBeDisabled()
+})
+
+const sevenPets = Array.from({ length: 7 }, (_, index) =>
+  makePet({ id: index + 1, name: `寵物${index + 1}`, level: index + 3, nextFeedAt: ready }),
+)
+
+// 規格 companions-screen：More than three pets——七隻都在柵欄列上、可選，後三格是空的
+test("shows all seven pets and three empty stalls", async () => {
+  await renderStable({ pets: sevenPets })
+
+  const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
+  expect(stalls).toHaveLength(10)
+  expect(stalls.slice(0, 7).map((stall) => stall.getAttribute("aria-label"))).toEqual(
+    sevenPets.map((pet) => expect.stringMatching(new RegExp(`^${pet.name}`))),
+  )
+  for (const empty of stalls.slice(7)) {
+    expect(empty).toHaveAccessibleName("空的柵欄")
+    expect(empty).toBeDisabled()
+  }
+
+  fireEvent.click(stalls[6]!)
+  expect(
+    within(screen.getByRole("region", { name: "寵物" })).getByText("寵物7"),
+  ).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "寵物" })).toHaveTextContent("寵物 7 / 10")
+})
+
+// 規格 companions-screen：Stable——每格有 Lv 小牌
+test("shows each pet's level on its stall", async () => {
+  await renderStable({ pets: sevenPets })
+
+  const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
+  expect(stalls.slice(0, 7).map((stall) => within(stall).getByText(/^Lv /).textContent)).toEqual([
+    "Lv 3",
+    "Lv 4",
+    "Lv 5",
+    "Lv 6",
+    "Lv 7",
+    "Lv 8",
+    "Lv 9",
+  ])
 })
 
 // R2 沒有怪物圖：寵物一律用通用剪影

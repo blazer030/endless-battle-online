@@ -496,7 +496,7 @@ describe("liseLine", () => {
     [refused("PET_MISSING"), "咦，您身邊沒有帶著飛兔呢……", true],
     [refused("SKILL_TOO_LOW"), "施毒要練到 Lv3 才行喔。", true],
     [refused("BAG_FULL"), "哎呀，材料的格子已經滿了……", true],
-    [refused("PETS_FULL"), "獸欄已經住滿 3 隻了，新夥伴沒地方住呢……", true],
+    [refused("PETS_FULL"), "獸欄已經住滿了，新夥伴沒地方住呢……", true],
     [refused("TOO_MANY"), "您手邊已經有 3 張委託了喔。", true],
     [
       liseLine({ kind: "refused", reasons: ["TOO_MANY"], mission, activeLimit: 4 }),

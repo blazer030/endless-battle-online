@@ -514,7 +514,7 @@ const fixedReasonTexts: Record<string, string> = {
   NOT_EQUIPMENT: "這不是裝備",
   NOT_FOR_SALE: "商店沒有販售這個品項",
   NOT_USABLE: "這個道具不能直接使用",
-  PETS_FULL: "牧場已滿，最多只能擁有3隻寵物",
+  PETS_FULL: "獸欄已滿，放不下新的寵物了",
   SLOT_EMPTY: "這一欄沒有裝備",
   UNKNOWN_ROOM: "沒有這個房間",
 }

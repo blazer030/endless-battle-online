@@ -518,11 +518,11 @@ public class InventoryServiceTests
 
     // 已有 3 隻寵物：400 PETS_FULL，蛋還在、沒有新寵物、角色版本不變
     [Fact]
-    public async Task Use_PetEggRejectedWhenPetsFull()
+    public async Task Use_PetEggRejectedWhenTheStableIsFull()
     {
         var character = await AddCharacterAsync();
         var egg = await GiveAsync(character, "test-pet-egg");
-        for (var index = 0; index < 3; index++)
+        for (var index = 0; index < 10; index++)
         {
             await pets.AddAsync(character.Id, TestPets.Create(carried: false), CancellationToken);
         }
@@ -533,7 +533,7 @@ public class InventoryServiceTests
 
         Assert.Equal(before, await RowsAsync(character));
         Assert.Equal(1, inventory.Find(character.Id, egg).Quantity);
-        Assert.Equal(3, (await pets.ListAsync(character.Id, CancellationToken)).Count);
+        Assert.Equal(10, (await pets.ListAsync(character.Id, CancellationToken)).Count);
         Assert.Equal(0, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Version);
         Assert.Empty(log);
     }

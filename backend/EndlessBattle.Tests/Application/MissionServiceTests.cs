@@ -661,7 +661,7 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
-    // 交寵物的每日任務若也送寵物，以交出後的寵物數判斷：3 隻交出 1 隻，還放得下獎勵
+    // 交寵物的每日任務若也送寵物，以交出後的寵物數判斷：10 隻（滿）交出 1 隻，還放得下獎勵（規格 missions「Completing a mission」）
     [Fact]
     public async Task Complete_PetDeliveryFreesRoomForPetReward()
     {
@@ -688,14 +688,16 @@ public class MissionServiceTests
                     { DeliverPet: "test-wolf", Reward.Pet: not null });
             clock.Advance(DailyMissions.PeriodStart(period).AddHours(1) - clock.UtcNow);
             var wolf = await GivePetAsync(character, "test-wolf", carried: true);
-            await GivePetAsync(character, "test-sprite", carried: false);
-            await GivePetAsync(character, "test-sprite", carried: false);
+            for (var index = 0; index < 9; index++)
+            {
+                await GivePetAsync(character, "test-sprite", carried: false);
+            }
             await withPetReward.AcceptAsync(AccountId, "test-daily-pet", CancellationToken);
 
             var completion = await withPetReward.CompleteAsync(AccountId, "test-daily-pet", CancellationToken);
 
             var after = await PetsAsync(character);
-            Assert.Equal(PetRules.MaxPets, after.Count);
+            Assert.Equal(10, after.Count);
             Assert.DoesNotContain(after, pet => pet.Id == wolf);
             Assert.Equal(new PetReward("test-sprite", 1), completion.Pet);
         }

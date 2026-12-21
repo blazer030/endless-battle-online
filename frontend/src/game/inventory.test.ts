@@ -366,8 +366,8 @@ describe("itemUseResultLines", () => {
     ])
   })
 
-  it("牧場已滿的錯誤文案", () => {
-    expect(reasonText("PETS_FULL")).toBe("牧場已滿，最多只能擁有3隻寵物")
+  it("獸欄已滿的錯誤文案", () => {
+    expect(reasonText("PETS_FULL")).toBe("獸欄已滿，放不下新的寵物了")
   })
 })
 

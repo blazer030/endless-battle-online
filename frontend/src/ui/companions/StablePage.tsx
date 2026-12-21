@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react"
 import type { CharacterVo } from "../../game/character"
 import {
   activationRatio,
-  companionsCounterTop,
   feedCooldownElapsed,
   FeedCooldownMilliseconds,
   feedEffect,
@@ -10,6 +16,7 @@ import {
   intimacyRatio,
   keeperLine,
   satietyRatio,
+  stableCounterTop,
   type KeeperEvent,
 } from "../../game/companions"
 import { formatNumber } from "../../game/format"
@@ -42,8 +49,10 @@ type Props = {
   onBack: () => void
 }
 
-// 設計稿的版面固定三格柵欄
-const Stalls = 3
+// 柵欄一排的格數：伺服器給的上限（讀到之前用 10）
+const DefaultStalls = 10
+// 滑鼠拖超過這個距離才算拖拉（拖拉放開的那一下不算點選）
+const DragThresholdPixels = 5
 const PetFailed: KeeperEvent = { kind: "petFailed" }
 // setTimeout 的上限（32 位元有號整數）
 const MaxTimerMilliseconds = 2_147_483_647
@@ -98,7 +107,71 @@ const CooldownLine = ({ until }: { until: Date }) => {
   )
 }
 
-// 獸欄：三格柵門（寵物從門後探出），木台上是選中寵物的資料、果實槽與動作
+// 柵欄列的滑鼠拖拉：觸控用原生捲動；拖超過門檻才接手，放開後那一下點擊不算選取
+const useDragScroll = () => {
+  const drag = useRef<{ startX: number; scrollLeft: number; moved: boolean } | null>(null)
+  const dragMoved = useRef(false)
+  const [dragging, setDragging] = useState(false)
+
+  const end = () => {
+    if (drag.current?.moved) {
+      dragMoved.current = true
+      setTimeout(() => {
+        dragMoved.current = false
+      }, 0)
+    }
+    drag.current = null
+    setDragging(false)
+  }
+
+  return {
+    dragging,
+    dragMoved,
+    handlers: {
+      onPointerDown: (event: ReactPointerEvent<HTMLUListElement>) => {
+        if (event.pointerType !== "mouse" || event.button !== 0) return
+        drag.current = {
+          startX: event.clientX,
+          scrollLeft: event.currentTarget.scrollLeft,
+          moved: false,
+        }
+      },
+      onPointerMove: (event: ReactPointerEvent<HTMLUListElement>) => {
+        const current = drag.current
+        if (current === null) return
+        const distance = event.clientX - current.startX
+        if (!current.moved && Math.abs(distance) <= DragThresholdPixels) return
+        if (!current.moved) {
+          current.moved = true
+          setDragging(true)
+        }
+        event.currentTarget.scrollLeft = current.scrollLeft - distance
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+      onPointerLeave: end,
+    },
+  }
+}
+
+// 選中的格在柵欄列可視範圍外時把它捲進來
+const scrollIntoRow = (row: HTMLUListElement | null, index: number) => {
+  const item = row?.children[index]
+  if (row === null || !(item instanceof HTMLElement)) return
+  const left = item.offsetLeft
+  const right = left + item.offsetWidth
+  const target =
+    left < row.scrollLeft
+      ? left
+      : right > row.scrollLeft + row.clientWidth
+        ? right - row.clientWidth
+        : null
+  if (target === null) return
+  if (typeof row.scrollTo === "function") row.scrollTo({ left: target, behavior: "smooth" })
+  else row.scrollLeft = target
+}
+
+// 獸欄：一排十格柵門（寵物從門後探出、可橫向捲動），木台上是選中寵物的資料、果實槽與動作
 export const StablePage = ({ api, character, onCharacterChange, onBack }: Props) => {
   const stage = useStage()
   const load = useCallback(() => api.getPets(), [api])
@@ -142,6 +215,13 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
 
   const pets = view?.pets ?? []
   const pet = pets.find((candidate) => candidate.id === selectedId) ?? pets[0] ?? null
+  const row = useRef<HTMLUListElement>(null)
+  const { dragging, dragMoved, handlers } = useDragScroll()
+  const selectedIndex = pet === null ? -1 : pets.indexOf(pet)
+
+  useEffect(() => {
+    if (selectedIndex >= 0) scrollIntoRow(row.current, selectedIndex)
+  }, [selectedIndex])
 
   // 成功時換成回應裡的寵物清單並由米菈說一句
   const run = (action: () => Promise<PetsVo>, success: KeeperEvent) =>
@@ -175,7 +255,10 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     setReleasing(false)
   }
 
-  const stalls = Array.from({ length: Stalls }, (_, index) => pets[index] ?? null)
+  const stalls = Array.from(
+    { length: view?.maxPets ?? DefaultStalls },
+    (_, index) => pets[index] ?? null,
+  )
 
   return (
     <section
@@ -183,7 +266,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
       aria-label="獸欄"
       style={
         {
-          "--pt": `${companionsCounterTop(stage.height)}px`,
+          "--pt": `${stableCounterTop(stage.height)}px`,
           "--pet-hop": `${PetHopSeconds}s`,
           "--feed-effect": `${FeedEffectSeconds}s`,
           "--feed-cooldown": `${FeedCooldownMilliseconds}ms`,
@@ -191,7 +274,12 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
       }
     >
       <div className="companions-scene companions-scene--stable">
-        <ul className="stable-stalls" aria-label="柵欄">
+        <ul
+          ref={row}
+          className={`stable-stalls${dragging ? " stable-stalls--dragging" : ""}`}
+          aria-label="柵欄"
+          {...handlers}
+        >
           {stalls.map((stall, index) =>
             stall === null ? (
               <li key={`empty-${index}`}>
@@ -212,7 +300,9 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   className={`stable-stall${stall.id === pet?.id ? " stable-stall--selected" : ""}${effect?.petId === stall.id ? " stable-stall--fed" : ""}`}
                   aria-label={`${stall.name}（${stall.species}）${stall.carried ? "，攜帶中" : ""}`}
                   aria-pressed={stall.id === pet?.id}
-                  onClick={() => select(stall.id)}
+                  onClick={() => {
+                    if (!dragMoved.current) select(stall.id)
+                  }}
                 >
                   <ContentImage
                     key={effect?.petId === stall.id ? effect.key : 0}
@@ -224,6 +314,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   />
                   <img className="stable-stall__gate" src={stallGate} alt="" />
                   <span className="stable-stall__plate">{stall.name}</span>
+                  <span className="stable-stall__level">{`Lv ${stall.level}`}</span>
                   {stall.carried && <span className="stable-stall__lead">攜帶</span>}
                 </button>
                 {effect?.petId === stall.id && effect.text !== null && (

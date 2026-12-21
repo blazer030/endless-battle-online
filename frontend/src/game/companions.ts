@@ -112,6 +112,10 @@ export const companionsRevealOrigin = () => ({ x: 307, y: 317 })
 export const companionsCounterTop = (stageHeight: number) =>
   Math.round(330 - (CounterReferenceHeight - stageHeight) * 0.45)
 
+// 獸欄自己的木台上緣：780 高時 250，每矮 1 上移 0.32（入口與傭兵所照舊用上一條）
+export const stableCounterTop = (stageHeight: number) =>
+  Math.round(250 - (780 - stageHeight) * 0.32)
+
 const ratio = (value: number, full: number) => Math.min(1, Math.max(0, value / full))
 
 // 飽腹、親密以 100 為滿，登場率以 40% 為滿

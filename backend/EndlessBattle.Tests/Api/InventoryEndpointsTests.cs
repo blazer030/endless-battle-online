@@ -280,16 +280,16 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
     }
 
-    // 規格 region-eggs「Three pets」：已有 3 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 3 隻
+    // 規格 region-eggs「A full stable」：已有 10 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 10 隻
     [Fact]
-    public async Task Use_EggWithThreePetsIsRefused()
+    public async Task Use_EggWithAFullStableIsRefused()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateCharacterAsync(factory);
         var egg = await GiveAsync(characterId, "test-pet-egg");
         using var scope = factory.Services.CreateScope();
         var pets = scope.ServiceProvider.GetRequiredService<IPetRepository>();
-        for (var index = 0; index < 3; index++)
+        for (var index = 0; index < 10; index++)
         {
             await pets.AddAsync(characterId, TestPets.Create(carried: false), CancellationToken);
         }
@@ -299,7 +299,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["PETS_FULL"], await ReasonsOf400Async(response));
         await using var context = database.CreateDbContext();
         Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == egg).Select(row => row.Quantity).SingleAsync(CancellationToken));
-        Assert.Equal(3, (await pets.ListAsync(characterId, CancellationToken)).Count);
+        Assert.Equal(10, (await pets.ListAsync(characterId, CancellationToken)).Count);
     }
 
     // 規格 item-use「A use that grants nothing」

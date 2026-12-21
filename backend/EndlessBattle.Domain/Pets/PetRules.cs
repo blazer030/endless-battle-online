@@ -3,7 +3,7 @@ namespace EndlessBattle.Domain.Pets;
 public static class PetRules
 {
     // 攜帶＋獸欄
-    public const int MaxPets = 3, NameMaxLength = 12;
+    public const int MaxPets = 10, NameMaxLength = 12;
 
     // 寵物等級的範圍（規格 pets「A pet's level and starting intimacy are set when it is obtained」）
     public const int MinimumLevel = 1, MaximumLevel = 200;

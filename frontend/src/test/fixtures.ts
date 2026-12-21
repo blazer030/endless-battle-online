@@ -424,7 +424,7 @@ export const makePet = (overrides: Partial<Pet> = {}): Pet => ({
 export const makePets = (pets: Pet[] = [], overrides: Partial<PetsVo> = {}): PetsVo =>
   PetsVo.create({
     pets,
-    maxPets: 3,
+    maxPets: 10,
     foods: [
       {
         id: "fruit-vigor-small",

@@ -477,9 +477,6 @@ export type LiseEvent =
 
 export type LiseLine = { readonly text: string; readonly failed: boolean }
 
-// 同後端 PetRules.MaxPets
-const MaxPetsInStable = 3
-
 const sentFailed: LiseLine = { text: "咦，剛剛沒送出去……再試一次吧？", failed: true }
 
 // 報酬道具都同一分類時說那一類，否則說背包（後端只回 BAG_FULL，不知道是哪一件放不下）
@@ -501,7 +498,7 @@ const refusalLines: [string, (mission: Mission, activeLimit: number) => string][
         : `${mission.requiredSkill.name}要練到 Lv${mission.requiredSkill.level} 才行喔。`,
   ],
   ["BAG_FULL", (mission) => `哎呀，${fullCategory(mission)}的格子已經滿了……`],
-  ["PETS_FULL", () => `獸欄已經住滿 ${MaxPetsInStable} 隻了，新夥伴沒地方住呢……`],
+  ["PETS_FULL", () => "獸欄已經住滿了，新夥伴沒地方住呢……"],
   ["TOO_MANY", (_, activeLimit) => `您手邊已經有 ${activeLimit} 張委託了喔。`],
   ["MISSION_NOT_ACTIVE", () => "這張委託已經不在您手上了呢……"],
 ]

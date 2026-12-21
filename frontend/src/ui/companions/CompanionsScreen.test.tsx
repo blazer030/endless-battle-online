@@ -45,7 +45,7 @@ test("EntranceShowsTheKeepersLinesAndChips", async () => {
   expect(screen.getByTestId("mira-line")).toHaveTextContent(
     "小風今天也很有精神喔！要來看看牠們嗎？",
   )
-  expect(door("獸欄")).toHaveTextContent("寵物 2 / 3・小風 攜帶中")
+  expect(door("獸欄")).toHaveTextContent("寵物 2 / 10・小風 攜帶中")
   expect(screen.getByTestId("barton-line")).toHaveTextContent(
     "葛雷還在迷霧森林幹活，契約我幫你顧著。",
   )
@@ -60,7 +60,7 @@ test("EntranceWithoutPetsOrContract", async () => {
   expect(screen.getByTestId("mira-line")).toHaveTextContent(
     "獸欄空蕩蕩的……抓到寵物就帶來給我照顧吧！",
   )
-  expect(door("獸欄")).toHaveTextContent("寵物 0 / 3")
+  expect(door("獸欄")).toHaveTextContent("寵物 0 / 10")
   expect(screen.getByTestId("barton-line")).toHaveTextContent("想找人手？名冊上的傢伙個個都能打。")
   expect(door("傭兵所")).toHaveTextContent("沒有契約")
 })
@@ -188,5 +188,5 @@ test("關閉 on the stable's load failure popup returns to the entrance", async 
 
   expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
   expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
-  expect(door("獸欄")).toHaveTextContent("寵物 2 / 3")
+  expect(door("獸欄")).toHaveTextContent("寵物 2 / 10")
 })
