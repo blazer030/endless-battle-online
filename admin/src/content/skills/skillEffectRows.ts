@@ -77,6 +77,10 @@ export type EffectRow = {
   // 改用另一種護甲：哪一種傷害、改用哪一種護甲
   damageType?: StrikeDamageType
   armor?: SkillArmor
+  // 寵物登場要不要擲登場率
+  rolled?: boolean
+  // 寵物補一下的加成；清空時是 null，兩格都空才不存
+  bonus?: { petHitPointsAbove?: number | null; percent?: number | null } | null
 }
 
 // 沒有回合的種類：不顯示回合欄，也不能延長
@@ -92,7 +96,11 @@ export const withoutRounds = (kind: EffectKind) =>
   kind === "CastAmplify" ||
   kind === "ShortenCooldown" ||
   kind === "NextHit" ||
-  kind === "DamageOverTimeBoost"
+  kind === "DamageOverTimeBoost" ||
+  kind === "PetAssist" ||
+  kind === "PetEntry" ||
+  kind === "PetRestore" ||
+  kind === "PetRevive"
 
 // 可以只在開場幾回合有效的種類（命中後的效果不行）
 export const openable = (kind: EffectKind) => kind === "StatChange" || kind === "Stun"
@@ -102,7 +110,8 @@ export const extendable = (kind: EffectKind) =>
   !withoutRounds(kind) &&
   kind !== "Reflect" &&
   kind !== "ArmorSubstitution" &&
-  kind !== "DamageToSkillPoints"
+  kind !== "DamageToSkillPoints" &&
+  kind !== "PetAlwaysActs"
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
 
@@ -169,6 +178,16 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds: 0, percent: 50, when: "AnyStrikeHit" }
     case "NextHit":
       return { kind, rounds: 0, damagePercent: 30 }
+    case "PetAssist":
+      return { kind, rounds: 0, percent: 80 }
+    case "PetEntry":
+      return { kind, rounds: 0, rolled: false }
+    case "PetRestore":
+      return { kind, rounds: 0, percentOfMaximumHitPoints: 15 }
+    case "PetAlwaysActs":
+      return { kind, rounds }
+    case "PetRevive":
+      return { kind, rounds: 0, uses: 1, percentOfMaximumHitPoints: 30 }
   }
 }
 
@@ -191,10 +210,10 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
   }
 }
 
-// 沒有回合的效果（ResetCooldown 等）在表單裡是 0，必填的回合欄才過得了
+// 沒有回合的效果（ResetCooldown 等）與沒寫回合的寵物零件在表單裡是 0，必填的回合欄才過得了
 export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
   ...(structuredClone(effect) as EffectRow),
-  rounds: "rounds" in effect ? effect.rounds : 0,
+  rounds: "rounds" in effect ? (effect.rounds ?? 0) : 0,
   mode: modeOf(effect),
 })
 
@@ -225,6 +244,15 @@ const chanceBonusOf = (row: EffectRow) => {
   return above === null && amount === null
     ? {}
     : { chanceBonus: { opponentHitPointsAbove: above ?? 0, amount: amount ?? 0 } }
+}
+
+// 加成兩格都空才不送；只填一格時照樣送出、缺的給 0，由後端擋下（同低血加倍）
+const petAssistBonusOf = (row: EffectRow) => {
+  const above = row.bonus?.petHitPointsAbove ?? null
+  const percent = row.bonus?.percent ?? null
+  return above === null && percent === null
+    ? {}
+    : { bonus: { petHitPointsAbove: above ?? 0, percent: percent ?? 0 } }
 }
 
 // 累加的觸發清掉時不送；最多層數空白給 0，由後端擋下（同 extension）
@@ -268,7 +296,8 @@ export const effectFromLevelRow = (
   alwaysOn = true,
 ): SkillEffectVo => {
   const onCaster = row.kind === "StatChange" && row.target === "Caster"
-  const ownSide = row.kind === "StatChange" && row.target === "OwnSide"
+  // 對象我方或寵物的能力增減不能延長、也沒有開場回合
+  const ownSide = row.kind === "StatChange" && (row.target === "OwnSide" || row.target === "Pet")
   const extension = row.extension
   const triggered =
     onCaster ||
@@ -325,7 +354,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
           : row.mode === "amount"
             ? { amount: row.amount ?? 0 }
             : { percent: row.percent ?? 0 }),
-        ...optionalChance(row),
+        ...(row.target === "Pet" ? {} : optionalChance(row)),
         rounds,
         ...(stackable(row) ? stackingOf(row) : {}),
       }
@@ -473,6 +502,28 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
           ? {}
           : { damagePercent: row.damagePercent }),
         ...(row.alwaysCritical === undefined ? {} : { alwaysCritical: row.alwaysCritical }),
+      }
+    // 以下沒有回合的寵物零件一律寫 rounds 0（內容檔都寫出 rounds）；必定命中不勾時不寫
+    case "PetAssist":
+      return {
+        kind,
+        percent: row.percent ?? 0,
+        ...(row.alwaysHit === true ? { alwaysHit: true } : {}),
+        ...petAssistBonusOf(row),
+        rounds: 0,
+      }
+    case "PetEntry":
+      return { kind, rolled: row.rolled ?? false, rounds: 0 }
+    case "PetRestore":
+      return { kind, percentOfMaximumHitPoints: row.percentOfMaximumHitPoints ?? 0, rounds: 0 }
+    case "PetAlwaysActs":
+      return { kind, rounds }
+    case "PetRevive":
+      return {
+        kind,
+        uses: row.uses ?? 1,
+        percentOfMaximumHitPoints: row.percentOfMaximumHitPoints ?? 0,
+        rounds: 0,
       }
   }
 }

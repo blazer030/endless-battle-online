@@ -334,15 +334,7 @@ public class TierOneJobSkillsTests
         Assert.Equal((CombatSide.Player, 20), (Assert.IsType<AttackEvent>(action[2]).Attacker, ((AttackEvent)action[2]).Damage));
     }
 
-    // 一階四個職業、劍士、騎士、祈禱師、刺客、吟遊詩人、魔導師與格鬥家以外的關聯沒有被動過（2dfddd3 之前的 job-skills.json）；
-    // 劍士、騎士、祈禱師、刺客、吟遊詩人、魔導師與格鬥家的關聯見 SwordsmanSkillsTests、KnightSkillsTests、PriestSkillsTests、AssassinSkillsTests、
-    // MinstrelSkillsTests、MageSkillsTests、FighterSkillsTests
-    [Theory]
-    [InlineData("job-17", "skill-314 skill-500 skill-588")]
-    public void Other_jobs_keep_their_skills(string jobId, string skillIds) =>
-        Assert.Equal(skillIds.Split(' ').Order(), Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
-
-    // 只有一階四個職業、劍士、騎士、祈禱師、刺客、吟遊詩人、魔導師、格鬥家、元素劍士、咒術師與上面的職業有關聯
+    // 只有一階四個職業與二階的劍士、騎士、魔導師、祈禱師、刺客、格鬥家、吟遊詩人、馴獸師、元素劍士、咒術師有關聯
     [Fact]
     public void Only_these_jobs_teach_skills() =>
         Assert.Equal(

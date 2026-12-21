@@ -71,6 +71,8 @@ function parseCondition(item: unknown, path: string): SkillConditionVo {
       return { kind }
     case "StatAbove":
       return { kind, stat: parseBasis(part.stat, `${path}.stat`) }
+    case "PetAbsentOrHitPointsBelow":
+      return { kind, percent: parseNumber(part.percent, `${path}.percent`) }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的條件種類")
   }
@@ -187,6 +189,9 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
   const part = parseObject(item, path)
   const kind = part.kind
   const rounds = (): number => parseNumber(part.rounds, `${path}.rounds`)
+  // 馴獸師的零件可以不寫 rounds；沒寫的不放進 VO
+  const optionalRounds = () =>
+    part.rounds === undefined || part.rounds === null ? {} : { rounds: rounds() }
   const number = (name: string) => parseNumber(part[name], `${path}.${name}`)
   const optional = (name: string) => parseOptionalNumber(part[name], `${path}.${name}`)
   const attackKind = () => parseOneOf(part.attackKind, `${path}.attackKind`, skillAttackKinds)
@@ -368,8 +373,45 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return { kind, percent: number("percent"), rounds: rounds() }
     case "ShortenCooldown":
       return { kind, percent: number("percent") }
+    case "PetAssist":
+      return {
+        kind,
+        percent: number("percent"),
+        ...(part.alwaysHit === undefined || part.alwaysHit === null
+          ? {}
+          : { alwaysHit: parseBoolean(part.alwaysHit, `${path}.alwaysHit`) }),
+        ...(part.bonus === undefined || part.bonus === null
+          ? {}
+          : { bonus: parsePetAssistBonus(part.bonus, `${path}.bonus`) }),
+        ...optionalRounds(),
+      }
+    case "PetEntry":
+      return { kind, rolled: parseBoolean(part.rolled, `${path}.rolled`), ...optionalRounds() }
+    case "PetRestore":
+      return {
+        kind,
+        percentOfMaximumHitPoints: number("percentOfMaximumHitPoints"),
+        ...optionalRounds(),
+      }
+    case "PetAlwaysActs":
+      return { kind, rounds: rounds() }
+    case "PetRevive":
+      return {
+        kind,
+        uses: number("uses"),
+        percentOfMaximumHitPoints: number("percentOfMaximumHitPoints"),
+        ...optionalRounds(),
+      }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
+  }
+}
+
+function parsePetAssistBonus(item: unknown, path: string) {
+  const bonus = parseObject(item, path)
+  return {
+    petHitPointsAbove: parseNumber(bonus.petHitPointsAbove, `${path}.petHitPointsAbove`),
+    percent: parseNumber(bonus.percent, `${path}.percent`),
   }
 }
 

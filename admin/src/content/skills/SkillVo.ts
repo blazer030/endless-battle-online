@@ -156,6 +156,8 @@ export type SkillConditionVo =
   | { readonly kind: "Chance" | "HitPointsBelow" | "SkillPointsBelow"; readonly percent: number }
   | { readonly kind: "HitPointsBelowOpponent" }
   | { readonly kind: "StatAbove"; readonly stat: SkillBasis }
+  // 寵物不在場，或在場而 HP 低於 percent%
+  | { readonly kind: "PetAbsentOrHitPointsBelow"; readonly percent: number }
 
 export type SkillCostVo =
   | { readonly kind: "HitPoints"; readonly amount?: number; readonly percent?: number }
@@ -360,6 +362,32 @@ type SkillEffectPartVo =
   | { readonly kind: "DamageToSkillPoints"; readonly percent: number; readonly rounds: number }
   // 等出手打完、when 成立時這次發動開始的冷卻縮短 percent%；沒有回合
   | { readonly kind: "ShortenCooldown"; readonly percent: number }
+  // 以下是馴獸師的零件；rounds 只在內容有寫時才有（PetAlwaysActs 除外）
+  // 主角出手後在場的寵物補一下，傷害是寵物普通攻擊的 percent%；bonus 是寵物 HP 高於門檻時再加的傷害
+  | {
+      readonly kind: "PetAssist"
+      readonly percent: number
+      readonly alwaysHit?: boolean
+      readonly bonus?: { readonly petHitPointsAbove: number; readonly percent: number }
+      readonly rounds?: number
+    }
+  // 讓場外的寵物登場；rolled 時照登場率擲骰
+  | { readonly kind: "PetEntry"; readonly rolled: boolean; readonly rounds?: number }
+  // 回復在場寵物最大 HP 的 percentOfMaximumHitPoints%
+  | {
+      readonly kind: "PetRestore"
+      readonly percentOfMaximumHitPoints: number
+      readonly rounds?: number
+    }
+  // rounds 回合內寵物不擲活力
+  | { readonly kind: "PetAlwaysActs"; readonly rounds: number }
+  // 寵物倒下時回場，HP 是最大 HP 的 percentOfMaximumHitPoints%，每場 uses 次
+  | {
+      readonly kind: "PetRevive"
+      readonly uses: number
+      readonly percentOfMaximumHitPoints: number
+      readonly rounds?: number
+    }
 
 export type SkillLevelVo = {
   readonly level: number

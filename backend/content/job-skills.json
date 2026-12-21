@@ -1,8 +1,5 @@
 {
   "jobSkills": [
-    {"jobId": "job-17", "skillId": "skill-314"},
-    {"jobId": "job-17", "skillId": "skill-500"},
-    {"jobId": "job-17", "skillId": "skill-588"},
     {"jobId": "job-6", "skillId": "skill-701"},
     {"jobId": "job-6", "skillId": "skill-702"},
     {"jobId": "job-7", "skillId": "skill-703"},
@@ -32,6 +29,9 @@
     {"jobId": "job-13", "skillId": "skill-771"},
     {"jobId": "job-13", "skillId": "skill-772"},
     {"jobId": "job-13", "skillId": "skill-773"},
+    {"jobId": "job-17", "skillId": "skill-781"},
+    {"jobId": "job-17", "skillId": "skill-782"},
+    {"jobId": "job-17", "skillId": "skill-783"},
     {"jobId": "job-18", "skillId": "skill-791"},
     {"jobId": "job-18", "skillId": "skill-792"},
     {"jobId": "job-18", "skillId": "skill-793"},
