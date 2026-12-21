@@ -3,14 +3,15 @@ using EndlessBattle.Domain.Battle;
 namespace EndlessBattle.Domain.Pets;
 
 // 登場率（規格 pet-combat「The pet's entry is rolled once a round until it enters」）：
-// (20＋2×⌊親密度÷10⌋) × 強度係數；強度係數比六項「寵物÷主角」的平均，≤1 是 1、≥1.5 是 0，中間線性歸零
+// (20＋2×⌊親密度÷10⌋＋登場加成點數×0.1) × 強度係數；強度係數比六項「寵物÷主角」的平均，≤1 是 1、≥1.5 是 0，中間線性歸零。
+// 登場加成是寵物自己的（果實＋個性，規格 pet-growth），跟親密度那一段一起打折；技能的登場率點數由戰鬥加在係數之後
 public static class PetEntryChance
 {
     private const double FullStrength = 1;
     private const double NoEntryStrength = 1.5;
 
-    public static double Percent(int intimacy, CombatantState pet, CombatantState hero) =>
-        (20 + 2 * (intimacy / 10)) * StrengthFactor(AverageStrength(pet, hero));
+    public static double Percent(int intimacy, CombatantState pet, CombatantState hero, int entryPoints = 0) =>
+        (20 + 2 * (intimacy / 10) + entryPoints * 0.1) * StrengthFactor(AverageStrength(pet, hero));
 
     private static double StrengthFactor(double average) =>
         average <= FullStrength ? 1
