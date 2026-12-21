@@ -3685,3 +3685,57 @@ tests:
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillConditionCost.test.tsx
 -->
+
+---
+### Requirement: Skill records carry the ally parts
+
+A skill record of the admin SHALL carry, with the same names as the content file, the optional `target` (`Ally`) of a `Restore`, a `RestoreOverTime` and a `Cleanse`, and the condition kind `AllyHitPointsBelow` (`percent`). A record without `target` SHALL be written back without it. Reading a skill and writing it back unchanged SHALL leave its content the same. A write that breaks a load rule of these parts SHALL be rejected with status 400 and the loader's message, and SHALL leave the draft unchanged.
+
+#### Scenario: Round trip of the two skills
+
+- **WHEN** `skill-772` and `skill-707` are read through the admin and written back unchanged
+- **THEN** the draft content of both is the same as the released content
+
+#### Scenario: A broken ally part is rejected
+
+- **WHEN** a skill is written with a `Restore` of `SkillPoints` and `target` `Ally`
+- **THEN** the response is 400 with the loader's message and the draft is unchanged
+
+<!-- @trace
+source: ally-target-heals
+updated: 2026-12-21
+code:
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+-->

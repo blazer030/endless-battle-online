@@ -276,7 +276,7 @@ tests:
 ---
 ### Requirement: Activation conditions are a list
 
-Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove`, `SkillPointsBelow` and `PetAbsentOrHitPointsBelow`. `PetAbsentOrHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold only when the caster is the hero (requirement "The tamer parts act only for a hero with a pet") with a carried pet that has not fallen and either that pet is off the field and its entry chance (capability `pet-combat`) is above 0, or that pet is on the field and its HP × 100 is below `percent` × its maximum HP. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
+Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove`, `SkillPointsBelow`, `PetAbsentOrHitPointsBelow` and `AllyHitPointsBelow`. `AllyHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold when the HP × 100 of any ally of the caster (requirement "Restores and cleanses can go to an ally") is below `percent` × that ally's maximum HP; for a caster whose only ally is itself it SHALL hold exactly when `HitPointsBelow` with the same percent would. `PetAbsentOrHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold only when the caster is the hero (requirement "The tamer parts act only for a hero with a pet") with a carried pet that has not fallen and either that pet is off the field and its entry chance (capability `pet-combat`) is above 0, or that pet is on the field and its HP × 100 is below `percent` × its maximum HP. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
 
 #### Scenario: Two conditions must both hold
 
@@ -345,213 +345,42 @@ Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `
 - **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
 
 <!-- @trace
-source: tier-two-tamer
+source: ally-target-heals
 updated: 2026-12-21
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/content/skills.json
-  - admin/src/content/skills/skillLabels.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsBesideOthersTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
-  - admin/src/content/shared/elements.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/OwnSideTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/render/contentAssets.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryRateTests.cs
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
-  - README.md
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryEffectTests.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsScopeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
   - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BardPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/content/monster-skills.json
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - frontend/src/ui/character/testing.ts
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
   - admin/src/content/skills/SkillConditionCostFields.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
   - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPremiseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WhileBuffedRestoreTests.cs
-  - backend/content/missions.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleArmorSubstitutionTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/db/dml/V000000040__remove_old_poison_skill.sql
-  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
-  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
   - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsForMonstersTests.cs
-  - frontend/src/ui/town/TownScreen.tsx
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterLandingTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Support/ElementRolls.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetRestoreTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageToSkillPointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetConditionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillPointsBelowConditionTests.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/character/JobRowButton.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - backend/content/job-skills.json
-  - docs/art/prompts/demo/SkillIcons.md
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
   - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsEdgeTests.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Battle/ShortenCooldownTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/api/skillData.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - admin/src/content/jobs/JobListPage.test.tsx
   - frontend/src/game/stageModel.test.ts
-  - tools/content-sheet/src/tables.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/test/skillTestPage.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/jobBonus.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
@@ -2473,7 +2302,7 @@ tests:
 ---
 ### Requirement: Restoring over rounds
 
-An effect of kind `RestoreOverTime` SHALL have `resource` (`HitPoints` or `SkillPoints`), exactly one of `scaling` (as other scaled effects) and `percentOfMaximum` (a number above 0 and at most 100, a share of the caster's maximum of that resource, rounded as other restored amounts), and `rounds`.
+An effect of kind `RestoreOverTime` SHALL have `resource` (`HitPoints` or `SkillPoints`), exactly one of `scaling` (as other scaled effects) and `percentOfMaximum` (a number above 0 and at most 100, a share of the caster's maximum of that resource — of the receiving ally's maximum HP when the effect has `target` `Ally`, requirement "Restores and cleanses can go to an ally" — rounded as other restored amounts), and `rounds`.
 
 In a level with conditions `rounds` SHALL be an integer of 1 or more. The effect SHALL restore nothing when the skill is activated. At the start of each of the next `rounds` rounds, in the step of the round that resolves damage over time and after that damage, each skill with such an effect in force SHALL restore its caster the amount, limited to what the caster is missing; the player's skills SHALL be resolved before the monster's. A skill event with `lasting` true and the restored amount SHALL be recorded for each skill that restores more than 0, and each SHALL take one action of battle time; a skill that restores 0 SHALL record nothing and take no time. The skill SHALL NOT be activated again while the effect lasts.
 
@@ -2554,99 +2383,43 @@ A side brought to 0 HP by damage over time SHALL NOT be restored. Content loadin
 - **WHEN** the skill is activated in round 1
 - **THEN** the caster is restored 50 HP at the start of rounds 2 and 3, each taking one action of battle time
 
-
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: ally-target-heals
+updated: 2026-12-21
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
   - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
   - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
@@ -6371,7 +6144,7 @@ tests:
 ---
 ### Requirement: A restore can be multiplied while the caster's HP is low
 
-A `Restore` effect SHALL accept an optional `lowHitPoints` with `below`, a whole number from 1 to 99, and `multiplier`, a number above 1 and at most 10. When the restore is resolved and the caster's HP × 100 is below `below` × the caster's maximum HP, the restored amount SHALL be multiplied by `multiplier` before it is rounded; the HP read SHALL be the caster's HP just before this restore is added and after the costs of the activation are paid. The field SHALL be accepted with each of `scaling`, `percentOfDamage` and `percentOfMaximum`, for either `resource`, in a level's effect list and in a strike's `onHit`; it SHALL always read the caster's HP. When a `criticalMultiplier` also applies, both SHALL multiply the amount. A `RestoreOverTime` SHALL NOT accept it.
+A `Restore` effect SHALL accept an optional `lowHitPoints` with `below`, a whole number from 1 to 99, and `multiplier`, a number above 1 and at most 10. When the restore is resolved and the caster's HP × 100 is below `below` × the caster's maximum HP, the restored amount SHALL be multiplied by `multiplier` before it is rounded; the HP read SHALL be the caster's HP just before this restore is added and after the costs of the activation are paid. The field SHALL be accepted with each of `scaling`, `percentOfDamage` and `percentOfMaximum`, for either `resource`, in a level's effect list and in a strike's `onHit`; it SHALL read the caster's HP, except on a `Restore` with `target` `Ally` (requirement "Restores and cleanses can go to an ally"), where it SHALL read the HP and the maximum HP of the ally that restore goes to, just before the restore is added. When a `criticalMultiplier` also applies, both SHALL multiply the amount. A `RestoreOverTime` SHALL NOT accept it.
 
 #### Scenario: A heal from damage doubles below the threshold
 
@@ -6407,105 +6180,49 @@ A `Restore` effect SHALL accept an optional `lowHitPoints` with `below`, a whole
 - **WHEN** the skill is activated
 - **THEN** 100 SP is restored
 
-
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: ally-target-heals
+updated: 2026-12-21
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
   - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
   - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
 ### Requirement: Removing harmful effects from the caster
 
-An effect of kind `Cleanse` SHALL have `count`, a whole number from 1 to 10, and `rounds` 0, and SHALL be accepted only in the effect list of a level with conditions. When the skill is activated it SHALL end up to `count` harmful effects that are in force on its caster. A harmful effect SHALL be an effect of an opposing combatant's skill that lasts for rounds — it came into force from an activation, an `onHit` or a `when` with `rounds` of 1 or more — and is a `Stun`, a `DamageOverTime`, or a `StatChange` whose target is the opponent and whose value — its `percent`, its `amount`, or the amount its `scaling` works out to at that moment — is negative. An effect with a chance of its own whose roll failed is not in force and SHALL NOT count. Whether such an effect is in force on the caster at that moment SHALL follow the rules of the `pet-combat` capability. An effect of a level without conditions (with or without `openingRounds`), a silence, and an effect an opposing combatant has on itself SHALL NOT be ended.
+An effect of kind `Cleanse` SHALL have `count`, a whole number from 1 to 10, and `rounds` 0, and SHALL be accepted only in the effect list of a level with conditions. When the skill is activated it SHALL end up to `count` harmful effects that are in force on its caster, or, with `target` `Ally`, on the one ally that the requirement "Restores and cleanses can go to an ally" picks. A harmful effect SHALL be an effect of an opposing combatant's skill that lasts for rounds — it came into force from an activation, an `onHit` or a `when` with `rounds` of 1 or more — and is a `Stun`, a `DamageOverTime`, or a `StatChange` whose target is the opponent and whose value — its `percent`, its `amount`, or the amount its `scaling` works out to at that moment — is negative. An effect with a chance of its own whose roll failed is not in force and SHALL NOT count. Whether such an effect is in force on the caster or on an ally at that moment SHALL follow the rules of the `pet-combat` capability. An effect of a level without conditions (with or without `openingRounds`), a silence, and an effect an opposing combatant has on itself SHALL NOT be ended.
 
 The effects SHALL be ended in this order: every `Stun` before any `DamageOverTime`, every `DamageOverTime` before any `StatChange`; within a kind the effect with more rounds left first; then, for equal rounds, the player's before the pet's, the earlier skill slot first, and the earlier effect of its list first. One effect of a skill SHALL count as one, also when the same activation put several effects on the caster. An ended effect SHALL stop at once: an ended `Stun` is not rolled again, an ended `DamageOverTime` deals no further damage, and an ended `StatChange` no longer counts from the next hit on. Ending an effect SHALL NOT change the other effects of that activation and SHALL NOT let the opposing skill be activated sooner than it would have been. When no harmful effect is in force the `Cleanse` SHALL do nothing and the other effects of the level SHALL resolve as usual. A `Cleanse` SHALL NOT add a field to the skill event of the activation.
 
@@ -6568,99 +6285,43 @@ The effects SHALL be ended in this order: every `Stun` before any `DamageOverTim
 - **WHEN** the caster's skill with a `Cleanse` of `count` 1 is activated and the effect of a row is the only one
 - **THEN** the result is as the row says and the rest of the skill resolves as usual
 
-
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: ally-target-heals
+updated: 2026-12-21
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
   - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
   - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
@@ -15313,12 +14974,12 @@ The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 
 - `stacking` (「Stacking a stat change on attack hits」): a `StatChange` with target `Pet` SHALL NOT take a `stacking`. The pet's extra hit SHALL add no layer to a `stacking` of the hero and none to one of the pet.
 - `SkillActivationChance`: it is not among the stats accepted with target `Pet`. A change of the hero with target `OwnSide` reaches the pet as that part already says.
 - `BuffAmplify`, `CastAmplify` and `whileBuffed`: a `StatChange` with target `Pet`, a `PetAlwaysActs` and a `PetRevive` are not effects on their caster: they SHALL NOT be amplified, SHALL NOT be counted by a `BuffAmplify`, and SHALL NOT make the hero buffed for `whileBuffed`. A support skill whose effects are only tamer parts SHALL draw no `CastAmplify` roll.
-- `Cleanse`: the tamer parts are not harmful effects and no `Cleanse` ends them. A `Cleanse` of the hero SHALL NOT end what the monster put on the pet.
+- `Cleanse`: the tamer parts are not harmful effects and no `Cleanse` ends them. A `Cleanse` of the hero without `target` `Ally` SHALL NOT end what the monster put on the pet; one with `target` `Ally` MAY, as the requirement "Restores and cleanses can go to an ally" says.
 - Layered damage over time (「Damage over time can build up in layers」): the layers the monster has on the pet are effects on the pet and SHALL end with every layer when the pet falls; on a pet that a `PetRevive` returns, a later application SHALL start from no layers. The layers of the pet's own skill on the monster are effects the pet cast and SHALL end when it falls.
 - `DamageOverTimeBoost`: it raises the ticks of its holder's own skills only; the hero's does not raise the pet's ticks and a `StatChange` with target `Pet` does not either.
 - `DamageToSkillPoints`, `DamageCap`, `Endure`, `Reflect`, `Rescue` of the monster: the pet's extra hit is a hit of the pet for each of them, as the requirement 「The pet strikes along with an attack skill」 says. The pet's own `DamageToSkillPoints`, `DamageCap`, `Endure` and `Rescue` act on the hits the pet takes as before, and come before a `PetRevive`.
 - `TrueDamageShare`, a random or fixed element of the hero's skill, `NextHit` of the hero: they belong to the hero's hits and SHALL NOT change the pet's extra hit; the extra hit takes the pet's own `NextHit` when the pet has one in force and uses it up, as a hit of the pet does.
-- `Rescue` of the hero does not act for the pet, and a `PetRestore` is not a heal of the hero: nothing that looks at the hero's heals sees it.
+- `Rescue` of the hero does not act for the pet, and a `PetRestore`, or a `Restore` or `RestoreOverTime` with `target` `Ally` that goes to the pet, is not a heal of the hero: nothing that looks at the hero's heals sees it.
 
 #### Scenario: The pet parts cannot be delayed or follow up
 
@@ -15373,215 +15034,43 @@ The parts of this capability that came with 祈禱師, 吟遊詩人, 魔導師, 
 - **WHEN** the pet falls and returns in round 3
 - **THEN** no strike of that skill lands in round 4
 
-
 <!-- @trace
-source: tier-two-tamer
+source: ally-target-heals
 updated: 2026-12-21
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/content/skills.json
-  - admin/src/content/skills/skillLabels.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsBesideOthersTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
-  - admin/src/content/shared/elements.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/OwnSideTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/render/contentAssets.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryRateTests.cs
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
-  - README.md
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryEffectTests.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsScopeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
   - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BardPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/content/monster-skills.json
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - frontend/src/ui/character/testing.ts
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
   - admin/src/content/skills/SkillConditionCostFields.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
   - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPremiseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WhileBuffedRestoreTests.cs
-  - backend/content/missions.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleArmorSubstitutionTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/db/dml/V000000040__remove_old_poison_skill.sql
-  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
-  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
   - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsForMonstersTests.cs
-  - frontend/src/ui/town/TownScreen.tsx
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterLandingTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Support/ElementRolls.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetRestoreTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageToSkillPointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetConditionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillPointsBelowConditionTests.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/character/JobRowButton.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - backend/content/job-skills.json
-  - docs/art/prompts/demo/SkillIcons.md
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
   - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsEdgeTests.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Battle/ShortenCooldownTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/api/skillData.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - admin/src/content/jobs/JobListPage.test.tsx
   - frontend/src/game/stageModel.test.ts
-  - tools/content-sheet/src/tables.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/test/skillTestPage.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/jobBonus.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
@@ -16091,4 +15580,293 @@ tests:
   - frontend/src/game/jobTexts.test.ts
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillConditionCost.test.tsx
+-->
+
+---
+### Requirement: Restores and cleanses can go to an ally
+
+A `Restore` of resource `HitPoints`, a `RestoreOverTime` of resource `HitPoints` and a `Cleanse` SHALL accept an optional `target` with the single value `Ally`; without it they SHALL act on the caster as before. The allies of a caster SHALL be the hero and the hero's pet when the caster is the hero and the pet is on the field (it has entered, capability `pet-combat`, and has not fallen); for every other caster — a monster, a pet, a hero without a pet or whose pet is off the field or has fallen — the only ally SHALL be the caster itself, and an effect with `target` `Ally` SHALL then act exactly as the same effect without `target`. A pet that is off the field or has fallen SHALL NOT be brought in or returned by these effects.
+
+A `Restore` with `target` `Ally` SHALL go to the ally whose HP ÷ maximum HP is lower when the restore is resolved, after the costs of the activation are paid; the two SHALL be compared exactly (HP × the other's maximum HP), and when they are equal it SHALL go to the hero. The amount SHALL be worked out as it is for a restore on the caster, from the caster's own stats and with every multiplier that applies to the caster's restores, except that `percentOfMaximum` SHALL be a share of the receiving ally's maximum HP and `lowHitPoints` SHALL read the receiving ally's HP; the amount given SHALL NOT be more than brings that ally to its maximum HP. When it goes to the pet, the skill event of the cast SHALL have `heal` 0 and, when the amount regained is above 0, a skill event SHALL be recorded right after it, at the same battle time, with `caster` `Pet`, the id, name and level of the hero's skill, `triggered` true, `triggerKind` null, `heal` the amount regained and `manaPointsAfter` the pet's SP — the event a `PetRestore` records.
+
+A `RestoreOverTime` with `target` `Ally` SHALL pick its ally by the same rule once, when the skill is activated, and SHALL restore that ally at each of its ticks; the skill SHALL be lasting, cooling down and counted by every other rule exactly as when it restores the caster. When it restores the pet, each tick that regains HP SHALL be recorded as a skill event with `caster` `Pet`, the id, name and level of the hero's skill, `lasting` true, `heal` the amount regained and `manaPointsAfter` the pet's SP, at the time the hero's own tick would have; and the effect SHALL end when the pet falls, also when a `PetRevive` returns the pet at once.
+
+A `Cleanse` with `target` `Ally` SHALL act on the hero when at least one harmful effect is in force on the hero, otherwise on the pet when at least one is in force on the pet, otherwise on nobody; all of its `count` SHALL go to that one ally, by the order the requirement "Removing harmful effects from the caster" sets. One activation SHALL cleanse at most one ally through `target` `Ally`: when a level has several `Cleanse` effects with `target` `Ally`, the ally SHALL be picked once, after the level's `Cleanse` effects without `target` have acted on the caster, and the counts of all of them SHALL go to that one ally, the other ally keeping its harmful effects even when counts are left over. A `Restore` and a `Cleanse` of one activation pick separately and MAY go to different allies.
+
+#### Scenario: Two cleanses of one cast stay on one ally
+
+- **GIVEN** a hero and a pet on the field, each with one harmful effect of the monster in force, and a skill with two `Cleanse` effects, each with `count` 1 and `target` `Ally`
+- **WHEN** the skill is activated
+- **THEN** the hero's harmful effect ends and the pet's stays
+
+#### Scenario: The heal goes to the ally with the lower share of HP
+
+- **GIVEN** a hero with intelligence 100 and maximum HP 2000 whose pet, maximum HP 1000, is on the field, casting a support skill with `Restore` `HitPoints`, `Intelligence` × 3 and `target` `Ally`
+
+##### Example: who is healed
+
+| Hero HP | Pet HP | Receives | HP after | Events |
+| --- | --- | --- | --- | --- |
+| 1500 | 400 | pet | pet 700 | the cast with `heal` 0, then a `caster` `Pet` event with `heal` 300 |
+| 800 | 500 | hero | hero 1100 | the cast with `heal` 300 |
+| 1000 | 500 | hero | hero 1300 | the cast with `heal` 300 |
+| 2000 | 900 | pet | pet 1000 | the cast with `heal` 0, then a `caster` `Pet` event with `heal` 100 |
+
+- **WHEN** the skill is activated with the HP of a row
+- **THEN** the ally of the row receives the heal and the events are as the row says
+
+#### Scenario: Without a pet on the field it heals the caster
+
+##### Example: the caster and the pet
+
+| Caster | Pet | Receives |
+| --- | --- | --- |
+| a hero who carries no pet | — | the hero |
+| a hero whose pet has not entered this fight | off the field at 100 of 1000 HP | the hero |
+| a hero whose pet has fallen | fallen | the hero |
+| a monster | — | the monster |
+| a pet on the field next to a hero at 100 of 2000 HP | — | the pet itself |
+
+- **WHEN** a `Restore` with `target` `Ally` is resolved for the caster of a row
+- **THEN** the combatant of the row receives it, the pet does not enter or return, and the events are those of the same effect without `target`
+
+#### Scenario: The condition looks at both allies
+
+- **GIVEN** a hero with maximum HP 2000 and a skill with the single condition `AllyHitPointsBelow` 60
+
+##### Example: at the support phase
+
+| Hero HP | Pet | Result |
+| --- | --- | --- |
+| 1200 | on the field at 600 of 1000 HP | not activated |
+| 1200 | on the field at 599 of 1000 HP | activated |
+| 1199 | on the field at 1000 of 1000 HP | activated |
+| 1200 | off the field at 100 of 1000 HP | not activated |
+| 1200 | fallen | not activated |
+| 1199 | none carried | activated |
+
+- **WHEN** the support phase is reached in the state of a row
+- **THEN** the result is as the row says, and no random number is drawn for the condition
+
+#### Scenario: The low-HP multiplier reads the ally that is healed
+
+- **GIVEN** a hero at 2000 of 2000 HP with intelligence 100 and a `Restore` `HitPoints`, `Intelligence` × 6, `target` `Ally`, `lowHitPoints` below 30 with multiplier 1.5, whose pet has maximum HP 2000
+
+##### Example: heal
+
+| Pet HP | Heal of the pet |
+| --- | --- |
+| 600 | 600 |
+| 599 | 900 |
+
+- **WHEN** the restore is resolved with the pet at the HP of a row
+- **THEN** the pet regains the value of the row
+
+#### Scenario: A share of the maximum is of the ally's maximum
+
+- **GIVEN** a hero at 2000 of 2000 HP whose pet is on the field at 100 of 1000 HP
+- **WHEN** a `Restore` `HitPoints` with `percentOfMaximum` 20 and `target` `Ally` is resolved
+- **THEN** the pet regains 200 HP
+
+#### Scenario: A restore over rounds stays with the ally picked at the cast
+
+- **GIVEN** a hero with spirit 100 at 1000 of 1000 HP whose pet is on the field at 700 of 1000 HP, and a skill with `RestoreOverTime` `HitPoints`, `Spirit` × 0.3, 3 rounds, `target` `Ally`
+- **WHEN** the skill is activated in round 2 and the hero falls to 300 HP in round 3
+- **THEN** the pet regains 30 HP at the tick of each of rounds 3, 4 and 5, each recorded with `caster` `Pet` and `lasting` true, the hero regains nothing from the skill, and the skill is not activated again while it lasts
+
+#### Scenario: The restore over rounds ends when the pet falls
+
+- **GIVEN** the restore over rounds of the scenario above on the pet, and a hero with a `PetRevive`
+- **WHEN** the pet falls in round 3 and returns at once
+- **THEN** no further tick of the skill restores the pet or the hero, and the skill can be activated again once it has cooled down
+
+#### Scenario: The cleanse goes to the ally that has a harmful effect
+
+- **GIVEN** a hero whose pet is on the field, a monster's `StatChange` of `PhysicalArmor` −20 percent with 3 rounds left, and a `Cleanse` with `count` 1 and `target` `Ally`
+
+##### Example: who is cleansed
+
+| The reduction is in force on | Ended |
+| --- | --- |
+| the pet only | the pet's |
+| the hero only | the hero's |
+| both | the hero's; the pet's stays |
+| neither | nothing |
+
+- **WHEN** the skill is activated in the state of a row
+- **THEN** the result is as the row says
+
+#### Scenario: The heal and the cleanse of one cast go to different allies
+
+- **GIVEN** a hero at 1900 of 2000 HP on whom a monster's armor reduction is in force, whose pet is on the field at 400 of 1000 HP with no harmful effect, and a skill with a `Restore` and a `Cleanse`, both with `target` `Ally`
+- **WHEN** the skill is activated
+- **THEN** the pet is healed and the hero's armor reduction ends
+
+
+<!-- @trace
+source: ally-target-heals
+updated: 2026-12-21
+code:
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+-->
+
+---
+### Requirement: Effect text describes the ally parts
+
+The generated text SHALL describe the condition `AllyHitPointsBelow` and the effects with `target` `Ally` as the table says; every other part of the text SHALL stay as it is for the same effect without `target`.
+
+#### Scenario: Text of the ally parts
+
+##### Example: text
+
+| Part | Text |
+| --- | --- |
+| condition `AllyHitPointsBelow` 60 | `我方任一個 HP 低於 60%` |
+| `Restore` `HitPoints`, `Intelligence` × 3, `target` `Ally` | `回復我方 HP 較低者的 HP 智力×300%` |
+| the same with `lowHitPoints` below 30, multiplier 1.5 | `回復我方 HP 較低者的 HP 智力×300%（對象 HP 低於 30% 時 ×1.5）` |
+| `RestoreOverTime` `HitPoints`, `Spirit` × 0.30, 3 rounds, `target` `Ally` | `每回合回復我方 HP 較低者的 HP 精神×30%，3 回合` |
+| `Cleanse` with `count` 1 and `target` `Ally` | `解除我方 1 個減益` |
+
+- **WHEN** the text of a part of a row is generated
+- **THEN** it is the text of the row
+
+
+<!-- @trace
+source: ally-target-heals
+updated: 2026-12-21
+code:
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+-->
+
+---
+### Requirement: The ally parts are refused where they are not supported
+
+Loading SHALL fail, naming the skill and the level, when `target` on a `Restore`, a `RestoreOverTime` or a `Cleanse` is written with a value other than `Ally` (`null` included), or when an effect with `target` `Ally` is a `Restore` or `RestoreOverTime` of resource `SkillPoints`, is a `Restore` with `percentOfDamage`, is a `RestoreOverTime` with `whileBuffed`, has `when` or `trigger`, is in a strike's `onHit`, is in a level without conditions, or is in a skill that is not a support skill. Loading SHALL also fail when `AllyHitPointsBelow` has a `percent` outside 1 to 100 or is written twice in one level. The effect preview of the admin SHALL report the same problems with the same messages.
+
+#### Scenario: Refused at load
+
+##### Example: content
+
+| Content | Result |
+| --- | --- |
+| `Restore` `HitPoints` with `target` `Ally` in a support skill's level with conditions | loaded |
+| `Cleanse` with `target` `Ally` | loaded |
+| `Restore` with `target` `Pet` | refused |
+| `Restore` with `target` null | refused |
+| `Restore` `SkillPoints` with `target` `Ally` | refused |
+| `Restore` `HitPoints` `percentOfDamage` 20 with `target` `Ally` | refused |
+| `RestoreOverTime` `SkillPoints` with `target` `Ally` | refused |
+| `RestoreOverTime` with `whileBuffed` and `target` `Ally` | refused |
+| `Restore` with `target` `Ally` in a level without conditions | refused |
+| `Restore` with `target` `Ally` in an attack skill | refused |
+| `Restore` with `target` `Ally` in a strike's `onHit` | refused |
+| `Restore` with `target` `Ally` and `when` | refused |
+| condition `AllyHitPointsBelow` 0 | refused |
+| condition `AllyHitPointsBelow` 100 | loaded |
+| condition `AllyHitPointsBelow` 101 | refused |
+
+- **WHEN** content with the part of a row is loaded
+- **THEN** the result is as the row says, and a refusal names the skill and the level
+
+<!-- @trace
+source: ally-target-heals
+updated: 2026-12-21
+code:
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
 -->

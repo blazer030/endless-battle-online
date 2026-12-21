@@ -4251,3 +4251,57 @@ tests:
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillConditionCost.test.tsx
 -->
+
+---
+### Requirement: The skill form edits the ally parts
+
+The skill form SHALL let the developer choose, on a `Restore`, a `RestoreOverTime` and a `Cleanse`, whether the effect acts on the caster or on an ally (`target` `Ally`), and choose the condition kind `AllyHitPointsBelow` with its percent. An effect left on the caster SHALL be saved without `target`. The effect preview of the form SHALL show the generated text of these parts.
+
+#### Scenario: Turn a restore to the ally
+
+- **WHEN** the developer opens a support skill with a `Restore` of `HitPoints`, chooses the ally as its target and saves
+- **THEN** the saved effect has `target` `Ally` and the preview shows `回復我方 HP 較低者的 HP` before the amount
+
+#### Scenario: Turn it back
+
+- **WHEN** the developer opens `skill-772` at level 1, chooses the caster as the target of its `Restore` and saves
+- **THEN** the saved effect has no `target`
+
+<!-- @trace
+source: ally-target-heals
+updated: 2026-12-21
+code:
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+-->

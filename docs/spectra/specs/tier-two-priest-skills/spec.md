@@ -278,13 +278,13 @@ tests:
 ---
 ### Requirement: 治癒術
 
-`skill-772` 治癒術 SHALL be an active support skill with timing `BeforeAttack`, 10 levels, the single condition `HitPointsBelow` 60, a `SkillPoints` cost and a `Restore` effect of `HitPoints` with `scaling` `Intelligence` at the level's ratio and `rounds` 0. From level 5 it SHALL also have a `Cleanse` effect with `count` 1 and `rounds` 0. At level 10 the `Restore` SHALL have `lowHitPoints` with `below` 30 and `multiplier` 1.5.
+`skill-772` 治癒術 SHALL be an active support skill with timing `BeforeAttack`, 10 levels, the single condition `AllyHitPointsBelow` 60, a `SkillPoints` cost and a `Restore` effect of `HitPoints` with `target` `Ally`, `scaling` `Intelligence` at the level's ratio and `rounds` 0. From level 5 it SHALL also have a `Cleanse` effect with `target` `Ally`, `count` 1 and `rounds` 0. At level 10 the `Restore` SHALL have `lowHitPoints` with `below` 30 and `multiplier` 1.5.
 
 #### Scenario: 治癒術 by level
 
 ##### Example: values
 
-| Level | Money | SP cost | Cooldown | Intelligence ratio | Cleanse | While own HP is below 30% |
+| Level | Money | SP cost | Cooldown | Intelligence ratio | Cleanse | While the healed ally's HP is below 30% |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 5000 | 26 | 6 | 3.0 | — | — |
 | 2 | 15000 | 28 | 6 | 3.3 | — | — |
@@ -341,100 +341,56 @@ tests:
 
 - **WHEN** the skill is activated with the HP of a row
 - **THEN** the heal is the value of the row
+#### Scenario: It heals the pet when the pet is lower
+
+- **GIVEN** a 祈禱師 with intelligence 100 at 2000 of 2000 HP whose pet is on the field at 400 of 1000 HP, with `skill-772` at level 1 equipped, off cooldown and with enough SP
+- **WHEN** the support phase of a round is reached
+- **THEN** the skill is activated and the pet is at 700 HP
+
+#### Scenario: Level 5 cleanses the pet when only the pet is afflicted
+
+- **GIVEN** a 祈禱師 at 1000 of 2000 HP with no harmful effect, whose pet is on the field at full HP with a monster's `StatChange` of `PhysicalArmor` −20 percent on it, using `skill-772` at level 5
+- **WHEN** the skill is activated
+- **THEN** the 祈禱師 is healed and the pet's armor reduction ends
 
 
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: ally-target-heals
+updated: 2026-12-21
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
   - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
+  - backend/content/skills.json
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillConverter.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
   - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
 -->
 
 ---
