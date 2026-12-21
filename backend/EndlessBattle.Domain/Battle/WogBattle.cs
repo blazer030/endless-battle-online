@@ -229,16 +229,16 @@ public static class WogBattle
             return false;
         }
 
-        // 主角的技能替在場的寵物回血（規格 skill-effects「Restoring the pet」）：有回復才緊接著記一筆施放者是寵物的事件，同一招、同一個時間
+        // 主角的技能替在場的寵物回血（規格 skill-effects「Restoring the pet」，以及對象是我方、選到寵物的回復）：有回復才緊接著記一筆施放者是寵物的事件，同一招、同一個時間
         void RestorePet(Fighter caster, SkillCast cast, double atSeconds)
         {
-            if (caster != playerFighter || cast.PetRestorePercent <= 0 || !PetOnField())
+            if (caster != playerFighter || (cast.PetRestorePercent <= 0 && cast.PetHeal <= 0) || !PetOnField())
             {
                 return;
             }
 
             var maximum = petFighter!.Initial.MaxHealthPoints;
-            var heal = Math.Min(maximum - petFighter.HealthPoints, (int)Math.Round(maximum * cast.PetRestorePercent / 100, MidpointRounding.AwayFromZero));
+            var heal = Math.Min(maximum - petFighter.HealthPoints, (int)Math.Round(maximum * cast.PetRestorePercent / 100, MidpointRounding.AwayFromZero) + cast.PetHeal);
             if (heal <= 0)
             {
                 return;

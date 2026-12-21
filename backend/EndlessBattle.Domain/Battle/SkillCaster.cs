@@ -24,6 +24,9 @@ public sealed record SkillCast(
 
     // 這次要替寵物回復最大 HP 的百分比；只有主角的才由戰鬥處理
     public double PetRestorePercent { get; init; }
+
+    // 對象是我方、選到寵物的 HP 回復量（已算到寵物的最大 HP 為止）；只有主角的才由戰鬥處理
+    public int PetHeal { get; init; }
 }
 
 // 主角帶的寵物此刻的狀態，給寵物的發動條件看；EntryChance 是此刻的登場率（含技能的點數）
@@ -1226,6 +1229,7 @@ public sealed class SkillCaster
                 AmplifiedBy = amplifiedBy,
                 PetEntries = [.. atActivation.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
                 PetRestorePercent = atActivation.OfType<PetRestoreEffect>().Sum(restore => restore.PercentOfMaximumHitPoints),
+                PetHeal = instant.PetHeal,
             });
             cast++;
         }
@@ -1244,7 +1248,7 @@ public sealed class SkillCaster
                 && (pet.OnField ? (long)pet.HealthPoints * 100 < (long)condition.Percent * pet.MaxHealthPoints : pet.EntryChance > 0),
             // 我方任一個 HP 低於門檻：自己，或在場、沒倒下的寵物（只有帶寵物的主角讀得到寵物）
             SkillConditionKind.AllyHitPointsBelow => (long)healthPoints * 100 < (long)condition.Percent * caster.MaxHealthPoints
-                || PetStatus() is { OnField: true, Fallen: false } ally && (long)ally.HealthPoints * 100 < (long)condition.Percent * ally.MaxHealthPoints,
+                || PetOnField() is { } ally && (long)ally.HealthPoints * 100 < (long)condition.Percent * ally.MaxHealthPoints,
             _ => true,
         });
 
@@ -1291,31 +1295,57 @@ public sealed class SkillCaster
 
     private static int LongestRounds(IEnumerable<SkillEffect> effects) => effects.Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
 
-    private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
+    private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss, int PetHeal = 0);
 
     // 當下生效一次的效果：回復 HP／SP、削減對手 HP 與 SP；都不超過可回復或可削減的量
     // critical：跟著的那一下有沒有暴擊，暴擊時傷害比例的回復再乘 CriticalMultiplier（四捨五入前）；
-    // healthPoints 是施放者結算當下（付完消耗、還沒加上這次回復）的 HP，低於 LowHitPoints 的門檻時回復量再乘它的倍率（四捨五入前）
+    // healthPoints 是施放者結算當下（付完消耗、還沒加上這次回復）的 HP，低於 LowHitPoints 的門檻時回復量再乘它的倍率（四捨五入前）。
+    // 對象是我方的 HP 回復在施放者自己的回復之後逐一選對象：比例較低的一個（相等給主角），最大值的比例與低血倍率看對象
     private InstantResult Instant(
         EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, SkillOpponent opponent, bool critical = false)
     {
-        double LowHitPointsMultiplier(RestoreEffect effect) =>
-            effect.LowHitPoints is { } low && (long)healthPoints * 100 < (long)low.Below * caster.MaxHealthPoints ? low.Multiplier : 1;
+        double LowHitPointsMultiplier(RestoreEffect effect, int current, int maximum) =>
+            effect.LowHitPoints is { } low && (long)current * 100 < (long)low.Below * maximum ? low.Multiplier : 1;
 
-        int RestoreOf(SkillResource resource, int maximum) => effects.OfType<RestoreEffect>().Where(effect => effect.Resource == resource)
-            .Sum(effect => BattleModifiers.Round(LowHitPointsMultiplier(effect) * (effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)
+        int AmountOf(RestoreEffect effect, int maximum, int current, int maximumHealthPoints) =>
+            BattleModifiers.Round(LowHitPointsMultiplier(effect, current, maximumHealthPoints) * (effect.Scaling is { } scaling ? UnroundedScaled(scaling, equipped)
                 : effect.PercentOfMaximum is { } percent ? maximum * percent / 100
-                : damage * effect.PercentOfDamage!.Value / 100 * (critical ? effect.CriticalMultiplier ?? 1 : 1))));
+                : damage * effect.PercentOfDamage!.Value / 100 * (critical ? effect.CriticalMultiplier ?? 1 : 1)));
+
+        int RestoreOf(SkillResource resource, int maximum) => effects.OfType<RestoreEffect>().Where(effect => effect.Resource == resource && !ToAlly(effect))
+            .Sum(effect => AmountOf(effect, maximum, healthPoints, caster.MaxHealthPoints));
+
+        var heal = Math.Min(RestoreOf(SkillResource.HitPoints, caster.MaxHealthPoints), caster.MaxHealthPoints - healthPoints);
+        var petHeal = 0;
+        foreach (var effect in effects.OfType<RestoreEffect>().Where(ToAlly))
+        {
+            var hero = healthPoints + heal;
+            if (PetOnField() is { } pet && (long)(pet.HealthPoints + petHeal) * caster.MaxHealthPoints < (long)hero * pet.MaxHealthPoints)
+            {
+                var current = pet.HealthPoints + petHeal;
+                petHeal += Math.Min(AmountOf(effect, pet.MaxHealthPoints, current, pet.MaxHealthPoints), pet.MaxHealthPoints - current);
+            }
+            else
+            {
+                heal += Math.Min(AmountOf(effect, caster.MaxHealthPoints, hero, caster.MaxHealthPoints), caster.MaxHealthPoints - hero);
+            }
+        }
 
         var opponentDamage = effects.OfType<PercentDamageEffect>().Sum(effect => BattleModifiers.Round(opponent.HealthPoints * effect.Percent / 100));
         var opponentManaPointsLoss = effects.OfType<ReduceSkillPointsEffect>()
             .Sum(effect => effect.Amount ?? BattleModifiers.Round(opponent.MaxManaPoints * effect.PercentOfMaximum!.Value / 100));
         return new InstantResult(
-            Math.Min(RestoreOf(SkillResource.HitPoints, caster.MaxHealthPoints), caster.MaxHealthPoints - healthPoints),
+            heal,
             Math.Max(0, Math.Min(RestoreOf(SkillResource.SkillPoints, caster.MaxManaPoints), caster.MaxManaPoints - manaPoints)),
             Math.Min(opponentDamage, Math.Max(0, opponent.HealthPoints)),
-            Math.Min(opponentManaPointsLoss, Math.Max(0, opponent.ManaPoints)));
+            Math.Min(opponentManaPointsLoss, Math.Max(0, opponent.ManaPoints)),
+            petHeal);
     }
+
+    private static bool ToAlly(RestoreEffect effect) => effect is { Resource: SkillResource.HitPoints, Target: AllyTarget.Ally };
+
+    // 我方裡的寵物：只有帶寵物的主角讀得到，而且要在場、沒倒下；其他時候 null（我方只有自己）
+    private PetStatus? PetOnField() => PetStatus() is { OnField: true, Fallen: false } pet ? pet : null;
 
     // 有自己機率的效果依序擲（rolled 決定這次擲哪些，其餘不擲）；回傳沒擲中的效果
     private static HashSet<int> RollEffectChances(IReadOnlyList<SkillEffect> effects, IRandomSource random, Func<SkillEffect, bool>? rolled = null)
@@ -1379,9 +1409,12 @@ public sealed class SkillCaster
     }
 
     // 這一級的效果（含出手）全部是回復、而且要回復的資源都已滿時不發動；出手不是回復，所以有出手的一級照樣發動
+    // 對象是我方的 HP 回復要主角與在場的寵物都滿才算滿
     private bool RestoresOnlyFullResources(SkillLevel level, int healthPoints, int manaPoints) =>
         level.Effects.Count(effect => effect is RestoreEffect restore
-            && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints)) == level.EffectCount;
+            && (restore.Resource == SkillResource.HitPoints
+                ? healthPoints >= caster.MaxHealthPoints && !(ToAlly(restore) && PetOnField() is { } pet && pet.HealthPoints < pet.MaxHealthPoints)
+                : manaPoints >= caster.MaxManaPoints)) == level.EffectCount;
 
     // 增益放大（規格 skill-effects「Amplifying buffs」）：算得到的技能是有條件、發動後持續中、本身沒有增益放大的輔助技能；
     // 有生效中的增益放大時，這些技能的增益 ×（1 + 招數 × 放大的百分比 ÷ 100），其他技能是 1

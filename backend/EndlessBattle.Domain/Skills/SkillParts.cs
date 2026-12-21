@@ -165,7 +165,13 @@ public sealed record RestoreEffect(
 
     // 結算當下施放者 HP 低於最大 HP 的 Below% 時，回復量再乘 Multiplier（規格 skill-effects「A restore can be multiplied while the caster's HP is low」）
     public LowHitPoints? LowHitPoints { get; init; }
+
+    // Ally：回復 HP 給我方 HP 比例較低的一個（規格 skill-effects「Restores and cleanses can go to an ally」）；null 是施放者自己
+    public AllyTarget? Target { get; init; }
 }
+
+// 回復與淨化的對象：我方（帶著在場寵物的主角是主角與寵物，其他施放者只有自己）
+public enum AllyTarget { Ally }
 
 public sealed record LowHitPoints(int Below, double Multiplier);
 
