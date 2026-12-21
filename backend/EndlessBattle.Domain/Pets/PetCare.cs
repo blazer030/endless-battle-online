@@ -35,12 +35,17 @@ public static class PetCare
         Medium("fruit-wild-medium", "中級野性果實", PetBonus.Entry),
     ];
 
-    // 依序 TOO_SOON、FULL、NOT_ENOUGH_MONEY，只回第一個成立的；不看主人的能力
+    // 依序 TOO_SOON、NOTHING_TO_GAIN（這顆的加成與親密度都滿了）、FULL、NOT_ENOUGH_MONEY，只回第一個成立的；不看主人的能力
     public static IReadOnlyList<string> CanFeed(Pet pet, PetFood food, long money, DateTimeOffset now)
     {
         if (now < NextFeedAt(pet))
         {
             return [ErrorCodes.TooSoon];
+        }
+
+        if (pet.FruitPoints.Of(food.Bonus) >= FruitPointsMax && pet.Intimacy >= IntimacyMax)
+        {
+            return [ErrorCodes.NothingToGain];
         }
 
         if (pet.Satiety >= SatietyFull)

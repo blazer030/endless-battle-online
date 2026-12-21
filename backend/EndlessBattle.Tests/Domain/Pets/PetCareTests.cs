@@ -181,17 +181,36 @@ public class PetCareTests
         Assert.Equal(["FULL"], PetCare.CanFeed(everything with { HungerSince = Now.AddSeconds(-10) }, food, 19, Now));
     }
 
-    // 規格 pets：refusals 表
+    // 規格 pets「Feeding a pet」：這顆果實的加成已經 100 點、而且親密度 100 → NOTHING_TO_GAIN，什麼都不能加
+    [Fact]
+    public void Feeding_is_refused_when_neither_part_can_rise()
+    {
+        var pet = Fed(satiety: 40) with { Intimacy = 100, FruitPoints = PetBonusPoints.None with { PhysicalDamage = 100 } };
+
+        Assert.Equal(["NOTHING_TO_GAIN"], PetCare.CanFeed(pet, Food("fruit-vigor-medium"), 2000, Now));
+    }
+
+    // 規格 pets「Feeding a pet」的 refusals 表，逐列；順序 TOO_SOON → NOTHING_TO_GAIN → FULL → NOT_ENOUGH_MONEY
     [Theory]
-    [InlineData("fed5SecondsAgo", "TOO_SOON")]
-    [InlineData("satiety100", "FULL")]
-    [InlineData("tenMoney", "NOT_ENOUGH_MONEY")]
+    [InlineData("fed 5 seconds ago", "TOO_SOON")]
+    [InlineData("intimacy 100, 100 vigor points, vigor fruit, satiety 40", "NOTHING_TO_GAIN")]
+    [InlineData("intimacy 100, 100 vigor points, vigor fruit, satiety 100", "NOTHING_TO_GAIN")]
+    [InlineData("intimacy 100, 100 vigor points, aroma fruit with 99 aroma points, satiety 100", "FULL")]
+    [InlineData("satiety 100", "FULL")]
+    [InlineData("10 money, small fruit", "NOT_ENOUGH_MONEY")]
     public void CanFeed_RefusalTable(string state, string reason)
     {
+        var fullVigor = PetBonusPoints.None with { PhysicalDamage = 100 };
         var (pet, food, money) = state switch
         {
-            "fed5SecondsAgo" => (Fed() with { HungerSince = Now.AddSeconds(-5) }, Food("fruit-vigor-small"), 2000L),
-            "satiety100" => (Fed(satiety: 100), Food("fruit-vigor-small"), 2000L),
+            "fed 5 seconds ago" => (Fed() with { HungerSince = Now.AddSeconds(-5) }, Food("fruit-vigor-small"), 2000L),
+            "intimacy 100, 100 vigor points, vigor fruit, satiety 40" =>
+                (Fed(satiety: 40) with { Intimacy = 100, FruitPoints = fullVigor }, Food("fruit-vigor-small"), 2000L),
+            "intimacy 100, 100 vigor points, vigor fruit, satiety 100" =>
+                (Fed(satiety: 100) with { Intimacy = 100, FruitPoints = fullVigor }, Food("fruit-vigor-small"), 2000L),
+            "intimacy 100, 100 vigor points, aroma fruit with 99 aroma points, satiety 100" =>
+                (Fed(satiety: 100) with { Intimacy = 100, FruitPoints = fullVigor with { MagicDamage = 99 } }, Food("fruit-aroma-small"), 2000L),
+            "satiety 100" => (Fed(satiety: 100), Food("fruit-vigor-small"), 2000L),
             _ => (Fed(), Food("fruit-vigor-small"), 10L),
         };
 
