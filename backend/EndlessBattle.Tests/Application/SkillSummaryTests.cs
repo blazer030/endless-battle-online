@@ -714,6 +714,25 @@ public class SkillSummaryTests
         Assert.Contains(text, SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [effect])));
 
     // 同一張表的條件列
+    // 規格 skill-effects「Effect text describes the ally parts」的例表
+    public static TheoryData<SkillEffect, string> AllyPartTexts => new()
+    {
+        { new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 3)], null, 0) { Target = AllyTarget.Ally }, "回復我方 HP 較低者的 HP 智力×300%" },
+        { new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 3)], null, 0) { Target = AllyTarget.Ally, LowHitPoints = new LowHitPoints(30, 1.5) },
+            "回復我方 HP 較低者的 HP 智力×300%（對象 HP 低於 30% 時 ×1.5）" },
+        { new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.30)], 3) { Target = AllyTarget.Ally }, "每回合回復我方 HP 較低者的 HP 精神×30%，3 回合" },
+        { new CleanseEffect(1) { Target = AllyTarget.Ally }, "解除我方 1 個減益" },
+    };
+
+    [Theory]
+    [MemberData(nameof(AllyPartTexts))]
+    public void The_ally_parts_are_written_out(SkillEffect effect, string text) =>
+        Assert.Contains(text, SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [effect])));
+
+    [Fact]
+    public void The_ally_condition_is_written_out() =>
+        Assert.Contains("我方任一個 HP 低於 60%", SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.AllyHitPointsBelow, 60)], [], [new CleanseEffect(1) { Target = AllyTarget.Ally }])));
+
     [Fact]
     public void The_pet_condition_is_written_out() =>
         Assert.Contains("寵物不在場或寵物 HP 低於 50%", SkillSummary.Of(Level([new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, 50)], [], [new PetEntryEffect(false)])));

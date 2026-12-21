@@ -5225,6 +5225,72 @@ public class JsonGameContentTests
         Assert.Equal($"技能 tame 第 1 級{problem}", message);
     }
 
+    // 規格 skill-effects「The ally parts are refused where they are not supported」的例表：每一列走真正的載入，斷言自己那條規則的訊息，點名技能與等級
+    private static string MendSupport(string effects, string conditions = ChanceAll) =>
+        SkillJson("mend", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, conditions, $"[{effects}]", cooldown: 3));
+
+    private static string MendAttack(string effects, string onHit = "") =>
+        SkillJson("mend", "Active", "BeforeAttack", "Attack", 1, ComposedLevel(1, ChanceAll, $"[{effects}]", cooldown: 3)[..^1]
+            + $$""", "strikes": [{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical"{{(onHit == "" ? "" : $", \"onHit\": [{onHit}]")}} }] }""");
+
+    private static string AllyRestore(string resource = "HitPoints", string target = "\"Ally\"", string amount = "\"scaling\": [{ \"basis\": \"Intelligence\", \"ratio\": 3 }]", string extra = "") =>
+        $$"""{ "kind": "Restore", "resource": "{{resource}}", {{amount}}, "rounds": 0, "target": {{target}}{{extra}} }""";
+
+    private static string AllyRestoreOverTime(string resource = "HitPoints", string extra = "") =>
+        $$"""{ "kind": "RestoreOverTime", "resource": "{{resource}}", "scaling": [{ "basis": "Spirit", "ratio": 0.3 }], "rounds": 3, "target": "Ally"{{extra}} }""";
+
+    private const string AllyCleanse = """{ "kind": "Cleanse", "count": 1, "rounds": 0, "target": "Ally" }""";
+
+    private static string AllyCondition(int percent) => $$"""[{ "kind": "AllyHitPointsBelow", "percent": {{percent}} }]""";
+
+    public static TheoryData<string, string> AllyParts_RefusedAtLoad => new()
+    {
+        { MendSupport(AllyRestore(target: "\"Pet\"")), "的效果 Restore 的 target 只能是 Ally" },
+        { MendSupport(AllyRestore(target: "null")), "的效果 Restore 的 target 只能是 Ally" },
+        { MendSupport(AllyRestore(resource: "SkillPoints")), "的效果 Restore 的 target Ally 只能回復 HitPoints" },
+        { MendSupport(AllyRestore(amount: "\"percentOfDamage\": 20")), "的效果 Restore 的 target Ally 不能有 percentOfDamage" },
+        { MendSupport(AllyRestoreOverTime(resource: "SkillPoints")), "的效果 RestoreOverTime 的 target Ally 只能回復 HitPoints" },
+        { MendSupport(AllyRestoreOverTime(extra: ", \"whileBuffed\": true")), "的效果 RestoreOverTime 的 target Ally 不能有 whileBuffed" },
+        { AlwaysOnSkill("mend", $"[{AllyRestore()}]"), "的效果 Restore 的 target Ally 只能放在有發動條件的一級" },
+        { MendAttack(AllyRestore()), "的效果 Restore 的 target Ally 只能放在輔助技能" },
+        { MendAttack("", AllyRestore()), "的 onHit 效果不能有 target Ally" },
+        { MendSupport(AllyRestore(extra: ", \"when\": \"AnyStrikeHit\"")), "的效果 Restore 的 target Ally 不能有 when、trigger" },
+        { MendSupport(AllyRestore(extra: ", \"trigger\": \"Evaded\"")), "的效果 Restore 的 target Ally 不能有 when、trigger" },
+        { MendSupport(AllyCleanse.Replace("\"Ally\"", "null")), "的效果 Cleanse 的 target 只能是 Ally" },
+        { MendSupport(AllyRestoreOverTime().Replace("\"Ally\"", "\"Caster\"")), "的效果 RestoreOverTime 的 target 只能是 Ally" },
+        { MendSupport(AllyRestore(), AllyCondition(0)), "的條件 AllyHitPointsBelow 的 percent 必須在 1～100" },
+        { MendSupport(AllyRestore(), AllyCondition(101)), "的條件 AllyHitPointsBelow 的 percent 必須在 1～100" },
+        { MendSupport(AllyRestore(), """[{ "kind": "AllyHitPointsBelow", "percent": 60 }, { "kind": "AllyHitPointsBelow", "percent": 30 }]"""),
+            "一級最多一個 AllyHitPointsBelow 條件" },
+    };
+
+    [Theory]
+    [MemberData(nameof(AllyParts_RefusedAtLoad))]
+    public void Load_RefusedAllyPart_NamesTheSkillAndLevel(string skill, string problem)
+    {
+        var message = Assert.Throws<GameContentException>(() => LoadSkills(skill)).Message;
+
+        Assert.Equal($"技能 mend 第 1 級{problem}", message);
+    }
+
+    // 例表裡 loaded 的列讀成對應的零件
+    [Fact]
+    public void Load_AllyParts()
+    {
+        var content = LoadSkills(string.Join(", ",
+            MendSupport($"{AllyRestore()}, {AllyCleanse}, {AllyRestoreOverTime()}", AllyCondition(100)),
+            SkillJson("plain", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceAll,
+                """[{ "kind": "Restore", "resource": "HitPoints", "scaling": [{ "basis": "Intelligence", "ratio": 3 }], "rounds": 0 }, { "kind": "Cleanse", "count": 1, "rounds": 0 }]""", cooldown: 3))));
+
+        var level = content.GetSkill("mend").LevelAt(1);
+        Assert.Equal(new SkillCondition(SkillConditionKind.AllyHitPointsBelow, 100), level.Conditions.Single());
+        Assert.Equal(
+            [AllyTarget.Ally, AllyTarget.Ally, AllyTarget.Ally],
+            [Assert.IsType<RestoreEffect>(level.Effects[0]).Target, Assert.IsType<CleanseEffect>(level.Effects[1]).Target, Assert.IsType<RestoreOverTimeEffect>(level.Effects[2]).Target]);
+        var plain = content.GetSkill("plain").LevelAt(1).Effects;
+        Assert.Equal((null, null), (Assert.IsType<RestoreEffect>(plain[0]).Target, Assert.IsType<CleanseEffect>(plain[1]).Target));
+    }
+
     // 例表裡 loads 的列讀成對應的零件
     public static TheoryData<string, SkillEffect?, SkillCondition?> TamerParts_Loaded => new()
     {

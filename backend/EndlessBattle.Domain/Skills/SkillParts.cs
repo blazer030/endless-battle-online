@@ -331,7 +331,8 @@ public static class SkillPartRules
     // 一級裡效果零件的規則，依序檢查、回傳第一個違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null；
     // 內容載入與後台存草稿共用。出手每一筆命中後的效果和這一級的效果用同一套檢查；role 是技能的類型
     public static string? LevelPartsProblem(SkillLevel level, SkillRole role, SkillTiming timing) =>
-        EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
+        AllyPartsProblem(level, role)
+        ?? EffectChanceProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? StatChangeAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? RestoreAmountProblem(level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)))
         ?? TamerPartsProblem(level, role, timing)
@@ -567,6 +568,51 @@ public static class SkillPartRules
         SkillStat.PhysicalCriticalResistanceRating, SkillStat.MagicCriticalResistanceRating, SkillStat.MagicResistanceRating, SkillStat.StatusResistanceRating,
         SkillStat.EntryRate,
     ];
+
+    // 對象是我方的回復與淨化（規格 skill-effects「The ally parts are refused where they are not supported」）：只收輔助技能有發動條件的一級、
+    // 效果清單裡的 HP 回復與淨化；條件 AllyHitPointsBelow 的 percent 在 1～100、一級最多一個。排在其他規則之前；回傳違反的地方，沒有問題時 null
+    public static string? AllyPartsProblem(SkillLevel level, SkillRole role)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(ToAlly))
+        {
+            return "的 onHit 效果不能有 target Ally";
+        }
+
+        var allyConditions = level.Conditions.Where(condition => condition.Kind == SkillConditionKind.AllyHitPointsBelow).ToList();
+        if (allyConditions.Count > 1)
+        {
+            return "一級最多一個 AllyHitPointsBelow 條件";
+        }
+
+        if (allyConditions.Any(condition => condition.Percent is < 1 or > 100))
+        {
+            return "的條件 AllyHitPointsBelow 的 percent 必須在 1～100";
+        }
+
+        foreach (var effect in level.Effects.Where(ToAlly))
+        {
+            var kind = effect switch { RestoreEffect => "Restore", RestoreOverTimeEffect => "RestoreOverTime", _ => "Cleanse" };
+            var problem = effect switch
+            {
+                RestoreEffect { Resource: SkillResource.SkillPoints } or RestoreOverTimeEffect { Resource: SkillResource.SkillPoints } => $"的效果 {kind} 的 target Ally 只能回復 HitPoints",
+                RestoreEffect { PercentOfDamage: not null } => "的效果 Restore 的 target Ally 不能有 percentOfDamage",
+                RestoreOverTimeEffect { WhileBuffed: true } => "的效果 RestoreOverTime 的 target Ally 不能有 whileBuffed",
+                _ when effect.When is not null || effect.Trigger is not null => $"的效果 {kind} 的 target Ally 不能有 when、trigger",
+                _ when level.Conditions is [] => $"的效果 {kind} 的 target Ally 只能放在有發動條件的一級",
+                _ when role != SkillRole.Support => $"的效果 {kind} 的 target Ally 只能放在輔助技能",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return problem;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ToAlly(SkillEffect effect) =>
+        effect is RestoreEffect { Target: not null } or RestoreOverTimeEffect { Target: not null } or CleanseEffect { Target: not null };
 
     // 馴獸師的零件名稱；不是時 null
     private static string? TamerPartName(SkillEffect effect) => effect switch

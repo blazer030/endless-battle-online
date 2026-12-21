@@ -63,6 +63,7 @@ public static class SkillSummary
         SkillConditionKind.HitPointsBelowOpponent => "HP 比對手低",
         SkillConditionKind.StatAbove => $"{BasisName(condition.Stat!.Value)}比對手高",
         SkillConditionKind.PetAbsentOrHitPointsBelow => $"寵物不在場或寵物 HP 低於 {condition.Percent}%",
+        SkillConditionKind.AllyHitPointsBelow => $"我方任一個 HP 低於 {condition.Percent}%",
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition.Kind, "未知的發動條件"),
     };
 
@@ -214,7 +215,7 @@ public static class SkillSummary
             PercentDamageEffect damage => $"削減對手目前 HP {Number(damage.Percent)}%",
             DamageOverTimeEffect overTime => $"{(overTime.Layers is null ? "" : "每層")}每回合造成 {Scaling(overTime.Scaling)} 傷害",
             DamageOverTimeBoostEffect boost => string.Join("、", new[] { boost.Percent is { } percent ? $"持續傷害 +{Number(percent)}%" : null, boost.Critical ? "持續傷害可以暴擊" : null }.OfType<string>()),
-            RestoreOverTimeEffect overTime => $"{(overTime.WhileBuffed ? "有增益時 " : "")}每回合回復 {(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {(overTime.Scaling is { } scaling ? Scaling(scaling) : $"最大值×{Number(overTime.PercentOfMaximum!.Value)}%")}",
+            RestoreOverTimeEffect overTime => $"{(overTime.WhileBuffed ? "有增益時 " : "")}每回合回復{(overTime.Target == AllyTarget.Ally ? AllyLower : " ")}{(overTime.Resource == SkillResource.HitPoints ? "HP" : "SP")} {(overTime.Scaling is { } scaling ? Scaling(scaling) : $"最大值×{Number(overTime.PercentOfMaximum!.Value)}%")}",
             ReduceSkillPointsEffect loss => $"削減對手 SP {(loss.Amount is { } amount ? amount.ToString(CultureInfo.InvariantCulture) : $"最大值×{Number(loss.PercentOfMaximum!.Value)}%")}",
             SilenceEffect silence => $"封鎖對手技能 機率 {silence.Chance}%"
                 + (silence.ChanceBonus is { } bonus ? $"（對手 HP 高於 {bonus.OpponentHitPointsAbove}% 時 +{bonus.Amount}）" : ""),
@@ -231,7 +232,7 @@ public static class SkillSummary
             DamageToSkillPointsEffect toSkillPoints => $"受到的傷害 {Number(toSkillPoints.Percent)}% 改扣 SP",
             MultiHitEffect multiHit => $"{AttackKindName(multiHit.AttackKind)}連擊 {multiHit.Hits} 次",
             DamageReductionEffect reduction => $"受到的{AttackKindName(reduction.AttackKind)}傷害 -{Number(reduction.Percent)}%",
-            RestoreEffect restore => $"回復 {(restore.Resource == SkillResource.HitPoints ? "HP" : "SP")} {RestoreAmount(restore)}",
+            RestoreEffect restore => $"回復{(restore.Target == AllyTarget.Ally ? AllyLower : " ")}{(restore.Resource == SkillResource.HitPoints ? "HP" : "SP")} {RestoreAmount(restore)}",
             StunEffect stun => $"對手無法行動 機率 {stun.Chance}%",
             FreeSkillPointsEffect => "技能不消耗 SP",
             ActsFirstEffect => "必定先手",
@@ -245,7 +246,7 @@ public static class SkillSummary
             DamageCapEffect cap => $"單次受到的傷害不超過最大 HP 的 {Number(cap.PercentOfMaximumHitPoints)}%",
             GuaranteedStrikeEffect guaranteed => string.Join("、", new[] { guaranteed.AlwaysHit ? "必定命中" : null, guaranteed.AlwaysCritical ? "必定暴擊" : null }.OfType<string>()),
             ExecuteEffect execute => $"暴擊後對手 HP 低於 {Number(execute.OpponentHitPointsBelow)}% 時直接擊倒",
-            CleanseEffect cleanse => $"解除自己身上 {cleanse.Count} 個減益",
+            CleanseEffect cleanse => cleanse.Target == AllyTarget.Ally ? $"解除我方 {cleanse.Count} 個減益" : $"解除自己身上 {cleanse.Count} 個減益",
             RescueEffect rescue => $"HP 低於 {rescue.HitPointsBelow}% 時回復最大 HP 的 {Number(rescue.PercentOfMaximumHitPoints)}%（每場 {rescue.Uses} 次）",
             PetAssistEffect assist => $"寵物在場時追擊 {Number(assist.Percent)}% 普通攻擊的傷害{PetAssistNotes(assist)}",
             PetEntryEffect entry => entry.Rolled ? "擲一次寵物登場" : "寵物登場",
@@ -269,7 +270,10 @@ public static class SkillSummary
         (restore.Scaling is { } scaling ? Scaling(scaling)
         : restore.PercentOfMaximum is { } maximum ? $"最大值×{Number(maximum)}%"
         : $"傷害×{Number(restore.PercentOfDamage!.Value)}%" + (restore.CriticalMultiplier is { } multiplier ? $"（暴擊時 ×{Number(multiplier)}）" : ""))
-        + (restore.LowHitPoints is { } low ? $"（HP 低於 {low.Below}% 時 ×{Number(low.Multiplier)}）" : "");
+        + (restore.LowHitPoints is { } low ? $"（{(restore.Target == AllyTarget.Ally ? "對象 " : "")}HP 低於 {low.Below}% 時 ×{Number(low.Multiplier)}）" : "");
+
+    // 對象是我方的回復：回給 HP 比例較低的一個
+    private const string AllyLower = "我方 HP 較低者的 ";
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 

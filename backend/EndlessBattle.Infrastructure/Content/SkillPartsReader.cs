@@ -139,7 +139,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "attackKind", "percent");
                 return new DamageReductionEffect(Enum<SkillAttackKind>(element, "attackKind", "攻擊方式"), Double(element, "percent"), rounds);
             case "Restore":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum", "criticalMultiplier", "lowHitPoints");
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum", "criticalMultiplier", "lowHitPoints", "target");
                 var restoreScaling = OptionalScaling(element);
                 var percentOfDamage = OptionalDouble(element, "percentOfDamage");
                 var percentOfMaximum = OptionalDouble(element, "percentOfMaximum");
@@ -153,9 +153,10 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     PercentOfMaximum = percentOfMaximum,
                     CriticalMultiplier = OptionalDouble(element, "criticalMultiplier"),
                     LowHitPoints = OptionalLowHitPoints(element),
+                    Target = OptionalAllyTarget(element, kind),
                 };
             case "RestoreOverTime":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfMaximum", "whileBuffed");
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfMaximum", "whileBuffed", "target");
                 var overTimeScaling = OptionalScaling(element);
                 var overTimePercent = OptionalDouble(element, "percentOfMaximum");
                 if ((overTimeScaling is null) == (overTimePercent is null))
@@ -167,6 +168,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 {
                     PercentOfMaximum = overTimePercent,
                     WhileBuffed = OptionalBool(element, "whileBuffed") ?? false,
+                    Target = OptionalAllyTarget(element, kind),
                 };
             case "FreeSkillPoints":
                 AllowEffect(element, kind, "kind", "rounds");
@@ -208,8 +210,8 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "hitPointsBelow", "percentOfMaximumHitPoints", "uses");
                 return new RescueEffect(Int(element, "hitPointsBelow"), Double(element, "percentOfMaximumHitPoints"), Int(element, "uses"), rounds);
             case "Cleanse":
-                AllowEffect(element, kind, "kind", "rounds", "count");
-                return new CleanseEffect(Int(element, "count"), rounds);
+                AllowEffect(element, kind, "kind", "rounds", "count", "target");
+                return new CleanseEffect(Int(element, "count"), rounds) { Target = OptionalAllyTarget(element, kind) };
             case "PercentDamage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new PercentDamageEffect(Double(element, "percent"), rounds);
@@ -472,6 +474,12 @@ internal sealed class SkillPartsReader(string skillId, int level)
         !element.TryGetProperty(name, out var value) ? null
         : value.ValueKind == JsonValueKind.Number ? value.GetDouble()
         : throw Rejected($"的 {name} 必須是數字");
+
+    // 回復與淨化的 target：沒寫是 null（施放者自己），寫了只能是 Ally（寫 null 也拒絕）
+    private AllyTarget? OptionalAllyTarget(JsonElement element, string kind) =>
+        !element.TryGetProperty("target", out var value) ? null
+        : value.ValueKind == JsonValueKind.String && value.GetString() == nameof(AllyTarget.Ally) ? AllyTarget.Ally
+        : throw Rejected($"的效果 {kind} 的 target 只能是 Ally");
 
     private bool? OptionalBool(JsonElement element, string name) =>
         !element.TryGetProperty(name, out var value) ? null
