@@ -1392,6 +1392,12 @@
   },
   "components": {
     "schemas": {
+      "AllyTarget": {
+        "enum": [
+          "Ally",
+          null
+        ]
+      },
       "AreaRecord": {
         "required": [
           "id",
@@ -3497,6 +3503,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillConditionRecordAllyHitPointsBelowConditionRecord"
           }
         ],
         "discriminator": {
@@ -3507,7 +3516,25 @@
             "HitPointsBelowOpponent": "#/components/schemas/SkillConditionRecordHitPointsBelowOpponentConditionRecord",
             "StatAbove": "#/components/schemas/SkillConditionRecordStatAboveConditionRecord",
             "SkillPointsBelow": "#/components/schemas/SkillConditionRecordSkillPointsBelowConditionRecord",
-            "PetAbsentOrHitPointsBelow": "#/components/schemas/SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"
+            "PetAbsentOrHitPointsBelow": "#/components/schemas/SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord",
+            "AllyHitPointsBelow": "#/components/schemas/SkillConditionRecordAllyHitPointsBelowConditionRecord"
+          }
+        }
+      },
+      "SkillConditionRecordAllyHitPointsBelowConditionRecord": {
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "AllyHitPointsBelow"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4398,6 +4425,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AllyTarget"
+              }
+            ]
           },
           "when": {
             "oneOf": [
@@ -6154,6 +6191,16 @@
               }
             ]
           },
+          "target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AllyTarget"
+              }
+            ]
+          },
           "when": {
             "oneOf": [
               {
@@ -6237,6 +6284,16 @@
           },
           "whileBuffed": {
             "type": "boolean"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AllyTarget"
+              }
+            ]
           },
           "when": {
             "oneOf": [

@@ -66,6 +66,22 @@ public sealed class SkillPreviewTextTests
         Assert.Equal(new SkillPreview(null, "第 3 級的效果 PetAlwaysActs 的 rounds 至少要 1"), preview);
     }
 
+    // 規格 skill-effects「The ally parts are refused where they are not supported」：預覽回和載入相同的問題
+    [Fact]
+    public void An_ally_part_problem_is_reported()
+    {
+        var level = LevelWith() with
+        {
+            Strikes = null,
+            Conditions = [new AllyHitPointsBelowConditionRecord { Percent = 60 }],
+            Effects = [new RestoreEffectRecord { Resource = SkillResource.SkillPoints, PercentOfMaximum = 10, Rounds = 0, Target = AllyTarget.Ally }],
+        };
+
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.BeforeAttack, Level = level });
+
+        Assert.Equal(new SkillPreview(null, "第 3 級的效果 Restore 的 target Ally 只能回復 HitPoints"), preview);
+    }
+
     private static readonly SkillStrikeRecord Strike = new() { Source = StrikeSource.PhysicalDamage, Percent = 150, DamageType = DamageType.Physical };
 
     private static SkillLevelRecord LevelWith(params SkillStrikeRecord[] strikes) => new()

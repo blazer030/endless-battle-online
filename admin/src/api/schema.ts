@@ -1540,6 +1540,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        AllyTarget: "Ally" | null;
         AreaRecord: {
             id: string;
             name: string;
@@ -2099,7 +2101,13 @@ export interface components {
         SkillArmor: "PhysicalArmor" | "MagicArmor";
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
-        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"] | components["schemas"]["SkillConditionRecordSkillPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"];
+        SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"] | components["schemas"]["SkillConditionRecordSkillPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordPetAbsentOrHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordAllyHitPointsBelowConditionRecord"];
+        SkillConditionRecordAllyHitPointsBelowConditionRecord: {
+            /** @enum {string} */
+            kind?: "AllyHitPointsBelow";
+            /** Format: int32 */
+            percent: number;
+        };
         SkillConditionRecordChanceConditionRecord: {
             /** @enum {string} */
             kind?: "Chance";
@@ -2277,6 +2285,7 @@ export interface components {
             count: number;
             /** Format: int32 */
             rounds: number;
+            target?: null | components["schemas"]["AllyTarget"];
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
@@ -2660,6 +2669,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             lowHitPoints?: null | components["schemas"]["LowHitPointsRecord"];
+            target?: null | components["schemas"]["AllyTarget"];
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
@@ -2678,6 +2688,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             whileBuffed?: boolean;
+            target?: null | components["schemas"]["AllyTarget"];
             when?: null | components["schemas"]["SkillEffectWhen"];
             trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */

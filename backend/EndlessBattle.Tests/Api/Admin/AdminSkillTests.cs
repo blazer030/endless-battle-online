@@ -211,6 +211,80 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the ally parts」的 Round trip of the two skills：治癒術與祝福之曲讀出、原樣寫回，草稿與正式內容相同
+    [Theory]
+    [InlineData("skill-772")]
+    [InlineData("skill-707")]
+    public async Task Ally_skills_round_trip(string skillId)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 後台紀錄帶條件 AllyHitPointsBelow 與三種 target Ally，存進草稿（有效）、讀回、再存不變
+    [Fact]
+    public async Task Ally_parts_round_trip()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/heal", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "AllyHitPointsBelow", ["percent"] = 60 });
+            level["effects"]![0]!["target"] = "Ally";
+            level["effects"]!.AsArray().Add(new JsonObject { ["kind"] = "Cleanse", ["count"] = 1, ["rounds"] = 0, ["target"] = "Ally" });
+            level["effects"]!.AsArray().Add(new JsonObject
+            {
+                ["kind"] = "RestoreOverTime", ["resource"] = "HitPoints", ["percentOfMaximum"] = 5, ["rounds"] = 3, ["target"] = "Ally",
+            });
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/heal", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/heal", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/heal", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Equal("Ally", saved!["levels"]![0]!["effects"]![2]!["target"]!.GetValue<string>());
+        Assert.Contains("\"kind\": \"AllyHitPointsBelow\"", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A broken ally part is rejected」：SP 的回復帶 target Ally → 400、訊息與載入相同、不寫草稿
+    [Fact]
+    public async Task Broken_ally_part_is_refused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/heal", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"]![0]!["resource"] = "SkillPoints";
+            level["effects"]![0]!["target"] = "Ally";
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/heal", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Contains("技能 heal 第 1 級的效果 Restore 的 target Ally 只能回復 HitPoints", error.ToString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 一筆出手；hits 是 null 時不寫這個鍵
     private static JsonObject StrikeNode(int? hits, string? judgedAs = null)
     {

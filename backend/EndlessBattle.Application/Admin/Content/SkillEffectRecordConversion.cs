@@ -21,6 +21,7 @@ public static class SkillEffectRecordConversion
         StatAboveConditionRecord above => new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = above.Stat },
         SkillPointsBelowConditionRecord below => new SkillCondition(SkillConditionKind.SkillPointsBelow, below.Percent),
         PetAbsentOrHitPointsBelowConditionRecord pet => new SkillCondition(SkillConditionKind.PetAbsentOrHitPointsBelow, pet.Percent),
+        AllyHitPointsBelowConditionRecord ally => new SkillCondition(SkillConditionKind.AllyHitPointsBelow, ally.Percent),
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "未知的條件紀錄"),
     };
 
@@ -60,6 +61,7 @@ public static class SkillEffectRecordConversion
                 PercentOfMaximum = restore.PercentOfMaximum,
                 CriticalMultiplier = restore.CriticalMultiplier,
                 LowHitPoints = restore.LowHitPoints is { } low ? new LowHitPoints(low.Below, low.Multiplier) : null,
+                Target = restore.Target,
             },
             StunEffectRecord stun => new StunEffect(stun.Chance, stun.Rounds),
             SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds)
@@ -81,6 +83,7 @@ public static class SkillEffectRecordConversion
             {
                 PercentOfMaximum = overTime.PercentOfMaximum,
                 WhileBuffed = overTime.WhileBuffed,
+                Target = overTime.Target,
             },
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
             AttackElementEffectRecord element => new AttackElementEffect(ToElement(element.Element, element.ExcludeDisadvantaged), element.Rounds),
@@ -96,7 +99,7 @@ public static class SkillEffectRecordConversion
             DamageCapEffectRecord cap => new DamageCapEffect(cap.PercentOfMaximumHitPoints),
             GuaranteedStrikeEffectRecord guaranteed => new GuaranteedStrikeEffect(guaranteed.AlwaysHit, guaranteed.AlwaysCritical, guaranteed.Rounds),
             ExecuteEffectRecord execute => new ExecuteEffect(execute.OpponentHitPointsBelow, execute.Rounds),
-            CleanseEffectRecord cleanse => new CleanseEffect(cleanse.Count, cleanse.Rounds),
+            CleanseEffectRecord cleanse => new CleanseEffect(cleanse.Count, cleanse.Rounds) { Target = cleanse.Target },
             RescueEffectRecord rescue => new RescueEffect(rescue.HitPointsBelow, rescue.PercentOfMaximumHitPoints, rescue.Uses, rescue.Rounds),
             CastAmplifyEffectRecord amplify => new CastAmplifyEffect(amplify.Chance, amplify.Percent, amplify.Rounds),
             ArmorSubstitutionEffectRecord substitution => new ArmorSubstitutionEffect(substitution.DamageType, substitution.Armor, substitution.Rounds),

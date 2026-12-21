@@ -150,6 +150,24 @@ public class SkillCodecTests
         Assert.Equal(files["skills.json"], written["skills.json"]);
     }
 
+    // 規格 content-draft「Skill records carry the ally parts」：條件 AllyHitPointsBelow、回復／持續回復／淨化的 target Ally，整檔讀成紀錄再寫回逐字不變；
+    // 沒寫 target 的回復與淨化寫回也不帶這個鍵
+    [Fact]
+    public void AllyParts_RoundTripUnchanged()
+    {
+        const string mend = """
+            {"id": "mend", "name": "治療", "slotType": "Active", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 2, "levels": [{"level": 1, "money": 5000, "cooldown": 3, "conditions": [{"kind": "AllyHitPointsBelow", "percent": 60}], "costs": [{"kind": "SkillPoints", "amount": 14}], "effects": [{"kind": "Restore", "resource": "HitPoints", "scaling": [{"basis": "Intelligence", "ratio": 3}], "rounds": 0, "lowHitPoints": {"below": 30, "multiplier": 1.5}, "target": "Ally"}, {"kind": "Cleanse", "count": 1, "rounds": 0, "target": "Ally"}, {"kind": "RestoreOverTime", "resource": "HitPoints", "scaling": [{"basis": "Spirit", "ratio": 0.3}], "rounds": 3, "target": "Ally"}]}, {"level": 2, "money": 0, "cooldown": 3, "conditions": [{"kind": "AllyHitPointsBelow", "percent": 60}], "costs": [{"kind": "SkillPoints", "amount": 14}], "effects": [{"kind": "Restore", "resource": "HitPoints", "scaling": [{"basis": "Intelligence", "ratio": 3}], "rounds": 0}, {"kind": "Cleanse", "count": 1, "rounds": 0}]}]},
+            """;
+        var codec = new SkillCodec();
+        var files = new Dictionary<string, string>(CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec));
+        files["skills.json"] = files["skills.json"].Replace("\"skills\": [\n", "\"skills\": [\n    " + mend + "\n", StringComparison.Ordinal);
+
+        var written = codec.Write(codec.Read(files), files);
+
+        Assert.Contains(mend, files["skills.json"], StringComparison.Ordinal);
+        Assert.Equal(files["skills.json"], written["skills.json"]);
+    }
+
     // 新零件帶不認得的鍵：讀取失敗、點名檔案與鍵
     [Theory]
     [InlineData("""{"kind": "PetRevive", "uses": 1, "percentOfMaximumHitPoints": 30, "rounds": 0, "power": 3}""")]

@@ -140,6 +140,7 @@ public sealed record StrikeModifierRecord
 [JsonDerivedType(typeof(StatAboveConditionRecord), "StatAbove")]
 [JsonDerivedType(typeof(SkillPointsBelowConditionRecord), "SkillPointsBelow")]
 [JsonDerivedType(typeof(PetAbsentOrHitPointsBelowConditionRecord), "PetAbsentOrHitPointsBelow")]
+[JsonDerivedType(typeof(AllyHitPointsBelowConditionRecord), "AllyHitPointsBelow")]
 public abstract record SkillConditionRecord;
 
 public sealed record ChanceConditionRecord : SkillConditionRecord
@@ -165,6 +166,12 @@ public sealed record StatAboveConditionRecord : SkillConditionRecord
 }
 
 public sealed record PetAbsentOrHitPointsBelowConditionRecord : SkillConditionRecord
+{
+    public required int Percent { get; init; }
+}
+
+// 施放者或在場的寵物任一個 HP 低於 percent%
+public sealed record AllyHitPointsBelowConditionRecord : SkillConditionRecord
 {
     public required int Percent { get; init; }
 }
@@ -361,6 +368,10 @@ public sealed record CleanseEffectRecord : SkillEffectRecord
     public required int Count { get; init; }
 
     public required int Rounds { get; init; }
+
+    // 對象我方（回給 HP 比例較低的一個／解除有減益的一個）；沒有時不寫這個鍵，寫在最後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AllyTarget? Target { get; init; }
 }
 
 // 常駐的低血回復：受到傷害後 HP 低於門檻時回復一次
@@ -552,6 +563,10 @@ public sealed record RestoreEffectRecord : SkillEffectRecord
     // 施放者 HP 低時回復量再乘倍數；沒有時不寫這個鍵，寫在 rounds 之後
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LowHitPointsRecord? LowHitPoints { get; init; }
+
+    // 對象我方（回給 HP 比例較低的一個／解除有減益的一個）；沒有時不寫這個鍵，寫在最後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AllyTarget? Target { get; init; }
 }
 
 public sealed record LowHitPointsRecord
@@ -649,6 +664,10 @@ public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
     // 常駐一級才能用：身上有增益時才回復；不是真的時候不寫這個鍵，寫在 rounds 之後
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool WhileBuffed { get; init; }
+
+    // 對象我方（回給 HP 比例較低的一個／解除有減益的一個）；沒有時不寫這個鍵，寫在最後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AllyTarget? Target { get; init; }
 }
 
 public sealed record BuffAmplifyEffectRecord : SkillEffectRecord

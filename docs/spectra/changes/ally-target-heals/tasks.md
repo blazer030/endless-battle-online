@@ -14,7 +14,7 @@
 - [x] 1.4 `RestoreOverTime` 的 `target: "Ally"` [after: 1.2]：情境「A restore over rounds stays with the ally picked at the cast」「The restore over rounds ends when the pet falls」（含 `PetRevive` 當場回場）；每跳記 `caster` `Pet`、`lasting` true 的事件；`percentOfMaximum` 用對象的最大 HP；補到主角時事件與現在相同。測試 `AllyRestoreOverTimeTests.cs`。design「持續回復與寵物倒下」。規格「Restoring over rounds」改的那一句。
 - [x] 1.5 `Cleanse` 的 `target: "Ally"` [after: 1.1]：規格「Removing harmful effects from the caster」改的兩句、情境「The cleanse goes to the ally that has a harmful effect」（四列）、「The heal and the cleanse of one cast go to different allies」；馴獸師那條改的句子（沒有 `target` 的淨化仍不解寵物身上的，既有測試不改）。測試 `AllyCleanseTests.cs`。馴獸師那條是規格「The tamer parts beside the parts of the other tier-two jobs」。
 - [x] 1.6 載入時的拒絕與說明文字 [after: 1.4, 1.5]：規格「The ally parts are refused where they are not supported」例表十五列（併進 `JsonGameContentTests` 的 Theory，斷言訊息含技能與等級）、「Effect text describes the ally parts」例表五列（`SkillSummaryTests`）；規則寫在 `SkillPartRules`、後台預覽共用（`SkillPreviewTextTests` 各一條）；`target` 寫 `null` 要拒絕。design「哪些組合不收（載入時拒絕）」。
-- [ ] 1.7 後台紀錄與兩份 OpenAPI [after: 1.6]：規格 content-draft「Skill records carry the ally parts」兩個情境（`AdminSkillTests`、`SkillCodecTests`：沒寫 `target` 的紀錄寫回不帶鍵、全部技能往返不變）；重產 `backend/openapi` 與兩份 `schema.ts`；之後才能把新欄位寫進 `TestContent` 與正式內容。
+- [x] 1.7 後台紀錄與兩份 OpenAPI [after: 1.6]：規格 content-draft「Skill records carry the ally parts」兩個情境（`AdminSkillTests`、`SkillCodecTests`：沒寫 `target` 的紀錄寫回不帶鍵、全部技能往返不變）；重產 `backend/openapi` 與兩份 `schema.ts`；之後才能把新欄位寫進 `TestContent` 與正式內容。
 
 ## 2. 內容
 
