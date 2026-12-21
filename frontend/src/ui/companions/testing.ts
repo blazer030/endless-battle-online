@@ -31,6 +31,7 @@ export const createCompanionsApi = (
   releasePet: vi.fn(),
   renamePet: vi.fn(),
   feedPet: vi.fn(),
+  absorbPet: vi.fn(),
   getMercenaries: vi.fn().mockResolvedValue(mercenaries),
   hireMercenary: vi.fn(),
   deployMercenary: vi.fn(),

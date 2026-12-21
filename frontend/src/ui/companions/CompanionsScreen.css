@@ -1230,6 +1230,235 @@
   filter: grayscale(0.85);
 }
 
+/* ── 餵寵物：吃的那隻＋候選清單（攜帶中的不能選） ── */
+.stable-eater__experience {
+  font-family: var(--font-number);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bonus-chip-text);
+}
+
+.stable-candidates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stable-candidate {
+  width: 100%;
+  height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px dashed rgb(var(--inn-brass-rgb) / 0.2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+}
+
+.stable-candidate:not(:disabled):active {
+  background: rgb(var(--stable-glow-rgb) / 0.08);
+}
+
+.stable-candidate:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.stable-candidate__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stable-candidate__name b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bonus-chip-text);
+}
+
+.stable-candidate__name span {
+  font-size: 11px;
+  color: var(--inn-text-muted);
+}
+
+.stable-candidate__name i {
+  margin-right: 4px;
+  font-family: var(--font-number);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--inn-text-faded);
+}
+
+.stable-candidate__worth {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.stable-candidate__worth span {
+  font-size: 11px;
+  color: var(--inn-text-muted);
+}
+
+.stable-candidate__worth b {
+  font-family: var(--font-number);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bonus-rim);
+}
+
+.stable-candidate__lead {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--inn-badge-text);
+  background: linear-gradient(180deg, var(--inn-badge-light), var(--inn-badge-dark));
+  box-shadow:
+    inset 0 0 0 1px var(--bonus-rim),
+    0 1px 2px rgb(var(--shade-rgb) / 0.5);
+}
+
+/* 餵寵物的確認彈窗：正式紙 A＋紅蠟封，兩隻寵物、經驗、等級前後、吃完的經驗條 */
+.absorb-confirm__pets {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.absorb-confirm__pet {
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.absorb-confirm__image {
+  height: 76px;
+  width: auto;
+  filter: drop-shadow(0 3px 3px rgb(var(--umber-rgb) / 0.35));
+}
+
+.absorb-confirm__pet--fed .absorb-confirm__image {
+  opacity: 0.42;
+  filter: grayscale(0.6) blur(0.3px);
+}
+
+.absorb-confirm__pet b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--umber-deep);
+}
+
+.absorb-confirm__pet span {
+  font-family: var(--font-number);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--umber-faded);
+}
+
+.absorb-confirm__arrow {
+  flex: 0 0 30px;
+  height: 20px;
+  margin-bottom: 22px;
+  fill: none;
+  stroke: var(--seal-red);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.absorb-confirm__worth,
+.absorb-confirm__levels {
+  margin: 8px 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.absorb-confirm__worth span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bonus-rim-dark);
+}
+
+.absorb-confirm__worth b {
+  margin-left: 6px;
+  font-family: var(--font-number);
+  font-size: 20px;
+  color: var(--seal-red);
+}
+
+.absorb-confirm__levels {
+  gap: 6px;
+  font-family: var(--font-number);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--umber-deep);
+}
+
+.absorb-confirm__levels i {
+  font-style: normal;
+  color: var(--umber-faded);
+}
+
+.absorb-confirm__level--up {
+  font-size: 18px;
+  color: var(--seal-red);
+}
+
+.absorb-confirm__bar {
+  margin: 8px 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.absorb-confirm__track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(var(--umber-rgb) / 0.2);
+}
+
+.absorb-confirm__track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--stable-satiety), var(--brass));
+}
+
+.absorb-confirm__bar b {
+  font-family: var(--font-number);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bonus-rim-dark);
+}
+
+.absorb-confirm__actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.absorb-confirm__actions .popup__button {
+  width: 120px;
+  height: 36px;
+}
+
 /* ── 傭兵所：牆上木板當招牌，下面一排名冊便條（F～B）；僱用中的蓋紅章 ── */
 .hall-sign {
   position: absolute;

@@ -660,3 +660,135 @@ test("StablePage_WaitingIgnoresOtherButtons", async () => {
   expect(screen.queryByRole("button", { name: "確定放生" })).not.toBeInTheDocument()
   expect(screen.queryByRole("textbox", { name: "寵物名字" })).not.toBeInTheDocument()
 })
+
+const eater = makePet({
+  id: 1,
+  monsterId: "monster-9",
+  species: "飛兔",
+  name: "小風",
+  level: 12,
+  experience: 340,
+  experienceToNextLevel: 1200,
+  nextFeedAt: ready,
+})
+const toad = makePet({ id: 2, name: "毒蟾", species: "毒蟾蜍", level: 8, absorbWorth: 1600 })
+const stone = makePet({ id: 3, name: "小石", species: "岩怪", level: 15, absorbWorth: 6000 })
+const led = makePet({ id: 4, name: "阿黑", species: "狂暴獅", carried: true, absorbWorth: 900 })
+const feedAPet = () => fireEvent.click(screen.getByRole("button", { name: "餵寵物" }))
+const candidates = () => within(screen.getByRole("list", { name: "候選" })).getAllByRole("button")
+
+// 規格 companions-screen：Feeding a pet to the selected pet——吃的那隻在上，其他照柵欄順序，不列自己、不寫稀有度
+test("lists the other pets with their worth and leaves out the selected pet", async () => {
+  await renderStable({ pets: [eater, toad, stone, led] })
+
+  feedAPet()
+  const details = screen.getByRole("region", { name: "寵物" })
+  expect(details).toHaveTextContent("340 / 1,200")
+  expect(candidates().map((candidate) => candidate.textContent)).toEqual([
+    "毒蟾Lv 8 毒蟾蜍經驗+1,600",
+    "小石Lv 15 岩怪經驗+6,000",
+    "阿黑Lv 1 狂暴獅攜帶",
+  ])
+  const actions = screen.getByRole("group", { name: "動作" })
+  expect(
+    within(actions)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["取消"])
+
+  fireEvent.click(within(actions).getByRole("button", { name: "取消" }))
+  expect(screen.queryByRole("list", { name: "候選" })).not.toBeInTheDocument()
+  expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
+})
+
+// 規格 companions-screen：The carried pet cannot be chosen
+test("disables the carried pet as a candidate", async () => {
+  await renderStable({ pets: [eater, toad, led] })
+
+  feedAPet()
+  const carried = candidates()[1]!
+  expect(carried).toBeDisabled()
+  expect(carried).toHaveTextContent("攜帶")
+  expect(carried).not.toHaveTextContent("經驗")
+  expect(candidates()[0]).toBeEnabled()
+})
+
+// 規格 companions-screen：Nothing to feed——Lv 200、只有一隻、另一隻是攜帶中的
+test.each([
+  ["Lv 200", [{ ...eater, level: 200, experience: 0, experienceToNextLevel: 0 }, toad]],
+  ["只有一隻", [eater]],
+  ["另一隻攜帶中", [eater, led]],
+])("disables feeding a pet when nothing can be fed（%s）", async (_, pets) => {
+  await renderStable({ pets })
+
+  expect(screen.getByRole("button", { name: "餵寵物" })).toBeDisabled()
+})
+
+// 規格 companions-screen：Preview before confirming——Lv 1、0 吃 Lv 5（值 1,000）
+test("previews the level after feeding and sends nothing before confirming", async () => {
+  const api = await renderStable({
+    pets: [
+      { ...eater, level: 1, experience: 0, experienceToNextLevel: 100 },
+      { ...toad, level: 5, absorbWorth: 1000 },
+    ],
+  })
+
+  feedAPet()
+  fireEvent.click(candidates()[0]!)
+  const confirm = screen.getByRole("dialog", { name: "餵寵物" })
+  expect(confirm).toHaveTextContent("經驗+1,000")
+  expect(confirm).toHaveTextContent("Lv 1→Lv 5")
+  expect(confirm).toHaveTextContent("0 / 500")
+  expect(api.absorbPet).not.toHaveBeenCalled()
+
+  fireEvent.click(within(confirm).getByRole("button", { name: "取消" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.queryByRole("dialog", { name: "餵寵物" })).not.toBeInTheDocument()
+  expect(api.absorbPet).not.toHaveBeenCalled()
+})
+
+// 規格 companions-screen：After feeding——那隻消失、後面往前補、飄字、米菈說話
+test.each([
+  [
+    "升級",
+    1600,
+    { level: 13, experience: 740, experienceToNextLevel: 1300 },
+    "Lv 13",
+    "小風升到 Lv 13 了！看牠多有精神。",
+  ],
+  [
+    "沒升級",
+    500,
+    { level: 12, experience: 840, experienceToNextLevel: 1200 },
+    "經驗 +500",
+    "小風又長大了一點。",
+  ],
+] as const)(
+  "removes the fed pet after confirming（%s）",
+  async (_, worth, grown, floated, line) => {
+    const api = await renderStable({ pets: [eater, { ...toad, absorbWorth: worth }, stone, led] })
+    vi.mocked(api.absorbPet).mockResolvedValue(makePets([{ ...eater, ...grown }, stone, led]))
+
+    feedAPet()
+    fireEvent.click(candidates()[0]!)
+    fireEvent.click(screen.getByRole("button", { name: "確定餵食" }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+
+    expect(api.absorbPet).toHaveBeenCalledWith(1, 2)
+    expect(screen.queryByRole("dialog", { name: "餵寵物" })).not.toBeInTheDocument()
+    const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
+    expect(stalls.slice(0, 4).map((stall) => stall.getAttribute("aria-label"))).toEqual([
+      expect.stringMatching(/^小風/),
+      expect.stringMatching(/^小石/),
+      expect.stringMatching(/^阿黑/),
+      "空的柵欄",
+    ])
+    expect(screen.getByTestId("feed-effect").textContent).toBe(floated)
+    expect(say()).toHaveTextContent(line)
+    expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
+  },
+)

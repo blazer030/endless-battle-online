@@ -14,6 +14,8 @@ import {
   feedEffect,
   fruitDisabled,
   fruitPointsText,
+  absorbPreview,
+  canAbsorbAny,
   hallChip,
   intimacyRatio,
   keeperLine,
@@ -71,6 +73,16 @@ test.each<[KeeperEvent, "mira" | "barton", string, boolean]>([
     true,
   ],
   [{ kind: "petRejected", reason: "TOO_SOON" }, "mira", "慢慢來，讓牠先嚼完這顆。", true],
+  [
+    { kind: "petAbsorbed", name: "小風", level: 13 },
+    "mira",
+    "小風升到 Lv 13 了！看牠多有精神。",
+    false,
+  ],
+  [{ kind: "petAbsorbed", name: "小風", level: null }, "mira", "小風又長大了一點。", false],
+  [{ kind: "petRejected", reason: "SAME_PET" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
+  [{ kind: "petRejected", reason: "PET_CARRIED" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
+  [{ kind: "petRejected", reason: "MAX_LEVEL" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
   [{ kind: "petRejected", reason: "PET_UNKNOWN" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
   [{ kind: "petFailed" }, "mira", "咦，剛剛沒弄好……再試一次吧？", true],
   [{ kind: "hired", name: "F級傭兵" }, "barton", "契約簽好了，F級傭兵歸你使喚。", false],
@@ -313,4 +325,30 @@ test.each([
   ["Desperate", "登場率 +10%"],
 ] as const)("personalityBonus_%s", (personality, text) => {
   expect(personalityBonus(personality)).toBe(text)
+})
+
+// 規格 companions-screen：Preview before confirming（Lv 1、0 吃 1,000 → Lv 5、0 / 500）與設計稿的兩個例子
+test.each([
+  [1, 0, 1000, "經驗 +1,000", 5, "0 / 500"],
+  [12, 340, 1600, "經驗 +1,600", 13, "740 / 1,300"],
+  [12, 340, 6000, "經驗 +6,000", 16, "940 / 1,600"],
+  [199, 0, 50_000, "經驗 +50,000", 200, "MAX"],
+])("absorbPreview_Lv%i_%i_eats_%i", (level, experience, worth, worthText, after, barText) => {
+  const preview = absorbPreview(
+    makePet({ level, experience, experienceToNextLevel: 100 * level }),
+    makePet({ absorbWorth: worth }),
+  )
+  expect(preview.worth).toBe(worthText)
+  expect(preview.levelAfter).toBe(after)
+  expect(preview.experience.text).toBe(barText)
+})
+
+// 規格 companions-screen：Nothing to feed——Lv 200、只有一隻、另一隻攜帶中
+test("canAbsorbAny_NeedsAnotherUncarriedPetBelowTheTopLevel", () => {
+  const eater = makePet({ id: 1, level: 12 })
+  const other = makePet({ id: 2 })
+  expect(canAbsorbAny([eater, other], eater)).toBe(true)
+  expect(canAbsorbAny([eater], eater)).toBe(false)
+  expect(canAbsorbAny([eater, { ...other, carried: true }], eater)).toBe(false)
+  expect(canAbsorbAny([{ ...eater, level: 200 }, other], { ...eater, level: 200 })).toBe(false)
 })

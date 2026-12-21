@@ -122,6 +122,10 @@ export const personalityLabel = (personality: PetPersonality) => personalityLabe
 const experiencePerLevel = 100
 const highestLevel = 200
 
+// 下一級所需：100 × 目前等級；最高等級時 0
+export const experienceToNextLevel = (level: number) =>
+  level >= highestLevel ? 0 : experiencePerLevel * level
+
 export const levelAfterAbsorbing = (
   pet: { readonly level: number; readonly experience: number },
   worth: number,

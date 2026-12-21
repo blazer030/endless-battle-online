@@ -24,6 +24,7 @@ export type CompanionsApi = Pick<
   | "releasePet"
   | "renamePet"
   | "feedPet"
+  | "absorbPet"
   | "getMercenaries"
   | "hireMercenary"
   | "deployMercenary"

@@ -1,6 +1,8 @@
 import { formatNumber } from "./format"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
 import {
+  experienceToNextLevel,
+  levelAfterAbsorbing,
   petBonusKinds,
   type Pet,
   type PetBonuses,
@@ -21,6 +23,8 @@ export type KeeperEvent =
   | { kind: "carried" | "stored" | "petRenamed" | "released"; name: string }
   | { kind: "petRejected"; reason: string; name?: string }
   | { kind: "petFailed" }
+  // 餵寵物成功；level 是升到的等級，沒升級時 null
+  | { kind: "petAbsorbed"; name: string; level: number | null }
   | { kind: "hired"; name: string }
   | { kind: "deployed"; name: string; place: string }
   | { kind: "rested" | "dismissed" | "mercenaryRenamed"; name: string }
@@ -76,6 +80,12 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
         : mira(miraRejections[event.reason] ?? MiraFailed, true)
     case "petFailed":
       return mira(MiraFailed, true)
+    case "petAbsorbed":
+      return mira(
+        event.level === null
+          ? `${event.name}又長大了一點。`
+          : `${event.name}升到 Lv ${event.level} 了！看牠多有精神。`,
+      )
     case "hired":
       return barton(`契約簽好了，${event.name}歸你使喚。`)
     case "deployed":
@@ -274,6 +284,33 @@ export const feedCooldownElapsed = (nextFeedAt: Date, now: Date) =>
     FeedCooldownMilliseconds,
     Math.max(0, FeedCooldownMilliseconds - (nextFeedAt.getTime() - now.getTime())),
   )
+
+// 餵寵物：要有另一隻沒攜帶的寵物，而且還沒到最高等級
+export const canAbsorbAny = (pets: readonly Pet[], pet: Pet) =>
+  pet.level < pet.maxLevel && pets.some((other) => other.id !== pet.id && !other.carried)
+
+export type AbsorbPreview = {
+  readonly worth: string
+  readonly levelBefore: number
+  readonly levelAfter: number
+  readonly experience: ExperienceBar
+}
+
+// 確認前的預覽：吃掉 absorbed 之後的等級與經驗條（伺服器用同一條規則結算）
+export const absorbPreview = (pet: Pet, absorbed: Pet): AbsorbPreview => {
+  const after = levelAfterAbsorbing(pet, absorbed.absorbWorth)
+  return {
+    worth: `經驗 +${formatNumber(absorbed.absorbWorth)}`,
+    levelBefore: pet.level,
+    levelAfter: after.level,
+    experience: experienceBar({
+      level: after.level,
+      maxLevel: pet.maxLevel,
+      experience: after.experience,
+      experienceToNextLevel: experienceToNextLevel(after.level),
+    }),
+  }
+}
 
 // 果實停用：冷卻中、錢不夠、加成與親密都滿（吃飽不停用）
 export const fruitDisabled = (pet: Pet, food: PetFood, money: number, now: Date) =>

@@ -8,8 +8,10 @@ import {
 } from "react"
 import type { CharacterVo } from "../../game/character"
 import {
+  absorbPreview,
   activationRatio,
   activationText,
+  canAbsorbAny,
   experienceBar,
   feedCooldownElapsed,
   FeedCooldownMilliseconds,
@@ -39,6 +41,7 @@ import { fruitEffect, personalityLabel, type Pet, type PetFood, type PetsVo } fr
 import { ContentImage } from "../ContentImage"
 import { FeedEffectSeconds, PetHopSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
+import { AbsorbConfirmPopup } from "./AbsorbConfirmPopup"
 import { BackButton } from "./BackButton"
 import type { CompanionsApi } from "./CompanionsScreen"
 import { CounterHeader } from "./KeeperSay"
@@ -84,8 +87,8 @@ const fruitImageOf = (food: PetFood) => fruitImages[food.id.split("-")[1] ?? ""]
 // 餵食後跳一下；lines 是浮起的字（加成、親密各一行，沒增加的不寫）
 type Effect = { petId: number; lines: string[]; key: number }
 
-// 木台捲動區顯示的頁：選中寵物的資料、餵果實
-type Page = "details" | "fruits"
+// 木台捲動區顯示的頁：選中寵物的資料、餵果實、餵寵物的候選
+type Page = "details" | "fruits" | "candidates"
 
 // 寬度取到 0.1%
 const percentWidth = (ratio: number) => ({ width: `${Math.round(ratio * 1000) / 10}%` })
@@ -239,6 +242,8 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
   const [releasing, setReleasing] = useState(false)
   const [effect, setEffect] = useState<Effect | null>(null)
   const [page, setPage] = useState<Page>("details")
+  // 餵寵物時選中、等確認的那隻
+  const [absorbedId, setAbsorbedId] = useState<number | null>(null)
   const [now, setNow] = useState(() => new Date())
 
   // 餵食冷卻結束時重繪，果實才會恢復可按；等多久用實際時間算（讀資料的往返不會讓它晚到）
@@ -290,6 +295,27 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
       },
     )
 
+  // 餵寵物：成功後回資料頁，吃的那隻跳一下、飄升到的等級（沒升級時飄得到的經驗）
+  const absorb = (target: Pet, absorbed: Pet) => {
+    const preview = absorbPreview(target, absorbed)
+    setPage("details")
+    return perform(
+      () => api.absorbPet(target.id, absorbed.id),
+      (result) => {
+        setView(result)
+        setNow(new Date())
+        const after = result.pets.find((candidate) => candidate.id === target.id)
+        const level = after !== undefined && after.level > target.level ? after.level : null
+        setEffect((previous) => ({
+          petId: target.id,
+          lines: [level === null ? preview.worth : `Lv ${level}`],
+          key: (previous?.key ?? 0) + 1,
+        }))
+        return { kind: "petAbsorbed", name: target.name, level }
+      },
+    )
+  }
+
   // 吃飽時不送，由米菈說
   const pressFruit = (target: Pet, food: PetFood) => {
     if (petFull(target)) {
@@ -307,6 +333,9 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     setRenaming(false)
     setReleasing(false)
   }
+
+  const absorbedPet =
+    absorbedId === null ? undefined : pets.find((candidate) => candidate.id === absorbedId)
 
   const stalls = Array.from(
     { length: view?.maxPets ?? DefaultStalls },
@@ -578,9 +607,77 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
             </div>
           </div>
         )}
+        {pet !== null && page === "candidates" && (
+          <div className="companions-body stable-body" data-testid="stable-scroll">
+            <div className="stable-eater">
+              <span className="stable-eater__face">
+                <ContentImage
+                  category="monsters"
+                  assetKey={pet.monsterId}
+                  alt=""
+                  placeholder={petSilhouette}
+                />
+              </span>
+              <span className="stable-eater__name">
+                <b>{pet.name}</b>
+                <span>{`Lv ${pet.level}`}</span>
+              </span>
+              <span className="stable-eater__side">
+                <b className="stable-eater__experience">{experienceBar(pet).text}</b>
+                <span
+                  className={`stable-meter__bar stable-meter--experience${experienceBar(pet).max ? " stable-meter--max" : ""}`}
+                >
+                  <i
+                    role="progressbar"
+                    aria-label="經驗"
+                    style={percentWidth(experienceBar(pet).ratio)}
+                  />
+                </span>
+              </span>
+            </div>
+            <ul className="stable-candidates" aria-label="候選">
+              {pets
+                .filter((candidate) => candidate.id !== pet.id)
+                .map((candidate) => (
+                  <li key={candidate.id}>
+                    <button
+                      type="button"
+                      className="stable-candidate"
+                      disabled={candidate.carried}
+                      onClick={() => setAbsorbedId(candidate.id)}
+                    >
+                      <span className="stable-eater__face">
+                        <ContentImage
+                          category="monsters"
+                          assetKey={candidate.monsterId}
+                          alt=""
+                          placeholder={petSilhouette}
+                        />
+                      </span>
+                      <span className="stable-candidate__name">
+                        <b>{candidate.name}</b>
+                        <span>
+                          <i>{`Lv ${candidate.level}`}</i>
+                          {` ${candidate.species}`}
+                        </span>
+                      </span>
+                      {candidate.carried ? (
+                        <span className="stable-candidate__lead">攜帶</span>
+                      ) : (
+                        <span className="stable-candidate__worth">
+                          <span>經驗</span>
+                          <b>{`+${formatNumber(candidate.absorbWorth)}`}</b>
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
         {pet !== null && (
           <div className="stable-actions" role="group" aria-label="動作">
-            {page === "fruits" ? (
+            {page !== "details" ? (
               <button
                 type="button"
                 className="companions-button companions-button--muted"
@@ -589,7 +686,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   setPage("details")
                 }}
               >
-                返回
+                {page === "fruits" ? "返回" : "取消"}
               </button>
             ) : releasing ? (
               <>
@@ -643,6 +740,18 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                 <button
                   type="button"
                   className="companions-button companions-button--small"
+                  disabled={!canAbsorbAny(pets, pet)}
+                  onClick={() => {
+                    setEvent(null)
+                    setRenaming(false)
+                    setPage("candidates")
+                  }}
+                >
+                  餵寵物
+                </button>
+                <button
+                  type="button"
+                  className="companions-button companions-button--small"
                   onClick={unlessBusy(() => {
                     setEvent(null)
                     setRenaming(false)
@@ -656,6 +765,17 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
           </div>
         )}
       </section>
+      {pet !== null && absorbedPet !== undefined && (
+        <AbsorbConfirmPopup
+          pet={pet}
+          absorbed={absorbedPet}
+          onCancel={() => setAbsorbedId(null)}
+          onConfirm={() => {
+            setAbsorbedId(null)
+            void absorb(pet, absorbedPet)
+          }}
+        />
+      )}
       {view === null && <LoadingStatus />}
       {loadFailed && <LoadFailurePopup leave="close" onRetry={retry} onLeave={onBack} />}
       <ActionWait feedback={feedback} />
