@@ -1,11 +1,9 @@
 import type { CSSProperties } from "react"
 import type { JobChangedPopup as JobChangedPopupData } from "../../game/jobPages"
-import { contentArtKeys } from "../../render/contentAssets"
+import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { Popup } from "../feedback/Popup"
 import { PortraitFigure } from "../PortraitFigure"
-
-const portraitKeys = new Set(contentArtKeys("portraits"))
 
 // 彈窗裡的立繪高（人物頭頂到腳底）470；雙腳偏移量以人物高為 1
 const PortraitHeight = 470
@@ -30,7 +28,7 @@ export const JobChangedPopup = ({ popup, onClose }: Props) => (
         assetKey={popup.sceneKey}
         alt=""
       />
-      {portraitKeys.has(popup.portraitKey) ? (
+      {hasContentArt("portraits", popup.portraitKey) ? (
         <PortraitFigure
           className="job-changed-popup__portrait"
           portraitKey={popup.portraitKey}

@@ -16,7 +16,7 @@ import {
   type TownSegment,
 } from "../../game/town"
 import { SwipeClickGuardMilliseconds } from "../../motion/timings"
-import { contentArtKeys } from "../../render/contentAssets"
+import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { useStage } from "../stage/stageContext"
@@ -43,8 +43,6 @@ type Props = {
 
 // 立繪人物（頭頂到腳底）在基準全景上的高，跟全景一起縮
 const HeroHeight = 560
-
-const portraitKeys = new Set(contentArtKeys("portraits"))
 
 const percent = (value: number, maximum: number) =>
   maximum <= 0 ? 0 : Math.round((Math.min(value, maximum) / maximum) * 100)
@@ -214,7 +212,7 @@ export const TownScreen = ({
         <div className="town-world__fade" aria-hidden="true" />
 
         <div className="town-hero">
-          {portraitKeys.has(heroKey) ? (
+          {hasContentArt("portraits", heroKey) ? (
             <PortraitFigure
               className="town-hero__image"
               portraitKey={heroKey}

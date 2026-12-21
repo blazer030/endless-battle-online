@@ -7,14 +7,12 @@ import {
   type ProficiencyRewardCell,
 } from "../../game/jobPages"
 import type { JobChoiceVo } from "../../game/skillOverview"
-import { contentArtKeys } from "../../render/contentAssets"
+import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { JobBar, JobRowButton } from "./JobRowButton"
 import "../Mastery.css"
-
-const portraitKeys = new Set(contentArtKeys("portraits"))
 
 // 詳細頁的立繪高（人物頭頂到腳底）
 const PortraitHeight = 470
@@ -178,7 +176,7 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
           <span className="job-detail__script" aria-hidden="true">
             {detail.english}
           </span>
-          {portraitKeys.has(detail.portraitKey) ? (
+          {hasContentArt("portraits", detail.portraitKey) ? (
             <PortraitFigure
               className={`job-detail__portrait${detail.locked ? " job-detail__portrait--locked" : ""}`}
               portraitKey={detail.portraitKey}

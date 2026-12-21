@@ -119,6 +119,10 @@ export const contentArtCandidates = (
   )
 }
 
+// 清單裡有沒有這張圖；每次查清單，不先存起來
+export const hasContentArt = (category: ContentCategory, key: string): boolean =>
+  !contentAsset(category, key).placeholder
+
 // 清單裡某類已有圖的鍵（預先載入畫面會用到的內容圖時用）
 export const contentArtKeys = (category: ContentCategory): string[] =>
   Object.keys((manifestJson as ContentManifest).assets)

@@ -1,10 +1,8 @@
 import type { CSSProperties } from "react"
 import type { JobRow } from "../../game/jobPages"
-import { contentArtKeys } from "../../render/contentAssets"
+import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
-
-const portraitKeys = new Set(contentArtKeys("portraits"))
 
 // 熟練度這一級的進度條；練滿時整條金色（清單列與職業詳情共用）
 export const JobBar = ({ ratio, max }: { ratio: number; max: boolean }) => (
@@ -40,7 +38,7 @@ export const JobRowButton = ({ row, onOpen }: Props) => {
         className="job-row__bust"
         style={{ "--bust-x": `${row.bustOffset}px` } as CSSProperties}
       >
-        {portraitKeys.has(row.portraitKey) ? (
+        {hasContentArt("portraits", row.portraitKey) ? (
           <PortraitFigure
             className="job-row__portrait"
             portraitKey={row.portraitKey}

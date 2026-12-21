@@ -27,7 +27,7 @@ import type {
 } from "../../game/skillOverview"
 import { formatNumber } from "../../game/format"
 import { newlyInactiveEquipment, type WornEquipment } from "../../game/equipmentActivity"
-import { contentArtKeys } from "../../render/contentAssets"
+import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
@@ -97,8 +97,6 @@ type Result =
 type Page = "abilities" | "skills"
 // 職業列表與職業詳細：蓋在整個舞台上；關掉時留著最後的畫面滑出去
 type JobView = { page: "list"; tier: number } | { page: "detail"; jobId: string; tier: number }
-
-const portraitKeys = new Set(contentArtKeys("portraits"))
 
 // 打開時一次讀齊；任何一個失敗（含沒有角色）就整頁讀取失敗
 const loadAll = async (api: CharacterScreenApi): Promise<CharacterData> => {
@@ -248,7 +246,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   const layout = characterLayout(stage.height)
   const character = data?.character ?? null
   const hasPortrait =
-    character !== null && portraitKeys.has(portraitKey(character.jobId, character.sex))
+    character !== null && hasContentArt("portraits", portraitKey(character.jobId, character.sex))
   const offset = character === null ? 0 : portraitOffset(character.jobId, character.sex)
   // 每次打開都停在目前職業的 Class
   const openJobs = () => {
