@@ -809,42 +809,59 @@ const hexer = (sorcererLevel: number, thiefLevel: number, current = false) =>
 // 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The job is shown before its images arrive」：
 // 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用術士的
 test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
-  await renderCharacter({
-    api: createCharacterApi({
-      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-19", jobName: "咒術師" }),
-      getJobs: vi
-        .fn()
-        .mockResolvedValue([
-          ...jobChoices({ current: "job-19", proficiency: { "job-7": 19_000, "job-8": 19_000 } }),
-          hexer(3, 3, true),
-        ]),
-    }),
-  })
+  // 不靠真實清單有沒有 job-19 的圖：先拿掉這些項目，測完放回
+  const assets: Record<string, unknown> = manifestJson.assets
+  const keys = [
+    "portraits/job-19-male",
+    "portraits/job-19-female",
+    "job-icons/job-19",
+    "job-scenes/job-19",
+    "job-backgrounds/job-19",
+  ]
+  const removed = keys.map((key) => [key, assets[key]] as const)
+  for (const key of keys) delete assets[key]
+  try {
+    await renderCharacter({
+      api: createCharacterApi({
+        getMyCharacter: vi
+          .fn()
+          .mockResolvedValue({ ...warrior, jobId: "job-19", jobName: "咒術師" }),
+        getJobs: vi
+          .fn()
+          .mockResolvedValue([
+            ...jobChoices({ current: "job-19", proficiency: { "job-7": 19_000, "job-8": 19_000 } }),
+            hexer(3, 3, true),
+          ]),
+      }),
+    })
 
-  const portrait = document.querySelector(".character__portrait")!
-  expect(portrait).toHaveTextContent("立繪待補")
-  expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
-  openJobs()
-  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
-  const row = within(jobsList()).getByRole("button", { name: "咒術師" })
-  expect(row.querySelector('img[data-asset="job-scenes/job-19"]')).toHaveAttribute(
-    "src",
-    jobScenePlaceholder,
-  )
-  expect(row.querySelector('img[data-asset="job-icons/job-19"]')).toHaveAttribute(
-    "src",
-    jobIconPlaceholder,
-  )
-  fireEvent.click(row)
-  const detail = jobDetailRegion()
-  expect(detail.querySelector('img[data-asset="job-backgrounds/job-19"]')).toHaveAttribute(
-    "src",
-    jobBackgroundPlaceholder,
-  )
-  expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
-    "data-asset",
-    "job-seals/job-7",
-  )
+    const portrait = document.querySelector(".character__portrait")!
+    expect(portrait).toHaveTextContent("立繪待補")
+    expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+    openJobs()
+    fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+    const row = within(jobsList()).getByRole("button", { name: "咒術師" })
+    expect(row.querySelector('img[data-asset="job-scenes/job-19"]')).toHaveAttribute(
+      "src",
+      jobScenePlaceholder,
+    )
+    expect(row.querySelector('img[data-asset="job-icons/job-19"]')).toHaveAttribute(
+      "src",
+      jobIconPlaceholder,
+    )
+    fireEvent.click(row)
+    const detail = jobDetailRegion()
+    expect(detail.querySelector('img[data-asset="job-backgrounds/job-19"]')).toHaveAttribute(
+      "src",
+      jobBackgroundPlaceholder,
+    )
+    expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
+      "data-asset",
+      "job-seals/job-7",
+    )
+  } finally {
+    for (const [key, entry] of removed) if (entry !== undefined) assets[key] = entry
+  }
 })
 
 // 規格同一份的「咒術師 is on the advancement routes of 術士 and 盜賊」：兩邊各一列，咒術師的前一階職業是術士
