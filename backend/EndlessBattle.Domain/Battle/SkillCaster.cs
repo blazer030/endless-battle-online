@@ -1479,6 +1479,11 @@ public sealed class SkillCaster
     private bool HealthPointsAllow(SkillEffect effect) =>
         effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
+    // 生效中、對象是寵物的登場率點數合計（規格 pet-combat「The pet's entry is rolled once a round until it enters」）；寵物不在場時也算
+    public double PetEntryRatePoints() =>
+        changesPet ? skills.Where(IsInEffect).Sum(equipped => ActiveEffects(equipped).OfType<StatChangeEffect>()
+            .Where(change => change is { Target: SkillTarget.Pet, Stat: SkillStat.EntryRate }).Sum(change => change.Amount ?? 0)) : 0;
+
     // 修正值算給誰：Own 是施放者自己（我方對自己就是對自己，對象是寵物的不算）；Companion 只套用對象是我方的能力增減，給夥伴用；
     // Pet 只套用對象是寵物的能力增減，給主角帶的寵物用
     private enum Composing { Own, Companion, Pet }
@@ -1488,7 +1493,7 @@ public sealed class SkillCaster
         var effects = ActiveEffects(equipped, facing).Where(effect => composing switch
         {
             Composing.Companion => effect is StatChangeEffect { Target: SkillTarget.OwnSide },
-            Composing.Pet => effect is StatChangeEffect { Target: SkillTarget.Pet },
+            Composing.Pet => effect is StatChangeEffect { Target: SkillTarget.Pet, Stat: not SkillStat.EntryRate },
             _ => effect is not StatChangeEffect { Target: SkillTarget.Pet },
         }).ToList();
         var amplify = composing == Composing.Pet ? 1 : AmplifyOf(equipped);

@@ -86,6 +86,7 @@ const statLabels: Record<SkillStat, string> = {
   MagicCriticalDamage: "魔法暴擊傷害",
   EscapeRate: "逃跑率",
   SkillActivationChance: "技能發動機率",
+  EntryRate: "寵物登場率",
   HitRating: "命中",
   EvasionRating: "迴避",
   PhysicalCriticalRating: "物理暴擊",
@@ -323,8 +324,11 @@ export function EffectRowFields({
   const stat = Form.useWatch([...path, "stat"], form) as SkillStat | undefined
   // 技能發動機率只能用百分比；作用在對手的只放在有發動條件的一級（與載入時相同）
   const skillChance = kind === "StatChange" && stat === "SkillActivationChance"
+  // 寵物登場率只給對象是寵物的
   const offeredStats = statChoices.filter(
-    (choice) => choice.value !== "SkillActivationChance" || !alwaysOn || target !== "Opponent",
+    (choice) =>
+      (choice.value !== "SkillActivationChance" || !alwaysOn || target !== "Opponent") &&
+      (choice.value !== "EntryRate" || target === "Pet"),
   )
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發給作用在自己身上的能力增減、減少冷卻、必定命中暴擊與斬殺；
   // 開場回合給能力增減與暈眩；命中後的效果都沒有

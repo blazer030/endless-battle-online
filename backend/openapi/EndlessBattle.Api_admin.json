@@ -6446,7 +6446,8 @@
           "MagicCriticalResistanceRating",
           "MagicResistanceRating",
           "StatusResistanceRating",
-          "SkillActivationChance"
+          "SkillActivationChance",
+          "EntryRate"
         ]
       },
       "SkillStrikeRecord": {

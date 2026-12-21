@@ -188,7 +188,7 @@ public static class WogBattle
 
             if (!petOnField)
             {
-                if (!CombatFormulas.Roll(pet.EntryPercent, random))
+                if (!CombatFormulas.Roll(EntryChance(), random))
                 {
                     return false;
                 }
@@ -218,6 +218,9 @@ public static class WogBattle
             Record(new PetIdleEvent(clock, pet.Name, Stunned: false));
             return false;
         }
+
+        // 登場率：基本項 × 強度係數（BattlePet.EntryPercent），再加主角生效中的登場率點數；係數 0（EntryPercent 0）時仍是 0
+        double EntryChance() => pet!.EntryPercent > 0 ? pet.EntryPercent + playerFighter.Caster.PetEntryRatePoints() : 0;
 
         // 怪物這回合的目標；怪物之後開始的對手效果都落在牠身上（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）
         void AimAt(Fighter target)

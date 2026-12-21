@@ -36,6 +36,7 @@ export const skillStatChoices = [
   "MagicCriticalDamage",
   "EscapeRate",
   "SkillActivationChance",
+  "EntryRate",
 ] as const
 export type SkillStat = (typeof skillStatChoices)[number]
 

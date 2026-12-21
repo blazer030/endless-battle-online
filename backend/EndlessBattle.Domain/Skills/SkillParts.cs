@@ -57,6 +57,9 @@ public enum SkillStat
 
     // 技能發動機率（規格 skill-effects「Changing the activation chance of skills」）：只用 percent，乘在 Chance 條件上
     SkillActivationChance,
+
+    // 寵物登場率（規格 pet-combat「The pet's entry is rolled once a round until it enters」）：只給對象 Pet、只用 amount（百分點）
+    EntryRate,
 }
 
 // SkillPoints 用發動前（扣消耗前）的 SP
