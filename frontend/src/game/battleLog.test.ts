@@ -1198,7 +1198,7 @@ test("describePlaybackItem_WritesALethalExecutionBeforeTheDefeat", () => {
 })
 
 // 規格 adventure-screen「Battle log lines for layered and critical damage over time」的「The lines are written」：
-// 層數寫在「持續作用」後面，暴擊接在逗號後；只有主角暴擊的兩句是強調的條目
+// 層數寫在「持續作用」後面，暴擊接在逗號後；主角與寵物暴擊的一跳是強調的條目，怪物的不是
 test.each([
   [{ damage: 40, layers: 2 }, "施毒持續作用（2 層），史萊姆受到 40 點傷害。", "normal"],
   [{ damage: 60, critical: true }, "施毒持續作用，暴擊！史萊姆受到 60 點傷害。", "trigger"],
@@ -1213,6 +1213,16 @@ test.each([
     "normal",
   ],
   [{ damage: 25 }, "施毒持續作用，史萊姆受到 25 點傷害。", "normal"],
+  [
+    { caster: "Pet" as const, damage: 60, critical: true },
+    "施毒持續作用，暴擊！史萊姆受到 60 點傷害。",
+    "trigger",
+  ],
+  [
+    { caster: "Monster" as const, opponent: "Player" as const, damage: 60, critical: true },
+    "施毒持續作用，暴擊！你受到 60 點傷害。",
+    "normal",
+  ],
 ] satisfies [Partial<SkillEvent>, string, LogLineKind][])(
   "LayeredAndCriticalTicks_AreWritten %#",
   (overrides, text, kind) => {
