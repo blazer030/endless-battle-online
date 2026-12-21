@@ -322,7 +322,7 @@ export const absorbPreview = (pet: Pet, absorbed: Pet): AbsorbPreview => {
       level: after.level,
       maxLevel: pet.maxLevel,
       experience: after.experience,
-      experienceToNextLevel: experienceToNextLevel(after.level),
+      experienceToNextLevel: experienceToNextLevel(after.level, pet.maxLevel),
     }),
   }
 }

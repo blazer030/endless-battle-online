@@ -118,23 +118,22 @@ const personalityLabels: Record<PetPersonality, string> = {
 export const personalityLabel = (personality: PetPersonality) => personalityLabels[personality]
 
 // 餵寵物的預覽（規格 pet-growth「Pet levels and the experience they need」）：升下一級要 100 × 目前等級，
-// 多的留著、夠就繼續升；到最高等級時經驗歸 0、多的丟掉。伺服器用同一條規則結算
+// 多的留著、夠就繼續升；到最高等級（清單給的 maxLevel）時經驗歸 0、多的丟掉。伺服器用同一條規則結算
 const experiencePerLevel = 100
-const highestLevel = 200
 
 // 下一級所需：100 × 目前等級；最高等級時 0
-export const experienceToNextLevel = (level: number) =>
-  level >= highestLevel ? 0 : experiencePerLevel * level
+export const experienceToNextLevel = (level: number, maxLevel: number) =>
+  level >= maxLevel ? 0 : experiencePerLevel * level
 
 export const levelAfterAbsorbing = (
-  pet: { readonly level: number; readonly experience: number },
+  pet: { readonly level: number; readonly experience: number; readonly maxLevel: number },
   worth: number,
 ): { level: number; experience: number } => {
   let level = pet.level
   let experience = pet.experience + worth
-  while (level < highestLevel && experience >= experiencePerLevel * level) {
+  while (level < pet.maxLevel && experience >= experiencePerLevel * level) {
     experience -= experiencePerLevel * level
     level += 1
   }
-  return { level, experience: level >= highestLevel ? 0 : experience }
+  return { level, experience: level >= pet.maxLevel ? 0 : experience }
 }
