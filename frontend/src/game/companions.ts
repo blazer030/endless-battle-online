@@ -137,6 +137,21 @@ export const companionsCounterTop = (stageHeight: number) =>
 export const stableCounterTop = (stageHeight: number) =>
   Math.round(250 - (780 - stageHeight) * 0.32)
 
+// 選中的格在柵欄列可視範圍外時要捲到哪：一定捲到某一格的起點（捲動吸附點），不然會被吸回去、露不完整；
+// 在左邊外面捲到它自己的起點，在右邊外面捲到能讓它整格露出的第一個起點；已經看得到時 null
+export const stallScrollTarget = (
+  stallStarts: readonly number[],
+  left: number,
+  width: number,
+  scrollLeft: number,
+  viewWidth: number,
+): number | null => {
+  if (left < scrollLeft) return left
+  const right = left + width
+  if (right <= scrollLeft + viewWidth) return null
+  return stallStarts.find((start) => start >= right - viewWidth) ?? left
+}
+
 const ratio = (value: number, full: number) => Math.min(1, Math.max(0, value / full))
 
 // 親密以 100 為滿，登場率以 100% 為滿（飽腹不顯示）

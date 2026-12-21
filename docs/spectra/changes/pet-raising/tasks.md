@@ -30,8 +30,8 @@
 - [x] 5.2 [after: 5.1] 選中寵物的資料區：`frontend/src/game/companions.ts` 先寫純函式的測試——經驗條（300／800 → 37.5%、`300 / 800`；Lv 200 → 滿、`MAX`）、登場率條（44 → 44%、`44.0%`）、個性對應的加成文字（四列對規格「personality bonus」表）；再寫 `StablePage.test.tsx` 的 `shows strength and battle ratings from the listing`、`shows no satiety`，照稿排「能力」「戰鬥數值」兩段。動作列固定在木台最下面：攜帶／放回獸欄、餵果實、餵寵物、放生（放生確認照舊在這一列換成確定放生｜取消）。樣式不寫測試，做完在瀏覽器逐項對稿截圖。對應 `companions-screen`「Stable」「Pet actions」。
 - [x] 5.3 [after: 5.2] 餵果實頁：先寫 `StablePage.test.tsx`——`opens the fruit page and returns`、`floats the bonus and intimacy gained`、`leaves out a part that is already full`、`disables a fruit when neither part can rise`、`a full pet is told so and nothing is sent`（飽腹 100 按果實：不送請求、米菈說「小風肚子圓滾滾的，晚點再餵吧。」）、`marks the price when the money is short`；`frontend/src/game/companions.ts` 的 `FULL` 台詞改成帶名字的新句子、補 `NOTHING_TO_GAIN`（走「pet action failed otherwise」那句即可，畫面上那顆本來就停用）。對應 `companions-screen`「Feeding from the fruit trough」「Keepers speak feedback and errors」與 design「吃飽了由米菈說，不停用果實」。
 - [x] 5.4 [after: 5.2] 餵寵物：先寫 `StablePage.test.tsx`——`lists the other pets with their worth and leaves out the selected pet`、`disables the carried pet as a candidate`、`disables feeding a pet when nothing can be fed`（Lv 200；只有一隻；另一隻是攜帶中的）、`previews the level after feeding and sends nothing before confirming`、`removes the fed pet after confirming`（飄 `Lv 13` 或 `經驗 +500`、米菈的兩句台詞）；確認彈窗照稿（正式紙 A＋紅蠟封「！」），不加說明句。拒絕（`SAME_PET`、`PET_CARRIED`、`MAX_LEVEL`）走「pet action failed otherwise」那句。對應 `companions-screen`「Feeding a pet to the selected pet」。
-- [ ] 5.5 [after: 5.1, 5.2, 5.3, 5.4] 實機確認：啟動 API 與前端，在 390×624、390×780 看獸欄十格與橫向捲動（含滑鼠拖拉）、選取、資料區兩段、動作列不用捲、餵果實（飄字、滿的部分變暗、兩部分都滿停用、吃飽時米菈說話）、餵寵物（清單、預覽、確認、那隻消失、等級更新）；每一項截圖並逐格記錄實際出現的元素，沒有整頁捲動、沒有頁面錯誤。
+- [x] 5.5 [after: 5.1, 5.2, 5.3, 5.4] 實機確認：啟動 API 與前端，在 390×624、390×780 看獸欄十格與橫向捲動（含滑鼠拖拉）、選取、資料區兩段、動作列不用捲、餵果實（飄字、滿的部分變暗、兩部分都滿停用、吃飽時米菈說話）、餵寵物（清單、預覽、確認、那隻消失、等級更新）；每一項截圖並逐格記錄實際出現的元素，沒有整頁捲動、沒有頁面錯誤。
 
 ## 6. 收尾
 
-- [ ] 6.1 [after: 4.3, 5.5] `./scripts/check.sh` exit code 0。
+- [x] 6.1 [after: 4.3, 5.5] `./scripts/check.sh` exit code 0。

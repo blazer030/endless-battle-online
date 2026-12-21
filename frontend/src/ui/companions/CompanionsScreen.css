@@ -547,7 +547,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
-  scroll-padding-left: 6px;
   scrollbar-width: none;
 }
 
@@ -752,6 +751,11 @@
     opacity: 0;
     translate: 0 -12px;
   }
+}
+
+/* 獸欄的木台上緣留 14（稿）；入口與傭兵所照共用的木台 */
+.companions-page--stable .inn__counter {
+  padding-top: 14px;
 }
 
 /* ── 獸欄資料區：物種列＋個性牌、量表、「能力」「戰鬥數值」兩段；動作列在捲動區外 ── */

@@ -8,6 +8,7 @@ import {
   companionsCounterTop,
   deployGroups,
   stableCounterTop,
+  stallScrollTarget,
   activationText,
   experienceBar,
   personalityBonus,
@@ -351,4 +352,14 @@ test("canAbsorbAny_NeedsAnotherUncarriedPetBelowTheTopLevel", () => {
   expect(canAbsorbAny([eater], eater)).toBe(false)
   expect(canAbsorbAny([eater, { ...other, carried: true }], eater)).toBe(false)
   expect(canAbsorbAny([{ ...eater, level: 200 }, other], { ...eater, level: 200 })).toBe(false)
+})
+
+// 規格 companions-screen「Stable」：選中的格在可視範圍外時捲進來；捲到某一格的起點（捲動吸附點），整格看得到
+test.each([
+  ["在可視範圍內", 112, 6, null],
+  ["在右邊外面：捲到能整格看到的第一個格起點", 430, 6, 218],
+  ["在左邊外面：捲到它自己的起點", 6, 324, 6],
+])("stallScrollTarget_%s", (_, left, scrollLeft, target) => {
+  const starts = Array.from({ length: 10 }, (_, index) => 6 + index * 106)
+  expect(stallScrollTarget(starts, left, 104, scrollLeft, 390)).toBe(target)
 })

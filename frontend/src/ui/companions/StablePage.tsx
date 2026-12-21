@@ -32,6 +32,7 @@ import {
   petCombatSingleRows,
   petCombatTableRows,
   stableCounterTop,
+  stallScrollTarget,
   type PetValueRow,
   type KeeperEvent,
 } from "../../game/companions"
@@ -200,16 +201,17 @@ const useDragScroll = () => {
 
 // 選中的格在柵欄列可視範圍外時把它捲進來
 const scrollIntoRow = (row: HTMLUListElement | null, index: number) => {
-  const item = row?.children[index]
-  if (row === null || !(item instanceof HTMLElement)) return
-  const left = item.offsetLeft
-  const right = left + item.offsetWidth
-  const target =
-    left < row.scrollLeft
-      ? left
-      : right > row.scrollLeft + row.clientWidth
-        ? right - row.clientWidth
-        : null
+  if (row === null) return
+  const stalls = [...row.children].filter((child) => child instanceof HTMLElement)
+  const item = stalls[index]
+  if (item === undefined) return
+  const target = stallScrollTarget(
+    stalls.map((stall) => stall.offsetLeft),
+    item.offsetLeft,
+    item.offsetWidth,
+    row.scrollLeft,
+    row.clientWidth,
+  )
   if (target === null) return
   if (typeof row.scrollTo === "function") row.scrollTo({ left: target, behavior: "smooth" })
   else row.scrollLeft = target
