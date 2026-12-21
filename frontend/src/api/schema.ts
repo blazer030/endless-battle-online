@@ -3327,6 +3327,20 @@ export interface components {
             id: number;
             name: string;
         };
+        /** @enum {unknown} */
+        PetBonus: "PhysicalDamage" | "MagicDamage" | "HealthPoints" | "Entry";
+        PetBonusesResponse: {
+            physicalDamage: components["schemas"]["PetBonusResponse"];
+            magicDamage: components["schemas"]["PetBonusResponse"];
+            healthPoints: components["schemas"]["PetBonusResponse"];
+            entry: components["schemas"]["PetBonusResponse"];
+        };
+        PetBonusResponse: {
+            /** Format: int32 */
+            points: number;
+            /** Format: int32 */
+            fruitPoints: number;
+        };
         PetFeedResponse: {
             pets: components["schemas"]["PetsResponse"];
             character: components["schemas"]["CharacterResponse"];
@@ -3338,6 +3352,9 @@ export interface components {
             intimacy: number;
             /** Format: int64 */
             cost: number;
+            bonus: components["schemas"]["PetBonus"];
+            /** Format: int32 */
+            points: number;
         };
         /** @enum {unknown} */
         PetPersonality: "Aggressive" | "Cold" | "Ironwall" | "Desperate";
@@ -3385,6 +3402,35 @@ export interface components {
             element: null | number;
             /** Format: double */
             activationPercent: number;
+            /** Format: int32 */
+            experience: number;
+            /** Format: int32 */
+            experienceToNextLevel: number;
+            /** Format: int32 */
+            maxLevel: number;
+            /** Format: int32 */
+            absorbWorth: number;
+            bonuses: components["schemas"]["PetBonusesResponse"];
+            /** Format: int32 */
+            strength: null | number;
+            /** Format: int32 */
+            intelligence: null | number;
+            /** Format: int32 */
+            hit: null | number;
+            /** Format: int32 */
+            evasion: null | number;
+            /** Format: int32 */
+            physicalCritical: null | number;
+            /** Format: int32 */
+            magicCritical: null | number;
+            /** Format: int32 */
+            physicalCriticalResistance: null | number;
+            /** Format: int32 */
+            magicCriticalResistance: null | number;
+            /** Format: int32 */
+            magicResistance: null | number;
+            /** Format: int32 */
+            statusResistance: null | number;
         };
         PetsResponse: {
             pets: components["schemas"]["PetResponse"][];

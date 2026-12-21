@@ -70,7 +70,26 @@ public static class PetEndpoints
             view.Abilities?.Agility,
             view.Abilities?.Spirit,
             view.Abilities?.Element,
-            Math.Round(view.ActivationPercent, 1))).ToList(),
+            Math.Round(view.ActivationPercent, 1),
+            view.Pet.Experience,
+            view.ExperienceToNextLevel,
+            PetRules.MaximumLevel,
+            view.AbsorbWorth,
+            new PetBonusesResponse(
+                new PetBonusResponse(view.Bonuses.PhysicalDamage, view.Pet.FruitPoints.PhysicalDamage),
+                new PetBonusResponse(view.Bonuses.MagicDamage, view.Pet.FruitPoints.MagicDamage),
+                new PetBonusResponse(view.Bonuses.HealthPoints, view.Pet.FruitPoints.HealthPoints),
+                new PetBonusResponse(view.Bonuses.Entry, view.Pet.FruitPoints.Entry)),
+            view.Abilities?.Strength,
+            view.Abilities?.Intelligence,
+            view.Abilities?.Hit,
+            view.Abilities?.Evasion,
+            view.Abilities?.PhysicalCritical,
+            view.Abilities?.MagicCritical,
+            view.Abilities?.PhysicalCriticalResistance,
+            view.Abilities?.MagicCriticalResistance,
+            view.Abilities?.MagicResistance,
+            view.Abilities?.StatusResistance)).ToList(),
         overview.MaxPets,
-        overview.Foods.Select(food => new PetFoodResponse(food.Id, food.Name, food.Intimacy, food.Cost)).ToList());
+        overview.Foods.Select(food => new PetFoodResponse(food.Id, food.Name, food.Intimacy, food.Cost, food.Bonus, food.Points)).ToList());
 }

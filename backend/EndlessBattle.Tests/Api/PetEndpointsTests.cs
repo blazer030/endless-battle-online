@@ -39,6 +39,75 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
+    // 規格 pet-growth「Growth values of a pet」：Lv 8、冷酷、Uncommon 物種（測試狼遇敵率 30）、300 經驗、香氣 40 點 →
+    // 下一級 800、最高 200、被餵掉值 100 × 8 × 2 = 1600、魔法傷害加成 140（果實 40）、其他三項 0；果實選單每顆有加成種類與點數
+    [Fact]
+    public async Task Listing_carries_growth_values()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-wolf", personality: PetPersonality.Cold) with
+        {
+            Level = 8,
+            Experience = 300,
+            FruitPoints = PetBonusPoints.None with { MagicDamage = 40 },
+        });
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal(
+            (8, 300, 800, 200, 1600),
+            (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32(),
+                pet.GetProperty("maxLevel").GetInt32(), pet.GetProperty("absorbWorth").GetInt32()));
+        var bonuses = pet.GetProperty("bonuses");
+        (int, int) Bonus(string name) => (bonuses.GetProperty(name).GetProperty("points").GetInt32(), bonuses.GetProperty(name).GetProperty("fruitPoints").GetInt32());
+        Assert.Equal(((0, 0), (140, 40), (0, 0), (0, 0)), (Bonus("physicalDamage"), Bonus("magicDamage"), Bonus("healthPoints"), Bonus("entry")));
+
+        var foods = body.GetProperty("foods").EnumerateArray().ToList();
+        Assert.Equal(
+            [("fruit-vigor-small", "PhysicalDamage", 1), ("fruit-aroma-small", "MagicDamage", 1), ("fruit-sweet-small", "HealthPoints", 1),
+                ("fruit-wild-small", "Entry", 1), ("fruit-vigor-medium", "PhysicalDamage", 2), ("fruit-aroma-medium", "MagicDamage", 2),
+                ("fruit-sweet-medium", "HealthPoints", 2), ("fruit-wild-medium", "Entry", 2)],
+            foods.Select(food => (food.GetProperty("id").GetString(), food.GetProperty("bonus").GetString(), food.GetProperty("points").GetInt32())));
+    }
+
+    // Lv 200 沒有下一級：所需 0、經驗 0
+    [Fact]
+    public async Task Next_level_experience_is_0_at_level_200()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await GivePetAsync(factory, client, TestPets.Create() with { Level = 200 });
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal((200, 0, 0), (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32()));
+    }
+
+    // 規格 pets「Strength and battle ratings are listed」：力量、智力與八個戰鬥值照寵物進戰鬥時的值回傳（規格的數字在 PetAbilitiesTests）
+    [Fact]
+    public async Task Listing_carries_strength_intelligence_and_battle_ratings()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var given = TestPets.Create(monsterId: "test-wolf", intimacy: 100);
+        await GivePetAsync(factory, client, given);
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
+        var state = new CarriedPet(given, content.GetMonster("test-wolf")).State();
+        Assert.True(state.Hit > 0);
+        int[] expected = [state.Strength, state.Intelligence, state.Hit, state.Evasion, state.PhysicalCritical, state.MagicCritical,
+            state.PhysicalCriticalResistance, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance];
+        string[] names = ["strength", "intelligence", "hit", "evasion", "physicalCritical", "magicCritical",
+            "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance"];
+        Assert.Equal(expected, names.Select(name => pet.GetProperty(name).GetInt32()));
+    }
+
     [Fact]
     public async Task Pets_GetListsAgeAndFoods()
     {

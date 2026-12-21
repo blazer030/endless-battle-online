@@ -5,13 +5,23 @@ using EndlessBattle.Application.Inventory;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Application.Pets;
 
-// Abilities 是物種在寵物等級乘親密度比例的戰鬥員狀態；物種已從內容檔移除時沒有能力、登場率 0
-public sealed record PetView(Pet Pet, int Age, DateTimeOffset NextFeedAt, CombatantState? Abilities, double ActivationPercent);
+// Abilities 是物種在寵物等級乘親密度比例與加成的戰鬥員狀態；物種已從內容檔移除時沒有能力、登場率 0、被餵掉的值以 Common 計。
+// Bonuses 是四項加成的總點數（果實＋個性），果實點數在 Pet.FruitPoints
+public sealed record PetView(
+    Pet Pet,
+    int Age,
+    DateTimeOffset NextFeedAt,
+    CombatantState? Abilities,
+    double ActivationPercent,
+    int ExperienceToNextLevel,
+    int AbsorbWorth,
+    PetBonusPoints Bonuses);
 
 public sealed record PetOverview(IReadOnlyList<PetView> Pets, int MaxPets, IReadOnlyList<PetFood> Foods);
 
@@ -113,7 +123,15 @@ public sealed class PetService(
             {
                 var species = content.AllMonsters.FirstOrDefault(monster => monster.Id == pet.MonsterId);
                 var carried = species is null ? null : new CarriedPet(pet, species);
-                return new PetView(pet, PetCare.Age(pet, now), PetCare.NextFeedAt(pet), carried?.State(), carried?.EntryPercent(hero) ?? 0);
+                return new PetView(
+                    pet,
+                    PetCare.Age(pet, now),
+                    PetCare.NextFeedAt(pet),
+                    carried?.State(),
+                    carried?.EntryPercent(hero) ?? 0,
+                    PetGrowth.ExperienceToNextLevel(pet.Level),
+                    PetGrowth.Worth(pet, species?.Rarity ?? MonsterRarity.Common),
+                    PetBonuses.Total(pet));
             })
             .ToList();
         return new PetOverview(views, PetRules.MaxPets, PetCare.Foods);

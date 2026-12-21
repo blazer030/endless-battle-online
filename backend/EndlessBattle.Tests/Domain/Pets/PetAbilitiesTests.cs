@@ -142,4 +142,18 @@ public class PetAbilitiesTests
 
         Assert.Equal(34.1333, chance, precision: 4);
     }
+
+    // 規格 pets「Strength and battle ratings are listed」：物種在那一級力量 30、命中 120，親密度 100 → 寵物的狀態力量 30、命中 120
+    [Fact]
+    public void A_pets_state_carries_strength_and_battle_ratings()
+    {
+        var species = new MonsterDefinition("monster-x", "測試", HealthPoints: 100, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 0, MagicDefense: 0,
+            Agility: 5, Spirit: 5, Element: 0, Meet: 0, Strength: 30) { Experience = 1, Hit = 120 };
+        var now = DateTimeOffset.UnixEpoch;
+        var pet = new Pet(1, "monster-x", "小白", PetPersonality.Cold, Satiety: 80, Intimacy: 100, Carried: true, now, now);
+
+        var state = new CarriedPet(pet, species).State();
+
+        Assert.Equal((30, 120), (state.Strength, state.Hit));
+    }
 }

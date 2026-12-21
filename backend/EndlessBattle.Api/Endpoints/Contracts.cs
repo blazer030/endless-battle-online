@@ -741,7 +741,8 @@ public sealed record PetRequest(long? PetId, string? Name, string? FoodId);
 public sealed record PetsResponse(IReadOnlyList<PetResponse> Pets, int MaxPets, IReadOnlyList<PetFoodResponse> Foods);
 
 // Species 是怪物名；Age 只顯示；NextFeedAt 之前餵食會被拒絕（TOO_SOON）；
-// ActivationPercent 是對精神與玩家相同的怪物的出擊率估計（%，一位小數）
+// ActivationPercent 是對主人目前能力的登場率（%，一位小數，最多 60）；
+// ExperienceToNextLevel 在最高等級時是 0；AbsorbWorth 是被餵掉時給的經驗；能力欄位在物種已移除時為 null
 public sealed record PetResponse(
     long Id,
     string MonsterId,
@@ -763,10 +764,30 @@ public sealed record PetResponse(
     int? Agility,
     int? Spirit,
     int? Element,
-    double ActivationPercent);
+    double ActivationPercent,
+    int Experience,
+    int ExperienceToNextLevel,
+    int MaxLevel,
+    int AbsorbWorth,
+    PetBonusesResponse Bonuses,
+    int? Strength,
+    int? Intelligence,
+    int? Hit,
+    int? Evasion,
+    int? PhysicalCritical,
+    int? MagicCritical,
+    int? PhysicalCriticalResistance,
+    int? MagicCriticalResistance,
+    int? MagicResistance,
+    int? StatusResistance);
 
-// Intimacy 是餵一次加的親密度
-public sealed record PetFoodResponse(string Id, string Name, int Intimacy, long Cost);
+// 四項加成；Points 是總點數（果實＋個性，1 點 0.1%），FruitPoints 是其中果實的部分（最多 100）
+public sealed record PetBonusesResponse(PetBonusResponse PhysicalDamage, PetBonusResponse MagicDamage, PetBonusResponse HealthPoints, PetBonusResponse Entry);
+
+public sealed record PetBonusResponse(int Points, int FruitPoints);
+
+// Intimacy 是餵一次加的親密度；Points 是餵一次加在 Bonus 那一項的點數
+public sealed record PetFoodResponse(string Id, string Name, int Intimacy, long Cost, PetBonus Bonus, int Points);
 
 // Character 已扣餵食的金錢
 public sealed record PetFeedResponse(PetsResponse Pets, CharacterResponse Character);

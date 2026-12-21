@@ -5851,6 +5851,54 @@
           }
         }
       },
+      "PetBonus": {
+        "enum": [
+          "PhysicalDamage",
+          "MagicDamage",
+          "HealthPoints",
+          "Entry"
+        ]
+      },
+      "PetBonusesResponse": {
+        "required": [
+          "physicalDamage",
+          "magicDamage",
+          "healthPoints",
+          "entry"
+        ],
+        "type": "object",
+        "properties": {
+          "physicalDamage": {
+            "$ref": "#/components/schemas/PetBonusResponse"
+          },
+          "magicDamage": {
+            "$ref": "#/components/schemas/PetBonusResponse"
+          },
+          "healthPoints": {
+            "$ref": "#/components/schemas/PetBonusResponse"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/PetBonusResponse"
+          }
+        }
+      },
+      "PetBonusResponse": {
+        "required": [
+          "points",
+          "fruitPoints"
+        ],
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fruitPoints": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PetFeedResponse": {
         "required": [
           "pets",
@@ -5871,7 +5919,9 @@
           "id",
           "name",
           "intimacy",
-          "cost"
+          "cost",
+          "bonus",
+          "points"
         ],
         "type": "object",
         "properties": {
@@ -5888,6 +5938,13 @@
           "cost": {
             "type": "integer",
             "format": "int64"
+          },
+          "bonus": {
+            "$ref": "#/components/schemas/PetBonus"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -5950,7 +6007,22 @@
           "agility",
           "spirit",
           "element",
-          "activationPercent"
+          "activationPercent",
+          "experience",
+          "experienceToNextLevel",
+          "maxLevel",
+          "absorbWorth",
+          "bonuses",
+          "strength",
+          "intelligence",
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance"
         ],
         "type": "object",
         "properties": {
@@ -6059,6 +6131,95 @@
           "activationPercent": {
             "type": "number",
             "format": "double"
+          },
+          "experience": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experienceToNextLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "absorbWorth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bonuses": {
+            "$ref": "#/components/schemas/PetBonusesResponse"
+          },
+          "strength": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "intelligence": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "hit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "evasion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "statusResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

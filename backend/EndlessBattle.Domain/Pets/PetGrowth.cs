@@ -13,7 +13,10 @@ public static class PetGrowth
     public static int ExperienceToNextLevel(int level) => level >= MonsterLevel.MaximumLevel ? 0 : ExperiencePerLevel * level;
 
     // 被餵掉時值多少（規格 pet-growth「A pet gains experience only by absorbing another pet」）：100 × 等級 × 物種有效稀有度的倍率
-    public static int Worth(Pet pet, MonsterDefinition species) => ExperiencePerLevel * pet.Level * species.Rarity switch
+    public static int Worth(Pet pet, MonsterDefinition species) => Worth(pet, species.Rarity);
+
+    // 物種已從內容檔移除時呼叫端以 Common 計
+    public static int Worth(Pet pet, MonsterRarity rarity) => ExperiencePerLevel * pet.Level * rarity switch
     {
         MonsterRarity.Common => 1,
         MonsterRarity.Uncommon => 2,
