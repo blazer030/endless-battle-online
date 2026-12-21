@@ -21,7 +21,7 @@ export type StageState = {
   playerMp: number
   playerMpMax: number
   // 帶著的寵物：每場從場外開始，登場後 petOnField；petIdle 是這回合不動、到下一回合；
-  // petDefeated 是這一場倒下（淡出），下一回合起整場不顯示
+  // petDefeated 是這一場倒下（淡出），下一回合起不顯示；倒下後再登場（回場）時清掉
   petName: string | null
   petMonsterId: string | null
   petOnField: boolean
@@ -175,10 +175,12 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         ? playerSkillPointsTaken(opponentChanged, event.opponentManaPointsLoss)
         : opponentChanged
     }
+    // 倒下後又登場（回場）時不再標成倒下
     case "petEnter":
       return {
         ...state,
         petOnField: true,
+        petDefeated: false,
         petHp: event.healthPoints,
         petHpMax: event.maxHealthPoints,
       }

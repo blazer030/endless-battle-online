@@ -249,6 +249,7 @@ const describeSkill = (event: SkillEvent, names: Names): LogEntry[] => {
     return [{ text: `${event.skillName}！這次的增益效果提高了。`, kind: "trigger" }]
   if (event.triggerKind === "Delayed")
     return [{ text: `${event.skillName}落下！`, kind: "trigger" }]
+  if (event.triggerKind === "PetRevived") return [{ text: `${event.skillName}！`, kind: "trigger" }]
   // 觸發的效果只寫結果，沒有施展與消耗
   const lines: LogEntry[] = event.triggered
     ? []

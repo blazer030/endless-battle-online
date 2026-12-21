@@ -197,6 +197,33 @@ describe("stageModel", () => {
     })
   })
 
+  // 規格 adventure-screen 例子「The pet is back on the field」：倒下後收到登場事件就回到場上，下一回合也還在
+  it("a pet that returns after its defeat stays on the field", () => {
+    const returned = play([
+      withPet(encounter),
+      round(1),
+      petEnter,
+      petDefeat,
+      { ...petEnter, healthPoints: 300, maxHealthPoints: 1000 },
+    ])
+    const onField = { petOnField: true, petDefeated: false, petHp: 300, petHpMax: 1000 }
+    expect(returned).toMatchObject(onField)
+    expect(applyToStage(returned, round(2))).toMatchObject(onField)
+  })
+
+  // 規格 adventure-screen 例子「The pet's heal by 呼喚」：400／1000 的寵物回 150 變 550
+  it("a heal of the pet by 呼喚 raises the pet's HP", () => {
+    const hurt = play([
+      withPet(encounter),
+      round(1),
+      { ...petEnter, healthPoints: 400, maxHealthPoints: 1000 },
+    ])
+    expect(
+      applyToStage(hurt, skill({ caster: "Pet", skillName: "呼喚", triggered: true, heal: 150 }))
+        .petHp,
+    ).toBe(550)
+  })
+
   // 例子「Pet HP bar」：怪物打寵物，寵物的 HP 降、主角不變
   it("applyToStage_HitOnThePet_ChangesOnlyThePetsHealth", () => {
     const entered = play([withPet(encounter), round(1), petEnter])

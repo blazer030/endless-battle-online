@@ -391,6 +391,11 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的隕星落下！", "trigger"]],
   ],
   [
+    "player pet revived",
+    skill({ skillName: "不離不棄", triggered: true, triggerKind: "PetRevived" }),
+    [["不離不棄！", "trigger"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -1565,6 +1570,27 @@ describe("pet lines", () => {
       "小白攻擊史萊姆，造成 30 點傷害。",
       "史萊姆攻擊，小白受到 12 點傷害。",
       "小白倒下了。",
+    ])
+  })
+
+  // 規格 adventure-screen 例子「A pet that returns」：倒下、不離不棄、再登場依序寫出
+  test("a pet that returns", () => {
+    const items = [
+      event({ type: "petDefeat", petName: "小白" }),
+      skill({ skillName: "不離不棄", triggered: true, triggerKind: "PetRevived" }),
+      event({ type: "petEnter", petName: "小白", healthPoints: 300, maxHealthPoints: 1000 }),
+    ]
+    expect(items.flatMap(lines).map(([text]) => text)).toEqual([
+      "小白倒下了。",
+      "不離不棄！",
+      "小白登場！",
+    ])
+  })
+
+  // 規格 adventure-screen 例子「The pet's heal by 呼喚」：寵物被主角的技能回血，沿用寵物回復的句子
+  test("the pet's heal by 呼喚", () => {
+    expect(lines(skill({ caster: "Pet", skillName: "呼喚", triggered: true, heal: 150 }))).toEqual([
+      ["小白回復了 150 點 HP。", "normal"],
     ])
   })
 
