@@ -17,4 +17,4 @@ The skill form SHALL let the developer choose the target `Pet` on a `StatChange`
 #### Scenario: Change the condition of 呼喚
 
 - **WHEN** the developer opens `skill-782` at level 1, changes the percent of the `PetAbsentOrHitPointsBelow` condition from 50 to 60 and saves
-- **THEN** the saved condition is `{ "kind": "PetAbsentOrHitPointsBelow", "percent": 60 }` and the trigger row of the preview shows `寵物不在場或寵物 HP 低於 60%`
+- **THEN** the saved condition is `{ "kind": "PetAbsentOrHitPointsBelow", "percent": 60 }`
