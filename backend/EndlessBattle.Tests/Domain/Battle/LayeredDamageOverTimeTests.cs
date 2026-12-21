@@ -99,6 +99,28 @@ public class LayeredDamageOverTimeTests
             [(2, 1, 20.0), (3, 1, 20.0), (4, 1, 20.0), (5, 1, 20.0), (6, 1, 20.0), (7, 1, 20.0), (8, 1, 20.0), (9, 1, 20.0)],
             CasterTicks(Hex(cooldown: 1, Poison(1, 5)), rounds: 10, new Dictionary<int, double> { [1] = Passes, [3] = Resisted, [5] = Passes }, resistance: 50));
 
+    // 以 SP 為基準的疊層：一層的量在施加成功時定下。第 1 回合 SP 1000 發動、施加成功（一層 100）；第 3 回合 SP 200 再發動但被抵抗 → 之後仍是一層 100
+    [Fact]
+    public void A_resisted_application_keeps_the_amount_of_the_last_landing()
+    {
+        var bySkillPoints = new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)], 4) { Layers = new DamageOverTimeLayers(1, 5) };
+        var caster = new SkillCaster(Hero(manaPoints: 1000), [Hex(cooldown: 1, bySkillPoints)]) { Target = CombatSide.Monster };
+        var ticks = new List<(int Round, double Amount)>();
+        foreach (var (round, skillPoints, roll) in new[] { (1, 1000, Passes), (2, 0, 0.0), (3, 200, Resisted), (4, 0, 0.0), (5, 0, 0.0) })
+        {
+            ticks.AddRange(caster.DamageOverTimeOn(CombatSide.Monster).Select(tick => (round, tick.Amount)));
+            caster.ExpireAtRoundStart();
+            if (skillPoints > 0)
+            {
+                Assert.NotEmpty(caster.CastAttack(100_000, skillPoints, new ScriptedRandom(0.0)));
+                caster.StrikeLanded(0, damage: 20, 100_000, skillPoints, new ScriptedRandom(roll), opponentResistance: 50, opponentMaxHealthPoints: 1_000_000, opponentHealthPoints: 1_000_000);
+                caster.EndAttack();
+            }
+        }
+
+        Assert.Equal([(2, 100.0), (3, 100.0), (4, 100.0), (5, 100.0)], ticks);
+    }
+
     // 例表：施加成功／被抵抗、同一個 onHit 清單裡有沒有落在對手身上的能力增減 → 命中時 triggered 的技能事件。
     // 怪物的異常狀態抵抗值極高（抵抗率約 60%），所有擲骰都是 0.99：施加被抵抗；抵抗值 0 時一定成功
     [Theory]

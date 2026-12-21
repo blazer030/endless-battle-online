@@ -611,7 +611,7 @@ public sealed class SkillCaster
             var plain = IsInEffect(equipped) ? ActiveEffects(equipped, facing).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped)) : 0;
             var layered = damageOverTime.GetValueOrDefault(equipped, [])
                 .Where(target => target.Layered is not null && (facing is null || target.Afflicted is null || target.Afflicted == facing))
-                .Select(target => new DamageOverTimeTick(equipped, UnroundedScaled(target.Layered!.Scaling, equipped) * target.Layers, target.Layers));
+                .Select(target => new DamageOverTimeTick(equipped, target.LayerAmount * target.Layers, target.Layers));
             return (plain > 0 ? [new DamageOverTimeTick(equipped, plain, Layers: null)] : Enumerable.Empty<DamageOverTimeTick>()).Concat(layered);
         })];
 
@@ -923,6 +923,7 @@ public sealed class SkillCaster
                     var target = DamageOverTimeOn(equipped, Target);
                     target.Layers = target.Layered is null ? layers.PerApplication : Math.Min(layers.Maximum, target.Layers + layers.PerApplication);
                     target.Layered = layered;
+                    target.LayerAmount = UnroundedScaled(layered.Scaling, equipped);
                     target.LayeredStarted = round + LandingOffset;
                 }
                 else
@@ -1407,6 +1408,9 @@ public sealed class SkillCaster
         public DamageOverTimeEffect? Layered { get; set; }
 
         public int Layers { get; set; }
+
+        // 一層的量（還沒捨入），施加成功時照當下的 SP 與能力定下；之後再發動但沒施加成功不改
+        public double LayerAmount { get; set; }
 
         public int LayeredStarted { get; set; }
     }

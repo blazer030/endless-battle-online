@@ -23,13 +23,13 @@ public class HexerPartsForMonstersTests
             { EntryRatings = Ratings with { StatusResistance = statusResistance } }, skills, entry);
 
     // 機率 100 的攻擊技能：照物理傷害打一下，打中時疊層的持續傷害（一層＝力量 × 1、4 回合）；skillPoints 是每次的 SP 消耗
-    private static EquippedSkill Poisoner(string id, int perApplication, int cooldown, int skillPoints = 0) =>
+    private static EquippedSkill Poisoner(string id, int perApplication, int cooldown, int skillPoints = 0, SkillScalingBasis basis = SkillScalingBasis.Strength) =>
         new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, cooldown, [new SkillCondition(SkillConditionKind.Chance, 100)], skillPoints > 0 ? [new SkillCost(SkillCostKind.SkillPoints, skillPoints)] : [], [])
             {
                 Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)
                 {
-                    OnHit = [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], 4) { Layers = new DamageOverTimeLayers(perApplication, 10) }],
+                    OnHit = [new DamageOverTimeEffect([new SkillScaling(basis, 1)], 4) { Layers = new DamageOverTimeLayers(perApplication, 10) }],
                 }],
             }]) { Role = SkillRole.Attack }, 1, 1);
 
@@ -98,6 +98,19 @@ public class HexerPartsForMonstersTests
         Assert.Equal([(4, CombatSide.Monster, CombatSide.Player, 20, 1), (4, CombatSide.Monster, CombatSide.Pet, 20, 1)], monsterTicks.Where(tick => tick.Round == 4));
         Assert.Equal([2, 3, 4, 5], monsterTicks.Where(tick => tick.Opponent == CombatSide.Player).Select(tick => tick.Round));
         Assert.Equal([4, 5, 6, 7], monsterTicks.Where(tick => tick.Opponent == CombatSide.Pet).Select(tick => tick.Round));
+    }
+
+    // 以 SP 為基準的疊層，主角與寵物各自記一層的量：怪物第 1 回合 SP 20 疊在主角身上（一層 20）、第 3 回合 SP 10 疊在寵物身上（一層 10）；
+    // 寵物那次施加不改主角身上的量
+    [Fact]
+    public void A_monsters_poison_keeps_each_targets_own_amount()
+    {
+        var outcome = WogBattle.Run(Hero(), Monster(manaPoints: 20), [], null, PetEntersInRoundTwo(), Pet(entry: 50),
+            monsterSkills: [Poisoner("monster-poison", perApplication: 1, cooldown: 1, skillPoints: 10, basis: SkillScalingBasis.SkillPoints)]);
+
+        var monsterTicks = Ticks(outcome).Where(tick => tick.Caster == CombatSide.Monster).ToList();
+        Assert.Equal([(2, 20), (3, 20), (4, 20), (5, 20)], monsterTicks.Where(tick => tick.Opponent == CombatSide.Player).Select(tick => (tick.Round, tick.Damage)));
+        Assert.Equal([(4, 10), (5, 10), (6, 10), (7, 10)], monsterTicks.Where(tick => tick.Opponent == CombatSide.Pet).Select(tick => (tick.Round, tick.Damage)));
     }
 
     // 規格「The pet falling clears its layers」：第 1 回合寵物登場、是怪物的目標，被疊 2 層（每層 30）；寵物疊 3 層（每層 10）、主角疊 1 層（每層 10）在怪物身上。
