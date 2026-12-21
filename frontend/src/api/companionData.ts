@@ -17,7 +17,15 @@ import {
   type MercenaryCatalogueEntry,
   type MercenaryContract,
 } from "../game/mercenaries"
-import { PetFeedVo, petPersonalities, PetsVo, type Pet, type PetFood } from "../game/pets"
+import {
+  petBonusKinds,
+  PetFeedVo,
+  petPersonalities,
+  PetsVo,
+  type Pet,
+  type PetBonus,
+  type PetFood,
+} from "../game/pets"
 import { CharacterConverter } from "./characterData"
 import { toStatBonus } from "./inventoryData"
 import {
@@ -32,6 +40,14 @@ import {
   parseString,
   parseTimestamp,
 } from "./parse"
+
+const toBonus = (value: unknown, path: string): PetBonus => {
+  const dto = parseObject(value, path)
+  return {
+    points: parseNumber(dto.points, `${path}.points`),
+    fruitPoints: parseNumber(dto.fruitPoints, `${path}.fruitPoints`),
+  }
+}
 
 const toPet = (value: unknown, path: string): Pet => {
   const dto = parseObject(value, path)
@@ -57,6 +73,37 @@ const toPet = (value: unknown, path: string): Pet => {
     age: parseNumber(dto.age, `${path}.age`),
     nextFeedAt: parseTimestamp(dto.nextFeedAt, `${path}.nextFeedAt`),
     activationPercent: parseNumber(dto.activationPercent, `${path}.activationPercent`),
+    experience: parseNumber(dto.experience, `${path}.experience`),
+    experienceToNextLevel: parseNumber(dto.experienceToNextLevel, `${path}.experienceToNextLevel`),
+    maxLevel: parseNumber(dto.maxLevel, `${path}.maxLevel`),
+    absorbWorth: parseNumber(dto.absorbWorth, `${path}.absorbWorth`),
+    bonuses: toBonuses(dto.bonuses, `${path}.bonuses`),
+    strength: parseNullableNumber(dto.strength, `${path}.strength`),
+    intelligence: parseNullableNumber(dto.intelligence, `${path}.intelligence`),
+    hit: parseNullableNumber(dto.hit, `${path}.hit`),
+    evasion: parseNullableNumber(dto.evasion, `${path}.evasion`),
+    physicalCritical: parseNullableNumber(dto.physicalCritical, `${path}.physicalCritical`),
+    magicCritical: parseNullableNumber(dto.magicCritical, `${path}.magicCritical`),
+    physicalCriticalResistance: parseNullableNumber(
+      dto.physicalCriticalResistance,
+      `${path}.physicalCriticalResistance`,
+    ),
+    magicCriticalResistance: parseNullableNumber(
+      dto.magicCriticalResistance,
+      `${path}.magicCriticalResistance`,
+    ),
+    magicResistance: parseNullableNumber(dto.magicResistance, `${path}.magicResistance`),
+    statusResistance: parseNullableNumber(dto.statusResistance, `${path}.statusResistance`),
+  }
+}
+
+const toBonuses = (value: unknown, path: string) => {
+  const dto = parseObject(value, path)
+  return {
+    physicalDamage: toBonus(dto.physicalDamage, `${path}.physicalDamage`),
+    magicDamage: toBonus(dto.magicDamage, `${path}.magicDamage`),
+    healthPoints: toBonus(dto.healthPoints, `${path}.healthPoints`),
+    entry: toBonus(dto.entry, `${path}.entry`),
   }
 }
 
@@ -67,6 +114,8 @@ const toFood = (value: unknown, path: string): PetFood => {
     name: parseString(dto.name, `${path}.name`),
     intimacy: parseNumber(dto.intimacy, `${path}.intimacy`),
     cost: parseNumber(dto.cost, `${path}.cost`),
+    bonus: parseOneOf(dto.bonus, petBonusKinds, `${path}.bonus`),
+    points: parseNumber(dto.points, `${path}.points`),
   }
 }
 

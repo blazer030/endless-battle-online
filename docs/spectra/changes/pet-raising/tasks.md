@@ -22,7 +22,7 @@
 
 - [x] 4.1 [after: 2.5, 3.2] `GET /api/pets` 多回養成欄位與完整能力：先寫 API 測試 `PetEndpointsTests.Listing_carries_growth_values`（用規格 `pet-growth`「Pet listing carries growth values」情境「Growth values of a pet」的數字：下一級所需 800、最高等級 200、被餵掉的值 1600、魔法傷害加成 140／果實 40）、`Next_level_experience_is_0_at_level_200`，與 `Listing_carries_strength_intelligence_and_battle_ratings`（規格 `pets`「Strength and battle ratings are listed」：力量、智力與八個戰鬥值，取寵物進戰鬥時的值）；果實選單每顆多 `bonus` 與 `points`。數值由 Domain 算，端點只轉型；`activationPercent` 上限改 60。對應 design「寵物清單一次回齊同伴頁要的東西」。
 - [x] 4.2 [after: 3.3, 4.1] `POST /api/pets/absorb`（`petId`、`absorbedPetId`）：`PetService` 在同一次儲存裡刪掉被餵掉的寵物並寫回吃的那隻；先寫 API 測試 `Absorbing_returns_the_updated_listing`（清單少一隻、等級與經驗照規格例子），再逐列對規格「refusals」表（拒絕後兩隻都不變），另一條 `PetServiceTests` 用 Testcontainers 證明資料庫裡被餵掉的那一列不見、吃的那一列更新。`dotnet build` 產生 OpenAPI 後跑 `cd frontend && pnpm generate:api`，`schema.ts` 不手改。驗證：`./scripts/check.sh` 的 API 文件與型別檢查通過。對應 design「餵寵物是新端點 `POST /api/pets/absorb`」。
-- [ ] 4.3 [after: 4.2] 前端 `frontend/src/api` 的寵物轉換補上新欄位（養成、力量、智力、八個戰鬥值、果實的 `bonus` 與 `points`）與 absorb 呼叫（DTO→VO），`frontend/src/game/pets.ts` 加「吃掉某隻之後的等級與經驗」純函式：先寫測試對規格的例子（Lv 1、0 吃值 1000 → Lv 5、0；Lv 199 吃 50000 → Lv 200、0）。
+- [x] 4.3 [after: 4.2] 前端 `frontend/src/api` 的寵物轉換補上新欄位（養成、力量、智力、八個戰鬥值、果實的 `bonus` 與 `points`）與 absorb 呼叫（DTO→VO），`frontend/src/game/pets.ts` 加「吃掉某隻之後的等級與經驗」純函式：先寫測試對規格的例子（Lv 1、0 吃值 1000 → Lv 5、0；Lv 199 吃 50000 → Lv 200、0）。
 
 ## 5. 獸欄畫面（照 design.md「Design Source」的稿）
 

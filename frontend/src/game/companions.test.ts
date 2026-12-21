@@ -37,6 +37,8 @@ const smallVigor: PetFood = {
   name: "初級活力果實",
   intimacy: 1,
   cost: 20,
+  bonus: "PhysicalDamage",
+  points: 1,
 }
 
 // 規格 companions-screen：lines 表

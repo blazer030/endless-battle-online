@@ -76,6 +76,62 @@ test("PetsConverter_KeepsMissingAbilitiesAsNull", () => {
   })
 })
 
+// 規格 pet-growth「Growth values of a pet」的數字：伺服器算好，前端只轉型
+test("PetsConverter_ConvertsGrowthValuesAndBonuses", () => {
+  const growing = makePets([
+    makePet({
+      level: 8,
+      experience: 300,
+      experienceToNextLevel: 800,
+      absorbWorth: 1600,
+      bonuses: {
+        physicalDamage: { points: 0, fruitPoints: 0 },
+        magicDamage: { points: 140, fruitPoints: 40 },
+        healthPoints: { points: 0, fruitPoints: 0 },
+        entry: { points: 0, fruitPoints: 0 },
+      },
+    }),
+  ])
+
+  const pet = PetsConverter.toVo(asDto(growing)).pets[0]
+
+  expect(pet).toMatchObject({
+    level: 8,
+    experience: 300,
+    experienceToNextLevel: 800,
+    maxLevel: 200,
+    absorbWorth: 1600,
+    bonuses: { magicDamage: { points: 140, fruitPoints: 40 } },
+    strength: 3,
+    hit: 40,
+    statusResistance: 9,
+  })
+  expect(PetsConverter.toVo(asDto(growing)).foods[5]).toMatchObject({
+    bonus: "MagicDamage",
+    points: 2,
+  })
+})
+
+test("PetsConverter_RejectsAnUnknownFruitBonus", () => {
+  const dto = asDto(petsDto)
+  ;(dto.foods as Record<string, unknown>[])[0].bonus = "Luck"
+
+  expect(parseFailure(() => PetsConverter.toVo(dto)).path).toBe("pets.foods[0].bonus")
+})
+
+test("PetsConverter_KeepsMissingRatingsAsNull", () => {
+  const dto = asDto(petsDto)
+  for (const key of ["strength", "intelligence", "hit", "statusResistance"])
+    (dto.pets as Record<string, unknown>[])[0][key] = null
+
+  expect(PetsConverter.toVo(dto).pets[0]).toMatchObject({
+    strength: null,
+    intelligence: null,
+    hit: null,
+    statusResistance: null,
+  })
+})
+
 test("PetsConverter_IgnoresUnknownFields", () => {
   expect(PetsConverter.toVo({ ...petsDto, barn: "east" })).not.toHaveProperty("barn")
 })
