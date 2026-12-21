@@ -1,5 +1,4 @@
 using EndlessBattle.Domain.Content;
-using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Pets;
 
@@ -10,7 +9,7 @@ public static class PetGrowth
     private const int ExperiencePerLevel = 100;
 
     // Lv 200 時是 0
-    public static int ExperienceToNextLevel(int level) => level >= MonsterLevel.MaximumLevel ? 0 : ExperiencePerLevel * level;
+    public static int ExperienceToNextLevel(int level) => level >= PetRules.MaximumLevel ? 0 : ExperiencePerLevel * level;
 
     // 被餵掉時值多少（規格 pet-growth「A pet gains experience only by absorbing another pet」）：100 × 等級 × 物種有效稀有度的倍率
     public static int Worth(Pet pet, MonsterDefinition species) => Worth(pet, species.Rarity);
@@ -27,13 +26,13 @@ public static class PetGrowth
     public static Pet Gain(Pet pet, int experience)
     {
         var (level, total) = (pet.Level, (long)pet.Experience + experience);
-        while (level < MonsterLevel.MaximumLevel && total >= ExperienceToNextLevel(level))
+        while (level < PetRules.MaximumLevel && total >= ExperienceToNextLevel(level))
         {
             total -= ExperienceToNextLevel(level);
             level++;
         }
 
-        return pet with { Level = level, Experience = level >= MonsterLevel.MaximumLevel ? 0 : (int)total };
+        return pet with { Level = level, Experience = level >= PetRules.MaximumLevel ? 0 : (int)total };
     }
 
     // 餵寵物（規格 pet-growth「Absorbing a pet is refused in four cases」）：照順序只回第一個原因；攜帶中的可以吃別隻，但不能被吃
@@ -56,7 +55,7 @@ public static class PetGrowth
             return [ErrorCodes.PetCarried];
         }
 
-        return pet.Level >= MonsterLevel.MaximumLevel ? [ErrorCodes.MaxLevel] : [];
+        return pet.Level >= PetRules.MaximumLevel ? [ErrorCodes.MaxLevel] : [];
     }
 
     // 被餵掉的從清單移除，吃的那隻得到它的價值；其他寵物與吃的那隻的親密度、加成、個性都不變。先用 CanAbsorb 檢查

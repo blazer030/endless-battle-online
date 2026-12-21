@@ -1,3 +1,5 @@
+using EndlessBattle.Domain.World;
+
 namespace EndlessBattle.Domain.Pets;
 
 public static class PetRules
@@ -5,8 +7,9 @@ public static class PetRules
     // 攜帶＋獸欄
     public const int MaxPets = 10, NameMaxLength = 12;
 
-    // 寵物等級的範圍（規格 pets「A pet's level and starting intimacy are set when it is obtained」）
-    public const int MinimumLevel = 1, MaximumLevel = 200;
+    // 寵物等級的範圍就是怪物的等級範圍（規格 pets「A pet's level and starting intimacy are set when it is obtained」）；
+    // 成長（PetGrowth）、內容檢查與 API 回的 maxLevel 都從這裡來
+    public const int MinimumLevel = MonsterLevel.MinimumLevel, MaximumLevel = MonsterLevel.MaximumLevel;
 
     // 同時只攜帶一隻：指定的攜帶，其餘全部放回獸欄
     public static IReadOnlyList<Pet> Carry(IReadOnlyList<Pet> pets, long petId) =>
