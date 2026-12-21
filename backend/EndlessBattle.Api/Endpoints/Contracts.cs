@@ -736,7 +736,8 @@ public sealed record MissionCompleteResponse(
     LevelUpReportResponse? LevelUp);
 
 // carry、store、release 只看 PetId；rename 另看 Name；feed 另看 FoodId
-public sealed record PetRequest(long? PetId, string? Name, string? FoodId);
+// absorb 用 PetId（吃的那隻）與 AbsorbedPetId（被餵掉的那隻）
+public sealed record PetRequest(long? PetId, string? Name, string? FoodId, long? AbsorbedPetId = null);
 
 public sealed record PetsResponse(IReadOnlyList<PetResponse> Pets, int MaxPets, IReadOnlyList<PetFoodResponse> Foods);
 

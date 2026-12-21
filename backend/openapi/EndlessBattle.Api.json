@@ -1169,6 +1169,35 @@
         }
       }
     },
+    "/api/pets/absorb": {
+      "post": {
+        "tags": [
+          "Pets"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pets/feed": {
       "post": {
         "tags": [
@@ -5982,6 +6011,13 @@
               "null",
               "string"
             ]
+          },
+          "absorbedPetId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },

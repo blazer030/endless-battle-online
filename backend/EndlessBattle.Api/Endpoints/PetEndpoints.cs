@@ -31,6 +31,12 @@ public static class PetEndpoints
             TypedResults.Ok(ToResponse(
                 await service.RenameAsync(user.GetAccountId(), PetIdOf(request), request.Name, cancellationToken), content)));
 
+        pets.MapPost("/absorb", async (PetRequest request, ClaimsPrincipal user, PetService service, IGameContent content, CancellationToken cancellationToken) =>
+            TypedResults.Ok(ToResponse(
+                await service.AbsorbAsync(
+                    user.GetAccountId(), PetIdOf(request), request.AbsorbedPetId ?? throw RequestErrors.Invalid("缺少被餵掉的寵物 id"), cancellationToken),
+                content)));
+
         pets.MapPost("/feed", async (
             PetRequest request, ClaimsPrincipal user, PetService service, CharacterService characters, IGameContent content, CancellationToken cancellationToken) =>
         {

@@ -180,6 +180,36 @@ public class PetServiceTests
         Assert.Equal([kept], (await pets.ListAsync(character.Id, CancellationToken)).Select(pet => pet.Id));
     }
 
+    // 餵寵物在同一次儲存裡：角色版本鎖、刪掉被餵掉的、寫回吃的那隻（Lv 1 吃 Lv 1 的 Common → Lv 2）
+    [Fact]
+    public async Task Absorb_removes_the_absorbed_pet_and_writes_the_other()
+    {
+        var character = await AddCharacterAsync();
+        var eater = await AddPetAsync(character, TestPets.Create(name: "甲"));
+        var eaten = await AddPetAsync(character, TestPets.Create(name: "乙", carried: false));
+
+        var overview = await service.AbsorbAsync(AccountId, eater, eaten, CancellationToken);
+
+        Assert.Equal(["update", $"pet:remove:{eaten}", $"pet:update:{eater}"], log);
+        Assert.Equal([(eater, 2)], overview.Pets.Select(view => (view.Pet.Id, view.Pet.Level)));
+        Assert.Equal([(eater, 2)], (await pets.ListAsync(character.Id, CancellationToken)).Select(pet => (pet.Id, pet.Level)));
+    }
+
+    // 拒絕時什麼都不寫
+    [Fact]
+    public async Task Absorb_refused_writes_nothing()
+    {
+        var character = await AddCharacterAsync();
+        var carried = await AddPetAsync(character, TestPets.Create(name: "甲"));
+        var stored = await AddPetAsync(character, TestPets.Create(name: "乙", carried: false));
+
+        var refused = await Assert.ThrowsAsync<InputValidationException>(() => service.AbsorbAsync(AccountId, stored, carried, CancellationToken));
+
+        Assert.Equal(["PET_CARRIED"], refused.Reasons);
+        Assert.Empty(log);
+        Assert.Equal(2, (await pets.ListAsync(character.Id, CancellationToken)).Count);
+    }
+
     // 不存在的 id 與別的角色的寵物都一樣
     [Fact]
     public async Task Pets_UnknownPetIsRejected()

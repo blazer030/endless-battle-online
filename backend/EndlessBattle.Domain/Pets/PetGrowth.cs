@@ -60,9 +60,12 @@ public static class PetGrowth
     }
 
     // 被餵掉的從清單移除，吃的那隻得到它的價值；其他寵物與吃的那隻的親密度、加成、個性都不變。先用 CanAbsorb 檢查
-    public static IReadOnlyList<Pet> Absorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId, MonsterDefinition absorbedSpecies)
+    public static IReadOnlyList<Pet> Absorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId, MonsterDefinition absorbedSpecies) =>
+        Absorb(pets, petId, absorbedPetId, absorbedSpecies.Rarity);
+
+    public static IReadOnlyList<Pet> Absorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId, MonsterRarity absorbedRarity)
     {
-        var worth = Worth(pets.Single(pet => pet.Id == absorbedPetId), absorbedSpecies);
+        var worth = Worth(pets.Single(pet => pet.Id == absorbedPetId), absorbedRarity);
         return pets
             .Where(pet => pet.Id != absorbedPetId)
             .Select(pet => pet.Id == petId ? Gain(pet, worth) : pet)

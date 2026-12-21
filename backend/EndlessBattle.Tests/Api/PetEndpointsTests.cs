@@ -33,6 +33,16 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         return await scope.ServiceProvider.GetRequiredService<IPetRepository>().AddAsync(character!.Id, pet, CancellationToken);
     }
 
+    // 直接讀資料庫裡這個角色的寵物
+    private static async Task<IReadOnlyList<Pet>> StoredPetsAsync(EndlessBattleApiFactory factory, HttpClient client)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
+            .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IPetRepository>().ListAsync(character!.Id, CancellationToken);
+    }
+
     private static async Task<JsonElement> ReadOkAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -106,6 +116,58 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         string[] names = ["strength", "intelligence", "hit", "evasion", "physicalCritical", "magicCritical",
             "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance"];
         Assert.Equal(expected, names.Select(name => pet.GetProperty(name).GetInt32()));
+    }
+
+    // 規格 pet-growth「Absorbing removes the other pet and gives its worth」：Lv 1、0 經驗吃 Lv 1 的 Common（測試雪精）→ Lv 2、0；
+    // 回傳更新後的清單，資料庫裡被餵掉的那一列不見、吃的那一列更新
+    [Fact]
+    public async Task Absorbing_returns_the_updated_listing()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false));
+        var eaten = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false));
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetId = eaten }, CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal((eater, 2, 0), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
+        var stored = Assert.Single(await StoredPetsAsync(factory, client));
+        Assert.Equal((eater, 2, 0), (stored.Id, stored.Level, stored.Experience));
+    }
+
+    // 規格 pet-growth「Absorbing a pet is refused in four cases」的 refusals 表逐列：回 400 與第一個原因，兩隻都不變。
+    // 「not the character's」用另一個角色的寵物
+    [Theory]
+    [InlineData("not the character's", "stored pet", "PET_UNKNOWN")]
+    [InlineData("stored pet A", "not the character's", "PET_UNKNOWN")]
+    [InlineData("stored pet A", "the same pet A", "SAME_PET")]
+    [InlineData("stored pet A", "the carried pet", "PET_CARRIED")]
+    [InlineData("level 200 pet", "stored pet B", "MAX_LEVEL")]
+    public async Task Absorbing_is_refused(string absorbing, string absorbed, string reason)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var stranger = await CreateClientWithCharacterAsync(factory);
+        var ids = new Dictionary<string, long>
+        {
+            ["stored pet A"] = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false)),
+            ["stored pet B"] = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false)),
+            ["the carried pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丙")),
+            ["level 200 pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丁", carried: false) with { Level = 200 }),
+            ["not the character's"] = await GivePetAsync(factory, stranger, TestPets.Create(name: "戊")),
+        };
+        ids["stored pet"] = ids["stored pet A"];
+        ids["the same pet A"] = ids["stored pet A"];
+        var before = await StoredPetsAsync(factory, client);
+
+        var response = await client.PostAsJsonAsync("/api/pets/absorb", new { petId = ids[absorbing], absorbedPetId = ids[absorbed] }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal([reason], problem.GetProperty("reasons").EnumerateArray().Select(code => code.GetString()));
+        Assert.Equal(before, await StoredPetsAsync(factory, client));
+        Assert.Single(await StoredPetsAsync(factory, stranger));
     }
 
     [Fact]

@@ -100,6 +100,22 @@ public sealed class PetService(
             return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
+    // 餵寵物：同一次儲存裡刪掉被餵掉的、寫回吃的那隻；不花錢、不看飽腹
+    public Task<PetOverview> AbsorbAsync(long accountId, long petId, long absorbedPetId, CancellationToken cancellationToken) =>
+        unitOfWork.RunAsync(async cancellationToken =>
+        {
+            var character = await FindCharacterAsync(accountId, cancellationToken);
+            var owned = await pets.ListAsync(character.Id, cancellationToken);
+            Check(PetGrowth.CanAbsorb(owned, petId, absorbedPetId), "無法餵寵物");
+
+            var absorbedSpecies = content.AllMonsters.FirstOrDefault(monster => monster.Id == owned.Single(pet => pet.Id == absorbedPetId).MonsterId);
+            var after = PetGrowth.Absorb(owned, petId, absorbedPetId, absorbedSpecies?.Rarity ?? MonsterRarity.Common);
+            await characters.UpdateAsync(character, cancellationToken);
+            await pets.RemoveAsync(character.Id, absorbedPetId, cancellationToken);
+            await pets.UpdateAsync(character.Id, after.Single(pet => pet.Id == petId), cancellationToken);
+            return await OverviewAsync(character, cancellationToken);
+        }, cancellationToken);
+
     private Task<PetOverview> WriteAsync(long accountId, long petId, Func<Pet, Pet> change, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
