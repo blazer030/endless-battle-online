@@ -360,7 +360,13 @@ A `Restore` with `target` `Ally` SHALL go to the ally whose HP ÷ maximum HP is 
 
 A `RestoreOverTime` with `target` `Ally` SHALL pick its ally by the same rule once, when the skill is activated, and SHALL restore that ally at each of its ticks; the skill SHALL be lasting, cooling down and counted by every other rule exactly as when it restores the caster. When it restores the pet, each tick that regains HP SHALL be recorded as a skill event with `caster` `Pet`, the id, name and level of the hero's skill, `lasting` true, `heal` the amount regained and `manaPointsAfter` the pet's SP, at the time the hero's own tick would have; and the effect SHALL end when the pet falls, also when a `PetRevive` returns the pet at once.
 
-A `Cleanse` with `target` `Ally` SHALL act on the hero when at least one harmful effect is in force on the hero, otherwise on the pet when at least one is in force on the pet, otherwise on nobody; all of its `count` SHALL go to that one ally, by the order the requirement "Removing harmful effects from the caster" sets. Each effect of a level SHALL pick its ally on its own: a `Restore` and a `Cleanse` of one activation MAY go to different allies.
+A `Cleanse` with `target` `Ally` SHALL act on the hero when at least one harmful effect is in force on the hero, otherwise on the pet when at least one is in force on the pet, otherwise on nobody; all of its `count` SHALL go to that one ally, by the order the requirement "Removing harmful effects from the caster" sets. One activation SHALL cleanse at most one ally through `target` `Ally`: when a level has several `Cleanse` effects with `target` `Ally`, the ally SHALL be picked once, after the level's `Cleanse` effects without `target` have acted on the caster, and the counts of all of them SHALL go to that one ally, the other ally keeping its harmful effects even when counts are left over. A `Restore` and a `Cleanse` of one activation pick separately and MAY go to different allies.
+
+#### Scenario: Two cleanses of one cast stay on one ally
+
+- **GIVEN** a hero and a pet on the field, each with one harmful effect of the monster in force, and a skill with two `Cleanse` effects, each with `count` 1 and `target` `Ally`
+- **WHEN** the skill is activated
+- **THEN** the hero's harmful effect ends and the pet's stays
 
 #### Scenario: The heal goes to the ally with the lower share of HP
 
