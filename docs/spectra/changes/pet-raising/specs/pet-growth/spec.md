@@ -6,7 +6,7 @@ How a pet is raised beyond intimacy: the four fruit bonuses and the personality 
 
 ### Requirement: Fruits accumulate four bonuses
 
-Each pet SHALL hold four fruit bonuses counted in points from 0 to 100, where one point is 0.1%: vigor fruits raise the physical damage bonus, aroma fruits the magic damage bonus, sweet fruits the maximum HP bonus and wild fruits the activation bonus. A small fruit SHALL add 1 point and a medium fruit 2 points to its bonus, and a bonus SHALL never exceed 100 points; points above 100 are discarded. A newly obtained pet SHALL start with all four bonuses at 0.
+Each pet SHALL hold four fruit bonuses counted in points from 0 to 100, where one point is 0.1%: vigor fruits raise the physical damage bonus, aroma fruits the magic damage bonus, sweet fruits the maximum HP bonus and wild fruits the entry bonus. A small fruit SHALL add 1 point and a medium fruit 2 points to its bonus, and a bonus SHALL never exceed 100 points; points above 100 are discarded. A newly obtained pet SHALL start with all four bonuses at 0.
 
 #### Scenario: A fruit raises its own bonus only
 
@@ -25,11 +25,11 @@ Each pet SHALL hold four fruit bonuses counted in points from 0 to 100, where on
 | 初級活力果實 | physical damage | 0 | 1 |
 | 中級香氣果實 | magic damage | 40 | 42 |
 | 中級甜味果實 | maximum HP | 99 | 100 |
-| 初級野性果實 | activation | 100 | 100 |
+| 初級野性果實 | entry | 100 | 100 |
 
 ### Requirement: Personality gives one fixed bonus
 
-A pet's personality SHALL add a fixed 100 points to one of the four bonuses, on top of the fruit points and outside their 100-point limit: `Aggressive` to physical damage, `Cold` to magic damage, `Ironwall` to maximum HP and `Desperate` to activation. Personality SHALL have no other effect in battle.
+A pet's personality SHALL add a fixed 100 points to one of the four bonuses, on top of the fruit points and outside their 100-point limit: `Aggressive` to physical damage, `Cold` to magic damage, `Ironwall` to maximum HP and `Desperate` to entry. Personality SHALL have no other effect in battle.
 
 #### Scenario: Personality stacks with fruits
 
@@ -38,17 +38,17 @@ A pet's personality SHALL add a fixed 100 points to one of the four bonuses, on 
 
 ### Requirement: Bonuses change the pet's battle values
 
-A pet's physical damage, magic damage and maximum HP in battle SHALL be the value it has from its species, level and intimacy, multiplied by 1 plus its total bonus for that value (fruit points plus personality points, at 0.1% per point), rounded like PHP. The pet's activation rate SHALL be raised by its total activation points as percentage points (0.1 percentage point per point). The check for a pet that is too strong for its owner SHALL use the physical and magic damage after these bonuses.
+A pet's total bonus for a value SHALL be its fruit points plus its personality points for that value, 0 to 200, at 0.1% per point. The physical damage, magic damage and maximum HP bonuses SHALL multiply the pet's computed abilities, and the entry bonus SHALL be added to the pet's entry chance before the strength factor, both as capability `pet-combat` sets. The strength factor SHALL use the physical and magic damage after these bonuses.
 
 #### Scenario: Damage and HP bonuses
 
 - **WHEN** a pet whose values before bonuses are physical damage 200, magic damage 150 and maximum HP 3000 has 50 vigor points, 0 aroma points, 100 sweet points and the `Ironwall` personality
 - **THEN** its physical damage is 210, its magic damage is 150 and its maximum HP is 3600
 
-#### Scenario: Activation bonus is added in percentage points
+#### Scenario: Entry bonus is added in percentage points
 
-- **WHEN** a `Desperate` pet whose activation rate before bonuses is 30% has 40 wild points
-- **THEN** its activation rate is 44%
+- **WHEN** a `Desperate` pet with intimacy 50 and 40 wild points is no stronger than its owner
+- **THEN** its entry chance is 44%
 
 ### Requirement: A pet gains experience only by absorbing another pet
 
@@ -134,7 +134,7 @@ The experience a pet needs to go from level L to L+1 SHALL be `100 × L`. When a
 
 ### Requirement: Pet listing carries growth values
 
-Each pet returned by `GET /api/pets` SHALL also carry its level, experience, the experience needed for the next level (0 at level 200), the highest level of 200, the experience it would give when absorbed, and its four bonuses as total points (fruit plus personality) together with the fruit points alone for each.
+Each pet returned by `GET /api/pets` SHALL also carry its level, experience, the experience needed for the next level (0 at level 200), the highest level of 200, the experience it would give when absorbed, and its four bonuses — physical damage, magic damage, maximum HP and entry — each as total points (fruit plus personality) together with the fruit points alone. These values SHALL be computed in the domain; the client SHALL NOT recompute them, except for the level a pet would reach after absorbing another, which the client previews with the rule of requirement "Pet levels and the experience they need".
 
 #### Scenario: Growth values of a pet
 
