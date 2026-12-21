@@ -224,6 +224,33 @@ describe("stageModel", () => {
     ).toBe(550)
   })
 
+  // 規格 adventure-screen「祝福之曲 ticks on the pet」：700／1000 的寵物持續回復 30 變 730
+  it("a lasting restore of the pet by the player's skill raises the pet's HP", () => {
+    const hurt = play([
+      withPet(encounter),
+      round(1),
+      { ...petEnter, healthPoints: 700, maxHealthPoints: 1000 },
+    ])
+    expect(
+      applyToStage(hurt, skill({ caster: "Pet", skillName: "祝福之曲", lasting: true, heal: 30 }))
+        .petHp,
+    ).toBe(730)
+  })
+
+  // 規格 adventure-screen「治癒術 heals the pet」：主角的施放 heal 0 不動主角 HP，寵物 400 回 300 變 700
+  it("治癒術 on the pet raises only the pet's HP", () => {
+    const hurt = play([
+      withPet(encounter),
+      round(1),
+      { ...petEnter, healthPoints: 400, maxHealthPoints: 1000 },
+    ])
+    const healed = [
+      skill({ skillName: "治癒術", heal: 0, manaPointsAfter: hurt.playerMp }),
+      skill({ caster: "Pet", skillName: "治癒術", triggered: true, heal: 300 }),
+    ].reduce(applyToStage, hurt)
+    expect(healed).toMatchObject({ petHp: 700, playerHp: hurt.playerHp })
+  })
+
   // 例子「Pet HP bar」：怪物打寵物，寵物的 HP 降、主角不變
   it("applyToStage_HitOnThePet_ChangesOnlyThePetsHealth", () => {
     const entered = play([withPet(encounter), round(1), petEnter])

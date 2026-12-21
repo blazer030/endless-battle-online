@@ -1594,6 +1594,23 @@ describe("pet lines", () => {
     ])
   })
 
+  // 規格 adventure-screen「祝福之曲 ticks on the pet」：主角的持續回復落在寵物，沿用持續作用的句子、寫寵物名
+  test("祝福之曲 ticks on the pet", () => {
+    expect(lines(skill({ caster: "Pet", skillName: "祝福之曲", lasting: true, heal: 30 }))).toEqual(
+      [["祝福之曲持續作用，小白回復 30 點 HP。", "normal"]],
+    )
+  })
+
+  // 規格 adventure-screen「治癒術 heals the pet」：主角施放（heal 0）照常一行、不寫主角回復，接著寫寵物回復
+  test("治癒術 heals the pet", () => {
+    const cast = lines(skill({ skillName: "治癒術", heal: 0 }))
+    const texts = [
+      ...cast,
+      ...lines(skill({ caster: "Pet", skillName: "治癒術", triggered: true, heal: 300 })),
+    ].map(([text]) => text)
+    expect(texts).toEqual(["你施展了治癒術！", "小白回復了 300 點 HP。"])
+  })
+
   // 例子「Poison, stun and silence on the pet」
   test("poison, stun and silence on the pet", () => {
     const poison = skill({

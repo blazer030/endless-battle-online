@@ -22,7 +22,7 @@
 
 ## 3. 畫面與後台
 
-- [ ] 3.1 寵物被玩家技能持續回復的戰報與舞台 [after: 2.1]：規格 adventure-screen「The log and the stage show a lasting restore of the pet by the player's skill」兩個情境，測試 `frontend/src/game` 的 `battleLog.test.ts`、`stageModel.test.ts`；先查現有 `caster` `Pet`、`lasting` true 的事件怎麼處理，寵物自己的持續技能的句子不能被改掉。
+- [x] 3.1 寵物被玩家技能持續回復的戰報與舞台 [after: 2.1]：規格 adventure-screen「The log and the stage show a lasting restore of the pet by the player's skill」兩個情境，測試 `frontend/src/game` 的 `battleLog.test.ts`、`stageModel.test.ts`；先查現有 `caster` `Pet`、`lasting` true 的事件怎麼處理，寵物自己的持續技能的句子不能被改掉。
 - [x] 3.2 後台技能表單 [after: 1.7]：規格 admin-console「The skill form edits the ally parts」兩個情境（`admin/src/content/skills` 的表單與轉換測試；留在施放者時存檔不帶 `target`；全部技能經表單往返不變），補條件與對象的標籤。
 
 ## 4. 收尾
