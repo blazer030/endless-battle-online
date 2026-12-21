@@ -83,7 +83,18 @@ describe("skill level effects", () => {
     ["減傷", ["種類", "攻擊方式", "百分比", "回合", "延長", "HP 低於"]],
     [
       "回復",
-      ["種類", "資源", "方式", "基準 1", "倍率 1", "低血 HP 低於", "低血倍率", "回合", "延長"],
+      [
+        "種類",
+        "資源",
+        "對象",
+        "方式",
+        "基準 1",
+        "倍率 1",
+        "低血 HP 低於",
+        "低血倍率",
+        "回合",
+        "延長",
+      ],
     ],
     ["暈眩", ["種類", "機率", "回合", "延長", "開場回合"]],
     ["封鎖", ["種類", "機率", "加成對手 HP 高於", "加成機率", "回合", "延長"]],
@@ -93,7 +104,10 @@ describe("skill level effects", () => {
     ["減少 SP", ["種類", "方式", "固定值", "回合", "延長"]],
     ["攻擊屬性", ["種類", "屬性", "回合", "延長"]],
     ["防禦屬性", ["種類", "屬性", "回合", "延長"]],
-    ["每回合回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "有增益時才回復", "回合", "延長"]],
+    [
+      "每回合回復",
+      ["種類", "資源", "對象", "方式", "基準 1", "倍率 1", "有增益時才回復", "回合", "延長"],
+    ],
     ["撐住", ["種類", "次數", "回合", "延長"]],
     ["不耗 SP", ["種類", "回合", "延長"]],
     ["必定先手", ["種類", "回合", "延長"]],
@@ -102,7 +116,7 @@ describe("skill level effects", () => {
     ["減少冷卻", ["種類", "技能種類", "減少", "觸發"]],
     ["必定命中暴擊", ["種類", "必定命中", "必定暴擊", "觸發"]],
     ["斬殺", ["種類", "對手 HP 低於", "觸發"]],
-    ["解除減益", ["種類", "個數"]],
+    ["解除減益", ["種類", "對象", "個數"]],
     ["低血回復", ["種類", "HP 低於", "回復最大 HP %", "次數"]],
     ["施放時放大", ["種類", "機率", "百分比"]],
     ["改用另一種護甲", ["種類", "傷害類型", "護甲", "回合"]],
@@ -218,6 +232,75 @@ describe("skill level effects", () => {
 })
 
 // tier-one-job-skills 的新零件（規格 admin-console「The skill form edits the tier-one parts」）
+// 規格 admin-console「The skill form edits the ally parts」：回復、每回合回復與解除減益可以選對象是施放者或我方
+describe("skill level effects of the ally parts", () => {
+  const restore = {
+    kind: "Restore",
+    resource: "HitPoints",
+    scaling: [{ basis: "Intelligence", ratio: 3 }],
+    rounds: 0,
+  }
+
+  // 規格「Turn a restore to the ally」
+  it("turns a restore to the ally and previews its text", async () => {
+    const toAlly = { ...restore, target: "Ally" }
+    const calls = renderSkillPage(skillWith([restore]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects) === JSON.stringify([toAlly])
+            ? "回復我方 HP 較低者的 HP 智力×300%"
+            : "回復 HP 智力×300%",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "我方")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "回復我方 HP 較低者的 HP 智力×300%",
+      ),
+    )
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([toAlly])
+  })
+
+  // 規格「Turn it back」：留在施放者時不帶 target
+  it.each([
+    [{ ...restore, target: "Ally" }],
+    [
+      {
+        kind: "RestoreOverTime",
+        resource: "HitPoints",
+        percentOfMaximum: 5,
+        rounds: 3,
+        target: "Ally",
+      },
+    ],
+    [{ kind: "Cleanse", count: 1, rounds: 0, target: "Ally" }],
+  ])("turns %o back to the caster", async (effect) => {
+    const calls = renderSkillPage(skillWith([effect]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "施放者")
+    await saveSkill(dialog, calls)
+
+    const onCaster = Object.fromEntries(Object.entries(effect).filter(([key]) => key !== "target"))
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([onCaster])
+  })
+
+  it("keeps the ally of a cleanse unchanged", async () => {
+    const cleanse = { kind: "Cleanse", count: 1, rounds: 0, target: "Ally" }
+    const calls = renderSkillPage(skillWith([cleanse]))
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([cleanse])
+  })
+})
+
 describe("skill level effects of the tier-one parts", () => {
   // 規格「Setting a low-HP condition」：鐵壁第 5 級第二筆減傷的 HP 門檻 30 → 40，其他不變
   it("sets the low-HP threshold of 鐵壁 and changes nothing else", async () => {

@@ -150,6 +150,10 @@ export const judgedSideOf = (source: StrikeSource, judgedAs: StrikeJudgedSide): 
 export const skillResources = ["HitPoints", "SkillPoints"] as const
 export type SkillResource = (typeof skillResources)[number]
 
+// 回復與淨化的對象：沒寫是施放者自己，Ally 是我方（回給 HP 比例較低的一個、解除有減益的一個）
+export const allyTargets = ["Ally"] as const
+export type AllyTarget = (typeof allyTargets)[number]
+
 export type SkillScalingVo = { readonly basis: SkillBasis; readonly ratio: number }
 
 export type SkillConditionVo =
@@ -158,6 +162,8 @@ export type SkillConditionVo =
   | { readonly kind: "StatAbove"; readonly stat: SkillBasis }
   // 寵物不在場，或在場而 HP 低於 percent%
   | { readonly kind: "PetAbsentOrHitPointsBelow"; readonly percent: number }
+  // 施放者或在場的寵物任一個 HP 低於 percent%
+  | { readonly kind: "AllyHitPointsBelow"; readonly percent: number }
 
 export type SkillCostVo =
   | { readonly kind: "HitPoints"; readonly amount?: number; readonly percent?: number }
@@ -249,6 +255,7 @@ type SkillEffectPartVo =
       readonly rounds: number
       // 施放者 HP 低於 below% 時回復量再乘 multiplier
       readonly lowHitPoints?: { readonly below: number; readonly multiplier: number }
+      readonly target?: AllyTarget
     }
   | { readonly kind: "Stun"; readonly chance: number; readonly rounds: number }
   // 對手 HP 高於 opponentHitPointsAbove% 時機率再 +amount
@@ -294,6 +301,7 @@ type SkillEffectPartVo =
       readonly rounds: number
       // 身上有增益時才回復（只放在常駐的一級）
       readonly whileBuffed?: boolean
+      readonly target?: AllyTarget
     }
   | {
       readonly kind: "ReduceSkillPoints"
@@ -335,7 +343,12 @@ type SkillEffectPartVo =
   // 暴擊後對手 HP 低於 opponentHitPointsBelow% 時直接擊倒（trigger CriticalHit，只放在常駐的一級）
   | { readonly kind: "Execute"; readonly opponentHitPointsBelow: number; readonly rounds: number }
   // 解除施放者身上 count 個減益（只放在有發動條件的一級）
-  | { readonly kind: "Cleanse"; readonly count: number; readonly rounds: number }
+  | {
+      readonly kind: "Cleanse"
+      readonly count: number
+      readonly rounds: number
+      readonly target?: AllyTarget
+    }
   // 受到傷害後 HP 低於 hitPointsBelow% 時回復最大 HP 的 percentOfMaximumHitPoints%，每場 uses 次（只放在常駐的一級）
   | {
       readonly kind: "Rescue"

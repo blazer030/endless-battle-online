@@ -1,5 +1,6 @@
 import type { SkillEffectElement } from "../shared/elements"
 import type {
+  AllyTarget,
   EffectExtensionTrigger,
   EffectStackingTrigger,
   SkillArmor,
@@ -16,6 +17,12 @@ import type {
 } from "./SkillVo"
 
 export type EffectKind = SkillEffectVo["kind"]
+
+export type Recipient = "Caster" | AllyTarget
+
+// 有對象可選（施放者或我方）的種類
+export const hasRecipient = (kind: EffectKind) =>
+  kind === "Restore" || kind === "RestoreOverTime" || kind === "Cleanse"
 
 export type EffectMode = "percent" | "amount" | "scaling" | "percentOfDamage" | "percentOfMaximum"
 
@@ -74,6 +81,8 @@ export type EffectRow = {
   chanceBonus?: { opponentHitPointsAbove?: number | null; amount?: number | null } | null
   // 每回合回復要等增益；不勾時不寫
   whileBuffed?: boolean
+  // 回復、每回合回復與解除減益的對象：施放者時不寫 target
+  recipient?: Recipient
   // 改用另一種護甲：哪一種傷害、改用哪一種護甲
   damageType?: StrikeDamageType
   armor?: SkillArmor
@@ -126,7 +135,14 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "DamageReduction":
       return { kind, rounds, attackKind: "Physical", percent: 0 }
     case "Restore":
-      return { kind, rounds, resource: "HitPoints", mode: "scaling", scaling: defaultScaling() }
+      return {
+        kind,
+        rounds,
+        resource: "HitPoints",
+        mode: "scaling",
+        scaling: defaultScaling(),
+        recipient: "Caster",
+      }
     case "Stun":
     case "Silence":
       return { kind, rounds, chance: 100 }
@@ -139,7 +155,14 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "DamageOverTimeBoost":
       return { kind, rounds: 0 }
     case "RestoreOverTime":
-      return { kind, rounds, resource: "HitPoints", mode: "scaling", scaling: defaultScaling() }
+      return {
+        kind,
+        rounds,
+        resource: "HitPoints",
+        mode: "scaling",
+        scaling: defaultScaling(),
+        recipient: "Caster",
+      }
     case "Endure":
       return { kind, rounds, uses: 1 }
     case "FreeSkillPoints":
@@ -165,7 +188,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "Execute":
       return { kind, rounds: 0, opponentHitPointsBelow: 15, trigger: "CriticalHit" }
     case "Cleanse":
-      return { kind, rounds: 0, count: 1 }
+      return { kind, rounds: 0, count: 1, recipient: "Caster" }
     case "Rescue":
       return { kind, rounds: 0, hitPointsBelow: 25, percentOfMaximumHitPoints: 40, uses: 1 }
     case "CastAmplify":
@@ -211,11 +234,20 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
 }
 
 // 沒有回合的效果（ResetCooldown 等）與沒寫回合的寵物零件在表單裡是 0，必填的回合欄才過得了
-export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
-  ...(structuredClone(effect) as EffectRow),
-  rounds: "rounds" in effect ? (effect.rounds ?? 0) : 0,
-  mode: modeOf(effect),
-})
+// 回復與淨化的 target 在表單裡是對象欄（recipient），不和能力增減的 target 共用
+export const effectToRow = (effect: SkillEffectVo): EffectRow => {
+  const row = {
+    ...(structuredClone(effect) as EffectRow),
+    rounds: "rounds" in effect ? (effect.rounds ?? 0) : 0,
+    mode: modeOf(effect),
+  }
+  if (!hasRecipient(effect.kind)) return row
+  delete row.target
+  return { ...row, recipient: "target" in effect && effect.target === "Ally" ? "Ally" : "Caster" }
+}
+
+const allyTargetOf = (row: EffectRow) =>
+  row.recipient === "Ally" ? { target: "Ally" as const } : {}
 
 const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...term }))
 
@@ -386,6 +418,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
             : { scaling: scalingOf(row) }),
         rounds,
         ...lowHitPointsOf(row),
+        ...allyTargetOf(row),
       }
     case "Stun":
       return { kind, chance: row.chance ?? 0, rounds }
@@ -414,6 +447,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
           : { scaling: scalingOf(row) }),
         rounds,
         ...(row.whileBuffed === true ? { whileBuffed: true } : {}),
+        ...allyTargetOf(row),
       }
     case "Endure":
       return { kind, uses: row.uses ?? 1, rounds }
@@ -472,7 +506,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     case "Execute":
       return { kind, opponentHitPointsBelow: row.opponentHitPointsBelow ?? 0, rounds: 0 }
     case "Cleanse":
-      return { kind, count: row.count ?? 1, rounds: 0 }
+      return { kind, count: row.count ?? 1, rounds: 0, ...allyTargetOf(row) }
     case "Rescue":
       return {
         kind,

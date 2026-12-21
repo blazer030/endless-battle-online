@@ -317,6 +317,53 @@ describe("SkillConverter", () => {
     }
   })
 
+  // 規格 content-draft「Skill records carry the ally parts」：條件與三種 target Ally 原樣往返；沒寫 target 的維持沒寫
+  it("AllyParts_ConvertBothWays", () => {
+    const dto = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          conditions: [{ kind: "AllyHitPointsBelow", percent: 60 }],
+          effects: [
+            {
+              kind: "Restore",
+              resource: "HitPoints",
+              scaling: [{ basis: "Intelligence", ratio: 6 }],
+              rounds: 0,
+              lowHitPoints: { below: 30, multiplier: 1.5 },
+              target: "Ally",
+            },
+            { kind: "Cleanse", count: 1, rounds: 0, target: "Ally" },
+            {
+              kind: "RestoreOverTime",
+              resource: "HitPoints",
+              scaling: [{ basis: "Spirit", ratio: 0.3 }],
+              rounds: 3,
+              target: "Ally",
+            },
+            { kind: "Cleanse", count: 1, rounds: 0 },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+  })
+
+  it("refuses a target other than the ally", () => {
+    const dto = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [{ kind: "Cleanse", count: 1, rounds: 0, target: "Pet" as never }],
+        }),
+      ],
+    })
+
+    expect(() => convert(dto)).toThrow(ContentParseError)
+  })
+
   // 效果的屬性沒有無屬性（與後端相同）
   it("refuses an effect element of None", () => {
     const dto = skillDto({

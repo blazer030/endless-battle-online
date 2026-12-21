@@ -87,6 +87,25 @@ describe("skill level conditions", () => {
     ])
   })
 
+  // 規格 admin-console「The skill form edits the ally parts」的條件
+  it("ChoosesTheAllyCondition", async () => {
+    const calls = renderSkillPage(skillWith({}))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "條件 1 種類" }),
+      "我方任一個 HP 低於",
+    )
+    const percent = within(dialog).getByLabelText("條件 1 百分比")
+    await userEvent.clear(percent)
+    await userEvent.type(percent, "60")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].conditions).toEqual([
+      { kind: "AllyHitPointsBelow", percent: 60 },
+    ])
+  })
+
   it("sends an empty list after removing every condition", async () => {
     const calls = renderSkillPage(skillWith({}))
     const dialog = await openSkillEdit()

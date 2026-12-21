@@ -30,6 +30,7 @@ import {
   strikeSources,
   strikeWhens,
   SkillVo,
+  allyTargets,
   type SkillConditionVo,
   type SkillCostVo,
   type SkillEffectVo,
@@ -59,6 +60,12 @@ const parseScaling = (part: Part, path: string) =>
 const parseOptionalScaling = (part: Part, path: string) =>
   part.scaling === undefined || part.scaling === null ? undefined : parseScaling(part, path)
 
+// 回復與淨化的 target：沒寫時沒有這個鍵，寫了只能是 Ally
+const allyTargetOf = (part: Record<string, unknown>, path: string) =>
+  part.target === undefined || part.target === null
+    ? {}
+    : { target: parseOneOf(part.target, `${path}.target`, allyTargets) }
+
 function parseCondition(item: unknown, path: string): SkillConditionVo {
   const part = parseObject(item, path)
   const kind = part.kind
@@ -72,6 +79,7 @@ function parseCondition(item: unknown, path: string): SkillConditionVo {
     case "StatAbove":
       return { kind, stat: parseBasis(part.stat, `${path}.stat`) }
     case "PetAbsentOrHitPointsBelow":
+    case "AllyHitPointsBelow":
       return { kind, percent: parseNumber(part.percent, `${path}.percent`) }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的條件種類")
@@ -232,6 +240,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         ...(part.lowHitPoints === undefined || part.lowHitPoints === null
           ? {}
           : { lowHitPoints: parseLowHitPoints(part.lowHitPoints, `${path}.lowHitPoints`) }),
+        ...allyTargetOf(part, path),
       }
     case "Stun":
       return { kind, chance: number("chance"), rounds: rounds() }
@@ -283,6 +292,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         ...(part.whileBuffed === undefined || part.whileBuffed === null
           ? {}
           : { whileBuffed: parseBoolean(part.whileBuffed, `${path}.whileBuffed`) }),
+        ...allyTargetOf(part, path),
       }
     case "ReduceSkillPoints":
       return {
@@ -351,7 +361,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
     case "Execute":
       return { kind, opponentHitPointsBelow: number("opponentHitPointsBelow"), rounds: rounds() }
     case "Cleanse":
-      return { kind, count: number("count"), rounds: rounds() }
+      return { kind, count: number("count"), rounds: rounds(), ...allyTargetOf(part, path) }
     case "Rescue":
       return {
         kind,

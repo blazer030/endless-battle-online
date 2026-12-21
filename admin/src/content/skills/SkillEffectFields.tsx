@@ -11,6 +11,7 @@ import {
   withoutRounds,
   type EffectKind,
   type EffectMode,
+  type Recipient,
 } from "./skillEffectRows"
 import { skillArmorLabels, skillBasisChoices } from "./skillLabels"
 import {
@@ -75,6 +76,12 @@ const substitutedDamageChoices = [
 ]
 
 const armorChoices = skillArmors.map((value) => ({ value, label: skillArmorLabels[value] }))
+
+// 回復與淨化給誰：我方是 HP 比例較低的一個（解除減益是有減益的一個）
+const recipientChoices: { value: Recipient; label: string }[] = [
+  { value: "Caster", label: "施放者" },
+  { value: "Ally", label: "我方" },
+]
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
 
@@ -410,6 +417,13 @@ export function EffectRowFields({
       </Form.Item>
     </Field>
   )
+  const recipient = (
+    <Field>
+      <Form.Item name={[rowName, "recipient"]} label="對象">
+        <Select aria-label={`${label} 對象`} options={recipientChoices} />
+      </Form.Item>
+    </Field>
+  )
   const modeSelect = (modes: EffectMode[]) => (
     <Field>
       <Form.Item name={[rowName, "mode"]} label="方式">
@@ -629,6 +643,7 @@ export function EffectRowFields({
                 />
               </Form.Item>
             </Field>
+            {recipient}
             {modeSelect(["scaling", "percentOfDamage", "percentOfMaximum"])}
             {mode !== "scaling" && modeValue()}
             {mode === "percentOfDamage" &&
@@ -652,6 +667,7 @@ export function EffectRowFields({
                 />
               </Form.Item>
             </Field>
+            {recipient}
             {modeSelect(["scaling", "percentOfMaximum"])}
             {mode === "percentOfMaximum" && modeValue()}
             <Field>
@@ -683,7 +699,12 @@ export function EffectRowFields({
         )}
         {kind === "DamageToSkillPoints" && number("percent", "百分比")}
         {kind === "ShortenCooldown" && number("percent", "百分比", true)}
-        {kind === "Cleanse" && number("count", "個數", true)}
+        {kind === "Cleanse" && (
+          <>
+            {recipient}
+            {number("count", "個數", true)}
+          </>
+        )}
         {kind === "Rescue" && (
           <>
             {number("hitPointsBelow", "HP 低於", true)}

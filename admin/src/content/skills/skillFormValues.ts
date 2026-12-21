@@ -176,6 +176,7 @@ export const defaultConditionRow = (kind: ConditionRow["kind"]): ConditionRow =>
     case "StatAbove":
       return { kind, stat: "Strength" }
     case "PetAbsentOrHitPointsBelow":
+    case "AllyHitPointsBelow":
       return { kind, percent: 50 }
   }
 }
@@ -199,6 +200,7 @@ function conditionFromRow(row: ConditionRow): SkillConditionVo {
     case "StatAbove":
       return { kind: row.kind, stat: row.stat ?? "Strength" }
     case "PetAbsentOrHitPointsBelow":
+    case "AllyHitPointsBelow":
       return { kind: row.kind, percent: row.percent ?? 0 }
   }
 }
