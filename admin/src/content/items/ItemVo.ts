@@ -111,8 +111,6 @@ export type ItemStoneVo = {
   readonly boxClass: number | null
 }
 
-export type ItemKeyVo = { readonly placeId: number; readonly seconds: number }
-
 export type ItemElixirVo = {
   readonly kind: ElixirKind
   readonly multiplier: number
@@ -143,7 +141,6 @@ type ItemVoParams = {
   bound: boolean
   refine: ItemRefineVo | null
   stone: ItemStoneVo | null
-  key: ItemKeyVo | null
   // 寵物蛋孵得出哪個地點的怪；其他道具是 null
   eggPlaceId: number | null
   elixir: ItemElixirVo | null
@@ -168,7 +165,6 @@ export class ItemVo {
   readonly bound: boolean
   readonly refine: ItemRefineVo | null
   readonly stone: ItemStoneVo | null
-  readonly key: ItemKeyVo | null
   readonly eggPlaceId: number | null
   readonly elixir: ItemElixirVo | null
   readonly weaponSkill: ItemWeaponSkillVo | null
@@ -191,7 +187,6 @@ export class ItemVo {
     this.bound = params.bound
     this.refine = params.refine
     this.stone = params.stone
-    this.key = params.key
     this.eggPlaceId = params.eggPlaceId
     this.elixir = params.elixir
     this.weaponSkill = params.weaponSkill

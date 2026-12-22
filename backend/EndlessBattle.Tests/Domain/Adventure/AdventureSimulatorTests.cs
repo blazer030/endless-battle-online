@@ -37,7 +37,7 @@ public class AdventureSimulatorTests
 
     private static readonly MonsterDefinition Dummy = Monster("dummy");
 
-    private static readonly PlaceDefinition Place = new(1, "平原", "central", [], new LevelRange(1, 10), Restricted: false);
+    private static readonly PlaceDefinition Place = new(1, "平原", "central", [], new LevelRange(1, 10));
 
     // 測試怪物都放在平原（不分區的列，等級 1）
     private static PlaceEncounter[] Rows(params MonsterDefinition[] monsters) => TestEncounters.At(Place.Id, monsters);

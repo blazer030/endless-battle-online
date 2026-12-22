@@ -86,7 +86,6 @@ public sealed class BalanceReportService
     private static MatchupRow Matchup(IGameContent content, MatchupCell cell) => new(
         cell.Place.Id,
         cell.Place.Name,
-        cell.Place.Restricted,
         cell.StatTotal,
         cell.Job.Id,
         cell.Job.Name,

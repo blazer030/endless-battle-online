@@ -25,7 +25,8 @@ const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
 }
 
 describe("ItemFormModal keys", () => {
-  it("leaves only the key fields after changing a new item from weapon to key", async () => {
+  // 規格 admin-console：鑰匙只有共同欄位，沒有地區與秒數
+  it("sends no key field after changing a new item from weapon to key", async () => {
     const calls = renderItemPage()
     const dialog = await openItemCreate()
     await userEvent.type(within(dialog).getByLabelText("id"), "item-9002")
@@ -36,30 +37,15 @@ describe("ItemFormModal keys", () => {
 
     expect(within(dialog).queryByLabelText("加成 物理攻擊")).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText("孔數")).not.toBeInTheDocument()
-    await chooseOption(within(dialog).getByRole("combobox", { name: "鑰匙地區" }), "灼熱荒漠")
-    await setNumber(dialog, "鑰匙秒數", "86400")
+    expect(within(dialog).queryByLabelText("鑰匙地區")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("鑰匙秒數")).not.toBeInTheDocument()
     await saveItem(dialog, calls, "POST")
 
     const body = lastItemBody(calls, "POST")
-    expect(body.key).toEqual({ placeId: 2, seconds: 86400 })
+    expect(body.category).toBe("Key")
+    expect(body).not.toHaveProperty("key")
     expect(body.bonus).toBeUndefined()
     expect(body.requires).toBeUndefined()
-  })
-
-  it("requires a place for a key", async () => {
-    const calls = renderItemPage([
-      ...items,
-      itemDto({ id: "item-1338", name: "鑰匙", category: "Material" }),
-    ])
-    const dialog = await openItemCreate()
-    await userEvent.type(within(dialog).getByLabelText("id"), "item-9002")
-    await userEvent.type(within(dialog).getByLabelText("名稱"), "鑰匙")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "分類" }), "鑰匙")
-
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
-
-    expect(await within(dialog).findByText("請選擇地區")).toBeInTheDocument()
-    expect(calls.some((call) => call.method === "POST")).toBe(false)
   })
 })
 
@@ -270,7 +256,6 @@ function itemFromFile(file: FileRecord): ItemDto {
       maximum: statsFromFile(stone.max),
       boxClass: stone.boxClass,
     },
-    key: file.key,
     elixir: file.elixir,
     weaponSkill: skill && {
       skillId: skill.skillId,

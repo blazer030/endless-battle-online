@@ -480,7 +480,7 @@ public class WogImportTests
     {
         var caveKey = Content.GetItem("item-1338");
 
-        Assert.Equal((ItemCategory.Key, 17, 86400), (caveKey.Category, caveKey.Key!.PlaceId, caveKey.Key.Seconds));
+        Assert.Equal((ItemCategory.Key, "洞窟鑰匙"), (caveKey.Category, caveKey.Name));
         Assert.DoesNotContain(Content.AllItems, item => item.Id == "abandoned-cave-key");
     }
 

@@ -33,7 +33,6 @@ public class AdminItemTests(MySqlDatabaseFixture database)
 
     [Theory]
     [InlineData("item-2255", "elixir", "kind", "Experience")]
-    [InlineData("item-1338", "key", "placeId", "17")]
     [InlineData("item-1863", "refine", "kind", "1")]
     public async Task Items_ExposeTheSectionOfTheirCategory(string id, string section, string field, string expected)
     {
@@ -123,13 +122,30 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-sword", CancellationToken);
-        item!["key"] = new JsonObject { ["placeId"] = 1, ["seconds"] = 60 };
+        item!["elixir"] = new JsonObject { ["kind"] = "Attack", ["multiplier"] = 1.05, ["seconds"] = 60 };
 
         var response = await client.PutAsJsonAsync("/admin/content/items/test-sword", item, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(status.GetProperty("valid").GetBoolean());
+    }
+
+    // 規格 content-draft「The removed fields are refused」
+    [Fact]
+    public async Task Items_RejectKey()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-key", CancellationToken);
+        Assert.False(item!.ContainsKey("key"));
+        item["key"] = new JsonObject { ["placeId"] = 17, ["seconds"] = 60 };
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-key", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(File.Exists(Path.Combine(directories.Draft, "items.json")));
     }
 
     private static readonly string[] RatingNames =

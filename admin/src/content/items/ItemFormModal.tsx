@@ -264,28 +264,6 @@ function RefineStoneFields() {
   )
 }
 
-function KeyFields() {
-  const places = usePlaceOptions().data ?? []
-  return (
-    <Row gutter={16}>
-      <Col span={12}>
-        <Form.Item
-          name={["key", "placeId"]}
-          label="鑰匙地區"
-          rules={[{ required: true, message: "請選擇地區" }]}
-        >
-          <Select showSearch filterOption={filterChoice} options={namedChoices(places)} />
-        </Form.Item>
-      </Col>
-      <Col span={6}>
-        <Form.Item name={["key", "seconds"]} label="鑰匙秒數" rules={[requiredNumber("秒數")]}>
-          <InputNumber precision={0} min={0} style={{ width: "100%" }} />
-        </Form.Item>
-      </Col>
-    </Row>
-  )
-}
-
 function ItemFields({ mode }: { mode: "edit" | "create" }) {
   const form = Form.useFormInstance<ItemFormValues>()
   const category = Form.useWatch("category", form)
@@ -336,7 +314,6 @@ function ItemFields({ mode }: { mode: "edit" | "create" }) {
       {category === "Consumable" && <ConsumableFields kind={consumableKind} />}
       {category === "Stone" && <StoneFields />}
       {category === "RefineStone" && <RefineStoneFields />}
-      {category === "Key" && <KeyFields />}
     </>
   )
 }

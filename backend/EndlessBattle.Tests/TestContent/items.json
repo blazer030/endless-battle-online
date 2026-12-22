@@ -25,7 +25,7 @@
     {"id": "test-medal-a", "name": "測試勳章甲", "category": "Medal", "price": 0, "shopLevel": 1, "shopSellable": false},
     {"id": "test-medal-b", "name": "測試勳章乙", "category": "Medal", "price": 0, "shopLevel": 1, "shopSellable": false},
     {"id": "test-large-supply", "name": "測試大補給品", "category": "Consumable", "consumable": "Supply", "supplyHealthPoints": 200, "price": 50, "shopLevel": 2, "shopSellable": true},
-    {"id": "test-key", "name": "測試鑰匙", "category": "Key", "price": 0, "shopLevel": 1, "shopSellable": false, "key": {"placeId": 17, "seconds": 3600}},
+    {"id": "test-key", "name": "測試鑰匙", "category": "Key", "price": 0, "shopLevel": 1, "shopSellable": false},
     {"id": "test-arcane-refine-stone-2", "name": "測試秘法精鍊石 Lv2", "category": "RefineStone", "price": 400, "shopLevel": 1, "shopSellable": false, "refine": {"level": 2, "kind": 2, "magicAttack": [2, 4], "magicArmor": [2, 4]}},
     {"id": "test-vigor-refine-stone", "name": "測試活力精鍊石 Lv1", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": {"level": 1, "kind": 3, "strength": [1, 1], "agility": [1, 1]}},
     {"id": "test-stone-box", "name": "測試魔石寶箱", "category": "Consumable", "consumable": "StoneBox", "amount": 1, "price": 1000, "shopLevel": 1, "shopSellable": false},

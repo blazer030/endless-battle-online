@@ -37,7 +37,6 @@ export type ItemFormValues = {
   weaponSkillLevel: number | null
   weaponSkillRate: number | null
   elixir: { kind: ElixirKind; multiplier: number | null; seconds: number | null }
-  key: { placeId: number | null; seconds: number | null }
   eggPlaceId: number | null
   refine: {
     level: number | null
@@ -73,7 +72,6 @@ export const blankItemValues: ItemFormValues = {
   weaponSkillLevel: null,
   weaponSkillRate: null,
   elixir: { kind: "Experience", multiplier: null, seconds: null },
-  key: { placeId: null, seconds: null },
   eggPlaceId: null,
   refine: { level: null, kind: null, ranges: {} },
   stone: { random: false, fixed: {}, minimum: {}, maximum: {}, boxClass: null },
@@ -103,7 +101,6 @@ export const itemToValues = (item: ItemVo): ItemFormValues => ({
   weaponSkillLevel: item.weaponSkill?.level ?? null,
   weaponSkillRate: item.weaponSkill?.activationRate ?? null,
   elixir: item.elixir ? { ...item.elixir } : blankItemValues.elixir,
-  key: item.key ? { ...item.key } : blankItemValues.key,
   eggPlaceId: item.eggPlaceId,
   refine: item.refine
     ? { level: item.refine.level, kind: item.refine.kind, ranges: { ...item.refine.ranges } }
@@ -169,7 +166,6 @@ export const itemFromValues = (values: ItemFormValues): ItemVo =>
       multiplier: values.elixir.multiplier ?? 1,
       seconds: values.elixir.seconds ?? 0,
     },
-    key: { placeId: values.key.placeId ?? 0, seconds: values.key.seconds ?? 0 },
     eggPlaceId: values.eggPlaceId,
     refine: {
       level: values.refine.level ?? 1,

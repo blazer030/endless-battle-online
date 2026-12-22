@@ -1674,12 +1674,6 @@ export interface components {
             /** Format: int32 */
             seconds: number;
         };
-        ItemKeyRecord: {
-            /** Format: int32 */
-            placeId: number;
-            /** Format: int32 */
-            seconds: number;
-        };
         ItemRecord: {
             id: string;
             name: string;
@@ -1705,7 +1699,6 @@ export interface components {
             bound: boolean;
             refine?: null | components["schemas"]["ItemRefineRecord"];
             stone?: null | components["schemas"]["ItemStoneRecord"];
-            key?: null | components["schemas"]["ItemKeyRecord"];
             elixir?: null | components["schemas"]["ItemElixirRecord"];
             weaponSkill?: null | components["schemas"]["ItemWeaponSkillRecord"];
             /** Format: int32 */
@@ -1943,7 +1936,6 @@ export interface components {
             /** Format: int32 */
             placeId: number;
             placeName: string;
-            restricted: boolean;
             /** Format: int32 */
             statTotal: number;
             jobId: string;
@@ -2050,7 +2042,6 @@ export interface components {
             name: string;
             subPlaceNames: string[];
             recommendedLevel: components["schemas"]["ContentRange"];
-            restricted: boolean;
             drops: components["schemas"]["MonsterDropRecord"][];
         };
         PublishRefusal: {

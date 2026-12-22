@@ -87,6 +87,23 @@ public class AdminWorldTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 content-draft「The removed fields are refused」
+    [Fact]
+    public async Task Places_RejectRestricted()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var place = await client.GetFromJsonAsync<JsonObject>("/admin/content/places/1", CancellationToken);
+        Assert.False(place!.ContainsKey("restricted"));
+        place["restricted"] = false;
+
+        var response = await client.PutAsJsonAsync("/admin/content/places/1", place, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(File.Exists(Path.Combine(directories.Draft, "world.json")));
+    }
+
     [Fact]
     public async Task Areas_RejectStringPlaceId()
     {

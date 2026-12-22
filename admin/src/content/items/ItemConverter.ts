@@ -102,7 +102,6 @@ export const ItemConverter = {
     const raw = dto as unknown as Record<string, unknown>
     const nested = (name: string) =>
       isPresent(raw[name]) ? parseObject(raw[name], `${path}.${name}`) : null
-    const key = nested("key")
     const elixir = nested("elixir")
     const weaponSkill = nested("weaponSkill")
     return ItemVo.create({
@@ -126,10 +125,6 @@ export const ItemConverter = {
       bound: parseBoolean(dto.bound, `${path}.bound`),
       refine: parseRefine(dto.refine, `${path}.refine`),
       stone: parseStone(dto.stone, `${path}.stone`),
-      key: key && {
-        placeId: parseNumber(key.placeId, `${path}.key.placeId`),
-        seconds: parseNumber(key.seconds, `${path}.key.seconds`),
-      },
       eggPlaceId: parseOptionalNumber(dto.eggPlaceId, `${path}.eggPlaceId`) ?? null,
       elixir: elixir && {
         kind: parseOneOf(elixir.kind, `${path}.elixir.kind`, elixirKinds),
@@ -201,9 +196,6 @@ export const ItemConverter = {
     }
     if (kind === "PetEgg" && vo.eggPlaceId !== null) {
       dto.eggPlaceId = vo.eggPlaceId
-    }
-    if (category === "Key" && vo.key) {
-      dto.key = { ...vo.key }
     }
     return dto
   },

@@ -74,6 +74,14 @@ describe("real content", () => {
     expect(fromTables(tables, realFiles).get("world.json")).toBe(realFiles.get("world.json"))
   })
 
+  // 規格 content-draft「The content sheet carries the liberation fields」：移除的 restricted 與 key 沒有欄位
+  test("ToTables_PlacesAndItemsHaveNoRemovedColumns", () => {
+    const tables = toTables(realFiles)
+
+    expect(tableOf(tables, "world.places").headers).not.toContain("restricted")
+    expect(tableOf(tables, "items").headers.filter((header) => /^key\b/.test(header))).toEqual([])
+  })
+
   // 沒有原檔時欄位順序照工作表，值要完全一樣
   test("FromTables_WithoutTheCurrentFilesRebuildsTheSameValues", () => {
     const files = fromTables(toTables(realFiles), new Map())

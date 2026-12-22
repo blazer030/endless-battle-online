@@ -76,7 +76,6 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
                 Name = entry.Name,
                 SubPlaceNames = entry.SubPlaces,
                 RecommendedLevel = ContentFileJson.ToRange(entry.Recommended, $"地區 {entry.Id} 的推薦等級"),
-                Restricted = entry.Restricted,
                 Drops = entry.Drops?.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList() ?? [],
             })
             .ToList();
@@ -88,7 +87,6 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
             Name = record.Name,
             SubPlaces = record.SubPlaceNames,
             Recommended = ContentFileJson.FromRange(record.RecommendedLevel),
-            Restricted = record.Restricted,
             // 沒有掉落時不寫進內容檔
             Drops = record.Drops.Count == 0 ? null : record.Drops.Select(drop => new PlaceDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         }));
@@ -102,8 +100,6 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
         public required IReadOnlyList<string> SubPlaces { get; init; }
 
         public required int[] Recommended { get; init; }
-
-        public required bool Restricted { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<PlaceDropEntry>? Drops { get; init; }

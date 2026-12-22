@@ -13,7 +13,6 @@ const matchup = (
 ): Matchup => ({
   placeId,
   placeName,
-  restricted: false,
   statTotal: placeId * 5,
   jobId,
   jobName,
@@ -57,8 +56,8 @@ const official: BalanceReport = {
       damagePerSecond: 30,
       roundsSurvived: 12.25,
     }),
-    matchup(17, "禁地", "warrior", "戰士", { restricted: true, winRate: 0, expPerHour: 0.4 }),
-    matchup(17, "禁地", "sorcerer", "術士", { restricted: true, winRate: 0.05, expPerHour: 99.6 }),
+    matchup(17, "禁地", "warrior", "戰士", { winRate: 0, expPerHour: 0.4 }),
+    matchup(17, "禁地", "sorcerer", "術士", { winRate: 0.05, expPerHour: 99.6 }),
   ],
   sensitivities: [
     sensitivity("warrior", "戰士", "strength", 0.1234, null, 0.015),
@@ -94,7 +93,7 @@ describe("matchupTable", () => {
         ["100%", "75%"],
       ],
       [
-        ["禁地（禁區）", "85"],
+        ["禁地", "85"],
         ["0%", "5%"],
       ],
     ])

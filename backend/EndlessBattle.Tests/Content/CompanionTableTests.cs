@@ -70,7 +70,7 @@ public class CompanionTableTests
             Content.HonourShop.Where(exchange => exchange.MercenaryId is not null).Select(exchange => exchange.MercenaryId!));
     }
 
-    // 四把禁區鑰匙各一筆兌換、數量 1
+    // 四把鑰匙各一筆兌換、數量 1
     [Fact]
     public void HonourShop_SellsTheFourKeys()
     {
@@ -79,8 +79,8 @@ public class CompanionTableTests
             .ToList();
 
         Assert.Equal(
-            [("honour-3", 17), ("honour-4", 18), ("honour-29", 19), ("honour-101", 20)],
-            keyExchanges.Select(exchange => (exchange.Id, Content.GetItem(exchange.ItemId!).Key!.PlaceId)));
+            [("honour-3", "item-1338"), ("honour-4", "item-1339"), ("honour-29", "item-1405"), ("honour-101", "item-1522")],
+            keyExchanges.Select(exchange => (exchange.Id, exchange.ItemId!)));
         Assert.All(keyExchanges, exchange => Assert.Equal(1, exchange.Quantity));
     }
 

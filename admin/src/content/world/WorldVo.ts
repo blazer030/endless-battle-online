@@ -31,7 +31,6 @@ type PlaceVoParams = {
   subPlaceNames: readonly string[]
   recommendedMinimum: number
   recommendedMaximum: number
-  restricted: boolean
   drops: readonly PlaceDropVo[]
 }
 
@@ -41,7 +40,6 @@ export class PlaceVo {
   readonly subPlaceNames: readonly string[]
   readonly recommendedMinimum: number
   readonly recommendedMaximum: number
-  readonly restricted: boolean
   readonly drops: readonly PlaceDropVo[]
 
   private constructor(params: PlaceVoParams) {
@@ -50,7 +48,6 @@ export class PlaceVo {
     this.subPlaceNames = params.subPlaceNames
     this.recommendedMinimum = params.recommendedMinimum
     this.recommendedMaximum = params.recommendedMaximum
-    this.restricted = params.restricted
     this.drops = params.drops
   }
 

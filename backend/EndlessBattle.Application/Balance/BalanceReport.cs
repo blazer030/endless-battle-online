@@ -79,7 +79,6 @@ public sealed record DuelTotals(int Duels, int Wins, long DamageDealt, double Se
 public sealed record MatchupRow(
     int PlaceId,
     string PlaceName,
-    bool Restricted,
     int StatTotal,
     string JobId,
     string JobName,

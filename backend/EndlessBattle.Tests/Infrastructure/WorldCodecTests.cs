@@ -36,7 +36,7 @@ public class WorldCodecTests
         var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), new PlaceCodec());
         var world = files["world.json"]
             .Replace("\"placeIds\": [1, 2, 20]}", "\"placeIds\": [1, 2, 20], \"experienceMultiplier\": 1.5}")
-            .Replace("\"recommended\": [6, 15], \"restricted\": false}", "\"recommended\": [6, 15], \"restricted\": false, \"drops\": [{\"itemId\": \"test-ore\", \"dropRarity\": 3}]}");
+            .Replace("\"recommended\": [6, 15]}", "\"recommended\": [6, 15], \"drops\": [{\"itemId\": \"test-ore\", \"dropRarity\": 3}]}");
         Assert.Contains("\"experienceMultiplier\": 1.5", world);
         Assert.Contains("\"drops\": [", world);
         var edited = new Dictionary<string, string> { ["world.json"] = ContentFileFormatter.Format(System.Text.Json.Nodes.JsonNode.Parse(world)!.AsObject()) };

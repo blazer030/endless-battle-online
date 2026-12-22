@@ -61,9 +61,6 @@ public sealed record ItemRecord : IContentRecord
     public ItemStoneRecord? Stone { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ItemKeyRecord? Key { get; init; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ItemElixirRecord? Elixir { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -207,13 +204,6 @@ public sealed record ItemStoneRecord
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BoxClass { get; init; }
-}
-
-public sealed record ItemKeyRecord
-{
-    public required int PlaceId { get; init; }
-
-    public required int Seconds { get; init; }
 }
 
 public sealed record ItemElixirRecord

@@ -11,7 +11,7 @@ public class PlaceRecommendationTests
     [InlineData(46, Recommendation.TooEasy)]
     public void Place17_IsComparedLikeAnyOtherPlace(int level, Recommendation expected)
     {
-        var place = new PlaceDefinition(17, "廢棄洞窟", "restricted", [], new LevelRange(35, 45), Restricted: true);
+        var place = new PlaceDefinition(17, "廢棄洞窟", "restricted", [], new LevelRange(35, 45));
 
         Assert.Equal(expected, PlaceRecommendation.For(place, level));
     }

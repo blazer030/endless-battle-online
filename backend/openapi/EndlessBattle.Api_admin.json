@@ -1857,23 +1857,6 @@
           }
         }
       },
-      "ItemKeyRecord": {
-        "required": [
-          "placeId",
-          "seconds"
-        ],
-        "type": "object",
-        "properties": {
-          "placeId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "seconds": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "ItemRecord": {
         "required": [
           "id",
@@ -1991,16 +1974,6 @@
               },
               {
                 "$ref": "#/components/schemas/ItemStoneRecord"
-              }
-            ]
-          },
-          "key": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ItemKeyRecord"
               }
             ]
           },
@@ -2909,7 +2882,6 @@
         "required": [
           "placeId",
           "placeName",
-          "restricted",
           "statTotal",
           "jobId",
           "jobName",
@@ -2926,9 +2898,6 @@
           },
           "placeName": {
             "type": "string"
-          },
-          "restricted": {
-            "type": "boolean"
           },
           "statTotal": {
             "type": "integer",
@@ -3265,7 +3234,6 @@
           "name",
           "subPlaceNames",
           "recommendedLevel",
-          "restricted",
           "drops"
         ],
         "type": "object",
@@ -3285,9 +3253,6 @@
           },
           "recommendedLevel": {
             "$ref": "#/components/schemas/ContentRange"
-          },
-          "restricted": {
-            "type": "boolean"
           },
           "drops": {
             "type": "array",

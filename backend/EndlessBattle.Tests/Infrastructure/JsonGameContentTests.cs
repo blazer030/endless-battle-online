@@ -225,8 +225,8 @@ public class JsonGameContentTests
         { "startingPlaceId": 1, "startingSubPlace": 1,
           "areas": [{ "id": "central", "name": "中", "placeIds": [1, 2] }],
           "places": [
-            { "id": 1, "name": "甲", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10], "restricted": false },
-            { "id": 2, "name": "乙", "subPlaces": [], "recommended": [5, 15], "restricted": false }] }
+            { "id": 1, "name": "甲", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10] },
+            { "id": 2, "name": "乙", "subPlaces": [], "recommended": [5, 15] }] }
         """;
 
     private const string ValidSkills = """{ "skills": [] }""";
@@ -1907,7 +1907,7 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, ValidJobs, offendingText, ValidSkills, world);
 
     private static string PlaceJson(int id, string subPlaces = """["a", "b", "c", "d"]""", string recommended = "[1, 10]") =>
-        $$"""{ "id": {{id}}, "name": "地{{id}}", "subPlaces": {{subPlaces}}, "recommended": {{recommended}}, "restricted": false }""";
+        $$"""{ "id": {{id}}, "name": "地{{id}}", "subPlaces": {{subPlaces}}, "recommended": {{recommended}} }""";
 
     private static string WorldJson(string areaPlaceIds, string places, string starting = "\"startingPlaceId\": 1, \"startingSubPlace\": 1") =>
         $$"""{ {{starting}}, "areas": [{ "id": "central", "name": "中", "placeIds": [{{areaPlaceIds}}] }], "places": [{{places}}] }""";
@@ -1931,7 +1931,6 @@ public class JsonGameContentTests
         Assert.All(content.AllPlaces, place =>
         {
             Assert.Equal(place.Id != 20 ? 4 : 0, place.SubPlaces.Count);
-            Assert.Equal(place.Id is >= 17 and <= 20, place.Restricted);
             Assert.InRange(place.Recommended.Minimum, 1, place.Recommended.Maximum);
             Assert.Equal(content.AllAreas.Single(area => area.PlaceIds.Contains(place.Id)).Id, place.AreaId);
         });
@@ -1966,7 +1965,6 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
         Assert.Equal([1, 2, 20, 17], content.AllPlaces.Select(place => place.Id));
-        Assert.True(content.GetPlace(17).Restricted);
         Assert.Contains("999", Assert.Throws<GameContentException>(() => content.GetPlace(999)).Message);
     }
 
@@ -2028,7 +2026,7 @@ public class JsonGameContentTests
             """
             { "startingPlaceId": 1, "startingSubPlace": 1,
               "areas": [{ "id": "a", "name": "甲", "placeIds": [1] }, { "id": "b", "name": "乙", "placeIds": [1] }],
-              "places": [{ "id": 1, "name": "地", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10], "restricted": false }] }
+              "places": [{ "id": 1, "name": "地", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10] }] }
             """,
             "同時屬於多個區域");
 
@@ -2073,7 +2071,7 @@ public class JsonGameContentTests
                 "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword", "item-1859",
             ],
             content.AllItems.Select(item => item.Id));
-        Assert.Equal((ItemCategory.Key, new AreaKeySpec(17, 3600)), (content.GetItem("test-key").Category, content.GetItem("test-key").Key));
+        Assert.Equal(ItemCategory.Key, content.GetItem("test-key").Category);
 
         var sword = content.GetItem("test-sword");
         Assert.Equal(ItemCategory.Weapon, sword.Category);
@@ -2433,19 +2431,18 @@ public class JsonGameContentTests
         Assert.Contains("ghost-mission", Assert.Throws<GameContentException>(() => content.GetMission("ghost-mission")).Message);
     }
 
-    // 任務驗證用的內容：地區 1（有子地區）、2（沒有）、3（禁區）；任務怪 chief 屬於 chief-hunt；全域怪 puff 讓每個地區都有怪
+    // 任務驗證用的內容：地區 1（有子地區）、2（沒有）、3（有子地區）；任務怪 chief 屬於 chief-hunt；全域怪 puff 讓每個地區都有怪
     private const string MissionWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
           "areas": [{ "id": "central", "name": "中", "placeIds": [1, 2, 3] }],
           "places": [
-            { "id": 1, "name": "甲", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10], "restricted": false },
-            { "id": 2, "name": "乙", "subPlaces": [], "recommended": [5, 15], "restricted": false },
-            { "id": 3, "name": "丙", "subPlaces": ["a", "b", "c", "d"], "recommended": [60, 80], "restricted": true }] }
+            { "id": 1, "name": "甲", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10] },
+            { "id": 2, "name": "乙", "subPlaces": [], "recommended": [5, 15] },
+            { "id": 3, "name": "丙", "subPlaces": ["a", "b", "c", "d"], "recommended": [60, 80] }] }
         """;
 
-    // 每個禁區恰好一把鑰匙
     private const string MissionItems =
-        """{ "items": [{ "id": "herb", "name": "藥草", "category": "Material", "price": 1, "shopLevel": 1, "shopSellable": false }, { "id": "gate-key", "name": "丙鑰匙", "category": "Key", "price": 0, "shopLevel": 1, "shopSellable": false, "key": { "placeId": 3, "seconds": 3600 } }] }""";
+        """{ "items": [{ "id": "herb", "name": "藥草", "category": "Material", "price": 1, "shopLevel": 1, "shopSellable": false }] }""";
 
     private const string MissionMonsters = """
         { "monsters": [
@@ -3118,7 +3115,6 @@ public class JsonGameContentTests
         { "\"level\": 2", "\"level\": 0", "chief-hunt", "level" },
         { "\"placeId\": 1, \"daily\": false", "\"placeId\": 7, \"daily\": false", "hunt", "placeId" },
         { "\"placeId\": 1, \"daily\": false", "\"placeId\": null, \"daily\": false", "hunt", "placeId" },
-        { "\"placeId\": 1, \"daily\": false", "\"placeId\": 3, \"daily\": false", "hunt", "禁區" },
         { "\"daily\": false,", "\"daily\": false, \"dailyKills\": [{ \"monsterId\": \"sprite\", \"count\": 2 }],", "hunt", "dailyKills" },
         { "\"daily\": false,", "\"daily\": false, \"dailyRewards\": [{ \"money\": 1 }],", "hunt", "dailyRewards" },
         { "\"count\": 3", "\"count\": 0", "hunt", "count" },
@@ -3394,62 +3390,6 @@ public class JsonGameContentTests
         Assert.Contains(offendingId, message);
         Assert.Contains(expected, message);
     }
-
-    // 鑰匙驗證用的地區：1 一般、17 禁區
-    private const string KeyWorld = """
-        { "startingPlaceId": 1, "startingSubPlace": 1,
-          "areas": [{ "id": "central", "name": "中", "placeIds": [1, 17] }],
-          "places": [
-            { "id": 1, "name": "甲", "subPlaces": ["a", "b", "c", "d"], "recommended": [1, 10], "restricted": false },
-            { "id": 17, "name": "禁", "subPlaces": [], "recommended": [60, 80], "restricted": true }] }
-        """;
-
-    private const string ValidKey =
-        """{ "id": "cave-key", "name": "鑰", "category": "Key", "price": 0, "shopLevel": 1, "shopSellable": false, "key": { "placeId": 17, "seconds": 3600 } }""";
-
-    private static void AssertKeyRejects(string items, string offendingId, string expected)
-    {
-        var directory = Directory.CreateTempSubdirectory("ebo-content-");
-        try
-        {
-            File.WriteAllText(Path.Combine(directory.FullName, "monsters.json"), ValidMonsters);
-            File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), ValidJobs);
-            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
-            File.WriteAllText(Path.Combine(directory.FullName, "world.json"), KeyWorld);
-            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), $$"""{ "items": [{{items}}] }""");
-            File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
-            File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
-            WriteCompanionContent(directory.FullName);
-            var message = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName)).Message;
-            Assert.Contains(offendingId, message);
-            Assert.Contains(expected, message);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Items_RejectKeyForUnrestrictedPlace() =>
-        AssertKeyRejects($"{ValidKey}, {ValidKey.Replace("cave-key", "plain-key").Replace("\"placeId\": 17", "\"placeId\": 1")}", "plain-key", "禁區");
-
-    [Fact]
-    public void Items_RejectSecondKeyForSamePlace() =>
-        AssertKeyRejects($"{ValidKey}, {ValidKey.Replace("cave-key", "spare-key")}", "spare-key", "17");
-
-    [Fact]
-    public void Items_RejectKeySpecOnNonKeyCategory() =>
-        AssertKeyRejects($"{ValidKey}, {ValidOre.Replace("\"price\": 10", "\"key\": { \"placeId\": 17, \"seconds\": 60 }, \"price\": 10")}", "ore", "key");
-
-    // 其餘鑰匙規則：沒有 key、秒數超出 60～604 800、禁區沒有鑰匙
-    [Theory]
-    [InlineData(", \"key\": { \"placeId\": 17, \"seconds\": 3600 }", "", "key")]
-    [InlineData("\"seconds\": 3600", "\"seconds\": 59", "seconds")]
-    [InlineData("\"seconds\": 3600", "\"seconds\": 604801", "seconds")]
-    [InlineData("\"category\": \"Key\", \"price\": 0, \"shopLevel\": 1, \"shopSellable\": false, \"key\": { \"placeId\": 17, \"seconds\": 3600 }", "\"category\": \"Material\", \"price\": 0, \"shopLevel\": 1, \"shopSellable\": false", "17")]
-    public void Items_RejectInvalidKeys(string validField, string invalidField, string expected) =>
-        AssertKeyRejects(Replace(ValidKey, validField, invalidField), expected == "17" ? "17" : "cave-key", expected);
 
     private static string InnRejection(string inn) =>
         WithInn(inn, directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message);

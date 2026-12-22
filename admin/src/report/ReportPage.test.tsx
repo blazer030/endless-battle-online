@@ -31,7 +31,6 @@ type Matchup = BalanceReport["matchups"][number]
 const plainMatchup = (jobId: string, jobName: string, values: Partial<Matchup>): Matchup => ({
   placeId: 1,
   placeName: "平原",
-  restricted: false,
   statTotal: 5,
   jobId,
   jobName,

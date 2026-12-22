@@ -7,8 +7,7 @@ public sealed record PlaceDefinition(
     string Name,
     string AreaId,
     IReadOnlyList<SubPlaceDefinition> SubPlaces,
-    LevelRange Recommended,
-    bool Restricted)
+    LevelRange Recommended)
 {
     public bool HasSubPlaces => SubPlaces.Count > 0;
 

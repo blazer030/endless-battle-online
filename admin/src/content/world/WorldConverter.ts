@@ -1,5 +1,5 @@
 import type { components } from "../../api/schema"
-import { parseArray, parseBoolean, parseNumber, parseObject, parseString } from "../shared/parse"
+import { parseArray, parseNumber, parseObject, parseString } from "../shared/parse"
 import { AreaVo, PlaceVo } from "./WorldVo"
 
 export type AreaDto = components["schemas"]["AreaRecord"]
@@ -36,7 +36,6 @@ export const PlaceConverter = {
       subPlaceNames: parseArray(dto.subPlaceNames, `${path}.subPlaceNames`, parseString),
       recommendedMinimum: parseNumber(recommended.minimum, `${recommendedPath}.minimum`),
       recommendedMaximum: parseNumber(recommended.maximum, `${recommendedPath}.maximum`),
-      restricted: parseBoolean(dto.restricted, `${path}.restricted`),
       drops: parseArray(dto.drops, `${path}.drops`, (item, itemPath) => {
         const drop = parseObject(item, itemPath)
         return {
@@ -53,7 +52,6 @@ export const PlaceConverter = {
       name: vo.name,
       subPlaceNames: [...vo.subPlaceNames],
       recommendedLevel: { minimum: vo.recommendedMinimum, maximum: vo.recommendedMaximum },
-      restricted: vo.restricted,
       drops: vo.drops.map((drop) => ({ ...drop })),
     }
   },

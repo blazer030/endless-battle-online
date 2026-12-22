@@ -13,8 +13,7 @@ public class PlaceMoveTests
         $"地區{id}",
         "area",
         Enumerable.Range(1, subPlaceCount).Select(index => new SubPlaceDefinition(index, $"子地區{index}")).ToList(),
-        new LevelRange(1, 10),
-        Restricted: false);
+        new LevelRange(1, 10));
 
     private static IReadOnlyList<string> Evaluate(PlaceDefinition target, int? subPlace) =>
         PlaceMove.Evaluate(TestCharacters.Default(1, "測試者", 1, 1, Now), target, subPlace);

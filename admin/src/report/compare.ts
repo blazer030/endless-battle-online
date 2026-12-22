@@ -71,10 +71,7 @@ export function matchupTable(
     columns,
     rows: places.map((place) => ({
       key: String(place.placeId),
-      label: [
-        place.restricted ? `${place.placeName}（禁區）` : place.placeName,
-        String(place.statTotal),
-      ],
+      label: [place.placeName, String(place.statTotal)],
       cells: bestMarked(
         report.matchups.filter((row) => row.placeId === place.placeId),
         (row) => displayedNumber(row, metric),

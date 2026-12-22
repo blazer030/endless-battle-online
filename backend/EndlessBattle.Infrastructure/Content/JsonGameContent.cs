@@ -43,8 +43,6 @@ public sealed class JsonGameContent : IGameContent
     private const int MaximumPercent = 100;
     private const double MaximumAreaExperienceMultiplier = 100;
     private const int MaximumExchangeQuantity = 99;
-    private const int MinimumKeySeconds = 60;
-    private const int MaximumKeySeconds = 604_800;
     private const double MinimumElixirMultiplier = 1.01;
     private const double MaximumElixirMultiplier = 3.00;
     private const int MinimumElixirSeconds = 60;
@@ -238,7 +236,6 @@ public sealed class JsonGameContent : IGameContent
             items[item.Id] = named;
         }
 
-        ValidateKeys(allItems, allPlaces);
         ValidateBoxes(allItems);
 
         foreach (var monster in allMonsters)
@@ -523,6 +520,11 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"地區 id 重複：{entry.Id}");
             }
 
+            if (entry.UnknownKeys?.ContainsKey("restricted") == true)
+            {
+                throw new GameContentException($"地區 {entry.Id} 還有已移除的欄位「restricted」：每個地點都能直接進出");
+            }
+
             if (entry.SubPlaces.Count is not (0 or SubPlacesPerPlace))
             {
                 throw new GameContentException($"地區 {entry.Id} 的子地區必須是 0 或 {SubPlacesPerPlace} 個");
@@ -579,8 +581,7 @@ public sealed class JsonGameContent : IGameContent
                 entry.Name,
                 areaOfPlace[entry.Id],
                 entry.SubPlaces.Select((name, index) => new SubPlaceDefinition(index + 1, name)).ToList(),
-                new LevelRange(entry.Recommended[0], entry.Recommended[1]),
-                entry.Restricted)
+                new LevelRange(entry.Recommended[0], entry.Recommended[1]))
             {
                 Drops = entry.Drops?.Select(drop => new DropEntry(drop.ItemId, drop.DropRarity)).ToList() ?? [],
             })
@@ -940,7 +941,7 @@ public sealed class JsonGameContent : IGameContent
             Require(RatingValues(item.Bonus).All(value => value >= 0), $"裝備 {id} 的戰鬥值加成不可為負");
             Require(item.Bonus.ArmorPenetration >= 0, $"裝備 {id} 的 armorPenetration 不可為負");
             Require(item.Consumable == ConsumableKind.None && item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0 && item.Amount == 0
-                    && item.Refine is null && item.Stone is null && item.Key is null && item.Elixir is null,
+                    && item.Refine is null && item.Stone is null && item.Elixir is null,
                 $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、key、elixir");
             return;
         }
@@ -1005,17 +1006,6 @@ public sealed class JsonGameContent : IGameContent
             Require(item.Stone is null, $"道具 {id} 不是魔石，不能有 stone");
         }
 
-        if (item.Category == ItemCategory.Key)
-        {
-            Require(item.Key is not null, $"鑰匙 {id} 必須有 key");
-            Require(item.Key.Seconds is >= MinimumKeySeconds and <= MaximumKeySeconds,
-                $"鑰匙 {id} 的 seconds 必須在 {MinimumKeySeconds}～{MaximumKeySeconds}");
-        }
-        else
-        {
-            Require(item.Key is null, $"道具 {id} 不是鑰匙，不能有 key");
-        }
-
         if (item.Consumable == ConsumableKind.PetEgg)
         {
             Require(item.EggPlaceId is not null, $"寵物蛋 {id} 必須有 eggPlaceId");
@@ -1039,36 +1029,6 @@ public sealed class JsonGameContent : IGameContent
         else
         {
             Require(item.Elixir is null, $"道具 {id} 不是密藥，不能有 elixir");
-        }
-    }
-
-    // 鑰匙必須指向禁區，每個禁區恰好一把
-    private static void ValidateKeys(IReadOnlyList<ItemDefinition> items, IReadOnlyList<PlaceDefinition> places)
-    {
-        var restricted = places.Where(place => place.Restricted).Select(place => place.Id).ToHashSet();
-        var keyed = new HashSet<int>();
-        foreach (var item in items)
-        {
-            if (item.Key is not { PlaceId: var placeId })
-            {
-                continue;
-            }
-
-            if (!restricted.Contains(placeId))
-            {
-                throw new GameContentException($"鑰匙 {item.Id} 的 placeId {placeId} 不是禁區");
-            }
-
-            if (!keyed.Add(placeId))
-            {
-                throw new GameContentException($"禁區 {placeId} 的鑰匙不只一把：{item.Id}");
-            }
-        }
-
-        var missing = restricted.Except(keyed).Order().ToList();
-        if (missing.Count > 0)
-        {
-            throw new GameContentException($"禁區 {string.Join("、", missing)} 沒有鑰匙");
         }
     }
 
@@ -1370,7 +1330,6 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"任務 {id} 的 placeId 必須是存在的地區：{mission.PlaceId?.ToString() ?? "null"}");
         }
 
-        Require(!place.Restricted, $"的地區 {place.Id} 是禁區");
         Require(mission.Kills.Count > 0 || mission.Deliver.Count > 0 || mission.DeliverPet is not null, "至少要有擊殺目標（kills）、交付道具（deliver）或交付寵物（deliverPet）");
         Require(mission.DailyKills.Count == 0, "不是每日任務，不能有 dailyKills");
         Require(mission.DailyPets.Count == 0, "不是每日任務，不能有 dailyPets");
@@ -2052,6 +2011,11 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"道具 {entry.Id} 不能有 element：裝備沒有屬性");
         }
 
+        if (entry.UnknownKeys?.ContainsKey("key") == true)
+        {
+            throw new GameContentException($"道具 {entry.Id} 還有已移除的欄位「key」：鑰匙只是交付用的道具");
+        }
+
         var refine = entry.Refine is { } spec
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
@@ -2084,7 +2048,6 @@ public sealed class JsonGameContent : IGameContent
             entry.Bound,
             refine,
             stone,
-            entry.Key,
             entry.Elixir is { } elixir
                 ? new ElixirSpec(
                     TryParseBuffKind(elixir.Kind, out var kind) ? kind : throw new GameContentException($"道具 {entry.Id} 的 elixir.kind 無法辨識：{elixir.Kind}"),
@@ -2157,7 +2120,12 @@ public sealed class JsonGameContent : IGameContent
     private sealed record AreaEntry(string Id, string Name, IReadOnlyList<int> PlaceIds, double? ExperienceMultiplier);
 
     private sealed record PlaceEntry(
-        int Id, string Name, IReadOnlyList<string> SubPlaces, int[] Recommended, bool Restricted, IReadOnlyList<DropContentEntry>? Drops);
+        int Id, string Name, IReadOnlyList<string> SubPlaces, int[] Recommended, IReadOnlyList<DropContentEntry>? Drops)
+    {
+        // 不認得的鍵收在這裡，用來擋下已移除的 restricted
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
+    }
 
     private sealed record EncounterFile(IReadOnlyList<EncounterEntry> Encounters);
 
@@ -2283,7 +2251,6 @@ public sealed class JsonGameContent : IGameContent
         bool Bound,
         RefineEntry? Refine,
         StoneEntry? Stone,
-        AreaKeySpec? Key,
         ElixirEntry? Elixir,
         WeaponSkillSpec? WeaponSkill,
         int? EggPlaceId) : StatKeysEntry;

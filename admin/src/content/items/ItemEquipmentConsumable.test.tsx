@@ -37,7 +37,7 @@ describe("ItemConverter", () => {
         category: "Body",
         bonus: stats({ physicalArmor: 5 }),
         weaponSkill: { skillId: "skill-1", level: 1, activationRate: 5 },
-        key: { placeId: 1, seconds: 60 },
+        elixir: { kind: "Attack", multiplier: 1.05, seconds: 60 },
         holes: 1,
       }),
     )

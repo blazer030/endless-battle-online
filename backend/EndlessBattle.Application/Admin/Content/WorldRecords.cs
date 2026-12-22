@@ -27,8 +27,6 @@ public sealed record PlaceRecord : IContentRecord
 
     public required ContentRange RecommendedLevel { get; init; }
 
-    public required bool Restricted { get; init; }
-
     // 打贏後接在怪物的掉落之後擲；內容檔沒寫是空的
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 

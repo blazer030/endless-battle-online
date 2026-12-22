@@ -58,7 +58,7 @@ describe("AreaConverter", () => {
 
 describe("PlaceConverter", () => {
   it("keeps every field through toVo and toDto", () => {
-    const dto = placeDto({ restricted: true, drops: [{ itemId: "item-7", dropRarity: 40 }] })
+    const dto = placeDto({ drops: [{ itemId: "item-7", dropRarity: 40 }] })
 
     expect(PlaceConverter.toDto(PlaceConverter.toVo(dto))).toEqual(dto)
   })
@@ -103,14 +103,16 @@ describe("AreaListPage", () => {
 })
 
 describe("PlaceListPage", () => {
-  it("shows only restricted places with the restriction filter", async () => {
+  // 規格 admin-console「The places page has no restricted setting」
+  it("has no restricted setting in the list or the form", async () => {
     renderPage("/places")
     await screen.findByRole("row", { name: /^1 / })
 
-    await chooseOption(screen.getByRole("combobox", { name: "是否禁區" }), "禁區")
+    expect(screen.queryByRole("combobox", { name: "是否禁區" })).not.toBeInTheDocument()
+    expect(screen.queryByText("禁區")).not.toBeInTheDocument()
 
-    expect(screen.getByRole("row", { name: /^3 / })).toBeInTheDocument()
-    expect(screen.queryByRole("row", { name: /^1 / })).not.toBeInTheDocument()
+    const dialog = await openEdit("3")
+    expect(within(dialog).queryByRole("checkbox", { name: "禁區" })).not.toBeInTheDocument()
   })
 
   it("filters by area and shows the area name", async () => {
@@ -133,7 +135,6 @@ describe("PlaceListPage", () => {
     const maximum = within(dialog).getByLabelText("推薦等級最大")
     await userEvent.clear(maximum)
     await userEvent.type(maximum, "12")
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "禁區" }))
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastBody<PlaceDto>(calls, "PUT")).toBeDefined())
@@ -141,7 +142,6 @@ describe("PlaceListPage", () => {
       ...places[0],
       subPlaceNames: ["香茅綠地", "綠風草地", "白沙海灣"],
       recommendedLevel: { minimum: 1, maximum: 12 },
-      restricted: true,
     })
   })
 

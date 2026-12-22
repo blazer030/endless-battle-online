@@ -77,7 +77,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 BoxClass = stone.BoxClass,
             }
             : null,
-        Key = entry.Key,
         Elixir = entry.Elixir is { } elixir
             ? new ItemElixirRecord { Kind = ToElixirKind(elixir.Kind, entry.Id), Multiplier = elixir.Multiplier, Seconds = elixir.Seconds }
             : null,
@@ -147,7 +146,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 BoxClass = stone.BoxClass,
             }
             : null,
-        Key = record.Key,
         Elixir = record.Elixir is { } elixir
             ? new ElixirEntry { Kind = ElixirKindsInFile[elixir.Kind], Multiplier = elixir.Multiplier, Seconds = elixir.Seconds }
             : null,
@@ -284,9 +282,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StoneEntry? Stone { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public ItemKeyRecord? Key { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ElixirEntry? Elixir { get; init; }

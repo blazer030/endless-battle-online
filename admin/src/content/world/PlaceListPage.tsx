@@ -1,18 +1,6 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { useQuery } from "@tanstack/react-query"
-import {
-  Button,
-  Checkbox,
-  Col,
-  Form,
-  Input,
-  InputNumber,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from "antd"
+import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Table } from "antd"
 import { useState } from "react"
 import { namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
@@ -30,7 +18,6 @@ type PlaceFormValues = {
   subPlaceNames: string[]
   recommendedMinimum: number
   recommendedMaximum: number
-  restricted: boolean
   drops: { itemId: string; dropRarity: number }[]
 }
 
@@ -40,7 +27,6 @@ const blankPlaceValues: PlaceFormValues = {
   subPlaceNames: [],
   recommendedMinimum: 1,
   recommendedMaximum: 1,
-  restricted: false,
   drops: [],
 }
 
@@ -50,7 +36,6 @@ const placeToValues = (place: PlaceVo): PlaceFormValues => ({
   subPlaceNames: [...place.subPlaceNames],
   recommendedMinimum: place.recommendedMinimum,
   recommendedMaximum: place.recommendedMaximum,
-  restricted: place.restricted,
   drops: place.drops.map((drop) => ({ ...drop })),
 })
 
@@ -74,11 +59,6 @@ function PlaceFields({ mode }: { mode: "edit" | "create" }) {
         <Col span={12}>
           <Form.Item name="name" label="名稱" rules={[requiredText("名稱")]}>
             <Input />
-          </Form.Item>
-        </Col>
-        <Col span={6}>
-          <Form.Item name="restricted" valuePropName="checked" style={{ marginTop: 30 }}>
-            <Checkbox>禁區</Checkbox>
           </Form.Item>
         </Col>
         <Col span={6}>
@@ -125,7 +105,6 @@ export function PlaceListPage() {
   })
   const [search, setSearch] = useState("")
   const [areaFilter, setAreaFilter] = useState<string>()
-  const [restrictedFilter, setRestrictedFilter] = useState<boolean>()
   const [editor, setEditor] = useState<ContentEditorState<PlaceVo>>(null)
 
   const all = places.data ?? []
@@ -134,8 +113,7 @@ export function PlaceListPage() {
   const rows = all.filter(
     (place) =>
       matchesSearch(place, search) &&
-      (areaFilter === undefined || areaOf(place)?.id === areaFilter) &&
-      (restrictedFilter === undefined || place.restricted === restrictedFilter),
+      (areaFilter === undefined || areaOf(place)?.id === areaFilter),
   )
 
   return (
@@ -160,18 +138,6 @@ export function PlaceListPage() {
             onChange={setAreaFilter}
             options={namedChoices(areaList)}
           />
-          <Select
-            allowClear
-            aria-label="是否禁區"
-            placeholder="是否禁區"
-            style={{ width: 120 }}
-            value={restrictedFilter}
-            onChange={setRestrictedFilter}
-            options={[
-              { value: true, label: "禁區" },
-              { value: false, label: "一般" },
-            ]}
-          />
         </>
       }
     >
@@ -183,16 +149,7 @@ export function PlaceListPage() {
         pagination={{ pageSize: contentPageSize, showSizeChanger: false }}
         columns={[
           { key: "id", title: "id", dataIndex: "id" },
-          {
-            key: "name",
-            title: "名稱",
-            render: (_, place) => (
-              <>
-                {place.name}
-                {place.restricted && <Tag style={{ marginLeft: 8 }}>禁區</Tag>}
-              </>
-            ),
-          },
+          { key: "name", title: "名稱", dataIndex: "name" },
           { key: "area", title: "大陸", render: (_, place) => areaOf(place)?.name ?? "" },
           {
             key: "recommended",

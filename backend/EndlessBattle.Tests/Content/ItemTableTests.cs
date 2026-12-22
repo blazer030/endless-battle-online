@@ -99,23 +99,6 @@ public partial class ItemTableTests
             item => Assert.Equal((ItemCategory.Material, (RefineStoneSpec?)null), (item.Category, item.Refine)));
     }
 
-    // 原版地區鑰匙表：禁區 17～20 各一把，86 400 秒；不在商店販賣，只能從勳章所兌換
-    [Fact]
-    public void Keys_OnePerRestrictedPlace()
-    {
-        var keys = Content.AllItems.Where(item => item.Category == ItemCategory.Key).ToList();
-
-        Assert.Equal(
-            [("item-1338", "洞窟鑰匙", 17), ("item-1339", "日末鑰匙", 18), ("item-1405", "靜止鑰匙", 19), ("item-1522", "黑曜鑰匙", 20)],
-            keys.Select(item => (item.Id, item.Name, item.Key!.PlaceId)));
-        Assert.Equal(
-            Content.AllPlaces.Where(place => place.Restricted).Select(place => place.Id).Order(),
-            keys.Select(item => item.Key!.PlaceId).Order());
-        Assert.All(keys, key => Assert.Equal(
-            (86_400, ConsumableKind.None, false),
-            (key.Key!.Seconds, key.Consumable, key.ShopSellable)));
-    }
-
     // 保留的自訂消耗品：寶箱、寶盒、寵物蛋不在商店販賣（從勳章所兌換）；背包擴充券另見 BagExpansionTicket_IsSoldAtShopLevel4
     [Fact]
     public void KeptConsumables_MatchTable()
