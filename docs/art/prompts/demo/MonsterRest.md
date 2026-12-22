@@ -29,6 +29,8 @@
 | monster-1039 藍晶魔石 | 施法腳邊的小水晶變成 5 根（其他格 3 根） | 第一次只降到 4 根；第二次指明拿掉左邊上面那根才對 |
 | monster-1041 礦脈晶蟲 | 立繪近側 4 隻腳、戰鬥圖腳數每格不同、施法水晶沒往前指 | 先修立繪再修戰鬥圖兩次；受擊格最後用程式墊一隻遠側的腳（`bug_foot.py`） |
 | monster-1043 水晶王 | 倒下頭上和地上各一頂王冠 | 寫明只有一頂、頭是光的 |
+| monster-1012 沼地毒蛛、monster-1016 腐葉甲蟲 | 使用者：倒下不適合整個翻身 | 倒下改成腿軟趴在地上、方向跟待機一樣；只換第 5 格（`down.sh`、`down.py`），缺的腳從同一格複製一隻墊在後面 |
+| monster-1015 沼原餓狼 | 使用者：倒下的頭變形（頭轉向右、臉卻是正面） | 改成趴著、朝左，寫明頭的形狀與角度跟第 1 格一樣 |
 
 學到的：
 
@@ -36,6 +38,8 @@
 - 只有一兩格少一隻腳時，用程式從別版取一隻墊在身體後面，比一直重產快。
 - 五官規則只寫「眼睛和嘴」時，鼻子會在受擊、倒下漏掉；王者之路起改成「圖 2 有的五官每格都要畫」，就沒再漏。
 - 零件數量不對時，寫「有幾個、要幾個、拿掉哪一個（位置）」；只寫「剛好三個」常常改不到。
+- 腳多或四隻腳的怪物，倒下用「腿軟趴在地上、方向跟待機一樣」，不要整隻翻過來，也不要把頭轉到另一邊。
+- 只要改一格時，讓 Codex 重畫整排、只取那一格併回原圖，其他格就不會跟著變。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -576,6 +580,24 @@ hands: SCEPTER RULE, for every cell: exactly ONE straight scepter, always held i
 
 ## 修圖提示詞
 
+### 1012-down
+
+```text
+Image 1 is a finished row of five battle poses of the same swamp spider; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the spider is NOT turned over any more. It stands the right way up, facing LEFT like in pose 1, and has collapsed flat onto its belly: the legs gave way, so the big purple abdomen (behind, on the right) sags low on the ground like a deflated ball, slightly flattened, the duckweed leaf on top hanging limp, and the fuzzy green head rests with its chin on the ground at the left. The head has the same shape and the same tuft as in pose 1. All EIGHT striped legs lie limp and flat on the ground, sprawled out to the sides, four on the left half and four on the right half, every foot visible and separate.
+Face, the right way up: two swirly eyes, a wavy mouth below them, the same two short fangs pointing down.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1012-down3
+
+```text
+Image 1 is a finished row of five battle poses of the same swamp spider; image 2 is its portrait. Redraw exactly the same row and correct ONE thing in pose 5, the last one (collapsed flat on its belly, swirly eyes): only SIX legs are visible there, two at the left of the head and four at the right. It must have EIGHT.
+Add exactly TWO more limp striped legs, in the same style and size, lying flat on the ground behind the body: one more at the LEFT, coming out from behind the head above the two that are already there, its foot pointing up-left; and one more at the far RIGHT, coming out from behind the purple abdomen above the last one, its foot pointing right. Final count in pose 5: three at the left, five at the right, every foot visible and separate.
+Everything else in pose 5 stays: the sagging abdomen, the head, the face with two fangs, the other six legs.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
 ### 1012-portrait
 
 ```text
@@ -600,12 +622,48 @@ Replace both fists: each of the two thick dark-green vines hangs down at its sid
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1015-down
+
+```text
+Image 1 is a finished row of five battle poses of the same marsh wolf; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the wolf has collapsed flat onto its belly, facing LEFT like in pose 1: chest, belly and chin on the ground, the head lying at the LEFT, the bushy tail lying limp on the ground at the RIGHT. The head must have exactly the same shape and the same three-quarter view as in pose 1: one long muzzle pointing to the lower left with the nose at its end, a pointed ear on each side (the notched one as in pose 1), the ears now drooping; do not twist or deform the head and do not turn it to the right. The two front legs lie stretched forward to the left on the ground, on either side of the muzzle, the two hind legs are splayed out behind; exactly FOUR legs, all visible and separate, dark paws.
+Face: two swirly eyes, a wavy mouth on the muzzle, a small pink tongue hanging out at the front.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
 ### 1015-sheet
 
 ```text
 Image 1 is a finished row of five battle poses of the same wolf. Redraw exactly the same row and correct ONE mistake: in pose 5 (fallen on its side, at the far right) only three legs are visible, a wolf has FOUR.
 In pose 5 add the missing second FRONT leg: next to the front leg that lies on the ground beside its head, one more front leg, slightly behind it, stretched out toward the left, same pale fur and same mud-dark paw. The two hind legs at the far left stay as they are. Final count in pose 5: two front paws and two hind paws, four paws clearly separate. Poses 1 to 4 stay exactly as they are.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1016-down
+
+```text
+Image 1 is a finished row of five battle poses of the same leaf beetle; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the beetle is NOT turned over any more. It stands the right way up, facing LEFT like in pose 1, and has collapsed flat onto its belly: the legs gave way, the domed leaf shell sits low on the ground, tilted a little to one side, the tiny mushroom on top drooping to the right. The dark-brown head lies with its chin on the ground at the left, the same shape as in pose 1, ONE horn on its nose pointing left, the two antennae hanging limp. Exactly SIX short legs sprawled out flat on the ground around the body, three near and three far, every foot visible and separate.
+Face, the right way up: two swirly eyes, a wavy mouth below them.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1016-down2
+
+```text
+Image 1 is a finished row of five battle poses of the same leaf beetle; image 2 is its portrait. Redraw exactly the same row and correct ONLY the HEAD in pose 5, the last one (collapsed flat on its belly, swirly eyes). Two things are wrong there: the HORN is missing and the head is a square box.
+In pose 5 draw the head exactly like the head in pose 1: a ROUND dark-brown ball of the same size, olive leaf hood on top, and ONE thick, blunt, cream-colored HORN on its nose, curving out to the LEFT past the edge of the face, as big as in pose 1. The round head simply rests with its chin on the ground at the left. The two antennae with pale round tips hang limp from the top of the head, both on the hood, not in front of the eyes. Face: two swirly eyes, a wavy mouth below them.
+Everything else in pose 5 stays: the low leaf shell, the drooping mushroom, and exactly SIX short legs sprawled flat on the ground, three near and three far, every foot visible.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1016-down3
+
+```text
+Image 1 is a finished row of five battle poses of the same leaf beetle; image 2 is its portrait. Redraw exactly the same row and correct ONE thing in pose 5, the last one (collapsed flat on its belly, swirly eyes): only FIVE feet are visible there, one at the far left under the horn, three in front, one at the far right. It must have SIX.
+Add exactly ONE more limp dark leg with a pale-toed foot, in the same style and size, lying flat on the ground at the far RIGHT end behind the shell, a little above and to the right of the one that is already there. Final count in pose 5: one at the left, three in front, two at the right, every foot visible and separate.
+Everything else in pose 5 stays: the round head, the cream horn, the antennae, the face, the leaf shell, the mushroom, the other five legs.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1016-sheet-v1
