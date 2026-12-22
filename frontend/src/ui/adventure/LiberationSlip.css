@@ -1,0 +1,115 @@
+/* 紙條底下蓋滿整頁的透明層：點外面（含星與分頁）只關紙條 */
+.liberation-slip__outside {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}
+
+/* 解放紙條：純色紙加雙線，不用九宮格圖 */
+.liberation-slip {
+  position: absolute;
+  z-index: 7;
+  right: 6px;
+  top: 47px;
+  width: 256px;
+  box-sizing: border-box;
+  padding: 15px 18px 17px;
+  color: var(--umber-deep);
+  background: var(--paper-sheet);
+  filter: drop-shadow(0 4px 8px rgb(var(--adventure-map-sheet-shadow-rgb) / 0.5));
+  animation: liberation-slip-in var(--liberation-slip-open-duration)
+    cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+.liberation-slip::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 3px double var(--adventure-liberation-rule);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+@keyframes liberation-slip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.liberation-slip__arrow {
+  position: absolute;
+  top: -8px;
+  width: 17px;
+  height: 9px;
+  background: var(--paper-sheet);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.liberation-slip h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+}
+
+.liberation-slip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liberation-slip li {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.liberation-slip li span {
+  min-width: 0;
+}
+
+.liberation-slip small {
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--adventure-liberation-note);
+}
+
+.liberation-slip b {
+  flex: 0 0 auto;
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.liberation-slip li[data-met="true"] b {
+  color: var(--adventure-offline-gain);
+}
+
+.popup__button.liberation-slip__go {
+  display: block;
+  width: 120px;
+  margin: 11px auto 0;
+  padding: 0;
+  font-size: 15px;
+}
+
+.popup__button.liberation-slip__go:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.85);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liberation-slip {
+    animation: none;
+  }
+}

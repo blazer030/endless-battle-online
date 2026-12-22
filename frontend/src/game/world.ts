@@ -1,4 +1,5 @@
 import { knownErrorText } from "./errorText"
+import { formatNumber } from "./format"
 import type { CharacterVo } from "./character"
 
 // 世界地圖（來自 /api/world），由 api/worldData.ts 轉換
@@ -124,6 +125,9 @@ export class WorldAreaVo {
   }
 }
 
+// 可以解放的星與分頁給輔助技術的說明
+export const readyDescription = "可以解放"
+
 // 地圖上的星；只有一顆星的大區不顯示
 export const areaStarViews = ({
   stars: { selected, unlocked, levels },
@@ -143,6 +147,33 @@ export const areaStarViews = ({
   }))
 }
 
+// 解放紙條的一行；met 是這個目標滿了
+export type LiberationRow = {
+  readonly text: string
+  readonly note: string | null
+  readonly amount: string
+  readonly met: boolean
+}
+
+const amountText = (have: number, need: number) => `${formatNumber(have)} / ${formatNumber(need)}`
+
+// 擊殺在前、繳交在後，照任務的順序；持有超過需要時寫到需要的數量
+export const liberationRows = ({ kills, deliver }: Liberation): LiberationRow[] => [
+  ...kills.map(({ monsterName, placeName, minimumMonsterLevel, progress, count }) => ({
+    text: `擊敗 ${monsterName}`,
+    note:
+      minimumMonsterLevel === null ? placeName : `Lv ${minimumMonsterLevel} 以上\u3000${placeName}`,
+    amount: amountText(progress, count),
+    met: progress >= count,
+  })),
+  ...deliver.map(({ itemName, quantity, owned }) => ({
+    text: `交付 ${itemName}`,
+    note: null,
+    amount: amountText(Math.min(owned, quantity), quantity),
+    met: owned >= quantity,
+  })),
+]
+
 export type RecommendationTone = "recommended" | "too-hard" | "too-easy"
 export type RecommendationLabel = { text: string; tone: RecommendationTone }
 
@@ -160,6 +191,9 @@ const mapReasonTexts: Record<string, string> = {
   SUB_PLACE_REQUIRED: "請選擇子地區",
   SUB_PLACE_OUT_OF_RANGE: "子地區不存在",
   SAME_PLACE: "你已經在這裡",
+  OBJECTIVE_INCOMPLETE: "目標還沒達成",
+  ITEMS_MISSING: "道具不夠",
+  STARS_ALL_LIBERATED: "已經全部解放",
 }
 
 // 地圖上失敗彈窗的字：第一個認得的原因，沒有就是連線失敗

@@ -7,6 +7,7 @@ import {
   initialSubPlace,
   mapFailureText,
   placePanel,
+  readyDescription,
   recommendationLabel,
   type WorldAreaVo,
   type WorldPlace,
@@ -14,6 +15,8 @@ import {
 import { mapView } from "../../game/worldMap"
 import {
   LevelJumpMilliseconds,
+  LiberationNextStarMilliseconds,
+  LiberationReadyPulseMilliseconds,
   MapOpenMilliseconds,
   MapPanMilliseconds,
   PinBounceMilliseconds,
@@ -29,9 +32,10 @@ import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { AreaStarCapsule } from "./AreaStarCapsule"
+import { LiberationSlip } from "./LiberationSlip"
 import "./AdventureMap.css"
 
-export type MapApi = Pick<ApiClient, "getWorld" | "moveTo" | "selectStars">
+export type MapApi = Pick<ApiClient, "getWorld" | "moveTo" | "selectStars" | "liberate">
 
 type Props = {
   api: MapApi
@@ -68,6 +72,9 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
   )
   const [failure, setFailure] = useState<string | null>(null)
   const [starChange, setStarChange] = useState<StarChange | null>(null)
+  const [slipOpen, setSlipOpen] = useState(false)
+  // 剛解放的星，動畫播完就清掉
+  const [liberatedStar, setLiberatedStar] = useState<number | null>(null)
   const feedback = useActionFeedback()
 
   useEffect(() => {
@@ -90,6 +97,12 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
     const timer = setTimeout(() => setStarChange(null), starChangeMilliseconds(starChange))
     return () => clearTimeout(timer)
   }, [starChange])
+
+  useEffect(() => {
+    if (liberatedStar === null) return
+    const timer = setTimeout(() => setLiberatedStar(null), LiberationNextStarMilliseconds)
+    return () => clearTimeout(timer)
+  }, [liberatedStar])
 
   const areas = Array.isArray(load) ? load : []
   // 還沒選過分頁時停在目前地點所屬的大陸
@@ -117,26 +130,49 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
     else showFailure(outcome.error)
   }
 
-  // 換星數後等級一律照新的世界清單；讀不到就是讀取失敗，不留舊的
-  const selectStars = async (stars: number) => {
-    if (area === null) return
-    const inArea = area.places.some((candidate) => candidate.id === character.placeId)
+  // 改大陸的星：成功後等級與任務一律照新的世界清單；讀不到就是讀取失敗，不留舊的
+  const changeArea = async (send: () => Promise<void>) => {
     const outcome = await feedback.run(async () => {
-      const change = await api.selectStars(area.id, stars)
-      if (inArea) onBattleRestarted(change)
+      await send()
       return api.getWorld().catch(() => "failed" as const)
     })
-    if (!outcome.ok) {
-      showFailure(outcome.error)
-      return
-    }
-    setLoad(outcome.value)
+    if (outcome.ok) setLoad(outcome.value)
+    else showFailure(outcome.error)
+    return outcome.ok
+  }
+
+  const selectStars = async (area: WorldAreaVo, stars: number) => {
+    const inArea = area.places.some((candidate) => candidate.id === character.placeId)
+    const changed = await changeArea(async () => {
+      const change = await api.selectStars(area.id, stars)
+      if (inArea) onBattleRestarted(change)
+    })
+    if (!changed) return
     setStarChange((current) => ({
       from: area.stars.selected,
       to: stars,
       serial: (current?.serial ?? 0) + 1,
     }))
   }
+
+  const liberate = async (area: WorldAreaVo) => {
+    const liberated = await changeArea(async () => {
+      await api.liberate(area.id)
+    })
+    if (!liberated) return
+    setSlipOpen(false)
+    setLiberatedStar(area.stars.unlocked + 1)
+  }
+
+  // 紙條開著時點星或分頁只關紙條
+  const unlessSlipOpen = (action: () => void) => {
+    if (slipOpen) setSlipOpen(false)
+    else action()
+  }
+
+  // 選中的大陸由下一顆星提示，分頁只提示別的大陸
+  const isReady = (candidate: WorldAreaVo) =>
+    candidate.id !== area?.id && candidate.liberation?.ready === true
 
   // 等級跳動：每次換星數換 key 重播
   const levelJump =
@@ -155,6 +191,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
           "--adventure-map-pan-duration": `${MapPanMilliseconds}ms`,
           "--adventure-map-panel-duration": `${PlacePanelOpenMilliseconds}ms`,
           "--adventure-map-pin-bounce-duration": `${PinBounceMilliseconds}ms`,
+          "--adventure-map-ready-duration": `${LiberationReadyPulseMilliseconds}ms`,
           "--adventure-map-level-jump-duration": `${LevelJumpMilliseconds}ms`,
         } as CSSProperties
       }
@@ -215,7 +252,17 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
         <AreaStarCapsule
           area={area}
           poppedAbove={starChange?.from ?? null}
-          onSelect={(stars) => void selectStars(stars)}
+          liberatedStar={liberatedStar}
+          onSelect={(stars) => unlessSlipOpen(() => void selectStars(area, stars))}
+          onNext={() => setSlipOpen(!slipOpen)}
+        />
+      )}
+      {area !== null && area.liberation !== null && slipOpen && (
+        <LiberationSlip
+          liberation={area.liberation}
+          stars={area.stars}
+          onLiberate={() => void liberate(area)}
+          onClose={() => setSlipOpen(false)}
         />
       )}
       {area !== null && (
@@ -225,13 +272,17 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
               key={candidate.id}
               type="button"
               role="tab"
-              className="adventure-map__tab adventure-map__scroll"
+              className={`adventure-map__tab adventure-map__scroll${isReady(candidate) ? " area-ready" : ""}`}
               aria-selected={candidate.id === area.id}
-              onClick={() => {
-                setAreaId(candidate.id)
-                setStarChange(null)
-                setSelected(null)
-              }}
+              aria-description={isReady(candidate) ? readyDescription : undefined}
+              onClick={() =>
+                unlessSlipOpen(() => {
+                  setAreaId(candidate.id)
+                  setStarChange(null)
+                  setLiberatedStar(null)
+                  setSelected(null)
+                })
+              }
             >
               {candidate.name}
             </button>

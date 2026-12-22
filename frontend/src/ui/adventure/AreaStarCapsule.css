@@ -57,8 +57,108 @@ button.area-star:active {
   }
 }
 
+/* 可以解放：下一顆星與別的大陸的分頁一明一暗 */
+.area-ready {
+  animation: area-ready-glow var(--adventure-map-ready-duration) ease-in-out infinite;
+}
+
+@keyframes area-ready-glow {
+  50% {
+    filter: drop-shadow(0 0 5px var(--adventure-star-glow))
+      drop-shadow(0 0 2px var(--adventure-star-glow-core));
+  }
+}
+
+/* 解放成功：鎖淡掉、星彈大一次加一圈金光；半秒後下一顆換上封蠟紙條 */
+.area-star--liberated {
+  animation: area-star-liberated var(--area-star-liberated-duration)
+    cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes area-star-liberated {
+  0% {
+    transform: scale(0.9);
+  }
+  35% {
+    transform: scale(1.4);
+    filter: brightness(1.25) drop-shadow(0 0 7px var(--adventure-star-glow));
+  }
+}
+
+.area-star--liberated::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: url("../../assets/adventure/star-lock.webp") center / 32px 32px no-repeat;
+  animation: area-star-lock-fade var(--area-star-lock-fade-duration) ease-out;
+}
+
+@keyframes area-star-lock-fade {
+  from {
+    opacity: 1;
+  }
+}
+
+.area-star--liberated::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 0 2px var(--adventure-star-ring);
+  animation: area-star-ring var(--area-star-ring-duration) ease-out var(--area-star-ring-delay);
+}
+
+@keyframes area-star-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.area-star--fresh {
+  animation: area-star-fresh var(--area-star-fresh-duration) linear;
+}
+
+/* 58% ＝ 第 500 毫秒換圖 */
+@keyframes area-star-fresh {
+  0%,
+  57.9% {
+    transform: none;
+    background-image: url("../../assets/adventure/star-lock.webp");
+  }
+  58% {
+    transform: scale(0.55);
+    background-image: url("../../assets/adventure/star-next.webp");
+  }
+  82% {
+    transform: scale(1.18);
+    background-image: url("../../assets/adventure/star-next.webp");
+  }
+}
+
+/* 減少動態時提示不循環，停在最亮的那一格 */
 @media (prefers-reduced-motion: reduce) {
-  .area-star--popped {
+  .area-star--popped,
+  .area-star--liberated,
+  .area-star--liberated::before,
+  .area-star--liberated::after,
+  .area-star--fresh {
     animation: none;
+  }
+
+  .area-ready {
+    animation: none;
+    filter: drop-shadow(0 0 5px var(--adventure-star-glow))
+      drop-shadow(0 0 2px var(--adventure-star-glow-core));
   }
 }
