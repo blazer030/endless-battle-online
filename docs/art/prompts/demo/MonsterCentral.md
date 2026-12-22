@@ -14,7 +14,7 @@
 3. 戰鬥圖附三張圖：戰士貼紙圖看畫風、剛產好的立繪看造型、通用怪物 5 格看排法。
 4. `run.sh` 產圖，`post.py` 後製（立繪 540×540、腳底 y=529；戰鬥圖切格、對齊腳底、加白邊）。
 
-施法格寫明單手（或前肢）往前伸；倒下格寫明頭朝右，這批都沒有翻轉。沒有手的史萊姆寫成身體往前凸出一塊。
+施法格：人型的寫單手往前伸，非人型的用自己的特徵（見「施法格」）；倒下格寫明頭朝右，這批都沒有翻轉。
 
 ## 待機高（輸出像素，戰士 280，Claude 定的）
 
@@ -35,6 +35,26 @@
 ## 已知的小問題
 
 - 淺灣水妖：撲擊與施法都是單手往前伸，輪廓比較像。
+
+## 施法格
+
+使用者定案後說：「人型的怪物施法動作是舉手還ok，但動物或是一些非人型的怪物，伸手好像就有點怪」。非人型的 8 隻只重產施法格，其他 4 格與立繪不變。
+
+| 怪物 | 施法動作 |
+|---|---|
+| 香茅史萊姆 | 頭上的香茅葉整束指向前方 |
+| 草帽菇 | 鼓起臉頰、噘嘴往前吹 |
+| 綠風蜂 | 四片翅膀全部張開，準備搧風 |
+| 草原飛兔 | 四腳著地，長耳朵往前指 |
+| 泥蟾 | 喉囊鼓成大球，準備往前吐 |
+| 白沙蟹 | 兩螯收在身前，鼓起臉頰往前吹 |
+| 洞穴棕熊 | 挺胸伸長脖子，往前大吼 |
+| 謎語貓 | 問號尾巴繞過頭頂往前指 |
+
+- 草地哥布林、淺灣水妖、眠洞幽影維持單手往前伸。
+- 提示詞由 `.design-work/work/monsters-central/cast2/make.py` 產生，附待機格與立繪兩張圖，寫明「不是人，不要用手比劃」。
+- 草帽菇第一次是低頭用草帽對準前方，使用者：「只有草帽菇的帽子有點歪了」。改成帽子跟待機格一樣正，靠鼓臉頰表示施法，一次就對；其他 7 隻都是第一次就用。
+- `post.py` 的 `CAST2` 照不透明面積對齊待機格，再乘微調倍率；香茅史萊姆與泥蟾另外把顏色校正到跟待機格一樣。
 
 ## 飛行高度
 
@@ -60,7 +80,7 @@
   - 倒下格漏畫長鼻子（使用者：「還有倒下的鼻子不見了」）：附那一格與待機格，寫「只補鼻子」，一次就對。
   - 換格在 `post.py` 的 `SWAP`：站姿縮到跟待機格同高，倒下縮到跟原本那格同寬。
 - 白沙蟹戰鬥圖：整張重產，一次就對。
-  - 加 `CLAW RULE`：大螯一律在畫面右側（跟立繪一樣）、小螯在左側。撲擊改成大螯舉高往下砸，施法改成小螯往前伸。
+  - 加 `CLAW RULE`：大螯一律在畫面右側（跟立繪一樣）、小螯在左側。撲擊改成大螯舉高往下砸，施法改成小螯往前伸（施法格後來又換，見「施法格」）。
   - 倒下格寫成「像把待機格上下翻轉，連臉一起」：嘴在眼睛上面、眼柄朝下。
 - 綠風蜂立繪與戰鬥圖（使用者：「綠風蜂腳的數量和刺要注意一下」）：原本立繪只有 4 隻腳，戰鬥圖每格 1～5 隻，撲擊的刺像長在胸口。
   - 立繪：附原圖，寫「只補腳，近側 3 隻、遠側 3 隻，都長在綠色胸毛底下」，一次就對。
@@ -742,4 +762,148 @@ RESULT: the bee has NO legs at all — no brown shapes anywhere except the sting
 KEEP EXACTLY as in image 1 everything else: the leaning-back pose and its angle, the angry face with the open mouth, both antennae swept back, the fur of the head, the short plump striped abdomen, the big dark stinger pointing left, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
 
 No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 香茅史萊姆（monster-1001）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a lemongrass slime in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with the LEMONGRASS LEAVES on its head: the jelly body leans forward to the left and is slightly squashed, and the whole bundle of long lemongrass blades is swung forward so that the tips of the blades point straight LEFT at the enemy, like a brush aimed at a target. The straw band stays at the base of the bundle. The body is one smooth rounded drop shape: NO arm, NO bump, NO tentacle sticking out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, mouth open in a small shout.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 草帽菇（monster-1002）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a straw-hat mushroom in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts by puffing out its CHEEKS, about to blow spores at the enemy: it stands with both feet planted, slightly crouched, its round body squashed a little lower and wider than in image 1, face turned to the LEFT. HAT RULE: the straw hat sits STRAIGHT and centered on its head exactly as in image 1: same shape, same size, same angle, the brim level and covering the head evenly on both sides, the red ribbon and bow in the same place. The hat is NOT tilted, NOT tipped forward and NOT slipping off. Both short arms are pressed back against the sides of the body, little fists clenched. NO arm is raised or stretched out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, both cheeks puffed out very round, lips pursed into a small round O pointing left.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its WINGS: it hovers exactly as in image 1, but its four wings are raised high and spread wide open like a fan above its back, all four clearly visible with their swirl patterns, as if about to beat them and send a gust of wind to the left. Both antennae point forward to the left. The SIX legs stay exactly as in image 1, hanging down under the green chest (three big, three small, alternating); NO leg is stretched forward. The single stinger stays at the tip of the abdomen on the right.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, mouth open in a shout.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 草原飛兔（monster-1004）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a meadow flying hare in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its long EARS: it crouches on all four paws like a real hare, both front paws on the ground, body low and tense, and both long ears are swung forward so that their tips point LEFT at the enemy. The leaf scarf flutters behind it to the right. NO paw is raised or stretched out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, mouth open in a shout.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 泥蟾（monster-1006）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a mud toad in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its THROAT and MOUTH: it sits like a real toad, both front feet planted flat on the ground, the pale throat sac blown up into one huge round balloon under its chin, the head lifted and the wide mouth just opening toward the LEFT, as if about to spit at the enemy. NO front foot is raised or stretched out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, wide mouth slightly open.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 白沙蟹（monster-1007）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a white-sand crab in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its MOUTH: it stands firmly on its legs with the front of its shell tilted up, so that the small round mouth faces the enemy on the LEFT, as if about to blow bubbles; the eye stalks lean forward to the left. Both claws are folded down in front of it, resting on the ground and closed: the BIG claw on the RIGHT side of the picture and the SMALL claw on the LEFT side, exactly as in image 1. NO claw is raised or stretched out. The spiral seashell and the seaweed stay on top of the shell.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, cheeks puffed, mouth a small round O.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 洞穴棕熊（monster-1009）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a cave brown bear in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with a ROAR: it stands upright on its hind legs, chest puffed out, both front legs hanging down and slightly back at its sides, and it stretches its neck and head forward to the LEFT, muzzle pointing at the enemy, mouth wide open in a mighty roar. NO paw is raised or stretched forward. The moss and pebbles on its shoulders stay.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, mouth open very wide with small rounded teeth.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 謎語貓（monster-1011）施法格（現用）
+
+```text
+Image 1 is a battle sprite of a riddle cat in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its question-mark TAIL: it stands low on its hind legs with both front paws held down against its body, and its long tail is raised high and arched forward over its head, so that the curled question-mark tip hangs in front of and above its face and points LEFT at the enemy, like a wand. The tail has the same length, thickness and pale tip as in image 1 and clearly starts at its back end on the right. The starry scarf stays. NO paw is raised or stretched out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); one eyebrow raised, a sly closed smile.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 草帽菇（monster-1002）施法格第一次（帽子歪，不用）
+
+```text
+Image 1 is a battle sprite of a straw-hat mushroom in its idle pose, facing left. Image 2 is the portrait of the same monster, showing its design. Draw the SAME monster as in image 1, with the same art style, size, proportions, colors, outfit and line weight, in a NEW pose: casting a spell toward the enemy on the LEFT.
+
+POSE: It casts with its STRAW HAT: it stands with both feet planted and bows its head forward so that the round crown of the straw hat is aimed at the LEFT, toward the enemy, as if about to puff spores out of it. The face is still visible under the brim, looking up at the enemy. Both short arms hang down close to the body. NO arm is raised or stretched out.
+
+It is an animal-like monster, not a person: it must not gesture with a hand. The pose must look natural for its kind of body and clearly different from the idle pose.
+
+FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no irises, no pupils); eyebrows slanted down, cheeks puffed, mouth pressed shut.
+
+The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
+
+Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
