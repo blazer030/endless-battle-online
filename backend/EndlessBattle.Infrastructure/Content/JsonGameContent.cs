@@ -250,17 +250,17 @@ public sealed class JsonGameContent : IGameContent
 
         var allEncounters = ReadEncounters(directory, places, allAreas, monsters);
 
-        // 地區沒有怪物就無法遇敵，載入時就擋下；任務怪平常遇不到，不算數。1 星時也要遇得到
+        // 1 星時沒有怪物就無法遇敵，載入時就擋下；任務怪平常遇不到，不算數。沒有自己的列的地點靠全域的列
         foreach (var place in allPlaces)
         {
-            if (!allEncounters.Any(row => monsters[row.MonsterId].MissionId is null && MonsterPool.InPlace(row, place.Id)))
-            {
-                throw new GameContentException($"地區 {place.Id} 沒有任何怪物（含全域怪）");
-            }
-
             if (EncounterStarRules.FindMissingFirstStar(place.Id, allEncounters, monsterId => monsters[monsterId].MissionId is not null) is { } laterRow)
             {
                 throw new GameContentException($"{laterRow.Description}：地區 {place.Id} 在 1 星時沒有自己的怪物");
+            }
+
+            if (!allEncounters.Any(row => row.MinimumStars == 1 && monsters[row.MonsterId].MissionId is null && MonsterPool.InPlace(row, place.Id)))
+            {
+                throw new GameContentException($"地區 {place.Id} 在 1 星時沒有任何怪物（含全域怪）");
             }
         }
 

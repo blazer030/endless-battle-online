@@ -101,6 +101,31 @@ public class EncounterStarsContentTests
         Assert.Contains("地區 20 在 1 星時", message);
     }
 
+    // 地點沒有自己的列時靠全域的列：其中也要有一星就遇得到的，不然 1 星的角色沒有怪可打
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void A_place_that_only_has_global_rows_needs_a_monster_at_one_star(int minimumStars, bool loads)
+    {
+        // 測試神廟自己的列拿掉，另有一列 2 星才出現的全域怪
+        (string, Action<JsonNode>) onlyGlobal = ("encounters.json", file =>
+        {
+            var rows = file["encounters"]!.AsArray();
+            rows.Remove(rows.Single(row => row!["monsterId"]!.GetValue<string>() == "test-guardian"));
+            rows.Add(JsonNode.Parse("""{ "placeId": 0, "monsterId": "test-wraith", "minimumLevel": 1, "maximumLevel": 1, "minimumStars": 2 }"""));
+            rows.Add(JsonNode.Parse($$"""{ "placeId": 0, "monsterId": "test-bat", "minimumLevel": 1, "maximumLevel": 1, "minimumStars": {{minimumStars}} }"""));
+        });
+
+        if (loads)
+        {
+            Assert.NotNull(EditedTestContent.Load(onlyGlobal));
+        }
+        else
+        {
+            Assert.Contains("地區 20 在 1 星時沒有任何怪物", EditedTestContent.Rejected(onlyGlobal).Message);
+        }
+    }
+
     // 任務怪不算數：只剩任務怪是一星時還是沒有怪
     [Fact]
     public void A_mission_monster_does_not_count_as_a_monster_at_one_star()
