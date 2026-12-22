@@ -65,6 +65,7 @@ central-continent-monsters 只剩匯入怪物圖（任務 7.1），程式與內�
 - [x] 5.2 後台表單可以編輯星數、幾星以上與掉落等級（Requirement: The console edits the liberation fields 的數值部分）：`cd admin && pnpm generate:api` 後，大區表單逐星編輯（第一星唯讀、最多五星、只能刪最後一星），遭遇清單與表單多幾星以上，怪物與地點的掉落逐筆多等級下限與上限，API 回報的錯誤顯示在頁面。先寫失敗的 vitest（五星時不能再加、只有第五星能刪；`minimumStars` 3 存檔並出現在清單；掉落下限 15、上限留空送出 15 與 null；API 回報大區錯誤時頁面顯示），再實作；`cd admin && pnpm check` 通過。 [after: 5.1]
 - [x] 5.3 後台的大區表單可以編輯每顆星的解放任務（Requirement: The console edits the liberation fields 的解放任務部分）：第 2 星起每顆星可以改標題、增刪擊殺目標（怪物選單不含任務怪、數量、可留空的最低怪物等級）與繳交道具（道具選單、數量），第 1 星沒有這些欄位；新增一顆星並填好解放任務後能存檔。先寫失敗的 vitest（規格「Editing the liberation mission of a star」送出的紀錄；「The first star has no liberation mission」；加一顆 12、1.2 並填了解放任務的星後送出的紀錄有兩筆），再實作；`cd admin && pnpm check` 通過。 [after: 5.2]
 - [x] 5.4 內容試算表帶新欄位（Requirement: The content sheet carries the liberation fields）：`tools/content-sheet` 匯出大區的 `stars` 子表（含解放任務標題）、其下擊殺與繳交的孫表、遭遇的 `minimumStars`、怪物與地點掉落的兩個等級欄，匯入時空格不寫欄位。先寫失敗的 vitest（官方內容匯出再匯入逐字不變；把一列 `minimumStars` 填 3 後只有那一列多出欄位；改一個解放任務的擊殺數量後只有那顆星變動），再實作；`cd tools/content-sheet && pnpm check` 通過。 [after: 4.6]
+- [ ] 5.5 一星時每個有自己遭遇列的地點都要有自己的怪（Requirement: Encounter rows 的載入檢查；規格「Rows with broken stars are rejected」表的最後第二列）：內容載入時，地點自己的（非全域）遭遇列裡若沒有任何一列是 `minimumStars` 1 且怪物不屬於任務，就丟 `GameContentException`——全域列不算數，因為傭兵遇不到全域怪，否則傭兵在那裡以一星戰鬥會出錯（EBO-dev 2026-12-23 回報的缺口）。先寫失敗測試（地點自己唯一一列是 `minimumStars` 2、另有一列 `minimumStars` 1 的全域列 → 載入失敗並指出地點），再實作；正式內容與 TestContent 仍能載入。 [after: 4.6]
 
 ## 6. 階段六：遊戲前端的星數與解放任務（design「Design Source」）
 
