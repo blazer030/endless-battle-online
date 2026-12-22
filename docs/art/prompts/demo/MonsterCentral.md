@@ -43,12 +43,15 @@
 使用者：「重產吧，另外白沙蟹倒下的時候，身體是反過來的，但臉是正的，還有的確大螫會換來換去，要維持是同一邊」。
 
 - 草地哥布林戰鬥圖：改附第 3 版立繪重產整張，膚色與長鼻子跟立繪一致。
-  - 整張裡的施法格還是把棍子換到另一隻手，所以單獨重產那一格：只附待機格，寫明「只改畫面右側那隻手，橫過胸前往左伸」，一次就對。
-  - 換格在 `post.py` 的 `SWAP`，縮到跟待機格同高。
+  - 整張裡的施法格還是把棍子換到另一隻手，所以單獨重產那一格：只附待機格，寫明「只改畫面右側那隻手，橫過胸前往左伸」，棍子對了，但使用者說「手也伸的太長了」。
+    - 只寫「手縮短」：手縮到胸口，看不出往前伸，不用。
+    - 改成「身體側過來、近側肩膀在身體中間、手跟待機格一樣長、伸到鼻尖附近」，一次就對（現用）。原因是身體正面時手要橫過整個胸口，才會被拉長。
+  - 倒下格漏畫長鼻子（使用者：「還有倒下的鼻子不見了」）：附那一格與待機格，寫「只補鼻子」，一次就對。
+  - 換格在 `post.py` 的 `SWAP`：站姿縮到跟待機格同高，倒下縮到跟原本那格同寬。
 - 白沙蟹戰鬥圖：整張重產，一次就對。
   - 加 `CLAW RULE`：大螯一律在畫面右側（跟立繪一樣）、小螯在左側。撲擊改成大螯舉高往下砸，施法改成小螯往前伸。
   - 倒下格寫成「像把待機格上下翻轉，連臉一起」：嘴在眼睛上面、眼柄朝下。
-- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒。
+- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次。
 - 舊版留在 `.design-work/work/monsters-central/raw/v627/`。
 
 ## 實際送出的提示詞
@@ -459,7 +462,33 @@ IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
 
-### 草地哥布林（monster-1005）施法格
+### 草地哥布林（monster-1005）施法格（現用）
+
+```text
+Image 1 is a goblin in its idle pose (chibi battle sprite). Draw the SAME goblin in the SAME art style, size, proportions, colors, outfit and line weight, in a NEW spell-casting pose, turned MORE SIDEWAYS: its torso is now almost in profile, chest facing the LEFT edge of the image (the enemy is on the left), so we mainly see the side of its body that is nearer to the viewer.
+
+ARMS (exactly two arms, two hands):
+- The NEAR arm (nearer to the viewer, its left arm, EMPTY hand): its shoulder is now in the MIDDLE of the torso because the body is turned sideways. The arm is stretched straight forward to the LEFT at chest height, elbow slightly bent, palm pushed toward the enemy, five fingers spread. The arm is SHORT and stubby: exactly the same length and thickness as the hanging empty arm in image 1. The open hand ends only a little in front of the chest, roughly below the tip of the long nose — clearly in front of the body, but not farther left than the nose tip by more than half a hand.
+- The FAR arm (its right arm, on the other side of the body, partly hidden behind the chest): its fist still holds the wooden club by the handle, the club resting back over the far shoulder, the grey stone head showing behind the head and ear on the right. The fist is visible just in front of the chin or upper chest, ABOVE the outstretched near arm. The club is never in the near hand.
+
+Head: same as image 1, facing left in three-quarter view, same long nose, ears and grass tuft; eyebrows slanted down, mouth open shouting with the small lower fangs; eyes are the same solid black oval dots. Feet apart, the front foot a small step forward to the left. The vest seen from the side (the side panel with the square patch faces the viewer), rope belt with the small pouch on the near hip, green grass skirt, bare three-toed feet.
+
+No magic effect, no glow, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 草地哥布林（monster-1005）倒下格補鼻子（現用）
+
+```text
+Image 1 is a battle sprite of a goblin lying knocked out on its back, but its LONG POINTY NOSE is missing. Image 2 is the same goblin standing, showing the correct nose: a big, long, pointed green nose, about as long as half its head, drawn with a dark outline.
+
+Redraw image 1 with ONE correction: add the long pointy nose. It grows from the middle of the face, between the two swirly eyes and just above the wavy mouth, and points toward the UPPER LEFT, sticking up out of the face (the goblin lies on its back with its face turned up and toward the viewer). It has the same size, length, thickness, skin color, soft shading and dark outline as the nose in image 2, and its tip reaches past the edge of the face so it is clearly visible in the silhouette. It must not cover the swirly eyes; move the wavy mouth slightly lower if needed.
+
+KEEP EXACTLY as in image 1 everything else: the lying pose with the head on the RIGHT and feet on the LEFT, both swirly eyes, the wavy mouth, ears, hair with the grass tuft, vest with the square patch, rope belt, pouch, grass skirt, both hands, both feet, the club lying on the ground at the right, all colors, outlines, size and art style.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 3:2.
+```
+
+### 草地哥布林（monster-1005）施法格第一次重產（手太長，不用）
 
 ```text
 Image 1 is a battle sprite of a goblin in its idle pose. Draw the SAME goblin again in the SAME art style, size, proportions, colors, outfit and line weight, changing ONLY the arm on the RIGHT side of the picture and the expression.
@@ -472,4 +501,16 @@ CHANGE 2: eyebrows slanted down, mouth open shouting; the eyes stay the same sol
 There are exactly two arms and two hands: one fist on the club (left side), one open hand stretched forward (arm coming from the right shoulder). The club must NOT move to the other hand.
 
 No magic effect, no glow, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 草地哥布林（monster-1005）施法格第二次重產（手太短，不用）
+
+```text
+Image 1 is a battle sprite of a goblin casting a spell. Image 2 is the same goblin in its idle pose, showing how SHORT its arms really are. Redraw image 1 with ONE correction: the stretched-out arm is far too long.
+
+CORRECTION: the empty arm (coming from the shoulder on the RIGHT side of the picture) must have the same short, stubby length and the same thickness as the hanging arm in image 2 — from shoulder to fingertips no longer than from its shoulder down to the bottom of the belt pouch in image 2. The arm is bent at the elbow: the short upper arm goes down and forward beside the chest, and the short forearm points toward the LEFT in front of the chest. Because the arm is short, the open hand ends IN FRONT OF THE CHEST, around the middle-left edge of the vest, just below the fist that holds the club. The hand must NOT reach past the end of the club handle or past the left side of the body by more than half a hand. The hand is the same small size as in image 2, open, five fingers spread, palm pushed toward the enemy on the left.
+
+KEEP EXACTLY as in image 1: the other arm holding the club in the fist on the LEFT side of the picture with the club resting back over the shoulder, the stone head behind the head, the head, the angry eyebrows, solid black dot eyes, shouting mouth, long nose, ears, hair with the grass tuft, vest with the square patch, rope belt, pouch, grass skirt, feet, colors, outlines, size and art style.
+
+Exactly two arms and two hands. No magic effect, no glow, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
