@@ -148,18 +148,29 @@ public sealed class WorldService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var area = content.AllAreas.FirstOrDefault(area => area.Id == areaId) ?? throw CannotLiberate(ErrorCodes.AreaUnknown);
-        if (AreaStars.Of(area, await areaStars.ListAsync(character.Id, cancellationToken)).NextLiberation(area) is null)
+        var seen = AreaStars.Of(area, await areaStars.ListAsync(character.Id, cancellationToken));
+        if (seen.NextLiberation(area) is null)
         {
             throw CannotLiberate(ErrorCodes.StarsAllLiberated);
         }
 
-        return await SettleThenAsync(accountId, character => character, (characterId, cancellationToken) => LiberateNextAsync(characterId, area, cancellationToken), cancellationToken);
+        return await SettleThenAsync(
+            accountId,
+            character => character,
+            (characterId, cancellationToken) => LiberateNextAsync(characterId, area, seen.Unlocked, cancellationToken),
+            cancellationToken);
     }
 
-    // 在角色的版本檢查之後執行；檢查不過丟例外，整個交易（含角色的更新）都取消
-    private async Task LiberateNextAsync(long characterId, AreaDefinition area, CancellationToken cancellationToken)
+    // 在角色的版本檢查之後執行；檢查不過丟例外，整個交易（含角色的更新）都取消。
+    // 結算會重讀角色，版本檢查擋不住結算之前就完成的另一次解放，所以上限要跟請求一開始看到的一樣
+    private async Task LiberateNextAsync(long characterId, AreaDefinition area, int seenUnlocked, CancellationToken cancellationToken)
     {
         var stars = AreaStars.Of(area, await areaStars.ListAsync(characterId, cancellationToken));
+        if (stars.Unlocked != seenUnlocked)
+        {
+            throw new ConflictException("星數已被其他請求變更", [ErrorCodes.ConcurrentUpdate]);
+        }
+
         var liberation = stars.NextLiberation(area) ?? throw CannotLiberate(ErrorCodes.StarsAllLiberated);
         if (!liberation.KillsFull(stars))
         {

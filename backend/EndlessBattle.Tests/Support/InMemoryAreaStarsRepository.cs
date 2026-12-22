@@ -9,8 +9,20 @@ public sealed class InMemoryAreaStarsRepository(List<string>? log = null) : IAre
     private readonly Dictionary<(long CharacterId, string AreaId), AreaStars> rows = [];
     private readonly List<string> writes = log ?? [];
 
-    public Task<IReadOnlyList<AreaStars>> ListAsync(long characterId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<AreaStars>>(rows.Where(row => row.Key.CharacterId == characterId).Select(row => row.Value).ToList());
+    // 下一次讀完之後執行一次：用來在那個當下插進別的請求
+    public Func<Task>? AfterNextList { get; set; }
+
+    public async Task<IReadOnlyList<AreaStars>> ListAsync(long characterId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<AreaStars> listed = rows.Where(row => row.Key.CharacterId == characterId).Select(row => row.Value).ToList();
+        if (AfterNextList is { } callback)
+        {
+            AfterNextList = null;
+            await callback();
+        }
+
+        return listed;
+    }
 
     public Task SaveAsync(long characterId, AreaStars stars, CancellationToken cancellationToken)
     {
