@@ -4,7 +4,7 @@
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物（審查中）」頁，板子 `AssetsJMonster1`（產生器 `.design-work/work/assetlib/monster/build.py`）。
 - 還沒匯入 R2，也沒動內容清單。
-- 草地哥布林（monster-1005）沿用樣本，沒有重產。
+- 草地哥布林（monster-1005）的立繪沿用樣本；戰鬥圖原本也沿用，後來照立繪重產（見「重產」）。
 - 其他 10 隻沒有造型圖，造型是 Claude 照名字、屬性、定位想的；立繪與戰鬥圖各一張，20 張都一次就成（每張 70～90 秒，兩條線並行）。
 
 ## 做法
@@ -34,13 +34,26 @@
 
 ## 已知的小問題
 
-- 草地哥布林：戰鬥圖是照第 1 版立繪畫的，膚色比現在的立繪暗、鼻子較短。
 - 綠風蜂：撲擊格的尾針收在身下，不太明顯。
-- 白沙蟹：立繪的大螯在畫面右側，戰鬥圖撲擊、施法往前伸的是畫面左側那隻。
 - 淺灣水妖：撲擊與施法都是單手往前伸，輪廓比較像。
 - 會飛、會飄的（綠風蜂、淺灣水妖、眠洞幽影）後製時一律貼齊腳底線，離地高度要由程式加。
 
+## 重產（2026-12-22）
+
+使用者：「重產吧，另外白沙蟹倒下的時候，身體是反過來的，但臉是正的，還有的確大螫會換來換去，要維持是同一邊」。
+
+- 草地哥布林戰鬥圖：改附第 3 版立繪重產整張，膚色與長鼻子跟立繪一致。
+  - 整張裡的施法格還是把棍子換到另一隻手，所以單獨重產那一格：只附待機格，寫明「只改畫面右側那隻手，橫過胸前往左伸」，一次就對。
+  - 換格在 `post.py` 的 `SWAP`，縮到跟待機格同高。
+- 白沙蟹戰鬥圖：整張重產，一次就對。
+  - 加 `CLAW RULE`：大螯一律在畫面右側（跟立繪一樣）、小螯在左側。撲擊改成大螯舉高往下砸，施法改成小螯往前伸。
+  - 倒下格寫成「像把待機格上下翻轉，連臉一起」：嘴在眼睛上面、眼柄朝下。
+- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒。
+- 舊版留在 `.design-work/work/monsters-central/raw/v627/`。
+
 ## 實際送出的提示詞
+
+白沙蟹、草地哥布林是重產後的版本。
 
 ### 香茅史萊姆（monster-1001）立繪
 
@@ -253,15 +266,15 @@ Image 1 is the art-style reference (a chibi sticker illustration) — use only i
 
 Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
 
-5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. The big claw is always the one on the LEFT side of its body in the picture (closer to the hero).
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. CLAW RULE, for every cell: the crab has ONE big claw and ONE small claw, exactly as in image 2. The BIG claw is always on the RIGHT side of the picture, the SMALL claw is always on the LEFT side of the picture (closer to the hero). They never swap sides and never change size, in all five cells.
 
 FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
 
-(1) idle: standing sideways-on but turned toward the left, both claws raised a little in a guard; eyebrows slanted down, a small stubborn mouth;
-(2) attack: scuttling forward to the left, the big claw thrust far forward to the left and snapping shut, body tilted; eyebrows slanted down, mouth open;
-(3) cast: standing firm, the big claw held straight forward toward the left with its pincer wide open toward the hero, the small claw raised beside it; eyebrows slanted down, mouth open — no magic effect, no bubbles;
-(4) hit: knocked back to the right, tilted up on its back legs, claws flung up; eye stalks bent back, eyes squeezed shut drawn as > <, wavy mouth;
-(5) down: flipped onto its back with its shell on the ground, legs curled in the air, claws limp to the right; swirly eyes, wavy mouth;
+(1) idle: standing turned toward the left, small claw on the left and big claw on the right both raised a little in a guard; eyebrows slanted down, a small stubborn mouth;
+(2) attack: scuttling forward to the left, body tilted toward the left, the BIG claw on the right side raised high above its shell and about to smash down toward the left, the small claw on the left held low; eyebrows slanted down, mouth open;
+(3) cast: standing firm, the SMALL claw on the left side stretched straight forward toward the left with its pincer wide open toward the hero, the BIG claw on the right side held low beside the body; eyebrows slanted down, mouth open — no magic effect, no bubbles;
+(4) hit: knocked back to the right, tilted up on its back legs, small claw flung up on the left, big claw flung up on the right; eye stalks bent back, eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: the WHOLE crab is upside down, lying on its shell — as if the idle drawing had been flipped top to bottom, INCLUDING THE FACE: the shell, the spiral seashell and the seaweed are at the bottom on the ground, the legs stick up into the air at the top, and in the face the wavy mouth is ABOVE the two swirly eyes, with the eye stalks pointing DOWN. The face must not be upright. The big claw hangs limp on the right side, the small claw on the left side;
 
 Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
 
@@ -420,4 +433,43 @@ Style: the same rendering as image 1 — thick dark-brown outlines (bolder on th
 IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 草地哥布林（monster-1005）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a grassland goblin with bright moss-green skin, long pointed ears, a LONG pointy nose, a wide grin with two small lower fangs, smooth leafy-green hair with a small tuft of grass and grain behind one ear, a patched brown leather vest, a skirt of green meadow-grass bundles, a rope belt with a small pouch, bare three-toed feet and a short wooden club with a grey stone bound to its head. Copy its skin color, its long nose and its colors exactly from image 2. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. CLUB RULE, for every cell: the club is always held in the SAME hand as in image 2 — the hand of the arm on the LEFT side of its chest in the picture (its own right hand). It never changes hands. The other hand (its own left hand, the arm on the RIGHT side of its chest in the picture, nearer to the viewer) is always empty.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: standing with knees a little bent, the club held like in image 2, resting back over its shoulder, the empty hand in a loose fist at its side; a cheeky grin showing two small lower fangs;
+(2) attack: lunging forward to the left with a big step, the club (same hand) swung over and down in front of it toward the left, the stone head lowest and furthest left; the empty hand thrown back behind it; eyebrows slanted down, mouth wide open shouting;
+(3) cast: body turned more sideways toward the left, the club still in the same hand and resting back over its shoulder exactly as in cell 1; the EMPTY hand (the arm nearer to the viewer) reaches across in front of its chest and stretches straight forward toward the left at chest height, palm open toward the hero, five fingers spread; eyebrows slanted down, mouth open — no magic effect, no glow;
+(4) hit: knocked back to the right, leaning back with one foot lifted, the club still in the same hand; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its back on the ground with its head toward the RIGHT (away from the hero) and its feet toward the left, the club dropped on the ground beside it; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 草地哥布林（monster-1005）施法格
+
+```text
+Image 1 is a battle sprite of a goblin in its idle pose. Draw the SAME goblin again in the SAME art style, size, proportions, colors, outfit and line weight, changing ONLY the arm on the RIGHT side of the picture and the expression.
+
+KEEP EXACTLY as in image 1: the arm on the LEFT side of the picture still holds the wooden club by its handle in its fist in front of the shoulder, with the club resting back over that shoulder and the grey stone head showing behind the head on the right; the head, the long nose, both ears, the hair with the grass tuft, the vest with its square patch on the RIGHT side panel, the rope belt, the small pouch on the RIGHT side of the belt, the grass skirt and both feet.
+
+CHANGE 1: the empty arm on the RIGHT side of the picture (the arm nearer to the viewer) no longer hangs down. It bends across the front of the chest and stretches straight toward the LEFT at chest height, below the fist that holds the club, passing in front of the vest. Its open hand, five fingers spread, palm facing the enemy, reaches out clearly past the left side of the body. The shoulder of this arm stays on the RIGHT side of the body, so the upper arm and forearm are visible crossing the chest from right to left.
+CHANGE 2: eyebrows slanted down, mouth open shouting; the eyes stay the same solid black oval dots.
+
+There are exactly two arms and two hands: one fist on the club (left side), one open hand stretched forward (arm coming from the right shoulder). The club must NOT move to the other hand.
+
+No magic effect, no glow, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
