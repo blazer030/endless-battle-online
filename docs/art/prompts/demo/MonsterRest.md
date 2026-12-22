@@ -31,6 +31,9 @@
 | monster-1043 水晶王 | 倒下頭上和地上各一頂王冠 | 寫明只有一頂、頭是光的 |
 | monster-1012 沼地毒蛛、monster-1016 腐葉甲蟲 | 使用者：倒下不適合整個翻身 | 倒下改成腿軟趴在地上、方向跟待機一樣；只換第 5 格（`down.sh`、`down.py`），缺的腳從同一格複製一隻墊在後面 |
 | monster-1015 沼原餓狼 | 使用者：倒下的頭變形（頭轉向右、臉卻是正面） | 改成趴著、朝左，寫明頭的形狀與角度跟第 1 格一樣 |
+| monster-1015 沼原餓狼、monster-1016 腐葉甲蟲 | 使用者：狼的眼睛、嘴巴、舌頭位置怪，白毛太多、腿變形；甲蟲的鼻子位置怪，後面兩隻腳不用硬露出來 | 先用程式把待機格的頭（甲蟲是整個身體）貼到倒下格當底稿（`down/guide-m*.png`），再請 Codex 收乾淨，提示詞寫明頭是對的、不要改；甲蟲漏畫的嘴用程式補（`eyes.py` 的 `MOUTH`） |
+| monster-1014 腐藤南瓜、1025 幼火蜥、1031 熔岩蟲、1041 礦脈晶蟲 | 使用者：南瓜也不要整個翻過來；另外三隻是同樣問題，一起改 | 同樣用 `down.sh`、`down.py` 只換第 5 格；晶蟲第三隻腳用程式補 |
+| 32 隻（含中央平原 8 隻） | 使用者：倒下的眼睛變成兩個圈圈，不是螺旋 | `eyes.py` 在 `post.py` 之後跑：擦掉原本的圈圈，用程式畫一條往外繞、尾端打開的螺旋；自動找不到的位置寫在 `eyes_manual.py` |
 
 學到的：
 
@@ -40,6 +43,9 @@
 - 零件數量不對時，寫「有幾個、要幾個、拿掉哪一個（位置）」；只寫「剛好三個」常常改不到。
 - 腳多或四隻腳的怪物，倒下用「腿軟趴在地上、方向跟待機一樣」，不要整隻翻過來，也不要把頭轉到另一邊。
 - 只要改一格時，讓 Codex 重畫整排、只取那一格併回原圖，其他格就不會跟著變。
+- 暈眼寫「swirl eyes」常畫成同心圓；提示詞要寫「一條線往外繞、尾端打開，像蝸牛殼，不是封閉的圈」，還是不準就用 `eyes.py` 畫。重跑 `post.py` 會蓋掉，之後要再跑 `eyes.py`。
+- 臉常走樣時，先把待機格的頭貼上去當底稿再請 Codex 修，比只用文字形容準。
+- 身體擋住、這個角度看不到的腳不用硬畫出來。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -614,6 +620,16 @@ In each of poses 1, 2, 3 and 4 add ONE more leg on the RIGHT side, coming out fr
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1014-down
+
+```text
+Image 1 is a finished row of five battle poses of the same vine pumpkin; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, the stem on top, and has slumped down onto the ground: the orange pumpkin sits directly on the ground, sagging wide and a little flattened, tilted slightly to the right. The two brown root feet poke out limply at the front, soles forward. The two big leaves hang down flat and wilted over its sides, the brown stem droops to the right, both green vines lie limp along the ground, one to the left and one to the right. The green moldy patches stay where they are in pose 1.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
 ### 1014-portrait
 
 ```text
@@ -622,13 +638,24 @@ Replace both fists: each of the two thick dark-green vines hangs down at its sid
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
-### 1015-down
+### 1015-down-v1
 
 ```text
 Image 1 is a finished row of five battle poses of the same marsh wolf; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
 New pose 5: the wolf has collapsed flat onto its belly, facing LEFT like in pose 1: chest, belly and chin on the ground, the head lying at the LEFT, the bushy tail lying limp on the ground at the RIGHT. The head must have exactly the same shape and the same three-quarter view as in pose 1: one long muzzle pointing to the lower left with the nose at its end, a pointed ear on each side (the notched one as in pose 1), the ears now drooping; do not twist or deform the head and do not turn it to the right. The two front legs lie stretched forward to the left on the ground, on either side of the muzzle, the two hind legs are splayed out behind; exactly FOUR legs, all visible and separate, dark paws.
 Face: two swirly eyes, a wavy mouth on the muzzle, a small pink tongue hanging out at the front.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1015-down
+
+```text
+Image 1 is a row of five battle poses of the same marsh wolf; image 2 is its portrait. Poses 1 to 4 are finished. Pose 5, the last one (defeated, collapsed on the ground), is only a rough cut-and-paste guide: finish it as a clean drawing.
+The head in pose 5 is copied from pose 1 and is CORRECT: keep its shape, size, position, view, fur markings, ears, forelock, muzzle and nose exactly. Grey-brown fur around both eyes and on the forehead; cream fur ONLY where the guide has it, on the side of the muzzle and the cheek. Do not add any more cream or white fur.
+Change only the expression: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+The eyes sit exactly where pose 1's two eyes are, on the grey-brown fur. No angry eyebrows. The mouth stays where the guide has it, along the lower edge of the muzzle behind the nose, now a limp wavy line; a small pink tongue hangs out of the FRONT end of that mouth, just below the nose. The chin and the chest tuft rest on the ground.
+Finish the body like a tired dog lying flat: the back low, the belly on the ground, the bushy tail limp on the ground at the right. Legs well formed, normal thickness, like in pose 1: the two front legs stretched forward to the left along the ground, the far paw showing in front of the chest below the muzzle, the near one lying beside it a little to the right; the near hind leg folded with a round thigh and ONE paw on the ground. The far hind leg is hidden behind the body, do not draw it. Dark paws, cream only on a short band above each paw as in pose 1.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1015-sheet
@@ -639,13 +666,24 @@ In pose 5 add the missing second FRONT leg: next to the front leg that lies on t
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
-### 1016-down
+### 1016-down-v1
 
 ```text
 Image 1 is a finished row of five battle poses of the same leaf beetle; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
 New pose 5: the beetle is NOT turned over any more. It stands the right way up, facing LEFT like in pose 1, and has collapsed flat onto its belly: the legs gave way, the domed leaf shell sits low on the ground, tilted a little to one side, the tiny mushroom on top drooping to the right. The dark-brown head lies with its chin on the ground at the left, the same shape as in pose 1, ONE horn on its nose pointing left, the two antennae hanging limp. Exactly SIX short legs sprawled out flat on the ground around the body, three near and three far, every foot visible and separate.
 Face, the right way up: two swirly eyes, a wavy mouth below them.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1016-down
+
+```text
+Image 1 is a row of five battle poses of the same leaf beetle; image 2 is its portrait. Poses 1 to 4 are finished. Pose 5, the last one (defeated, collapsed on the ground), is only a rough cut-and-paste guide: finish it as a clean drawing.
+Everything in the guide is copied from pose 1 and is CORRECT: the round dark-brown head in three-quarter view, the cream horn growing out of the NOSE between the eyes and the mouth exactly as in pose 1, the olive hood, the leaf shell with its two rust-colored leaves, the mushroom. Keep all of that, the same size and the same view; only let the shell sag a little lower and flatter, the mushroom lean to the right, and the two antennae hang limp to the sides on top of the hood.
+Change the expression: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+No angry eyebrows; a wavy mouth where pose 1's mouth is.
+Finish the bottom edge: the belly and the chin rest flat on the ground with a clean outline. The legs gave way: exactly THREE short dark near legs with pale toes lie sprawled flat on the ground in front of the body, one next to the head, one in the middle, one toward the back, all below the shell. The far legs are hidden behind the body: draw NO other legs, nothing sticking out behind the shell at the right end.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1016-down2
@@ -699,6 +737,26 @@ In pose 4 and pose 5 add exactly the same nose as in pose 1, pose 2 and pose 3: 
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1025-down
+
+```text
+Image 1 is a finished row of five battle poses of the same little fire lizard; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, collapsed flat onto its belly: the chin rests on the ground at the left, the head has exactly the same round shape, view and markings as in pose 1, the flame crest on top hangs limp and small, the belly lies on the ground, the tail lies limp along the ground to the right with a small weak flame at its tip. Exactly FOUR short legs sprawled flat, two front ones forward to the left, two hind ones back, every paw visible.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+A wavy mouth BELOW the eyes, with the same two small fangs pointing down.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1031-down
+
+```text
+Image 1 is a finished row of five battle poses of the same lava grub; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, lying completely flat on its belly: the round orange head rests with its chin on the ground at the left, with the dark-grey rock hood and its two blunt grey horns on TOP of the head as in pose 1, tilted a little to one side; the body segments stretch out limp and flat behind it to the right, each segment with the grey plate on top and orange below.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
 ### 1036-sheet
 
 ```text
@@ -725,6 +783,26 @@ Image 1 is a finished row of five battle poses of the same living magic stone. R
 In pose 3 there are two spears at the far left, one above the other. REMOVE the UPPER one of these two completely; where it was, only empty transparent background and the plain blue side of the big crystal remain. What stays in pose 3: the lower left spear, the middle spear and the right spear. Final count in pose 3: three.
 Poses 1, 2, 4 and 5 stay exactly as they are.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-down-v2
+
+```text
+Image 1 is a finished row of five battle poses of the same ore-eating bug; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, collapsed flat onto its belly: the round head has exactly the same shape and view as in pose 1 and rests with its chin on the ground at the left, the two curved pincer jaws lie open on the ground, the two antennae hang limp to the sides; the armored back with exactly FOUR green crystals on top sags low. The legs gave way: exactly THREE short light near legs (the same three big near legs pose 1 has, not two) lie sprawled flat on the ground in a row along the bottom edge of the body: the FIRST right behind the near pincer jaw, the SECOND under the middle of the shell, the THIRD under the last shell plate at the right; the far legs are hidden behind the body, do not draw them.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-down
+
+```text
+Image 1 is a finished row of five battle poses of the same ore-eating bug; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, collapsed flat onto its belly: the round head has exactly the same shape and view as in pose 1 and rests with its chin on the ground at the left, the two curved pincer jaws lie open on the ground, the two antennae hang limp to the sides; the armored back with exactly FOUR green crystals on top sags low. The legs gave way: exactly THREE short light near legs lie sprawled flat on the ground in front of the body; the far legs are hidden behind the body, do not draw them.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
+A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1041-portrait
