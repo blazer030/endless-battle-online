@@ -1,0 +1,423 @@
+# 中央平原 11 隻新怪物：立繪與戰鬥圖（Codex，2026-12-22）
+
+使用者原話：「先產中央平原的11隻，並把圖像職業那樣建一個成品」。畫法照 [MonsterCodexTrial.md](MonsterCodexTrial.md) 的「定案」段。
+
+- 成品：舊畫布「EBO 畫面 Redesign」的「怪物（審查中）」頁，板子 `AssetsJMonster1`（產生器 `.design-work/work/assetlib/monster/build.py`）。
+- 還沒匯入 R2，也沒動內容清單。
+- 草地哥布林（monster-1005）沿用樣本，沒有重產。
+- 其他 10 隻沒有造型圖，造型是 Claude 照名字、屬性、定位想的；立繪與戰鬥圖各一張，20 張都一次就成（每張 70～90 秒，兩條線並行）。
+
+## 做法
+
+1. 提示詞由 `.design-work/work/monsters-central/make_prompts.py` 產生，每隻填造型、戰鬥圖簡述、待機高、5 格動作。
+2. 立繪附三張圖：馴獸師（男）立繪看畫法、草原史萊姆看簡化程度、定案的哥布林立繪對齊同一套的線條與霧面。
+3. 戰鬥圖附三張圖：戰士貼紙圖看畫風、剛產好的立繪看造型、通用怪物 5 格看排法。
+4. `run.sh` 產圖，`post.py` 後製（立繪 540×540、腳底 y=529；戰鬥圖切格、對齊腳底、加白邊）。
+
+施法格寫明單手（或前肢）往前伸；倒下格寫明頭朝右，這批都沒有翻轉。沒有手的史萊姆寫成身體往前凸出一塊。
+
+## 待機高（輸出像素，戰士 280，Claude 定的）
+
+| 編號 | 怪物 | 待機高 |
+|---|---|---|
+| monster-1001 | 香茅史萊姆 | 190 |
+| monster-1002 | 草帽菇 | 220 |
+| monster-1003 | 綠風蜂 | 170 |
+| monster-1004 | 草原飛兔 | 190 |
+| monster-1005 | 草地哥布林 | 250 |
+| monster-1006 | 泥蟾 | 200 |
+| monster-1007 | 白沙蟹 | 170 |
+| monster-1008 | 淺灣水妖 | 230 |
+| monster-1009 | 洞穴棕熊 | 320 |
+| monster-1010 | 眠洞幽影 | 220 |
+| monster-1011 | 謎語貓 | 190 |
+
+## 已知的小問題
+
+- 草地哥布林：戰鬥圖是照第 1 版立繪畫的，膚色比現在的立繪暗、鼻子較短。
+- 綠風蜂：撲擊格的尾針收在身下，不太明顯。
+- 白沙蟹：立繪的大螯在畫面右側，戰鬥圖撲擊、施法往前伸的是畫面左側那隻。
+- 淺灣水妖：撲擊與施法都是單手往前伸，輪廓比較像。
+- 會飛、會飄的（綠風蜂、淺灣水妖、眠洞幽影）後製時一律貼齊腳底線，離地高度要由程式加。
+
+## 實際送出的提示詞
+
+### 香茅史萊姆（monster-1001）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a LEMONGRASS SLIME, a small round slime with a soft pale yellow-green jelly body, a lighter creamy belly patch, and a little bundle of three or four long slender lemongrass blades sprouting from the top of its head, tied at the base with a thin straw-colored band. No limbs. A simple sleepy-but-grumpy face. The smallest, weakest monster of the meadow.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 香茅史萊姆（monster-1001）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a small pale yellow-green round slime with a creamy belly patch and a bundle of long lemongrass blades tied on top of its head. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. 
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: sitting round and plump, lemongrass blades upright; eyebrows slanted down in a small grumpy frown, small pouting mouth;
+(2) attack: leaping forward to the left, body stretched long and leaning to the left, lemongrass blades bent back to the right; eyebrows slanted down, mouth wide open;
+(3) cast: body leaning forward toward the left with a little bump of its jelly pushed out toward the hero like a reaching hand, lemongrass blades standing straight up; eyebrows slanted down, mouth open — no magic effect;
+(4) hit: squashed flat and wide and pushed back to the right, two or three small droplets flying off close to the body; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: melted into a flat puddle, lemongrass blades drooping to the right; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 草帽菇（monster-1002）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a STRAW-HAT MUSHROOM, a chubby walking mushroom whose wide cap looks exactly like a woven straw sun hat — pale golden straw texture with a faded red ribbon band around it and a slightly frayed brim. Under the cap, a short thick cream-white stalk body with a round soft belly, two tiny stubby arms with three rounded fingers, and two short stubby feet. A calm, stubborn little face on the stalk just under the brim. Sturdy and hard to knock over.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 草帽菇（monster-1002）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a chubby walking mushroom with a cap that looks like a woven straw sun hat with a faded red band, a thick cream-white stalk body, tiny stubby arms and short feet. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It has no weapon.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: standing planted on its stubby feet, little arms at its sides, the straw-hat cap tilted slightly; calm stubborn face with a small flat mouth;
+(2) attack: diving forward to the left head-first, the cap leading like a battering ram, body tilted strongly to the left, feet kicking behind; eyebrows slanted down, mouth wide open;
+(3) cast: standing firm, one little arm thrust straight forward toward the left with its three-fingered hand open toward the hero, the other arm at its side; eyebrows slanted down, mouth open — no magic effect, no spores;
+(4) hit: knocked back to the right, leaning back with one foot lifted, the cap knocked askew; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: fallen flat on its back with its head toward the right (away from the hero), the straw-hat cap lying flat behind it, little arms and feet up; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 綠風蜂（monster-1003）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a GREEN-WIND BEE, a round fuzzy bee about the size of a cat, with a fluffy body striped in leaf-green and soft cream, a round head with two curly antennae, four small translucent pale-mint wings with a faint swirl pattern like a little gust of wind, six short dark legs tucked under its body, and a small dark stinger at the tip of its striped abdomen. Quick and nimble, a bit cheeky.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a round fuzzy cat-sized bee striped in leaf-green and cream, with curly antennae, translucent pale-mint wings with a wind-swirl pattern and a small dark stinger. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It hovers in the air in every cell except cell 5: the bottom of its body is the same small distance above the baseline in cells 1 to 4.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: hovering, wings spread, body slightly tilted, stinger pointing down-right; a cheeky little smile;
+(2) attack: darting forward to the left, body tipped forward and the abdomen swung under it so the stinger points straight at the left, wings swept back; eyebrows slanted down, mouth open;
+(3) cast: hovering upright facing the left, its two front legs reaching forward toward the hero, wings spread wide; eyebrows slanted down, mouth open — no magic effect, no wind lines;
+(4) hit: knocked back to the right and tumbling in the air, one wing bent, antennae flung back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying on its back on the ground with its head toward the right (away from the hero), legs curled up, wings flat on the ground; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 草原飛兔（monster-1004）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a MEADOW HOPPER RABBIT, a plump light-tan wild rabbit with very long upright ears (pale pink inside, the tips a little darker brown), a fluffy cream chest and belly, a white cotton tail, strong hind legs with big feet, short front paws, and a small tuft of grass stuck in its fur behind one ear. A light-green leaf-shaped scarf knotted around its neck flutters a little. Quick, alert and ready to spring first.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 草原飛兔（monster-1004）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a plump light-tan wild rabbit with very long ears, a cream chest, strong hind legs and a light-green leaf-shaped scarf around its neck. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It has no weapon.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: crouched on its big hind feet ready to spring, front paws held up close to its chest, ears upright; an alert, confident little smile;
+(2) attack: in mid-leap forward to the left, body stretched long, both hind feet kicking out behind it to the right and the front paws reaching forward to the left, ears streaming back; eyebrows slanted down, mouth open;
+(3) cast: sitting up tall on its hind legs, one front paw thrust straight forward toward the left with the pad open toward the hero, ears upright; eyebrows slanted down, mouth open — no magic effect;
+(4) hit: knocked back to the right, leaning back with one hind foot lifted, ears flung back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: fallen flat on its side with its head toward the right (away from the hero), ears flopped on the ground, feet out; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 泥蟾（monster-1006）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a MUD TOAD, a big, fat, squat toad with lumpy olive-brown skin covered in patches of wet grey-brown mud that drip a little from its sides, a pale muddy-yellow throat and belly, wide webbed feet, heavy-lidded sleepy eyes, and a very wide mouth. A few small bubbles of murky water sit on its back. Slow and heavy but tough, and it can spit poisonous froth.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 泥蟾（monster-1006）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a big fat squat olive-brown toad covered in wet patches of dripping grey-brown mud, with a pale muddy-yellow belly, heavy-lidded eyes and a very wide mouth. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It has no weapon.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: squatting low and heavy, front feet planted, throat slightly puffed; heavy-lidded eyes drawn as dot eyes with a flat lid line above each, a wide flat mouth;
+(2) attack: lunging forward to the left in a heavy belly-flop leap, body low and long, mud flicking off its back; eyebrows slanted down, very wide open mouth;
+(3) cast: sitting up a little, cheeks and throat puffed up round, wide mouth open toward the left as if about to spit, one webbed front foot raised forward toward the hero — no froth, no magic effect;
+(4) hit: knocked back to the right, squashed and tilted backward, a few small mud drops flying off close to the body; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: flipped over on its back with its head toward the right (away from the hero), pale belly up, legs limp; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 白沙蟹（monster-1007）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a WHITE-SAND CRAB, a stout crab with a thick, rounded shell the color of pale white beach sand with soft warm-beige speckles, two big heavy claws (one clearly bigger than the other), four pairs of short pointed legs, and two eyes on short stalks. A small spiral seashell and a bit of seaweed stuck on top of its shell. Very hard shell, stubborn look.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 白沙蟹（monster-1007）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a stout crab with a thick rounded pale sand-white shell with beige speckles, two big heavy claws (one bigger), eyes on short stalks and a little spiral seashell on its shell. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. The big claw is always the one on the LEFT side of its body in the picture (closer to the hero).
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: standing sideways-on but turned toward the left, both claws raised a little in a guard; eyebrows slanted down, a small stubborn mouth;
+(2) attack: scuttling forward to the left, the big claw thrust far forward to the left and snapping shut, body tilted; eyebrows slanted down, mouth open;
+(3) cast: standing firm, the big claw held straight forward toward the left with its pincer wide open toward the hero, the small claw raised beside it; eyebrows slanted down, mouth open — no magic effect, no bubbles;
+(4) hit: knocked back to the right, tilted up on its back legs, claws flung up; eye stalks bent back, eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: flipped onto its back with its shell on the ground, legs curled in the air, claws limp to the right; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 淺灣水妖（monster-1008）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a SHALLOW-BAY WATER SPRITE, a small, mischievous water sprite shaped like a little girl made of clear pale-aqua sea water, her body semi-transparent only in its colors (clean light-aqua with lighter highlights and a slightly deeper teal toward the edges), long wavy hair made of flowing water and strands of green seaweed, a tiny starfish clip in her hair, and her lower body ending in a swirl of water like a small wave instead of legs. Two small hands. A sly smile. She floats a little above the ground.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 淺灣水妖（monster-1008）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a small mischievous water sprite shaped like a little girl made of pale-aqua sea water, with long flowing water-and-seaweed hair, a tiny starfish clip and a lower body that ends in a swirl of water like a small wave. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. She floats: the bottom of her water swirl is the same small distance above the baseline in cells 1 to 4.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: floating upright, hands clasped loosely in front of her, hair flowing; a sly little smile;
+(2) attack: swooping forward to the left, body leaning far forward, one hand slapping forward like a splashing wave, hair streaming back; eyebrows slanted down, mouth open;
+(3) cast: floating upright facing the left, one arm thrust straight forward toward the hero with the palm open and five fingers spread, the other hand at her side; eyebrows slanted down, mouth open — no magic effect, no water splash;
+(4) hit: knocked back to the right, leaning back, hair flung forward, the water swirl bent; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: collapsed into a small shallow puddle on the ground with her upper body lying in it, head toward the right (away from the hero), hair spread out; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 洞穴棕熊（monster-1009）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a CAVE BROWN BEAR, a big, heavy brown bear that lives in a sleepy cave: thick shaggy dark-brown fur drawn as a few big soft clumps, a lighter tan muzzle and chest, small round ears, a big round belly, heavy paws with short blunt pale claws, and a few small bits of cave moss and a pebble or two stuck in its fur. Slow and strong, a grumpy just-woke-up look. Much bigger and taller than the other meadow monsters.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 洞穴棕熊（monster-1009）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a big heavy dark-brown bear with shaggy fur in a few big soft clumps, a lighter tan muzzle and chest, small round ears and heavy paws with short blunt claws. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It has no weapon.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: standing up on its hind legs, slightly hunched, heavy front paws hanging in front of its belly; grumpy face, eyebrows down, small mouth;
+(2) attack: lunging forward to the left in a big heavy swipe, one front paw swung forward and down toward the left with its claws leading, body leaning far forward; eyebrows slanted down, mouth wide open roaring;
+(3) cast: standing tall and firm, one front paw thrust straight forward toward the left with the pad open toward the hero, the other paw at its side; eyebrows slanted down, mouth open — no magic effect;
+(4) hit: knocked back to the right, leaning back with one foot lifted, paws flung up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: fallen flat on its back with its head toward the right (away from the hero), big belly up, paws limp; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 眠洞幽影（monster-1010）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a SLEEPY CAVE SHADE, a small floating ghost of the sleeping cave: a soft, rounded body of dusky grey-violet shadow shaped like a little figure wrapped in a long drooping hooded blanket, the hood falling over its head, the hem trailing off into three soft wisps instead of legs, two small rounded hands peeking out of the blanket, a tiny long nightcap-like tip at the top of the hood ending in a small pale-blue pompom. Inside the hood, a pale lavender face with sleepy half-closed eyes and a tiny mouth. Quiet and eerie, but cute.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 眠洞幽影（monster-1010）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a small floating ghost made of dusky grey-violet shadow, shaped like a little figure wrapped in a long drooping hooded blanket with a nightcap tip and pale-blue pompom, the hem trailing into soft wisps, a pale lavender sleepy face inside the hood. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It floats: the bottom of its wisps is the same small distance above the baseline in cells 1 to 4.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: floating upright, hands tucked together in front, hood drooping, wisps curling; sleepy face with eyes drawn as two short flat lines, a tiny mouth;
+(2) attack: swooping forward to the left, body stretched long and leaning to the left, one small hand reaching forward to grab, wisps streaming back to the right; eyebrows slanted down, eyes as black dots, mouth open;
+(3) cast: floating upright facing the left, one small hand thrust straight forward toward the hero with the palm open, the hood blown back a little; eyebrows slanted down, eyes as black dots, mouth open — no magic effect, no glow;
+(4) hit: knocked back to the right, body bent back, hood flung forward over half its face; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: slumped flat on the ground like a dropped blanket, head toward the right (away from the hero), wisps limp; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 謎語貓（monster-1011）立繪
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is another monster from the same set, already approved — match its rendering, line weight, roundness, level of detail and matte finish exactly, but NOT its design.
+
+Draw a NEW monster in that style: a RIDDLE CAT, a rare, mysterious small cat with soft dusky lavender-grey fur, a cream face and chest, big pointed ears with pale tufts, a long tail whose tip curls into the shape of a question mark, a deep-blue silk scarf with tiny pale-gold star patterns tied around its neck, and a sly, knowing half-smile. It walks on its hind legs like a little person and moves very lightly, almost impossible to hit.
+
+Keep it cute and rounded like image 3 (soft rounded shapes, a simple readable silhouette), and the surface must be MATTE like images 1 and 3: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly, with only a few subtle lighter areas. Keep the details simple: fur, hair and textures are drawn as a few clean shapes — no fine fur strands, no hatching, no sketchy scratchy lines. The eyes are small, simple and dark like image 3. Cheeky or grumpy is fine, but not scary and not gory.
+
+Full body, completely inside the image with nothing cropped. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the lowest point of the creature on a line about 2% above the bottom edge (a floating or flying creature hovers just above that line), the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 謎語貓（monster-1011）戰鬥圖
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a small mysterious cat with dusky lavender-grey fur, a cream face, big pointed ears with pale tufts, a long tail whose tip curls into a question mark and a deep-blue scarf with tiny gold stars; it stands on its hind legs. Redraw this SAME monster in the style of image 1 as a battle sprite sheet. Image 3 is only a layout reference for a monster battle sprite sheet (five poses in one row) — follow how its cells are laid out, not its design.
+
+Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
+
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It has no weapon.
+
+FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
+
+(1) idle: standing on its hind legs, one front paw on its hip, tail curled into a question mark above it; a sly knowing half-smile;
+(2) attack: pouncing forward to the left, body stretched long, both front paws reaching forward with claws out toward the left, tail streaming back; eyebrows slanted down, mouth open;
+(3) cast: standing on its hind legs facing the left, one front paw thrust straight forward toward the hero with the pad open, the scarf fluttering; eyebrows slanted down, mouth open — no magic effect, no sparkles;
+(4) hit: knocked back to the right, leaning back with one foot lifted, ears flattened, tail fluffed up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: fallen flat on its back with its head toward the right (away from the hero), paws limp, the question-mark tail drooping; swirly eyes, wavy mouth;
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
+
+IMPORTANT: do NOT draw a white sticker border around the monster and do NOT draw a shadow under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the monster: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
