@@ -204,6 +204,16 @@ test("CardHasNoElement", async () => {
   expect(within(registration).queryByText("屬性")).not.toBeInTheDocument()
 })
 
+const jobIconsIn = (root: Element) => root.querySelectorAll('[data-asset^="job-icons/"]')
+
+// 規格「No job icon beside the job name」
+test("RegistrationCardHasNoJobIcon", async () => {
+  await renderCharacter()
+
+  expect(within(card()).getByText("戰士")).toBeInTheDocument()
+  expect(jobIconsIn(card())).toHaveLength(0)
+})
+
 // 規格「Proficiency at level 5」：Lv Max、旁邊沒有數字
 test("CardProficiencyAtLevelFive", async () => {
   await renderCharacter({

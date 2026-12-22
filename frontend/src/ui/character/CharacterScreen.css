@@ -114,12 +114,6 @@
   white-space: nowrap;
 }
 
-.registration__job img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
 .registration__job b {
   font-family: var(--font-serif);
   font-weight: 900;

@@ -1,5 +1,4 @@
 import { characterCard } from "../../game/characterScreen"
-import { ContentImage } from "../ContentImage"
 import type { CharacterData } from "./CharacterScreen"
 
 type Props = {
@@ -25,9 +24,6 @@ export const RegistrationCard = ({ data, onOpenJobs }: Props) => {
     <div className="registration" role="group" aria-label="冒險者登記證" aria-busy={card === null}>
       <h2 className="registration__name">{value(card?.name)}</h2>
       <div className="registration__job">
-        {data !== null && (
-          <ContentImage category="job-icons" assetKey={data.character.jobId} alt="" />
-        )}
         <b>{value(card?.jobName)}</b>
         <em>{value(card?.level)}</em>
         {card !== null && (
