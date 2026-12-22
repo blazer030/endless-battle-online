@@ -85,12 +85,22 @@ const conditionsOf = (job: JobChoiceVo, character: CharacterVo): JobCondition[] 
 
 const isLocked = (job: JobChoiceVo) => !job.current && !job.eligible
 
-// 列表大頭的頭中心（以圖寬為 1）；[男, 女]，沒有的職業位移 0
+// 列表大頭的頭中心：頭髮（戴帽子的算帽子）左右的中點離人物框左緣多遠，以人物高為 1；量圖得到，換立繪要重量；[男, 女]，沒有的職業位移 0
 const headCenters: Record<string, readonly [number, number]> = {
   "job-6": [0.315, 0.207],
   "job-7": [0.251, 0.296],
   "job-8": [0.166, 0.315],
-  "job-9": [0.231, 0.183],
+  "job-9": [0.287, 0.183],
+  "job-10": [0.376, 0.423],
+  "job-11": [0.285, 0.396],
+  "job-12": [0.292, 0.26],
+  "job-13": [0.313, 0.282],
+  "job-14": [0.407, 0.314],
+  "job-15": [0.214, 0.293],
+  "job-16": [0.245, 0.243],
+  "job-17": [0.199, 0.204],
+  "job-18": [0.482, 0.247],
+  "job-19": [0.327, 0.311],
 }
 
 export const bustOffset = (jobId: string, sex: number) => {
@@ -235,12 +245,23 @@ export type JobDetail = {
   readonly path: JobPath
 }
 
-// 職業詳細的立繪（高 470）left，照設計板逐張對好；[男, 女]，沒有的職業 0
+// 職業詳細的立繪（高 470）left；[男, 女]，沒有的職業 0。一階照設計板逐張對好；
+// 二階與 2026-12-22 換過的 job-9 男照同樣的對法算：115 − 470 × 頭中心（headCenters），頭都在 x 115 附近
 const detailPortraitLefts: Record<string, readonly [number, number]> = {
   "job-6": [-34, 18],
   "job-7": [-3, -24],
   "job-8": [37, -34],
-  "job-9": [4, 18],
+  "job-9": [-20, 18],
+  "job-10": [-62, -84],
+  "job-11": [-19, -71],
+  "job-12": [-22, -7],
+  "job-13": [-32, -18],
+  "job-14": [-76, -33],
+  "job-15": [14, -23],
+  "job-16": [0, 1],
+  "job-17": [21, 19],
+  "job-18": [-112, -1],
+  "job-19": [-39, -31],
 }
 
 const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({

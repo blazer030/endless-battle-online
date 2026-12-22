@@ -385,7 +385,7 @@ describe("characterScreen", () => {
     expect(portraitOffset("job-7", 1) * 336).toBeCloseTo(11.76)
     expect(portraitOffset("job-7", 2)).toBe(0.046)
     expect(portraitOffset("job-8", 1)).toBe(-0.02)
-    expect(portraitOffset("job-10", 1)).toBe(0)
+    expect(portraitOffset("job-404", 1)).toBe(0)
   })
 
   it("characterRevealOrigin_IsFixed", () => {

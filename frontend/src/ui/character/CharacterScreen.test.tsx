@@ -248,13 +248,15 @@ test("PortraitBySex", async () => {
 test("JobWithoutPortraitShowsPlaceholder", async () => {
   await renderCharacter({
     api: createCharacterApi({
-      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "劍士" }),
+      getMyCharacter: vi
+        .fn()
+        .mockResolvedValue({ ...warrior, jobId: "job-404", jobName: "新職業" }),
     }),
   })
 
   const portrait = document.querySelector(".character__portrait")!
   expect(portrait).toHaveTextContent("立繪待補")
-  expect(portrait.querySelector("img")).toHaveAttribute("data-asset", "job-icons/job-10")
+  expect(portrait.querySelector("img")).toHaveAttribute("data-asset", "job-icons/job-404")
 })
 
 // 規格「Wallet」
@@ -664,7 +666,7 @@ test("TwoRequirementsOneMet", async () => {
   expect(within(detail).queryByRole("button", { name: "戰士" })).toBeNull()
 })
 
-// 正式內容的元素劍士（job-18）：上一階戰士，要戰士 Lv 3 與術士 Lv 3；清單還沒有它的任何圖
+// 正式內容的元素劍士（job-18）：上一階戰士，要戰士 Lv 3 與術士 Lv 3
 const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current = false) =>
   makeJobChoice({
     id: "job-18",
@@ -695,44 +697,59 @@ const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current
 // 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
 // 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用戰士的
 test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async () => {
-  await renderCharacter({
-    api: createCharacterApi({
-      getMyCharacter: vi
-        .fn()
-        .mockResolvedValue({ ...warrior, jobId: "job-18", jobName: "元素劍士" }),
-      getJobs: vi
-        .fn()
-        .mockResolvedValue([
-          ...jobChoices({ current: "job-18", proficiency: { "job-6": 19_000, "job-7": 19_000 } }),
-          elementalSwordsman(3, 3, true),
-        ]),
-    }),
-  })
+  // 不靠真實清單有沒有 job-18 的圖：先拿掉這些項目，測完放回
+  const assets: Record<string, unknown> = manifestJson.assets
+  const keys = [
+    "portraits/job-18-male",
+    "portraits/job-18-female",
+    "job-icons/job-18",
+    "job-scenes/job-18",
+    "job-backgrounds/job-18",
+  ]
+  const removed = keys.map((key) => [key, assets[key]] as const)
+  for (const key of keys) delete assets[key]
+  try {
+    await renderCharacter({
+      api: createCharacterApi({
+        getMyCharacter: vi
+          .fn()
+          .mockResolvedValue({ ...warrior, jobId: "job-18", jobName: "元素劍士" }),
+        getJobs: vi
+          .fn()
+          .mockResolvedValue([
+            ...jobChoices({ current: "job-18", proficiency: { "job-6": 19_000, "job-7": 19_000 } }),
+            elementalSwordsman(3, 3, true),
+          ]),
+      }),
+    })
 
-  const portrait = document.querySelector(".character__portrait")!
-  expect(portrait).toHaveTextContent("立繪待補")
-  expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
-  openJobs()
-  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
-  const row = within(jobsList()).getByRole("button", { name: "元素劍士" })
-  expect(row.querySelector('img[data-asset="job-scenes/job-18"]')).toHaveAttribute(
-    "src",
-    jobScenePlaceholder,
-  )
-  expect(row.querySelector('img[data-asset="job-icons/job-18"]')).toHaveAttribute(
-    "src",
-    jobIconPlaceholder,
-  )
-  fireEvent.click(row)
-  const detail = jobDetailRegion()
-  expect(detail.querySelector('img[data-asset="job-backgrounds/job-18"]')).toHaveAttribute(
-    "src",
-    jobBackgroundPlaceholder,
-  )
-  expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
-    "data-asset",
-    "job-seals/job-6",
-  )
+    const portrait = document.querySelector(".character__portrait")!
+    expect(portrait).toHaveTextContent("立繪待補")
+    expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+    openJobs()
+    fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+    const row = within(jobsList()).getByRole("button", { name: "元素劍士" })
+    expect(row.querySelector('img[data-asset="job-scenes/job-18"]')).toHaveAttribute(
+      "src",
+      jobScenePlaceholder,
+    )
+    expect(row.querySelector('img[data-asset="job-icons/job-18"]')).toHaveAttribute(
+      "src",
+      jobIconPlaceholder,
+    )
+    fireEvent.click(row)
+    const detail = jobDetailRegion()
+    expect(detail.querySelector('img[data-asset="job-backgrounds/job-18"]')).toHaveAttribute(
+      "src",
+      jobBackgroundPlaceholder,
+    )
+    expect(detail.querySelector(".job-detail__seal img")).toHaveAttribute(
+      "data-asset",
+      "job-seals/job-6",
+    )
+  } finally {
+    for (const [key, entry] of removed) if (entry !== undefined) assets[key] = entry
+  }
 })
 
 // 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、還有 1 項條件未達成、前一階職業是戰士
@@ -784,7 +801,7 @@ test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
 })
 
-// 正式內容的咒術師（job-19）：上一階術士，要術士 Lv 3 與盜賊 Lv 3；清單還沒有它的任何圖
+// 正式內容的咒術師（job-19）：上一階術士，要術士 Lv 3 與盜賊 Lv 3
 const hexer = (sorcererLevel: number, thiefLevel: number, current = false) =>
   makeJobChoice({
     id: "job-19",
@@ -1656,7 +1673,7 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   expect(popup).toHaveTextContent("劍士")
   expect(popup).toHaveTextContent("Swordsman")
   expect(popup).toHaveTextContent("Class II・正式")
-  expect(popup).toHaveTextContent("立繪待補")
+  expect(popup.querySelector('img[data-asset="portraits/job-10-male"]')).not.toBeNull()
   expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
   expect(within(card()).getByText("劍士")).toBeInTheDocument()
   expect(onCharacterChange).toHaveBeenLastCalledWith(berserkerCharacter)

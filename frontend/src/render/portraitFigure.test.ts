@@ -24,7 +24,7 @@ test("portraitFigure_ScalesWithTheFigureHeight", () => {
 
 // 還沒量過的立繪當成人物佔滿畫布寬，只修正上下的留白
 test("portraitFigure_UnmeasuredPortraitUsesTheWholeCanvasWidth", () => {
-  expect(portraitFigure("job-10-male", 1101)).toEqual({
+  expect(portraitFigure("job-404-male", 1101)).toEqual({
     width: 1200,
     imageLeft: 0,
     imageTop: -80,

@@ -473,7 +473,8 @@ describe("jobDetail", () => {
 
     expect(jobDetail(warrior, jobs, makeCharacter({ sex: 1 })).portraitLeft).toBe(-34)
     expect(jobDetail(warrior, jobs, makeCharacter({ sex: 2 })).portraitLeft).toBe(18)
-    expect(detailIn(veteranWarrior, "job-10").portraitLeft).toBe(0)
+    const unknown = makeJobChoice({ id: "job-404", current: true })
+    expect(jobDetail(unknown, [unknown], makeCharacter()).portraitLeft).toBe(0)
   })
 
   it("找不到英文名與介紹的職業留空", () => {
@@ -605,7 +606,7 @@ describe("bustOffset", () => {
   it("left = 60 − 330 × 頭中心；沒有表的職業 0", () => {
     expect(bustOffset("job-6", 1)).toBeCloseTo(60 - 330 * 0.315)
     expect(bustOffset("job-9", 2)).toBeCloseTo(60 - 330 * 0.183)
-    expect(bustOffset("job-10", 1)).toBe(0)
+    expect(bustOffset("job-404", 1)).toBe(0)
   })
 })
 
@@ -622,7 +623,7 @@ describe("jobChangedPopup", () => {
       iconKey: "job-10",
       sceneKey: "job-10",
       portraitKey: "job-10-female",
-      feetOffset: 0,
+      feetOffset: 0.091,
     })
   })
 })
