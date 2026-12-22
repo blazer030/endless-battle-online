@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import jobIconPlaceholder from "../../assets/placeholders/job-icons.svg"
 import jobScenePlaceholder from "../../assets/placeholders/job-scenes.svg"
 import jobBackgroundPlaceholder from "../../assets/placeholders/job-backgrounds.svg"
 import skillPlaceholder from "../../assets/placeholders/skills.svg"
@@ -254,7 +253,7 @@ test("PortraitBySex", async () => {
   )
 })
 
-// 規格「Job without a portrait」：清單沒有劍士的立繪時顯示職業圖示＋立繪待補（先從清單拿掉，測完放回）
+// 規格「Job without a portrait」：清單沒有劍士的立繪時只顯示立繪待補（先從清單拿掉，測完放回）
 test("JobWithoutPortraitShowsPlaceholder", async () => {
   const assets: Record<string, unknown> = manifestJson.assets
   const key = "portraits/job-10-male"
@@ -269,7 +268,7 @@ test("JobWithoutPortraitShowsPlaceholder", async () => {
 
     const portrait = document.querySelector(".character__portrait")!
     expect(portrait).toHaveTextContent("立繪待補")
-    expect(portrait.querySelector("img")).toHaveAttribute("data-asset", "job-icons/job-10")
+    expect(portrait.querySelector("img")).toBeNull()
   } finally {
     assets[key] = removed
   }
@@ -741,7 +740,7 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
 
     const portrait = document.querySelector(".character__portrait")!
     expect(portrait).toHaveTextContent("立繪待補")
-    expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+    expect(portrait.querySelector("img")).toBeNull()
     openJobs()
     fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
     const row = within(jobsList()).getByRole("button", { name: "元素劍士" })
@@ -749,10 +748,9 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
       "src",
       jobScenePlaceholder,
     )
-    expect(row.querySelector('img[data-asset="job-icons/job-18"]')).toHaveAttribute(
-      "src",
-      jobIconPlaceholder,
-    )
+    expect(row).toHaveTextContent("立繪待補")
+    expect(row.querySelector(".job-row__bust img")).toBeNull()
+    expect(jobIconsIn(row)).toHaveLength(0)
     fireEvent.click(row)
     const detail = jobDetailRegion()
     expect(detail.querySelector('img[data-asset="job-backgrounds/job-18"]')).toHaveAttribute(
@@ -870,7 +868,7 @@ test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
 
     const portrait = document.querySelector(".character__portrait")!
     expect(portrait).toHaveTextContent("立繪待補")
-    expect(portrait.querySelector("img")).toHaveAttribute("src", jobIconPlaceholder)
+    expect(portrait.querySelector("img")).toBeNull()
     openJobs()
     fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
     const row = within(jobsList()).getByRole("button", { name: "咒術師" })
@@ -878,10 +876,9 @@ test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
       "src",
       jobScenePlaceholder,
     )
-    expect(row.querySelector('img[data-asset="job-icons/job-19"]')).toHaveAttribute(
-      "src",
-      jobIconPlaceholder,
-    )
+    expect(row).toHaveTextContent("立繪待補")
+    expect(row.querySelector(".job-row__bust img")).toBeNull()
+    expect(jobIconsIn(row)).toHaveLength(0)
     fireEvent.click(row)
     const detail = jobDetailRegion()
     expect(detail.querySelector('img[data-asset="job-backgrounds/job-19"]')).toHaveAttribute(
@@ -1690,6 +1687,7 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   expect(popup).toHaveTextContent("Swordsman")
   expect(popup).toHaveTextContent("Class II・正式")
   expect(popup.querySelector('img[data-asset="portraits/job-10-male"]')).not.toBeNull()
+  expect(jobIconsIn(popup)).toHaveLength(0)
   expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
   expect(within(card()).getByText("劍士")).toBeInTheDocument()
   expect(onCharacterChange).toHaveBeenLastCalledWith(berserkerCharacter)
@@ -1705,7 +1703,7 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
   expect(within(card()).getByText("劍士")).toBeInTheDocument()
 })
 
-// 清單沒有新職業的立繪時，轉職成功彈窗顯示職業圖示＋立繪待補（先從清單拿掉，測完放回）
+// 清單沒有新職業的立繪時，轉職成功彈窗的場景前面只有立繪待補（先從清單拿掉，測完放回）
 test("JobChangePopupWithoutPortraitShowsPlaceholder", async () => {
   const assets: Record<string, unknown> = manifestJson.assets
   const key = "portraits/job-10-male"
@@ -1718,12 +1716,14 @@ test("JobChangePopupWithoutPortraitShowsPlaceholder", async () => {
     pressJobChange()
     await settle()
 
-    const scene = screen
-      .getByRole("dialog", { name: "轉職成功" })
-      .querySelector(".job-changed-popup__scene")!
+    const popup = screen.getByRole("dialog", { name: "轉職成功" })
+    const scene = popup.querySelector(".job-changed-popup__scene")!
     expect(scene).toHaveTextContent("立繪待補")
-    expect(scene.querySelector('img[data-asset="job-icons/job-10"]')).not.toBeNull()
-    expect(scene.querySelector('img[data-asset="portraits/job-10-male"]')).toBeNull()
+    expect(
+      [...scene.querySelectorAll("img")].map((image) => image.getAttribute("data-asset")),
+    ).toEqual(["job-scenes/job-10"])
+    expect(within(popup).getByText("劍士")).toBeInTheDocument()
+    expect(jobIconsIn(popup)).toHaveLength(0)
   } finally {
     assets[key] = removed
   }
@@ -1887,6 +1887,34 @@ test("JobChange_InventoryFailureShowsConnectionFailed", async () => {
 
   expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
   expect(api.changeJob).not.toHaveBeenCalled()
+})
+
+// 規格「The detail has no job icon」「Detail of a job without a portrait」（立繪先從清單拿掉，測完放回）
+test("JobDetailHasNoJobIcon", async () => {
+  await renderCharacter()
+  openDetailOf("劍士", "Class II")
+
+  const name = jobDetailRegion().querySelector(".job-detail__name")!
+  expect(name).toHaveTextContent("劍士")
+  expect(name).toHaveTextContent("Class II 正式")
+  expect(jobIconsIn(jobDetailRegion())).toHaveLength(0)
+})
+
+test("JobDetailWithoutPortraitShowsOnlyThePendingText", async () => {
+  const assets: Record<string, unknown> = manifestJson.assets
+  const key = "portraits/job-10-male"
+  const removed = assets[key]
+  delete assets[key]
+  try {
+    await renderCharacter()
+    openDetailOf("劍士", "Class II")
+
+    const top = jobDetailRegion().querySelector(".job-detail__top")!
+    expect(top).toHaveTextContent("立繪待補")
+    expect(top.querySelector("img")).toBeNull()
+  } finally {
+    assets[key] = removed
+  }
 })
 
 // ── 成長與補正卡（規格「Job detail」）──

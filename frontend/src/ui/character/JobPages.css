@@ -296,30 +296,17 @@
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   font-size: 11px;
   color: var(--job-pending-text);
   text-shadow: 0 1px 3px rgb(var(--job-shadow-rgb) / 1);
-}
-
-.job-row__pending img {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgb(var(--job-shadow-rgb) / 0.6));
 }
 
 /* 未解鎖：剪影＋場景褪色 */
 .job-row--locked .job-row__portrait {
   filter: brightness(0);
   opacity: 0.6;
-}
-
-.job-row--locked .job-row__pending img {
-  filter: grayscale(1) brightness(0.8) drop-shadow(0 2px 3px rgb(var(--job-shadow-rgb) / 0.6));
 }
 
 .job-row--locked .job-row__scene {
@@ -577,20 +564,10 @@
   left: 30px;
   top: 160px;
   width: 150px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
   font-size: 13px;
+  text-align: center;
   color: var(--job-pending-text);
   text-shadow: 0 1px 3px rgb(var(--job-shadow-rgb) / 1);
-}
-
-.job-detail__pending img {
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 5px rgb(var(--job-shadow-rgb) / 0.6));
 }
 
 .job-detail__column {
@@ -625,13 +602,6 @@
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-}
-
-.job-detail__name img {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
 }
 
 .job-detail__name b {
@@ -1357,29 +1327,20 @@
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   font-family: var(--font-serif);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--paper);
-  /* 場景有淺有深，字和圖示後面墊一圈暗影，字再加同英文草書的陰影 */
+  /* 場景有淺有深，字後面墊一圈暗影，再加同英文草書的陰影 */
   text-shadow: 0 1px 3px rgb(var(--shade-rgb) / 0.9);
   background: radial-gradient(
     ellipse 34% 46% at 50% 46%,
     rgb(var(--job-frame-gap-rgb) / 0.5),
     rgb(var(--job-frame-gap-rgb) / 0)
   );
-}
-
-.job-changed-popup__pending img {
-  width: 56px;
-  height: 56px;
-  opacity: 0.9;
-  filter: drop-shadow(0 2px 3px rgb(var(--job-shadow-rgb) / 0.6));
 }
 
 .job-changed-popup__english {
@@ -1397,19 +1358,11 @@
 }
 
 .job-changed-popup__name {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  display: block;
+  text-align: center;
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 900;
-}
-
-.job-changed-popup__name img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
 }
 
 .job-changed-popup__tier {

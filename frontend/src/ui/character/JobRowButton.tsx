@@ -46,10 +46,7 @@ export const JobRowButton = ({ row, onOpen }: Props) => {
             alt=""
           />
         ) : (
-          <span className="job-row__pending">
-            <ContentImage category="job-icons" assetKey={row.id} alt="" />
-            立繪待補
-          </span>
+          <span className="job-row__pending">立繪待補</span>
         )}
       </span>
       <span className="job-row__info">

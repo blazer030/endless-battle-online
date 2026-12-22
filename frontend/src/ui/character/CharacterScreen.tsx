@@ -28,7 +28,6 @@ import type {
 import { formatNumber } from "../../game/format"
 import { newlyInactiveEquipment, type WornEquipment } from "../../game/equipmentActivity"
 import { hasContentArt } from "../../render/contentAssets"
-import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
@@ -288,10 +287,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
               alt={`${character.name}（${character.jobName}）`}
             />
           ) : (
-            <span className="character__portrait-pending">
-              <ContentImage category="job-icons" assetKey={character.jobId} alt="" />
-              立繪待補
-            </span>
+            <span className="character__portrait-pending">立繪待補</span>
           ))}
       </div>
 

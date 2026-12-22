@@ -10,7 +10,7 @@ const PortraitHeight = 470
 
 type Props = { popup: JobChangedPopupData; onClose: () => void }
 
-// 轉職成功：職業場景底＋立繪胸像（沒有立繪寫立繪待補）、英文草書、圖示＋名字、Class
+// 轉職成功：職業場景底＋立繪胸像（沒有立繪寫立繪待補）、英文草書、名字、Class
 export const JobChangedPopup = ({ popup, onClose }: Props) => (
   <Popup label="轉職成功" className="job-changed-popup popup--certificate" onClose={onClose}>
     <h3 className="learned-popup__title">
@@ -36,19 +36,13 @@ export const JobChangedPopup = ({ popup, onClose }: Props) => (
           alt=""
         />
       ) : (
-        <span className="job-changed-popup__pending">
-          <ContentImage category="job-icons" assetKey={popup.iconKey} alt="" />
-          立繪待補
-        </span>
+        <span className="job-changed-popup__pending">立繪待補</span>
       )}
       <span className="job-changed-popup__english" aria-hidden="true">
         {popup.english}
       </span>
     </div>
-    <b className="job-changed-popup__name">
-      <ContentImage category="job-icons" assetKey={popup.iconKey} alt="" />
-      {popup.name}
-    </b>
+    <b className="job-changed-popup__name">{popup.name}</b>
     <span className="job-changed-popup__tier">{popup.tierText}</span>
   </Popup>
 )

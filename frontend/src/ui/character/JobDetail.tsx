@@ -184,15 +184,11 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
               alt={`${detail.name}立繪`}
             />
           ) : (
-            <div className="job-detail__pending">
-              <ContentImage category="job-icons" assetKey={detail.id} alt="" />
-              立繪待補
-            </div>
+            <div className="job-detail__pending">立繪待補</div>
           )}
           <div className="job-detail__column">
             <div className="job-frame job-detail__info">
               <div className="job-detail__name">
-                <ContentImage category="job-icons" assetKey={detail.id} alt="" />
                 <b>{detail.name}</b>
                 <small>{detail.tierText}</small>
               </div>
