@@ -174,9 +174,6 @@ export const SkillsPage = ({ jobs, onLearn }: Props) => {
           aria-expanded={picking}
           onClick={() => setPicking((current) => !current)}
         >
-          <span className="job-switch__disc">
-            <ContentImage category="job-icons" assetKey={header.jobId} alt="" />
-          </span>
           <span className="job-switch__body">
             <span className="job-switch__head">
               <b>{header.name}</b>
@@ -209,7 +206,6 @@ export const SkillsPage = ({ jobs, onLearn }: Props) => {
                         setOpenSkillId(null)
                       }}
                     >
-                      <ContentImage category="job-icons" assetKey={job.jobId} alt="" />
                       <span className="job-switch__job-text">
                         <b>{job.name}</b>
                         <small className={job.note === "現職" ? "job-switch__now" : undefined}>

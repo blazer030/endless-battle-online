@@ -1162,6 +1162,32 @@ test("ChoosingPreviousJobListsLearnedOnly", async () => {
   expect(within(skillsPanel()).queryByRole("button", { name: /^爆氣/ })).toBeNull()
 })
 
+// 規格「The switcher and its list have no images」
+test("SwitcherAndItsListHaveNoImages", async () => {
+  const sorcerer = sorcererJob({
+    skills: [
+      learnableSkill({ id: "skill-11", name: "魔力增幅", level: 3 }),
+      learnableSkill({ id: "skill-21", name: "火球術", level: 1 }),
+    ],
+  })
+  await openSkills(
+    createCharacterApi({
+      getSkills: vi.fn().mockResolvedValue(overviewWith([warriorJob(), sorcerer])),
+    }),
+  )
+
+  fireEvent.click(switcher())
+
+  const picker = within(skillsPanel()).getByRole("group", { name: "職業清單" })
+  expect(switcher().querySelector("img")).toBeNull()
+  expect(picker.querySelector("img")).toBeNull()
+  expect(
+    within(picker)
+      .getAllByRole("button")
+      .map((row) => row.textContent),
+  ).toEqual(["戰士現職", "術士已學 2 招"])
+})
+
 // 規格 job-mastery-rewards「Mastery skills on the skills page」情境「Mastery card」
 test("SkillsPage_MasteryCardIsLastWithoutUpgradeRow", async () => {
   const warrior = warriorJob()
