@@ -34,7 +34,6 @@
 
 ## 已知的小問題
 
-- 綠風蜂：撲擊格的尾針收在身下，不太明顯。
 - 淺灣水妖：撲擊與施法都是單手往前伸，輪廓比較像。
 - 會飛、會飄的（綠風蜂、淺灣水妖、眠洞幽影）後製時一律貼齊腳底線，離地高度要由程式加。
 
@@ -51,12 +50,18 @@
 - 白沙蟹戰鬥圖：整張重產，一次就對。
   - 加 `CLAW RULE`：大螯一律在畫面右側（跟立繪一樣）、小螯在左側。撲擊改成大螯舉高往下砸，施法改成小螯往前伸。
   - 倒下格寫成「像把待機格上下翻轉，連臉一起」：嘴在眼睛上面、眼柄朝下。
-- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次。
-- 舊版留在 `.design-work/work/monsters-central/raw/v627/`。
+- 綠風蜂立繪與戰鬥圖（使用者：「綠風蜂腳的數量和刺要注意一下」）：原本立繪只有 4 隻腳，戰鬥圖每格 1～5 隻，撲擊的刺像長在胸口。
+  - 立繪：附原圖，寫「只補腳，近側 3 隻、遠側 3 隻，都長在綠色胸毛底下」，一次就對。
+  - 戰鬥圖整張重產，加 `LEG RULE`（6 隻腳）與 `STINGER RULE`（刺只長在腹部尾端）；撲擊改成身體彎成 C 形、腹部往前伸。刺五格都對，腳只有施法格是 6 隻。
+  - 待機、受擊、倒下單格補腳，待機與受擊一次就對。倒下另外寫明臉上下顛倒，腳有一隻長在條紋上，再重產一次才對。
+  - 撲擊格補了三次，數量都不對（7、8、7 隻），改用程式：保留整張重產的那格（4 隻腳），`bee_attack_legs.py` 在後面墊 2 隻遠側腳。
+  - 第一次補單格時參考格沒產生就送出，Codex 自己到專案裡找了整排原圖來用；`gen.sh` 已加檢查，參考圖缺一張就不送。
+- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次；多隻腳的怪物寫明總數、近側幾隻、遠側幾隻、長在哪裡，產完逐格數，數不對就單格補或用程式補。
+- 舊版留在 `.design-work/work/monsters-central/raw/v627/`、綠風蜂在 `raw/v629/`。
 
 ## 實際送出的提示詞
 
-白沙蟹、草地哥布林是重產後的版本。
+白沙蟹、草地哥布林、綠風蜂的戰鬥圖是重產後的版本；綠風蜂立繪列的是第一次的全文，補腳的在最後面。
 
 ### 香茅史萊姆（monster-1001）立繪
 
@@ -155,15 +160,15 @@ Image 1 is the art-style reference (a chibi sticker illustration) — use only i
 
 Keep the shapes, colors and features of image 2, but simplify the details to the level of image 1 and make it a little chibi (a bigger head, rounder body).
 
-5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. It hovers in the air in every cell except cell 5: the bottom of its body is the same small distance above the baseline in cells 1 to 4.
+5 poses in ONE row of 5 cells. All cells are the same size, the monster is the same scale in every cell, it rests on the same baseline in every cell, wide empty gaps between cells, every pose (including ears, tails, wings and claws) stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view. LEG RULE, for every cell: the bee has exactly SIX short dark-brown legs, three near legs and three far legs, all attached to the underside of the green fluffy chest right behind the head, exactly as in image 2. All six feet are visible and countable in every cell. STINGER RULE, for every cell: there is exactly ONE small dark pointed stinger, and it always grows out of the very tip of the striped abdomen, directly after the last stripe — never from the chest, the face or the middle of the body. The whole striped abdomen between the chest and the stinger is visible in every cell. The stinger is a sharp cone, clearly different from the rounded feet. It has four wings in every cell. It hovers in the air in every cell except cell 5: the bottom of its body is the same small distance above the baseline in cells 1 to 4.
 
 FACE RULE, for every cell: the eyes are simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The exceptions are only the ones written in a cell below (squeezed-shut > < eyes, swirly eyes, or sleepy line eyes).
 
-(1) idle: hovering, wings spread, body slightly tilted, stinger pointing down-right; a cheeky little smile;
-(2) attack: darting forward to the left, body tipped forward and the abdomen swung under it so the stinger points straight at the left, wings swept back; eyebrows slanted down, mouth open;
-(3) cast: hovering upright facing the left, its two front legs reaching forward toward the hero, wings spread wide; eyebrows slanted down, mouth open — no magic effect, no wind lines;
-(4) hit: knocked back to the right and tumbling in the air, one wing bent, antennae flung back; eyes squeezed shut drawn as > <, wavy mouth;
-(5) down: lying on its back on the ground with its head toward the right (away from the hero), legs curled up, wings flat on the ground; swirly eyes, wavy mouth;
+(1) idle: hovering in the same pose as image 2, seen from the side, wings spread; six legs hanging down under the chest (three near, three far); abdomen to the right with the stinger at its tip pointing right; a cheeky little smile;
+(2) attack: a stinging attack seen from the side, the body curled like a letter C that opens to the left: the head and chest are at the top, leaning back a little to the right, and the striped abdomen hangs down below the chest and curves forward to the LEFT, so its tip is the lowest and most forward part of the body; the stinger at that tip points straight LEFT at the hero and sticks out clearly past the face, with empty space around it; the six legs are spread out in front of the chest, between the face and the abdomen, three near and three far, not touching the stinger; wings swept back to the right; eyebrows slanted down, mouth open;
+(3) cast: hovering seen from the side, chest raised; the two FRONT legs (one near, one far) stretch straight forward to the left toward the hero, the other FOUR legs (two near, two far) hang down under the chest — six in total; abdomen to the lower right with the stinger at its tip pointing right; wings spread wide; eyebrows slanted down, mouth open — no magic effect, no wind lines;
+(4) hit: knocked back to the right, body tilted backward with the head up, six legs flung out toward the left (three near, three far); abdomen below with the stinger at its tip pointing down; one wing bent, antennae flung back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying on its back on the ground with its head toward the right (away from the hero) and the striped abdomen toward the left, the stinger at its tip pointing left; six legs sticking up into the air from the chest, a little curled, side by side in a row (three near, three far); wings flat on the ground; swirly eyes, wavy mouth;
 
 Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do not draw any effects, dust, speed lines, sweat drops, magic or extra props that are not described.
 
@@ -513,4 +518,109 @@ CORRECTION: the empty arm (coming from the shoulder on the RIGHT side of the pic
 KEEP EXACTLY as in image 1: the other arm holding the club in the fist on the LEFT side of the picture with the club resting back over the shoulder, the stone head behind the head, the head, the angry eyebrows, solid black dot eyes, shouting mouth, long nose, ears, hair with the grass tuft, vest with the square patch, rope belt, pouch, grass skirt, feet, colors, outlines, size and art style.
 
 Exactly two arms and two hands. No magic effect, no glow, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）立繪補腳（現用）
+
+```text
+Image 1 is a finished monster portrait of a green-wind bee. Redraw the SAME picture with ONE correction: the number of legs. A bee has SIX legs, but only four are drawn.
+
+CORRECTION: draw exactly SIX short dark-brown legs, in three pairs, all attached to the underside of the fluffy green chest (the thorax, right behind the head) — none of them attached to the striped abdomen and none to the face.
+- Three NEAR legs (on the side closer to the viewer): evenly spaced side by side, full size, drawn like the legs in image 1 (two rounded segments each).
+- Three FAR legs (on the other side of the body): each one is visible in the gap just to the LEFT of a near leg, a little smaller, a little higher and a slightly darker brown, partly behind the body.
+Count them: near 1, near 2, near 3, far 1, far 2, far 3 = 6 legs, all six feet clearly separated and countable, not overlapping each other completely.
+
+The single small dark stinger stays exactly where it is: at the very tip of the striped abdomen, on the right, growing out of the last stripe. Only one stinger.
+
+KEEP EXACTLY as in image 1 everything else: the pose facing left, the face, the smile, the eyebrows, the eyes, both curly antennae, the leafy green fur, the cream chin, the stripes, all four wings with their swirl pattern, the colors, the clean dark ink outlines, the soft matte watercolor shading, the size and the position in the image.
+
+Background: fully transparent (PNG with a real alpha channel). No shadow, no ground, no scenery, no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）待機格補腳（現用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee (idle, hovering, facing left). Image 2 is the same bee's portrait, showing its correct SIX legs: three bigger near legs and three smaller far legs, all under the fluffy green chest. Redraw image 1 with ONE correction, the number of legs (only five are drawn):
+
+CORRECTION: under the fluffy green chest draw three near legs, evenly spaced, and three far legs, a little smaller, higher and darker, one visible in the gap just to the LEFT of each near leg. All six hang down from the green chest, none from the striped abdomen.
+
+Count the legs before finishing: near 1, near 2, near 3, far 1, far 2, far 3 = exactly SIX legs, all six feet separated and countable, none hidden, none extra. Legs are short, rounded, dark brown, in the same simple sticker style as in image 1. There is exactly ONE stinger: the small dark sharp cone at the very tip of the striped abdomen, exactly where it is in image 1.
+
+KEEP EXACTLY as in image 1 everything else: the pose, the face, the smile, both antennae, the fur, the stripes, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）受擊格補腳（現用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee (being hit, knocked back to the right). Image 2 is the same bee's portrait, showing its correct SIX legs: three bigger near legs and three smaller far legs, all under the fluffy green chest. Redraw image 1 with ONE correction, the number of legs (only four are drawn):
+
+CORRECTION: on the LEFT side of the fluffy green chest draw six legs flung out toward the left in a fan, from top to bottom alternating near, far, near, far, near, far — near legs bigger, far legs a little smaller and darker. All six grow from the green chest, none from the striped abdomen.
+
+Count the legs before finishing: near 1, near 2, near 3, far 1, far 2, far 3 = exactly SIX legs, all six feet separated and countable, none hidden, none extra. Legs are short, rounded, dark brown, in the same simple sticker style as in image 1. There is exactly ONE stinger: the small dark sharp cone at the very tip of the striped abdomen, exactly where it is in image 1.
+
+KEEP EXACTLY as in image 1 everything else: the tilted pose, the > < eyes and wavy mouth, both antennae, the fur, the stripes, the wings, the stinger pointing down, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）倒下格第一次（腳長在條紋上，不用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee (lying on its back, knocked out, head on the right, abdomen on the left). Image 2 is the same bee's portrait, showing its correct SIX legs: three bigger near legs and three smaller far legs, all under the fluffy green chest. Redraw image 1 with TWO corrections, the legs and the face:
+
+CORRECTION 1, LEGS (only four are drawn, some of them on the striped abdomen): draw six legs sticking up into the air, side by side in a row, alternating near, far, near, far, near, far — near legs bigger, far legs a little smaller and darker. All six grow from the belly side of the fluffy GREEN CHEST (the green part right next to the head), which faces up. NO leg grows from the striped abdomen: the whole top edge of the stripes is bare. Make the green chest a little longer if needed so the six legs fit.
+CORRECTION 2, FACE: the bee lies on its back, so its face must be UPSIDE DOWN, as if the head of a standing bee had been turned top to bottom: the cream chin is at the TOP of the head, next to the legs; the wavy mouth is ABOVE the two swirly eyes; the forehead with its leafy green tuft and both antennae are at the BOTTOM of the head, near the ground, the antennae lying on the ground toward the right.
+
+Count the legs before finishing: near 1, near 2, near 3, far 1, far 2, far 3 = exactly SIX legs, all six feet separated and countable, none hidden, none extra. Legs are short, rounded, dark brown, in the same simple sticker style as in image 1. There is exactly ONE stinger: the small dark sharp cone at the very tip of the striped abdomen, exactly where it is in image 1.
+
+KEEP EXACTLY as in image 1 everything else: the lying pose with the head on the right, the swirly eyes, the striped abdomen on the left with the stinger pointing left, the wings lying flat on the ground under the body, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）倒下格第二次（現用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee lying on its back, knocked out, head on the right, striped abdomen on the left. It has six legs sticking up. Image 2 is the same bee's portrait. Redraw image 1 with ONE correction: the position of the legs.
+
+CORRECTION: the leftmost leg grows from the striped abdomen, and the rightmost ones grow from the face. That is wrong. All SIX legs must grow from the fluffy GREEN CHEST only — the green part between the stripes and the cream face. Make the green chest a little longer so that all six fit, and put the six legs side by side along its top edge, alternating big near leg, small far leg, big, small, big, small. The base of every leg is hidden in the green fur. The whole top edge of the striped abdomen is bare, and the cream face has no leg in front of it.
+
+Count: exactly SIX legs, all six feet separated and countable. Exactly ONE stinger, at the tip of the striped abdomen, pointing left.
+
+KEEP EXACTLY as in image 1 everything else: the lying pose, the UPSIDE-DOWN face (cream chin at the top, wavy mouth above the two swirly eyes, leafy green tuft at the bottom), both antennae lying on the ground to the right, the wings flat on the ground, the stripes, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）撲擊格第二次（8 隻腳，不用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee in its stinging attack, facing left. It has only FOUR legs, all full-size, in a row under the fluffy green chest; call them leg A, B, C, D from left to right. Image 2 is the same bee's portrait, showing its correct six legs. Redraw image 1 with ONE correction: add exactly TWO more legs.
+
+CORRECTION: keep legs A, B, C and D exactly where they are and exactly as they are. Add only two small far legs, a little smaller, shorter and darker, growing from the same lower edge of the green chest, partly behind it: one in the gap between leg B and leg C, and one in the gap between leg C and leg D. Do not add any leg to the left of leg A, between A and B, or to the right of leg D.
+
+Total: 4 + 2 = exactly SIX legs, all six feet separated and countable. Not seven. There is exactly ONE stinger, the dark sharp cone at the tip of the curled striped abdomen, exactly where it is in image 1, pointing left; the legs do not touch it.
+
+KEEP EXACTLY as in image 1 everything else: the curled pose, the angry face with the open mouth, the solid black oval eyes, both antennae, the fur, the stripes, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）撲擊格第三次（7 隻腳，不用）
+
+```text
+Image 1 is a battle sprite of a green-wind bee in its stinging attack, facing left; its legs are WRONG (wrong number, messy). Image 2 is the same bee in its idle pose; its legs are CORRECT. Redraw image 1 with ONE correction: replace all of its legs.
+
+STEP 1: remove every leg from image 1, including the one beside the cheek on the left. The face and the scalloped lower edge of the green chest are now clean and bare.
+STEP 2: copy the row of legs from image 2 onto the lower edge of the green chest: exactly SIX legs side by side in ONE single row, from left to right: small, BIG, small, BIG, small, BIG. Same leg shapes as in image 2. There is a clear gap between neighbours, and all feet hang down freely in the empty space above the curled abdomen, shortened a little if needed so that they do not touch the abdomen or the stinger. The row starts below the chin and ends where the abdomen begins. No leg anywhere else: none beside the face, none behind another leg, no second row.
+
+Three BIG + three small = SIX legs in total. Not five, not seven, not eight.
+
+There is exactly ONE stinger, the dark sharp cone at the tip of the curled striped abdomen, exactly where it is in image 1, pointing left.
+
+KEEP EXACTLY as in image 1 everything else: the curled pose, the angry face with the open mouth, the solid black oval eyes, both antennae, the fur, the stripes, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
