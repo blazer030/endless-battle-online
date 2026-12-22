@@ -96,8 +96,19 @@
     - 撲擊與受擊的大小用不透明面積對齊待機格（`post.py` 的 `SAME_AREA`）。
   - 第一次補單格時參考格沒產生就送出，Codex 自己到專案裡找了整排原圖來用；`gen.sh` 已加檢查，參考圖缺一張就不送。
 - 倒下的暈眼要是螺旋，不是兩個圈圈（使用者，12/22）：monster-1004～1011 用 `.design-work/work/monsters-rest/eyes.py` 改成一條往外繞、尾端打開的線，其他沒動。重跑 `post.py` 之後要再跑一次 `eyes.py`；新提示詞不要只寫 swirly eyes，寫法見 [MonsterRest.md](MonsterRest.md)。
-- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次；多隻腳的怪物寫明總數、近側幾隻、遠側幾隻、長在哪裡，產完逐格數，數不對就從數量正確的那格改姿勢，還是不對就請 Codex 畫沒有腳的底圖、用程式畫腳；腳之間寫明要有空隙。攻擊動作要看得出是用哪個部位打，身體不要拉長變形。會飛的要定 `hover`。
+- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；倒下不要整個翻身，趴在地上、方向跟待機一樣；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次；多隻腳的怪物寫明總數、近側幾隻、遠側幾隻、長在哪裡，產完逐格數，數不對就從數量正確的那格改姿勢，還是不對就請 Codex 畫沒有腳的底圖、用程式畫腳；腳之間寫明要有空隙。攻擊動作要看得出是用哪個部位打，身體不要拉長變形。會飛的要定 `hover`。
 - 舊版留在 `.design-work/work/monsters-central/raw/v627/`、綠風蜂在 `raw/v629/`、`raw/v630/`、`raw/v631/`。
+
+## 倒下不翻身（2026-12-23）
+
+使用者：「綠風蜂、泥蟾和白沙蟹的倒下也不要用整個翻過來的」。三隻的倒下改成腿軟趴在地上、方向跟待機一樣，其他 4 格沒動；狀態：等使用者確認。
+
+- 做法跟 [MonsterRest.md](MonsterRest.md) 的黑暗沼澤一樣：附整排戰鬥圖與立繪，請 Codex 只改第 5 格，`post.py` 的 `DOWN` 只取那一格，照待機格的高度比縮放。提示詞與腳本在 `.design-work/work/monsters-central/down/`。
+- 泥蟾、白沙蟹一次就對。白沙蟹的眼睛這次本來就是螺旋，不跑 `eyes.py`；綠風蜂、泥蟾照舊跑。
+- 綠風蜂重產一次：
+  - 第一次只用文字寫：頭被拉寬、腳長到條紋下面、只有 5 隻。
+  - 第二次先把待機格貼到第 5 格當底稿，寫「頭、胸毛、腹部照底稿，不要拉寬拉長」，並請它不要畫腳；腳由 `down/bee_legs.py` 畫近側 3 隻，遠側 3 隻被身體擋住、不畫。
+- 之前的版本在 `.design-work/work/monsters-central/final-2026-12-22-before-down/`。
 
 ## 實際送出的提示詞
 
@@ -620,7 +631,7 @@ KEEP EXACTLY as in image 1 everything else: the lying pose with the head on the 
 No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
 
-### 綠風蜂（monster-1003）倒下格第二次（現用）
+### 綠風蜂（monster-1003）倒下格第二次（翻身，12/23 換掉）
 
 ```text
 Image 1 is a battle sprite of a green-wind bee lying on its back, knocked out, head on the right, striped abdomen on the left. It has six legs sticking up. Image 2 is the same bee's portrait. Redraw image 1 with ONE correction: the position of the legs.
@@ -907,4 +918,50 @@ FACE: the same simple solid black oval dot eyes as in image 1 (no eye whites, no
 The whole monster faces LEFT in three-quarter view, fully inside the image with a clear margin. Same rendering as image 1: thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone, muted matte colors.
 
 Do NOT draw any magic effect, glow, bubbles, spores, wind lines, spit, dust or speed lines. No white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）倒下格趴著（現用，沒有腳的底圖，腳由程式畫）
+
+```text
+Image 1 is a finished row of five battle poses of the same green-wind bee; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+In image 1, pose 5 is only a rough guide: a plain copy of pose 1. Turn that copy into the bee knocked out on the ground, the right way up, NOT turned over, facing LEFT.
+KEEP from the guide, unchanged: the head (same round shape, size, position over the chest, view, leafy tuft, cream face), the fluffy green chest, the round striped abdomen with its cream and green stripes and exactly ONE dark stinger at its tip pointing right. Do not make the head wider and do not make the body longer.
+CHANGE only these things:
+1. The body sinks down until the chin, the chest and the abdomen all rest flat on the ground.
+2. The two curled antennae hang limp: the left one droops to the left in front of the head, the right one droops backward to the right over the top of the head. Neither covers an eye.
+3. The same three wings as in the guide droop, folded down limp to the right over the back and the abdomen.
+4. The face: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles. A wavy mouth BELOW the eyes, no eyebrows.
+5. The legs: draw NO legs at all. The lower edge of the green chest is just clean fluffy fur on the ground; the legs are added later.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 綠風蜂（monster-1003）倒下格趴著第一次（頭被拉寬、腳 5 隻，不用）
+
+```text
+Image 1 is a finished row of five battle poses of the same green-wind bee; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the bee is NOT turned over any more. It is the right way up, facing LEFT like in pose 1 (head on the left, striped abdomen on the right), and has dropped flat onto its belly on the ground, worn out: the chin rests on the ground at the left, the fluffy green chest and the striped abdomen lie on the ground behind it, sagging a little flatter than in pose 1. The head is the same round shape, size and three-quarter view as in pose 1, with the same leafy green tuft and cream face. The two curled antennae droop limply forward and down. The same wings as in pose 1 hang down limp and folded backward over the abdomen, wilted, NOT spread upward. The abdomen has the same cream and green stripes and exactly ONE dark stinger at its tip, pointing right along the ground.
+Legs: exactly SIX short dark-brown bean-shaped legs as in pose 1, limp, lying sprawled on the ground in one row in front of the body, all growing from under the GREEN CHEST only, clear gaps between them, all six feet countable. No leg grows from the face or from the stripes.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles. A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 泥蟾（monster-1006）倒下格趴著（現用）
+
+```text
+Image 1 is a finished row of five battle poses of the same mud toad; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the toad is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, and has collapsed flat onto its belly like a melted pancake: the whole body is lower and wider than in pose 1, the chin and the pale throat rest squashed on the ground at the left, the back sags low. The head has the same shape, warts and three-quarter view as in pose 1, only lower. The purple-brown mud stays on the head and back exactly where it is in pose 1, and so does the little cluster of yellow warts on the back.
+Legs: the legs gave way and lie sprawled flat on the ground: the near front leg stretched limply forward to the left with its webbed foot flat, the far front foot peeking out at the far left beside the chin, the near hind leg splayed out to the back right with its webbed foot flat. Exactly these THREE feet are visible, normal length, as in pose 1; the fourth is hidden behind the body, do not draw it. The belly is not shown.
+Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles. The same two small nostrils between them, a wide wavy mouth BELOW the eyes along the upper edge of the pale throat, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 白沙蟹（monster-1007）倒下格趴著（現用）
+
+```text
+Image 1 is a finished row of five battle poses of the same white sand crab; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
+New pose 5: the crab is NOT turned over any more. It is the right way up, facing LEFT like in pose 1, the shell on top, and has collapsed flat onto its belly: the legs gave way, so the shell sits low, almost touching the ground, tilted a tiny bit, and the face rests with its chin on the ground under the front edge of the shell. The shell has the same shape, speckles and three-quarter view as in pose 1; the pink snail shell and the green seaweed on top are the same, the seaweed hanging limp down over the shell to the right.
+Claws: the BIG claw is on the RIGHT side of the picture and the SMALL claw on the LEFT side, exactly as in pose 1, same size and shape as in pose 1; both lie limp and open flat on the ground in front, not covering the face.
+Legs: exactly FOUR short jointed legs as in pose 1, two on the left and two on the right, sprawled out flat sideways on the ground, all four tips visible and separate.
+Face, the right way up: the two short eye stalks stand where they are in pose 1 but lean limply outward, and the eyes on them: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles. A wavy mouth BELOW the eyes, no eyebrows.
+Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
