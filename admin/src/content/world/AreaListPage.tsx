@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { Button, Col, Form, Input, InputNumber, Row, Select, Table } from "antd"
 import { useState } from "react"
+import { itemRepository } from "../items/itemRepository"
+import { monsterRepository } from "../monsters/monsterRepository"
+import { useContentList } from "../shared/repository"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { ContentListLayout, contentPageSize } from "../shared/ContentListLayout"
@@ -77,6 +80,12 @@ function AreaFields({ mode }: { mode: "edit" | "create" }) {
   )
 }
 
+function useAreaOptionError() {
+  const monsters = useContentList(monsterRepository)
+  const items = useContentList(itemRepository)
+  return monsters.error ?? items.error
+}
+
 export function AreaListPage() {
   const areas = useQuery({
     queryKey: areaRepository.queryKey,
@@ -142,6 +151,7 @@ export function AreaListPage() {
         blankValues={blankAreaValues}
         toValues={areaToValues}
         toVo={areaFromValues}
+        useOptionError={useAreaOptionError}
       >
         {(_form, mode) => <AreaFields mode={mode} />}
       </ContentFormModal>

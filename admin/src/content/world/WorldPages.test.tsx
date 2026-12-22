@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../../App"
-import { chooseOption } from "../../test/antd"
+import { chooseOption, findOption, visibleOptions } from "../../test/antd"
 import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import { ContentParseError } from "../shared/parse"
 import { AreaConverter, PlaceConverter, type AreaDto, type PlaceDto } from "./WorldConverter"
-import { itemRecords } from "../monsters/testData"
+import { itemRecords, monsterDto } from "../monsters/testData"
 import { areas, firstStar, placeDto, places } from "./testData"
 
 afterEach(() => {
@@ -22,6 +22,11 @@ function renderPage(path: string, routes: Record<string, unknown> = {}): FetchCa
     "GET /admin/content/places": places,
     "GET /admin/draft": { exists: false, valid: true, error: null },
     "GET /admin/content/items": itemRecords,
+    "GET /admin/content/monsters": [
+      monsterDto(),
+      monsterDto({ id: "monster-2", name: "沼澤蛙" }),
+      monsterDto({ id: "monster-3", name: "米列", exclusiveMissionId: "mission-2" }),
+    ],
     "PUT /admin/content/areas/central": savedStatus,
     "PUT /admin/content/places/1": savedStatus,
     "POST /admin/content/places": respond(201, savedStatus),
@@ -180,6 +185,97 @@ describe("the stars of an area", () => {
 
     await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
     expect(lastBody<AreaDto>(calls, "PUT").stars).toEqual(fiveStars.slice(0, 4))
+  })
+
+  // 規格 admin-console「Editing the liberation mission of a star」
+  it("edits the liberation mission of a star", async () => {
+    const { calls, dialog } = await openCentral([firstStar, starAt(1)])
+
+    await setNumber(dialog, "第 2 星任務標題", "解放中央大陸・2 星")
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增第 2 星擊殺目標" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "第 2 星擊殺怪物 1" }))
+    // 任務怪平常遇不到，不能當目標
+    await waitFor(() => expect(visibleOptions()).toEqual(["史萊姆", "沼澤蛙"]))
+    await userEvent.click(await findOption("史萊姆"))
+    await setNumber(dialog, "第 2 星擊殺數量 1", "30")
+    await setNumber(dialog, "第 2 星最低怪物等級 1", "15")
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增第 2 星繳交道具" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "第 2 星繳交道具 1" }), "錢包")
+    await setNumber(dialog, "第 2 星繳交數量 1", "5")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT").stars[1]!.liberation).toEqual({
+      title: "解放中央大陸・2 星",
+      kills: [{ monsterId: "monster-1", count: 30, minimumMonsterLevel: 15 }],
+      deliver: [{ itemId: "item-204", quantity: 5 }],
+    })
+  })
+
+  it("removes a target and a delivery and empties the minimum level", async () => {
+    const liberation = {
+      title: "二",
+      kills: [
+        { monsterId: "monster-1", count: 30, minimumMonsterLevel: 15 },
+        { monsterId: "monster-2", count: 3, minimumMonsterLevel: 4 },
+      ],
+      deliver: [{ itemId: "item-204", quantity: 5 }],
+    }
+    const { calls, dialog } = await openCentral([firstStar, { ...starAt(1), liberation }])
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除第 2 星擊殺目標 1" }))
+    await userEvent.clear(within(dialog).getByLabelText("第 2 星最低怪物等級 1"))
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除第 2 星繳交道具 1" }))
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT").stars[1]!.liberation).toEqual({
+      title: "二",
+      kills: [{ monsterId: "monster-2", count: 3, minimumMonsterLevel: null }],
+      deliver: [],
+    })
+  })
+
+  // 規格 admin-console「The first star has no liberation mission」
+  it("offers no liberation mission on the first star", async () => {
+    const { dialog } = await openCentral([firstStar, starAt(1)])
+
+    expect(within(dialog).getByLabelText("第 2 星任務標題")).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("第 1 星任務標題")).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole("button", { name: /第 1 星/ })).not.toBeInTheDocument()
+  })
+
+  // 規格 admin-console「Adding a star to an area」；新的星要先填好解放任務才存得了
+  it("adds a star with its liberation mission", async () => {
+    const { calls, dialog } = await openCentral([firstStar])
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增一顆星" }))
+    await setNumber(dialog, "第 2 星加級", "12")
+    await setNumber(dialog, "第 2 星經驗倍率", "1.2")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    expect(await within(dialog).findByText("請填寫第 2 星任務標題")).toBeInTheDocument()
+    expect(lastBody(calls, "PUT")).toBeUndefined()
+    await setNumber(dialog, "第 2 星任務標題", "解放中央大陸・2 星")
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增第 2 星擊殺目標" }))
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "第 2 星擊殺怪物 1" }),
+      "史萊姆",
+    )
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT").stars).toEqual([
+      firstStar,
+      {
+        levelBonus: 12,
+        experienceMultiplier: 1.2,
+        liberation: {
+          title: "解放中央大陸・2 星",
+          kills: [{ monsterId: "monster-1", count: 1, minimumMonsterLevel: null }],
+          deliver: [],
+        },
+      },
+    ])
   })
 
   // 「The server rejects a broken star」：API 拒絕存檔，或存了之後草稿不能用
