@@ -123,6 +123,16 @@ describe("validateManifest", () => {
     expect(errors.join("")).toContain("weapons/sword")
   })
 
+  // 規格 content-assets：A job icon entry is rejected
+  it("職業圖示不再是認得的類別", () => {
+    const errors = validateManifest({
+      baseUrl: "https://x",
+      assets: { "job-icons/job-6": { file: "job-icons/job-6.0a1b2c3d4e5f.webp", original: "o" } },
+    })
+
+    expect(errors).toEqual(["job-icons/job-6：不認得的類別"])
+  })
+
   it("file 跟鍵對不上時列出錯誤", () => {
     const errors = validateManifest({
       baseUrl: "https://x",
