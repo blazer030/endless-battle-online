@@ -38,6 +38,7 @@
 | monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 倒下漏畫圓鼻子（照盜墓者的問題回頭查出來的） | 程式補畫（`eyes.py` 的 `NOSE`） |
 | monster-1022 盜墓者 | 使用者：倒下的臉感覺有點歪 | 兩眼調成一樣大、拿掉左眼上的怒眉、嘴跟兩眼連線平行（`eyes_manual.py`） |
 | monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 使用者：鼻子下的鬍子不見了 | 待機格的頭轉角度貼上去當底稿（`headguide.py`），提示詞寫明頭是對的、嘴不能蓋掉鬍子；`merge45.py` 只取受擊、倒下兩格併回，1030 最後跑 `trim1030.py` 收回格寬 |
+| monster-1024 石道衛兵 | 使用者：鬍子還是怪怪的（變成兩片各自描邊的葉子，鼻子下空一塊），兩格重產 | 分兩步：先把待機的頭貼到兩格、請 Codex 只收邊（`down/clean-m1024.png`），再用它當圖 1、提示詞只准改眼睛（`prompts/fix/1024-eyes.txt`），不畫嘴；併回時色調對回原圖。提示詞不要寫「two-lobed mustache with its own outline」 |
 
 學到的：
 
@@ -755,11 +756,33 @@ Keep EVERYTHING else exactly as it is in image 1: the same number of figures in 
 ### 1024-down
 
 ```text
-Image 1 is a row of five battle poses of the same stone-road guard; image 2 is his portrait. Poses 1, 2 and 3 are finished.
-Pose 5 (lying on the ground) is only a rough cut-and-paste guide: his head was copied from pose 1 and tilted. The copied head is CORRECT: keep its shape, size, position and tilt, the stone helmet, the ear, the round nose, and above all the MUSTACHE: the thick two-lobed brown mustache directly under the nose, with its own dark outline, clearly separate from the big beard below it, exactly as in pose 1.
-Change only the eyes of pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size, no eyebrows. The mustache droops a little; a short wavy mouth line shows just below the mustache, never across it.
-Pose 4 (knocked back): keep everything, only draw the same two-lobed mustache with its own dark outline directly under the nose, as in pose 1, and the short wavy mouth line just below it.
-Bodies, arms, legs and gear stay as they are. Clean up all cut edges and gaps around the head so that head, neck and body join naturally with clean dark outlines.
+Image 1 is a row of five battle poses of the same stone-road guard; image 2 is his portrait. Poses 1, 2 and 3 are finished. Poses 4 (knocked back) and 5 (lying on the ground) are only a rough cut-and-paste guide: his head was copied from pose 1 and tilted.
+The copied head in both poses is CORRECT: helmet, ear, round nose, mustache and beard stay as pasted, same shape, size, position and tilt. Do not redraw the mustache.
+His MUSTACHE in poses 1, 2 and 3 is ONE single bushy piece the same brown as the beard: it starts directly under the round nose, touches the nose with no gap, spreads over both cheeks and hangs down at both ends. Only its lower edge has a thin dark line, with one small peak in the middle under the nose; its upper edge has no thick outline. It is NOT two separate leaves, lips or sausages, and there is no hole or gap between the halves.
+Change ONLY the eyes. Pose 4: both eyes squeezed shut like > <, no eyebrows. Pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size, no eyebrows. Draw NO mouth at all in poses 4 and 5: the mustache hides it, as in pose 1.
+Bodies, arms, legs and gear stay as they are. Clean up all cut edges and gaps around the heads so that head, neck, cape and body join naturally with clean dark outlines.
+Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1024-eyes
+
+```text
+Image 1 is a row of five battle poses of the same stone-road guard; image 2 is his portrait. Everything in image 1 is finished and correct except the EYES of poses 4 and 5.
+Change only the eyes and eyebrows there:
+Pose 4 (knocked back): remove both eyes and both eyebrows; draw both eyes squeezed shut like > <, bold dark lines.
+Pose 5 (lying on the ground): remove both eyes and both eyebrows; each eye becomes ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size.
+The round nose, the mustache and the beard stay exactly as they are in all poses. The mustache is one single bushy piece directly under the nose with a thin line only at its lower edge. Do not outline it, do not split it into two leaves. Draw NO mouth in poses 4 and 5: the mustache hides it.
+Everything else stays exactly as it is: helmet, armor, cape, mace, shield, number of figures, order, positions, colors, sizes, dark outlines, soft matte shading and empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1024-redraw
+
+```text
+Image 1 is a row of five battle poses of the same stone-road guard; image 2 is his portrait. Poses 1, 2 and 3 are finished and correct.
+Redraw poses 4 and 5 from scratch with the same body pose, gear and place as now, but with the head of pose 1: same helmet, ear, round nose, mustache and beard, same proportions, simply tilted with the body.
+Pose 4: knocked back, leaning backward on one leg, stone mace on the left side, big shield on the right side. Pose 5: lying on his back on the ground, head to the right, mace and shield on the ground.
+His MUSTACHE in poses 1, 2 and 3 is ONE single bushy piece the same brown as the beard: it starts directly under the round nose, touches the nose with no gap, spreads over both cheeks and hangs down at both ends. Only its lower edge has a thin dark line, with one small peak in the middle under the nose; its upper edge has no thick outline. It is NOT two separate leaves, lips or sausages, and there is no hole or gap between the halves. In poses 4 and 5 the mustache looks exactly like in pose 1.
+Pose 4: both eyes squeezed shut like > <, no eyebrows. Pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size, no eyebrows. Draw NO mouth at all in poses 4 and 5: the mustache hides it, as in pose 1.
 Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
