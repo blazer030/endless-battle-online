@@ -109,7 +109,8 @@ public class EncounterContentTests
 
         Assert.Equal(content.AllMonsters.SelectMany(RowsOf), content.AllEncounters);
         // 少的 40 列是移除的任務怪 monster-473、monster-475、monster-476、monster-479、monster-480、monster-481、monster-483、monster-485、monster-490、monster-435
-        Assert.Equal(820, content.AllEncounters.Count);
+        // 中央大陸怪物重做移出的 8 隻任務怪有 32 列
+        Assert.Equal(820 - 32, content.AllEncounters.Count);
     }
 
     // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。

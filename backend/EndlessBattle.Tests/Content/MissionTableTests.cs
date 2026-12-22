@@ -42,8 +42,9 @@ public class MissionTableTests
     [Fact]
     public void MissionTable_RegularMissionsAreOriginal()
     {
-        // 少的 25 個是移除的任務（規格 missions「The official missions grant no skill for now」），另外 2 個是沒有捕捉之後移除的 268、341
-        Assert.Equal(309, Regular.Count());
+        // 少的 25 個是移除的任務（規格 missions「The official missions grant no skill for now」），另外 2 個是沒有捕捉之後移除的 268、341；
+        // 中央大陸怪物重做再移出 42 個（規格 central-continent-monsters）
+        Assert.Equal(309 - 42, Regular.Count());
         Assert.All(Regular, mission =>
         {
             Assert.False(CustomContent.IsCustom(mission.Id));
@@ -109,14 +110,14 @@ public class MissionTableTests
             strict: true);
     }
 
-    // 寵物獎勵保留原版物種，level 是寵物等級 1（原版倍率 250 列在 gaps.md）
+    // 寵物獎勵保留原版物種，level 是寵物等級 1（原版倍率 530 列在 gaps.md）
     [Fact]
     public void MissionTable_PetRewardKeepsOriginalSpecies()
     {
-        var mission = Content.GetMission("mission-168");
+        var mission = Content.GetMission("mission-312");
 
-        Assert.Equal(("詩人 艾亞斯", "遺忘之地", 660), (mission.Giver, mission.Title, mission.Level));
-        Assert.Equal(new PetReward("monster-177", 1), mission.Rewards.Pet);
+        Assert.Equal(("野獸之力高級接待 狼獸塔洛斯", "血之監視者", 4500), (mission.Giver, mission.Title, mission.Level));
+        Assert.Equal(new PetReward("monster-417", 1), mission.Rewards.Pet);
     }
 
     [Theory]
@@ -141,8 +142,9 @@ public class MissionTableTests
         var missionMonsters = Content.AllMonsters.Where(monster => monster.MissionId is not null).ToList();
 
         // 少的 monster-473、monster-475、monster-476、monster-479、monster-480、monster-481、monster-483、monster-485、monster-490、monster-435 是移除的 mission-319、
-        // mission-324、mission-322、mission-329（兩隻）、mission-330、mission-333、mission-336、mission-339、mission-268 的任務怪
-        Assert.Equal(96, missionMonsters.Count);
+        // mission-324、mission-322、mission-329（兩隻）、mission-330、mission-333、mission-336、mission-339、mission-268 的任務怪；
+        // 中央大陸怪物重做再移出 8 隻（規格 central-continent-monsters）
+        Assert.Equal(96 - 8, missionMonsters.Count);
         Assert.All(missionMonsters, monster =>
         {
             var owner = Content.GetMission(monster.MissionId!);

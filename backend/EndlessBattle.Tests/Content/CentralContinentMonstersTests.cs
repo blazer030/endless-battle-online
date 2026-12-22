@@ -10,6 +10,14 @@ public class CentralContinentMonstersTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
+    // 規格「removed records」：直接用到舊怪的 16 個、以它們為前置的 23 個、要交的道具失去來源的 3 個，與只為它們存在的 8 隻任務怪
+    public static readonly string[] RemovedMissionIds =
+        [.. new[] { 16, 29, 35, 39, 53, 94, 98, 102, 168, 182, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265,
+            275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345 }.Select(number => $"mission-{number}")];
+
+    public static readonly string[] RemovedMissionMonsterIds =
+        [.. new[] { 410, 429, 430, 431, 432, 439, 440, 441 }.Select(number => $"monster-{number}")];
+
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
     // design「Risks」：出手命中後附帶不疊層的持續傷害、照最大 HP 百分比回復 HP，正式內容原本沒有先例，先確認載入檢查接受
@@ -114,5 +122,22 @@ public class CentralContinentMonstersTests
         var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
 
         Assert.All(Enumerable.Range(1001, 11), number => Assert.Contains($"`skill-{number}`", kept));
+    }
+
+    // 規格「Removed missions and mission monsters」「Missions that could no longer be completed are removed too」「The main quest chain stays」
+    [Fact]
+    public void RemovedMissions_AndTheirMissionMonsters_AreGone()
+    {
+        Assert.Equal((42, 8), (RemovedMissionIds.Length, RemovedMissionMonsterIds.Length));
+        Assert.DoesNotContain(Content.AllMissions, mission => RemovedMissionIds.Contains(mission.Id));
+        Assert.DoesNotContain(Content.AllMonsters, monster => RemovedMissionMonsterIds.Contains(monster.Id));
+        Assert.DoesNotContain(Content.AllEncounters, row => RemovedMissionMonsterIds.Contains(row.MonsterId));
+        Assert.DoesNotContain(Content.AllMissions, mission =>
+            RemovedMissionIds.Contains(mission.Requirements.PrerequisiteId) || RemovedMissionIds.Contains(mission.Requirements.ConflictsWith));
+        Assert.DoesNotContain(Content.AllMissions, mission => mission.Deliver.Any(item => item.ItemId is "item-418" or "item-505" or "item-419"));
+        Assert.Equal(8, Content.AllMissions.Count(mission => mission.Daily));
+        Assert.Equal(
+            [null, "mission-104", "mission-105", "mission-106", "mission-107", "mission-108", "mission-109", "mission-110"],
+            new[] { 104, 105, 106, 107, 108, 109, 110, 201 }.Select(number => Content.GetMission($"mission-{number}").Requirements.PrerequisiteId));
     }
 }

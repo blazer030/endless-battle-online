@@ -201,7 +201,7 @@ public class TierTwoTamerContentTests
         Assert.Equal("不離不棄", Content.GetSkill(Content.GetJob("job-17").MasterySkillId!).Name);
     }
 
-    // 同一條：舊的三招還在內容裡、不再由任何職業教；skill-314 仍是武器附帶的技能；任務數不變（317）
+    // 同一條：舊的三招還在內容裡、不再由任何職業教；skill-314 仍是武器附帶的技能；任務數不變（317，中央大陸怪物重做再移出 42 個）
     [Fact]
     public void The_old_skills_stay_and_the_missions_are_untouched()
     {
@@ -212,6 +212,6 @@ public class TierTwoTamerContentTests
         }
 
         Assert.Contains(Content.AllItems, item => item.WeaponSkill?.SkillId == "skill-314");
-        Assert.Equal(317, Content.AllMissions.Count);
+        Assert.Equal(317 - 42, Content.AllMissions.Count);
     }
 }

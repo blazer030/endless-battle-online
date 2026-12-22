@@ -311,6 +311,15 @@
 | 86 | 守護軍腿甲（1482） | 類型 0：原版的勳章所沒有這個分頁，兌換不到 |
 | 135 | 魔法捕捉器（2236） | 捕捉道具：本作沒有捕捉，寵物改由地區蛋與任務取得（2026-12-14 pet-region-eggs） |
 
+## 中央大陸怪物重做移出的紀錄
+
+匯入過、後來因為中央大陸四個地點的一般怪重做（central-continent-monsters）而移出正式內容的紀錄；清單與原本的內容見 `docs/spectra/changes/central-continent-monsters/removed-missions.md`（封存後在 archive 底下）。這些紀錄不列進上面各節「沒有匯入的紀錄」的表。
+
+- 直接用到被移除的舊怪（擊殺目標、要交的寵物、獎勵的寵物）的任務：`mission-16`、`mission-29`、`mission-39`、`mission-53`、`mission-94`、`mission-102`、`mission-168`、`mission-219`、`mission-227`、`mission-228`、`mission-230`、`mission-231`、`mission-233`、`mission-235`、`mission-265`、`mission-281`
+- 前置任務被移出、一路連下去的任務：`mission-183`、`mission-192`、`mission-234`、`mission-236`、`mission-237`、`mission-261`、`mission-262`、`mission-263`、`mission-264`、`mission-275`、`mission-276`、`mission-277`、`mission-278`、`mission-279`、`mission-280`、`mission-282`、`mission-283`、`mission-284`、`mission-285`、`mission-342`、`mission-343`、`mission-344`、`mission-345`
+- 要交的道具只有被移出的任務會給、因此交不出來的任務：`mission-35`、`mission-98`、`mission-182`
+- 只為上面這些任務存在的任務怪（連同遭遇列與技能列）：`monster-410`、`monster-429`、`monster-430`、`monster-431`、`monster-432`、`monster-439`、`monster-440`、`monster-441`
+
 ## 保留的自訂內容
 
 - `stone-box` 魔石寶箱：原版寶石箱的分級對不上本作寶箱（只開 boxClass 1），沒有匯入
