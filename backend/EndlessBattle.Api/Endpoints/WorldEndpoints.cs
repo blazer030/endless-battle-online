@@ -33,6 +33,9 @@ public static class WorldEndpoints
         world.MapPut("/areas/{areaId}/stars", async (string areaId, SelectStarsRequest request, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.SelectStarsAsync(user.GetAccountId(), areaId, request.Stars ?? 0, cancellationToken), content)));
 
+        world.MapPost("/areas/{areaId}/liberation", async (string areaId, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
+            TypedResults.Ok(ToResponse(await service.LiberateAsync(user.GetAccountId(), areaId, cancellationToken), content)));
+
         return app;
     }
 

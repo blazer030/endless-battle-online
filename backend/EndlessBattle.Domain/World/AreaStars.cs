@@ -19,6 +19,9 @@ public sealed record AreaStars(string AreaId, int Unlocked, int Selected, IReadO
     // 下一顆星的解放任務；全部解放時 null
     public LiberationMission? NextLiberation(AreaDefinition area) => Unlocked < area.Stars.Count ? area.Stars[Unlocked].Liberation : null;
 
+    // 解放下一顆星：上限加一、下一份任務從零開始；目前選的星數不變
+    public AreaStars LiberateNext() => this with { Unlocked = Unlocked + 1, LiberationProgress = [] };
+
     public int ProgressOf(int targetIndex) => targetIndex < LiberationProgress.Count ? LiberationProgress[targetIndex] : 0;
 
     // 能不能把這個大區改成 stars 星；可以時是空的。area 為 null 表示沒有這個大區

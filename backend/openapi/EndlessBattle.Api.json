@@ -516,6 +516,35 @@
         }
       }
     },
+    "/api/world/areas/{areaId}/liberation": {
+      "post": {
+        "tags": [
+          "World"
+        ],
+        "parameters": [
+          {
+            "name": "areaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory": {
       "get": {
         "tags": [

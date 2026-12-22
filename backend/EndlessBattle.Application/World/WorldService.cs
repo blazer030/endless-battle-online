@@ -143,6 +143,50 @@ public sealed class WorldService(
             cancellationToken);
     }
 
+    // 完成下一顆星的解放任務。先結算（剛打的也算），再檢查與寫入；繳交道具只在這裡扣，沒有任何獎勵
+    public async Task<MoveResult> LiberateAsync(long accountId, string areaId, CancellationToken cancellationToken)
+    {
+        var character = await FindCharacterAsync(accountId, cancellationToken);
+        var area = content.AllAreas.FirstOrDefault(area => area.Id == areaId) ?? throw CannotLiberate(ErrorCodes.AreaUnknown);
+        if (AreaStars.Of(area, await areaStars.ListAsync(character.Id, cancellationToken)).NextLiberation(area) is null)
+        {
+            throw CannotLiberate(ErrorCodes.StarsAllLiberated);
+        }
+
+        return await SettleThenAsync(accountId, character => character, (characterId, cancellationToken) => LiberateNextAsync(characterId, area, cancellationToken), cancellationToken);
+    }
+
+    // 在角色的版本檢查之後執行；檢查不過丟例外，整個交易（含角色的更新）都取消
+    private async Task LiberateNextAsync(long characterId, AreaDefinition area, CancellationToken cancellationToken)
+    {
+        var stars = AreaStars.Of(area, await areaStars.ListAsync(characterId, cancellationToken));
+        var liberation = stars.NextLiberation(area) ?? throw CannotLiberate(ErrorCodes.StarsAllLiberated);
+        if (!liberation.KillsFull(stars))
+        {
+            throw CannotLiberate(ErrorCodes.ObjectiveIncomplete);
+        }
+
+        var delivery = Delivery.Plan((await BagReader.LoadAsync(inventory, equipment, characterId, cancellationToken)).Bag, liberation.Deliver);
+        if (delivery.Missing.Count > 0)
+        {
+            throw CannotLiberate(ErrorCodes.ItemsMissing);
+        }
+
+        foreach (var entry in delivery.Updated)
+        {
+            await inventory.UpdateQuantityAsync(characterId, entry.Id, entry.Quantity, cancellationToken);
+        }
+
+        foreach (var id in delivery.Removed)
+        {
+            await inventory.RemoveAsync(characterId, id, cancellationToken);
+        }
+
+        await areaStars.SaveAsync(characterId, stars.LiberateNext(), cancellationToken);
+    }
+
+    private static InputValidationException CannotLiberate(string reason) => new("無法解放", [reason]);
+
     // 角色那一列一定更新（版本檢查）：同一角色的並行請求在這裡排隊，過期的那個 409、store 不會執行
     private async Task<MoveResult> SettleThenAsync(
         long accountId, Func<Character, Character> change, Func<long, CancellationToken, Task> store, CancellationToken cancellationToken)

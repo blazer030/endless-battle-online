@@ -89,6 +89,7 @@ public static partial class ErrorCodes
     public const string AreaUnknown = "AREA_UNKNOWN";
     public const string StarsOutOfRange = "STARS_OUT_OF_RANGE";
     public const string StarsNotLiberated = "STARS_NOT_LIBERATED";
+    public const string StarsAllLiberated = "STARS_ALL_LIBERATED";
 
     // 同伴（寵物、傭兵）
     public const string Full = "FULL";

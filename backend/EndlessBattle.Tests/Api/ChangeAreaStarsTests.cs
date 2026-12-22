@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
-using EndlessBattle.Application.Common;
-using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -122,17 +120,5 @@ public class ChangeAreaStarsTests(MySqlDatabaseFixture database)
         Assert.Equal(["CONCURRENT_UPDATE"], await response.ReadReasonsAsync());
         Assert.Equal(1, (await StarWorld.StoredStarsAsync(factory, client, "central")).Selected);
         Assert.Equal(777, (await StarWorld.StoredCharacterAsync(factory, client)).Money);
-    }
-
-    private sealed class CallbackRandomFactory : IRandomSourceFactory
-    {
-        public Action? OnCreate { get; set; }
-
-        public IRandomSource Create()
-        {
-            OnCreate?.Invoke();
-            OnCreate = null;
-            return new SeededRandom(42);
-        }
     }
 }
