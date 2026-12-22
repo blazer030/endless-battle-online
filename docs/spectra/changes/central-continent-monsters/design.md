@@ -424,6 +424,8 @@
 
 四顆蛋（region-egg-1、3、7、13）照規則孵該地點遭遇列裡可孵的怪：換完之後就是新的 43 隻（任務怪本來就孵不出來）。寵物的等級在該物種於該地點的區間內擲，所以中央大陸的蛋會孵出 Lv 1～20 的寵物，不再全是 Lv 1。不需要改內容或程式。
 
+規格 region-eggs 有兩條描述正式內容現況的情境要跟著改（2026-12-22 補，差異檔 specs/region-eggs）：只有四隻稀有怪寫 `rarity`、做完後可孵的怪是 314 隻；地點 1、3、7、13 的掉落除了排第一的地區蛋，還有併進來的舊掉落。對應的兩條測試見「釘正式內容的測試全部跟著改」的表。
+
 ### 存檔裡的舊物種寵物先不處理
 
 物種被移除的寵物留在存檔裡：冒險時當作沒帶寵物（已有測試）、同伴頁列得出來但沒有能力與登場率。這次不寫 migration，也不用補測試：列表那一邊已有 `Pets_OfASpeciesNoLongerInTheContentStillWork`，冒險那一邊已有 `Advance_WithCarriedPetOfRemovedSpeciesMatchesNoPets`，動工前確認兩條都是綠的即可。要不要清掉由使用者決定（見「未定事項」）。
@@ -501,6 +503,8 @@
 | `Tests/Content/PriestSkillsTests.cs` | `GetMonster("monster-88")` 還有 skill-198 | monster-88 → monster-137（規格 tier-two-priest-skills 的情境一起改） | 5.2 |
 | `Tests/Api/Admin/AdminSkillTests.cs` `Skills_AreReadWhenTheContentUsesTheElementalSwordsmanParts` | 用正式內容副本讀寫 monster-1 | monster-1 → monster-7 | 3.2 |
 | `admin/src/content/skills/SkillEffect.test.tsx`、`SkillStrike.test.tsx` | 讀正式的 `skills.json`，把每一招過一次後台表單來回；11 招新技能進內容後就是受測對象 | 預期不用改；1.2 起每一步加跑 `cd admin && pnpm check`，紅了就回報 | 1.2 |
+| 地區蛋的測試 `Official_monsters_state_no_rarity_and_355_hatch` | 沒有怪寫 `rarity`、355 隻可孵、都是 Common 或 Uncommon | 只有 monster-1011、1022、1033、1043 寫 `rarity`（Rare）；可孵的數量寫成相對差，全部做完是 314（313 隻有地點的遭遇列，加上不死小白） | 各地點的 x.1、x.2 |
+| 地區蛋的測試 `Official_places_drop_only_their_own_egg` | 21 個地點的掉落剛好只有自己的蛋 | 每個地點剛好一顆自己的蛋、`dropRarity` 112、排第一；地點 1、3、7、13 以外只有這一項 | 各地點的 x.2 |
 
 不會壞、已確認過的：`Tests/Domain/Missions/MissionBoardTests.cs`、`KillCounterTests.cs`（自己組的假任務，或讀 `TestContent`）、`BattleEventResponsesTests`、`MigrationTests`、`PetRepositoryTests`、`CombatantStateTests`、`AdventureSimulatorTests`（假資料）；前端的測試（假資料）；admin 除了上表兩支讀正式 `skills.json` 的以外都是假資料；`tools/assets` 的測試（自己寫暫存檔）；`tools/content-sheet` 的 `cli.test.ts`、`workbook.test.ts`（假資料）。
 
