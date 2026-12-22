@@ -162,3 +162,16 @@ Background: fully transparent (PNG with a real alpha channel). Nothing behind th
 cd .design-work/work/battlemock/codex
 zsh gen.sh mon1005-portrait3-codex ../../monsters-trial/m1005-portrait-jobstyle.txt ../../tier2-portraits/raw2/m-tamer.png ../../monsters-trial/ref-slime-user.png ../../monsters-trial/mon1005-portrait2-codex.png
 ```
+
+## 定案（2026-12-22）
+
+使用者選第 3 版。之後的怪物立繪都照第三輪的寫法產：
+- 參考圖 1：職業立繪，看畫法。
+- 參考圖 2：史萊姆，只看簡化程度。
+- 參考圖 3：造型圖。新怪物沒有造型圖時，用文字描述造型。
+- 表面霧面，不要反光、白色高光，也不要毛的紋理與排線。
+
+戰鬥圖照第一輪的 5 格寫法；施法格要寫明手往前伸。倒下格要頭朝後（朝右）倒，畫反了就在後製翻轉。
+
+- 樣本立繪：`.design-work/work/monsters-trial/monster-1005-portrait-540.png`，第 3 版。
+- 前兩版留檔：`-watercolor`、`-glossy`。
