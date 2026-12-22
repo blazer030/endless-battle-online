@@ -17,6 +17,8 @@ export type AreaStarVo = {
   readonly liberation: LiberationVo | null
 }
 
+export const firstStar: AreaStarVo = { levelBonus: 0, experienceMultiplier: 1, liberation: null }
+
 type AreaVoParams = {
   id: string
   name: string

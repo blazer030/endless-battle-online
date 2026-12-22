@@ -133,6 +133,9 @@ function EncounterFields({ mode }: { mode: "edit" | "create" }) {
         <Col span={8}>
           <NumberField name="maximumLevel" label="最高等級" min={1} />
         </Col>
+        <Col span={8}>
+          <NumberField name="minimumStars" label="幾星以上" min={1} />
+        </Col>
       </Row>
     </>
   )
@@ -210,6 +213,7 @@ export function EncounterListPage() {
             title: "等級",
             render: (_, row) => `${row.minimumLevel}～${row.maximumLevel}`,
           },
+          { key: "minimumStars", title: "幾星以上", dataIndex: "minimumStars" },
           {
             key: "actions",
             title: "",

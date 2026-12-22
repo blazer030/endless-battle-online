@@ -16,7 +16,7 @@ afterEach(() => {
 
 const savedStatus = { exists: true, valid: true, error: null }
 
-function renderPage(path: string): FetchCall[] {
+function renderPage(path: string, routes: Record<string, unknown> = {}): FetchCall[] {
   const calls = mockFetch({
     "GET /admin/content/areas": areas,
     "GET /admin/content/places": places,
@@ -25,6 +25,7 @@ function renderPage(path: string): FetchCall[] {
     "PUT /admin/content/areas/central": savedStatus,
     "PUT /admin/content/places/1": savedStatus,
     "POST /admin/content/places": respond(201, savedStatus),
+    ...routes,
   })
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -38,6 +39,12 @@ async function openEdit(id: string) {
   const row = await screen.findByRole("row", { name: new RegExp(`^${id} `) })
   await userEvent.click(within(row).getByRole("button", { name: "編輯" }))
   return screen.findByRole("dialog")
+}
+
+const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
+  const input = within(dialog).getByLabelText(label)
+  await userEvent.clear(input)
+  await userEvent.type(input, value)
 }
 
 const lastBody = <T,>(calls: FetchCall[], method: string) =>
@@ -115,6 +122,93 @@ describe("AreaListPage", () => {
 
     await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
     expect(lastBody<AreaDto>(calls, "PUT")).toEqual({ ...areas[0], experienceMultiplier: 2.25 })
+  })
+})
+
+// 規格 admin-console「The console edits the liberation fields」的星數部分
+describe("the stars of an area", () => {
+  const starAt = (index: number) => ({
+    levelBonus: index * 10,
+    experienceMultiplier: 1 + index / 10,
+    liberation: { title: `第 ${index + 1} 星`, kills: [], deliver: [] },
+  })
+  const fiveStars = [firstStar, ...[1, 2, 3, 4].map(starAt)]
+
+  const openCentral = async (
+    stars: AreaDto["stars"],
+    routes: Record<string, unknown> = {},
+  ): Promise<{ calls: FetchCall[]; dialog: HTMLElement }> => {
+    const calls = renderPage("/areas", {
+      "GET /admin/content/areas": [{ ...areas[0]!, stars }, areas[1]!],
+      ...routes,
+    })
+    return { calls, dialog: await openEdit("central") }
+  }
+
+  it("shows the first star without editing it", async () => {
+    const { dialog } = await openCentral([firstStar])
+
+    expect(within(dialog).getByLabelText("第 1 星加級")).toBeDisabled()
+    expect(within(dialog).getByLabelText("第 1 星加級")).toHaveValue("0")
+    expect(within(dialog).getByLabelText("第 1 星經驗倍率")).toBeDisabled()
+    expect(within(dialog).queryByRole("button", { name: "刪除第 1 星" })).not.toBeInTheDocument()
+  })
+
+  it("edits the two numbers of a further star", async () => {
+    const { calls, dialog } = await openCentral([firstStar, starAt(1)])
+
+    await setNumber(dialog, "第 2 星加級", "12")
+    await setNumber(dialog, "第 2 星經驗倍率", "1.2")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT").stars).toEqual([
+      firstStar,
+      { ...starAt(1), levelBonus: 12, experienceMultiplier: 1.2 },
+    ])
+  })
+
+  it("adds no sixth star and removes only the last one", async () => {
+    const { calls, dialog } = await openCentral(fiveStars)
+
+    expect(within(dialog).queryByRole("button", { name: "新增一顆星" })).not.toBeInTheDocument()
+    expect(within(dialog).getAllByRole("button", { name: /^刪除第 \d 星$/ })).toHaveLength(1)
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除第 5 星" }))
+    expect(within(dialog).getByRole("button", { name: "刪除第 4 星" })).toBeInTheDocument()
+    expect(within(dialog).getByRole("button", { name: "新增一顆星" })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT").stars).toEqual(fiveStars.slice(0, 4))
+  })
+
+  // 「The server rejects a broken star」：API 拒絕存檔，或存了之後草稿不能用
+  it("shows the error the server reports for the area", async () => {
+    const message = "第 2 星的 levelBonus 必須在 0～200，不能比前一星低"
+    const { dialog } = await openCentral([firstStar, starAt(1)], {
+      "PUT /admin/content/areas/central": respond(400, { field: "stars[1].levelBonus", message }),
+    })
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await within(dialog).findByText(`stars[1].levelBonus：${message}`)).toBeInTheDocument()
+  })
+
+  it("shows the draft error that names the area", async () => {
+    const error = "區域 central 第 2 星的擊殺目標在這個大區 1 星時遇不到：monster-1"
+    let saved = false
+    const { dialog } = await openCentral([firstStar], {
+      "GET /admin/draft": () =>
+        saved ? { exists: true, valid: false, error } : { exists: false, valid: true, error: null },
+      "PUT /admin/content/areas/central": () => {
+        saved = true
+        return { exists: true, valid: false, error }
+      },
+    })
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await screen.findByText(new RegExp(error))).toBeInTheDocument()
   })
 })
 

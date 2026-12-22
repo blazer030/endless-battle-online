@@ -7,8 +7,9 @@ import { ContentListLayout, contentPageSize } from "../shared/ContentListLayout"
 import { RowEditButton } from "../shared/fields"
 import { requiredText } from "../shared/rules"
 import { matchesSearch } from "../shared/search"
+import { AreaStarFields } from "./AreaStarFields"
 import { areaRepository, placeRepository } from "./worldRepository"
-import { AreaVo, type AreaStarVo } from "./WorldVo"
+import { AreaVo, firstStar, type AreaStarVo } from "./WorldVo"
 
 type AreaFormValues = {
   id: string
@@ -17,8 +18,6 @@ type AreaFormValues = {
   experienceMultiplier: number
   stars: readonly AreaStarVo[]
 }
-
-const firstStar: AreaStarVo = { levelBonus: 0, experienceMultiplier: 1, liberation: null }
 
 const blankAreaValues: AreaFormValues = {
   id: "",
@@ -73,6 +72,7 @@ function AreaFields({ mode }: { mode: "edit" | "create" }) {
           options={namedChoices(places.data ?? [])}
         />
       </Form.Item>
+      <AreaStarFields />
     </>
   )
 }

@@ -4,14 +4,14 @@ import { itemRepository } from "../items/itemRepository"
 import { filterChoice, namedChoices } from "./choices"
 import { useContentList } from "./repository"
 
-// 掉落清單（表單欄位 drops）：一列選一個道具、填掉落難度
+// 掉落清單（表單欄位 drops）：一列選一個道具、填掉落難度與會掉的怪物等級
 export function DropList() {
   const items = useContentList(itemRepository)
   const choices = namedChoices(items.data ?? [])
   return (
     <Form.List name="drops">
       {(rows, { add, remove }) => (
-        <Form.Item label="掉落（道具、掉落難度）">
+        <Form.Item label="掉落（道具、掉落難度、怪物等級下限與上限）">
           {rows.map((row, index) => (
             <Space key={row.key} align="start" style={{ display: "flex", marginBottom: 8 }}>
               <Form.Item
@@ -24,7 +24,7 @@ export function DropList() {
                   showSearch
                   filterOption={filterChoice}
                   options={choices}
-                  style={{ width: 280 }}
+                  style={{ width: 240 }}
                 />
               </Form.Item>
               <Form.Item
@@ -37,6 +37,22 @@ export function DropList() {
                   precision={0}
                   min={1}
                   placeholder="掉落難度"
+                />
+              </Form.Item>
+              <Form.Item name={[row.name, "minimumMonsterLevel"]} noStyle>
+                <InputNumber
+                  aria-label={`掉落等級下限 ${index + 1}`}
+                  precision={0}
+                  min={1}
+                  placeholder="等級下限"
+                />
+              </Form.Item>
+              <Form.Item name={[row.name, "maximumMonsterLevel"]} noStyle>
+                <InputNumber
+                  aria-label={`掉落等級上限 ${index + 1}`}
+                  precision={0}
+                  min={1}
+                  placeholder="等級上限"
                 />
               </Form.Item>
               <Button

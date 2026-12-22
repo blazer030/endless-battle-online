@@ -177,6 +177,36 @@ describe("MonsterFormModal", () => {
     expect(within(row).getByText("40")).toBeInTheDocument()
   })
 
+  // 規格 admin-console「Level bounds of a drop」
+  it("saves the level bounds of a drop and leaves an empty one out", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await setNumber(dialog, "掉落等級下限 1", "15")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").drops).toEqual([
+      { itemId: "item-204", dropRarity: 90, minimumMonsterLevel: 15, maximumMonsterLevel: null },
+    ])
+  })
+
+  it("clears a level bound when its field is emptied", async () => {
+    const drop = { itemId: "item-204", dropRarity: 90 }
+    const calls = renderMonsters({}, [
+      monsterDto({ drops: [{ ...drop, minimumMonsterLevel: 3, maximumMonsterLevel: 9 }] }),
+    ])
+    const dialog = await openEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("掉落等級上限 1"))
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").drops).toEqual([
+      { ...drop, minimumMonsterLevel: 3, maximumMonsterLevel: null },
+    ])
+  })
+
   it("adds a drop and an exclusive mission by name and sends their ids", async () => {
     const calls = renderMonsters({}, [monsterDto({ drops: [] })])
     const dialog = await openEdit()

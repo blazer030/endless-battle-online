@@ -69,8 +69,9 @@ describe("EncounterListPage", () => {
 
     await screen.findByRole("row", { name: /黑暗沼澤/ })
 
-    expect(rowsShown()).toContain("中央平原綠風草地史萊姆2～3")
-    expect(rowsShown()).toContain("全域流浪商人1～1")
+    expect(rowsShown()).toContain("中央平原綠風草地史萊姆2～31")
+    expect(rowsShown()).toContain("全域流浪商人1～11")
+    expect(rowsShown()).toContain("黑暗沼澤泥沼沼澤蛙8～102")
   })
 
   // 規格 admin-console「Filter and edit rows」
@@ -91,6 +92,26 @@ describe("EncounterListPage", () => {
     await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
     expect(calls.filter((call) => call.method === "PUT").at(-1)?.url).toBe(firstRow)
     expect(lastBody(calls, "PUT")).toEqual({ ...encounters[0], minimumLevel: 2, maximumLevel: 4 })
+  })
+
+  // 規格 admin-console「Minimum stars of an encounter row」
+  it("saves the minimum stars and shows them in the list", async () => {
+    let row = encounters[0]!
+    const calls = renderPage({
+      "GET /admin/content/encounters": () => [row, ...encounters.slice(1)],
+      [`PUT ${firstRow}`]: () => {
+        row = { ...row, minimumStars: 3 }
+        return savedStatus
+      },
+    })
+    const dialog = await openEdit("香茅綠地")
+
+    await setNumber(dialog, "幾星以上", "3")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(rowsShown()).toContain("中央平原香茅綠地史萊姆1～13"))
+    expect(screen.getByRole("columnheader", { name: "幾星以上" })).toBeInTheDocument()
+    expect(lastBody(calls, "PUT")).toEqual({ ...encounters[0], minimumStars: 3 })
   })
 
   // 列的 id 由地點、分區、怪物組成，編輯時不能改
