@@ -215,7 +215,7 @@ For every area in which the character's liberated stars are below the number of 
 
 Liberation missions SHALL NOT be missions of the mission board: `GET /api/missions` SHALL NOT list them in `available`, `active` or `completed`, they SHALL NOT count toward `activeLimit`, they SHALL NOT be accepted, abandoned or completed through `/api/missions/...`, and the daily missions SHALL NOT draw from them.
 
-Kills SHALL be counted with the rules that count kills for an active regular mission (see the `missions` and `mission-objectives` capabilities): every win against a target monster, and every meeting of a target that is an NPC, in a fight of the character or of its mercenary, in any place, adds 1 to that target until it is full, and one kill counts for every mission and liberation mission that has the monster as a target. A target with `minimumMonsterLevel` SHALL count only a monster met at that level or above, the level being the one the monster was met at including the level bonus of the stars (the level the `monster-levels` capability compares drops with). The number of stars selected SHALL NOT otherwise matter. The progress SHALL be stored per character and area with the settlement that counted it.
+Kills SHALL be counted with the rules that count kills for an active regular mission (see the `missions` and `mission-objectives` capabilities): every win against a target monster, and every meeting of a target that is an NPC, in a fight of the character or of its mercenary, adds 1 to that target until it is full, and one kill counts for every mission and liberation mission that has the monster as a target. A liberation mission SHALL count only fights that took place in a place of its own area (the place the character or the mercenary fought in); a fight in a place of another area SHALL add nothing to it and SHALL produce no event for it. A target with `minimumMonsterLevel` SHALL count only a monster met at that level or above, the level being the one the monster was met at including the level bonus of the stars (the level the `monster-levels` capability compares drops with). The number of stars selected SHALL NOT otherwise matter. The progress SHALL be stored per character and area with the settlement that counted it.
 
 Every counted kill SHALL produce the mission progress event regular missions produce, with `missionId` `liberation:` followed by the area id, `title` the liberation's `title`, `completed` true when every kill target of the liberation is full, `requiresDelivery` true when the liberation has a delivery and `skillTooLow` false; and it SHALL be counted in the settlement summary's mission kills and listed in the offline report's missions like a regular mission. A kill refused by `minimumMonsterLevel` SHALL produce no event.
 
@@ -230,11 +230,17 @@ Every counted kill SHALL produce the mission progress event regular missions pro
 - **WHEN** the character wins against a kill target of the liberation mission of `central`
 - **THEN** the liberation's progress rises by 1 and the board still reports 3 active missions
 
-#### Scenario: Kills count in any place and for the mercenary
+#### Scenario: Kills count in any place of the area and for the mercenary
 
 - **GIVEN** the liberation mission of `central`'s second star asks for 30 `monster-1`, with 10 counted
-- **WHEN** a settlement has the character win against `monster-1` 3 times in a place of another area and its mercenary win against `monster-1` 2 times
+- **WHEN** a settlement has the character win against `monster-1` 3 times in a place of `central` other than the first one and its mercenary win against `monster-1` 2 times in a place of `central`
 - **THEN** the stored progress is 15 and the events of the character's fights carry a mission progress event with `missionId` `liberation:central` for each of its 3 wins
+
+#### Scenario: Kills in another area do not count
+
+- **GIVEN** the liberation mission of `central`'s second star asks for 30 `monster-1`, with 10 counted, and `monster-1` also appears in a place of `magic`
+- **WHEN** a settlement has the character win against `monster-1` 3 times in that place of `magic`
+- **THEN** the stored progress is still 10 and no event carries `missionId` `liberation:central`
 
 #### Scenario: A minimum monster level
 
