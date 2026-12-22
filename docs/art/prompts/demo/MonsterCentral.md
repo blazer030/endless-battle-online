@@ -54,10 +54,15 @@
   - 立繪：附原圖，寫「只補腳，近側 3 隻、遠側 3 隻，都長在綠色胸毛底下」，一次就對。
   - 戰鬥圖整張重產，加 `LEG RULE`（6 隻腳）與 `STINGER RULE`（刺只長在腹部尾端）；撲擊改成身體彎成 C 形、腹部往前伸。刺五格都對，腳只有施法格是 6 隻。
   - 待機、受擊、倒下單格補腳，待機與受擊一次就對。倒下另外寫明臉上下顛倒，腳有一隻長在條紋上，再重產一次才對。
-  - 撲擊格補了三次，數量都不對（7、8、7 隻），改用程式：保留整張重產的那格（4 隻腳），`bee_attack_legs.py` 在後面墊 2 隻遠側腳。
+  - 撲擊格補了三次，數量都不對（7、8、7 隻），改用程式墊 2 隻遠側腳；這版後來被退，不用。
+  - 使用者：「撲擊變的有點怪，身體歪的太多了，被打的腳也都合在一起了」。撲擊與受擊再重產：
+    - 撲擊不從 C 形那格改，改附待機格，寫「像待機格轉約 35 度，腹部一樣圓短，刺朝左下」，腳是 6 隻。
+    - 受擊附原格與待機格，寫「腳像張開的手指，每兩隻之間都有空隙」。
+    - 兩格的腳第一次都畫成細根的水滴，再各重產一次，寫「上下一樣粗的豆子形」；撲擊的刺同時放大（現用）。
+    - 撲擊與受擊的大小用不透明面積對齊待機格（`post.py` 的 `SAME_AREA`）。
   - 第一次補單格時參考格沒產生就送出，Codex 自己到專案裡找了整排原圖來用；`gen.sh` 已加檢查，參考圖缺一張就不送。
-- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次；多隻腳的怪物寫明總數、近側幾隻、遠側幾隻、長在哪裡，產完逐格數，數不對就單格補或用程式補。
-- 舊版留在 `.design-work/work/monsters-central/raw/v627/`、綠風蜂在 `raw/v629/`。
+- 之後其他地點照這樣寫：左右不對稱的部位（大螯、武器、單邊飾品）每格都寫固定在畫面哪一側；翻肚子的倒下格要寫明臉也上下顛倒；要用離怪物較遠的手往前伸時，寫明身體側過來、手跟待機格一樣長；有長鼻子這類臉部特徵的，每格都寫一次；多隻腳的怪物寫明總數、近側幾隻、遠側幾隻、長在哪裡，產完逐格數，數不對就從數量正確的那格改姿勢，不要一直補同一格；腳之間寫明要有空隙。攻擊動作只寫小幅度的傾斜，不要讓身體變形。
+- 舊版留在 `.design-work/work/monsters-central/raw/v627/`、綠風蜂在 `raw/v629/`、`raw/v630/`。
 
 ## 實際送出的提示詞
 
@@ -551,7 +556,7 @@ KEEP EXACTLY as in image 1 everything else: the pose, the face, the smile, both 
 No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
 
-### 綠風蜂（monster-1003）受擊格補腳（現用）
+### 綠風蜂（monster-1003）受擊格第一次補腳（腳黏在一起，不用）
 
 ```text
 Image 1 is a battle sprite of a green-wind bee (being hit, knocked back to the right). Image 2 is the same bee's portrait, showing its correct SIX legs: three bigger near legs and three smaller far legs, all under the fluffy green chest. Redraw image 1 with ONE correction, the number of legs (only four are drawn):
@@ -621,6 +626,60 @@ Three BIG + three small = SIX legs in total. Not five, not seven, not eight.
 There is exactly ONE stinger, the dark sharp cone at the tip of the curled striped abdomen, exactly where it is in image 1, pointing left.
 
 KEEP EXACTLY as in image 1 everything else: the curled pose, the angry face with the open mouth, the solid black oval eyes, both antennae, the fur, the stripes, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）撲擊格換姿勢（腳像水滴，接著改下一段）
+
+```text
+Image 1 is a battle sprite of a green-wind bee in its idle pose, facing left. Draw the SAME bee, same art style, size, proportions, colors and line weight, in a NEW pose: a quick stinging attack toward the left.
+
+POSE: the whole bee is simply tilted, like image 1 rotated about 35 degrees so that its rear end drops down: the head is at the upper left and still looks at the hero on the left, the body slopes down toward the lower right, and the striped abdomen is tucked slightly forward under it so that the stinger points DOWN and to the LEFT. It is a small, natural tilt with only a gentle bend. The abdomen keeps the SAME short, plump egg shape, the same size and the same number of stripes as in image 1. It is NOT long, NOT a tail, NOT curled like a letter C, and it does not reach past the face.
+
+STINGER: exactly ONE small dark sharp cone, growing out of the tip of the striped abdomen after the last stripe, clearly visible against empty space.
+
+LEGS: exactly SIX legs like in image 1, in one row under the green chest from left to right: small, BIG, small, BIG, small, BIG (three big near legs, three small far legs). They reach forward toward the lower left, as if about to grab. They are spread apart like the fingers of an open hand, with a clear empty gap between every two neighbouring feet. They do not touch the stinger or the abdomen.
+
+WINGS: swept back toward the upper right, same shapes and swirls as in image 1. FACE: solid black oval eyes as in image 1, eyebrows slanted down, mouth open shouting. Antennae swept slightly back.
+
+No effects, no speed lines, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）撲擊格（現用，附上一段的成品）
+
+```text
+Image 1 is a battle sprite of a green-wind bee (a stinging attack toward the left). Image 2 is the same bee in its idle pose, showing the correct shape of its legs and of its stinger. Redraw image 1 with TWO small corrections:
+
+LEG SHAPE: the six legs are drawn like teardrops hanging on thin stems. That is wrong. Draw each of the six legs like the legs in image 2: a short, sturdy, rounded bean shape with an EVEN thickness from top to bottom, slightly bent, its upper end tucked under the green fur so that it clearly grows out of the chest. No thin stems, no teardrops. Keep the number (exactly SIX: three big, three small, alternating), the place and the direction of every leg as in image 1, and keep a clear empty gap between neighbouring legs so that none of them touch.
+
+STINGER: it is too small and half hidden. Draw it like the stinger in image 2: one sharp dark cone of the same size as in image 2, growing straight out of the center of the tip of the abdomen, right after the last stripe, pointing down and to the left. The whole cone is visible against empty space.
+
+KEEP EXACTLY as in image 1 everything else: the pose and the tilt of the body, the face, both antennae, the fur, the short plump striped abdomen, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）受擊格腳分開（腳像水滴，接著改下一段）
+
+```text
+Image 1 is a battle sprite of a green-wind bee being hit and knocked back to the right. Its six legs are bunched together into one clump. Image 2 is the same bee in its idle pose, showing six clearly separated legs. Redraw image 1 with ONE correction: spread the legs apart.
+
+CORRECTION: exactly SIX legs (three big near legs, three small far legs) flung outward from the green chest toward the LEFT and the LOWER LEFT, spread in a wide fan like the fingers of an open hand. Going around the fan from the upper left to the bottom: small, BIG, small, BIG, small, BIG. Each leg grows from its OWN place along the left and lower-left edge of the fluffy green chest, a clear distance from the next one, and points in its own direction. There is a clear empty gap between every two neighbouring legs along their whole length, from the fur to the foot; no leg touches or overlaps another. The legs are short and thick with rounded feet, like in image 2. The green chest may be a little bigger to give them room. No leg grows from the face or from the striped abdomen.
+
+KEEP EXACTLY as in image 1 everything else: the tilted pose, the > < eyes and wavy mouth, both antennae flung back, the fur, the stripes, the bent wings, the single stinger at the tip of the abdomen pointing down, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
+
+No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
+```
+
+### 綠風蜂（monster-1003）受擊格（現用，附上一段的成品）
+
+```text
+Image 1 is a battle sprite of a green-wind bee (being hit, knocked back to the right). Image 2 is the same bee in its idle pose, showing the correct shape of its legs. Redraw image 1 with ONE small correction:
+
+LEG SHAPE: the six legs are drawn like teardrops hanging on thin stems. That is wrong. Draw each of the six legs like the legs in image 2: a short, sturdy, rounded bean shape with an EVEN thickness from top to bottom, slightly bent, its upper end tucked under the green fur so that it clearly grows out of the chest. No thin stems, no teardrops. Keep the number (exactly SIX: three big, three small, alternating), the place and the direction of every leg as in image 1, and keep a clear empty gap between neighbouring legs so that none of them touch.
+
+KEEP EXACTLY as in image 1 everything else: the pose and the tilt of the body, the face, both antennae, the fur, the short plump striped abdomen, the wings, the colors, the thick dark-brown outlines, the flat soft shading, the size and proportions.
 
 No effects, no white sticker border, no shadow, no scenery. Background fully transparent (PNG with a real alpha channel), no text. Aspect ratio 1:1.
 ```
