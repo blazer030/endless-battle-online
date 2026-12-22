@@ -717,7 +717,6 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
   const keys = [
     "portraits/job-18-male",
     "portraits/job-18-female",
-    "job-icons/job-18",
     "job-scenes/job-18",
     "job-backgrounds/job-18",
   ]
@@ -845,7 +844,6 @@ test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
   const keys = [
     "portraits/job-19-male",
     "portraits/job-19-female",
-    "job-icons/job-19",
     "job-scenes/job-19",
     "job-backgrounds/job-19",
   ]

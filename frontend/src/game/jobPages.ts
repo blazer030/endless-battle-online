@@ -367,7 +367,6 @@ export type JobChangedPopup = {
   readonly name: string
   readonly english: string
   readonly tierText: string
-  readonly iconKey: string
   readonly sceneKey: string
   readonly portraitKey: string
   readonly feetOffset: number
@@ -377,7 +376,6 @@ export const jobChangedPopup = (job: JobChoiceVo, sex: number): JobChangedPopup 
   name: job.name,
   english: jobTexts[job.id]?.english ?? "",
   tierText: `Class ${romanOf(job.tier)}・${rankOf(job.tier)}`,
-  iconKey: job.id,
   sceneKey: job.id,
   portraitKey: portraitKey(job.id, sex),
   feetOffset: portraitOffset(job.id, sex),

@@ -222,7 +222,6 @@ describe("characterScreen", () => {
     const previous = jobSwitcher(jobs, "job-10")
 
     expect(current.header).toEqual({
-      jobId: "job-6",
       name: "戰士",
       current: true,
       subtitle: "Class I・見習・已學 3 / 4 招",

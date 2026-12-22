@@ -620,7 +620,6 @@ describe("jobChangedPopup", () => {
       name: "劍士",
       english: "Swordsman",
       tierText: "Class II・正式",
-      iconKey: "job-10",
       sceneKey: "job-10",
       portraitKey: "job-10-female",
       feetOffset: 0.091,

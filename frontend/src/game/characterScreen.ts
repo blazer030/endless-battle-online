@@ -106,7 +106,6 @@ const classIndex = (tier: number) => Math.min(Math.max(tier, 1), romanNumerals.l
 
 export type JobSwitcher = {
   readonly header: {
-    readonly jobId: string
     readonly name: string
     readonly current: boolean
     readonly subtitle: string
@@ -136,7 +135,6 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
   const tiers = [...new Set(jobs.map((job) => classIndex(job.tier)))].toSorted((a, b) => a - b)
   return {
     header: {
-      jobId: shown.jobId,
       name: shown.jobName,
       current: shown.current,
       subtitle: `Class ${romanNumerals[index]}・${classRanks[index]}・已學 ${learned}${shown.current ? ` / ${regularSkills.length}` : ""} 招`,
