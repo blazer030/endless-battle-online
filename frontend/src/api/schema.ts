@@ -736,6 +736,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/world/areas/{areaId}/stars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    areaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SelectStarsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory": {
         parameters: {
             query?: never;
@@ -2285,6 +2326,21 @@ export interface components {
             /** Format: int32 */
             escapeHealthPointsPercent: number;
         };
+        AreaStarResponse: {
+            /** Format: int32 */
+            stars: number;
+            /** Format: int32 */
+            levelBonus: number;
+            /** Format: double */
+            experienceMultiplier: number;
+        };
+        AreaStarsResponse: {
+            /** Format: int32 */
+            selected: number;
+            /** Format: int32 */
+            unlocked: number;
+            levels: components["schemas"]["AreaStarResponse"][];
+        };
         /** @enum {unknown} */
         AttackKind: "Physical" | "Magic";
         BagCategoryResponse: {
@@ -3578,6 +3634,10 @@ export interface components {
             /** Format: int64 */
             accountId: number;
         };
+        SelectStarsRequest: {
+            /** Format: int32 */
+            stars: null | number;
+        };
         SellRequest: {
             /** Format: int64 */
             inventoryId: null | number;
@@ -3887,6 +3947,7 @@ export interface components {
         WorldAreaResponse: {
             id: string;
             name: string;
+            stars: components["schemas"]["AreaStarsResponse"];
             places: components["schemas"]["WorldPlaceResponse"][];
         };
         WorldPlaceResponse: {

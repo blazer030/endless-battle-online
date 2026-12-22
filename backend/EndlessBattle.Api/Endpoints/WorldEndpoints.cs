@@ -26,20 +26,28 @@ public static class WorldEndpoints
                 throw RequestErrors.Invalid("請指定地區");
             }
 
-            var moved = await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken);
-            var profile = moved.Profile;
-            return TypedResults.Ok(new MoveResponse(
-                CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content),
-                moved.WaitSecondsLeft,
-                moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent)));
+            return TypedResults.Ok(ToResponse(await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken), content));
         });
+
+        // 沒給星數當 0，由規則回 STARS_OUT_OF_RANGE
+        world.MapPut("/areas/{areaId}/stars", async (string areaId, SelectStarsRequest request, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
+            TypedResults.Ok(ToResponse(await service.SelectStarsAsync(user.GetAccountId(), areaId, request.Stars ?? 0, cancellationToken), content)));
 
         return app;
     }
 
+    private static MoveResponse ToResponse(MoveResult moved, IGameContent content) => new(
+        CharacterEndpoints.ToResponse(moved.Profile.Character, moved.Profile.JobProficiency, moved.Profile.Equipment, content),
+        moved.WaitSecondsLeft,
+        moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent));
+
     private static WorldAreaResponse ToResponse(WorldAreaView area) => new(
         area.Id,
         area.Name,
+        new AreaStarsResponse(
+            area.Stars.Selected,
+            area.Stars.Unlocked,
+            area.Levels.Select((star, index) => new AreaStarResponse(index + 1, star.LevelBonus, star.ExperienceMultiplier)).ToList()),
         area.Places.Select(place => new WorldPlaceResponse(
             place.Id,
             place.Name,

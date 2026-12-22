@@ -477,6 +477,45 @@
         }
       }
     },
+    "/api/world/areas/{areaId}/stars": {
+      "put": {
+        "tags": [
+          "World"
+        ],
+        "parameters": [
+          {
+            "name": "areaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectStarsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory": {
       "get": {
         "tags": [
@@ -1817,6 +1856,52 @@
           "escapeHealthPointsPercent": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AreaStarResponse": {
+        "required": [
+          "stars",
+          "levelBonus",
+          "experienceMultiplier"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levelBonus": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experienceMultiplier": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "AreaStarsResponse": {
+        "required": [
+          "selected",
+          "unlocked",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "selected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unlocked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AreaStarResponse"
+            }
           }
         }
       },
@@ -6640,6 +6725,21 @@
           }
         }
       },
+      "SelectStarsRequest": {
+        "required": [
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SellRequest": {
         "required": [
           "inventoryId",
@@ -7719,6 +7819,7 @@
         "required": [
           "id",
           "name",
+          "stars",
           "places"
         ],
         "type": "object",
@@ -7728,6 +7829,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "stars": {
+            "$ref": "#/components/schemas/AreaStarsResponse"
           },
           "places": {
             "type": "array",

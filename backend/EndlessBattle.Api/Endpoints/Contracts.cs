@@ -433,7 +433,12 @@ public sealed record JobStatCheckResponse(string Stat, int Minimum, bool Met);
 
 public sealed record ChangeJobRequest(string? JobId);
 
-public sealed record WorldAreaResponse(string Id, string Name, IReadOnlyList<WorldPlaceResponse> Places);
+public sealed record WorldAreaResponse(string Id, string Name, AreaStarsResponse Stars, IReadOnlyList<WorldPlaceResponse> Places);
+
+// Selected 是目前選的星數、Unlocked 是解放到幾星；Levels 依序是這個大區的每一顆星
+public sealed record AreaStarsResponse(int Selected, int Unlocked, IReadOnlyList<AreaStarResponse> Levels);
+
+public sealed record AreaStarResponse(int Stars, int LevelBonus, double ExperienceMultiplier);
 
 // Recommendation 只是提示，移動不看等級；Monsters 是整個地點會遇到的怪物（沒有小地區的地點看這一份）
 public sealed record WorldPlaceResponse(
@@ -459,7 +464,9 @@ public sealed record LevelRangeResponse(int Minimum, int Maximum);
 // 沒有子地區的地區 SubPlace 必須為 null
 public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 
-// WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動那次結算以間隔或住宿收尾時的那個事件，
+public sealed record SelectStarsRequest(int? Stars);
+
+// WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動或改星數那次結算以間隔或住宿收尾時的那個事件，
 // 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
