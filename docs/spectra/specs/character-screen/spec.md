@@ -53,7 +53,7 @@ code:
 ---
 ### Requirement: Registration card and portrait
 
-The registration card SHALL show the character's name; the current job's icon, name and `Lv N`; a "轉職" button; `熟練度 Lv N` for the current job's proficiency level with `inLevel / forNextLevel` on the right and one bar below, taken from the current job's entry in `GET /api/jobs` (`proficiencyLevel`, `proficiencyInLevel`, `proficiencyForNextLevel`); the bar SHALL show only the progress inside the current level, filled to `proficiencyInLevel` ÷ `proficiencyForNextLevel` as a percent rounded down; at level 5 the level SHALL read `Lv Max`, the right side SHALL be empty, and the bar SHALL be full and gold; the sex and birth names from the public settings; `HP current / maximum`, `SP current / maximum` and `EXP N%` (experience divided by the next level's experience, rounded down), each with a bar. Numbers SHALL use thousands separators. The portrait SHALL be the current job's portrait for the character's sex (the female portrait for sex 2, the male portrait otherwise). When the content manifest has no portrait for that job and sex, the portrait area SHALL show the job icon and `立繪待補` instead. The "轉職" button SHALL open the job list (see "Job list"). The card SHALL NOT show an element.
+The registration card SHALL show the character's name; the current job's name and `Lv N`; a "轉職" button; `熟練度 Lv N` for the current job's proficiency level with `inLevel / forNextLevel` on the right and one bar below, taken from the current job's entry in `GET /api/jobs` (`proficiencyLevel`, `proficiencyInLevel`, `proficiencyForNextLevel`); the bar SHALL show only the progress inside the current level, filled to `proficiencyInLevel` ÷ `proficiencyForNextLevel` as a percent rounded down; at level 5 the level SHALL read `Lv Max`, the right side SHALL be empty, and the bar SHALL be full and gold; the sex and birth names from the public settings; `HP current / maximum`, `SP current / maximum` and `EXP N%` (experience divided by the next level's experience, rounded down), each with a bar. Numbers SHALL use thousands separators. The portrait SHALL be the current job's portrait for the character's sex (the female portrait for sex 2, the male portrait otherwise). When the content manifest has no portrait for that job and sex, the portrait area SHALL show `立繪待補` instead, without any image. The card SHALL NOT show a job icon. The "轉職" button SHALL open the job list (see "Job list"). The card SHALL NOT show an element.
 
 #### Scenario: Card values
 
@@ -79,7 +79,7 @@ The registration card SHALL show the character's name; the current job's icon, n
 #### Scenario: Job without a portrait
 
 - **WHEN** a 劍士 (`job-10`) opens the character screen and the manifest has no 劍士 portrait
-- **THEN** the portrait area shows the 劍士 icon and `立繪待補`
+- **THEN** the portrait area shows `立繪待補` and no image
 
 #### Scenario: Job change button
 
@@ -91,99 +91,50 @@ The registration card SHALL show the character's name; the current job's icon, n
 - **WHEN** the character screen has loaded
 - **THEN** the card shows the sex and birth names and no 屬性 entry
 
+#### Scenario: No job icon beside the job name
+
+- **WHEN** a 戰士 (`job-6`) opens the character screen
+- **THEN** the card shows the job name 戰士 as text and contains no job icon image
+
 
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: remove-job-icons
+updated: 2026-12-22
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - tools/assets/src/process.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillEffectRows.ts
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
   - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
@@ -374,7 +325,7 @@ Pressing "登出" SHALL open a confirmation with `要登出 ＜username＞ 嗎�
 ---
 ### Requirement: Skills page job switcher
 
-The skills page SHALL show one job at a time from the skill overview's `jobs`, starting with the current job each time the page opens. A switcher at the top SHALL show the shown job's icon and name, `現職` when it is the current job, and `Class R・rank・已學 L / T 招` for the current job or `Class R・rank・已學 L 招` for another job (R is the Roman class number, rank is 見習, 正式, 精英, 大師 or 傳奇 for classes I to V, L the learned skills and T the job's skills). Pressing the switcher SHALL open the list of the overview's jobs grouped by class (`CLASS R・rank` with the job count), each job showing `現職` or `已學 L 招`. Choosing a job SHALL close the list and show that job's skills. The skills page SHALL NOT show the words 熟練度 or 技能點.
+The skills page SHALL show one job at a time from the skill overview's `jobs`, starting with the current job each time the page opens. A switcher at the top SHALL show the shown job's name, `現職` when it is the current job, and `Class R・rank・已學 L / T 招` for the current job or `Class R・rank・已學 L 招` for another job (R is the Roman class number, rank is 見習, 正式, 精英, 大師 or 傳奇 for classes I to V, L the learned skills and T the job's skills). Pressing the switcher SHALL open the list of the overview's jobs grouped by class (`CLASS R・rank` with the job count), each job as one line with its name on the left and `現職` or `已學 L 招` on the right. Neither the switcher nor the list SHALL show a job icon or any other image. Choosing a job SHALL close the list and show that job's skills. The skills page SHALL NOT show the words 熟練度 or 技能點.
 
 #### Scenario: Switcher of the current job
 
@@ -393,214 +344,51 @@ The skills page SHALL show one job at a time from the skill overview's `jobs`, s
 - **WHEN** the player opens the switcher
 - **THEN** the list shows 戰士 with `現職` and 術士 with `已學 2 招`
 
+#### Scenario: The switcher and its list have no images
+
+- **GIVEN** a 戰士 who learned 2 術士 skills as a 術士
+- **WHEN** the player opens the switcher
+- **THEN** the switcher and the rows of 戰士 and 術士 contain no image, and each row reads the job name followed by `現職` or `已學 2 招`
+
 
 <!-- @trace
-source: proficiency-from-level-ups
-updated: 2026-12-09
+source: remove-job-icons
+updated: 2026-12-22
 code:
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - frontend/src/game/bagText.ts
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - docs/art/prompts/demo/AssetsJ.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
-  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
-  - frontend/src/ui/feedback/LevelUpPopup.tsx
-  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/character.ts
-  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
-  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - frontend/src/game/levelUpPopup.ts
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - tools/assets/src/process.ts
   - frontend/src/ui/character/CharacterScreen.css
-  - admin/src/content/skills/SkillVo.ts
-  - frontend/src/ui/theme.css
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
-  - backend/db/ddl/V000000031__drop_job_skill_points.sql
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/adventure/AdventureLog.tsx
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
-  - frontend/src/assets/adventure/log-level-up.webp
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
-  - frontend/src/api/missionData.ts
-  - frontend/src/game/missions.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/ui/adventure/AdventureLog.css
-  - frontend/src/game/proficiency.ts
-  - frontend/src/ui/feedback/LevelUpPopup.css
-  - backend/EndlessBattle.Application/Missions/MissionService.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
-  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
   - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
-  - frontend/src/game/battleLog.ts
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
-  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
-  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
-  - docs/art/prompts/demo/generations.jsonl
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - README.md
-  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
-  - admin/src/content/items/itemLabels.ts
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - frontend/src/api/schema.ts
-  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/assets/content-manifest.json
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
   - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - admin/src/content/items/ItemVo.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
-  - frontend/src/game/levelUpPopup.test.ts
-  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/keptOfflineReport.test.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/game/offlineSummary.test.ts
-  - admin/src/content/skills/SkillListPage.test.tsx
-  - frontend/src/game/bag.test.ts
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/adventure/AdventureLog.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/test/fixtures.ts
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/api/client.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
@@ -1102,7 +890,7 @@ With stage height H from 624 to 780, the screen SHALL use the card scale cs = 0.
 ---
 ### Requirement: Job list
 
-The job list SHALL slide in from the right over the whole stage (0.35 seconds) and SHALL have a "角色" back button that slides it out to the character screen. It SHALL show `Job Class` tabs I to V; tiers above the highest tier in the content SHALL look dimmed and, when chosen, SHALL show a `敬請期待` card with the line `更高階的職業會在之後的版本開放` instead of rows. The list SHALL open on the current job's tier each time. Under the tabs a heading SHALL show `CLASS <roman>・<rank>` (ranks 見習、正式、精英、大師、傳奇 for I to V). Each job of the chosen tier SHALL be one row, in the content's order, with the job's scene image as its background, a bust of the job's portrait for the character's sex (or the job icon and `立繪待補` when the manifest has no portrait), the English name, the job name, `熟練 Lv N` for the character's proficiency level in that job followed by one bar for the progress inside that level (filled as on the registration card, without numbers; `Lv Max` and a full gold bar at level 5; the level text has one fixed width so every row's bar starts at the same place), and chips. The current job's row SHALL carry the tag `現職` and a green frame. A job that is not current and not eligible SHALL be locked: its bust and scene SHALL be darkened, it SHALL carry the tag `條件未達`, and its chips SHALL be the first two unmet conditions in the order proficiency requirements then stat requirements: `<job name> Lv <required level>` for a proficiency requirement, without the character's own level, or the stat name. Other rows SHALL have one chip: the job's main stat. Pressing a row SHALL open that job's detail.
+The job list SHALL slide in from the right over the whole stage (0.35 seconds) and SHALL have a "角色" back button that slides it out to the character screen. It SHALL show `Job Class` tabs I to V; tiers above the highest tier in the content SHALL look dimmed and, when chosen, SHALL show a `敬請期待` card with the line `更高階的職業會在之後的版本開放` instead of rows. The list SHALL open on the current job's tier each time. Under the tabs a heading SHALL show `CLASS <roman>・<rank>` (ranks 見習、正式、精英、大師、傳奇 for I to V). Each job of the chosen tier SHALL be one row, in the content's order, with the job's scene image as its background, a bust of the job's portrait for the character's sex (or `立繪待補` alone, without any image in its place, when the manifest has no portrait), the English name, the job name, `熟練 Lv N` for the character's proficiency level in that job followed by one bar for the progress inside that level (filled as on the registration card, without numbers; `Lv Max` and a full gold bar at level 5; the level text has one fixed width so every row's bar starts at the same place), and chips. The current job's row SHALL carry the tag `現職` and a green frame. A job that is not current and not eligible SHALL be locked: its bust and scene SHALL be darkened, it SHALL carry the tag `條件未達`, and its chips SHALL be the first two unmet conditions in the order proficiency requirements then stat requirements: `<job name> Lv <required level>` for a proficiency requirement, without the character's own level, or the stat name. Other rows SHALL have one chip: the job's main stat. Pressing a row SHALL open that job's detail.
 
 #### Scenario: Opens on the current tier
 
@@ -1140,105 +928,57 @@ The job list SHALL slide in from the right over the whole stage (0.35 seconds) a
 | 術士, 戰士 level 0 | 騎士 | `條件未達` | `戰士 Lv 3` |
 | 戰士, 戰士 level 2 | 劍士 | `條件未達` | `戰士 Lv 3` |
 
+#### Scenario: Row of a job without a portrait
+
+- **GIVEN** a manifest without the 劍士 portrait for the character's sex
+- **WHEN** the player opens the job list on the second tier
+- **THEN** the 劍士 row shows `立繪待補` where the bust would be and no job icon
+
 
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: remove-job-icons
+updated: 2026-12-22
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - tools/assets/src/process.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillEffectRows.ts
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
   - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
 ### Requirement: Job detail
 
-The job detail SHALL replace the list with a "職業列表" back button that returns to the list on that job's tier. It SHALL show the job's background image, the English name in script, the portrait for the character's sex (darkened when the job is locked, or the job icon and `立繪待補` when there is none), and a panel with the job icon, name and `Class <roman> <rank>`, `熟練度 Lv N` with `inLevel / forNextLevel` and one bar as on the registration card (`Lv Max`, no numbers and a full gold bar at level 5), and the job's description. Below the panel a "轉職" button SHALL be disabled with the text `目前職業` for the current job, disabled with the line `還有 N 項條件未達成` for a locked job (N is the number of unmet conditions), and enabled otherwise. A parchment SHALL first show `成長與補正`, one card with two parts: `每升一級` with six growth ranges in one row in the order HP, SP, 力量, 智力, 敏捷, 精神 as `+min–max` (`+N` when both ends are equal; the job's main stat highlighted), and `職業補正` with the job's `bonuses`, four to a row, in the fixed order 力量, 智力, 敏捷, 精神, 命中, 迴避, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 魔法抵抗, 異常狀態抵抗, 物理護甲, 魔法護甲, each as its name above its value — `+N%` or `−N%` for a percent bonus and `+N` or `−N` for a flat bonus, the minus sign being U+2212 — positive values in the positive colour and negative values in the negative colour, or `無` when the job has no bonus. The parchment SHALL then list `職業技能`: one card per skill with its disc, name, `主動` or `被動`, `Lv N / M` (or `未學・最高 Lv M` when not learned) and description; pressing a card SHALL expand one line per level from 1 to M with that level's detail rows, highlighting the character's current level, with `前置技能：<name> Lv N` first when the skill has one. A tier I job SHALL then list `進階路線` with a row for each job whose parent it is and for each job that names it in a proficiency requirement, each job once and in the order of the job list; a higher tier job SHALL list `轉職條件` with one line per condition in the content's order — each proficiency requirement as `<job name>熟練度 Lv <required level>` with `目前 Lv <current level>` on the right (`目前 Lv Max` when the character's level in that job is 5), then each stat requirement — each marked ✓ or ✕; there SHALL be no line for the character's level; followed by `前一階職業` and the parent job's row. Rows here SHALL open their job's detail like list rows. The parchment's seal SHALL be the tier I ancestor's seal.
+The job detail SHALL replace the list with a "職業列表" back button that returns to the list on that job's tier. It SHALL show the job's background image, the English name in script, the portrait for the character's sex (darkened when the job is locked, or `立繪待補` alone, without any image in its place, when there is none), and a panel with the job name and `Class <roman> <rank>`, `熟練度 Lv N` with `inLevel / forNextLevel` and one bar as on the registration card (`Lv Max`, no numbers and a full gold bar at level 5), and the job's description. Below the panel a "轉職" button SHALL be disabled with the text `目前職業` for the current job, disabled with the line `還有 N 項條件未達成` for a locked job (N is the number of unmet conditions), and enabled otherwise. A parchment SHALL first show `成長與補正`, one card with two parts: `每升一級` with six growth ranges in one row in the order HP, SP, 力量, 智力, 敏捷, 精神 as `+min–max` (`+N` when both ends are equal; the job's main stat highlighted), and `職業補正` with the job's `bonuses`, four to a row, in the fixed order 力量, 智力, 敏捷, 精神, 命中, 迴避, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 魔法抵抗, 異常狀態抵抗, 物理護甲, 魔法護甲, each as its name above its value — `+N%` or `−N%` for a percent bonus and `+N` or `−N` for a flat bonus, the minus sign being U+2212 — positive values in the positive colour and negative values in the negative colour, or `無` when the job has no bonus. The parchment SHALL then list `職業技能`: one card per skill with its disc, name, `主動` or `被動`, `Lv N / M` (or `未學・最高 Lv M` when not learned) and description; pressing a card SHALL expand one line per level from 1 to M with that level's detail rows, highlighting the character's current level, with `前置技能：<name> Lv N` first when the skill has one. A tier I job SHALL then list `進階路線` with a row for each job whose parent it is and for each job that names it in a proficiency requirement, each job once and in the order of the job list; a higher tier job SHALL list `轉職條件` with one line per condition in the content's order — each proficiency requirement as `<job name>熟練度 Lv <required level>` with `目前 Lv <current level>` on the right (`目前 Lv Max` when the character's level in that job is 5), then each stat requirement — each marked ✓ or ✕; there SHALL be no line for the character's level; followed by `前一階職業` and the parent job's row. Rows here SHALL open their job's detail like list rows. The parchment's seal SHALL be the tier I ancestor's seal.
 
 Scrolling up SHALL first raise the parchment over the portrait until its torn edge sits directly below the back button, with the seal fully visible; from there further scrolling SHALL move only the parchment's content, which SHALL be cut off below the seal instead of passing under it, while the torn edge and the seal stay in place. Scrolling down SHALL first return the content to its top and only then lower the parchment. One continuous drag SHALL carry from one stage into the other. Opening another job's detail SHALL start with the parchment lowered and its content at the top.
 
@@ -1317,20 +1057,62 @@ Scrolling up SHALL first raise the parchment over the portrait until its torn ed
 - **WHEN** the player opens the detail of a job in which the character's proficiency level is 5
 - **THEN** the panel shows `熟練度 Lv Max`, no numbers and a full gold bar
 
+#### Scenario: The detail has no job icon
+
+- **WHEN** the player opens the detail of 劍士 (`job-10`)
+- **THEN** the panel shows the name 劍士 and its class line as text and the detail contains no job icon image
+
+#### Scenario: Detail of a job without a portrait
+
+- **GIVEN** a manifest without the 劍士 portrait for the character's sex
+- **WHEN** the player opens the detail of 劍士
+- **THEN** the portrait area shows `立繪待補` and no image
+
+
 <!-- @trace
-source: job-routes-from-requirements
-updated: 2026-12-21
+source: remove-job-icons
+updated: 2026-12-22
 code:
+  - tools/assets/src/process.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/assets/content-manifest.json
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
   - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
+  - frontend/src/game/characterScreen.test.ts
   - frontend/src/game/jobPages.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
 ### Requirement: Job change from the job detail
 
-Pressing an enabled "轉職" button SHALL first load `GET /api/inventory` behind the shared waiting ink dots and check whether the change would make equipment newly inactive (see "Confirmation before equipment becomes inactive" in the `action-feedback` capability); when the inventory cannot be loaded the screen SHALL keep its state and show the shared failure popup with `連線失敗`. When equipment would become newly inactive the shared confirmation popup SHALL be shown, and the change SHALL continue only after its "轉職" button is pressed. The change SHALL send `POST /api/jobs/change` with the job id, with the shared waiting ink dots (see the `action-feedback` capability). The `轉職成功` popup SHALL NOT list inactive equipment. On success the screen SHALL, after the dots are removed, use the returned character, reload `GET /api/skills` and `GET /api/jobs` (keeping the previous data for any that fails), stay on the same detail, and show a `轉職成功` popup with the job's scene image behind the portrait bust for the character's sex (or the job icon and `立繪待補`), the English name in script, the job icon and name, `Class <roman>・<rank>`, and one "確定" button that a press outside also closes. Behind the popup the registration card, the portrait, the skills page's current job and the job list SHALL already show the new job. On failure the screen SHALL keep its state and show the shared failure popup with the text of the first known reason — `已是目前職業` for `SAME_JOB`, `<job name>熟練度未達 Lv <level>` for `PROFICIENCY_LEVEL_TOO_LOW:<jobId>`, with the name and level taken from the target job's `proficiencyRequirements` entry for that job id, `<stat name>不足` for `STAT_TOO_LOW:<stat>` — or `連線失敗` when there is no response or no known reason.
+Pressing an enabled "轉職" button SHALL first load `GET /api/inventory` behind the shared waiting ink dots and check whether the change would make equipment newly inactive (see "Confirmation before equipment becomes inactive" in the `action-feedback` capability); when the inventory cannot be loaded the screen SHALL keep its state and show the shared failure popup with `連線失敗`. When equipment would become newly inactive the shared confirmation popup SHALL be shown, and the change SHALL continue only after its "轉職" button is pressed. The change SHALL send `POST /api/jobs/change` with the job id, with the shared waiting ink dots (see the `action-feedback` capability). The `轉職成功` popup SHALL NOT list inactive equipment. On success the screen SHALL, after the dots are removed, use the returned character, reload `GET /api/skills` and `GET /api/jobs` (keeping the previous data for any that fails), stay on the same detail, and show a `轉職成功` popup with the job's scene image behind the portrait bust for the character's sex (or `立繪待補` alone, without any image in its place, when the manifest has no portrait), the English name in script, the job name, `Class <roman>・<rank>`, and one "確定" button that a press outside also closes. Behind the popup the registration card, the portrait, the skills page's current job and the job list SHALL already show the new job. On failure the screen SHALL keep its state and show the shared failure popup with the text of the first known reason — `已是目前職業` for `SAME_JOB`, `<job name>熟練度未達 Lv <level>` for `PROFICIENCY_LEVEL_TOO_LOW:<jobId>`, with the name and level taken from the target job's `proficiencyRequirements` entry for that job id, `<stat name>不足` for `STAT_TOO_LOW:<stat>` — or `連線失敗` when there is no response or no known reason.
 
 #### Scenario: Successful change
 
@@ -1371,99 +1153,51 @@ Pressing an enabled "轉職" button SHALL first load `GET /api/inventory` behind
 - **WHEN** the player presses "轉職" and `GET /api/inventory` gets no response
 - **THEN** the failure popup shows `連線失敗` and no change request is sent
 
+#### Scenario: Popup of a job without a portrait
+
+- **GIVEN** a manifest without the 劍士 portrait for the character's sex
+- **WHEN** a character changes to 劍士 (`job-10`) and the `轉職成功` popup opens
+- **THEN** the popup shows the scene image with `立繪待補` in front of it, the name 劍士 as text, and no job icon image
+
 
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: remove-job-icons
+updated: 2026-12-22
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - tools/assets/src/process.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillEffectRows.ts
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
   - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---

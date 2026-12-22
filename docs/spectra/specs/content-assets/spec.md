@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Content images (items, monsters and pets, skills, job portraits, job icons, battlefields) are converted to fixed WebP specifications, stored in Cloudflare R2 under immutable content-hashed names, and referenced from a manifest kept in git. The game frontend resolves every content image through that manifest and shows a per-category placeholder when an image is missing.
+Content images (items, monsters and pets, skills, job portraits, battlefields) are converted to fixed WebP specifications, stored in Cloudflare R2 under immutable content-hashed names, and referenced from a manifest kept in git. The game frontend resolves every content image through that manifest and shows a per-category placeholder when an image is missing.
 
 ## Requirements
 
@@ -13,7 +13,6 @@ The import tool SHALL convert a source image into a WebP whose canvas, compositi
 | Category | Key | Canvas | Composition | Alpha | Quality | Max bytes |
 |---|---|---|---|---|---|---|
 | portraits | `<job id>-male` or `<job id>-female` | 1200×1200 | see "Portrait alignment" | yes | 80 | 163840 |
-| job-icons | `<job id>` | 96×96 | trimmed artwork, long side 88% of canvas, centered | yes | 85 | 12288 |
 | skills | `<skill id>` | 128×128 | scaled to cover, center-cropped | no | 85 | 12288 |
 | items | `<item id>` | 160×160 | trimmed artwork, long side 88% of canvas, centered | yes | 85 | 20480 |
 | monsters | `<monster id>` | 540×540 | trimmed artwork scaled to fit 513 wide by 486 tall, horizontally centered, lowest opaque row at y=529 | yes | 80 | 61440 |
@@ -58,7 +57,7 @@ A pixel SHALL count as opaque when its alpha is greater than 24. Keys SHALL matc
 
 #### Scenario: Unknown category or invalid key
 
-- **WHEN** the category is not one of the eleven categories or the key contains characters outside `a-z`, `0-9` and `-`
+- **WHEN** the category is not one of the ten categories or the key contains characters outside `a-z`, `0-9` and `-`
 - **THEN** the tool exits with a non-zero code and leaves the manifest unchanged
 
 #### Scenario: Key not defined in content
@@ -71,77 +70,50 @@ A pixel SHALL count as opaque when its alpha is greater than 24. Keys SHALL matc
 - **WHEN** a 360×360 skill icon without transparency is imported into `skills`
 - **THEN** the output is 128×128 without transparency, scaled to cover and center-cropped
 
+#### Scenario: Job icons are no longer a category
+
+- **WHEN** `pnpm cli import job-icons job-6 warrior.png` is run
+- **THEN** the tool exits with a non-zero code, uploads nothing and leaves the manifest unchanged
+
 
 <!-- @trace
-source: widen-portrait-canvas
-updated: 2026-12-13
+source: remove-job-icons
+updated: 2026-12-22
 code:
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - docs/art/prompts/demo/JobTierTwoManual.md
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/game/skillOverview.ts
-  - frontend/src/ui/create/JobBook.css
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - tools/assets/src/preview.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - docs/art/prompts/demo/JobTierTwo.md
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/render/portraitFigure.ts
-  - backend/content/skills.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/assets/placeholders/portraits.svg
-  - admin/src/api/schema.ts
-  - docs/art/README.md
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/assets/content-manifest.json
   - tools/assets/src/process.ts
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - admin/src/content/jobs/jobCombatWeights.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/assets/content-manifest.json
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/render/contentAssets.ts
+  - tools/assets/src/preview.ts
 tests:
-  - frontend/src/api/skillData.test.ts
-  - tools/assets/src/portrait.test.ts
-  - frontend/src/render/portraitFigure.test.ts
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/api/client.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - tools/assets/src/missing.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
@@ -388,7 +360,7 @@ tests:
 ---
 ### Requirement: Content manifest
 
-The manifest `frontend/src/assets/content-manifest.json` SHALL contain `baseUrl` (an `https://` URL without a trailing slash) and `assets`, an object keyed by `<category>/<key>` whose entries have `file` (the R2 object key), `original` (the originals object key) and, for portraits imported with an override, `headY`. The tool SHALL write `assets` keys in ascending order. Every entry's category SHALL be one of the eleven categories and its `file` SHALL match `<category>/<key>.<12 hex>.webp`.
+The manifest `frontend/src/assets/content-manifest.json` SHALL contain `baseUrl` (an `https://` URL without a trailing slash) and `assets`, an object keyed by `<category>/<key>` whose entries have `file` (the R2 object key), `original` (the originals object key) and, for portraits imported with an override, `headY`. The tool SHALL write `assets` keys in ascending order. Every entry's category SHALL be one of the ten categories and its `file` SHALL match `<category>/<key>.<12 hex>.webp`.
 
 #### Scenario: Manifest format check
 
@@ -406,75 +378,50 @@ The manifest `frontend/src/assets/content-manifest.json` SHALL contain `baseUrl`
 - **WHEN** the manifest contains `job-scenes/job-10` with file `job-scenes/job-10.0a1b2c3d4e5f.webp`
 - **THEN** the format check accepts it
 
+#### Scenario: A job icon entry is rejected
+
+- **WHEN** the manifest contains `job-icons/job-6` with file `job-icons/job-6.0a1b2c3d4e5f.webp`
+- **THEN** the format check fails because `job-icons` is not a category
+
 
 <!-- @trace
-source: character-jobs
-updated: 2026-12-02
+source: remove-job-icons
+updated: 2026-12-22
 code:
   - tools/assets/src/process.ts
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - frontend/src/assets/character/tier-shield.webp
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - tools/assets/src/preview.ts
+  - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/placeholders/job-seals.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/character/JobRowButton.tsx
-  - docs/art/README.md
-  - frontend/src/ui/SkillsScreen.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/assets/placeholders/job-scenes.svg
-  - frontend/src/assets/character/sheet.webp
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/PortraitFigure.css
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - frontend/src/ui/character/JobList.tsx
-  - frontend/src/assets/character/sheet-top.webp
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/assets/placeholders/job-backgrounds.svg
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Equipment/UnequippingTests.cs
-  - frontend/src/assets/character/info-frame.webp
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
+  - docs/art/README.md
   - tools/assets/src/missing.ts
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - frontend/src/game/skillOverview.ts
-  - frontend/src/ui/PortraitFigure.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
   - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/SkillsScreen.css
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/character/tier-shield-selected.webp
+  - tools/assets/src/preview.ts
 tests:
-  - tools/assets/src/missing.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/jobPages.test.ts
   - frontend/src/render/contentAssets.test.ts
   - tools/assets/src/process.test.ts
-  - frontend/src/ui/SkillsScreen.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - tools/assets/src/missing.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/render/portraitFigure.test.ts
-  - frontend/src/game/skills.test.ts
   - tools/assets/src/cli.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
@@ -551,7 +498,7 @@ tests:
 ---
 ### Requirement: Missing image report
 
-The import tool SHALL provide a `missing [<category>]` command that derives the expected keys from `backend/content` (portraits: every job id with `-male` and `-female`; job-icons: job ids; skills: skill ids; items: item ids; monsters: monster ids; battlefields: place ids; room-badges and room-backgrounds: the room ids in `inn.json`; job-scenes and job-backgrounds: job ids; job-seals: the ids of jobs without a parent), compares them with the manifest, and prints per category the count with images, the expected count, the missing keys and any manifest keys the content does not define. It SHALL exit with code 0.
+The import tool SHALL provide a `missing [<category>]` command that derives the expected keys from `backend/content` (portraits: every job id with `-male` and `-female`; skills: skill ids; items: item ids; monsters: monster ids; battlefields: place ids; room-badges and room-backgrounds: the room ids in `inn.json`; job-scenes and job-backgrounds: job ids; job-seals: the ids of jobs without a parent), compares them with the manifest, and prints per category the count with images, the expected count, the missing keys and any manifest keys the content does not define. It SHALL exit with code 0.
 
 #### Scenario: Report counts
 
@@ -574,75 +521,50 @@ The import tool SHALL provide a `missing [<category>]` command that derives the 
 - **WHEN** `backend/content/jobs.json` defines 4 jobs without a parent and 8 with one, and the manifest holds no seals
 - **THEN** the report shows job-seals as 0 of 4 and lists `job-6`, `job-7`, `job-8` and `job-9`
 
+#### Scenario: The report has no job icon line
+
+- **WHEN** `pnpm cli missing` is run without a category
+- **THEN** the report has one line per category of the table in "Content image categories and output specifications" and no `job-icons` line
+
 
 <!-- @trace
-source: character-jobs
-updated: 2026-12-02
+source: remove-job-icons
+updated: 2026-12-22
 code:
   - tools/assets/src/process.ts
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - frontend/src/assets/character/tier-shield.webp
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - tools/assets/src/preview.ts
+  - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/placeholders/job-seals.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/character/JobRowButton.tsx
-  - docs/art/README.md
-  - frontend/src/ui/SkillsScreen.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/assets/placeholders/job-scenes.svg
-  - frontend/src/assets/character/sheet.webp
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/PortraitFigure.css
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - frontend/src/ui/character/JobList.tsx
-  - frontend/src/assets/character/sheet-top.webp
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/assets/placeholders/job-backgrounds.svg
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/assets/placeholders/job-icons.svg
+  - frontend/src/ui/stage/screenImages.ts
+  - CLAUDE.md
+  - docs/art/prompts/demo/MonsterRest.md
+  - frontend/src/ui/create/CreateScreen.tsx
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Equipment/UnequippingTests.cs
-  - frontend/src/assets/character/info-frame.webp
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
+  - docs/art/README.md
   - tools/assets/src/missing.ts
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - frontend/src/game/skillOverview.ts
-  - frontend/src/ui/PortraitFigure.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - docs/art/prompts/demo/MonsterCentral.md
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/create/JobBook.tsx
   - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/SkillsScreen.css
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/character/tier-shield-selected.webp
+  - tools/assets/src/preview.ts
 tests:
-  - tools/assets/src/missing.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/jobPages.test.ts
   - frontend/src/render/contentAssets.test.ts
   - tools/assets/src/process.test.ts
-  - frontend/src/ui/SkillsScreen.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/jobPages.test.ts
+  - tools/assets/src/missing.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/render/portraitFigure.test.ts
-  - frontend/src/game/skills.test.ts
   - tools/assets/src/cli.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/create/JobBook.test.tsx
 -->
 
 ---
