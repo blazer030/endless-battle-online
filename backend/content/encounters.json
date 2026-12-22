@@ -775,6 +775,22 @@
     {"placeId": 1, "subPlace": 4, "monsterId": "monster-1009", "minimumLevel": 4, "maximumLevel": 5},
     {"placeId": 1, "subPlace": 4, "monsterId": "monster-1010", "minimumLevel": 4, "maximumLevel": 5},
     {"placeId": 1, "subPlace": 3, "monsterId": "monster-1011", "minimumLevel": 3, "maximumLevel": 4},
-    {"placeId": 1, "subPlace": 4, "monsterId": "monster-1011", "minimumLevel": 4, "maximumLevel": 5}
+    {"placeId": 1, "subPlace": 4, "monsterId": "monster-1011", "minimumLevel": 4, "maximumLevel": 5},
+    {"placeId": 3, "subPlace": 1, "monsterId": "monster-1012", "minimumLevel": 6, "maximumLevel": 7},
+    {"placeId": 3, "subPlace": 1, "monsterId": "monster-1013", "minimumLevel": 6, "maximumLevel": 7},
+    {"placeId": 3, "subPlace": 2, "monsterId": "monster-1013", "minimumLevel": 7, "maximumLevel": 8},
+    {"placeId": 3, "subPlace": 1, "monsterId": "monster-1014", "minimumLevel": 6, "maximumLevel": 7},
+    {"placeId": 3, "subPlace": 2, "monsterId": "monster-1014", "minimumLevel": 7, "maximumLevel": 8},
+    {"placeId": 3, "subPlace": 2, "monsterId": "monster-1015", "minimumLevel": 7, "maximumLevel": 8},
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1015", "minimumLevel": 9, "maximumLevel": 10},
+    {"placeId": 3, "subPlace": 2, "monsterId": "monster-1016", "minimumLevel": 7, "maximumLevel": 8},
+    {"placeId": 3, "subPlace": 3, "monsterId": "monster-1017", "minimumLevel": 8, "maximumLevel": 9},
+    {"placeId": 3, "subPlace": 3, "monsterId": "monster-1018", "minimumLevel": 8, "maximumLevel": 9},
+    {"placeId": 3, "subPlace": 3, "monsterId": "monster-1019", "minimumLevel": 8, "maximumLevel": 9},
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1019", "minimumLevel": 9, "maximumLevel": 10},
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1020", "minimumLevel": 9, "maximumLevel": 10},
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1021", "minimumLevel": 9, "maximumLevel": 10},
+    {"placeId": 3, "subPlace": 2, "monsterId": "monster-1022", "minimumLevel": 7, "maximumLevel": 8},
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1022", "minimumLevel": 9, "maximumLevel": 10}
   ]
 }

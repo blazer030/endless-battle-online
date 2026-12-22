@@ -623,12 +623,12 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(ShippedContentDirectory);
         var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
 
-        Assert.Equal(["monster-1011"], rare.Select(monster => monster.Id));
+        Assert.Equal(["monster-1011", "monster-1022"], rare.Select(monster => monster.Id));
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做：中央平原加了 11 隻、移除 17 隻
-        Assert.Equal(355 + 11 - 17, hatchable.Count);
+        // 中央大陸怪物重做：加了 22 隻、移除 17 隻
+        Assert.Equal(355 + 22 - 17, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }

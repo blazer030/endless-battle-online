@@ -17,10 +17,10 @@ public class OfficialContentSnapshotTests
     {
         Assert.Equal(
             // 怪物與任務各少 10、27：移除的任務與它們的任務怪（規格 missions「The official missions grant no skill for now」，與沒有捕捉之後移除的 268、341）；
-            // 中央大陸怪物重做再移出 42 個任務與 8 隻任務怪、中央平原加了 11 隻新怪並移除 17 隻舊怪（規格 central-continent-monsters）；
+            // 中央大陸怪物重做再移出 42 個任務與 8 隻任務怪、加了 22 隻新怪、移除 17 隻舊怪（規格 central-continent-monsters）；
             // 職業 14：原版 12 個加上元素劍士（規格 tier-two-elemental-swordsman）與咒術師（規格 tier-two-hexer-skills）；
             // 原版匯入的技能 75：舊的施毒（skill-434）在 tier-two-hexer 移除
-            (451 - 8 + 11 - 17, 14, 75, 3112, 193, 317 - 42, 5, 142, 5, 21, 6),
+            (451 - 8 + 22 - 17, 14, 75, 3112, 193, 317 - 42, 5, 142, 5, 21, 6),
             (Content.AllMonsters.Count, Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllItems.Count, Content.AllRecipes.Count,
                 Content.AllMissions.Count, Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
                 Content.Inn.Rooms.Count));
