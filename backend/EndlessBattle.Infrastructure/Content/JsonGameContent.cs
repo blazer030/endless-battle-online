@@ -1003,7 +1003,7 @@ public sealed class JsonGameContent : IGameContent
             Require(item.Bonus.ArmorPenetration >= 0, $"裝備 {id} 的 armorPenetration 不可為負");
             Require(item.Consumable == ConsumableKind.None && item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0 && item.Amount == 0
                     && item.Refine is null && item.Stone is null && item.Elixir is null,
-                $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、key、elixir");
+                $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、elixir");
             return;
         }
 

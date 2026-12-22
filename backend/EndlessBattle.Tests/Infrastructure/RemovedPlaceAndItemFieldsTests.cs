@@ -46,6 +46,15 @@ public class RemovedPlaceAndItemFieldsTests
         Assert.Contains(field, message);
     }
 
+    // 裝備不能有的欄位只列還存在的
+    [Fact]
+    public void Load_NamesOnlyExistingFieldsForEquipment()
+    {
+        Assert.Equal(
+            "裝備 test-sword 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、elixir",
+            LoadRejection("items.json", "items", "test-sword", "supplyHealthPoints", "5"));
+    }
+
     // Keys stay as plain items：官方四把鑰匙還是分類 Key，勳章所四個兌換照原本的費用給
     [Fact]
     public void OfficialKeys_StayAsPlainItems()
