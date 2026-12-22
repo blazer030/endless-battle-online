@@ -110,6 +110,17 @@
   - 第二次先把待機格貼到第 5 格當底稿，寫「頭、胸毛、腹部照底稿，不要拉寬拉長」，並請它不要畫腳；腳由 `down/bee_legs.py` 畫近側 3 隻，遠側 3 隻被身體擋住、不畫。
 - 之前的版本在 `.design-work/work/monsters-central/final-2026-12-22-before-down/`。
 
+## 臉的修改（2026-12-23）
+
+使用者：「綠風蜂立繪臉的顏色應該是要白色的區塊多一點」「草原飛兔的鼻子位子怪怪的，讓戰鬥圖也變成有點怪怪的」。狀態：等使用者確認。
+
+- 綠風蜂立繪：附原立繪與戰鬥圖待機格（只看臉的顏色），寫「整張臉是一整片奶油色」，一次就對。戰鬥圖沒動。
+- 草原飛兔：原本鼻子貼在臉的左外框、跟嘴巴分開，受擊與倒下沒畫鼻子。
+  - 立繪：寫「鼻子在兩眼中間、短線往下、嘴巴接在正下方，左外框是平滑的臉頰」，一次就對。
+  - 戰鬥圖：附整排與新立繪，只改五張臉。施法格已在整排裡，`post.py` 的 `CAST2` 拿掉 1004。`face/clean1004.py` 抹掉撲擊格留下的舊鼻子殘影、把眼睛的小亮點填成實心。
+- 腳本在 `.design-work/work/monsters-central/face/`；之前的版本在 `final-2026-12-23-before-face/`。
+- 之後有鼻子的動物：提示詞寫明鼻子在兩眼中間、嘴巴接在鼻子正下方，五格都要有。
+
 ## 實際送出的提示詞
 
 白沙蟹、草地哥布林、綠風蜂的戰鬥圖是重產後的版本；綠風蜂立繪列的是第一次的全文，補腳的在最後面。
@@ -964,4 +975,42 @@ Claws: the BIG claw is on the RIGHT side of the picture and the SMALL claw on th
 Legs: exactly FOUR short jointed legs as in pose 1, two on the left and two on the right, sprawled out flat sideways on the ground, all four tips visible and separate.
 Face, the right way up: the two short eye stalks stand where they are in pose 1 but lean limply outward, and the eyes on them: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles. A wavy mouth BELOW the eyes, no eyebrows.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 綠風蜂（monster-1003）立繪臉改奶油色（現用）
+
+```text
+Image 1 is a finished monster portrait of a green-wind bee. Image 2 is the battle sprite of the SAME bee; it only shows the correct color of the FACE. Redraw image 1 with ONE correction: the color of the face.
+
+CORRECTION: in image 1 the area around the eyes and the mouth is green and only the chin is cream. That is wrong. As in image 2, the WHOLE FACE is pale cream: everything inside the ring of leafy green fur — around both eyes, between the eyes, around the mouth, both cheeks and the chin — is one continuous cream area, the same pale cream as the chin in image 1, reaching up to just under the green leafy fringe on the forehead. The green fringe on top, the green tufts on both sides of the face and the rest of the head stay green; where the cream meets the green on the far-right cheek it fades softly, as in image 2.
+
+KEEP EXACTLY as in image 1 everything else: the eyes with their small highlights, the eyebrows, the smile, both curly antennae, the leafy green fur, the stripes, the four wings with their swirls, the six legs, the single stinger, the pose facing left, the size and the position in the image, all other shapes and colors, the clean dark ink outlines, the soft matte watercolor shading. Do not add anything. Background: fully transparent (PNG with a real alpha channel). No shadow, no ground, no scenery, no text. Aspect ratio 1:1.
+```
+
+### 草原飛兔（monster-1004）立繪鼻子（現用）
+
+```text
+Image 1 is a finished monster portrait of a meadow hopper rabbit. Redraw the SAME picture with ONE correction: the nose and the mouth.
+
+CORRECTION: in image 1 the nose sticks out at the far left edge of the face, far away from the mouth. That is wrong. A rabbit's face in this three-quarter view: the small rounded triangular dusty-pink-brown nose sits BETWEEN the two eyes horizontally, a little below them, on the front of a small, softly rounded cream muzzle; a very short line goes down from the nose, and the mouth starts right there, directly under the nose — a small confident smile, one side a little higher. Nose, short line and mouth belong together as one little group, placed slightly left of the middle of the face because the head is turned to the left. The left outline of the face is now one smooth rounded cheek with NO nose on it.
+
+KEEP EXACTLY as in image 1 everything else: both dark eyes with their highlights and their positions, the eyebrows, the head shape, the fur tuft on the forehead, both long ears, the tuft of grass, the leaf scarf, the cream chest, the paws, the feet, the white tail, the pose facing left, the size and the position in the image, all other shapes and colors, the clean dark ink outlines, the soft matte watercolor shading. Do not add anything. Background: fully transparent (PNG with a real alpha channel). No shadow, no ground, no scenery, no text. Aspect ratio 1:1.
+```
+
+### 草原飛兔（monster-1004）戰鬥圖鼻子（現用）
+
+```text
+Image 1 is a finished row of five battle poses of the same meadow hopper rabbit. Image 2 is its corrected portrait: look at where the NOSE and the MOUTH are there. Redraw the row of image 1 and change ONLY the nose and the mouth of the five faces.
+
+CORRECTION: in poses 1, 2 and 3 of image 1 the nose sticks out at the far left edge of the face, away from the mouth; in poses 4 and 5 the nose is missing. In ALL FIVE poses draw the face as in image 2: a small rounded triangular dusty-pink-brown nose BETWEEN the two eyes horizontally, a little below them; a very short line goes down from it; the mouth starts right there, directly under the nose. Nose, short line and mouth are one little group. The nose has the same size, shape and color in every pose. The left outline of the face is one smooth rounded cheek with NO nose on it.
+
+The mouths directly under that nose:
+(1) idle: a small confident smile;
+(2) attack: open in a shout;
+(3) cast: open in a shout;
+(4) hit: a short wavy mouth;
+(5) defeated, lying on the ground: a short wavy mouth. The two eyes stay swirly: ONE spiral line winding outward from the center with an open end.
+The nose tilts together with the head in every pose. Exactly one nose and one mouth per face.
+
+KEEP EXACTLY as in image 1 everything else: the five poses, their order and positions, the eyes, the eyebrows, the head shapes, ears, tufts, grass, scarf, paws, tails, the colors, sizes, thick dark outlines, soft matte shading and the wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
