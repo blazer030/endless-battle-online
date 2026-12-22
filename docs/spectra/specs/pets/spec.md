@@ -1279,7 +1279,7 @@ Renaming a pet SHALL trim surrounding spaces and accept 1 to 12 characters count
 ---
 ### Requirement: A pet's level and starting intimacy are set when it is obtained
 
-A pet SHALL get its level when it is obtained and the level SHALL NOT change afterwards. A pet hatched from an egg SHALL roll its level uniformly between the lowest `minimumLevel` and the highest `maximumLevel` of the encounter rows that list its species at the egg's place, and SHALL start with intimacy 0. A pet given by a mission SHALL have the level written in the mission's `rewards.pet.level` and SHALL start with intimacy 30. A pet egg's `amount` SHALL NOT affect the hatched pet. Every new pet SHALL start with satiety 80 and a personality rolled evenly among the four.
+A pet SHALL get its level when it is obtained; afterwards the level SHALL change only when the pet absorbs another pet (capability `pet-growth`). A pet hatched from an egg SHALL roll its level uniformly between the lowest `minimumLevel` and the highest `maximumLevel` of the encounter rows that list its species at the egg's place, and SHALL start with intimacy 0. A pet given by a mission SHALL have the level written in the mission's `rewards.pet.level` and SHALL start with intimacy 30. A pet egg's `amount` SHALL NOT affect the hatched pet. Every new pet SHALL start with satiety 80 and a personality rolled evenly among the four.
 
 Content loading SHALL fail with a `GameContentException` that names the mission when `rewards.pet.level` is below 1 or above 200. The mission reward response SHALL report that level.
 
