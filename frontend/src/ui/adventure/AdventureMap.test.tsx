@@ -1,11 +1,9 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
-import type { CharacterVo } from "../../game/character"
-import { StageContext } from "../stage/stageContext"
-import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { MovedToastMilliseconds } from "../../motion/timings"
+import { renderAdventure } from "./renderAdventure"
 import {
   attack,
   createAdventureApi,
@@ -18,26 +16,6 @@ import {
   openPlace,
   world,
 } from "./testing"
-
-const renderAdventure = async ({
-  api = createAdventureApi({ getWorld: vi.fn().mockResolvedValue(world()) }),
-  character = hunter,
-}: { api?: AdventureApi; character?: CharacterVo } = {}) => {
-  render(
-    <StageContext value={{ height: 624, scale: 1 }}>
-      <AdventureScreen
-        api={api}
-        character={character}
-        onCharacterChange={vi.fn()}
-        onBack={vi.fn()}
-      />
-    </StageContext>,
-  )
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  return { api }
-}
 
 beforeEach(() => {
   vi.useFakeTimers()
