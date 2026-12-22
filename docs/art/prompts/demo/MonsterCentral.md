@@ -2,8 +2,8 @@
 
 使用者原話：「先產中央平原的11隻，並把圖像職業那樣建一個成品」。畫法照 [MonsterCodexTrial.md](MonsterCodexTrial.md) 的「定案」段。
 
-- 成品：舊畫布「EBO 畫面 Redesign」的「怪物（審查中）」頁，板子 `AssetsJMonster1`（產生器 `.design-work/work/assetlib/monster/build.py`）。
-- 還沒匯入 R2，也沒動內容清單。
+- 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，板子 `AssetsJMonster1`（產生器 `.design-work/work/assetlib/monster/build.py`）。
+- 狀態：2026-12-22 使用者看過各隻與修改後說「可以，這 11 隻定案」。還沒匯入 R2，也沒動內容清單。
 - 草地哥布林（monster-1005）的立繪沿用樣本；戰鬥圖原本也沿用，後來照立繪重產（見「重產」）。
 - 其他 10 隻沒有造型圖，造型是 Claude 照名字、屬性、定位想的；立繪與戰鬥圖各一張，20 張都一次就成（每張 70～90 秒，兩條線並行）。
 
@@ -47,7 +47,7 @@
 | 眠洞幽影 | 40 | 20 |
 
 - 待機、撲擊、施法、受擊都抬高；倒下落地（0）。影子留在地面、縮小變淡。
-- 數值是 Claude 照戰鬥演出的比例（主角與怪物 0.5 倍）排圖定的，比較圖由 `.design-work/work/monsters-central/hover_preview.py` 產生。
+- 數值是 Claude 照戰鬥演出的比例（主角與怪物 0.5 倍）排圖定的，比較圖由 `.design-work/work/monsters-central/hover_preview.py` 產生；使用者看過比較圖後一起定案。
 
 ## 重產（2026-12-22）
 
