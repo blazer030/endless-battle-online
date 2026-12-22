@@ -74,6 +74,73 @@ describe("real content", () => {
     expect(fromTables(tables, realFiles).get("world.json")).toBe(realFiles.get("world.json"))
   })
 
+  // 規格 content-draft「The content sheet carries the liberation fields」：星、擊殺與繳交是一層層的子表
+  test("ToTables_StarsAndTheirLiberationsBecomeChildTables", () => {
+    const tables = toTables(realFiles)
+    const stars = tableOf(tables, "world.areas.stars")
+    const second = rowWhere(stars, "$key", "restricted/2")
+
+    expect(second[column(stars, "$parent")]).toBe("restricted")
+    expect(second[column(stars, "$parent（名稱）")]).toBe("禁區")
+    expect(second[column(stars, "levelBonus")]).toBe(12)
+    expect(second[column(stars, "experienceMultiplier")]).toBe(1.2)
+    expect(second[column(stars, "liberation.title")]).toBe("解放禁區・2 星")
+    const kills = tableOf(tables, "world.a.stars.liberation.kills")
+    const kill = rowWhere(kills, "$parent", "restricted/3")
+    expect(kill[column(kills, "monsterId（名稱）")]).toBe("尖牙寶箱怪")
+    expect(kill[column(kills, "count")]).toBe(30)
+    expect(kill[column(kills, "minimumMonsterLevel")]).toBe(13)
+    const deliver = tableOf(tables, "world.a.s.liberation.deliver")
+    const delivery = rowWhere(deliver, "$parent", "restricted/2")
+    expect(delivery[column(deliver, "itemId")]).toBe("item-1338")
+    expect(delivery[column(deliver, "quantity")]).toBe(1)
+  })
+
+  test("FromTables_ChangingAKillCountChangesOnlyThatStar", () => {
+    const tables = toTables(realFiles)
+    const kills = tableOf(tables, "world.a.stars.liberation.kills")
+    rowWhere(kills, "$parent", "jungle/4")[column(kills, "count")] = 45
+
+    const after = JSON.parse(fromTables(tables, realFiles).get("world.json") ?? "")
+
+    const expected = JSON.parse(realFiles.get("world.json") ?? "")
+    const jungle = expected.areas.find((area: { id: string }) => area.id === "jungle")
+    jungle.stars[3].liberation.kills[0].count = 45
+    expect(after).toEqual(expected)
+  })
+
+  // 規格 content-draft「A value typed in the sheet」
+  test("FromTables_TypedMinimumStarsAreAddedToThatRowOnly", () => {
+    const tables = toTables(realFiles)
+    const encounters = tableOf(tables, "encounters")
+    rowWhere(encounters, "monsterId", "monster-7")[column(encounters, "minimumStars")] = 3
+
+    const after = fromTables(tables, realFiles).get("encounters.json") ?? ""
+
+    const changed = changedLines(realFiles.get("encounters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"minimumStars": 3')
+  })
+
+  test.each([
+    ["monsters.drops", "monsters.json"],
+    ["world.places.drops", "world.json"],
+  ])("FromTables_TypedLevelBoundsAreAddedToThatDropOnly (%s)", (name, file) => {
+    const tables = toTables(realFiles)
+    const drops = tableOf(tables, name)
+    const row = drops.rows[0]!
+    row[column(drops, "minimumMonsterLevel")] = 15
+    row[column(drops, "maximumMonsterLevel")] = 20
+
+    const after = fromTables(tables, realFiles).get(file) ?? ""
+
+    const changed = changedLines(realFiles.get(file) ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]!.match(/"minimumMonsterLevel": 15, "maximumMonsterLevel": 20/g)).toHaveLength(
+      1,
+    )
+  })
+
   // 規格 content-draft「The content sheet carries the liberation fields」：移除的 restricted 與 key 沒有欄位
   test("ToTables_PlacesAndItemsHaveNoRemovedColumns", () => {
     const tables = toTables(realFiles)

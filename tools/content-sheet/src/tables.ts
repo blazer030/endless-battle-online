@@ -46,6 +46,11 @@ type TableSpec = {
 
 type Row = { key: string; parentKey: string | null; value: JsonObject }
 
+const dropLevels = [
+  { key: "minimumMonsterLevel", kind: "number" },
+  { key: "maximumMonsterLevel", kind: "number" },
+] as const
+
 // 內容可寫可不寫的欄位：沒有一筆紀錄寫時也要有一欄，才能在試算表裡填；空白格不寫出
 const optionalColumns: Record<string, readonly { key: string; kind: Kind }[]> = {
   monsters: [
@@ -53,6 +58,9 @@ const optionalColumns: Record<string, readonly { key: string; kind: Kind }[]> = 
     { key: "hatchable", kind: "boolean" },
   ],
   items: [{ key: "eggPlaceId", kind: "number" }],
+  encounters: [{ key: "minimumStars", kind: "number" }],
+  "monsters.drops": dropLevels,
+  "world.places.drops": dropLevels,
 }
 
 // 已經有這一欄時也照宣告的型別，空白一律不寫出（每筆都有鍵、其中有 null 時，analyze 會判成寫回 null）
@@ -234,12 +242,14 @@ const buildTables = (
   rows: Row[],
   hasId: boolean,
 ): Built[] => {
-  const analyzed = analyze(
-    rows.map((row) => row.value),
-    [],
+  const columns = withOptionalColumns(
     name,
+    analyze(
+      rows.map((row) => row.value),
+      [],
+      name,
+    ),
   )
-  const columns = parent === null ? withOptionalColumns(name, analyzed) : analyzed
   const children = columns.filter((column) => column.kind === "count")
   // 有子表才需要列的鍵：有 id 用 id，否則另加 $key 欄
   const key = hasId ? "id" : children.length > 0 ? KeyColumn : null
