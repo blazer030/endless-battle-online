@@ -214,6 +214,7 @@ public class CentralContinentMonstersTests
     [Theory]
     [InlineData("monster-1012", 7, "skill-1001", 1)]
     [InlineData("monster-1023", 11, "skill-1006", 2)]
+    [InlineData("monster-1043", 20, "skill-1011", 2)]
     public void MonsterSkillLevel_FollowsTheMonsterLevel(string monsterId, int monsterLevel, string skillId, int skillLevel)
     {
         Assert.Contains(Content.AllEncounters, row => row.MonsterId == monsterId && row.MinimumLevel <= monsterLevel && monsterLevel <= row.MaximumLevel);

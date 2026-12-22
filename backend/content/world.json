@@ -21,7 +21,7 @@
     {"id": 10, "name": "灼熱荒漠", "subPlaces": ["幻覺沙丘", "海市蜃樓", "大漠絲路", "炎獸沙漠"], "recommended": [45, 60], "restricted": false, "drops": [{"itemId": "region-egg-10", "dropRarity": 112}]},
     {"id": 11, "name": "無淵洞窟", "subPlaces": ["妖魔聚落", "毒氣沼澤", "大地裂痕", "牲祭洞窟"], "recommended": [22, 35], "restricted": false, "drops": [{"itemId": "region-egg-11", "dropRarity": 112}]},
     {"id": 12, "name": "天空之城", "subPlaces": ["雲端城堡", "輝煌都市", "天使之廳", "封神殿堂"], "recommended": [26, 40], "restricted": false, "drops": [{"itemId": "region-egg-12", "dropRarity": 112}]},
-    {"id": 13, "name": "水晶之間", "subPlaces": ["幻像步道", "晶花水池", "結晶礦脈", "水晶王座"], "recommended": [32, 45], "restricted": false, "drops": [{"itemId": "region-egg-13", "dropRarity": 112}]},
+    {"id": 13, "name": "水晶之間", "subPlaces": ["幻像步道", "晶花水池", "結晶礦脈", "水晶王座"], "recommended": [16, 20], "restricted": false, "drops": [{"itemId": "region-egg-13", "dropRarity": 112}]},
     {"id": 14, "name": "失落古船", "subPlaces": ["星空海岸", "古船墳地", "潮汐洞穴", "大幽靈船"], "recommended": [90, 110], "restricted": false, "drops": [{"itemId": "region-egg-14", "dropRarity": 112}]},
     {"id": 15, "name": "最果之島", "subPlaces": ["黃金沙灘", "猛獸森林", "密林湖泊", "荒者山峰"], "recommended": [40, 55], "restricted": false, "drops": [{"itemId": "region-egg-15", "dropRarity": 112}]},
     {"id": 16, "name": "冷峰寒地", "subPlaces": ["寒氣苔原", "覆雪大地", "暴風雪山", "極寒冰峰"], "recommended": [35, 48], "restricted": false, "drops": [{"itemId": "region-egg-16", "dropRarity": 112}]},
