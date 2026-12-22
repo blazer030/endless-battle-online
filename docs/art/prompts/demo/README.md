@@ -23,6 +23,8 @@
 | `JobTierTwoManual.md` | 上面那份第二輪的 18 張立繪，已把職業與裝備填進範本的完整提示詞，給使用者在 Gemini 手動產；產出放 `tier2-portraits/raw2/` |
 | `MonsterCodexTrial.md` | 中央大陸新怪物的風格樣本（2026-12-22）：草地哥布林的立繪（第一版水彩、第二版照史萊姆改卡通風、第三版照職業立繪改霧面，使用者定第三版）與 5 格貼紙風戰鬥圖（施法格重產），都用 Codex；挑哪隻、參考圖、提示詞原文與後製；手寫 |
 | `MonsterCentral.md` | 中央平原 11 隻新怪物（monster-1001～1011）的立繪與 5 格戰鬥圖（Codex，2026-12-22）：做法、待機高、已知小問題與每張實際送出的全文；哥布林立繪沿用上一份的樣本、戰鬥圖重產 |
+| `MonsterRest.md` | 黑暗沼澤、王者之路、水晶之間 32 隻新怪物（monster-1012～1043）的立繪與 5 格戰鬥圖（Codex，2026-12-22）：各隻造型與動作、範本、修圖提示詞與學到的；由 `.design-work/work/monsters-rest/make_doc.py` 產生 |
+| `JobIcons.md` | 一階、二階 14 張職業圖示（Codex，2026-12-22）：圖案、重產原因、提示詞全文；由 `.design-work/work/job-icons/make_doc.py` 產生 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
 - **Gemini（agy）**：image-generator 子代理會把我們的需求改寫成自己的提示詞；`prompt` 是它實際送出的版本，`request` 是我們送出的需求。重產時兩段都可以參考。
