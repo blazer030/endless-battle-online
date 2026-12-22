@@ -11,6 +11,8 @@ public class KillCounterTests
 
     private static readonly DateTimeOffset Accepted = Now.AddHours(-1);
 
+    private static Kill Killed(string monsterId, DateTimeOffset at) => new(monsterId, MonsterLevel: 1, PlaceId: 1, at);
+
     // 兩個未達成的任務都要測試雪精：一次擊殺兩邊各 +1（WOG 只算其中一個，裁定全部都算）；
     // 同樣要雪精但已達成的維持不動，目標不同的狼任務不動
     [Fact]
@@ -21,7 +23,7 @@ public class KillCounterTests
         var reached = TrackedMissions.Single("sprite-reached", "已達成", "test-sprite", Required: 2, Progress: 2, AcceptedAt: Accepted, ExpiresAt: null);
         var wolves = TrackedMissions.Single("test-skill-reward", "測試傳授", "test-wolf", Required: 2, Progress: 0, AcceptedAt: Accepted, ExpiresAt: null);
 
-        var result = KillCounter.Apply([hunt, reached, bounty, wolves], "test-sprite", Now);
+        var result = KillCounter.Apply([hunt, reached, bounty, wolves], Killed("test-sprite", Now));
 
         TrackedMissions.AssertSame([hunt.WithProgress(1), reached, bounty.WithProgress(2), wolves], result.Missions);
         TrackedMissions.AssertSame([hunt.WithProgress(1), bounty.WithProgress(2)], result.Advanced);
@@ -33,8 +35,8 @@ public class KillCounterTests
     {
         var daily = TrackedMissions.Single("test-daily", "測試每日", "test-sprite", Required: 2, Progress: 0, AcceptedAt: Accepted, ExpiresAt: Now);
 
-        var atExpiry = KillCounter.Apply([daily], "test-sprite", Now);
-        var justBefore = KillCounter.Apply([daily], "test-sprite", Now.AddTicks(-1));
+        var atExpiry = KillCounter.Apply([daily], Killed("test-sprite", Now));
+        var justBefore = KillCounter.Apply([daily], Killed("test-sprite", Now.AddTicks(-1)));
 
         TrackedMissions.AssertSame([daily], atExpiry.Missions);
         Assert.Empty(atExpiry.Advanced);
@@ -47,8 +49,8 @@ public class KillCounterTests
     {
         var hunt = TrackedMissions.Single("test-hunt", "測試討伐", "test-sprite", Required: 3, Progress: 0, AcceptedAt: Now, ExpiresAt: null);
 
-        var before = KillCounter.Apply([hunt], "test-sprite", Now.AddTicks(-1));
-        var atAcceptance = KillCounter.Apply([hunt], "test-sprite", Now);
+        var before = KillCounter.Apply([hunt], Killed("test-sprite", Now.AddTicks(-1)));
+        var atAcceptance = KillCounter.Apply([hunt], Killed("test-sprite", Now));
 
         TrackedMissions.AssertSame([hunt], before.Missions);
         Assert.Empty(before.Advanced);
@@ -104,7 +106,7 @@ public class KillCounterTests
     [Fact]
     public void KillCounter_CountsTargetsSeparately()
     {
-        var result = KillCounter.Apply([Fakes(heroes: 2, summoners: 1)], "monster-112", Now);
+        var result = KillCounter.Apply([Fakes(heroes: 2, summoners: 1)], Killed("monster-112", Now));
 
         Assert.Equal([2, 2], result.Missions.Single().Targets.Select(target => target.Progress));
         Assert.Equal([2, 2], result.Advanced.Single().Targets.Select(target => target.Progress));
@@ -113,7 +115,7 @@ public class KillCounterTests
     [Fact]
     public void KillCounter_FullTargetDoesNotCount()
     {
-        var result = KillCounter.Apply([Fakes(heroes: 3, summoners: 1)], "monster-111", Now);
+        var result = KillCounter.Apply([Fakes(heroes: 3, summoners: 1)], Killed("monster-111", Now));
 
         Assert.Equal([3, 1], result.Missions.Single().Targets.Select(target => target.Progress));
         Assert.Empty(result.Advanced);
@@ -123,8 +125,8 @@ public class KillCounterTests
     [Fact]
     public void KillCounter_Mission29NotReadyWhileATargetIsShort()
     {
-        var afterFullTarget = KillCounter.Apply([Fakes(heroes: 3, summoners: 1)], "monster-111", Now);
-        var afterOpenTarget = KillCounter.Apply(afterFullTarget.Missions, "monster-112", Now);
+        var afterFullTarget = KillCounter.Apply([Fakes(heroes: 3, summoners: 1)], Killed("monster-111", Now));
+        var afterOpenTarget = KillCounter.Apply(afterFullTarget.Missions, Killed("monster-112", Now));
 
         IReadOnlyList<int> progress = [.. afterOpenTarget.Missions.Single().Targets.Select(target => target.Progress)];
         Assert.Equal([3, 2], progress);
@@ -250,7 +252,7 @@ public class KillCounterTests
     {
         var mission = TrackedMissions.Single("mission-267", "消逝的天眼", "monster-438", Required: 8, Progress: 0, AcceptedAt: Accepted, ExpiresAt: null);
 
-        var result = KillCounter.Apply([mission], "monster-434", Now);
+        var result = KillCounter.Apply([mission], Killed("monster-434", Now));
 
         TrackedMissions.AssertSame([mission], result.Missions);
         Assert.Empty(result.Advanced);

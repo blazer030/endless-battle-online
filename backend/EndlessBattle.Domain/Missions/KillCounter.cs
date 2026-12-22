@@ -5,16 +5,19 @@ namespace EndlessBattle.Domain.Missions;
 // Advanced 是這次 +1 的任務（新狀態），依 Missions 的順序
 public sealed record KillResult(IReadOnlyList<ActiveMission> Missions, IReadOnlyList<ActiveMission> Advanced);
 
+// 打倒一隻怪（或遇到 NPC）。MonsterLevel 是遇到時的等級，含星數的加級；PlaceId 是那一場所在的地點
+public sealed record Kill(string MonsterId, int MonsterLevel, int PlaceId, DateTimeOffset At);
+
 public static class KillCounter
 {
     // 以這隻怪為目標、該目標未滿、已接取且未過期的任務各 +1（WOG 同一隻怪只算到其中一個任務，裁定全部都算）
-    public static KillResult Apply(IReadOnlyList<ActiveMission> missions, string monsterId, DateTimeOffset killedAt)
+    public static KillResult Apply(IReadOnlyList<ActiveMission> missions, Kill kill)
     {
         var advanced = new List<ActiveMission>();
         var updated = missions.Select(mission =>
         {
-            var target = mission.Targets.FirstOrDefault(candidate => candidate.MonsterId == monsterId);
-            if (target is null || target.Full || !IsOpen(mission, killedAt))
+            var target = mission.Targets.FirstOrDefault(candidate => candidate.MonsterId == kill.MonsterId);
+            if (target is null || target.Full || !IsOpen(mission, kill.At))
             {
                 return mission;
             }

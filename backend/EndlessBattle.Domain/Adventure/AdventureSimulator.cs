@@ -259,7 +259,7 @@ public static class AdventureSimulator
             // NPC 不戰鬥、沒有報酬、不算場次，也不再擲骰；目標未滿才計入任務
             if (definition.Npc)
             {
-                var met = KillCounter.Apply(missions, definition.Id, fightStartsAt);
+                var met = KillCounter.Apply(missions, new Kill(definition.Id, encounter.Level, character.PlaceId, fightStartsAt));
                 missions = met.Missions;
                 missionKills += met.Advanced.Count;
                 var npcInterval = new IntervalEvent(Cursor, BattleTiming.FightIntervalSeconds);
@@ -364,7 +364,7 @@ public static class AdventureSimulator
                 // 只有勝場計入任務；擊殺時刻以打完的時間判斷每日任務是否過期
                 if (outcome.Winner == CombatSide.Player)
                 {
-                    var kill = KillCounter.Apply(missions, definition.Id, origin.AddSeconds(fightEnd));
+                    var kill = KillCounter.Apply(missions, new Kill(definition.Id, encounter.Level, character.PlaceId, origin.AddSeconds(fightEnd)));
                     missions = kill.Missions;
                     missionKills += kill.Advanced.Count;
                     if (keepEvents)

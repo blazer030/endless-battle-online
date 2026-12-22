@@ -98,7 +98,7 @@ public static class MercenarySimulator
             // NPC 不戰鬥、不扣次數、不列入場次，只推進任務（WOG 只在打完才扣次數）
             if (monster.Npc)
             {
-                missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
+                missions = KillCounter.Apply(missions, new Kill(monster.Id, met.Level, placeId, fightAt)).Missions;
                 continue;
             }
 
@@ -119,7 +119,7 @@ public static class MercenarySimulator
                     money = MercenaryRules.Discount(RewardFormulas.Money(met.Monster, met.Level), definition.MoneyPercent);
                     // 先擲怪物的掉落、再擲地點的，都乘傭兵的分母倍率
                     dropped = [.. DropRoller.Roll(monster.Drops, met.Level, random, dropFactor), .. DropRoller.Roll(conditions.Drops, met.Level, random, dropFactor)];
-                    missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
+                    missions = KillCounter.Apply(missions, new Kill(monster.Id, met.Level, placeId, fightAt)).Missions;
                     remaining--;
                     break;
                 case CombatSide.Monster:
