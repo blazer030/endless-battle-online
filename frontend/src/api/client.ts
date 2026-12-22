@@ -277,11 +277,16 @@ export const createApiClient = (options: {
       ),
     selectStars: async (areaId, stars) =>
       MoveConverter.toVo(
-        await requestJson<unknown>(`/api/world/areas/${areaId}/stars`, "PUT", { stars }),
+        await requestJson<unknown>(`/api/world/areas/${encodeURIComponent(areaId)}/stars`, "PUT", {
+          stars,
+        }),
       ),
     liberate: async (areaId) =>
       MoveConverter.toVo(
-        await requestJson<unknown>(`/api/world/areas/${areaId}/liberation`, "POST"),
+        await requestJson<unknown>(
+          `/api/world/areas/${encodeURIComponent(areaId)}/liberation`,
+          "POST",
+        ),
       ),
     getInventory: () => requestInventory("/api/inventory", "GET"),
     equip: (inventoryId, quantity) =>

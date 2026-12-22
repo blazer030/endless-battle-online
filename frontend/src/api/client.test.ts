@@ -755,3 +755,24 @@ test("rebirth_PostsWithoutABody", async () => {
   const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit]
   expect([path, init.method, init.body]).toEqual(["/api/rebirth", "POST", undefined])
 })
+
+// 大區編號來自內容檔，放進網址要編碼
+test("AreaRequests_EncodeTheAreaId", async () => {
+  const move = {
+    character: makeCharacter(),
+    waitSecondsLeft: 0,
+    waitEvent: null,
+    levelUp: null,
+    areaStars: oneStar,
+  }
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(move)))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  await client.selectStars("a/b 1", 2)
+  await client.liberate("a/b 1")
+
+  expect((fetchMock.mock.calls as [string, RequestInit][]).map(([path]) => path)).toEqual([
+    "/api/world/areas/a%2Fb%201/stars",
+    "/api/world/areas/a%2Fb%201/liberation",
+  ])
+})
