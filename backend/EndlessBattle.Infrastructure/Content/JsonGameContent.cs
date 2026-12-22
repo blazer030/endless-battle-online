@@ -42,8 +42,6 @@ public sealed class JsonGameContent : IGameContent
     private const int MaximumMercenaryNameLength = 8;
     private const int MaximumPercent = 100;
     private const double MaximumAreaExperienceMultiplier = 100;
-    private const int MaximumStarLevelBonus = 200;
-    private const double MaximumStarExperienceMultiplier = 100;
     private const int MaximumExchangeQuantity = 99;
     private const double MinimumElixirMultiplier = 1.01;
     private const double MaximumElixirMultiplier = 3.00;
@@ -255,23 +253,28 @@ public sealed class JsonGameContent : IGameContent
         // 地區沒有怪物就無法遇敵，載入時就擋下；任務怪平常遇不到，不算數。1 星時也要遇得到
         foreach (var place in allPlaces)
         {
-            var rows = allEncounters
-                .Where(row => monsters[row.MonsterId].MissionId is null && (row.PlaceId == place.Id || row.PlaceId == MonsterPool.GlobalPlaceId))
-                .ToList();
-            if (rows.Count == 0)
+            if (!allEncounters.Any(row => monsters[row.MonsterId].MissionId is null && MonsterPool.InPlace(row, place.Id)))
             {
                 throw new GameContentException($"地區 {place.Id} 沒有任何怪物（含全域怪）");
             }
 
-            if (rows.All(row => row.MinimumStars > 1))
+            if (EncounterStarRules.FindMissingFirstStar(place.Id, allEncounters, monsterId => monsters[monsterId].MissionId is not null) is { } laterRow)
             {
-                throw new GameContentException($"{rows[0].Description}要更多星才出現，地區 {place.Id} 在 1 星時沒有任何怪物");
+                throw new GameContentException($"{laterRow.Description}要更多星才出現，地區 {place.Id} 在 1 星時沒有任何怪物");
             }
         }
 
         foreach (var area in allAreas)
         {
-            ValidateLiberationTargets(area, allEncounters, monsters, items);
+            var problem = AreaStarRules.FindTargetProblem(
+                area,
+                allEncounters,
+                monsterId => monsterId is not null && monsters.TryGetValue(monsterId, out var monster) ? monster.MissionId is not null : null,
+                itemId => itemId is not null && items.ContainsKey(itemId));
+            if (problem is not null)
+            {
+                throw StarProblem(area.Id, problem);
+            }
         }
 
         ValidateEggs(allItems, places, allEncounters, monsters);
@@ -620,133 +623,16 @@ public sealed class JsonGameContent : IGameContent
             return [AreaStar.First];
         }
 
-        if (area.Stars.Count is < 1 or > AreaStar.MaximumStars)
-        {
-            throw new GameContentException($"區域 {area.Id} 必須有 1～{AreaStar.MaximumStars} 顆星");
-        }
-
-        var stars = new List<AreaStar>();
-        foreach (var entry in area.Stars)
-        {
-            var name = $"區域 {area.Id} 第 {stars.Count + 1} 星";
-            var minimumLevelBonus = stars.Count == 0 ? 0 : stars[^1].LevelBonus;
-            if (entry.LevelBonus is not { } levelBonus || levelBonus < minimumLevelBonus || levelBonus > MaximumStarLevelBonus)
-            {
-                throw new GameContentException($"{name}的 levelBonus 必須在 {minimumLevelBonus}～{MaximumStarLevelBonus}，不能比前一星低");
-            }
-
-            if (entry.ExperienceMultiplier is not { } experienceMultiplier || experienceMultiplier is not (> 0 and <= MaximumStarExperienceMultiplier))
-            {
-                throw new GameContentException($"{name}的 experienceMultiplier 必須大於 0、最多 {MaximumStarExperienceMultiplier}");
-            }
-
-            if (stars.Count == 0)
-            {
-                if (new AreaStar(levelBonus, experienceMultiplier) != AreaStar.First)
-                {
-                    throw new GameContentException($"{name}的 levelBonus 必須是 0、experienceMultiplier 必須是 1");
-                }
-
-                if (entry.Liberation is not null)
-                {
-                    throw new GameContentException($"{name}一開始就有，不能寫 liberation");
-                }
-
-                stars.Add(AreaStar.First);
-                continue;
-            }
-
-            stars.Add(new AreaStar(levelBonus, experienceMultiplier, ToLiberation(name, entry.Liberation)));
-        }
-
-        return stars;
+        var stars = area.Stars.Select((star, index) => ToStar($"區域 {area.Id} 第 {index + 1} 星", star)).ToList();
+        return AreaStarRules.FindProblem(stars) is { } problem ? throw StarProblem(area.Id, problem) : stars;
     }
 
-    private static LiberationMission ToLiberation(string star, LiberationEntry? entry)
-    {
-        if (entry is null)
-        {
-            throw new GameContentException($"{star}必須寫 liberation");
-        }
+    private static AreaStar ToStar(string name, AreaStarEntry entry) => new(
+        entry.LevelBonus ?? throw new GameContentException($"{name}的 levelBonus 必須有值"),
+        entry.ExperienceMultiplier ?? throw new GameContentException($"{name}的 experienceMultiplier 必須有值"),
+        entry.Liberation is { } liberation ? new LiberationMission(liberation.Title ?? "", liberation.Kills ?? [], liberation.Deliver ?? []) : null);
 
-        if (string.IsNullOrWhiteSpace(entry.Title))
-        {
-            throw new GameContentException($"{star}的 liberation 必須有 title");
-        }
-
-        var mission = new LiberationMission(entry.Title, entry.Kills ?? [], entry.Deliver ?? []);
-        if (mission.Kills.Count == 0 && mission.Deliver.Count == 0)
-        {
-            throw new GameContentException($"{star}的 liberation 必須有 kills 或 deliver");
-        }
-
-        foreach (var kill in mission.Kills)
-        {
-            if (kill.Count < 1)
-            {
-                throw new GameContentException($"{star}的擊殺目標 {kill.MonsterId} 的 count 必須至少 1");
-            }
-
-            if (kill.MinimumMonsterLevel is < 1)
-            {
-                throw new GameContentException($"{star}的擊殺目標 {kill.MonsterId} 的 minimumMonsterLevel 必須至少 1");
-            }
-        }
-
-        foreach (var delivery in mission.Deliver.Where(delivery => delivery.Quantity < 1))
-        {
-            throw new GameContentException($"{star}的繳交道具 {delivery.ItemId} 的 quantity 必須至少 1");
-        }
-
-        if (Repeated(mission.Kills.Select(kill => kill.MonsterId)) is { } monsterId)
-        {
-            throw new GameContentException($"{star}的擊殺目標 {monsterId} 重複");
-        }
-
-        if (Repeated(mission.Deliver.Select(delivery => delivery.ItemId)) is { } itemId)
-        {
-            throw new GameContentException($"{star}的繳交道具 {itemId} 重複");
-        }
-
-        return mission;
-    }
-
-    // 目標要存在，而且用前一星就打得到，否則這顆星永遠解放不了
-    private static void ValidateLiberationTargets(
-        AreaDefinition area, IReadOnlyList<EncounterRow> encounters, Dictionary<string, MonsterDefinition> monsters, Dictionary<string, ItemDefinition> items)
-    {
-        for (var index = 1; index < area.Stars.Count; index++)
-        {
-            var name = $"區域 {area.Id} 第 {index + 1} 星";
-            var mission = area.Stars[index].Liberation!;
-            foreach (var kill in mission.Kills)
-            {
-                if (kill.MonsterId is null || !monsters.TryGetValue(kill.MonsterId, out var monster))
-                {
-                    throw new GameContentException($"{name}的擊殺目標引用了不存在的怪物：{kill.MonsterId}");
-                }
-
-                if (monster.MissionId is not null)
-                {
-                    throw new GameContentException($"{name}的擊殺目標不能是任務怪：{kill.MonsterId}");
-                }
-
-                if (LiberationPlace.Find(area, encounters, kill, stars: index) is null)
-                {
-                    var level = kill.MinimumMonsterLevel is { } minimum ? $"Lv {minimum} 以上的" : "";
-                    throw new GameContentException($"{name}的擊殺目標在這個大區 {index} 星時遇不到：{level}{kill.MonsterId}");
-                }
-            }
-
-            foreach (var delivery in mission.Deliver.Where(delivery => delivery.ItemId is null || !items.ContainsKey(delivery.ItemId)))
-            {
-                throw new GameContentException($"{name}的繳交道具引用了不存在的道具：{delivery.ItemId}");
-            }
-        }
-    }
-
-    private static string? Repeated(IEnumerable<string> ids) =>
-        ids.GroupBy(id => id).FirstOrDefault(group => group.Count() > 1)?.Key;
+    private static GameContentException StarProblem(string areaId, AreaStarProblem problem) => new($"區域 {areaId} {problem.Description}");
 
     private static void ValidateDrops(MonsterDefinition monster, Dictionary<string, ItemDefinition> items)
     {
@@ -774,19 +660,9 @@ public sealed class JsonGameContent : IGameContent
 
     private static void ValidateDropLevels(string owner, DropEntry drop)
     {
-        if (drop.MinimumMonsterLevel is < 1)
+        if (drop.FindLevelProblem() is { } problem)
         {
-            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 minimumMonsterLevel 必須至少 1");
-        }
-
-        if (drop.MaximumMonsterLevel is < 1)
-        {
-            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 maximumMonsterLevel 必須至少 1");
-        }
-
-        if (drop.MinimumMonsterLevel > drop.MaximumMonsterLevel)
-        {
-            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 minimumMonsterLevel 不能大於 maximumMonsterLevel");
+            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 {problem.Message}");
         }
     }
 
@@ -874,10 +750,9 @@ public sealed class JsonGameContent : IGameContent
             }
 
             var rowAreas = AreasOf(row.PlaceId);
-            var maximumStars = row.PlaceId == MonsterPool.GlobalPlaceId ? AreaStar.MaximumStars : rowAreas[0].Stars.Count;
-            if (row.MinimumStars < 1 || row.MinimumStars > maximumStars)
+            if (EncounterStarRules.FindProblem(row, rowAreas[0].Stars.Count) is { } starProblem)
             {
-                throw new GameContentException($"{row.Description}的 minimumStars 必須在 1～{maximumStars}");
+                throw new GameContentException($"{row.Description}的 {starProblem}");
             }
 
             // 最高星加級後的等級也要放得下；經驗不乘與乘大區、星數倍率兩種都要放得下，取大的

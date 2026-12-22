@@ -83,4 +83,13 @@ public sealed record MonsterDefinition(
 public sealed record DropEntry(string ItemId, int Topr, int? MinimumMonsterLevel = null, int? MaximumMonsterLevel = null)
 {
     public bool DropsAt(int monsterLevel) => monsterLevel >= (MinimumMonsterLevel ?? monsterLevel) && monsterLevel <= (MaximumMonsterLevel ?? monsterLevel);
+
+    // 等級範圍寫錯時是哪個欄位、怎麼錯；內容載入與後台存檔前的檢查共用
+    public (string Field, string Message)? FindLevelProblem() => this switch
+    {
+        { MinimumMonsterLevel: < 1 } => ("minimumMonsterLevel", "minimumMonsterLevel 必須至少 1"),
+        { MaximumMonsterLevel: < 1 } => ("maximumMonsterLevel", "maximumMonsterLevel 必須至少 1"),
+        _ when MinimumMonsterLevel > MaximumMonsterLevel => ("minimumMonsterLevel", "minimumMonsterLevel 不能大於 maximumMonsterLevel"),
+        _ => null,
+    };
 }

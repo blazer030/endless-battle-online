@@ -67,7 +67,7 @@ public static class MonsterPool
     private static bool IsEligible(MonsterDefinition monster, IReadOnlySet<string>? activeMissionIds) =>
         monster.MissionId is null || (activeMissionIds?.Contains(monster.MissionId) ?? false);
 
-    internal static bool InPlace(EncounterRow row, int placeId) =>
+    public static bool InPlace(EncounterRow row, int placeId) =>
         row.PlaceId == GlobalPlaceId || row.PlaceId == placeId;
 
     // 全域的列與沒有分區的地點的列不看分區
