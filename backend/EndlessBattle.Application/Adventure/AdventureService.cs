@@ -119,8 +119,14 @@ public sealed class AdventureService(
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
         }
 
-        var tracked = KillCounter.Track(
-            await missions.ListAsync(character.Id, cancellationToken), content.AllMissions, character.Id, await skillBook.ListAsync(character.Id, cancellationToken));
+        var stars = await areaStars.ListAsync(character.Id, cancellationToken);
+        // 任務板的任務與各大區下一顆星的解放任務，用同一套規則累計擊殺
+        IReadOnlyList<ActiveMission> tracked =
+        [
+            .. KillCounter.Track(
+                await missions.ListAsync(character.Id, cancellationToken), content.AllMissions, character.Id, await skillBook.ListAsync(character.Id, cancellationToken)),
+            .. LiberationTracker.Track(content.AllAreas, stars),
+        ];
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
         var supply = SupplyOf(equipped, character.Settings);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
@@ -134,7 +140,6 @@ public sealed class AdventureService(
         // 看著時沒在看的起點常在現在之後，現在開的那一場（與傭兵到現在的戰鬥）也要查到入住
         var lodgingFrom = from < now ? from : now;
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, lodgingFrom, cancellationToken), content.Inn);
-        var stars = await areaStars.ListAsync(character.Id, cancellationToken);
         var random = randomFactory.Create();
         var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
         var masterySkillName = MasterySkillNames.Of(content, job);
@@ -200,7 +205,7 @@ public sealed class AdventureService(
             }
 
             // 任務進度同樣在角色寫入成功後；推進期間被放棄（刪除）的任務因角色版本已變而 409，不會寫回
-            await StoreMissionProgressAsync(updated.Id, tracked, run.Missions, cancellationToken);
+            await StoreMissionProgressAsync(updated.Id, tracked, run.Missions, stars, cancellationToken);
 
             var drops = await StoreDropsAsync(updated, run, mercenaryDrops, cancellationToken);
             await StoreSupplyAsync(updated.Id, equipped, run.SupplyRemaining, cancellationToken);
@@ -275,12 +280,19 @@ public sealed class AdventureService(
     }
 
     private async Task StoreMissionProgressAsync(
-        long characterId, IReadOnlyList<ActiveMission> before, IReadOnlyList<ActiveMission> after, CancellationToken cancellationToken)
+        long characterId, IReadOnlyList<ActiveMission> before, IReadOnlyList<ActiveMission> after, IReadOnlyList<AreaStars> stars, CancellationToken cancellationToken)
     {
         var targetsBefore = before.ToDictionary(mission => mission.MissionId, mission => mission.Targets);
         foreach (var mission in after.Where(mission => !mission.Targets.SequenceEqual(targetsBefore[mission.MissionId])))
         {
-            await missions.UpdateProgressAsync(characterId, mission.MissionId, mission.Targets.Select(target => target.Progress).ToList(), cancellationToken);
+            var progress = mission.Targets.Select(target => target.Progress).ToList();
+            if (LiberationTracker.AreaIdOf(mission) is { } areaId)
+            {
+                await areaStars.SaveAsync(characterId, AreaStars.Stored(areaId, stars) with { LiberationProgress = progress }, cancellationToken);
+                continue;
+            }
+
+            await missions.UpdateProgressAsync(characterId, mission.MissionId, progress, cancellationToken);
         }
     }
 

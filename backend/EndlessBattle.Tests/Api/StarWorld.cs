@@ -22,7 +22,8 @@ internal static class StarWorld
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    public static readonly JsonGameContent Content = EditedTestContent.Load(
+    private static readonly (string File, Action<JsonNode> Edit)[] Edits =
+    [
         ("world.json", world =>
         {
             foreach (var (areaId, monsterId) in new[] { ("central", "test-guardian"), ("restricted", "test-wraith") })
@@ -45,7 +46,18 @@ internal static class StarWorld
                 (monster!["healthPoints"], monster["physicalDamage"], monster["magicDamage"], monster["physicalArmor"], monster["agility"]) = (1, 1, 1, 0, 1);
                 (monster["experience"], monster["money"]) = (0, Money);
             }
-        }));
+        }),
+    ];
+
+    public static readonly JsonGameContent Content = With();
+
+    // 同一個世界再改幾個檔案
+    public static JsonGameContent With(params (string File, Action<JsonNode> Edit)[] edits) => EditedTestContent.Load([.. Edits, .. edits]);
+
+    // 換掉大區第 stars 星的解放任務
+    public static (string File, Action<JsonNode> Edit) Liberation(string areaId, int stars, string liberation) =>
+        ("world.json", world => world["areas"]!.AsArray().Single(area => area!["id"]!.GetValue<string>() == areaId)!["stars"]![stars - 1]!["liberation"] =
+            JsonNode.Parse(liberation));
 
     public static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)
     {
@@ -63,13 +75,17 @@ internal static class StarWorld
     }
 
     // 角色站在測試神廟，結算到 settledAt；stars 是已存的星數
-    public static async Task<HttpClient> CreateClientInTempleAsync(EndlessBattleApiFactory factory, DateTimeOffset settledAt, params AreaStars[] stars)
+    public static Task<HttpClient> CreateClientInTempleAsync(EndlessBattleApiFactory factory, DateTimeOffset settledAt, params AreaStars[] stars) =>
+        CreateClientAsync(factory, placeId: 20, subPlace: null, settledAt, stars);
+
+    public static async Task<HttpClient> CreateClientAsync(
+        EndlessBattleApiFactory factory, int placeId, int? subPlace, DateTimeOffset settledAt, params AreaStars[] stars)
     {
         var client = await AdventureEndpointsTests.CreateClientWithCharacterAsync(factory);
         using var scope = factory.Services.CreateScope();
         var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
         var character = await StoredCharacterAsync(factory, client);
-        await characters.UpdateAsync(character with { PlaceId = 20, SubPlace = null, LastSettledAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
+        await characters.UpdateAsync(character with { PlaceId = placeId, SubPlace = subPlace, LastSettledAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
         foreach (var row in stars)
         {
             await scope.ServiceProvider.GetRequiredService<IAreaStarsRepository>().SaveAsync(character.Id, row, CancellationToken);

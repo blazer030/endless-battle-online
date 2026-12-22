@@ -16,6 +16,11 @@ public sealed record AreaStars(string AreaId, int Unlocked, int Selected, IReadO
         return stars with { Unlocked = unlocked, Selected = Math.Clamp(stars.Selected, 1, unlocked) };
     }
 
+    // 下一顆星的解放任務；全部解放時 null
+    public LiberationMission? NextLiberation(AreaDefinition area) => Unlocked < area.Stars.Count ? area.Stars[Unlocked].Liberation : null;
+
+    public int ProgressOf(int targetIndex) => targetIndex < LiberationProgress.Count ? LiberationProgress[targetIndex] : 0;
+
     // 能不能把這個大區改成 stars 星；可以時是空的。area 為 null 表示沒有這個大區
     public static IReadOnlyList<string> SelectionRefusals(AreaDefinition? area, IReadOnlyList<AreaStars> stored, int stars)
     {

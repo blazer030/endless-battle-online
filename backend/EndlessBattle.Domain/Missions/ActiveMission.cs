@@ -17,5 +17,8 @@ public sealed record ActiveMission(
     bool RequiresDelivery = false,
     bool SkillTooLow = false)
 {
+    // 只算在這些地點打的；null 是哪裡打都算（任務板的任務）
+    public IReadOnlyList<int>? PlaceIds { get; init; }
+
     public bool TargetsFull => Targets.All(target => target.Full);
 }
