@@ -67,7 +67,7 @@ public class MissionTableTests
         Assert.Equal(("全國冒險者工會", "[每日]治安維持任務", 50), (patrol.Giver, patrol.Title, patrol.Level));
         Assert.Equal(
             [
-                new KillTarget("monster-1", 6), new KillTarget("monster-49", 6), new KillTarget("monster-19", 6),
+                new KillTarget("monster-1001", 6), new KillTarget("monster-1003", 6), new KillTarget("monster-19", 6),
                 new KillTarget("monster-104", 6), new KillTarget("monster-22", 5), new KillTarget("monster-26", 5),
                 new KillTarget("monster-36", 4), new KillTarget("monster-57", 4),
             ],

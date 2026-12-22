@@ -25,10 +25,10 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
-        var slime = content.GetMonster("monster-1");
+        var witch = content.GetMonster("monster-7");
         Assert.Equal(
-            (32, 100, 19, 15, 8, 5, 2, 10, 12, 10),
-            (slime.HealthPoints, slime.ManaPoints, slime.Attack, slime.MagicAttack, slime.Defense, slime.MagicDefense, slime.Agility, slime.Spirit, slime.Strength, slime.Intelligence));
+            (257, 410, 45, 62, 32, 48, 25, 60, 36, 72),
+            (witch.HealthPoints, witch.ManaPoints, witch.Attack, witch.MagicAttack, witch.Defense, witch.MagicDefense, witch.Agility, witch.Spirit, witch.Strength, witch.Intelligence));
 
         var staff = content.GetItem("item-6");
         Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
@@ -46,7 +46,7 @@ public class JsonGameContentTests
 
     // 規格「Content files use complete names」：縮寫的舊鍵不相容，載入失敗並指出檔案與鍵
     [Theory]
-    [InlineData("monsters.json", "\"physicalDamage\": 19", "\"at\": 19", "at")]
+    [InlineData("monsters.json", "\"physicalDamage\": 45", "\"at\": 45", "at")]
     [InlineData("items.json", "\"strength\":", "\"str\":", "str")]
     [InlineData("jobs.json", "\"healthPoints\":", "\"hp\":", "hp")]
     [InlineData("monsters.json", "\"dropRarity\":", "\"topr\":", "topr")]
@@ -104,8 +104,8 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物缺experience載入失敗()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 13, ", "");
-        Assert.Contains("monster-1", exception.Message);
+        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 257, ", "");
+        Assert.Contains("monster-7", exception.Message);
         Assert.Contains("experience", exception.Message);
     }
 
@@ -113,8 +113,8 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物experience為負載入失敗()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 13, ", "\"experience\": -1, ");
-        Assert.Contains("monster-1", exception.Message);
+        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 257, ", "\"experience\": -1, ");
+        Assert.Contains("monster-7", exception.Message);
         Assert.Contains("experience", exception.Message);
     }
 
@@ -130,8 +130,8 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物experience可以不等於初始值式子()
     {
-        var experience = WithShippedContent("monsters.json", "\"experience\": 13, ", "\"experience\": 500, ",
-            directory => JsonGameContent.Load(directory).GetMonster("monster-1").Experience);
+        var experience = WithShippedContent("monsters.json", "\"experience\": 257, ", "\"experience\": 500, ",
+            directory => JsonGameContent.Load(directory).GetMonster("monster-7").Experience);
 
         Assert.Equal(500, experience);
     }
@@ -611,7 +611,7 @@ public class JsonGameContentTests
     {
         var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", $"\"rarity\": \"{rarity}\", \"encounterRate\":");
 
-        Assert.Contains("monster-1", exception.Message);
+        Assert.Contains("monster-7", exception.Message);
         Assert.Contains("rarity", exception.Message);
     }
 
@@ -627,8 +627,8 @@ public class JsonGameContentTests
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做加了 11 隻
-        Assert.Equal(355 + 11, hatchable.Count);
+        // 中央大陸怪物重做：中央平原加了 11 隻、移除 17 隻
+        Assert.Equal(355 + 11 - 17, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
@@ -2545,15 +2545,22 @@ public class JsonGameContentTests
         Assert.DoesNotContain(content.AllItems, item => item.Name == "寵物蛋" || item.Id == "pet-egg");
     }
 
-    // 規格「Every official place drops its own egg」：每個地點的掉落剛好是自己的蛋、dropRarity 112，怪物都不掉蛋
+    // 規格「Every official place drops its own egg」：每個地點剛好一顆自己的蛋、dropRarity 112、排第一，怪物都不掉蛋；
+    // 除了併進舊怪掉落的中央大陸地點（規格 central-continent-monsters「Place drop tables carry the old drops」），沒有別的掉落
     [Fact]
     public void Official_places_drop_only_their_own_egg()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
+        static bool IsEgg(DropEntry drop) => drop.ItemId.StartsWith("region-egg-", StringComparison.Ordinal);
 
         Assert.Equal(21, content.AllPlaces.Count);
-        Assert.All(content.AllPlaces, place => Assert.Equal([new DropEntry($"region-egg-{place.Id}", 112)], place.Drops));
-        Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), drop => drop.ItemId.StartsWith("region-egg-", StringComparison.Ordinal));
+        Assert.All(content.AllPlaces, place =>
+        {
+            Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
+            Assert.Single(place.Drops, IsEgg);
+        });
+        Assert.Equal([1], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
     }
 
     // 規格「Another place's egg is rejected」：試鍊洞窟（地點 2）掉中央平原的蛋
@@ -2566,15 +2573,15 @@ public class JsonGameContentTests
         Assert.Contains("地區 2", exception.Message);
     }
 
-    // 怪物的掉落不能放任何地區蛋：史萊姆（monster-1）掉中央平原的蛋
+    // 怪物的掉落不能放任何地區蛋：魔女（monster-7）掉中央平原的蛋
     [Fact]
     public void Load_RejectsAMonsterDroppingAnEgg()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"drops\": [{\"itemId\": \"item-2",
-            "\"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}, {\"itemId\": \"item-2");
+        var exception = LoadShippedContentWith("monsters.json", "\"drops\": [{\"itemId\": \"item-464",
+            "\"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}, {\"itemId\": \"item-464");
 
         Assert.Contains("region-egg-1", exception.Message);
-        Assert.Contains("monster-1", exception.Message);
+        Assert.Contains("monster-7", exception.Message);
     }
 
     [Fact]

@@ -2417,7 +2417,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.True(list.IsSuccessStatusCode, $"{list.StatusCode} {await list.Content.ReadAsStringAsync(CancellationToken)}");
         Assert.Contains("test-drain", await list.Content.ReadAsStringAsync(CancellationToken));
 
-        foreach (var path in new[] { "/admin/content/monsters/monster-1", "/admin/content/jobs/job-6" })
+        foreach (var path in new[] { "/admin/content/monsters/monster-7", "/admin/content/jobs/job-6" })
         {
             var record = await client.GetFromJsonAsync<JsonObject>(path, CancellationToken);
             var response = await client.PutAsJsonAsync(path, record, CancellationToken);

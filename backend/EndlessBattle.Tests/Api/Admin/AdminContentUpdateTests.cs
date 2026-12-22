@@ -79,12 +79,12 @@ public class AdminContentUpdateTests(MySqlDatabaseFixture database)
         using var directories = new AdminContentDirectories(OfficialContent);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = (await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/monster-1", CancellationToken))!;
+        var monster = (await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/monster-7", CancellationToken))!;
         var skill = (await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-1", CancellationToken))!;
 
         Assert.False(monster.ContainsKey("jobExperience"));
         Assert.All(skill["levels"]!.AsArray(), level => Assert.False(level!.AsObject().ContainsKey("proficiencyRequired")));
-        (await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken)).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/admin/content/monsters/monster-7", monster, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/admin/content/skills/skill-1", skill, CancellationToken)).EnsureSuccessStatusCode();
         Assert.DoesNotContain("\"jobExperience\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken));
         Assert.DoesNotContain("\"proficiency\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));

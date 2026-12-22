@@ -1,6 +1,9 @@
+using System.Text.Json;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -18,6 +21,10 @@ public class CentralContinentMonstersTests
 
     public static readonly string[] RemovedMissionMonsterIds =
         [.. new[] { 410, 429, 430, 431, 432, 439, 440, 441 }.Select(number => $"monster-{number}")];
+
+    // 規格「removed ordinary monsters」：依地點分（中央平原）
+    public static readonly string[] RemovedOrdinaryMonsterIds =
+        [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226 }.Select(number => $"monster-{number}")];
 
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
@@ -227,5 +234,55 @@ public class CentralContinentMonstersTests
         var recommended = Content.GetPlace(placeId).Recommended;
 
         Assert.Equal(CentralContinentTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
+    }
+
+    // 規格「Roster」「Remaining mission monsters are untouched」：地點自己的遭遇列裡，不屬於任務的怪只有重做的這些；
+    // 全域怪不死小白的紀錄與那一列都還在
+    [Theory]
+    [InlineData(1)]
+    public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
+    {
+        var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId && Content.GetMonster(row.MonsterId).MissionId is null)
+            .Select(row => row.MonsterId).ToHashSet();
+
+        Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(ordinary.Contains));
+        Assert.Equal("不死小白", Content.GetMonster("monster-192").Name);
+        Assert.Equal([new EncounterRow(0, null, "monster-192", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-192"));
+    }
+
+    // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
+    [Theory]
+    [InlineData(1, 75, "item-204:1440", "item-660:2240", "item-1883:6720", 0.02359)]
+    public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
+    {
+        var drops = Content.GetPlace(placeId).Drops;
+        var merged = drops.Skip(1).Select(drop => $"{drop.ItemId}:{drop.Topr}").ToList();
+
+        Assert.Equal(new DropEntry($"region-egg-{placeId}", 112), drops[0]);
+        Assert.Equal((entries, first, second, last), (merged.Count, merged[0], merged[1], merged[^1]));
+        Assert.Equal(drops.Count, drops.Select(drop => drop.ItemId).Distinct().Count());
+        Assert.Equal(chance, Math.Round(drops.Skip(1).Sum(drop => 1.0 / drop.Topr), 5));
+    }
+
+    // 規格「kill targets」：只換擊殺目標；標題、敘述、等級照原版紀錄，前置與報酬不變
+    [Theory]
+    [InlineData("mission-340", "monster-1001", 5, null, 1500, null)]
+    [InlineData("mission-104", "monster-1006", 10, null, 0, "item-224:5")]
+    [InlineData("mission-105", "monster-1008", 10, "mission-104", 1500, null)]
+    public void RetargetedMissions_FightTheRedesignedMonsters(
+        string missionId, string monsterId, int count, string? prerequisiteId, long money, string? item)
+    {
+        var mission = Content.GetMission(missionId);
+        using var source = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/missions.json")));
+        var original = source.RootElement.EnumerateArray().Single(record => $"mission-{record.GetProperty("id").GetInt32()}" == missionId);
+
+        Assert.Equal([new KillTarget(monsterId, count)], mission.Kills);
+        Assert.Equal(0, Content.GetMonster(monsterId).Meet);
+        Assert.Equal(
+            (original.GetProperty("subject").GetString(), original.GetProperty("body").GetString()!.Trim(), original.GetProperty("level").GetInt32()),
+            (mission.Title, mission.Description.Trim(), mission.Level));
+        Assert.Equal((prerequisiteId, money), (mission.Requirements.PrerequisiteId, mission.Rewards.Money));
+        Assert.Equal(item is null ? [] : [item], mission.Rewards.Items.Select(reward => $"{reward.ItemId}:{reward.Quantity}"));
     }
 }

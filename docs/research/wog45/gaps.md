@@ -319,6 +319,7 @@
 - 前置任務被移出、一路連下去的任務：`mission-183`、`mission-192`、`mission-234`、`mission-236`、`mission-237`、`mission-261`、`mission-262`、`mission-263`、`mission-264`、`mission-275`、`mission-276`、`mission-277`、`mission-278`、`mission-279`、`mission-280`、`mission-282`、`mission-283`、`mission-284`、`mission-285`、`mission-342`、`mission-343`、`mission-344`、`mission-345`
 - 要交的道具只有被移出的任務會給、因此交不出來的任務：`mission-35`、`mission-98`、`mission-182`
 - 只為上面這些任務存在的任務怪（連同遭遇列與技能列）：`monster-410`、`monster-429`、`monster-430`、`monster-431`、`monster-432`、`monster-439`、`monster-440`、`monster-441`
+- 中央平原（地點 1）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-1`、`monster-2`、`monster-3`、`monster-4`、`monster-5`、`monster-6`、`monster-9`、`monster-11`、`monster-14`、`monster-47`、`monster-48`、`monster-49`、`monster-50`、`monster-51`、`monster-100`、`monster-138`、`monster-226`
 
 ## 保留的自訂內容
 

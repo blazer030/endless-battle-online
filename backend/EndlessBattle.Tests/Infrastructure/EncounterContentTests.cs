@@ -112,8 +112,8 @@ public class EncounterContentTests
             content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id)).SelectMany(RowsOf),
             content.AllEncounters.Where(row => !CustomContent.IsRedesignedMonster(row.MonsterId)));
         // 少的 40 列是移除的任務怪 monster-473、monster-475、monster-476、monster-479、monster-480、monster-481、monster-483、monster-485、monster-490、monster-435
-        // 中央大陸怪物重做移出的 8 隻任務怪有 32 列、重做的怪物加了 17 列
-        Assert.Equal(820 - 32 + 17, content.AllEncounters.Count);
+        // 中央大陸怪物重做移出的 8 隻任務怪有 32 列；中央平原重做的怪物加了 17 列、移除的舊怪有 29 列
+        Assert.Equal(820 - 32 + 17 - 29, content.AllEncounters.Count);
     }
 
     // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。
@@ -152,13 +152,15 @@ public class EncounterContentTests
     public void Test_content_has_twelve_rows() =>
         Assert.Equal(12, JsonGameContent.Load(TestContentDirectory).AllEncounters.Count);
 
-    // 規格 monster-levels「A converted monster」：史萊姆（monster-1）只有一列，地點 1 的分區 1、等級 1 到 1
+    // 規格 monster-levels「A converted monster」：魔女（monster-7）剛好兩列，地點 2 的分區 2 與 4、等級 1 到 1
     [Fact]
     public void A_converted_monster()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
-        Assert.Equal([new EncounterRow(1, 1, "monster-1", 1, 1)], content.AllEncounters.Where(row => row.MonsterId == "monster-1"));
+        Assert.Equal(
+            [new EncounterRow(2, 2, "monster-7", 1, 1), new EncounterRow(2, 4, "monster-7", 1, 1)],
+            content.AllEncounters.Where(row => row.MonsterId == "monster-7"));
     }
 
     // 沒有遭遇清單，每個地點都遇不到怪，載入就擋下

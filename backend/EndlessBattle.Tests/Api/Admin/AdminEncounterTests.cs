@@ -30,26 +30,26 @@ public class AdminEncounterTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
 
-        var row = await client.GetFromJsonAsync<JsonObject>("/admin/content/encounters/1:1:monster-1", CancellationToken);
+        var row = await client.GetFromJsonAsync<JsonObject>("/admin/content/encounters/2:2:monster-7", CancellationToken);
 
-        Assert.Equal("1:1:monster-1", (string)row!["id"]!);
+        Assert.Equal("2:2:monster-7", (string)row!["id"]!);
         Assert.Equal(
             ["id", "placeId", "subPlace", "monsterId", "minimumLevel", "maximumLevel"],
             row.Select(property => property.Key));
-        Assert.Equal((1, 1, "monster-1", 1, 1), ((int)row["placeId"]!, (int)row["subPlace"]!, (string)row["monsterId"]!, (int)row["minimumLevel"]!, (int)row["maximumLevel"]!));
+        Assert.Equal((2, 2, "monster-7", 1, 1), ((int)row["placeId"]!, (int)row["subPlace"]!, (string)row["monsterId"]!, (int)row["minimumLevel"]!, (int)row["maximumLevel"]!));
 
         row["maximumLevel"] = 3;
-        var put = await client.PutAsJsonAsync("/admin/content/encounters/1:1:monster-1", row, CancellationToken);
+        var put = await client.PutAsJsonAsync("/admin/content/encounters/2:2:monster-7", row, CancellationToken);
 
         Assert.True(put.IsSuccessStatusCode, $"{put.StatusCode} {await put.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(3, (int)(await DraftRow(directories, 1, 1, "monster-1"))!["maximumLevel"]!);
+        Assert.Equal(3, (int)(await DraftRow(directories, 2, 2, "monster-7"))!["maximumLevel"]!);
         Assert.DoesNotContain("\"id\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "encounters.json"), CancellationToken));
 
-        var delete = await client.DeleteAsync("/admin/content/encounters/1:1:monster-1", CancellationToken);
+        var delete = await client.DeleteAsync("/admin/content/encounters/2:2:monster-7", CancellationToken);
 
         Assert.True(delete.IsSuccessStatusCode, $"{delete.StatusCode}");
-        Assert.Null(await DraftRow(directories, 1, 1, "monster-1"));
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/admin/content/encounters/1:1:monster-1", CancellationToken)).StatusCode);
+        Assert.Null(await DraftRow(directories, 2, 2, "monster-7"));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/admin/content/encounters/2:2:monster-7", CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -102,14 +102,14 @@ public class AdminEncounterTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
 
-        var monster = await client.GetFromJsonAsync<JsonElement>("/admin/content/monsters/monster-1", CancellationToken);
-        var place = await client.GetFromJsonAsync<JsonElement>("/admin/content/places/1", CancellationToken);
+        var monster = await client.GetFromJsonAsync<JsonElement>("/admin/content/monsters/monster-7", CancellationToken);
+        var place = await client.GetFromJsonAsync<JsonElement>("/admin/content/places/2", CancellationToken);
         var areas = await client.GetFromJsonAsync<JsonElement>("/admin/content/areas", CancellationToken);
 
         Assert.True(monster.TryGetProperty("money", out _));
         Assert.All(new[] { "level", "placeId", "subPlaceIndexes" }, field => Assert.False(monster.TryGetProperty(field, out _), field));
         var drop = Assert.Single(place.GetProperty("drops").EnumerateArray());
-        Assert.Equal(("region-egg-1", 112), (drop.GetProperty("itemId").GetString(), drop.GetProperty("dropRarity").GetInt32()));
+        Assert.Equal(("region-egg-2", 112), (drop.GetProperty("itemId").GetString(), drop.GetProperty("dropRarity").GetInt32()));
         Assert.Equal(1, areas[0].GetProperty("experienceMultiplier").GetDouble());
     }
 }

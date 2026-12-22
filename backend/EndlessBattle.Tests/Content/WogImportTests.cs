@@ -40,7 +40,7 @@ public class WogImportTests
     // 要求舊葬心（skill-384）的 334 與接在後面的 335、336 移除，336 的任務怪 monster-485 一起移除（變更 tier-two-bard）；
     // 時光之流，真理之鑰的 328、329、330 移除，329 的任務怪 monster-479、monster-480 與 330 的 monster-481 一起移除（變更 tier-two-mage）；
     // 要求氣波（skill-267）的 337 與接在後面的 338、339 移除，339 的任務怪 monster-490 一起移除（變更 tier-two-fighter）；
-    // 中央大陸怪物重做移出的 42 個任務與 8 隻任務怪（變更 central-continent-monsters，gaps.md「中央大陸怪物重做移出的紀錄」）
+    // 中央大陸怪物重做移出的 42 個任務與 8 隻任務怪、各地點的舊一般怪（變更 central-continent-monsters，gaps.md「中央大陸怪物重做移出的紀錄」）
     private static readonly string[] RemovedMissions =
         ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319", "mission-320", "mission-321", "mission-322", "mission-323", "mission-324",
             "mission-328", "mission-329", "mission-330", "mission-331", "mission-332", "mission-333", "mission-334", "mission-335", "mission-336",
@@ -51,7 +51,7 @@ public class WogImportTests
 
     private static readonly string[] RemovedMonsters =
         ["monster-473", "monster-475", "monster-476", "monster-479", "monster-480", "monster-481", "monster-483", "monster-485", "monster-490",
-            .. CentralContinentMonstersTests.RemovedMissionMonsterIds];
+            .. CentralContinentMonstersTests.RemovedMissionMonsterIds, .. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds];
 
     // 規格 wog-content-import「Capture records are absent」與「The first tutorial mission stays」：沒有捕捉器、舊寵物蛋與它們的兌換、
     // 也沒有任何紀錄指向它們；新人入門1 還在、沒有任務以 341 為前置；268 後面的 269 改接 267；223 改名。
@@ -296,11 +296,13 @@ public class WogImportTests
     [Fact]
     public void Monsters_KeepOriginalValues()
     {
-        var slime = Content.GetMonster("monster-1");
+        var witch = Content.GetMonster("monster-7");
 
-        Assert.Equal(("史萊姆", 32, 5), (slime.Name, slime.HealthPoints, slime.Element));
-        Assert.Contains(new DropEntry("item-204", 90), slime.Drops);
-        Assert.Equal([new EncounterRow(1, 1, "monster-1", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-1"));
+        Assert.Equal(("魔女", 257, 5), (witch.Name, witch.HealthPoints, witch.Element));
+        Assert.Contains(new DropEntry("item-464", 585), witch.Drops);
+        Assert.Equal(
+            [new EncounterRow(2, 2, "monster-7", 1, 1), new EncounterRow(2, 4, "monster-7", 1, 1)],
+            Content.AllEncounters.Where(row => row.MonsterId == "monster-7"));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
@@ -316,7 +318,7 @@ public class WogImportTests
 
         Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
         Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
-        Assert.Equal(10, Content.GetMonster("monster-1").Spirit);
+        Assert.Equal(60, Content.GetMonster("monster-7").Spirit);
     }
 
     [Fact]
@@ -341,15 +343,15 @@ public class WogImportTests
     [Fact]
     public void Import_MonsterSkills_MatchOriginal()
     {
-        Assert.Equal(("skill-1", 2, 10), Row(Assert.Single(Content.GetMonster("monster-1").Skills)));
+        Assert.Equal(("skill-107", 3, 11), Row(Assert.Single(Content.GetMonster("monster-7").Skills)));
         // 魔盾-水 原版寫 Lv2，本作只有 1 級
         Assert.Equal(("skill-198", 1, 10), Row(Assert.Single(Content.GetMonster("monster-88").Skills)));
         Assert.Equal(("skill-235", 1, 6), Row(Assert.Single(Content.GetMonster("monster-95").Skills)));
         Assert.Equal(("skill-31", 2, 16), Row(Assert.Single(Content.GetMonster("monster-139").Skills, skill => skill.Skill.Name == "急影")));
         Assert.Contains("急影 Lv1 rate 19", Gaps);
         // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-490 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招
-        // 中央大陸怪物重做移出的任務怪共 1 招
-        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1, ImportedMonsters.Sum(monster => monster.Skills.Count));
+        // 中央大陸怪物重做移出的任務怪共 1 招；移除的舊一般怪：中央平原 19 招
+        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1 - 19, ImportedMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]
