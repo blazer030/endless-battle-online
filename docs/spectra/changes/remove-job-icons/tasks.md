@@ -22,5 +22,5 @@
 
 ## 4. 文件與收尾
 
-- [ ] 4.1 [after: 3.4] 文件不再把職業圖示當成現用的內容圖（design「產圖提示詞存檔留著」）：`docs/art/README.md` 的內容圖總表與類別表拿掉職業圖示／`job-icons` 那一列，「職業圖示不是設計素材…」那一段改寫成「職業圖示 2026-12-22 起不再使用、類別已移除，R2 上的舊檔與 `docs/art/prompts/demo/JobIcons.md` 的提示詞留作紀錄」；`CLAUDE.md` 硬規則 6 的「職業立繪與圖示」改成「職業立繪」；`frontend/src/render/contentAssets.ts` 開頭列舉內容圖種類的中文註解同步。驗證：在 `frontend`、`tools/assets`、`docs/art/README.md`、`CLAUDE.md` 搜尋 `job-icons` 與「職業圖示」，只剩上面那段說明。只改文件與註解，單獨 commit。
-- [ ] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`）。回報：各項的 commit、新增與改掉的測試名稱、清單 `git diff` 的行數、書籤文字用了哪個顏色變數，以及做的過程中與 Design Source 不一致或自行判斷的地方。實機確認（三種高度的技能分頁、建角介紹冊、轉職成功彈窗）由主對話做，不在這一項。
+- [x] 4.1 [after: 3.4] 文件不再把職業圖示當成現用的內容圖（design「產圖提示詞存檔留著」）：`docs/art/README.md` 的內容圖總表與類別表拿掉職業圖示／`job-icons` 那一列，「職業圖示不是設計素材…」那一段改寫成「職業圖示 2026-12-22 起不再使用、類別已移除，R2 上的舊檔與 `docs/art/prompts/demo/JobIcons.md` 的提示詞留作紀錄」；`CLAUDE.md` 硬規則 6 的「職業立繪與圖示」改成「職業立繪」；`frontend/src/render/contentAssets.ts` 開頭列舉內容圖種類的中文註解同步。驗證：在 `frontend`、`tools/assets`、`docs/art/README.md`、`CLAUDE.md` 搜尋 `job-icons` 與「職業圖示」，只剩上面那段說明。只改文件與註解，單獨 commit。
+- [x] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`）。回報：各項的 commit、新增與改掉的測試名稱、清單 `git diff` 的行數、書籤文字用了哪個顏色變數，以及做的過程中與 Design Source 不一致或自行判斷的地方。實機確認（三種高度的技能分頁、建角介紹冊、轉職成功彈窗）由主對話做，不在這一項。
