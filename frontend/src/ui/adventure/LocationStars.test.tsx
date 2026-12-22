@@ -71,6 +71,20 @@ test("the location bar follows a change of stars on the map", async () => {
   expect(barStars()).toHaveAccessibleName("3 星")
 })
 
+// 換別的大區的星數也會先結算：剛打滿的話，地點條要跟著亮
+test("the location bar takes the settled stars after changing another continent", async () => {
+  const getWorld = vi.fn().mockResolvedValue(starWorld({}, { selected: 1, unlocked: 2 }))
+  const selectStars = vi.fn().mockResolvedValue(moveResponse(hunter, 5, null, stars(1, true)))
+  await renderAdventure({ api: settledApi(stars(1), { getWorld, selectStars }) })
+  const map = await openMap()
+  fireEvent.click(map.getByRole("tab", { name: "魔法王國" }))
+
+  fireEvent.click(map.getByRole("button", { name: "2 星" }))
+  await settle()
+
+  expect(barStars()).toHaveAccessibleName("1 星，可以解放")
+})
+
 // 規格 An area with one star
 test("an area with one star shows no star on the bar", async () => {
   await renderAdventure({ api: settledApi(stars(1, false, 1)) })

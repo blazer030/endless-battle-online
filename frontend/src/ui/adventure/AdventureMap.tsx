@@ -155,6 +155,7 @@ export const AdventureMap = ({
     const changed = await changeArea(async () => {
       const change = await api.selectStars(area.id, stars)
       if (inArea) onBattleRestarted(change)
+      else onAreaStarsChange(change.areaStars)
     })
     if (!changed) return
     setStarChange((current) => ({
