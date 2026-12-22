@@ -9,6 +9,11 @@ public static partial class CustomContent
 {
     public static bool IsCustom(string id) => !OriginalId().IsMatch(id);
 
+    // 中央大陸重做的怪物（規格 central-continent-monsters）：編號的樣子和原版一樣，但沒有原版紀錄，和原版對照的測試都要先濾掉
+    public static readonly IReadOnlySet<string> RedesignedMonsterIds = Enumerable.Range(1001, 43).Select(number => $"monster-{number}").ToHashSet();
+
+    public static bool IsRedesignedMonster(string id) => RedesignedMonsterIds.Contains(id);
+
     // 奧義、一階職業的新技能（skill-701～708，規格 tier-one-job-skills）、劍士的新技能（skill-711～713，規格 tier-two-swordsman-skills）
     // 、騎士的新技能（skill-721～723，規格 tier-two-knight-skills）、刺客的新技能（skill-731～733，規格 tier-two-assassin-skills）、
     // 魔導師的新技能（skill-741～743，規格 tier-two-mage-skills）、吟遊詩人的新技能（skill-751～753，規格 tier-two-bard-skills）、格鬥家的新技能（skill-761～763，規格 tier-two-fighter-skills）、祈禱師的新技能（skill-771～773，規格 tier-two-priest-skills）、元素劍士的新技能（skill-791～793，規格 tier-two-elemental-swordsman）、咒術師的新技能（skill-801～803，規格 tier-two-hexer-skills）與馴獸師的新技能（skill-781～783，規格 tier-two-tamer-skills）、

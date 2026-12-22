@@ -615,19 +615,22 @@ public class JsonGameContentTests
         Assert.Contains("rarity", exception.Message);
     }
 
-    // 規格「The official content states neither field」：355 隻可孵（354 隻在 21 個地點有遭遇列、不死小白只在全域清單），都是 Common 或 Uncommon
+    // 規格「Only the four rare monsters of the central continent state a rarity」：沒有怪寫 hatchable；
+    // 一般怪都可孵，其中不死小白只在全域清單；除了寫 Rare 的，可孵的都是 Common 或 Uncommon
     [Fact]
-    public void Official_monsters_state_no_rarity_and_355_hatch()
+    public void Official_rare_monsters_state_their_rarity_and_ordinary_monsters_hatch()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
-        var text = File.ReadAllText(Path.Combine(ShippedContentDirectory, "monsters.json"));
+        var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
 
-        Assert.DoesNotContain("\"rarity\"", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"hatchable\"", text, StringComparison.Ordinal);
+        Assert.Equal(["monster-1011"], rare.Select(monster => monster.Id));
+        Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
+        Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        Assert.Equal(355, hatchable.Count);
-        Assert.All(hatchable, monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
-        Assert.Contains(hatchable, monster => monster.Id == "monster-192");
+        // 中央大陸怪物重做加了 11 隻
+        Assert.Equal(355 + 11, hatchable.Count);
+        Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
+        Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
 
     [Fact]
@@ -1934,7 +1937,7 @@ public class JsonGameContentTests
         });
         Assert.False(content.GetPlace(20).HasSubPlaces);
 
-        Assert.Equal(new LevelRange(1, 10), content.GetPlace(1).Recommended);
+        Assert.Equal(new LevelRange(1, 5), content.GetPlace(1).Recommended);
         Assert.Equal(new LevelRange(20, 32), content.GetPlace(7).Recommended);
         Assert.Equal(new LevelRange(26, 40), content.GetPlace(12).Recommended);
         Assert.Equal(new LevelRange(35, 48), content.GetPlace(16).Recommended);

@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -122,6 +123,9 @@ public class CentralContinentMonstersTests
         var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
 
         Assert.All(Enumerable.Range(1001, 11), number => Assert.Contains($"`skill-{number}`", kept));
+        var redesigned = Content.AllMonsters.Where(monster => CustomContent.IsRedesignedMonster(monster.Id)).ToList();
+        Assert.NotEmpty(redesigned);
+        Assert.All(redesigned, monster => Assert.Contains($"`{monster.Id}`", kept));
     }
 
     // 規格「Removed missions and mission monsters」「Missions that could no longer be completed are removed too」「The main quest chain stays」
@@ -139,5 +143,89 @@ public class CentralContinentMonstersTests
         Assert.Equal(
             [null, "mission-104", "mission-105", "mission-106", "mission-107", "mission-108", "mission-109", "mission-110"],
             new[] { 104, 105, 106, 107, 108, 109, 110, 201 }.Select(number => Content.GetMission($"mission-{number}").Requirements.PrerequisiteId));
+    }
+
+    public static TheoryData<int> Places => [.. CentralContinentTables.Places.Keys];
+
+    private static string[] Lines(string table) => table.Split('\n');
+
+    private static List<MonsterDefinition> RedesignedMonstersOf(int placeId)
+    {
+        var ids = Lines(CentralContinentTables.Places[placeId].Values).Select(line => line.Split(' ')[0]).ToHashSet();
+        return [.. Content.AllMonsters.Where(monster => ids.Contains(monster.Id))];
+    }
+
+    private static string Written(int? value) => value?.ToString() ?? "—";
+
+    // 規格「the 43 monsters」「values」：沒寫的戰鬥值（含穩定度、穿甲、可否孵化）都由程式算；一般怪不寫稀有度
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Monsters_HaveTheSpecValues(int placeId)
+    {
+        var monsters = RedesignedMonstersOf(placeId);
+
+        Assert.Equal(Lines(CentralContinentTables.Places[placeId].Values), monsters.Select(monster => string.Join(' ',
+            monster.Id, monster.Name, monster.Element, monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack,
+            monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit,
+            Written(monster.Evasion), Written(monster.PhysicalCritical), monster.Meet, monster.Experience, monster.Money)));
+        Assert.All(monsters, monster =>
+        {
+            Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable));
+            Assert.All([
+                monster.Hit, monster.MagicCritical, monster.PhysicalCriticalResistance, monster.MagicCriticalResistance,
+                monster.MagicResistance, monster.StatusResistance, monster.Stability, monster.ArmorPenetration], Assert.Null);
+        });
+    }
+
+    // 規格「the 62 rows」：新怪物的遭遇列只有這些，別的地點沒有
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void EncounterRows_MatchTheSpecTable(int placeId)
+    {
+        var ids = RedesignedMonstersOf(placeId).Select(monster => monster.Id).ToHashSet();
+        var rows = Content.AllEncounters.Where(row => ids.Contains(row.MonsterId)).ToList();
+
+        Assert.All(rows, row => Assert.Equal(placeId, row.PlaceId));
+        Assert.Equal(
+            Lines(CentralContinentTables.Places[placeId].Encounters),
+            rows.OrderBy(row => row.SubPlace).ThenBy(row => row.MonsterId, StringComparer.Ordinal)
+                .Select(row => $"{row.SubPlace} {row.MinimumLevel}-{row.MaximumLevel} {row.MonsterId}"));
+    }
+
+    // 規格「the 12 rows」：其他新怪物沒有技能
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void MonsterSkillRows_MatchTheSpecTable(int placeId) =>
+        Assert.Equal(
+            Lines(CentralContinentTables.Places[placeId].Skills),
+            RedesignedMonstersOf(placeId).SelectMany(monster => monster.Skills.Select(skill =>
+                $"{monster.Id} {skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}")));
+
+    // 規格「Rarity and hatching」「drops of the rare monsters」：稀有怪沿用同地點原本那隻稀有怪的掉落，一般怪沒有自己的掉落
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void RareMonsters_CarryTheirDrops(int placeId)
+    {
+        var table = CentralContinentTables.Places[placeId];
+        var monsters = RedesignedMonstersOf(placeId);
+        var rare = Assert.Single(monsters, monster => monster.StatedRarity is not null);
+
+        Assert.Equal((table.RareMonster, MonsterRarity.Rare, 85, true), (rare.Id, rare.Rarity, rare.Meet, rare.Hatchable));
+        Assert.Equal(Lines(table.Drops), rare.Drops.Select(drop => $"{drop.ItemId}:{drop.Topr}"));
+        Assert.All(monsters.Where(monster => monster != rare), monster =>
+        {
+            Assert.Equal((MonsterRarity.Common, 0, true), (monster.Rarity, monster.Meet, monster.Hatchable));
+            Assert.Empty(monster.Drops);
+        });
+    }
+
+    // 規格「Recommended levels」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void RecommendedLevels_MatchTheSpec(int placeId)
+    {
+        var recommended = Content.GetPlace(placeId).Recommended;
+
+        Assert.Equal(CentralContinentTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
     }
 }

@@ -334,3 +334,4 @@
 - `inn.json`：旅館房型與價格，原版沒有對應的資料表
 - `world.json` 的 `areas`、`recommended`、`startingPlaceId`、`startingSubPlace`：`wog_area_lv` 與地點 id 不同，只當參考
 - 怪物專用技能 `skill-1001`、`skill-1002`、`skill-1003`、`skill-1004`、`skill-1005`、`skill-1006`、`skill-1007`、`skill-1008`、`skill-1009`、`skill-1010`、`skill-1011`：中央大陸重做的怪物用，沒有職業教（central-continent-monsters）
+- 中央大陸重做的怪物 `monster-1001`、`monster-1002`、`monster-1003`、`monster-1004`、`monster-1005`、`monster-1006`、`monster-1007`、`monster-1008`、`monster-1009`、`monster-1010`、`monster-1011`：取代四個地點原本的一般怪，原版沒有對應的紀錄（central-continent-monsters）

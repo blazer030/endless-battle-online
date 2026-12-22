@@ -9,7 +9,7 @@
     {"id": "restricted", "name": "禁區", "placeIds": [17, 18, 19, 20]}
   ],
   "places": [
-    {"id": 1, "name": "中央平原", "subPlaces": ["香茅綠地", "綠風草地", "白沙海灣", "眠獸洞穴"], "recommended": [1, 10], "restricted": false, "drops": [{"itemId": "region-egg-1", "dropRarity": 112}]},
+    {"id": 1, "name": "中央平原", "subPlaces": ["香茅綠地", "綠風草地", "白沙海灣", "眠獸洞穴"], "recommended": [1, 5], "restricted": false, "drops": [{"itemId": "region-egg-1", "dropRarity": 112}]},
     {"id": 2, "name": "試鍊洞窟", "subPlaces": ["燈影隧道", "晶礦源地", "狹窄地道", "地底空洞"], "recommended": [6, 15], "restricted": false, "drops": [{"itemId": "region-egg-2", "dropRarity": 112}]},
     {"id": 3, "name": "黑暗沼澤", "subPlaces": ["巨大沼澤", "腐植草原", "狂火祭壇", "狩者墳場"], "recommended": [10, 20], "restricted": false, "drops": [{"itemId": "region-egg-3", "dropRarity": 112}]},
     {"id": 4, "name": "迷霧森林", "subPlaces": ["微風樹林", "密林古城", "幻境花園", "濃霧曠野"], "recommended": [12, 22], "restricted": false, "drops": [{"itemId": "region-egg-4", "dropRarity": 112}]},

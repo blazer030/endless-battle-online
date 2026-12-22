@@ -23,7 +23,7 @@ public class AdminWorldTests(MySqlDatabaseFixture database)
         Assert.Equal(1, place.GetProperty("id").GetInt32());
         Assert.Contains(place.GetProperty("subPlaceNames").EnumerateArray(), name => name.GetString() == "綠風草地");
         Assert.Equal(1, place.GetProperty("recommendedLevel").GetProperty("minimum").GetInt32());
-        Assert.Equal(10, place.GetProperty("recommendedLevel").GetProperty("maximum").GetInt32());
+        Assert.Equal(5, place.GetProperty("recommendedLevel").GetProperty("maximum").GetInt32());
         Assert.False(place.TryGetProperty("subPlaces", out _));
     }
 

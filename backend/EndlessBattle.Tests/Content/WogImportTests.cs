@@ -135,7 +135,7 @@ public class WogImportTests
         var monstersInSource = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")))
             .RootElement.GetArrayLength();
 
-        Assert.Equal(monstersInSource - excluded.Length - RemovedMonsters.Length, Content.AllMonsters.Count);
+        Assert.Equal(monstersInSource - excluded.Length - RemovedMonsters.Length, ImportedMonsters.Count());
         Assert.DoesNotContain(Content.AllMonsters, monster => excluded.Contains(monster.Id));
     }
 
@@ -315,7 +315,7 @@ public class WogImportTests
             File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monsters.json")));
 
         Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
-        Assert.All(Content.AllMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
+        Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
         Assert.Equal(10, Content.GetMonster("monster-1").Spirit);
     }
 
@@ -349,7 +349,7 @@ public class WogImportTests
         Assert.Contains("急影 Lv1 rate 19", Gaps);
         // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-490 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招
         // 中央大陸怪物重做移出的任務怪共 1 招
-        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1, Content.AllMonsters.Sum(monster => monster.Skills.Count));
+        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1, ImportedMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]
@@ -553,7 +553,7 @@ public class WogImportTests
         var imported = section switch
         {
             "道具" => Content.AllItems.Count(item => !CustomContent.IsCustom(item.Id)),
-            "怪物" => Content.AllMonsters.Count + RemovedMonsters.Length,
+            "怪物" => ImportedMonsters.Count() + RemovedMonsters.Length,
             "技能" => CustomContent.ImportedSkills(Content).Count() + RemovedSkills.Length,
             "任務" => Content.AllMissions.Count + RemovedMissions.Length,
             "配方" => Content.AllRecipes.Count,
@@ -562,6 +562,9 @@ public class WogImportTests
 
         Assert.Equal(sourceCount - ExcludedRows(section), imported);
     }
+
+    // 從原版匯入的怪物；中央大陸重做的怪物沒有原版紀錄可以對照
+    private static IEnumerable<MonsterDefinition> ImportedMonsters => Content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id));
 
     private static int ExcludedRows(string section)
     {

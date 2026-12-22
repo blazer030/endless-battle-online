@@ -69,7 +69,8 @@ public class EncounterContentTests
     private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
 
     // 搬遷的驗收（tasks 2.1）：每隻怪物在原版紀錄（docs/research/wog45）的每個分區各一列、等級 1 到 1；
-    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱對照 world.json 的分區順序
+    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱對照 world.json 的分區順序。
+    // 中央大陸重做的怪物沒有原版紀錄，由 CentralContinentMonstersTests 核對
     [Fact]
     public void Every_monster_has_a_row_for_each_sub_place_it_was_in()
     {
@@ -107,10 +108,12 @@ public class EncounterContentTests
             return indexes.Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
         }
 
-        Assert.Equal(content.AllMonsters.SelectMany(RowsOf), content.AllEncounters);
+        Assert.Equal(
+            content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id)).SelectMany(RowsOf),
+            content.AllEncounters.Where(row => !CustomContent.IsRedesignedMonster(row.MonsterId)));
         // 少的 40 列是移除的任務怪 monster-473、monster-475、monster-476、monster-479、monster-480、monster-481、monster-483、monster-485、monster-490、monster-435
-        // 中央大陸怪物重做移出的 8 隻任務怪有 32 列
-        Assert.Equal(820 - 32, content.AllEncounters.Count);
+        // 中央大陸怪物重做移出的 8 隻任務怪有 32 列、重做的怪物加了 17 列
+        Assert.Equal(820 - 32 + 17, content.AllEncounters.Count);
     }
 
     // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。
@@ -140,7 +143,7 @@ public class EncounterContentTests
         }
 
         Assert.DoesNotContain(
-            content.AllMonsters.Select(monster => (monster.Id, monster.Money, Expected: Average(original[monster.Id]))),
+            content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id)).Select(monster => (monster.Id, monster.Money, Expected: Average(original[monster.Id]))),
             monster => monster.Money != monster.Expected);
     }
 
