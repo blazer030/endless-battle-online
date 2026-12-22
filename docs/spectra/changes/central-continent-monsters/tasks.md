@@ -30,7 +30,7 @@
 
 - [x] 6.1 [after: 5.3] 水晶之間的 10 隻新怪可以遇到（central-continent-monsters「Level 1 values of the central continent monsters」「Encounter rows and recommended levels of the central continent」「Skills of the central continent monsters」「Rare monsters of the central continent」）：照 3.1，把地點 13 的資料加進測試（monster-1034～1043、16 列遭遇列、水池晶精、礦脈晶蟲、水晶王三列技能列、水晶王的 6 項掉落、建議等級 16～20）。`gaps.md` 補上這個地點的 10 個新怪編號。總數的差：怪物與一般怪 ＋10、遭遇列 ＋16、怪物技能列（全部）＋3。驗證：`*CentralContinentMonstersTests` 綠、後端全部測試綠。
 - [x] 6.2 [after: 6.1] 水晶之間只剩新怪，84 隻舊怪全部不在內容裡（central-continent-monsters「The central continent has 43 redesigned monsters」「Place drop tables carry the old drops」「Daily pools use the redesigned monsters」）：照 3.2 處理地點 13（移除清單與 `gaps.md` 補上 22 個編號；總數的差：怪物與一般怪 −22、遭遇列 −46、原版怪的技能列 −42）；全部做完相對 1.1 的數字是任務 −42、任務怪 −8、怪物 −49、一般怪 −41、遭遇列 −114、怪物技能列 −106、技能 ＋11，寫成 `Totals_ChangeByTheExpectedDifferences` 或併進既有的總數斷言；內容裡重做的怪正好 43 隻（`RedesignedMonstersAndSkills_AreListedAsKeptCustomContent` 加上這個數量）；mission-273 的池子重排；補上 `OldOrdinaryMonsters_AreGoneEverywhere`（規格列的 84 個編號都不在怪物、遭遇列、技能列、任務、掉落、每日池裡）、`RedesignedMonsters_AreMetOnlyInTheirPlace`、`EveryOldDrop_StillHasASourceInItsPlace`（用四次腳本的核對結果整理成的道具清單，放在測試專案的資料檔）、`RareMonsters_AreNotInTheDailyPools`；確認留下的任務怪（例如 monster-283）的紀錄、遭遇列、技能列和動工前相同（`git diff` 對那幾筆沒有差異）。驗證：後端全部測試綠。
-- [ ] 6.3 [after: 6.2] 水晶之間的平衡報告：照 3.3 跑並回報地點 13 的四個數字與預期的對照。
+- [x] 6.3 [after: 6.2] 水晶之間的平衡報告：照 3.3 跑並回報地點 13 的四個數字與預期的對照。
 
 ## 7. 怪物圖
 
@@ -38,5 +38,5 @@
 
 ## 8. 驗收
 
-- [ ] 8.1 [after: 6.3] 文件與工具收尾：`gaps.md` 的三處（保留的自訂內容、中央大陸怪物重做移出的紀錄、技能）和內容一致，任務與怪物的「沒有匯入的紀錄」表和動工前相同（`WogImportTests` 讀 `gaps.md` 的測試綠）；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status` 顯示 `backend/content` 沒有變動（確認直接填迴避值、暴擊值、稀有度的新怪能來回），匯出的試算表不留在 repo。平衡報告重存基準（`PUT /admin/reports/baseline`），回報四個地點、四個一階職業的四個數字與前一份基準的差異；其他地點的列若有變要找出原因。`./scripts/check.sh` exit 0。
-- [ ] 8.2 [after: 8.1] 實機（一格一格看畫面並截圖）：新角色在中央平原香茅綠地冒險，遇到的是香茅史萊姆、草帽菇、綠風蜂、草原飛兔（名牌的等級是 1 或 2），以及偶爾出現的全域怪不死小白（Lv 1；design「全域怪 monster-192 不死小白保留」），沒有其他怪，打得贏；地圖上四個地點的推薦標籤照 1～5、6～10、11～15、16～20 顯示；任務板的新人入門1 目標是香茅史萊姆、打 5 隻後可以回報；末日的尾端(1) 的目標欄顯示泥蟾、打贏泥蟾進度會加 1；到黑暗沼澤巨大沼澤看到沼地毒蛛用毒牙：戰報出現技能名稱「毒牙」，命中之後的回合開頭主角各受一次持續傷害、共 3 回合，記下每一次的數字（畫面上沒有「中毒」這個詞，不驗文字）；沒有讀取失敗或頁面錯誤。回報 commit 清單、改了期望值的測試、每個地點的平衡報告數字、沒做到的實機項目、範圍外的發現。完成後不部署 NAS。
+- [x] 8.1 [after: 6.3] 文件與工具收尾：`gaps.md` 的三處（保留的自訂內容、中央大陸怪物重做移出的紀錄、技能）和內容一致，任務與怪物的「沒有匯入的紀錄」表和動工前相同（`WogImportTests` 讀 `gaps.md` 的測試綠）；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status` 顯示 `backend/content` 沒有變動（確認直接填迴避值、暴擊值、稀有度的新怪能來回），匯出的試算表不留在 repo。平衡報告重存基準（`PUT /admin/reports/baseline`），回報四個地點、四個一階職業的四個數字與前一份基準的差異；其他地點的列若有變要找出原因。`./scripts/check.sh` exit 0。
+- [x] 8.2 [after: 8.1] 實機（一格一格看畫面並截圖）：新角色在中央平原香茅綠地冒險，遇到的是香茅史萊姆、草帽菇、綠風蜂、草原飛兔（名牌的等級是 1 或 2），以及偶爾出現的全域怪不死小白（Lv 1；design「全域怪 monster-192 不死小白保留」），沒有其他怪，打得贏；地圖上四個地點的推薦標籤照 1～5、6～10、11～15、16～20 顯示；任務板的新人入門1 目標是香茅史萊姆、打 5 隻後可以回報；末日的尾端(1) 的目標欄顯示泥蟾、打贏泥蟾進度會加 1；到黑暗沼澤巨大沼澤看到沼地毒蛛用毒牙：戰報出現技能名稱「毒牙」，命中之後的回合開頭主角各受一次持續傷害、共 3 回合，記下每一次的數字（畫面上沒有「中毒」這個詞，不驗文字）；沒有讀取失敗或頁面錯誤。回報 commit 清單、改了期望值的測試、每個地點的平衡報告數字、沒做到的實機項目、範圍外的發現。完成後不部署 NAS。
