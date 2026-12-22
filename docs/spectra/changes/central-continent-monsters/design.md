@@ -52,7 +52,7 @@
 
 新怪物照名單順序編號，中央平原 1001～1011、黑暗沼澤 1012～1022、王者之路 1023～1033、水晶之間 1034～1043。原版怪物的編號到 490，之後的大區可以接著用 1044 起。
 
-怪物專用技能用 1001 起，避開二階職業保留的 711～790 與之後高階職業會用的區段。這些技能沒有職業教、學習金額都是 0。
+怪物專用技能用 1001 起，避開職業技能的區段（2026-12-22 用到 skill-803）與之後高階職業會用的區段。這些技能沒有職業教、學習金額都是 0。
 
 編號沿用 `monster-n`、`skill-n` 的形狀（和 EBO 新增的職業技能 skill-701 起一樣），不是原版匯入的紀錄，列進 `gaps.md` 的「保留的自訂內容」。
 
@@ -383,7 +383,7 @@
 
 **`mission-340` 新人入門1** 留著，擊殺目標從 monster-1 史萊姆 ×5 改成 monster-1001 香茅史萊姆 ×5，其餘不變。理由：規格 wog-content-import 有一條「The first tutorial mission stays」，是 2026-12-14 才定的；它沒有前置也沒有後續，目標就是同一個概念的怪。這是 Claude 的判斷。
 
-移除後內容剩 287 個任務（一般 279、每日 8）、94 隻任務怪（以 2026-12-15 的內容算）。多移的三個任務沒有任務怪，遭遇列與技能列的數字不變。給寵物的任務從四個剩兩個（mission-73、mission-312）。沒有配方以被移出的任務為條件。
+移除後內容剩 275 個任務（一般 267、每日 8）、88 隻任務怪（以 2026-12-22 的內容算）。多移的三個任務沒有任務怪，遭遇列與技能列的數字不變。給寵物的任務從四個剩兩個（mission-73、mission-312）。沒有配方以被移出的任務為條件。
 
 **因此失去來源的道具**（只有被移出的任務會給，商店不賣、沒有怪掉、不能製作、每日任務的報酬池也沒有；共 15 種，都不是配方材料，移出後也沒有任何留下的任務要交）：
 
@@ -479,62 +479,60 @@
 | `Tests/Content/WogImportTests.cs` | `RemovedMissions`、`RemovedMonsters`；`Import_WritesPetRewardWithPetLevel` 的四筆資料含 mission-168、265；`Imported_CountsMatchSourceMinusGaps`、`Import_WritesEveryMonsterExceptTheExcluded` 的怪物數 | 清單加上移出的編號；寵物獎勵剩 mission-73、312；怪物數排除重做怪 | 2.1（任務與任務怪）、3.1（排除重做怪）、各地點的 x.2（舊怪） |
 | 同上 | mission-29（多個目標）、mission-16（交寵物） | 換成 mission-293、mission-73 | 2.2 |
 | 同上 | monster-1 的原版數值、遭遇列、精神、技能列（6 處）；`OfficialMonsters_CarrySpirit` 逐隻查原版 | monster-1 → monster-7；逐隻的排除重做怪 | 3.2 |
-| 同上 `Import_MonsterSkills_MatchOriginal` | monster-1、88、95、139 與總數 `664 - 9` | 1 → 7（skill-107、Lv 3、11）；88 → monster-137 生化魔物（原版 魔盾-水 Lv2 rate 11，本作 skill-198 Lv 1 rate 11）；95 高級殺手的假死 → monster-114 幻獸 路行鳥（地點 8，唯一一列 skill-235 Lv 1 rate 7）；139 的重複技能 → monster-190 怒神像（爆氣 Lv 3 rate 17，`gaps.md` 有「爆氣 Lv1 rate 12」）；總數改成只數原版怪的列，並照移出的列數遞減 | 3.2（monster-1）、4.2（monster-139 在地點 3）、5.2（monster-88、95 都在地點 7） |
-| `Tests/Content/MissionTableTests.cs` | 一般任務數 321、任務怪數 102、mission-168 的寵物獎勵（monster-177） | 相對差；寵物獎勵的例子改用 mission-73 或 312 | 2.1 |
+| 同上 `Import_MonsterSkills_MatchOriginal` | monster-1、88、95、139 與總數（2026-12-22 測試裡是 `664 - 3×8 - 2`，等於 638） | 1 → 7（skill-107、Lv 3、11）；88 → monster-137 生化魔物（原版 魔盾-水 Lv2 rate 11，本作 skill-198 Lv 1 rate 11）；95 高級殺手的假死 → monster-114 幻獸 路行鳥（地點 8，唯一一列 skill-235 Lv 1 rate 7）；139 的重複技能 → monster-190 怒神像（爆氣 Lv 3 rate 17，`gaps.md` 有「爆氣 Lv1 rate 12」）；總數改成只數原版怪的列，並照移出的列數遞減 | 3.2（monster-1）、4.2（monster-139 在地點 3）、5.2（monster-88、95 都在地點 7） |
+| `Tests/Content/MissionTableTests.cs` | 一般任務數 309、任務怪數 96、mission-168 的寵物獎勵（monster-177） | 相對差；寵物獎勵的例子改用 mission-73 或 312 | 2.1 |
 | 同上 | `MissionTable_HasEightDailies` 釘的 mission-222 八筆（monster-1、49、22、26）；每日池的規則 | 照規格的對應換成 monster-1001、1003、1021、1015；池子的篩選把新怪算進去 | 3.2、4.2（222）；3.2～6.2（池） |
 | `Tests/Content/MonsterRosterTests.cs` | 一般怪數 355；每個分區都有遇敵率 0 的怪 | 相對差 | 各地點的 x.1、x.2 |
 | `Tests/Content/BalanceTests.cs` | 起始分區的怪一擊不超過最弱新角色一半 HP | 新怪最高是 19，預期不用改；壞了才看 | 3.2 |
-| `Tests/Infrastructure/EncounterContentTests.cs` | 遭遇列總數 844；`Every_monster_has_a_row_for_each_sub_place_it_was_in` 與 `Money_is_the_removed_formulas_average` 逐隻查原版；`A_converted_monster` 釘 monster-1 | 相對差；排除重做怪；monster-1 → monster-7（兩列：地點 2 的分區 2、4，Lv 1 到 1，照規格 monster-levels 改過的情境） | 2.1（−32）、3.1（排除）、3.2（monster-1）、各地點 |
+| `Tests/Infrastructure/EncounterContentTests.cs` | 遭遇列總數 820；`Every_monster_has_a_row_for_each_sub_place_it_was_in` 與 `Money_is_the_removed_formulas_average` 逐隻查原版；`A_converted_monster` 釘 monster-1 | 相對差；排除重做怪；monster-1 → monster-7（兩列：地點 2 的分區 2、4，Lv 1 到 1，照規格 monster-levels 改過的情境） | 2.1（−32）、3.1（排除）、3.2（monster-1）、各地點 |
 | `Tests/Infrastructure/OfficialContentSnapshotTests.cs` | 史萊姆的快照 | 換成 monster-7 的值（規格 content-draft 的例子一起改） | 3.2 |
 | `Tests/Infrastructure/JsonGameContentTests.cs` | `JsonGameContent_LoadsMonsterStatsFromContentKeys` 讀 monster-1 的十個數字；三條經驗的測試把檔案裡第一個 `"experience": 13, ` 換掉、並斷言訊息含 `monster-1` 或讀 monster-1 的經驗 | monster-1 → monster-7；尋找的字串改成 `"experience": 257, `（移除後它是檔案裡第一個、也只有魔女是 257） | 3.2 |
 | `Tests/Application/BalanceReportServiceTests.cs` | `Matchups_ReferenceCharacterMaximumsFollowTheJob` 用 `First(place => place.Recommended.Minimum == 20)`，現在只有王者之路是 20 | 改成直接指名一個不在這次範圍的地點（用編號取，不靠建議等級找），期望值照那個地點重算 | 5.1（建議等級在這一步改成 11～15；動工前先確認，若更早就壞就提前改） |
 | `Tests/Api/Admin/AdminMonsterTests.cs` | monster-1（讀取、改值、技能列 skill-1、經驗 13 等約 22 處）、monster-2（稀有度，4 處） | monster-1 → monster-7（技能列 skill-107、經驗 257）；monster-2 → monster-8 | 3.2 |
 | `Tests/Api/Admin/AdminEncounterTests.cs` | `1:1:monster-1` 那一列 | → `2:2:monster-7` | 3.2 |
 | `Tests/Api/Admin/AdminContentUpdateTests.cs` | monster-1 | → monster-7 | 3.2 |
-| `Tests/Api/Admin/AdminMissionTests.cs` | 任務總數 329 | 相對差 | 2.1 |
+| `Tests/Api/Admin/AdminMissionTests.cs` | 任務總數 317 | 相對差 | 2.1 |
 | `Tests/Content/WogImportTests.cs` `Missions_DropReferencesToExcludedRecords` | 讀 mission-182 的寵物獎勵是 null（mission-182 這次移出） | 拿掉讀內容的那一句；`gaps.md`「182 變髮革命」那一列與對它的斷言留著（Claude 的決定、可改） | 2.1 |
 | `Tests/Api/Admin/AdminWorldTests.cs` | 地點 1 的建議等級上限 10、草稿裡 `"recommended": [1, 12]` 那一行的差異 | 照新的 1～5 改期望值 | 3.1 |
 | `tools/content-sheet/src/tables.test.ts`（「real content」那一組） | monster-1（遭遇列的名稱對照「中央平原／史萊姆」、改 HP、經驗 13、掉落的 `$parent`）、monster-2（稀有度） | monster-1 → monster-7（名稱對照是「試鍊洞窟／魔女」，以 `world.json` 地點 2 的名稱為準）、monster-2 → monster-8 | 3.2 |
+| `Tests/Infrastructure/JsonGameContentTests.cs` `Only_the_new_skills_have_strikes` | 列舉有出手的 15 招，並斷言其他技能都沒有出手；六招怪物攻擊技能（skill-1001、1002、1006、1008、1009、1011）有出手 | 清單加上這六招（規格 skill-strikes 的情境一起改） | 1.2 |
+| `Tests/Content/OfficialSkillTests.cs` `Every_skill_follows_the_provisional_role_and_cooldown_rules` | 不在 `NewSkillIds` 的技能要照暫定規則：六招攻擊技能會被判成該是輔助、skill-1004 與 skill-1010 的冷卻對不上 | `NewSkillIds` 加上 skill-1001～1011（規格 battle-turn-flow 的名單一起改） | 1.2 |
+| `Tests/Content/FighterSkillsTests.cs` `The_old_skills_stay_in_the_content` | 釘了「幾隻怪帶這招」；移除舊怪後 skill-254 12→11、skill-261 9→7、skill-267 8→7、skill-273 9→7（2026-12-22 用移除後的技能列算的） | 在數字掉的那一步跟著改 | 各地點的 x.2 |
+| `Tests/Content/PriestSkillsTests.cs` | `GetMonster("monster-88")` 還有 skill-198 | monster-88 → monster-137（規格 tier-two-priest-skills 的情境一起改） | 5.2 |
+| `Tests/Api/Admin/AdminSkillTests.cs` `Skills_AreReadWhenTheContentUsesTheElementalSwordsmanParts` | 用正式內容副本讀寫 monster-1 | monster-1 → monster-7 | 3.2 |
+| `admin/src/content/skills/SkillEffect.test.tsx`、`SkillStrike.test.tsx` | 讀正式的 `skills.json`，把每一招過一次後台表單來回；11 招新技能進內容後就是受測對象 | 預期不用改；1.2 起每一步加跑 `cd admin && pnpm check`，紅了就回報 | 1.2 |
 
-不會壞、已確認過的：`Tests/Domain/Missions/MissionBoardTests.cs`、`KillCounterTests.cs`（自己組的假任務，或讀 `TestContent`）、`BattleEventResponsesTests`、`MigrationTests`、`PetRepositoryTests`、`CombatantStateTests`、`AdventureSimulatorTests`（假資料）；前端與 admin 的測試（假資料）；`tools/assets` 的測試（自己寫暫存檔）；`tools/content-sheet` 的 `cli.test.ts`、`workbook.test.ts`（假資料）。
+不會壞、已確認過的：`Tests/Domain/Missions/MissionBoardTests.cs`、`KillCounterTests.cs`（自己組的假任務，或讀 `TestContent`）、`BattleEventResponsesTests`、`MigrationTests`、`PetRepositoryTests`、`CombatantStateTests`、`AdventureSimulatorTests`（假資料）；前端的測試（假資料）；admin 除了上表兩支讀正式 `skills.json` 的以外都是假資料；`tools/assets` 的測試（自己寫暫存檔）；`tools/content-sheet` 的 `cli.test.ts`、`workbook.test.ts`（假資料）。
 
 `tools/content-sheet` 的程式不用改：稀有度與可否孵化是它宣告的選填欄（`optionalColumns`），迴避值、物理暴擊值這類只有部分紀錄才有的數字欄照現有的做法（和 `missionId`、`npc` 一樣）處理，而且沒改的紀錄逐字保留。`FromTables_UnchangedTablesReproduceEveryFileExactly` 每次 `pnpm check` 都拿正式內容來回一次，新怪進內容後它就是來回的驗證；若它變紅，回報並停下（那就需要改工具，不在這次範圍）。
 
 ### 和其他進行中的變更的先後
 
-這個變更只動內容與測試，不動 Domain、Application、Api 的程式，可以和職業線（`tier-two-bard`、`tier-two-elemental-swordsman`、`tier-two-fighter`、`tier-two-hexer`、`tier-two-mage`、`tier-two-priest`、`tier-two-tamer`）與 `pet-raising` 平行施作。但封存有先後，後封存的那一份要以**當時的主規格**為底重寫重疊的條文，不能直接套用現在寫好的整段文字（Spectra 的 MODIFIED 是整條取代）。
+這個變更只動內容與測試，不動 Domain、Application、Api 的程式。提案是 2026-12-13～16 寫的；之後二階職業七份、寵物改版與養成等變更都已封存，現在沒有其他進行中的變更。2026-12-22 對過一次現況：
 
-重疊的主規格條文（2026-12-16 比對各變更的差異檔）：
+- 規格 wog-content-import「Missions, monsters and recipes use the extended rules」已以主規格當時的全文為底重寫（保留二階職業加的 mission-328～339、monster-479～481、483、485、490 與四個「left out」情境），只加這次的句子。其餘八條 MODIFIED 的底沒有變。
+- 多了三條 MODIFIED：skill-strikes「Attack skill levels can define a strike」、battle-turn-flow「Existing skills carry a provisional role and cooldown」、tier-two-priest-skills「job-13 is 祈禱師 and teaches three skills」（名單與例子，見上面的測試表）。
+- 84 隻一般怪、42 個任務、8 隻任務怪都還在內容裡，和二階職業移出的 mission-328～339 沒有交集；後來的內容沒有新引用這 84 隻怪；monster-1001～1043、skill-1001～1011 沒有被佔用。
+- 地點掉落表的項數與機率總和、每日池、樣本（monster-7、8、114、137、190，mission-73、293）重算後都和下面寫的相同。
 
-| 主規格條文 | 這個變更 | 也改它的變更 | 重疊的內容 |
-| --- | --- | --- | --- |
-| wog-content-import「Missions, monsters and recipes use the extended rules」 | 加上這次移出的任務與怪物、四個換目標的任務；給寵物的任務從四個改成兩個（mission-73、312） | `tier-two-bard`、`tier-two-fighter`、`tier-two-mage`、`tier-two-priest` | 那四份各自在「不匯入的任務怪」加自己的編號（485／490／479～481／483），內文都還寫「四個給寵物的任務（73、168、265、312）」；`tier-two-bard` 另外改了「A skill condition is imported」情境（mission-334） |
-| mission-objectives（同一份規格、不同條） | 「A mission can have several kill targets」「A regular mission can ask for a pet」 | `tier-two-bard` 改「A mission can require a skill level」 | 條文不同，不互相取代 |
-| missions-screen（同一份規格、不同條） | 「Notice board pages」 | `tier-two-bard` 改「Mission sheet」 | 條文不同，不互相取代 |
-| content-draft（同一份規格、不同條） | 「Content files use complete names」 | 七份 `tier-two-*` 各自 ADDED 一條，`tier-two-bard` 另外 MODIFIED 兩條（combat settings、normal attack and the strike） | 條文不同，不互相取代 |
+封存前仍要再比對一次主規格（用差異檔逐條比），確認這段期間沒有別的變更改到同一條。
 
-monster-levels「Existing content keeps its strength」與 wog-content-import 的另外三條，目前沒有其他變更在改。
+**總數一律寫成相對動工時現況的差**（Claude 的決定、可改）：任務 1.1 先記下動工時的數字，之後每個任務的斷言都是「動工時的數字＋差」。下表的「2026-12-22 的數字」是對現況時讀到的值；動工時應該相同，不同就回報並停下。
 
-封存時的做法：封存前重新比對主規格；重疊的那一條若已經被別的變更改過，就以主規格當時的全文為底，把這個變更要加的句子加進去再封存。反過來，別的變更後封存時，它們的那一條也要保留這裡加的句子（「兩個給寵物的任務」、這次移出的紀錄）——封存這個變更時在回報提醒主 session。
-
-共用的檔案（不是規格衝突，但會有合併要處理）：`missions.json`、`monsters.json`、`encounters.json`、`monster-skills.json`、`skills.json`、`gaps.md`、`WogImportTests` 的移出清單與技能列總數、`CustomContent.cs`、`MissionTableTests` 與後台測試的總數、`backend/balance-baseline/report.json`（七份 `tier-two-*` 的 5.1 也都要重存基準）。兩邊移出的任務沒有交集（這次的 42 個和 `tier-two-*` 的 mission-328～339 不重疊，也沒有互為前置）。技能編號不重疊（這次 skill-1001～1011；職業線用到 skill-803 為止）。
-
-**總數一律寫成相對動工時現況的差**（Claude 的決定、可改）：任務 1.1 先記下動工時的數字，之後每個任務的斷言都是「動工時的數字＋差」。下表的「2026-12-15 的數字」只是提案當時讀到的值，供對照；動工時若別的變更已經先進來，數字會不同，差不會。
-
-| 數字 | 2026-12-15 的數字 | 2.1 之後 | 地點 1（3.1／3.2） | 地點 3（4.1／4.2） | 地點 7（5.1／5.2） | 地點 13（6.1／6.2） | 全部做完的差 |
+| 數字 | 2026-12-22 的數字 | 2.1 之後 | 地點 1（3.1／3.2） | 地點 3（4.1／4.2） | 地點 7（5.1／5.2） | 地點 13（6.1／6.2） | 全部做完的差 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 任務（全部） | 329 | −42 | 0 | 0 | 0 | 0 | −42 |
-| 一般任務 | 321 | −42 | 0 | 0 | 0 | 0 | −42 |
+| 任務（全部） | 317 | −42 | 0 | 0 | 0 | 0 | −42 |
+| 一般任務 | 309 | −42 | 0 | 0 | 0 | 0 | −42 |
 | 每日任務 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 任務怪 | 102 | −8 | 0 | 0 | 0 | 0 | −8 |
-| 怪物（全部） | 457 | −8 | ＋11／−17 | ＋11／−18 | ＋11／−27 | ＋10／−22 | −49 |
+| 任務怪 | 96 | −8 | 0 | 0 | 0 | 0 | −8 |
+| 怪物（全部） | 451 | −8 | ＋11／−17 | ＋11／−18 | ＋11／−27 | ＋10／−22 | −49 |
 | 一般怪（沒有 `missionId`） | 355 | 0 | ＋11／−17 | ＋11／−18 | ＋11／−27 | ＋10／−22 | −41 |
-| 遭遇列 | 844 | −32 | ＋17／−29 | ＋16／−25 | ＋13／−44 | ＋16／−46 | −114 |
-| 怪物技能列（全部） | 655 | −1 | ＋1／−19 | ＋4／−18 | ＋4／−38 | ＋3／−42 | −106 |
-| 其中原版怪的列 | 655 | −1 | −19 | −18 | −38 | −42 | −118 |
-| 技能 | 105 | 0（1.2 已 ＋11） | 0 | 0 | 0 | 0 | ＋11 |
+| 遭遇列 | 820 | −32 | ＋17／−29 | ＋16／−25 | ＋13／−44 | ＋16／−46 | −114 |
+| 怪物技能列（全部） | 638 | −1 | ＋1／−19 | ＋4／−18 | ＋4／−38 | ＋3／−42 | −106 |
+| 其中原版怪的列 | 638 | −1 | −19 | −18 | −38 | −42 | −118 |
+| 技能 | 127 | 0（1.2 已 ＋11） | 0 | 0 | 0 | 0 | ＋11 |
 
-（每格是「x.1 加新怪／x.2 移除舊怪」。2026-12-16 用腳本從內容檔重算。）
+（每格是「x.1 加新怪／x.2 移除舊怪」。差是 2026-12-16 用腳本從內容檔算的，2026-12-22 重算相同。）
 
 ### 分四個地點做，中間的狀態都載得起來
 
@@ -591,8 +589,11 @@ monster-levels「Existing content keeps its strength」與 wog-content-import �
 - [每場多擲 68～107 次掉落的亂數] → 只是整數比較；離線結算一次幾百場也只是幾萬次。真的慢再說。
 - [mission-273 等每日任務的門檻與報酬和新的強度對不上] → 不在這次，任務重寫時處理。
 - [做到一半時各地點強度不一致] → 預期的中間狀態；四組做完才算完成，而且完成後仍不部署。
-- [其他正在寫的變更（二階職業、寵物養成）也會動 `skills.json`、`missions.json` 與規格 wog-content-import 的同一條條文] → 見「和其他進行中的變更的先後」：可以平行施作，後封存的以當時的主規格為底重寫；總數的斷言寫成相對差。
-- [出手命中後附帶持續傷害（`onHit` 放 `DamageOverTime`）與照最大 HP 百分比回血，正式內容目前沒有任何技能這樣寫] → 讀取規則看起來接受，但沒有實際載入過；任務 1.2 第一步就先寫載入的測試，被擋下就照「範圍」回報，不換機制。
+- [參考角色的能力是全部職業的平均，職業從 12 個變成 14 個（多了元素劍士、咒術師）] → 每級成長的平均從 7.0 變成約 7.14，Lv 6／11／16 的能力總和大約多 1～3 點（估計，沒有跑報告）；「數值怎麼估的」的表是用舊值算的，各地點 x.3 對照預期時會差一點，照 50%～120% 的範圍判斷即可。
+- [稀有怪寫成 `Rare`，寵物養成之後多了一個效果：被餵掉時的經驗是 100 × 等級 × 4] → 這次不調；和 Open Question 3 一起看。
+- [Lv 200 的寵物數值會不會超過整數上限] → 43 隻新怪的 Lv 1 數值很小，Lv 200（約 16,469 倍）最大的是水晶王的經驗約 730 萬、HP 約 316 萬，不會碰到。
+- [待辦裡等怪物重調的三件事：黃昏門衛的施毒太重、騎士反擊的反射比例、推薦等級與怪物等級對齊] → 黃昏門衛在其他大區；另外兩件等中央大陸做完、看平衡報告後另外處理，不在這次。
+- [出手命中後附帶持續傷害（`onHit` 放 `DamageOverTime`）與照最大 HP 百分比回血，正式內容目前沒有先例：`onHit` 的持續傷害只有咒術師的施毒（skill-801，帶疊層），不帶疊層的沒有；照最大值百分比的回復只有回 SP 的] → 讀取規則看起來接受，但沒有實際載入過；任務 1.2 第一步就先寫載入的測試，被擋下就照「範圍」回報，不換機制。
 - [持續傷害沒有「中毒」「灼傷」的區別（`DamageOverTimeEffect` 只有倍率與回合數），畫面上也沒有這兩個詞] → 名稱只存在技能的名稱與說明文字；實機驗收看的是技能名稱與每回合的持續傷害數字，不是「中毒」兩個字。
 - [全域怪不死小白在四個地點仍然遇得到，而且會出現在平衡報告的對手裡] → 這次不動，見「全域怪 monster-192 不死小白保留」。
 
@@ -608,4 +609,5 @@ monster-levels「Existing content keeps its strength」與 wog-content-import �
 4. **留下的 29 隻任務怪**數值還是原版的（中央平原的任務怪 HP 十幾萬）：這次不動，任務重寫時處理——可以嗎？
 5. **升級速度**：試算假設整個中央大陸約 6 小時連續戰鬥練到 Lv 20。這個速度要不要另外定？
 6. **mission-35、mission-98**——已決定（使用者 2026-12-16：「2 一起移出吧，不過整理一份被移出的任務」）：一起移出，連帶 mission-182，共 42 個；清單在 `removed-missions.md`。
+8. **怪物的中毒要不要疊層**（2026-12-22 新增）：咒術師之後持續傷害有兩種寫法——不疊層（一定附上、每一跳被異常狀態抵抗打折、持續中不重放）與疊層（上毒時擲一次抵抗、可以疊、每一跳不打折）。預設維持提案原本的不疊層；要改成疊層再說。
 7. **建議等級「幾等以下」**、**平衡報告選分區**、**怪物攻擊方式做成欄位**：都不在這次，要不要排進後面的變更？

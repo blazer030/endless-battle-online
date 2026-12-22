@@ -17,7 +17,7 @@
 - **規格**：新增一份中央大陸怪物名單的規格；改掉拿被移除的怪物與任務當正式內容例子的幾條。
 - **測試**：所有因為正式內容改變而失敗的測試都跟著改（清單與改法在 design.md「釘正式內容的測試全部跟著改」）；借史萊姆 monster-1 當樣本的改用留下來的魔女 monster-7，總數寫成相對動工時現況的差。
 - **不動的**：全域怪 monster-192 不死小白保留，重做後在四個地點仍然遇得到。
-- **和其他變更的關係**：只動內容與測試，可以和職業線（`tier-two-*`）、`pet-raising` 平行施作；規格 wog-content-import 有一條和四份 `tier-two-*` 重疊，後封存的要以當時的主規格為底重寫（design.md「和其他進行中的變更的先後」）。
+- **和其他變更的關係**：只動內容與測試。提案寫好之後封存的十幾個變更（二階職業、寵物改版與養成等）已經在 2026-12-22 對過一次：規格差異都以當時的主規格為底，數字改成 2026-12-22 的內容（design.md「和其他進行中的變更的先後」）。現在沒有其他進行中的變更。
 - **怪物圖**：43 張由 EBO-design 產，用 `tools/assets` 匯入；圖到之前顯示怪物佔位圖。
 - **平衡報告**：重存基準。
 
@@ -40,10 +40,14 @@
 - `mission-objectives`: 例子改用還在的任務。
 - `missions-screen`: 例子改用還在的任務。
 - `content-draft`: 「內容檔用完整名稱」的例子從史萊姆 monster-1 改成魔女 monster-7。
+- `skill-strikes`: 「只有新技能有出手」的名單加上六招怪物攻擊技能。
+- `battle-turn-flow`: 不照暫定規則填類型與冷卻的技能名單加上 skill-1001～1011。
+- `tier-two-priest-skills`: 「舊技能留在怪物與武器上」的例子從 monster-88 改成 monster-137。
 
 ## Impact
 
-- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen、content-draft
+- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen、content-draft、skill-strikes、battle-turn-flow、tier-two-priest-skills
+  - Modified（2026-12-22 補）: backend/EndlessBattle.Tests/Content（OfficialSkillTests.cs、FighterSkillsTests.cs、PriestSkillsTests.cs）、backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
 - Affected code:
   - Modified: backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json、backend/content/skills.json、backend/content/world.json、backend/content/missions.json
   - Modified: backend/EndlessBattle.Tests/Content（MissionTableTests.cs、WogImportTests.cs、MonsterRosterTests.cs、BalanceTests.cs）、backend/EndlessBattle.Tests/Infrastructure（EncounterContentTests.cs、OfficialContentSnapshotTests.cs、JsonGameContentTests.cs）、backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs、backend/EndlessBattle.Tests/Api/Admin（AdminMonsterTests.cs、AdminEncounterTests.cs、AdminContentUpdateTests.cs、AdminMissionTests.cs、AdminWorldTests.cs）、backend/EndlessBattle.Tests/Support/CustomContent.cs

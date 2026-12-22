@@ -340,7 +340,7 @@ The 16 regular missions that had a removed ordinary monster as a kill target, as
 #### Scenario: Removed missions and mission monsters
 
 - **WHEN** the official content is loaded
-- **THEN** none of the missions and monsters below exists, loading succeeds, the 8 daily missions are all still there, and the content has 42 fewer missions and 8 fewer mission monsters than before this change (287 missions and 94 mission monsters when counted from the content of 2026-12-15)
+- **THEN** none of the missions and monsters below exists, loading succeeds, the 8 daily missions are all still there, and the content has 42 fewer missions and 8 fewer mission monsters than before this change (275 missions and 88 mission monsters when counted from the content of 2026-12-22)
 
 ##### Example: removed records
 
@@ -419,7 +419,7 @@ The pools of the daily missions SHALL follow the same rule as before with the ne
 
 ### Requirement: Pets of a removed species stay listed
 
-A saved pet whose species is no longer in the content SHALL stay in the database. The pet overview SHALL list it without stats and without a strike rate and SHALL NOT fail, and an adventure SHALL treat a carried pet of such a species as no pet, as it already does. No migration SHALL be added by this change.
+A saved pet whose species is no longer in the content SHALL stay in the database. The pet overview SHALL list it without stats and with an entry chance of 0 and SHALL NOT fail, and an adventure SHALL treat a carried pet of such a species as no pet, as it already does. No migration SHALL be added by this change.
 
 #### Scenario: The pet overview with a removed species
 
