@@ -49,13 +49,19 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // 規格 Scenario「The earlier baseline still reads」：舊公式時存的基準（Fixtures 裡凍結的副本），複製一份來讀，原檔不動
+    // Fixtures 裡凍結的基準檔（舊公式時存的）複製一份當存好的基準，原檔不動；不用現算 10 份報告
+    private static void UseSavedBaseline(AdminContentDirectories directories)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(directories.BaselineFile)!);
+        File.Copy(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests", "Fixtures", "seven-stat-baseline.json"), directories.BaselineFile);
+    }
+
+    // 規格 Scenario「The earlier baseline still reads」
     [Fact]
     public async Task Baseline_SavedBeforeTheNewFormulasStillReads()
     {
         using var directories = new AdminContentDirectories();
-        Directory.CreateDirectory(Path.GetDirectoryName(directories.BaselineFile)!);
-        File.Copy(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests", "Fixtures", "seven-stat-baseline.json"), directories.BaselineFile);
+        UseSavedBaseline(directories);
         await using var factory = new EndlessBattleApiFactory(database);
 
         var response = await directories.CreateClient(factory).GetAsync("/admin/reports/baseline", CancellationToken);
@@ -94,27 +100,31 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.True(File.Exists(directories.BaselineFile));
     }
 
+    // 規格 balance-report「Baseline stays when content changes」
     [Fact]
     public async Task Baseline_StaysTheSameAfterTheOfficialContentChanges()
     {
         using var directories = new AdminContentDirectories();
+        UseSavedBaseline(directories);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
-        var before = await (await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken))
-            .Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var before = await client.GetStringAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
 
-        // 存了基準之後，正式內容的測試洞窟推薦等級改成 7 起
+        // 存了基準之後，正式內容的測試平原推薦等級改成 30 起
         var world = Path.Combine(directories.Official, "world.json");
         var root = JsonNode.Parse(File.ReadAllText(world))!.AsObject();
-        root["places"]!.AsArray().Single(place => place!["id"]!.GetValue<int>() == 2)!["recommended"] = new JsonArray(7, 15);
+        root["places"]!.AsArray().Single(place => place!["id"]!.GetValue<int>() == 1)!["recommended"] = new JsonArray(30, 40);
         File.WriteAllText(world, root.ToJsonString());
 
-        var baseline = await client.GetFromJsonAsync<JsonElement>("/admin/reports/baseline?skillLevel=Max", CancellationToken);
+        var after = await client.GetStringAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
         var official = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
 
-        Assert.Equal(StatTotalAt(before, 2), StatTotalAt(baseline.GetProperty("report"), 2));
-        Assert.True(StatTotalAt(await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), 2) > StatTotalAt(before, 2));
+        Assert.Equal(before, after);
+        using var baseline = JsonDocument.Parse(after);
+        var saved = StatTotalAt(baseline.RootElement.GetProperty("report"), 1);
+        Assert.Equal(80, saved);
+        // 用改過的內容重算會是另一個數字：讀到的是存檔
+        Assert.True(StatTotalAt(await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), 1) > saved);
     }
 
     [Fact]
