@@ -1,6 +1,6 @@
 ---
 name: ebo-canvas
-description: Use when working on the EBO design canvas (claude.ai artifact 5cCvccEmyZvkiAeSffazXZ, boards like HomeJ) — generating art with grok in the EBO ink-and-watercolor style, keying it, uploading it, previewing a board locally, screenshotting states, comparing frames, or click-testing a board before publishing
+description: Use when working on the EBO design canvases (claude.ai artifacts 5cCvccEmyZvkiAeSffazXZ with boards like HomeJ, and Y1nSuzweihhZm9NQEbZSts "EBO 設計" with the *Fit screen boards) — generating art with grok in the EBO ink-and-watercolor style, keying it, uploading it, previewing a board locally, screenshotting states, comparing frames, or click-testing a board before publishing
 ---
 
 # EBO 設計畫布工作台
@@ -26,7 +26,7 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 | 板子 | 內容 |
 |---|---|
 | `HomeJ` | EBO DEMO：標題、建角、城鎮與各設施，一開就是標題層 |
-| `TitleFit` | 標題與建角的新比例稿，由 `work/titlefit/build.py` 產生（見下）；只在新成品「EBO 設計」（原名 EBO 新比例畫面；舊畫布那份 2026-11-12 已刪） |
+| `TitleFit` | 標題與建角的新比例稿，由 `work/titlefit/build.py` 產生（見下）；只在新成品「EBO 設計」 |
 | `TownFit` | 城鎮主畫面的新比例稿（全景三段＋上方狀態），由 `work/townfit/build.py` 產生；在新成品 |
 | `InnFit` | 旅館（暖爐亭）的新比例稿，由 `work/innfit/build.py` 產生（房型讀 `backend/content/inn.json`）；在新成品 |
 | `CompanionsFit` | 同伴（入口、獸欄、傭兵所）的新比例稿，由 `work/companionsfit/build.py` 產生（傭兵讀 `mercenaries.json`、冒險地讀 `world.json`）；在新成品 |
@@ -36,6 +36,9 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 | `BagFit` | 背包頁（紙娃娃與裝備欄、補給欄、能力面板、木台上的分類吊牌與格子、排序紙條、詳情卡、賣出與擴充視窗、讀取與失敗）的新比例稿，由 `work/bagfit/build.py` 產生；狀態截圖 `work/bagfit/shots.sh`；在新成品 |
 | `ShopFit` | 商店頁（商店街的店列表、進店的店長與櫃檯菜單、PixiJS 翻開菜單與書籤換頁、商品清單、購買卡、錢不夠與背包滿、讀取與失敗）的新比例稿，由 `work/shopfit/build.py` 產生（商品讀 `items.json` 的 `shopSellable`、`shopLevel`）；狀態截圖 `work/shopfit/shots.sh`；在新成品 |
 | `ForgeFit` | 鐵舖頁（鐵匠與櫃檯上的三本帳簿、左右滑換本、PixiJS 翻開成整頁、精鍊與鑲嵌的裝備格子、精鍊卡與鑲嵌卡、合成帳簿的配方與精鍊石、操作卡、結果彈窗與「再一次」、等待與失敗、讀取與失敗）的新比例稿，由 `work/forgefit/build.py` 產生（配方讀 `recipes.json`、道具讀 `items.json`、任務名讀 `missions.json`）；狀態截圖 `work/forgefit/shots.sh`、回饋 `shots-fb.sh`；回饋採 B（結果彈窗＋再一次），定稿 v68；在新成品 |
+| `AdventureFit` | 冒險頁的新比例稿，由 `work/adventurefit/build.py` 產生；在新成品 |
+| `StableFit` | 獸欄養成的新比例稿，由 `work/stablefit/build.py` 產生；在新成品 |
+| `RebirthFit` | 重生頁的新比例稿，由 `work/rebirthfit/build.py` 產生；在新成品 |
 | `MissionsPages` | 任務板換頁方案 A／B／C 的比較板（2026-11-15，使用者選 A）；在新成品 |
 | `AssetsJ*` | 素材庫（介面、背景、精靈圖、職業、道具、立繪、備用）；`Fonts` 字型比較 |
 | `StyleE`、`Bag2`、`Character2`、`Town`、`Assets` | 棄用，在畫布最下面 |
@@ -55,7 +58,7 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 
 ## 新比例成品「EBO 設計」（原名 EBO 新比例畫面）
 
-https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布分開）：放照新比例（寬 390、高 624～780）實作的畫面稿，目前有 TitleFit、TownFit、InnFit、CompanionsFit、HonourFit、MissionsFit、MissionsPages、CharacterFit、BagFit、ShopFit、ForgeFit。
+https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布分開）：放照新比例（寬 390、高 624～780）實作的畫面稿，板子見上面的表。
 
 - 分三頁（canvas.json 的 `pages`）：「畫面（新比例）」`screens`＝照新比例實作的畫面稿（*Fit、MissionsPages、PanoCompare）；「戰鬥演出」`battle`＝BattleMain、March、StickerNB／StickerGemini／StickerCodex；「試做」`trials`＝ForgeCounter、ForgeStand、ForgeTalk 這類方向試做。直接連結 `<成品網址>#page-<id>`。
 - 板子在 canvas.json 的 boards 項目用 `page` 指定頁，沒寫的在第一頁（screens）。新增板子要帶 `page`，位置只跟同一頁的板子比，不能互相蓋到。

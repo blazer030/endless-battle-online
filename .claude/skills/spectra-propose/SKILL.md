@@ -48,7 +48,7 @@ Use the active conversation language for user-visible analysis, questions, label
    - If insufficient, ask for three concrete dimensions before `spectra new change`: what changes, why, and done criteria.
 
    Strip archive-style `YYYY-MM-DD-` date prefix from active change names; strip the date prefix before running `spectra new change`.
-   **IMPORTANT**: Do NOT proceed without understanding what the user wants to build.
+   Do not proceed until you understand what the user wants to build.
 
 2. **Classify the change type**
 
@@ -203,7 +203,7 @@ Use the active conversation language for user-visible analysis, questions, label
 
 - Create every artifact needed by `applyRequires`; skip optional artifacts only when their criteria do not apply.
 - Verify each artifact exists after writing.
-- NEVER write application code or implement features.
-- NEVER skip the artifact workflow.
-- NEVER reinterpret requirements by ignoring proposal.
-- NEVER invoke `/spectra-apply`; user decides when to start implementation.
+- Do not write application code or implement features; this skill only produces the change's artifacts.
+- Do not skip the artifact workflow.
+- Do not reinterpret requirements by ignoring the proposal.
+- Do not invoke `/spectra-apply`; the user decides when to start implementation.

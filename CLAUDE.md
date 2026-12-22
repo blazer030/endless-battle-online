@@ -31,7 +31,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 
 # Endless Battle Online（EBO）
 
-現代奇幻風的單人放置 RPG，WOG 4.5 的單機翻新版。後端是 .NET 10 Web API，前端是 React + PixiJS（計畫 2 開始）。
+現代奇幻風的單人放置 RPG，WOG 4.5 的單機翻新版。後端是 .NET 10 Web API，前端是 React + PixiJS。
 
 - 規格與變更：`docs/spectra/`（主規格在 `specs/`，進行中的變更在 `changes/`）；新功能、規則調整、重構都走 Spectra，見「開發流程」
 - 導入 Spectra 前的文件（只當參考，不再新增）：

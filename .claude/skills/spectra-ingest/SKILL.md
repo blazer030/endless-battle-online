@@ -190,9 +190,9 @@ For a conversation source, map the resolved context while updating artifacts.
 
 **Guardrails**
 
-- NEVER modify the plan file selected as `requirement_source`.
-- NEVER write application code; this skill updates Spectra artifacts only.
-- NEVER create new changes.
+- Do not modify the plan file selected as `requirement_source`.
+- Do not write application code; this skill updates Spectra artifacts only.
+- Do not create new changes.
 - Preserve all completed tasks (`[x]`) — never revert progress.
 - Ask for details when source content is too brief to fill artifacts.
 - Verify each artifact exists after writing.
