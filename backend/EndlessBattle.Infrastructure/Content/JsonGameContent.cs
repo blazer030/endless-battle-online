@@ -603,7 +603,7 @@ public sealed class JsonGameContent : IGameContent
                 entry.SubPlaces.Select((name, index) => new SubPlaceDefinition(index + 1, name)).ToList(),
                 new LevelRange(entry.Recommended[0], entry.Recommended[1]))
             {
-                Drops = entry.Drops?.Select(drop => new DropEntry(drop.ItemId, drop.DropRarity)).ToList() ?? [],
+                Drops = entry.Drops?.Select(drop => drop.ToDefinition()).ToList() ?? [],
             })
             .ToList();
         var allAreas = world.Areas
@@ -762,11 +762,31 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
 
+            ValidateDropLevels($"怪物 {monster.Id}", drop);
+
             // 地區蛋只從地點掉落取得
             if (items[drop.ItemId].EggPlaceId is not null)
             {
                 throw new GameContentException($"怪物 {monster.Id} 的掉落不能有地區蛋：{drop.ItemId}");
             }
+        }
+    }
+
+    private static void ValidateDropLevels(string owner, DropEntry drop)
+    {
+        if (drop.MinimumMonsterLevel is < 1)
+        {
+            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 minimumMonsterLevel 必須至少 1");
+        }
+
+        if (drop.MaximumMonsterLevel is < 1)
+        {
+            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 maximumMonsterLevel 必須至少 1");
+        }
+
+        if (drop.MinimumMonsterLevel > drop.MaximumMonsterLevel)
+        {
+            throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 minimumMonsterLevel 不能大於 maximumMonsterLevel");
         }
     }
 
@@ -783,6 +803,8 @@ public sealed class JsonGameContent : IGameContent
             {
                 throw new GameContentException($"地區 {place.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
+
+            ValidateDropLevels($"地區 {place.Id}", drop);
 
             if (items[drop.ItemId].EggPlaceId is { } eggPlaceId && eggPlaceId != place.Id)
             {
@@ -1761,7 +1783,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Spirit,
             entry.Element,
             entry.EncounterRate,
-            entry.Drops?.Select(drop => new DropEntry(drop.ItemId, drop.DropRarity)).ToList(),
+            entry.Drops?.Select(drop => drop.ToDefinition()).ToList(),
             entry.MissionId,
             entry.Strength,
             entry.Intelligence)
@@ -2276,7 +2298,10 @@ public sealed class JsonGameContent : IGameContent
         string? Rarity,
         bool? Hatchable) : StatKeysEntry;
 
-    private sealed record DropContentEntry(string ItemId, int DropRarity);
+    private sealed record DropContentEntry(string ItemId, int DropRarity, int? MinimumMonsterLevel, int? MaximumMonsterLevel)
+    {
+        public DropEntry ToDefinition() => new(ItemId, DropRarity, MinimumMonsterLevel, MaximumMonsterLevel);
+    }
 
     private sealed record WorldFile(
         int StartingPlaceId, int? StartingSubPlace, IReadOnlyList<AreaEntry> Areas, IReadOnlyList<PlaceEntry> Places);

@@ -78,5 +78,9 @@ public sealed record MonsterDefinition(
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = [];
 }
 
-// Topr 對應 WOG 的掉落分母基數：實際分母為 ⌊Topr × 0.9⌋，越大越難掉
-public sealed record DropEntry(string ItemId, int Topr);
+// Topr 對應 WOG 的掉落分母基數：實際分母為 ⌊Topr × 0.9⌋，越大越難掉。
+// 遇到時的怪物等級（含星數加級）不在 MinimumMonsterLevel～MaximumMonsterLevel 內時跳過這一筆；null 的那一端不限
+public sealed record DropEntry(string ItemId, int Topr, int? MinimumMonsterLevel = null, int? MaximumMonsterLevel = null)
+{
+    public bool DropsAt(int monsterLevel) => monsterLevel >= (MinimumMonsterLevel ?? monsterLevel) && monsterLevel <= (MaximumMonsterLevel ?? monsterLevel);
+}

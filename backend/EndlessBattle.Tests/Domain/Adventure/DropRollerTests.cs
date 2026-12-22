@@ -13,7 +13,7 @@ public class DropRollerTests
     {
         DropEntry[] drops = [new("supply", 10), new("ore", 10)];
 
-        var dropped = DropRoller.Roll(drops, new ScriptedRandom(0.0, 0.0, 0.5));
+        var dropped = DropRoller.Roll(drops, monsterLevel: 1, new ScriptedRandom(0.0, 0.0, 0.5));
 
         Assert.Equal(["supply"], dropped);
     }
@@ -24,7 +24,7 @@ public class DropRollerTests
     {
         var random = new ScriptedRandom(0.99);
 
-        var dropped = DropRoller.Roll([new DropEntry("supply", 1)], random);
+        var dropped = DropRoller.Roll([new DropEntry("supply", 1)], monsterLevel: 1, random);
 
         Assert.Equal(["supply"], dropped);
         Assert.Equal(0, random.Consumed);
@@ -36,7 +36,7 @@ public class DropRollerTests
     {
         var random = new ScriptedRandom(0.0);
 
-        DropRoller.Roll([new DropEntry("a", 10), new DropEntry("b", 2), new DropEntry("c", 1)], random);
+        DropRoller.Roll([new DropEntry("a", 10), new DropEntry("b", 2), new DropEntry("c", 1)], monsterLevel: 1, random);
 
         Assert.Equal(2, random.Consumed);
     }
@@ -48,7 +48,7 @@ public class DropRollerTests
     {
         DropEntry[] drops = [new("supply", 10)];
 
-        Assert.Equal(["supply"], DropRoller.Roll(drops, new ScriptedRandom(0.066), denominatorFactor: 1.7));
-        Assert.Empty(DropRoller.Roll(drops, new ScriptedRandom(0.067), denominatorFactor: 1.7));
+        Assert.Equal(["supply"], DropRoller.Roll(drops, monsterLevel: 1, new ScriptedRandom(0.066), denominatorFactor: 1.7));
+        Assert.Empty(DropRoller.Roll(drops, monsterLevel: 1, new ScriptedRandom(0.067), denominatorFactor: 1.7));
     }
 }

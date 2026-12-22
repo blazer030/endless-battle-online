@@ -335,7 +335,7 @@ public static class AdventureSimulator
                         Buffs.Multiplier(buffs, BuffKind.Experience, fightStartsAt, lodgings));
                     money = RewardFormulas.Money(encounter.Monster, encounter.Level);
                     // 先擲怪物的掉落、再擲地點的；升級的擲骰在掉落之後
-                    dropped = [.. DropRoller.Roll(definition.Drops, random), .. DropRoller.Roll(conditions.Drops, random)];
+                    dropped = [.. DropRoller.Roll(definition.Drops, encounter.Level, random), .. DropRoller.Roll(conditions.Drops, encounter.Level, random)];
                     break;
                 case CombatSide.Monster:
                     // 死亡沒有懲罰，HP 留在 0，下一場前住宿
