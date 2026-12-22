@@ -82,3 +82,53 @@ zsh gen.sh mon1005-portrait-codex ../../monsters-trial/m1005-portrait.txt ../job
 zsh gen.sh mon1005-sheet-codex ../../monsters-trial/m1005-sheet.txt ref-sticker-warrior.png ../../monsters-trial/mon1005-portrait-codex.png ./bm-st-monster-generic-codex.png
 cd ../../monsters-trial && uv run -q --with pillow --with numpy --with scipy python post.py
 ```
+
+## 第二輪（2026-12-22，使用者看過第一版之後）
+
+使用者說：「戰鬥圖還行，但我立繪比較想要接近這樣的卡通風格」，附的圖是素材庫的草原史萊姆（Gemini 那張光滑賽璐璐）。
+使用者另外說：「施法動作應該要手往前，倒下倒錯地方(但這個可以程式轉是還好)」。
+
+- 第一版的水彩立繪留檔：`monster-1005-portrait-540-watercolor.png`，沒採用。
+- 立繪重產成卡通風，一次就成（90 秒）。
+  - 圖 1：使用者貼的史萊姆 `ref-slime-user.png`，看畫風。
+  - 圖 2：第一版水彩立繪，看造型。
+  - 成品 `mon1005-portrait2-codex.png`。
+- 施法格只重產這一格（附整排戰鬥圖），手往前伸、棍子垂在腿邊，一次就成（80 秒）。
+  - 換進原本那排時，縮到待機高的 0.97。
+  - 棍子換到另一隻手了：要讓往前伸的那隻手是空的。
+- 倒下格在 `post.py` 左右翻轉，改成頭朝後倒，沒有重產。
+- 其他三格不動。
+
+### 卡通風立繪（原文）
+
+```text
+Image 1 is the ART STYLE reference only (not the character): a cute cartoon RPG monster picture with a bold, smooth dark outline, clean glossy cel shading with soft gradients, crisp white specular highlights, rounded simple shapes, and simple solid black dot eyes with one tiny white highlight. Ignore its background. Image 2 is the monster design — keep its design (who it is, its outfit, colors and club), but NOT its watercolor rendering and NOT its level of detail.
+
+Redraw the SAME GRASSLAND GOBLIN from image 2 in exactly the art style of image 1: moss-green skin, two long pointed ears, a long pointy nose, a wide grin with two small lower fangs, a patched brown leather vest, a skirt of tied meadow-grass bundles, a rope belt with a small leather pouch, bare three-toed feet, and a short wooden club with a grey stone bound to its head with rope, resting on its shoulder in the same hand as in image 2. A small tuft of grass behind one ear.
+
+Make it as cute and rounded as image 1: a big round head (about 40% of its height), a short plump body, short limbs, soft rounded shapes everywhere. The eyes are simple solid black dots with one tiny white highlight like image 1 — no eye whites, no irises. Simplify the details to the level of image 1: the skin, hair and grass skirt are smooth shapes with a few clean shading tones and glossy highlights — no fur strands, no hatching, no fine texture lines. No watercolor, no paper texture, no sketchy lines.
+
+Full body, from the tips of the ears down to the soles of both feet fully inside the image. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the soles of the feet on a line about 2% above the bottom edge, the creature about 85% of the image height.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+### 施法格（原文）
+
+```text
+Image 1 is the battle sprite sheet of this exact goblin (5 poses in one row, a chibi sticker style). Draw ONE new pose of the SAME goblin, in exactly the same art style, proportions, outfit, colors, ears, face and club as image 1, at the same size as the goblin in image 1: casting a spell at the hero.
+
+The goblin faces LEFT (the hero is on the left), three-quarter view, standing firm with feet apart. One arm is thrust straight FORWARD toward the left at chest height, the arm fully extended in front of the body, the open palm facing the hero with five fingers spread — this forward hand is the most important part of the pose and must clearly point at the left edge of the image. The other hand holds the club lowered down by its leg, the stone head near the ground, the fist wrapped fully around the wooden handle. Eyebrows slanted down, mouth open as if shouting a spell; the eyes are simple solid black oval dots exactly like image 1.
+
+Do NOT raise any hand above the head. Do NOT draw any magic effect, glow, sparkle, dust or speed lines — only the goblin.
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft shade tone and one small simple highlight, a faint paper grain, muted colors. Do NOT draw a white sticker border and do NOT draw a shadow under the goblin. No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — no color fill, no white, no checkerboard pattern, no floor, no frame, no text. Aspect ratio 1:1.
+```
+
+```bash
+cd .design-work/work/battlemock/codex
+zsh gen.sh mon1005-portrait2-codex ../../monsters-trial/m1005-portrait-cartoon.txt ../../monsters-trial/ref-slime-user.png ../../monsters-trial/mon1005-portrait-codex.png
+zsh gen.sh mon1005-cast-codex ../../monsters-trial/m1005-cast.txt ../../monsters-trial/mon1005-sheet-codex.png
+```
