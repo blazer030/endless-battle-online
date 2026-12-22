@@ -25,7 +25,8 @@ public class CentralContinentMonstersTests
     // 規格「removed ordinary monsters」：依地點分行（中央平原、黑暗沼澤）
     public static readonly string[] RemovedOrdinaryMonsterIds =
         [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226,
-            15, 16, 17, 22, 23, 24, 25, 26, 27, 30, 31, 60, 61, 62, 102, 103, 105, 139 }.Select(number => $"monster-{number}")];
+            15, 16, 17, 22, 23, 24, 25, 26, 27, 30, 31, 60, 61, 62, 102, 103, 105, 139,
+            79, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 111, 112, 128, 286, 291, 400, 403, 406 }.Select(number => $"monster-{number}")];
 
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
@@ -254,6 +255,7 @@ public class CentralContinentMonstersTests
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
+    [InlineData(7)]
     public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
     {
         var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId && Content.GetMonster(row.MonsterId).MissionId is null)
@@ -268,6 +270,7 @@ public class CentralContinentMonstersTests
     [Theory]
     [InlineData(1, 75, "item-204:1440", "item-660:2240", "item-1883:6720", 0.02359)]
     [InlineData(3, 107, "item-478:10625", "item-671:5440", "item-942:11900", 0.01570)]
+    [InlineData(7, 100, "item-562:12740", "item-827:11700", "item-1298:5980", 0.00970)]
     public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
     {
         var drops = Content.GetPlace(placeId).Drops;

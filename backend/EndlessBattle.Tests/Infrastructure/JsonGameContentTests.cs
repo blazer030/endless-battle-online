@@ -627,8 +627,8 @@ public class JsonGameContentTests
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做：加了 33 隻、移除 35 隻
-        Assert.Equal(355 + 33 - 35, hatchable.Count);
+        // 中央大陸怪物重做：加了 33 隻、移除 62 隻
+        Assert.Equal(355 + 33 - 62, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
@@ -2559,7 +2559,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.Equal([1, 3], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.Equal([1, 3, 7], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
         Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
     }
 
