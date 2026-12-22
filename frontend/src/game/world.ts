@@ -154,7 +154,7 @@ const labels: Record<Recommendation, RecommendationLabel> = {
 
 export const recommendationLabel = (recommendation: Recommendation) => labels[recommendation]
 
-const moveReasonTexts: Record<string, string> = {
+const mapReasonTexts: Record<string, string> = {
   UNKNOWN_PLACE: "地區不存在",
   SUB_PLACE_NOT_ALLOWED: "此地區沒有子地區",
   SUB_PLACE_REQUIRED: "請選擇子地區",
@@ -162,10 +162,10 @@ const moveReasonTexts: Record<string, string> = {
   SAME_PLACE: "你已經在這裡",
 }
 
-// 移動失敗彈窗的字：第一個認得的原因，沒有就是連線失敗
-export const moveFailureText = (reasons: readonly string[] | null) =>
+// 地圖上失敗彈窗的字：第一個認得的原因，沒有就是連線失敗
+export const mapFailureText = (reasons: readonly string[] | null) =>
   reasons
-    ?.map((code) => moveReasonTexts[code] ?? knownErrorText(code))
+    ?.map((code) => mapReasonTexts[code] ?? knownErrorText(code))
     .find((text) => text !== undefined) ?? "連線失敗"
 
 export const locationTitle = ({

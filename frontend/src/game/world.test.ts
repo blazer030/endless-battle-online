@@ -6,7 +6,7 @@ import {
   placePanel,
   locationTitle,
   recommendationLabel,
-  moveFailureText,
+  mapFailureText,
 } from "./world"
 
 describe("recommendationLabel", () => {
@@ -19,7 +19,7 @@ describe("recommendationLabel", () => {
   })
 })
 
-describe("moveFailureText reasons", () => {
+describe("mapFailureText reasons", () => {
   it.each([
     ["SUB_PLACE_REQUIRED", "請選擇子地區"],
     ["SUB_PLACE_NOT_ALLOWED", "此地區沒有子地區"],
@@ -27,11 +27,11 @@ describe("moveFailureText reasons", () => {
     ["SAME_PLACE", "你已經在這裡"],
     ["UNKNOWN_PLACE", "地區不存在"],
   ])("translates %s", (code, text) => {
-    expect(moveFailureText([code])).toBe(text)
+    expect(mapFailureText([code])).toBe(text)
   })
 
   it("falls back to the shared error text when it is known", () => {
-    expect(moveFailureText(["CHARACTER_NOT_FOUND"])).toBe("尚未建立角色")
+    expect(mapFailureText(["CHARACTER_NOT_FOUND"])).toBe("尚未建立角色")
   })
 })
 
@@ -144,12 +144,12 @@ describe("initialArea", () => {
 })
 
 // 失敗彈窗的字：取第一個認得的原因，沒有就是連線失敗
-describe("moveFailureText", () => {
-  it("moveFailureText_UsesTheFirstKnownReasonOrConnectionFailed", () => {
-    expect(moveFailureText(["SUB_PLACE_REQUIRED"])).toBe("請選擇子地區")
-    expect(moveFailureText(["SOMETHING_NEW", "SAME_PLACE"])).toBe("你已經在這裡")
-    expect(moveFailureText(["SOMETHING_NEW"])).toBe("連線失敗")
-    expect(moveFailureText([])).toBe("連線失敗")
-    expect(moveFailureText(null)).toBe("連線失敗")
+describe("mapFailureText", () => {
+  it("mapFailureText_UsesTheFirstKnownReasonOrConnectionFailed", () => {
+    expect(mapFailureText(["SUB_PLACE_REQUIRED"])).toBe("請選擇子地區")
+    expect(mapFailureText(["SOMETHING_NEW", "SAME_PLACE"])).toBe("你已經在這裡")
+    expect(mapFailureText(["SOMETHING_NEW"])).toBe("連線失敗")
+    expect(mapFailureText([])).toBe("連線失敗")
+    expect(mapFailureText(null)).toBe("連線失敗")
   })
 })

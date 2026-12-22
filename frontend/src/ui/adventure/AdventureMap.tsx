@@ -5,7 +5,7 @@ import type { CharacterVo } from "../../game/character"
 import {
   initialArea,
   initialSubPlace,
-  moveFailureText,
+  mapFailureText,
   placePanel,
   recommendationLabel,
   type WorldAreaVo,
@@ -108,7 +108,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
   const panel = place === null ? null : placePanel(place, selected?.subPlace ?? null, character)
 
   const showFailure = (error: unknown) =>
-    setFailure(moveFailureText(error instanceof ApiError ? error.reasons : null))
+    setFailure(mapFailureText(error instanceof ApiError ? error.reasons : null))
 
   const go = async () => {
     if (place === null) return
