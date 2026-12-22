@@ -144,7 +144,7 @@
 
 - 各規格情境都有測試：畫面上沒有 `data-asset` 以 `job-icons/` 開頭的圖、名稱文字在、`立繪待補` 在、書籤的文字與 `aria-selected`、清單列的文字。
 - 樣式（內距、字級、位置、顏色）不寫測試，由主對話實機確認。
-- 全部做完後，`frontend`、`tools/assets`、`docs/art/README.md`、`CLAUDE.md` 裡搜尋 `job-icons` 沒有結果（`docs/art/prompts/` 的存檔、`docs/spectra/` 的封存紀錄與這個變更除外）。
+- 全部做完後，`frontend`、`tools/assets`、`docs/art/README.md`、`CLAUDE.md` 裡搜尋 `job-icons` 沒有結果（確認它不被接受或不出現的測試斷言、`docs/art/README.md` 說明不再使用的那一句、`docs/art/prompts/` 的存檔、`docs/spectra/` 的封存紀錄與這個變更除外）。
 - `./scripts/check.sh` exit code 0。
 
 **範圍：** 只碰 `frontend`、`tools/assets`、`docs/art/README.md`、`CLAUDE.md`。捲動行為、R2、後端、admin 不碰。
