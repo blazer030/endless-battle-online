@@ -157,7 +157,9 @@ The stars of a fight SHALL be the stars the character has selected, at the time 
 
 ### Requirement: The world reports the stars of each area
 
-Every area returned by `GET /api/world` SHALL have `stars` with `selected` and `unlocked` (the character's selected and liberated stars for the area as read against the content) and `levels`, one entry per star of the area in order with `stars` (1 for the first), `levelBonus` and `experienceMultiplier`. Every area SHALL also have `liberation`: null when every star of the area is liberated, and otherwise the liberation mission of the next star with `stars` (the star it liberates), `title`, `kills` (one entry per kill target in content order with `monsterId`, `monsterName`, `count`, `minimumMonsterLevel` or null, and `progress` limited to `count`), `deliver` (one entry per delivery with `itemId`, `itemName`, `quantity` and `owned`, the number of that item in the bag, not counting equipped or stored items) and `ready` (true when every kill target is full and every delivery is owned in full). The progress SHALL be the one stored by the last settlement; reading the world SHALL NOT settle.
+Every area returned by `GET /api/world` SHALL have `stars` with `selected` and `unlocked` (the character's selected and liberated stars for the area as read against the content) and `levels`, one entry per star of the area in order with `stars` (1 for the first), `levelBonus` and `experienceMultiplier`. Every area SHALL also have `liberation`: null when every star of the area is liberated, and otherwise the liberation mission of the next star with `stars` (the star it liberates), `title`, `kills` (one entry per kill target in content order with `monsterId`, `monsterName`, `count`, `minimumMonsterLevel` or null, `placeName`, and `progress` limited to `count`), `deliver` (one entry per delivery with `itemId`, `itemName`, `quantity` and `owned`, the number of that item in the bag, not counting equipped or stored items) and `ready` (true when every kill target is full and every delivery is owned in full). The progress SHALL be the one stored by the last settlement; reading the world SHALL NOT settle.
+
+`placeName` SHALL tell the player where to fight for the target: the name of the first place, in the order of the area's `placeIds`, that has an encounter row of that monster whose `minimumStars` is not above the character's liberated stars in the area and, when the target has `minimumMonsterLevel`, whose `maximumLevel` plus the `levelBonus` of the liberated star reaches that level. It SHALL be the place's name alone, without a sub place, and SHALL NOT depend on the selected stars.
 
 #### Scenario: An area with five stars and two liberated
 
@@ -182,12 +184,26 @@ Every area returned by `GET /api/world` SHALL have `stars` with `selected` and `
 | 30 | 5 | 30 | 5 | true |
 
 - **WHEN** a character with 1 liberated star in `central` requests `GET /api/world` in the state of a row
-- **THEN** the `liberation` of `central` has `stars` 2, its title, `kills[0]` with `monsterName` 飛兔, `count` 30 and `minimumMonsterLevel` null, and the values of the row
+- **THEN** the `liberation` of `central` has `stars` 2, its title, `kills[0]` with `monsterName` 飛兔, `count` 30, `minimumMonsterLevel` null and the `placeName` of the first place of `central` where 飛兔 is met at one star, and the values of the row
 
 #### Scenario: Every star is liberated
 
 - **WHEN** a character with 5 liberated stars in a five-star area requests `GET /api/world`
 - **THEN** that area's `liberation` is null
+
+#### Scenario: The place of a kill target
+
+##### Example: `central` has the places 1 (中央平原) and 2 (黑暗沼澤) in that order and star bonuses 0, 12, 26; the character has 2 liberated stars there and the liberation of the third star asks for `monster-1`
+
+| Encounter rows of `monster-1` (place, levels, `minimumStars`) | `minimumMonsterLevel` | `placeName` |
+| --- | --- | --- |
+| place 1, 1 to 5, 1; place 2, 3 to 9, 1 | none | 中央平原 |
+| place 1, 1 to 2, 1; place 2, 3 to 9, 1 | 15 | 黑暗沼澤 |
+| place 1, 1 to 5, 1; place 2, 3 to 9, 1 | 15 | 中央平原 |
+| place 1, 1 to 5, 3; place 2, 3 to 9, 1 | none | 黑暗沼澤 |
+
+- **WHEN** the character requests `GET /api/world` with the content of a row
+- **THEN** `kills[0].placeName` of the `liberation` of `central` is as in the row
 
 ### Requirement: The recommended levels of a place follow the selected stars
 

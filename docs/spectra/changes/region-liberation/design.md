@@ -40,7 +40,133 @@
 
 ## Design Source
 
-視覺稿由 EBO-design 另外出，還沒定案（待定）：新比例成品「EBO 設計」（Y1nSuzweihhZm9NQEbZSts）的 AdventureFit（v232 已拿掉通行證與時限，仍在改）、HonourFit、CompanionsFit（正在改）。寫這份文件時沒有定案的稿，所以沒有快取檔，也沒有視覺數值表。受影響的畫面：冒險地圖上的星數與解放任務、地點條的星數與可解放標記、地點條拿掉通行證那一行、地點面板拿掉通行證列、勳章所與背包拿掉鑰匙的效果文字、傭兵所的派遣清單多出禁區四個地點。前端各階段依賴這份稿：稿到了先用 `/spectra-ingest` 把來源、快取路徑（`.spectra/design-cache/region-liberation/`）與尺寸、顏色、間距、圖示名稱補進這一節，再開始做；稿沒到之前不要自己猜視覺數值。只是「拿掉」的部分（文字、列、台詞）不需要視覺數值，可以先做。
+EBO-design 2026-12-23 交付，使用者對 v233 說「可以先定案」；v234 只改了示意內容（禁區各交 1 把鑰匙、說明區三句），畫面沒動。
+
+- 來源：成品「EBO 設計」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts，AdventureFit **v234**、HonourFit 與 CompanionsFit v233（v234 裡內容相同）。
+- 快取：`.spectra/design-cache/region-liberation/`（git 忽略，只在本機）——`AdventureFit.dc.html`（sha256 `09a9cd28…3b9f`）、`HonourFit.dc.html`（`5e0e4b97…3da3`）、`CompanionsFit.dc.html`（`ed7a38c6…9110`），2026-12-23 複製時三個雜湊都與交接檔相符；另有交接檔 `RegionStars-handoff.md`、27 張狀態截圖 `shots/<startView>.png`（左 624、右 780 高）與四張星的原圖。
+- 交接檔原件：`.design-work/work/adventurefit/handoff/RegionStars-handoff.md`。下面的數字都抄自它；標〔量〕是在定稿上量的（舞台左上為原點，624／700／780 三種高度相同），〔稿〕是讀稿的 CSS，〔定〕是 Claude 的決定（稿沒有定）。
+- 預覽某個狀態（在 `.design-work` 下）：`python3 ../.claude/skills/ebo-canvas/scripts/canvas.py play AdventureFit -c fit/src -o x -s "this.startView = 'fight';=>this.startView = '<狀態>';"`；HonourFit 用 `'desk'=>'sheetKey'`，CompanionsFit 用 `'lobby'=>'places5'`。
+- 稿上寫「大陸」的就是規格的大區。稿裡的任務名稱、數量、每顆星加的等級都是示意，正式一律照 API。
+
+AdventureFit 的 startView：
+
+| 分類 | startView |
+| --- | --- |
+| 地點條 | `loc1`、`loc3`、`loc5`（禁區）、`locReady`（可以解放）、`locBan`（戰鬥中目標達成的緞帶） |
+| 星 | `map`（1 星）、`star23`、`star13`、`star55`（全解放）、`starReady`、`starPanel`（開著地點面板）、`starBig`（三位數等級） |
+| 別的大區 | `starMagic`、`starJungle`、`tabReady`（分頁發光） |
+| 紙條 | `slipNew`、`slipGo`、`slipLong`（三個目標）、`slipDone`、`slipNext`（一個目標）、`slipPanel` |
+| 禁區 | `resMap`、`resSlip`、`resDone`、`mapRes`、`mapTemple`、`temple` |
+
+### 地圖的星膠囊
+
+| 項目 | 值 |
+| --- | --- |
+| 位置〔量〕 | x 192、y 3、寬 192、高 40（right 6），跟「‹ 冒險」同一排；地點面板開著時也在 |
+| 樣式〔稿〕 | 圓角 20、左右內距 6、z-index 2（跟分頁同層）；底 `rgb(var(--adventure-map-panel-rgb) / .55)`；內框 1px `rgb(var(--adventure-map-rule-rgb) / .32)` |
+| 每顆星 | 可按範圍 36×40、圖 32×32 置中；五顆的 x 是 198、234、270、306、342 |
+| 按下 | 可按的星縮成 .9；鎖著（不是下一顆）的沒有回饋 |
+| 圖 | 選中 `star-on`、已解放未選 `star-off`、下一顆 `star-next`（鎖＋封蠟紙條）、更後面 `star-lock` |
+| 少於五顆星的大區〔定〕 | 膠囊寬＝顆數 × 36＋12、維持 right 6；紙條尖角的算式同下（從右邊數） |
+
+切換成功的動畫：
+
+| 項目 | 值 |
+| --- | --- |
+| 調高時新亮的星 | 依序彈一下，每顆 360ms、間隔 70ms，縮放 .55 → 1.18 → 1，`cubic-bezier(.2,.9,.3,1.4)` |
+| 等級變高 | 圖釘名牌、面板的「Lv a–b」、怪物等級跳一下 600ms ease-out，縮放 1.28 → 1，55% 前是變高的顏色、之後回原色 |
+| 等級變低 | 同上，縮放 .8 → 1，55% 前是變低的顏色 |
+| 等待 | 同「前往」：450ms 還沒回來才出墨點、至少顯示 300ms（既有的共用等待） |
+
+### 解放紙條
+
+| 元素 | 位置與尺寸〔量〕 | 字 |
+| --- | --- | --- |
+| 紙條 | x 128、y 47、寬 256（right 6），內距上 15、左右 18、下 17；z-index 7，底下一層蓋滿整頁的透明層 z-index 6 | |
+| 高度 | 一個目標 137、一擊殺一交付 161、兩擊殺一交付 198（由內容撐開，不寫死） | |
+| 尖角 | 17×9、y 39，對準下一顆星的中心：`right = (4 − 已解放數) × 36 + 15.5` px | |
+| 紙〔稿〕 | 純色 `--paper-sheet` 加 CSS 雙線：`::before` 內縮 4、`3px double`、圓角 1；陰影 `drop-shadow(0 4px 8px rgb(var(--adventure-map-sheet-shadow-rgb) / .5))`。**不用九宮格圖**（使用者退過有切線的版本） | |
+| 任務名稱 | x 146、y 62、寬 220 | Noto Serif TC 900 15px、字距 .06em、行高 1.35、`--umber-deep` |
+| 目標列 | 寬 220、列上距 5，左字右數字、垂直置中 | Noto Sans TC 400 13px、行高 1.35、`--umber-deep` |
+| 小字 | 目標名下面一行、不折行 | 400 11px、`--adventure-liberation-note` |
+| 數量 | 靠右 | Cinzel 700 14px；未達成 `--umber-deep`、達成 `--adventure-offline-gain` |
+| 「解放」 | 120×36 置中（x 196）、上距 11；既有的 `popup__button` 紅底鈕 | Noto Serif TC 700 15px；底 `--seal-red`、字 `--paper`；停用 opacity .45＋grayscale .85、沒有按下回饋 |
+
+- 出現：180ms，縮放 .94 → 1 加淡入，`cubic-bezier(.2,.9,.3,1.15)`。
+- 〔量〕最長的「擊敗 智慧女神雅典娜」配「1,200 / 1,200」一行放得下；標題「解放中央大陸・2 星」這種長度放得下是依字寬的估計，階段六實機確認時用官方內容最長的標題量一次。
+
+解放成功的動畫（從收到成功的回應起算）：
+
+| 時間 | 畫面 |
+| --- | --- |
+| 0 | 紙條收起 |
+| 0～220ms | 那顆星的鎖淡掉（ease-out） |
+| 0～700ms | 那顆星彈大：.9 → 1.4（35% 時亮度 1.25 加 `--adventure-star-glow` 的金光）→ 1，停在 `star-off`；`cubic-bezier(.2,.9,.3,1.2)` |
+| 100～700ms | 一圈 32px、2px 的金圈（`--adventure-star-ring`）放大 .6 → 1.9 並淡掉（ease-out） |
+| 500～860ms | 下一顆鎖著的星換成 `star-next`，縮放 .55 → 1.18 → 1；解放第 5 星時沒有這一段 |
+
+### 可以解放的提示
+
+都是 1600ms 一輪、ease-in-out、一直循環。
+
+| 地方 | 條件 | 樣子 |
+| --- | --- | --- |
+| 地圖上下一顆星 | 選中的大區可以解放 | 兩層 drop-shadow：5px `--adventure-star-glow`、2px `--adventure-star-glow-core` |
+| 地圖上別的大區的分頁 | 那個大區可以解放、不是選中的分頁 | 同上 |
+| 地點條的星 | 所在的大區可以解放 | 星放大 1.22、4px `--adventure-star-bar-glow` 的光、亮度 1.1 |
+
+- 〔定〕`prefers-reduced-motion` 時三個提示不循環，停在最亮的那一格（固定的金光、地點條的星不放大）。
+- 目標達成的那一刻沿用既有的紅緞帶「任務達成」，下面那行是解放任務的名稱；位置與時間不改。
+
+### 冒險主畫面的地點條
+
+| 項目 | 值 |
+| --- | --- |
+| 順序 | 圖釘、地名、金星、數字、箭頭；項目間距 6、星與數字間距 2 |
+| 尺寸〔量〕 | 高 34、top 12、水平置中；「中央平原・香茅綠地」加星數時寬 232（x 79～311） |
+| 星 | 17×17，`star-on` |
+| 數字 | Noto Sans TC 700 14px、字距 0、`--adventure-star-count`（不用 Cinzel：單獨一個 1 會像字母 I） |
+| 禁區 | 沒有第二行與到期的紅光脈動，高度永遠 34；加成圖示列永遠 top 56（原本禁區是 68） |
+
+### 禁區變成一般地點後的畫面
+
+圖釘沒有紫色那一種，依推薦／偏難／偏易上色；地點面板的等級那行跟其他地點一樣，沒有通行狀態、鎖頭與鑰匙；「前往」只在選的小地區就是目前所在時停用並寫「目前在這裡」；黑曜神廟沒有小地區，面板直接列怪物、地點條只寫「黑曜神廟」；舞台沒有「到期、沒有怪物」的狀態。
+
+### HonourFit 與 CompanionsFit
+
+- 勳章所（`sheetKey`，對照 `sheetPotion`）：四種鑰匙的詳情沒有效果那行，標題下面直接接虛線與「兌換」、不留空行。背包的鑰匙文字（`frontend/src/game/bagText.ts`）同樣拿掉。
+- 傭兵所（`places5`）：派遣清單最後加一組「禁區」四個地點、共 21 個，版位不變〔量〕：清單 x 38、寬 314、清單內捲動，舞台高 624 時高 244、683 與 780 時 300；三欄、每格 100.7×42、間距 6；組名 11px 700。巴頓的禁區台詞與它的狀態拿掉。
+
+### theme.css 變數與動畫常數
+
+已有的直接用：`--adventure-map-panel-rgb`、`--adventure-map-rule-rgb`、`--paper-sheet`（#EDE4CE）、`--umber-deep`（#3A2410）、`--adventure-map-sheet-shadow-rgb`、`--adventure-offline-gain`（#2F6A4A）、`--seal-red`、`--paper`、`--adventure-map-pin-too-hard`（#C9473A，名牌的等級變高）、`--adventure-map-pin-recommended`（#2F7A6A，名牌的等級變低）。
+
+改名留用〔定〕（面板深色底上的等級跳動用，值不變）：
+
+| 原名 | 新名 | 值 |
+| --- | --- | --- |
+| `--adventure-map-pass-locked` | `--adventure-map-level-higher` | #FFB4A0 |
+| `--adventure-map-pass-open` | `--adventure-map-level-lower` | #A8E6CF |
+
+新增（名稱照交接檔的建議）：
+
+| 變數 | 值 | 用在 |
+| --- | --- | --- |
+| `--adventure-liberation-rule` | #9C876D | 紙條雙線 |
+| `--adventure-liberation-note` | #6B5334 | 紙條小字 |
+| `--adventure-star-count` | #7A4A10 | 地點條星數 |
+| `--adventure-star-bar-glow` | #F2A21E | 地點條發光 |
+| `--adventure-star-glow` | #FFD36A | 地圖發光外層、解放時的金光 |
+| `--adventure-star-glow-core` | #FFE9A8 | 地圖發光內層 |
+| `--adventure-star-ring` | #FFE09A | 解放時的金圈 |
+
+刪掉（這次之後沒人用）：`--adventure-pass`、`--adventure-map-pin-restricted`、`--adventure-map-pass`。這些都不是 `Palette` 的鍵，`palette.ts` 不用改。
+
+動畫時長放 `frontend/src/motion/timings.ts`（毫秒）：新亮的星 360（間隔 70）、等級跳動 600、紙條出現 180、鎖淡掉 220、星彈大 700、金圈 600（延後 100）、下一顆換圖 860（第 500 換）、可解放的發光一輪 1600。
+
+### 素材
+
+四張星，PNG 120×120 透明背景、顯示 32px（地點條 17px），星形位置與大小對齊、換圖不會跳。來源 `.design-work/work/regionstar/out/star-on.png`、`star-off.png`、`star-lock.png`、`star-next.png`，用 `cd tools/assets && pnpm cli design adventure <名稱> <來源圖>` 匯入成 `frontend/src/assets/adventure/star-on.webp` 等四個檔。其他圖（分頁、圖釘、面板框、緞帶）都用現有的。
 
 ## Goals / Non-Goals
 
@@ -59,7 +185,6 @@
 - 正式的解放任務內容：這次只放示範任務（目標、最低等級、鑰匙數量都是示範值；鑰匙的正式數量要連同勳章所的兌換成本一起定）。解放任務沒有獎勵欄位。
 - 解放任務的交寵物、技能等級目標：只支援擊殺與繳交道具。
 - 任務板任務的擊殺目標加最低怪物等級：Domain 的擊殺計數會支援（解放任務共用），但 `missions.json` 的 `kills` 不讀這個欄位、任務板也不顯示；要用時另開變更。
-- 世界清單的解放目標附「去哪裡打」的地點：等視覺稿確定需要再用 ingest 補。
 - 鑰匙的新取得方式與勳章所的價格：不動。
 - 重生保留比例等成長設計。
 - 各星數的平衡報告：報告仍只算 1 星；之後要定每顆星的數字時再開變更。
@@ -176,7 +301,7 @@
 - 內容：地點的 `restricted`、道具的 `key`（四把鑰匙的 `placeId`、`seconds`）欄位移除，載入時出現就報錯（免得舊草稿或試算表把它帶回來卻沒有作用）。四個地點仍屬於大區 `restricted`（禁區），這個大區跟其他四個一樣有星數與解放任務。鑰匙道具保留（分類 `Key`、名稱、圖、勳章所的兌換），不能從背包使用，沒有效果說明（留空、不另寫新說明）。
 - 規則：`PlaceMove` 的 `RESTRICTED`、`AreaKeys`、通行證到期後不遇敵與結算停在到期時刻、傭兵的 `PLACE_RESTRICTED`、禁區沒有推薦標籤（改成跟其他地點一樣比等級）。
 - API：世界清單地點的 `restricted`、`keys`、`passExpiresAt`；結算回應的 `areaPassExpiresAt`；背包與勳章所道具的 `key`。
-- 畫面：地點條第二行、地點面板的通行證列與鎖住狀態、勳章所與背包的鑰匙效果文字、傭兵所排除禁區與巴頓的禁區台詞；`theme.css` 的 `--adventure-pass`、`--adventure-map-pin-restricted`、`--adventure-map-pass`、`--adventure-map-pass-open`、`--adventure-map-pass-locked` 沒人用了就刪（樣式不寫測試）。
+- 畫面：地點條第二行、地點面板的通行證列與鎖住狀態、勳章所與背包的鑰匙效果文字、傭兵所排除禁區與巴頓的禁區台詞；`theme.css` 的 `--adventure-pass`、`--adventure-map-pin-restricted`、`--adventure-map-pass` 沒人用了就刪；`--adventure-map-pass-open`、`--adventure-map-pass-locked` 先留著，階段六改名留用（見 Design Source 的 theme.css 變數；樣式不寫測試）。
 - 後台與報告：地點表單的禁區勾選、篩選與標籤，平衡報告與報告頁的禁區標示，內容試算表的欄位。
 - 資料表：`character_area_passes` 用 `V000000042__drop_character_area_passes.sql` 刪掉（同意的範圍見 Context）。順序是先拿掉所有讀寫（`IAreaPassRepository`、`AreaPassRepository`、測試用的替身與 `AreaPassRepositoryTests`），build 與測試全綠後才加刪表的 migration、重跑 scaffold。
 
@@ -187,7 +312,19 @@
 
 ### 世界清單回報大區的星數與解放任務
 
-`GET /api/world` 每個大區多 `stars`：`selected`、`unlocked`，以及 `levels`（每顆星一筆：`stars`、`levelBonus`、`experienceMultiplier`）；再多 `liberation`：全部解放了是 null，否則是下一顆星的解放任務——`stars`（它解放的是第幾星）、`title`、`kills`（`monsterId`、`monsterName`、`count`、`minimumMonsterLevel` 或 null、`progress`，讓紙條能寫「Lv N 以上」）、`deliver`（`itemId`、`itemName`、`quantity`、`owned` 背包裡的數量）、`ready`。進度是上次結算存下的值，讀世界清單不結算（看著冒險時每場都會結算，開地圖時是新的）。每個地點的 `recommended`、`recommendation` 與地點、分區的 `monsters`（等級與有沒有出現）都照該大區目前選的星數算。前端切換星數或完成解放成功後重新要一次世界清單，不自己加等級。新畫面不用 `/api/content`，沿用冒險地圖專屬的這兩個 endpoint。
+`GET /api/world` 每個大區多 `stars`：`selected`、`unlocked`，以及 `levels`（每顆星一筆：`stars`、`levelBonus`、`experienceMultiplier`）；再多 `liberation`：全部解放了是 null，否則是下一顆星的解放任務——`stars`（它解放的是第幾星）、`title`、`kills`（`monsterId`、`monsterName`、`count`、`minimumMonsterLevel` 或 null、`placeName`、`progress`，讓紙條能寫「Lv N 以上　地點」）、`deliver`（`itemId`、`itemName`、`quantity`、`owned` 背包裡的數量）、`ready`。進度是上次結算存下的值，讀世界清單不結算（看著冒險時每場都會結算，開地圖時是新的）。每個地點的 `recommended`、`recommendation` 與地點、分區的 `monsters`（等級與有沒有出現）都照該大區目前選的星數算。前端切換星數或完成解放成功後重新要一次世界清單，不自己加等級。新畫面不用 `/api/content`，沿用冒險地圖專屬的這兩個 endpoint。
+
+`placeName`（去哪裡打；定稿的紙條每個擊殺目標都寫，稿沒有定同一隻怪出現在好幾個地點時寫哪個，以下是 Claude 的決定）：照大區 `placeIds` 的順序，第一個「有這隻怪的遭遇列、`minimumStars` 不高於角色在該大區的上限、而且有最低等級時該列 `maximumLevel`＋上限那顆星的加級到得了」的地點名稱；只給地點名、不帶小地區，不看目前選的星數（選低了打不到是玩家自己調回去的事，紙條寫的是「解得了的地方」）。載入檢查已保證前一星（就是上限那顆星）打得到，所以一定找得到。算在 Domain（解放任務的旁邊），世界清單只轉資料。
+
+### 定稿與規格不一致的三處
+
+交接檔第 13 節列的三點，都是 Claude 的決定：
+
+1. 擊殺目標的地點：補 `placeName`，規則見上一節。
+2. **Supersedes**: region-liberation / 解放成功顯示「已解放 {大區} {N} 星」3 秒。定稿的地圖頁沒有這顆膠囊的版位，成功只用那顆星的動畫表示（Design Source「解放成功的動畫」）；規格的那一句與 Scenario 已拿掉，不顯示任何文字。失敗彈窗的三句（「目標還沒達成」「道具不夠」「已經全部解放」）稿上沒有畫——稿只示範連線失敗——仍照既有的失敗彈窗規則保留：按鈕在 `ready` 才能按，這三句只會在畫面資料過期時出現。
+3. 只有 1 星的大區：稿上五個大區都是五星、沒畫這種情況，照規格——地圖不顯示膠囊、地點條不顯示星與數字。2～4 星的大區稿也沒畫，膠囊寬度的算法見 Design Source。
+
+另外兩點稿上有、原本規格沒有，這次補進規格：解放紙條平常是收著的，按下一顆鎖著的星才打開（原本寫成地圖上常駐顯示）；地點條只放一顆星加數字，不是放 N 顆星。
 
 ### 平衡報告固定算 1 星
 
@@ -233,7 +370,7 @@
 | `encounters.json` 列 | `minimumStars` | 1～5，選填，沒寫是 1 |
 | 怪物與地點的 `drops` 每筆 | `minimumMonsterLevel`、`maximumMonsterLevel` | ≥ 1 的整數，選填 |
 | `GET /api/world` 大區 | `stars` | `{ selected, unlocked, levels: [{ stars, levelBonus, experienceMultiplier }] }` |
-| `GET /api/world` 大區 | `liberation` | null 或 `{ stars, title, kills: [{ monsterId, monsterName, count, minimumMonsterLevel, progress }], deliver: [{ itemId, itemName, quantity, owned }], ready }` |
+| `GET /api/world` 大區 | `liberation` | null 或 `{ stars, title, kills: [{ monsterId, monsterName, count, minimumMonsterLevel, placeName, progress }], deliver: [{ itemId, itemName, quantity, owned }], ready }` |
 | `GET /api/world` 地點 | `restricted`、`keys`、`passExpiresAt` | 移除 |
 | `PUT /api/world/areas/{areaId}/stars` | 請求 `{ stars }` | 回應同換地點：`character`、`waitSecondsLeft`、`waitEvent`，加 `areaStars` |
 | `POST /api/world/areas/{areaId}/liberation` | 沒有請求內容 | 回應同上 |
@@ -258,7 +395,7 @@
 
 範圍：
 
-- 做：上面表格的欄位、規則、API、資料表、後台與試算表欄位、草稿值與示範任務、冒險地圖與地點條的顯示、拿掉禁區限制牽涉到的勳章所／背包／傭兵所文字。
+- 做：上面表格的欄位、規則、API、資料表、後台與試算表欄位、草稿值與示範任務、冒險地圖的星膠囊與解放紙條、地點條的星數、四張星的素材、拿掉禁區限制牽涉到的勳章所／背包／傭兵所文字。
 - 不做：Non-Goals 列的項目；任務板與任務畫面（不變）；部署 NAS（怪物重調前都不部署）。
 
 ## Risks / Trade-offs
@@ -268,7 +405,7 @@
 - [禁區沒有時限後，禁區怪的掉落與經驗可以無限掛機] → 這是使用者要的方向；禁區的數值跟其他大區一樣留給之後的平衡。鑰匙少了消耗管道，改由解放任務消耗。
 - [`DROP TABLE` 不能復原] → 通行證只是暫時的進入資格，刪掉沒有玩家損失；同意只限這張表這一次，migration 只有那一句。
 - [解放任務的進度事件借用任務的事件，前端若用 `missionId` 去查任務板的資料會查不到] → 查過 `frontend/src/game/battleEvents.ts` 只做轉換；實機確認時看戰鬥紀錄、達成牌與離開摘要，若有地方假設編號一定在任務板裡，就在同一個階段修。
-- [視覺稿未定，前端的星數與解放任務無法開始] → 前面的階段不依賴稿，可以先做完並各自通過 `check.sh`；拿掉通行證的畫面只是移除，不用等稿；也可以把依賴稿的階段拆成另一個變更。
+- [定稿的五個大區都是五星，少於五星與只有一星的版位沒有畫] → 官方內容五個大區都是五星；其他顆數照 Design Source 的算法，測試內容的一星大區不顯示。
 - [任務數遠超過 15 項（40 項）] → tasks 分成七個階段，每個階段結束都能 build、測試全綠；建議的拆法見 tasks 開頭。
 - [把星數調高後傭兵在同大區跟著變難] → 見「星數套用在那個大區的每一場戰鬥」，可以調回去。
 - [示範任務選的怪物在其他變更裡被移除] → `central-continent-monsters` 的程式與內容都已在 develop（只剩任務 7.1 匯入怪物圖，不動內容檔），所以不用等它封存（主 session 的判斷；使用者 2026-12-23 說可以請 dev 開始）；載入檢查會擋下指向不存在怪物的解放任務。
@@ -282,5 +419,4 @@
 
 ## Open Questions
 
-- 視覺稿（「EBO 設計」AdventureFit v232、HonourFit、CompanionsFit）還沒定案；定案後 ingest 補 Design Source，並確認地圖上解放任務的版位需不需要世界清單多給資料（例如目標怪在哪個地點）。
 - 示範值待定案：每顆星的加級與倍率、各解放任務的目標與最低等級、禁區各星要繳交的鑰匙種類與數量（連同勳章所的兌換成本）。

@@ -2,13 +2,36 @@
 
 ### Requirement: The map shows and changes the stars of a continent
 
-For the continent of the selected tab, the map SHALL show the stars the character has selected and how many are liberated, from the `stars` of that area in the world list, and SHALL let the player choose any star from 1 to the liberated number; a star above the liberated number SHALL be shown as not available and SHALL NOT be choosable. A continent with only one star SHALL show no star control. Choosing a star other than the selected one SHALL send `PUT /api/world/areas/{areaId}/stars` with the waiting ink dots and the failure popup of "Waiting and failures". After it succeeds the map SHALL stay open, SHALL request `GET /api/world` again and SHALL show that area's recommended level ranges, recommendation labels and monster levels as the new response gives them; the screen SHALL NOT work out levels itself. When the character is in that continent, the change SHALL be treated as a move is in "Map and moving" and "Settling on entry and polling": battles not yet played SHALL be discarded, the stage SHALL show no monster until the next encounter, the wait SHALL follow the response's `waitSecondsLeft` and `waitEvent`, and a response to a request sent before the change SHALL be discarded when it arrives after the change succeeded. The control's placement and look SHALL follow the EBO-design handoff recorded in this change's design.
+For the continent of the selected tab, the map SHALL show one star per entry of `stars.levels` of that area in the world list, in a capsule in the top row beside the back control; the capsule SHALL stay shown and usable while the place panel is open, SHALL change to the other continent's stars when another tab is selected, and SHALL NOT be shown while the world list is loading. A continent with only one star SHALL show no capsule. Each star SHALL be in exactly one of four states:
+
+| State | Which stars | Pressing it |
+| --- | --- | --- |
+| selected | the stars 1 to `stars.selected` | selects that number of stars; pressing the star whose number equals `stars.selected` does nothing |
+| liberated | the stars above `stars.selected` up to `stars.unlocked` | selects that number of stars |
+| next | the star `stars.unlocked` + 1, when the area's `liberation` is not null | opens or closes the liberation slip (see "The map shows and completes the liberation mission of a continent") and sends no request |
+| locked | every star after the next one | nothing: it SHALL NOT be a control |
+
+The capsule SHALL be labelled for assistive technology "星數 S，已解放到 U" with S the selected and U the liberated number; each star SHALL be labelled "N 星", followed by "，未解放" when it is next or locked, and the star whose number equals `stars.selected` SHALL be reported as pressed.
+
+Selecting a number of stars other than the selected one SHALL send `PUT /api/world/areas/{areaId}/stars` at once, without a confirmation, with the waiting ink dots and the failure popup of "Waiting and failures"; while the request is in flight and after it fails, the stars, the recommended ranges and the monster levels SHALL stay as they were. After it succeeds the map SHALL stay open, SHALL request `GET /api/world` again and SHALL show that area's stars, recommended level ranges, recommendation labels, pins and monster levels as the new response gives them; the screen SHALL NOT work out levels itself. When the character is in that continent, the change SHALL be treated as a move is in "Map and moving" and "Settling on entry and polling": battles not yet played SHALL be discarded, the stage SHALL show no monster until the next encounter, the wait SHALL follow the response's `waitSecondsLeft` and `waitEvent`, and a response to a request sent before the change SHALL be discarded when it arrives after the change succeeded. Changing the stars of another continent SHALL NOT discard battles nor change the stage. The capsule's placement, the four star pictures and the animations of a change SHALL follow the Design Source of this change's design.
+
+#### Scenario: The four states of the stars
+
+- **GIVEN** the world list gives 中央大陸 five `levels`, `selected` 2, `unlocked` 3 and a `liberation` with `stars` 4
+- **WHEN** the map shows 中央大陸
+- **THEN** the capsule is labelled "星數 2，已解放到 3", the stars 1 and 2 are selected with the second reported as pressed, the third is liberated, the fourth is the next star labelled "4 星，未解放", and the fifth is locked and is not a control
 
 #### Scenario: Raising the stars of the current continent
 
 - **GIVEN** the character is in 中央平原 (recommended 1 to 5) with 2 liberated stars and 1 selected star in 中央大陸, whose second star has `levelBonus` 12, and the map is open on 中央大陸
-- **WHEN** the player chooses two stars
+- **WHEN** the player presses the second star
 - **THEN** one `PUT /api/world/areas/central/stars` with `stars` 2 is sent, and after it succeeds the map is still open, shows two stars selected, and the 中央平原 panel shows the recommended range 13 to 17 and its monsters 12 levels higher, as the new world list gives them
+
+#### Scenario: Lowering the stars and pressing the selected star
+
+- **GIVEN** 中央大陸 has 3 liberated and 3 selected stars
+- **WHEN** the player presses the third star, and then the first star
+- **THEN** the first press sends nothing, and the second sends one `PUT /api/world/areas/central/stars` with `stars` 1
 
 #### Scenario: Battles not yet played are discarded
 
@@ -16,16 +39,21 @@ For the continent of the selected tab, the map SHALL show the stars the characte
 - **WHEN** the player changes that continent's stars and the request succeeds
 - **THEN** that battle is not played, the stage shows no monster, and the next monster shown comes from a request sent after the change
 
-#### Scenario: A star that is not liberated cannot be chosen
+#### Scenario: Stars that are not liberated cannot be selected
 
 - **GIVEN** a continent with five stars of which 2 are liberated
 - **WHEN** the player presses the third star
-- **THEN** no request is sent and the selected stars stay as they were
+- **THEN** no request is sent, the selected stars stay as they were and the liberation slip opens; the fourth and fifth stars are not controls
+
+#### Scenario: Every star is liberated
+
+- **WHEN** the map shows a continent with five `levels`, `unlocked` 5 and a null `liberation`
+- **THEN** every star is selected or liberated and none is next or locked
 
 #### Scenario: A continent with one star
 
 - **WHEN** the map shows a continent whose `stars` has one level
-- **THEN** no star control is shown for it
+- **THEN** no capsule is shown for it
 
 #### Scenario: The change fails
 
@@ -34,31 +62,64 @@ For the continent of the selected tab, the map SHALL show the stars the characte
 
 ### Requirement: The map shows and completes the liberation mission of a continent
 
-For the continent of the selected tab whose `liberation` in the world list is not null, the map SHALL show that liberation mission: its `title`, one line per kill target with the monster's name, "Lv N 以上" when the target has `minimumMonsterLevel` N, and "progress / count", and one line per delivery with the item's name and "owned / quantity" with owned limited to quantity. It SHALL offer the control `解放`, enabled only while the liberation's `ready` is true. A continent whose `liberation` is null SHALL show no liberation mission and no `解放` control. The map SHALL NOT offer accepting or abandoning, and the missions screen SHALL NOT show liberation missions.
+For the continent of the selected tab whose `liberation` in the world list is not null, pressing the next star SHALL open the liberation slip below the capsule, and pressing it again SHALL close it; the slip SHALL be closed when the map opens and when another tab is selected. While the slip is open, a press anywhere outside it, the stars and the tabs included, SHALL only close it. The slip SHALL show, from that `liberation`:
 
-Pressing `解放` SHALL send `POST /api/world/areas/{areaId}/liberation` with the waiting ink dots and the failure popup of "Waiting and failures". After it succeeds the map SHALL stay open, SHALL request `GET /api/world` again, SHALL show the continent's stars and liberation mission as the new response gives them (one more star choosable, the selected star unchanged, and the mission of the star after it or none), and SHALL show a capsule "已解放 " followed by the continent's name, a space, the liberated star's number and " 星" for 3 seconds. Completing SHALL NOT discard battles, change the stage or change the wait. The failure popup SHALL read "目標還沒達成" for `OBJECTIVE_INCOMPLETE`, "道具不夠" for `ITEMS_MISSING` and "已經全部解放" for `STARS_ALL_LIBERATED`. The placement and look of the mission and of the control SHALL follow the EBO-design handoff recorded in this change's design.
+- its `title`;
+- one line per kill target in the given order: "擊敗 " followed by `monsterName`; below it a small note with "Lv N 以上", a full-width space and `placeName` when the target has `minimumMonsterLevel` N, and `placeName` alone when it has none; and at the right "progress / count";
+- one line per delivery in the given order: "交付 " followed by `itemName`, no note, and at the right "owned / quantity" with owned limited to quantity;
+- the control `解放`, enabled only while the liberation's `ready` is true; while it is disabled it SHALL give no press feedback (see the `action-feedback` capability).
+
+Numbers on the slip SHALL be written with thousands separators, and a line whose target is full SHALL be marked as reached. The slip SHALL NOT offer accepting or abandoning and SHALL show no reward and no instruction text; the missions screen SHALL NOT show liberation missions. A continent whose `liberation` is null SHALL have no next star and no slip.
+
+While the liberation of the selected continent is `ready`, its next star SHALL be marked as ready to liberate; a tab of another continent whose liberation is `ready` SHALL be marked the same way while it is not the selected tab. No mark SHALL be shown otherwise.
+
+Pressing `解放` SHALL send `POST /api/world/areas/{areaId}/liberation` at once, without a confirmation, with the waiting ink dots and the failure popup of "Waiting and failures"; the control SHALL NOT change its look while waiting. When it fails, the slip SHALL stay open and the stars and the progress SHALL stay as they were; the failure popup SHALL read "目標還沒達成" for `OBJECTIVE_INCOMPLETE`, "道具不夠" for `ITEMS_MISSING` and "已經全部解放" for `STARS_ALL_LIBERATED`. After it succeeds the slip SHALL close, the map SHALL stay open, SHALL request `GET /api/world` again and SHALL show the continent's stars as the new response gives them: the liberated star becomes a liberated star, the selected stars do not change, and the star after it becomes the next star when the new `liberation` is not null. The success SHALL be shown by the animation of that star alone; no capsule and no text SHALL announce it. Completing SHALL NOT discard battles, change the stage or change the wait. The placement and look of the slip, the ready marks and the animation SHALL follow the Design Source of this change's design.
 
 #### Scenario: A liberation mission in progress
 
-- **GIVEN** the world list gives 中央大陸 a `liberation` with `stars` 2, `title` "解放中央大陸・2 星", a kill target of 飛兔 with `progress` 12 of `count` 30 and `minimumMonsterLevel` 15, a delivery of 藥草 with `owned` 7 of `quantity` 5, and `ready` false
-- **WHEN** the map shows 中央大陸
-- **THEN** it shows "解放中央大陸・2 星", a line with 飛兔, "Lv 15 以上" and "12 / 30", a line with 藥草 and "5 / 5", and `解放` is disabled
+- **GIVEN** the world list gives 魔法王國 a `liberation` with `stars` 3, `title` "解放魔法王國・3 星", a kill target of 黑沼法師 with `progress` 12 of `count` 30, `minimumMonsterLevel` 46 and `placeName` 黑暗沼澤, a delivery of 藥草 with `owned` 7 of `quantity` 5, and `ready` false
+- **WHEN** the player presses the next star of 魔法王國
+- **THEN** the slip shows "解放魔法王國・3 星", a line "擊敗 黑沼法師" with the note "Lv 46 以上　黑暗沼澤" and "12 / 30", a line "交付 藥草" with "5 / 5" marked as reached, and `解放` is disabled
+
+#### Scenario: A target without a minimum level and a large count
+
+- **GIVEN** a `liberation` whose only kill target is 飛兔 with `progress` 1200 of `count` 1200, no `minimumMonsterLevel` and `placeName` 中央平原
+- **WHEN** the slip is open
+- **THEN** the line reads "擊敗 飛兔" with the note "中央平原" and "1,200 / 1,200" marked as reached
+
+#### Scenario: A press outside closes the slip only
+
+- **GIVEN** the slip of 中央大陸 is open and the first star is liberated and not selected
+- **WHEN** the player presses the first star
+- **THEN** the slip closes and no request is sent
+
+#### Scenario: Ready marks
+
+- **GIVEN** the liberations of 中央大陸 and 熱帶雨林 are both `ready` and the selected tab is 中央大陸
+- **WHEN** the map is shown
+- **THEN** the next star of 中央大陸 and the tab of 熱帶雨林 are marked as ready to liberate, and the tab of 中央大陸 is not
 
 #### Scenario: Completing from the map
 
-- **GIVEN** 中央大陸 has 1 liberated star and its `liberation` is `ready`
+- **GIVEN** 中央大陸 has 1 liberated star, its `liberation` is `ready` and its slip is open
 - **WHEN** the player presses `解放` and the request succeeds
-- **THEN** one `POST /api/world/areas/central/liberation` is sent, the map stays open, the world list is requested again, two stars are choosable with one still selected, the mission shown is the one the new world list gives, "已解放 中央大陸 2 星" shows for 3 seconds, and the battle being played goes on
+- **THEN** one `POST /api/world/areas/central/liberation` is sent, the slip closes, the map stays open, the world list is requested again, the second star is liberated with one star still selected, the third star is the next star, no capsule or text announces the liberation, and the battle being played goes on
+
+#### Scenario: Liberating the last star
+
+- **GIVEN** a continent with five stars, 4 liberated, whose `liberation` is `ready`
+- **WHEN** the player presses `解放` and the new world list gives a null `liberation`
+- **THEN** the fifth star is liberated and no star is next
 
 #### Scenario: Every star is liberated
 
 - **WHEN** the map shows a continent whose `liberation` is null
-- **THEN** no liberation mission and no `解放` control are shown
+- **THEN** there is no next star, no slip and no `解放` control
 
 #### Scenario: The completion is refused
 
 - **WHEN** the player presses `解放` and the server answers with `ITEMS_MISSING`
-- **THEN** the failure popup reads "道具不夠" and the map keeps showing the stars and the mission it showed before
+- **THEN** the failure popup reads "道具不夠", the slip stays open and the map keeps showing the stars and the mission it showed before
 
 ### Requirement: Location bar
 
@@ -76,28 +137,39 @@ The top of the screen SHALL show the current location as "place・sub place" (th
 
 ### Requirement: The location bar shows the stars of the current area
 
-The location bar SHALL show the number of stars selected for the area of the current place, taken from `areaStars` of the latest response among the settlements (`POST /api/adventure/offline`, `POST /api/adventure/advance`), a move, a change of stars and a liberation, when `areaStars.total` is above 1; when `total` is 1 it SHALL show no stars. While `areaStars.liberationReady` is true the bar SHALL also carry a mark that the area can be liberated, and SHALL carry none otherwise. The stars and the mark SHALL be display only: clicking the bar SHALL still open the map, and the stars SHALL NOT be changeable from the bar. Their placement and look SHALL follow the EBO-design handoff recorded in this change's design.
+When `areaStars.total` is above 1, the location bar SHALL show, between the location and the arrow, one star picture followed by the number of stars selected for the area of the current place (one picture and a number, also when the number is 1), taken from `areaStars` of the latest response among the settlements (`POST /api/adventure/offline`, `POST /api/adventure/advance`), a move, a change of stars and a liberation; when `total` is 1 it SHALL show neither. While `areaStars.liberationReady` is true the star SHALL be marked as ready to liberate, and SHALL carry no mark otherwise. The star, the number and the mark SHALL be display only: clicking the bar SHALL still open the map, and the stars SHALL NOT be changeable from the bar. The bar SHALL keep its one-line height in every place, and the bar with the longest official location and the stars SHALL NOT touch the back control or the settings gear. Their placement and look SHALL follow the Design Source of this change's design.
 
 #### Scenario: Stars on the bar
 
 - **WHEN** a settlement answers with `areaStars` of `selected` 2, `total` 5 and `liberationReady` false
-- **THEN** the location bar shows 2 stars and no liberation mark
+- **THEN** the location bar shows the star picture with "2" after the location and no ready mark
+
+#### Scenario: One selected star of five
+
+- **WHEN** a settlement answers with `areaStars` of `selected` 1 and `total` 5
+- **THEN** the location bar shows the star picture with "1"
 
 #### Scenario: The bar follows a change of stars
 
-- **GIVEN** the bar shows 2 stars
+- **GIVEN** the bar shows "2"
 - **WHEN** the player selects three stars for the current continent on the map and the request succeeds
-- **THEN** the bar shows 3 stars
+- **THEN** the bar shows "3"
 
 #### Scenario: An area with one star
 
 - **WHEN** a settlement answers with `areaStars` of `total` 1
-- **THEN** the location bar shows no stars
+- **THEN** the location bar shows no star and no number
 
 #### Scenario: The area can be liberated
 
 - **WHEN** a settlement answers with `areaStars.liberationReady` true
-- **THEN** the location bar carries the liberation mark
+- **THEN** the star on the location bar is marked as ready to liberate
+
+#### Scenario: The mark goes after liberating
+
+- **GIVEN** the star on the bar is marked as ready to liberate
+- **WHEN** the player liberates the current continent on the map and the response has `areaStars.liberationReady` false
+- **THEN** the star on the bar carries no mark
 
 ## MODIFIED Requirements
 
@@ -132,7 +204,7 @@ The stage SHALL show the battle background of the current place, one shared hero
 | Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
 | The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
-| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
+| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. A liberation mission whose kill targets become full shows the same ribbon with the liberation's title. |
 
 Before the first encounter is played, the stage SHALL show no monster and no name plate.
 
@@ -232,7 +304,7 @@ Moving, every settings press and every skill slot change SHALL use the shared wa
 
 ### Requirement: Map and moving
 
-Clicking the location bar SHALL open the map as a full page and request `GET /api/world`. The map SHALL have one tab per continent and one pin per place of the selected continent, opening on the continent of the current place. Clicking a pin SHALL open the place panel with the place's name, its recommended level range, and the label "推薦", "偏難" or "偏易" from the world list. Every place SHALL be shown the same way: the panel SHALL NOT show a pass row, a key count or a locked state, and "前往" SHALL NOT depend on keys.
+Clicking the location bar SHALL open the map as a full page and request `GET /api/world`. The map SHALL have one tab per continent and one pin per place of the selected continent, opening on the continent of the current place. Clicking a pin SHALL open the place panel with the place's name, its recommended level range, and the label "推薦", "偏難" or "偏易" from the world list. Every place SHALL be shown the same way: a pin SHALL take its kind only from the place's recommendation label, the panel SHALL NOT show a pass row, a key count or a locked state, and "前往" SHALL NOT depend on keys.
 
 The panel SHALL list the place's sub places as cards; the selected sub place starts as the character's own when the panel is for the current place and the first one otherwise. Below them the panel SHALL list the monsters of the selected sub place from the world list (the place's own list when it has no sub places) under the heading "sub place・出現的怪物" (or "出現的怪物"), each with its name, "Lv" and level, and "常見" or "稀有". The monster list SHALL scroll inside the panel.
 
