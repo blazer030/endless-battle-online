@@ -10,7 +10,7 @@ import type {
   WaitEvent,
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import { BattlePlayback, gainsMastery, stageEventsOf, type PlaybackItem } from "./battlePlayback"
 import { applyToStage, initialStageState, type StageState } from "./stageModel"
 import { describePlaybackItem } from "./battleLog"
@@ -90,6 +90,7 @@ function response(
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,
+    areaStars: oneStar,
   }
 }
 

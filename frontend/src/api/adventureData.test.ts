@@ -199,6 +199,7 @@ const advanceDto = {
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: levelUpDto,
+  areaStars: { selected: 1, total: 1, liberationReady: false },
 }
 
 const parseFailure = (value: unknown): ParseError => {
@@ -359,6 +360,7 @@ test("converts an interval event", () => {
 // 規格 A move keeps the wait in view：移動回應的等待只會是間隔或住宿
 test("converts the wait of a move", () => {
   const character = asApiDto(makeCharacter({ placeId: 2 }))
+  const areaStars = { selected: 1, total: 1, liberationReady: false }
   const waitEvent = {
     type: "rest",
     atSeconds: 2,
@@ -372,17 +374,18 @@ test("converts the wait of a move", () => {
     character,
     waitSecondsLeft: 12.5,
     waitEvent,
+    areaStars,
   })
 
   expect(moved).toMatchObject({ waitSecondsLeft: 12.5, waitEvent })
   expect(moved.character.placeId).toBe(2)
   expect(
-    MoveConverter.toVo({ character, waitSecondsLeft: 0, waitEvent: null }).waitEvent,
+    MoveConverter.toVo({ character, waitSecondsLeft: 0, waitEvent: null, areaStars }).waitEvent,
   ).toBeNull()
   const round = { type: "round", atSeconds: 0, round: 1 }
-  expect(() => MoveConverter.toVo({ character, waitSecondsLeft: 3, waitEvent: round })).toThrow(
-    ParseError,
-  )
+  expect(() =>
+    MoveConverter.toVo({ character, waitSecondsLeft: 3, waitEvent: round, areaStars }),
+  ).toThrow(ParseError)
 })
 
 // 規格 The wait in progress is reported on every settlement：advance 與 offline 也帶剩餘秒數與等待事件
@@ -405,6 +408,23 @@ test("converts the wait reported by an advance and by entering", () => {
   expect(AdvanceConverter.toVo(advanceDto)).toMatchObject({ waitSecondsLeft: 0, waitEvent: null })
   const round = { type: "round", atSeconds: 0, round: 1 }
   expect(parseFailure({ ...waiting, waitEvent: round }).path).toBe("advance.waitEvent.type")
+})
+
+// 結算、進場與移動的回應都帶目前大區的星數
+test("converts the stars of the current area", () => {
+  const areaStars = { selected: 2, total: 5, liberationReady: true }
+
+  expect(AdvanceConverter.toVo({ ...advanceDto, areaStars }).areaStars).toEqual(areaStars)
+  expect(AdventureOfflineConverter.toVo({ ...advanceDto, offline, areaStars }).areaStars).toEqual(
+    areaStars,
+  )
+  const move = {
+    character: asApiDto(makeCharacter()),
+    waitSecondsLeft: 0,
+    waitEvent: null,
+    areaStars,
+  }
+  expect(MoveConverter.toVo(move).areaStars).toEqual(areaStars)
 })
 
 test("AdvanceConverter_RejectsAnUnknownEventType", () => {

@@ -87,6 +87,10 @@ export type ApiClient = {
   setSkillSlots: (slots: SkillSlotCommand[]) => Promise<SkillOverviewVo>
   getWorld: () => Promise<WorldAreaVo[]>
   moveTo: (placeId: number, subPlace: number | null) => Promise<MoveVo>
+  // 換大區的星數；人在那個大區時同移動，還沒播的戰鬥不算數
+  selectStars: (areaId: string, stars: number) => Promise<MoveVo>
+  // 完成大區下一顆星的解放任務
+  liberate: (areaId: string) => Promise<MoveVo>
   getInventory: () => Promise<InventoryVo>
   // quantity 只用於補給品：從那一格分出幾個放到補給欄
   equip: (inventoryId: number, quantity?: number) => Promise<InventoryVo>
@@ -270,6 +274,14 @@ export const createApiClient = (options: {
     moveTo: async (placeId, subPlace) =>
       MoveConverter.toVo(
         await requestJson<unknown>("/api/world/location", "PUT", { placeId, subPlace }),
+      ),
+    selectStars: async (areaId, stars) =>
+      MoveConverter.toVo(
+        await requestJson<unknown>(`/api/world/areas/${areaId}/stars`, "PUT", { stars }),
+      ),
+    liberate: async (areaId) =>
+      MoveConverter.toVo(
+        await requestJson<unknown>(`/api/world/areas/${areaId}/liberation`, "POST"),
       ),
     getInventory: () => requestInventory("/api/inventory", "GET"),
     equip: (inventoryId, quantity) =>

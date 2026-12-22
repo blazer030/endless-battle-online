@@ -37,16 +37,74 @@ export type WorldPlace = {
   readonly monsters: readonly PlaceMonster[]
 }
 
-type WorldAreaVoParams = { id: string; name: string; places: WorldPlace[] }
+// 第 stars 顆星：那個星數下怪物的加級與經驗倍率
+export type AreaStar = {
+  readonly stars: number
+  readonly levelBonus: number
+  readonly experienceMultiplier: number
+}
+
+// selected 是目前選的星數，unlocked 是已解放的上限；levels 每顆星一筆
+export type AreaStars = {
+  readonly selected: number
+  readonly unlocked: number
+  readonly levels: readonly AreaStar[]
+}
+
+// minimumMonsterLevel 是 null 時不限等級
+export type LiberationKill = {
+  readonly monsterId: string
+  readonly monsterName: string
+  readonly count: number
+  readonly minimumMonsterLevel: number | null
+  readonly placeName: string
+  readonly progress: number
+}
+
+export type LiberationDelivery = {
+  readonly itemId: string
+  readonly itemName: string
+  readonly quantity: number
+  readonly owned: number
+}
+
+// 解放第 stars 顆星的任務；ready 表示可以解放
+export type Liberation = {
+  readonly stars: number
+  readonly title: string
+  readonly kills: readonly LiberationKill[]
+  readonly deliver: readonly LiberationDelivery[]
+  readonly ready: boolean
+}
+
+// 角色所在大區的星數：結算、移動、換星數與解放的回應都帶；total 是那個大區共有幾顆星
+export type CurrentAreaStars = {
+  readonly selected: number
+  readonly total: number
+  readonly liberationReady: boolean
+}
+
+type WorldAreaVoParams = {
+  id: string
+  name: string
+  stars: AreaStars
+  liberation: Liberation | null
+  places: WorldPlace[]
+}
 
 export class WorldAreaVo {
   readonly id: string
   readonly name: string
+  readonly stars: AreaStars
+  // 下一顆星的解放任務；全部解放時 null
+  readonly liberation: Liberation | null
   readonly places: readonly WorldPlace[]
 
   private constructor(params: WorldAreaVoParams) {
     this.id = params.id
     this.name = params.name
+    this.stars = params.stars
+    this.liberation = params.liberation
     this.places = params.places
   }
 

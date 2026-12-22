@@ -12,6 +12,7 @@ import {
   type OfflineReport,
   type WaitEvent,
 } from "../game/battleEvents"
+import type { CurrentAreaStars } from "../game/world"
 import { CharacterConverter, toBaseStats } from "./characterData"
 import {
   parseArray,
@@ -339,6 +340,15 @@ const toWaitEvent = (value: unknown, path: string): WaitEvent => {
   throw new ParseError(`${path}.type`, "間隔或住宿")
 }
 
+const toCurrentAreaStars = (value: unknown, path: string): CurrentAreaStars => {
+  const dto = parseObject(value, path)
+  return {
+    selected: parseNumber(dto.selected, `${path}.selected`),
+    total: parseNumber(dto.total, `${path}.total`),
+    liberationReady: parseBoolean(dto.liberationReady, `${path}.liberationReady`),
+  }
+}
+
 const toAdvanceParams = (value: unknown, path: string) => {
   const dto = parseObject(value, path)
   return {
@@ -351,6 +361,7 @@ const toAdvanceParams = (value: unknown, path: string) => {
     waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
     waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
     levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),
+    areaStars: toCurrentAreaStars(dto.areaStars, `${path}.areaStars`),
   }
 }
 
@@ -376,6 +387,7 @@ export const MoveConverter = {
       character: CharacterConverter.toVo(dto.character, `${path}.character`),
       waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
       waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
+      areaStars: toCurrentAreaStars(dto.areaStars, `${path}.areaStars`),
     })
   },
 }

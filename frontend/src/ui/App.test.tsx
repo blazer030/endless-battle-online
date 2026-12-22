@@ -64,6 +64,8 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   setSkillSlots: vi.fn(),
   getWorld: vi.fn(),
   moveTo: vi.fn(),
+  selectStars: vi.fn(),
+  liberate: vi.fn(),
   getInventory: vi.fn(),
   equip: vi.fn(),
   unequip: vi.fn(),

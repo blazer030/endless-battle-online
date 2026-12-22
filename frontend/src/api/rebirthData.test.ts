@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { RebirthPreviewVo, RebirthResultVo } from "../game/rebirth"
 import { asApiDto } from "../test/apiDto"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import { ParseError } from "./parse"
 import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 
@@ -66,6 +66,7 @@ const offlineDto = {
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: null,
+  areaStars: oneStar,
   offline: {
     awaySeconds: 7200,
     capped: false,

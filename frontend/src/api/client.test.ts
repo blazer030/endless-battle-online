@@ -13,6 +13,7 @@ import {
   makeMissionBoard,
   makePets,
   makeSummary,
+  oneStar,
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
 import { InventoryConverter } from "./inventoryData"
@@ -31,6 +32,7 @@ const advanceBody = {
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: null,
+  areaStars: oneStar,
 }
 
 // 只驗證路徑與方法的測試共用：同時可當成角色，也帶著夾帶的角色
@@ -47,6 +49,7 @@ const inventoryBodyFor = (path: string): unknown => {
       buff: null,
       offline: null,
       levelUp: null,
+      areaStars: oneStar,
     }
   if (path.startsWith("/api/inventory") || path.startsWith("/api/shop/")) return makeInventory()
   return anyBody
@@ -64,6 +67,7 @@ const missionCompletionBody = {
   levelsGained: 0,
   pet: null,
   levelUp: null,
+  areaStars: oneStar,
 }
 
 // 寵物、傭兵、勳章的回應依路徑給對應的本體
@@ -292,6 +296,8 @@ test("request_HasNoReasons_WhenProblemOmitsThem", async () => {
   expect((error as ApiError).reasons).toEqual([])
 })
 
+const areaStars = { selected: 2, total: 5, liberationReady: false }
+
 test("worldCalls_UseTheirEndpoints", async () => {
   const fetchMock = vi
     .fn()
@@ -300,7 +306,7 @@ test("worldCalls_UseTheirEndpoints", async () => {
         jsonResponse(
           path === "/api/world"
             ? []
-            : { character: makeCharacter(), waitSecondsLeft: 0, waitEvent: null },
+            : { character: makeCharacter(), waitSecondsLeft: 0, waitEvent: null, areaStars },
         ),
       ),
     )
@@ -309,6 +315,8 @@ test("worldCalls_UseTheirEndpoints", async () => {
   await client.getWorld()
   await client.moveTo(2, 1)
   await client.moveTo(20, null)
+  await client.selectStars("central", 2)
+  await client.liberate("central")
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
     init.method,
@@ -319,11 +327,18 @@ test("worldCalls_UseTheirEndpoints", async () => {
     ["GET", "/api/world", undefined],
     ["PUT", "/api/world/location", { placeId: 2, subPlace: 1 }],
     ["PUT", "/api/world/location", { placeId: 20, subPlace: null }],
+    ["PUT", "/api/world/areas/central/stars", { stars: 2 }],
+    ["POST", "/api/world/areas/central/liberation", undefined],
   ])
 })
 
 test("moveTo_ReadsTheCharacterOfTheMove", async () => {
-  const body = { character: makeCharacter({ placeId: 2 }), waitSecondsLeft: 0, waitEvent: null }
+  const body = {
+    character: makeCharacter({ placeId: 2 }),
+    waitSecondsLeft: 0,
+    waitEvent: null,
+    areaStars,
+  }
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(body)))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
 
@@ -539,6 +554,7 @@ test("useItem_ReturnsTheUseResult", async () => {
     buff: null,
     offline: null,
     levelUp: null,
+    areaStars: oneStar,
   }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(body))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
@@ -721,6 +737,7 @@ test("rebirth_PostsWithoutABody", async () => {
       waitSecondsLeft: 0,
       waitEvent: null,
       levelUp: null,
+      areaStars: oneStar,
       offline: {
         awaySeconds: 0,
         capped: false,

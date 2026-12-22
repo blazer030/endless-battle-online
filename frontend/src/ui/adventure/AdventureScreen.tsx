@@ -49,6 +49,8 @@ export type AdventureApi = Pick<
   | "getSkills"
   | "getWorld"
   | "moveTo"
+  | "selectStars"
+  | "liberate"
   | "updateSettings"
   | "setSkillSlots"
 >

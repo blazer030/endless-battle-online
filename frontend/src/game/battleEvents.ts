@@ -1,5 +1,6 @@
 // 冒險推進的結果（來自 /api/adventure/advance），由 api/adventureData.ts 轉換
 import type { AttackKind, BaseStats, CharacterVo, DamageType } from "./character"
+import type { CurrentAreaStars } from "./world"
 
 export const combatSides = ["Player", "Monster", "Pet"] as const
 
@@ -284,6 +285,7 @@ type AdvanceVoParams = {
   waitSecondsLeft: number
   waitEvent: WaitEvent | null
   levelUp: LevelUpReport | null
+  areaStars: CurrentAreaStars
 }
 
 export class AdvanceVo {
@@ -301,6 +303,7 @@ export class AdvanceVo {
   readonly waitEvent: WaitEvent | null
   // 整段結算升的級；沒升級是 null
   readonly levelUp: LevelUpReport | null
+  readonly areaStars: CurrentAreaStars
 
   protected constructor(params: AdvanceVoParams) {
     this.events = params.events
@@ -311,6 +314,7 @@ export class AdvanceVo {
     this.waitSecondsLeft = params.waitSecondsLeft
     this.waitEvent = params.waitEvent
     this.levelUp = params.levelUp
+    this.areaStars = params.areaStars
   }
 
   static create(params: AdvanceVoParams): AdvanceVo {
@@ -325,19 +329,23 @@ type MoveVoParams = {
   character: CharacterVo
   waitSecondsLeft: number
   waitEvent: WaitEvent | null
+  areaStars: CurrentAreaStars
 }
 
+// 移動、換星數與解放的回應
 export class MoveVo {
   readonly character: CharacterVo
   // 到下一場遭遇可以開始的秒數；沒有等待時 0
   readonly waitSecondsLeft: number
   // 移動那次結算以間隔或住宿收尾時的那個事件
   readonly waitEvent: WaitEvent | null
+  readonly areaStars: CurrentAreaStars
 
   protected constructor(params: MoveVoParams) {
     this.character = params.character
     this.waitSecondsLeft = params.waitSecondsLeft
     this.waitEvent = params.waitEvent
+    this.areaStars = params.areaStars
   }
 
   static create(params: MoveVoParams): MoveVo {

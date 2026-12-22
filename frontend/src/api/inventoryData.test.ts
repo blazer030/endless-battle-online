@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { InventoryVo } from "../game/inventory"
-import { makeCharacter, makeInventory, makeItem, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeInventory, makeItem, makeSummary, oneStar } from "../test/fixtures"
 import { InventoryConverter, ItemUseConverter } from "./inventoryData"
 import { ParseError } from "./parse"
 import { asApiDto } from "../test/apiDto"
@@ -257,6 +257,7 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,
+    areaStars: oneStar,
     offline: {
       awaySeconds: 7200,
       capped: false,

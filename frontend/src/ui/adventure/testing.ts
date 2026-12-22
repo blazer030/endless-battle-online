@@ -19,9 +19,9 @@ import {
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
 import type { CharacterVo } from "../../game/character"
-import type { PlaceMonster, WorldAreaVo } from "../../game/world"
+import type { CurrentAreaStars, PlaceMonster, WorldAreaVo } from "../../game/world"
 import { InnVo } from "../../game/inn"
-import { makeCharacter, makePlace, makeSummary } from "../../test/fixtures"
+import { makeCharacter, makePlace, makeStars, makeSummary, oneStar } from "../../test/fixtures"
 import type { AdventureApi } from "./AdventureScreen"
 
 // 示範角色：收尾者・戰士 Lv 9，在中央平原・香茅綠地（同 AdventureFit）
@@ -45,6 +45,7 @@ type ResponseParts = {
   waitEvent?: WaitEvent | null
   mercenary?: MercenaryReport | null
   levelUp?: LevelUpReport | null
+  areaStars?: CurrentAreaStars
 }
 
 const responseParams = ({
@@ -56,6 +57,7 @@ const responseParams = ({
   waitEvent = null,
   mercenary = null,
   levelUp = null,
+  areaStars = oneStar,
 }: ResponseParts) => ({
   events,
   summary: makeSummary(summary),
@@ -65,6 +67,7 @@ const responseParams = ({
   waitSecondsLeft,
   waitEvent,
   levelUp,
+  areaStars,
 })
 
 export const advanceResponse = (parts: ResponseParts = {}) =>
@@ -83,7 +86,8 @@ export const moveResponse = (
   character: CharacterVo,
   waitSecondsLeft = 0,
   waitEvent: WaitEvent | null = null,
-) => MoveVo.create({ character, waitSecondsLeft, waitEvent })
+  areaStars: CurrentAreaStars = oneStar,
+) => MoveVo.create({ character, waitSecondsLeft, waitEvent, areaStars })
 
 export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEvent => ({
   type: "encounter",
@@ -228,6 +232,8 @@ export const createAdventureApi = (overrides: Partial<AdventureApi> = {}): Adven
   getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [], lodging: null, restFee: 0 })),
   getWorld: vi.fn(() => new Promise<never>(() => {})),
   moveTo: vi.fn(() => new Promise<never>(() => {})),
+  selectStars: vi.fn(() => new Promise<never>(() => {})),
+  liberate: vi.fn(() => new Promise<never>(() => {})),
   updateSettings: vi.fn(() => new Promise<never>(() => {})),
   setSkillSlots: vi.fn(() => new Promise<never>(() => {})),
   ...overrides,
@@ -250,6 +256,8 @@ export const world = (): WorldAreaVo[] => [
   {
     id: "central",
     name: "中央大陸",
+    stars: makeStars(),
+    liberation: null,
     places: [
       makePlace({
         id: 1,
@@ -268,6 +276,8 @@ export const world = (): WorldAreaVo[] => [
   {
     id: "restricted",
     name: "禁區",
+    stars: makeStars(),
+    liberation: null,
     places: [
       makePlace({
         id: 17,

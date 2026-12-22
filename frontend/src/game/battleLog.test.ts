@@ -9,7 +9,7 @@ import { stageCuesFor } from "./stageModel"
 import type { LogLineKind } from "./battleLog"
 import { BattlePlayback, type PlaybackItem } from "./battlePlayback"
 import { AdvanceVo } from "./battleEvents"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import type {
   AttackEvent,
   BattleEvent,
@@ -1123,6 +1123,7 @@ test("兩場各自升級是兩筆", () => {
       waitSecondsLeft: 0,
       waitEvent: null,
       levelUp: null,
+      areaStars: oneStar,
     }),
     0,
   )
@@ -1760,6 +1761,7 @@ test("describePlaybackItem_WritesFollowUpsBetweenTheHitsOfASkill", () => {
       waitSecondsLeft: 0,
       waitEvent: null,
       levelUp: null,
+      areaStars: oneStar,
     }),
     0,
   )

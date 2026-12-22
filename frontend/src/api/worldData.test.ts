@@ -58,7 +58,50 @@ const caveDto = {
   recommendation: "TooHard",
 }
 
-const areaDto = { id: "central", name: "中央大陸", places: [plainDto, caveDto] }
+const starsDto = {
+  selected: 2,
+  unlocked: 3,
+  levels: [
+    { stars: 1, levelBonus: 0, experienceMultiplier: 1 },
+    { stars: 2, levelBonus: 12, experienceMultiplier: 1.2 },
+    { stars: 3, levelBonus: 26, experienceMultiplier: 1.4 },
+    { stars: 4, levelBonus: 43, experienceMultiplier: 1.7 },
+    { stars: 5, levelBonus: 63, experienceMultiplier: 2 },
+  ],
+}
+
+const liberationDto = {
+  stars: 4,
+  title: "解放中央大陸・4 星",
+  kills: [
+    {
+      monsterId: "monster-7",
+      monsterName: "魔女",
+      count: 30,
+      minimumMonsterLevel: 46,
+      placeName: "黑暗沼澤",
+      progress: 12,
+    },
+    {
+      monsterId: "monster-9",
+      monsterName: "飛兔",
+      count: 10,
+      minimumMonsterLevel: null,
+      placeName: "中央平原",
+      progress: 10,
+    },
+  ],
+  deliver: [{ itemId: "item-1", itemName: "藥草", quantity: 5, owned: 7 }],
+  ready: false,
+}
+
+const areaDto = {
+  id: "central",
+  name: "中央大陸",
+  stars: starsDto,
+  liberation: liberationDto,
+  places: [plainDto, caveDto],
+}
 
 const parseFailure = (value: unknown): ParseError => {
   try {
@@ -109,4 +152,16 @@ test("WorldConverter_RejectsAnUnknownMonsterFrequency", () => {
   expect(parseFailure({ ...areaDto, places: [place] }).path).toBe(
     "area.places[0].monsters[0].frequency",
   )
+})
+
+// 大區的星數與解放任務，擊殺目標帶地點名
+test("WorldConverter_KeepsTheStarsAndTheLiberation", () => {
+  const area = WorldConverter.toVo(areaDto)
+
+  expect(area.stars).toEqual(starsDto)
+  expect(area.liberation).toEqual(liberationDto)
+})
+
+test("WorldConverter_AnAreaWithEveryStarLiberatedHasNoLiberation", () => {
+  expect(WorldConverter.toVo({ ...areaDto, liberation: null }).liberation).toBeNull()
 })

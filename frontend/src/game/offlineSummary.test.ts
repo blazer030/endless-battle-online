@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import {
   AdventureOfflineVo,
   type AdvanceSummary,
@@ -32,6 +32,7 @@ const offlineVo = (
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,
+    areaStars: oneStar,
     offline: report(offline),
   })
 

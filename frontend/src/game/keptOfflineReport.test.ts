@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import { AdventureOfflineVo } from "./battleEvents"
 import { KeptOfflineReport } from "./keptOfflineReport"
 
@@ -14,6 +14,7 @@ const settled = (awaySeconds: number, fights: number) =>
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,
+    areaStars: oneStar,
     offline: {
       awaySeconds,
       capped: false,

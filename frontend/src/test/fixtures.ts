@@ -10,7 +10,7 @@ import {
   type ObtainedItem,
   type StatBonus,
 } from "../game/inventory"
-import type { WorldAreaVo, WorldPlace } from "../game/world"
+import type { AreaStars, CurrentAreaStars, WorldAreaVo, WorldPlace } from "../game/world"
 import { AdventureOfflineVo, type AdvanceSummary, type LevelUpReport } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { CreationOptionsVo } from "../game/creationOptions"
@@ -184,11 +184,29 @@ export const makePlace = (overrides: Partial<WorldPlace> & Pick<WorldPlace, "id"
   return place
 }
 
+// 結算回應裡只有一顆星的大區：地點條不顯示星
+export const oneStar: CurrentAreaStars = { selected: 1, total: 1, liberationReady: false }
+
+// 大區的星：total 顆，第二顆起各加 12、26、43、63 級（同正式內容）
+export const makeStars = (selected = 1, unlocked = selected, total = 1): AreaStars => ({
+  selected,
+  unlocked,
+  levels: [
+    { stars: 1, levelBonus: 0, experienceMultiplier: 1 },
+    { stars: 2, levelBonus: 12, experienceMultiplier: 1.2 },
+    { stars: 3, levelBonus: 26, experienceMultiplier: 1.4 },
+    { stars: 4, levelBonus: 43, experienceMultiplier: 1.7 },
+    { stars: 5, levelBonus: 63, experienceMultiplier: 2 },
+  ].slice(0, total),
+})
+
 // 中央大陸、魔法王國、禁區各取幾個地區；黑曜神廟當成一般地區，方便測沒有子地區的移動
 export const makeWorld = (): WorldAreaVo[] => [
   {
     id: "central",
     name: "中央大陸",
+    stars: makeStars(),
+    liberation: null,
     places: [
       makePlace({ id: 1, name: "中央平原", current: true, recommendation: "Recommended" }),
       makePlace({
@@ -202,6 +220,8 @@ export const makeWorld = (): WorldAreaVo[] => [
   {
     id: "magic",
     name: "魔法王國",
+    stars: makeStars(),
+    liberation: null,
     places: [
       makePlace({
         id: 2,
@@ -214,6 +234,8 @@ export const makeWorld = (): WorldAreaVo[] => [
   {
     id: "forbidden",
     name: "禁區",
+    stars: makeStars(),
+    liberation: null,
     places: [
       makePlace({
         id: 17,
@@ -707,6 +729,7 @@ export const makeOffline = (
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,
+    areaStars: oneStar,
     offline: {
       awaySeconds: 0,
       capped: false,

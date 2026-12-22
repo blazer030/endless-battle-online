@@ -13,6 +13,7 @@ import {
   makeMercenaryOverview,
   makePets,
   makePlace,
+  makeStars,
   makeWorld,
 } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
@@ -250,6 +251,8 @@ const officialWorld = () => {
   return officialAreas.map(([name, places]) => ({
     id: name,
     name,
+    stars: makeStars(),
+    liberation: null,
     places: places.map((place) => {
       id += 1
       return makePlace({ id, name: place })

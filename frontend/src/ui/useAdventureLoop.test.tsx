@@ -11,7 +11,7 @@ import {
   PollIntervalMilliseconds,
   RequestTimeoutMilliseconds,
 } from "../motion/timings"
-import { makeCharacter, makeSummary } from "../test/fixtures"
+import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import { useAdventureLoop } from "./useAdventureLoop"
 
 const character: CharacterVo = makeCharacter()
@@ -25,6 +25,7 @@ const emptyResponse: AdvanceVo = {
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: null,
+  areaStars: oneStar,
 }
 
 const wolfEncounter: BattleEvent = {
@@ -80,6 +81,8 @@ const createFakeApi = (
   setSkillSlots: vi.fn(),
   getWorld: vi.fn(),
   moveTo: vi.fn(),
+  selectStars: vi.fn(),
+  liberate: vi.fn(),
   getInventory: vi.fn(),
   equip: vi.fn(),
   unequip: vi.fn(),
