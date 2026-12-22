@@ -252,25 +252,19 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync(cancellationToken));
     }
 
-    // 每個角色每個地區一列；DATETIME(6) 保留到微秒
+    // 每個地點都能直接進出：沒有通行證的表
     [Fact]
-    public async Task Schema_HasAreaPassTable()
+    public async Task AreaPass_TableIsGone()
     {
-        var characterId = await CreateCharacterAsync();
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var at = new DateTime(2026, 10, 22, 1, 2, 3, 456, DateTimeKind.Utc).AddTicks(7890);
-
         await using var context = database.CreateDbContext();
-        context.CharacterAreaPasses.Add(new CharacterAreaPass { CharacterId = characterId, PlaceId = 17, ExpiresAt = at });
-        await context.SaveChangesAsync(cancellationToken);
 
-        await using var reader = database.CreateDbContext();
-        var pass = await reader.CharacterAreaPasses.SingleAsync(row => row.CharacterId == characterId, cancellationToken);
-        Assert.Equal((17, at), (pass.PlaceId, pass.ExpiresAt));
+        var leftovers = await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT TABLE_NAME AS Value FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'character_area_passes'
+            """).ToListAsync(TestContext.Current.CancellationToken);
 
-        await using var second = database.CreateDbContext();
-        second.CharacterAreaPasses.Add(new CharacterAreaPass { CharacterId = characterId, PlaceId = 17, ExpiresAt = at });
-        await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync(cancellationToken));
+        Assert.Empty(leftovers);
     }
 
     // 每個角色每種密藥一列；倍率 DECIMAL(4,2)、時刻 DATETIME(6) 保留到微秒
