@@ -95,6 +95,8 @@ public partial class Character
 
     public virtual Account Account { get; set; } = null!;
 
+    public virtual ICollection<CharacterAreaStar> CharacterAreaStars { get; set; } = new List<CharacterAreaStar>();
+
     public virtual ICollection<CharacterBuff> CharacterBuffs { get; set; } = new List<CharacterBuff>();
 
     public virtual ICollection<CharacterEquipment> CharacterEquipments { get; set; } = new List<CharacterEquipment>();

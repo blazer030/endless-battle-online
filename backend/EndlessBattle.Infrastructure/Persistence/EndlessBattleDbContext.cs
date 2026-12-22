@@ -16,6 +16,8 @@ public partial class EndlessBattleDbContext : DbContext
 
     public virtual DbSet<Character> Characters { get; set; }
 
+    public virtual DbSet<CharacterAreaStar> CharacterAreaStars { get; set; }
+
     public virtual DbSet<CharacterBuff> CharacterBuffs { get; set; }
 
     public virtual DbSet<CharacterEquipment> CharacterEquipments { get; set; }
@@ -163,6 +165,28 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasForeignKey<Character>(d => d.AccountId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_characters_account");
+        });
+
+        modelBuilder.Entity<CharacterAreaStar>(entity =>
+        {
+            entity.HasKey(e => new { e.CharacterId, e.AreaId }).HasName("PRIMARY");
+
+            entity.ToTable("character_area_stars");
+
+            entity.Property(e => e.CharacterId).HasColumnName("character_id");
+            entity.Property(e => e.AreaId)
+                .HasMaxLength(32)
+                .HasColumnName("area_id");
+            entity.Property(e => e.LiberationProgress)
+                .HasColumnType("json")
+                .HasColumnName("liberation_progress");
+            entity.Property(e => e.SelectedStars).HasColumnName("selected_stars");
+            entity.Property(e => e.UnlockedStars).HasColumnName("unlocked_stars");
+
+            entity.HasOne(d => d.Character).WithMany(p => p.CharacterAreaStars)
+                .HasForeignKey(d => d.CharacterId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_character_area_stars_character");
         });
 
         modelBuilder.Entity<CharacterBuff>(entity =>
