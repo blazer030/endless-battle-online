@@ -47,7 +47,7 @@ public class WorldCodecTests
         Assert.Equal(1.5, areas.Single(area => area.Name == "測試大陸").ExperienceMultiplier);
         Assert.All(areas.Where(area => area.Name != "測試大陸"), area => Assert.Equal(1, area.ExperienceMultiplier));
         var cave = places.Single(place => place.Name == "測試洞窟");
-        Assert.Equal([new MonsterDropRecord { ItemId = "test-ore", DropRarity = 3 }], cave.Drops);
+        Assert.Equal([new MonsterDropRecord { ItemId = "test-ore", DropRarity = 3, MinimumMonsterLevel = null, MaximumMonsterLevel = null }], cave.Drops);
         Assert.All(places.Where(place => place.Name != "測試洞窟"), place => Assert.Empty(place.Drops));
         Assert.Equal(edited["world.json"], new AreaCodec().Write(areas, edited)["world.json"]);
         Assert.Equal(edited["world.json"], new PlaceCodec().Write(places, edited)["world.json"]);

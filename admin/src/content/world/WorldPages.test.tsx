@@ -8,7 +8,7 @@ import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import { ContentParseError } from "../shared/parse"
 import { AreaConverter, PlaceConverter, type AreaDto, type PlaceDto } from "./WorldConverter"
 import { itemRecords } from "../monsters/testData"
-import { areas, placeDto, places } from "./testData"
+import { areas, firstStar, placeDto, places } from "./testData"
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -50,6 +50,18 @@ describe("AreaConverter", () => {
       name: "南方大陸",
       placeIds: [2, 3],
       experienceMultiplier: 1.5,
+      stars: [
+        firstStar,
+        {
+          levelBonus: 12,
+          experienceMultiplier: 1.2,
+          liberation: {
+            title: "解放南方大陸・2 星",
+            kills: [{ monsterId: "monster-1", count: 30, minimumMonsterLevel: 13 }],
+            deliver: [{ itemId: "item-7", quantity: 5 }],
+          },
+        },
+      ],
     }
 
     expect(AreaConverter.toDto(AreaConverter.toVo(dto))).toEqual(dto)
@@ -58,7 +70,11 @@ describe("AreaConverter", () => {
 
 describe("PlaceConverter", () => {
   it("keeps every field through toVo and toDto", () => {
-    const dto = placeDto({ drops: [{ itemId: "item-7", dropRarity: 40 }] })
+    const dto = placeDto({
+      drops: [
+        { itemId: "item-7", dropRarity: 40, minimumMonsterLevel: null, maximumMonsterLevel: 12 },
+      ],
+    })
 
     expect(PlaceConverter.toDto(PlaceConverter.toVo(dto))).toEqual(dto)
   })
@@ -159,8 +175,8 @@ describe("PlaceListPage", () => {
 
     await waitFor(() => expect(lastBody<PlaceDto>(calls, "PUT")).toBeDefined())
     expect(lastBody<PlaceDto>(calls, "PUT").drops).toEqual([
-      { itemId: "item-7", dropRarity: 40 },
-      { itemId: "item-204", dropRarity: 90 },
+      { itemId: "item-7", dropRarity: 40, minimumMonsterLevel: null, maximumMonsterLevel: null },
+      { itemId: "item-204", dropRarity: 90, minimumMonsterLevel: null, maximumMonsterLevel: null },
     ])
   })
 

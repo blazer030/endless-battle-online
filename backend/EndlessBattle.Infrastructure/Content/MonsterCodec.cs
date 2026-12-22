@@ -69,7 +69,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         EncounterRate = entry.EncounterRate,
         Experience = entry.Experience,
         Money = entry.Money,
-        Drops = entry.Drops.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
+        Drops = entry.Drops.Select(DropFileEntry.ToRecord).ToList(),
         Skills = skills.Select(skill => new MonsterSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }).ToList(),
         ExclusiveMissionId = entry.MissionId,
         IsNpc = entry.Npc == true,
@@ -104,7 +104,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         EncounterRate = record.EncounterRate,
         Experience = record.Experience,
         Money = record.Money,
-        Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
+        Drops = record.Drops.Select(DropFileEntry.From).ToList(),
         Strength = record.Strength,
         Intelligence = record.Intelligence,
         MissionId = record.ExclusiveMissionId,
@@ -145,7 +145,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         public required int Money { get; init; }
 
-        public required IReadOnlyList<MonsterDropEntry> Drops { get; init; }
+        public required IReadOnlyList<DropFileEntry> Drops { get; init; }
 
         public required int Strength { get; init; }
 
@@ -195,13 +195,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? Hatchable { get; init; }
-    }
-
-    private sealed record MonsterDropEntry
-    {
-        public required string ItemId { get; init; }
-
-        public required int DropRarity { get; init; }
     }
 
     private sealed record MonsterSkillEntry

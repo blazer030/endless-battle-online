@@ -1,3 +1,4 @@
+import type { DropFormValues } from "../shared/drops"
 import type { ContentElement } from "../shared/elements"
 import { MonsterVo } from "./MonsterVo"
 import { defaultHatchable, defaultRarity, type MonsterRarity } from "./rarity"
@@ -33,7 +34,7 @@ export type MonsterFormValues = {
   // 新增時留白（必填），表單檢查擋下才不會送出
   experience: number | null
   money: number
-  drops: { itemId: string; dropRarity: number }[]
+  drops: DropFormValues[]
   skills: { skillId: string; level: number; activationRate: number }[]
   // 空字串代表「無」：下拉選單的值不能是 null
   exclusiveMissionId: string

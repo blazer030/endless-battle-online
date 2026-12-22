@@ -103,6 +103,11 @@ public sealed record MonsterDropRecord
 
     // 越大越難掉
     public required int DropRarity { get; init; }
+
+    // 遇到時的怪物等級在這個範圍才會掉；null 那一端不限
+    public required int? MinimumMonsterLevel { get; init; }
+
+    public required int? MaximumMonsterLevel { get; init; }
 }
 
 public sealed record MonsterSkillRecord

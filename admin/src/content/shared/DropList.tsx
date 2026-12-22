@@ -46,7 +46,13 @@ export function DropList() {
               />
             </Space>
           ))}
-          <Button onClick={() => add({ dropRarity: 100 })}>新增掉落</Button>
+          <Button
+            onClick={() =>
+              add({ dropRarity: 100, minimumMonsterLevel: null, maximumMonsterLevel: null })
+            }
+          >
+            新增掉落
+          </Button>
         </Form.Item>
       )}
     </Form.List>

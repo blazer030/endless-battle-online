@@ -13,8 +13,48 @@ public sealed record AreaRecord : IContentRecord
     // 大區裡每個地點的經驗倍率；內容檔沒寫是 1
     public required double ExperienceMultiplier { get; init; }
 
+    // 依序是每一顆星；內容檔沒寫時只有一顆（加級 0、倍率 1）
+    public required IReadOnlyList<AreaStarRecord> Stars { get; init; }
+
     [JsonIgnore]
     public string RecordId => Id;
+}
+
+public sealed record AreaStarRecord
+{
+    // 這顆星的怪物等級加幾級
+    public required int LevelBonus { get; init; }
+
+    public required double ExperienceMultiplier { get; init; }
+
+    // 解放這顆星要完成的任務；第一顆星一開始就有，是 null
+    public required LiberationRecord? Liberation { get; init; }
+}
+
+public sealed record LiberationRecord
+{
+    public required string Title { get; init; }
+
+    public required IReadOnlyList<LiberationKillRecord> Kills { get; init; }
+
+    public required IReadOnlyList<LiberationDeliveryRecord> Deliver { get; init; }
+}
+
+public sealed record LiberationKillRecord
+{
+    public required string MonsterId { get; init; }
+
+    public required int Count { get; init; }
+
+    // 遇到時至少要幾級才算；null 不限
+    public required int? MinimumMonsterLevel { get; init; }
+}
+
+public sealed record LiberationDeliveryRecord
+{
+    public required string ItemId { get; init; }
+
+    public required int Quantity { get; init; }
 }
 
 public sealed record PlaceRecord : IContentRecord
@@ -49,6 +89,9 @@ public sealed record EncounterRecord : IContentRecord
     public required int MinimumLevel { get; init; }
 
     public required int MaximumLevel { get; init; }
+
+    // 大區選到幾星以上才會出現；內容檔沒寫是 1
+    public required int MinimumStars { get; init; }
 
     [JsonIgnore]
     public string RecordId => Id;

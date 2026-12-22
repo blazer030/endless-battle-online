@@ -34,7 +34,7 @@ public class AdminEncounterTests(MySqlDatabaseFixture database)
 
         Assert.Equal("2:2:monster-7", (string)row!["id"]!);
         Assert.Equal(
-            ["id", "placeId", "subPlace", "monsterId", "minimumLevel", "maximumLevel"],
+            ["id", "placeId", "subPlace", "monsterId", "minimumLevel", "maximumLevel", "minimumStars"],
             row.Select(property => property.Key));
         Assert.Equal((2, 2, "monster-7", 1, 1), ((int)row["placeId"]!, (int)row["subPlace"]!, (string)row["monsterId"]!, (int)row["minimumLevel"]!, (int)row["maximumLevel"]!));
 
@@ -71,7 +71,7 @@ public class AdminEncounterTests(MySqlDatabaseFixture database)
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var row = new JsonObject { ["placeId"] = 20, ["subPlace"] = null, ["monsterId"] = "test-sprite", ["minimumLevel"] = 2, ["maximumLevel"] = 4 };
+        var row = new JsonObject { ["placeId"] = 20, ["subPlace"] = null, ["monsterId"] = "test-sprite", ["minimumLevel"] = 2, ["maximumLevel"] = 4, ["minimumStars"] = 1 };
 
         var response = await client.PostAsJsonAsync("/admin/content/encounters", row, CancellationToken);
 

@@ -12,6 +12,7 @@ export const EncounterConverter = {
       monsterId: parseString(dto.monsterId, `${path}.monsterId`),
       minimumLevel: parseNumber(dto.minimumLevel, `${path}.minimumLevel`),
       maximumLevel: parseNumber(dto.maximumLevel, `${path}.maximumLevel`),
+      minimumStars: parseNumber(dto.minimumStars, `${path}.minimumStars`),
     })
   },
 
@@ -23,6 +24,7 @@ export const EncounterConverter = {
       monsterId: vo.monsterId,
       minimumLevel: vo.minimumLevel,
       maximumLevel: vo.maximumLevel,
+      minimumStars: vo.minimumStars,
     }
   },
 }

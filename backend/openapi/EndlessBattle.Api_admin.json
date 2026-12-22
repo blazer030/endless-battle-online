@@ -1403,7 +1403,8 @@
           "id",
           "name",
           "placeIds",
-          "experienceMultiplier"
+          "experienceMultiplier",
+          "stars"
         ],
         "type": "object",
         "properties": {
@@ -1423,6 +1424,40 @@
           "experienceMultiplier": {
             "type": "number",
             "format": "double"
+          },
+          "stars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AreaStarRecord"
+            }
+          }
+        }
+      },
+      "AreaStarRecord": {
+        "required": [
+          "levelBonus",
+          "experienceMultiplier",
+          "liberation"
+        ],
+        "type": "object",
+        "properties": {
+          "levelBonus": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experienceMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "liberation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiberationRecord"
+              }
+            ]
           }
         }
       },
@@ -1786,7 +1821,8 @@
           "subPlace",
           "monsterId",
           "minimumLevel",
-          "maximumLevel"
+          "maximumLevel",
+          "minimumStars"
         ],
         "type": "object",
         "properties": {
@@ -1815,6 +1851,10 @@
             "format": "int32"
           },
           "maximumLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumStars": {
             "type": "integer",
             "format": "int32"
           }
@@ -2861,6 +2901,71 @@
           }
         }
       },
+      "LiberationDeliveryRecord": {
+        "required": [
+          "itemId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiberationKillRecord": {
+        "required": [
+          "monsterId",
+          "count",
+          "minimumMonsterLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LiberationRecord": {
+        "required": [
+          "title",
+          "kills",
+          "deliver"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiberationKillRecord"
+            }
+          },
+          "deliver": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiberationDeliveryRecord"
+            }
+          }
+        }
+      },
       "LowHitPointsRecord": {
         "required": [
           "below",
@@ -2952,7 +3057,9 @@
       "MonsterDropRecord": {
         "required": [
           "itemId",
-          "dropRarity"
+          "dropRarity",
+          "minimumMonsterLevel",
+          "maximumMonsterLevel"
         ],
         "type": "object",
         "properties": {
@@ -2961,6 +3068,20 @@
           },
           "dropRarity": {
             "type": "integer",
+            "format": "int32"
+          },
+          "minimumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maximumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }

@@ -188,7 +188,9 @@ describe("MonsterFormModal", () => {
     await save(dialog)
 
     await waitFor(() => expect(lastBody(calls, "PUT")?.exclusiveMissionId).toBe("mission-2"))
-    expect(lastBody(calls, "PUT").drops).toEqual([{ itemId: "item-204", dropRarity: 90 }])
+    expect(lastBody(calls, "PUT").drops).toEqual([
+      { itemId: "item-204", dropRarity: 90, minimumMonsterLevel: null, maximumMonsterLevel: null },
+    ])
   })
 
   it("does not offer daily missions as the exclusive mission", async () => {
@@ -203,7 +205,13 @@ describe("MonsterFormModal", () => {
   })
 
   it("narrows long choice lists by name or id and tells same-named items apart", async () => {
-    renderMonsters({}, [monsterDto({ drops: [{ itemId: "item-1", dropRarity: 5 }] })])
+    renderMonsters({}, [
+      monsterDto({
+        drops: [
+          { itemId: "item-1", dropRarity: 5, minimumMonsterLevel: null, maximumMonsterLevel: null },
+        ],
+      }),
+    ])
     const dialog = await openEdit()
     const itemChoices = within(dialog).getByRole("combobox", { name: "掉落道具 1" })
 

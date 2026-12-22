@@ -1,8 +1,28 @@
+import type { DropVo } from "../shared/drops"
+
+// 第 1 顆星一開始就有，liberation 是 null；minimumMonsterLevel 為 null 表示不限
+export type LiberationVo = {
+  readonly title: string
+  readonly kills: readonly {
+    readonly monsterId: string
+    readonly count: number
+    readonly minimumMonsterLevel: number | null
+  }[]
+  readonly deliver: readonly { readonly itemId: string; readonly quantity: number }[]
+}
+
+export type AreaStarVo = {
+  readonly levelBonus: number
+  readonly experienceMultiplier: number
+  readonly liberation: LiberationVo | null
+}
+
 type AreaVoParams = {
   id: string
   name: string
   placeIds: readonly number[]
   experienceMultiplier: number
+  stars: readonly AreaStarVo[]
 }
 
 export class AreaVo {
@@ -10,12 +30,14 @@ export class AreaVo {
   readonly name: string
   readonly placeIds: readonly number[]
   readonly experienceMultiplier: number
+  readonly stars: readonly AreaStarVo[]
 
   private constructor(params: AreaVoParams) {
     this.id = params.id
     this.name = params.name
     this.placeIds = params.placeIds
     this.experienceMultiplier = params.experienceMultiplier
+    this.stars = params.stars
   }
 
   static create(params: AreaVoParams): AreaVo {
@@ -23,15 +45,13 @@ export class AreaVo {
   }
 }
 
-export type PlaceDropVo = { readonly itemId: string; readonly dropRarity: number }
-
 type PlaceVoParams = {
   id: number
   name: string
   subPlaceNames: readonly string[]
   recommendedMinimum: number
   recommendedMaximum: number
-  drops: readonly PlaceDropVo[]
+  drops: readonly DropVo[]
 }
 
 export class PlaceVo {
@@ -40,7 +60,7 @@ export class PlaceVo {
   readonly subPlaceNames: readonly string[]
   readonly recommendedMinimum: number
   readonly recommendedMaximum: number
-  readonly drops: readonly PlaceDropVo[]
+  readonly drops: readonly DropVo[]
 
   private constructor(params: PlaceVoParams) {
     this.id = params.id

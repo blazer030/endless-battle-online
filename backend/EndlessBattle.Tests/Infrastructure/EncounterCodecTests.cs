@@ -22,7 +22,7 @@ public class EncounterCodecTests
         var records = codec.Read(files);
 
         Assert.Equal(
-            new EncounterRecord { PlaceId = 1, SubPlace = 1, MonsterId = "test-sprite", MinimumLevel = 1, MaximumLevel = 1 },
+            new EncounterRecord { PlaceId = 1, SubPlace = 1, MonsterId = "test-sprite", MinimumLevel = 1, MaximumLevel = 1, MinimumStars = 1 },
             records[0]);
         Assert.Equal("1:1:test-sprite", records[0].Id);
         Assert.Equal("20:0:test-guardian", records.Single(record => record.MonsterId == "test-guardian").Id);

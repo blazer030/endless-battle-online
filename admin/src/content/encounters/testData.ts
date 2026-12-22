@@ -9,6 +9,7 @@ export const encounterDto = (overrides: Partial<EncounterDto> = {}): EncounterDt
     monsterId: "monster-1",
     minimumLevel: 1,
     maximumLevel: 1,
+    minimumStars: 1,
     ...overrides,
   }
   return { ...row, id: `${row.placeId}:${row.subPlace ?? 0}:${row.monsterId}` }
@@ -45,6 +46,7 @@ export const encounters = [
     monsterId: "monster-2",
     minimumLevel: 8,
     maximumLevel: 10,
+    minimumStars: 2,
   }),
   encounterDto({ placeId: 0, subPlace: null, monsterId: "monster-192" }),
 ]

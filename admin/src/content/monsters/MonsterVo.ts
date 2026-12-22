@@ -1,7 +1,6 @@
+import type { DropVo } from "../shared/drops"
 import type { ContentElement } from "../shared/elements"
 import type { MonsterRarity } from "./rarity"
-
-export type MonsterDropVo = { readonly itemId: string; readonly dropRarity: number }
 
 export type MonsterSkillVo = {
   readonly skillId: string
@@ -38,7 +37,7 @@ type MonsterVoParams = {
   experience: number
   // 打贏的基本金錢（Lv 1 的值）
   money: number
-  drops: readonly MonsterDropVo[]
+  drops: readonly DropVo[]
   skills: readonly MonsterSkillVo[]
   exclusiveMissionId: string | null
   isNpc: boolean
@@ -77,7 +76,7 @@ export class MonsterVo {
   readonly encounterRate: number
   readonly experience: number
   readonly money: number
-  readonly drops: readonly MonsterDropVo[]
+  readonly drops: readonly DropVo[]
   readonly skills: readonly MonsterSkillVo[]
   readonly exclusiveMissionId: string | null
   readonly isNpc: boolean

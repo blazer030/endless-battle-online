@@ -1,5 +1,6 @@
 import type { components } from "../../api/schema"
 import { contentElements } from "../shared/elements"
+import { parseDrop } from "../shared/drops"
 import {
   parseArray,
   parseBoolean,
@@ -58,13 +59,7 @@ export const MonsterConverter = {
       encounterRate: parseNumber(dto.encounterRate, field("encounterRate")),
       experience: parseNumber(dto.experience, field("experience")),
       money: parseNumber(dto.money, field("money")),
-      drops: parseArray(dto.drops, field("drops"), (item, itemPath) => {
-        const drop = parseObject(item, itemPath)
-        return {
-          itemId: parseString(drop.itemId, `${itemPath}.itemId`),
-          dropRarity: parseNumber(drop.dropRarity, `${itemPath}.dropRarity`),
-        }
-      }),
+      drops: parseArray(dto.drops, `${path}.drops`, parseDrop),
       skills: parseArray(dto.skills, field("skills"), (item, itemPath) => {
         const skill = parseObject(item, itemPath)
         return {

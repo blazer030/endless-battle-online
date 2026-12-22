@@ -26,6 +26,7 @@ type EncounterFormValues = {
   monsterId: string | null
   minimumLevel: number
   maximumLevel: number
+  minimumStars: number
 }
 
 const blankEncounterValues: EncounterFormValues = {
@@ -34,6 +35,7 @@ const blankEncounterValues: EncounterFormValues = {
   monsterId: null,
   minimumLevel: 1,
   maximumLevel: 1,
+  minimumStars: 1,
 }
 
 const encounterToValues = (encounter: EncounterVo): EncounterFormValues => ({
@@ -42,6 +44,7 @@ const encounterToValues = (encounter: EncounterVo): EncounterFormValues => ({
   monsterId: encounter.monsterId,
   minimumLevel: encounter.minimumLevel,
   maximumLevel: encounter.maximumLevel,
+  minimumStars: encounter.minimumStars,
 })
 
 // 必填欄位由表單規則擋下，送出時都有值
@@ -52,6 +55,7 @@ const encounterFromValues = (values: EncounterFormValues): EncounterVo =>
     monsterId: values.monsterId ?? "",
     minimumLevel: values.minimumLevel,
     maximumLevel: values.maximumLevel,
+    minimumStars: values.minimumStars,
   })
 
 // 分區編號從 1 開始，對應地點的分區名稱順序

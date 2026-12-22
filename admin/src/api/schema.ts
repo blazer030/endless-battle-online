@@ -1548,6 +1548,14 @@ export interface components {
             placeIds: number[];
             /** Format: double */
             experienceMultiplier: number;
+            stars: components["schemas"]["AreaStarRecord"][];
+        };
+        AreaStarRecord: {
+            /** Format: int32 */
+            levelBonus: number;
+            /** Format: double */
+            experienceMultiplier: number;
+            liberation: null | components["schemas"]["LiberationRecord"];
         };
         /** @enum {unknown} */
         AttackKind: "Physical" | "Magic" | null;
@@ -1664,6 +1672,8 @@ export interface components {
             minimumLevel: number;
             /** Format: int32 */
             maximumLevel: number;
+            /** Format: int32 */
+            minimumStars: number;
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";
@@ -1926,6 +1936,23 @@ export interface components {
             /** Format: double */
             spirit: number;
         };
+        LiberationDeliveryRecord: {
+            itemId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        LiberationKillRecord: {
+            monsterId: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            minimumMonsterLevel: null | number;
+        };
+        LiberationRecord: {
+            title: string;
+            kills: components["schemas"]["LiberationKillRecord"][];
+            deliver: components["schemas"]["LiberationDeliveryRecord"][];
+        };
         LowHitPointsRecord: {
             /** Format: int32 */
             below: number;
@@ -1958,6 +1985,10 @@ export interface components {
             itemId: string;
             /** Format: int32 */
             dropRarity: number;
+            /** Format: int32 */
+            minimumMonsterLevel: null | number;
+            /** Format: int32 */
+            maximumMonsterLevel: null | number;
         };
         /** @enum {unknown} */
         MonsterRarity: "Common" | "Uncommon" | "Rare" | "Legendary" | null;

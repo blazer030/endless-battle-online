@@ -6,6 +6,7 @@ import { namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { ContentListLayout, contentPageSize } from "../shared/ContentListLayout"
 import { DropList } from "../shared/DropList"
+import type { DropFormValues } from "../shared/drops"
 import { NumberField, RowEditButton } from "../shared/fields"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { matchesSearch } from "../shared/search"
@@ -18,7 +19,7 @@ type PlaceFormValues = {
   subPlaceNames: string[]
   recommendedMinimum: number
   recommendedMaximum: number
-  drops: { itemId: string; dropRarity: number }[]
+  drops: DropFormValues[]
 }
 
 const blankPlaceValues: PlaceFormValues = {

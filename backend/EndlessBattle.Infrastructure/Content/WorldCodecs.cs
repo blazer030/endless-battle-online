@@ -36,20 +36,66 @@ public sealed class AreaCodec : IContentCodec<AreaRecord>
                 Name = entry.Name,
                 PlaceIds = entry.PlaceIds,
                 ExperienceMultiplier = entry.ExperienceMultiplier ?? DefaultExperienceMultiplier,
+                Stars = entry.Stars?.Select(ToRecord).ToList() ?? [DefaultStar],
             })
             .ToList();
 
-    // 倍率是預設的 1 時不寫進內容檔
-    public IReadOnlyDictionary<string, string> Write(IReadOnlyList<AreaRecord> records, IReadOnlyDictionary<string, string> files) =>
-        WorldFile.WriteEntries(files, "areas", records.Select(record => new AreaEntry
+    // 倍率是預設的 1、只有預設的那顆星時不寫進內容檔
+    public IReadOnlyDictionary<string, string> Write(IReadOnlyList<AreaRecord> records, IReadOnlyDictionary<string, string> files)
+    {
+        var before = WorldFile.ReadEntries<AreaEntry>(files, "areas").ToDictionary(entry => entry.Id);
+        return WorldFile.WriteEntries(files, "areas", records.Select(record => new AreaEntry
         {
             Id = record.Id,
             Name = record.Name,
             PlaceIds = record.PlaceIds,
             ExperienceMultiplier = record.ExperienceMultiplier == DefaultExperienceMultiplier ? null : record.ExperienceMultiplier,
+            Stars = record.Stars.SequenceEqual([DefaultStar])
+                ? null
+                : record.Stars.Select((star, index) => ToEntry(star, before.GetValueOrDefault(record.Id)?.Stars?.ElementAtOrDefault(index)?.Liberation)).ToList(),
         }));
+    }
 
     private const double DefaultExperienceMultiplier = 1;
+
+    private static readonly AreaStarRecord DefaultStar = new() { LevelBonus = 0, ExperienceMultiplier = DefaultExperienceMultiplier, Liberation = null };
+
+    private static AreaStarRecord ToRecord(StarEntry entry) => new()
+    {
+        LevelBonus = entry.LevelBonus,
+        ExperienceMultiplier = entry.ExperienceMultiplier,
+        Liberation = entry.Liberation is not { } liberation ? null : new LiberationRecord
+        {
+            Title = liberation.Title,
+            Kills = liberation.Kills?.Select(kill => new LiberationKillRecord
+            {
+                MonsterId = kill.MonsterId,
+                Count = kill.Count,
+                MinimumMonsterLevel = kill.MinimumMonsterLevel,
+            }).ToList() ?? [],
+            Deliver = liberation.Deliver?.Select(delivery => new LiberationDeliveryRecord { ItemId = delivery.ItemId, Quantity = delivery.Quantity }).ToList() ?? [],
+        },
+    };
+
+    // 空的清單不寫進內容檔；檔案原本就寫了（before 有值）才留著，沒改的紀錄才會逐字相同
+    private static StarEntry ToEntry(AreaStarRecord star, LiberationEntry? before) => new()
+    {
+        LevelBonus = star.LevelBonus,
+        ExperienceMultiplier = star.ExperienceMultiplier,
+        Liberation = star.Liberation is not { } liberation ? null : new LiberationEntry
+        {
+            Title = liberation.Title,
+            Kills = liberation.Kills.Count == 0 && before?.Kills is null ? null : liberation.Kills.Select(kill => new KillEntry
+            {
+                MonsterId = kill.MonsterId,
+                Count = kill.Count,
+                MinimumMonsterLevel = kill.MinimumMonsterLevel,
+            }).ToList(),
+            Deliver = liberation.Deliver.Count == 0 && before?.Deliver is null
+                ? null
+                : liberation.Deliver.Select(delivery => new DeliveryEntry { ItemId = delivery.ItemId, Quantity = delivery.Quantity }).ToList(),
+        },
+    };
 
     private sealed record AreaEntry
     {
@@ -61,6 +107,47 @@ public sealed class AreaCodec : IContentCodec<AreaRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public double? ExperienceMultiplier { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<StarEntry>? Stars { get; init; }
+    }
+
+    private sealed record StarEntry
+    {
+        public required int LevelBonus { get; init; }
+
+        public required double ExperienceMultiplier { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public LiberationEntry? Liberation { get; init; }
+    }
+
+    private sealed record LiberationEntry
+    {
+        public required string Title { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<KillEntry>? Kills { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<DeliveryEntry>? Deliver { get; init; }
+    }
+
+    private sealed record KillEntry
+    {
+        public required string MonsterId { get; init; }
+
+        public required int Count { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MinimumMonsterLevel { get; init; }
+    }
+
+    private sealed record DeliveryEntry
+    {
+        public required string ItemId { get; init; }
+
+        public required int Quantity { get; init; }
     }
 }
 
@@ -76,7 +163,7 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
                 Name = entry.Name,
                 SubPlaceNames = entry.SubPlaces,
                 RecommendedLevel = ContentFileJson.ToRange(entry.Recommended, $"地區 {entry.Id} 的推薦等級"),
-                Drops = entry.Drops?.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList() ?? [],
+                Drops = entry.Drops?.Select(DropFileEntry.ToRecord).ToList() ?? [],
             })
             .ToList();
 
@@ -88,7 +175,7 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
             SubPlaces = record.SubPlaceNames,
             Recommended = ContentFileJson.FromRange(record.RecommendedLevel),
             // 沒有掉落時不寫進內容檔
-            Drops = record.Drops.Count == 0 ? null : record.Drops.Select(drop => new PlaceDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
+            Drops = record.Drops.Count == 0 ? null : record.Drops.Select(DropFileEntry.From).ToList(),
         }));
 
     private sealed record PlaceEntry
@@ -102,14 +189,7 @@ public sealed class PlaceCodec : IContentCodec<PlaceRecord>
         public required int[] Recommended { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public IReadOnlyList<PlaceDropEntry>? Drops { get; init; }
-    }
-
-    private sealed record PlaceDropEntry
-    {
-        public required string ItemId { get; init; }
-
-        public required int DropRarity { get; init; }
+        public IReadOnlyList<DropFileEntry>? Drops { get; init; }
     }
 }
 
@@ -128,6 +208,7 @@ public sealed class EncounterCodec : IContentCodec<EncounterRecord>
                 MonsterId = entry.MonsterId,
                 MinimumLevel = entry.MinimumLevel,
                 MaximumLevel = entry.MaximumLevel,
+                MinimumStars = entry.MinimumStars ?? 1,
             })
             .ToList();
 
@@ -141,6 +222,7 @@ public sealed class EncounterCodec : IContentCodec<EncounterRecord>
                 MonsterId = record.MonsterId,
                 MinimumLevel = record.MinimumLevel,
                 MaximumLevel = record.MaximumLevel,
+                MinimumStars = record.MinimumStars == 1 ? null : record.MinimumStars,
             })),
         };
 
@@ -156,5 +238,8 @@ public sealed class EncounterCodec : IContentCodec<EncounterRecord>
         public required int MinimumLevel { get; init; }
 
         public required int MaximumLevel { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MinimumStars { get; init; }
     }
 }

@@ -8,17 +8,32 @@ import { RowEditButton } from "../shared/fields"
 import { requiredText } from "../shared/rules"
 import { matchesSearch } from "../shared/search"
 import { areaRepository, placeRepository } from "./worldRepository"
-import { AreaVo } from "./WorldVo"
+import { AreaVo, type AreaStarVo } from "./WorldVo"
 
-type AreaFormValues = { id: string; name: string; placeIds: number[]; experienceMultiplier: number }
+type AreaFormValues = {
+  id: string
+  name: string
+  placeIds: number[]
+  experienceMultiplier: number
+  stars: readonly AreaStarVo[]
+}
 
-const blankAreaValues: AreaFormValues = { id: "", name: "", placeIds: [], experienceMultiplier: 1 }
+const firstStar: AreaStarVo = { levelBonus: 0, experienceMultiplier: 1, liberation: null }
+
+const blankAreaValues: AreaFormValues = {
+  id: "",
+  name: "",
+  placeIds: [],
+  experienceMultiplier: 1,
+  stars: [firstStar],
+}
 
 const areaToValues = (area: AreaVo): AreaFormValues => ({
   id: area.id,
   name: area.name,
   placeIds: [...area.placeIds],
   experienceMultiplier: area.experienceMultiplier,
+  stars: area.stars,
 })
 
 const areaFromValues = (values: AreaFormValues): AreaVo =>
