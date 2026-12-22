@@ -2292,6 +2292,7 @@ export interface components {
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
             levelUp: null | components["schemas"]["LevelUpReportResponse"];
+            areaStars: components["schemas"]["CurrentAreaStarsResponse"];
         };
         AdvanceSummaryResponse: {
             /** Format: int32 */
@@ -2338,6 +2339,7 @@ export interface components {
             waitEvent: null | components["schemas"]["BattleEventResponse"];
             offline: components["schemas"]["OfflineReportResponse"];
             levelUp: null | components["schemas"]["LevelUpReportResponse"];
+            areaStars: components["schemas"]["CurrentAreaStarsResponse"];
         };
         AdventureSettingsRequest: {
             /** Format: int32 */
@@ -2716,6 +2718,13 @@ export interface components {
         CredentialsRequest: {
             username: null | string;
             password: null | string;
+        };
+        CurrentAreaStarsResponse: {
+            /** Format: int32 */
+            selected: number;
+            /** Format: int32 */
+            total: number;
+            liberationReady: boolean;
         };
         DamageBreakdownResponse: {
             terms: components["schemas"]["DamageTermResponse"][];
@@ -3432,6 +3441,7 @@ export interface components {
             /** Format: double */
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
+            areaStars: components["schemas"]["CurrentAreaStarsResponse"];
         };
         ObtainedItemResponse: {
             itemId: string;

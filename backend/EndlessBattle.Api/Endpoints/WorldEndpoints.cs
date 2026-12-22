@@ -4,6 +4,7 @@ using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.World;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace EndlessBattle.Api.Endpoints;
 
@@ -19,30 +20,33 @@ public static class WorldEndpoints
             return TypedResults.Ok(areas.Select(ToResponse).ToList());
         });
 
-        world.MapPut("/location", async (MoveRequest request, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
+        world.MapPut("/location", async (MoveRequest request, ClaimsPrincipal user, WorldService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
         {
             if (request.PlaceId is not { } placeId)
             {
                 throw RequestErrors.Invalid("請指定地區");
             }
 
-            return TypedResults.Ok(ToResponse(await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken), content));
+            return await ToResultAsync(await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken), areaStars, content, cancellationToken);
         });
 
         // 沒給星數當 0，由規則回 STARS_OUT_OF_RANGE
-        world.MapPut("/areas/{areaId}/stars", async (string areaId, SelectStarsRequest request, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
-            TypedResults.Ok(ToResponse(await service.SelectStarsAsync(user.GetAccountId(), areaId, request.Stars ?? 0, cancellationToken), content)));
+        world.MapPut("/areas/{areaId}/stars", async (string areaId, SelectStarsRequest request, ClaimsPrincipal user, WorldService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
+            await ToResultAsync(await service.SelectStarsAsync(user.GetAccountId(), areaId, request.Stars ?? 0, cancellationToken), areaStars, content, cancellationToken));
 
-        world.MapPost("/areas/{areaId}/liberation", async (string areaId, ClaimsPrincipal user, WorldService service, IGameContent content, CancellationToken cancellationToken) =>
-            TypedResults.Ok(ToResponse(await service.LiberateAsync(user.GetAccountId(), areaId, cancellationToken), content)));
+        world.MapPost("/areas/{areaId}/liberation", async (string areaId, ClaimsPrincipal user, WorldService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
+            await ToResultAsync(await service.LiberateAsync(user.GetAccountId(), areaId, cancellationToken), areaStars, content, cancellationToken));
 
         return app;
     }
 
-    private static MoveResponse ToResponse(MoveResult moved, IGameContent content) => new(
-        CharacterEndpoints.ToResponse(moved.Profile.Character, moved.Profile.JobProficiency, moved.Profile.Equipment, content),
-        moved.WaitSecondsLeft,
-        moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent));
+    private static async Task<Ok<MoveResponse>> ToResultAsync(
+        MoveResult moved, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new MoveResponse(
+            CharacterEndpoints.ToResponse(moved.Profile.Character, moved.Profile.JobProficiency, moved.Profile.Equipment, content),
+            moved.WaitSecondsLeft,
+            moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent),
+            CurrentAreaStarsResponse.From(await areaStars.ReadAsync(moved.Profile.Character, cancellationToken))));
 
     private static LiberationResponse ToResponse(LiberationView liberation) => new(
         liberation.Stars,

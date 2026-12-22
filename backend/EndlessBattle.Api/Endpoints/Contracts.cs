@@ -1,5 +1,6 @@
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
@@ -211,7 +212,8 @@ public sealed record AdvanceResponse(
     MercenaryReportResponse? Mercenary,
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
-    LevelUpReportResponse? LevelUp);
+    LevelUpReportResponse? LevelUp,
+    CurrentAreaStarsResponse AreaStars);
 
 // 進冒險頁的結算：欄位同 AdvanceResponse，另外帶離開期間報告；要不要顯示摘要由前端比對 Offline.AwaySeconds 決定
 public sealed record AdventureOfflineResponse(
@@ -223,7 +225,14 @@ public sealed record AdventureOfflineResponse(
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
     OfflineReportResponse Offline,
-    LevelUpReportResponse? LevelUp);
+    LevelUpReportResponse? LevelUp,
+    CurrentAreaStarsResponse AreaStars);
+
+// 請求完成後角色所在大區的星數：Selected 目前選幾星、Total 共幾顆；LiberationReady 是下一顆星的解放任務現在就能完成
+public sealed record CurrentAreaStarsResponse(int Selected, int Total, bool LiberationReady)
+{
+    internal static CurrentAreaStarsResponse From(CurrentAreaStars stars) => new(stars.Selected, stars.Total, stars.LiberationReady);
+}
 
 // AwaySeconds 是上次結算到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、最舊的時間被捨棄；
 // Items 依道具彙總、照第一次掉落的順序；Missions 只列擊殺進度有增加的任務
@@ -478,7 +487,7 @@ public sealed record SelectStarsRequest(int? Stars);
 
 // WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動或改星數那次結算以間隔或住宿收尾時的那個事件，
 // 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null
-public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
+public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent, CurrentAreaStarsResponse AreaStars);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
 // CombatWeights 是目前職業的戰鬥能力權重（背包照同一套算法預覽）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，

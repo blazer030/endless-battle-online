@@ -2,6 +2,7 @@ using System.Security.Claims;
 using EndlessBattle.Api.Auth;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Content;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Mercenaries;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -14,26 +15,26 @@ public static class AdventureEndpoints
     {
         var adventure = app.MapGroup("/api/adventure").WithTags("Adventure").RequireAuthorization();
 
-        adventure.MapPost("/advance", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
+        adventure.MapPost("/advance", async (ClaimsPrincipal user, AdventureService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
         {
             var result = await service.AdvanceAsync(user.GetAccountId(), cancellationToken);
-            return TypedResults.Ok(ToResponse(result, content));
+            return TypedResults.Ok(ToResponse(result, await areaStars.ReadAsync(result.Character, cancellationToken), content));
         });
 
         // 進冒險頁、回到前景時打：只結算沒在看的時間、不開遭遇，另外回離開期間報告
-        adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
+        adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
         {
             var result = await service.EnterAsync(user.GetAccountId(), cancellationToken);
-            return TypedResults.Ok(ToOfflineResponse(result, content));
+            return TypedResults.Ok(ToOfflineResponse(result, await areaStars.ReadAsync(result.Character, cancellationToken), content));
         });
 
         return app;
     }
 
     // 結算加上離開期間報告：進冒險頁與使用先結算的道具共用
-    internal static AdventureOfflineResponse ToOfflineResponse(AdvanceResult result, IGameContent content)
+    internal static AdventureOfflineResponse ToOfflineResponse(AdvanceResult result, CurrentAreaStars areaStars, IGameContent content)
     {
-        var advance = ToResponse(result, content);
+        var advance = ToResponse(result, areaStars, content);
         return new AdventureOfflineResponse(
             advance.Events,
             advance.Summary,
@@ -43,10 +44,11 @@ public static class AdventureEndpoints
             advance.WaitSecondsLeft,
             advance.WaitEvent,
             OfflineReportResponse.From(result.Offline),
-            advance.LevelUp);
+            advance.LevelUp,
+            advance.AreaStars);
     }
 
-    private static AdvanceResponse ToResponse(AdvanceResult result, IGameContent content) => new(
+    private static AdvanceResponse ToResponse(AdvanceResult result, CurrentAreaStars areaStars, IGameContent content) => new(
         result.Events.Select(BattleEventResponse.From).ToList(),
         AdvanceSummaryResponse.From(result.Summary),
         result.EventsCoverAll,
@@ -54,7 +56,8 @@ public static class AdventureEndpoints
         result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
         result.WaitSecondsLeft,
         result.WaitEvent is null ? null : BattleEventResponse.From(result.WaitEvent),
-        LevelUpReportResponse.From(result.LevelUp));
+        LevelUpReportResponse.From(result.LevelUp),
+        CurrentAreaStarsResponse.From(areaStars));
 
     // 內容檔移除的怪物以 id 代替名字
     private static MercenaryReportResponse ToResponse(MercenaryReport report, IGameContent content) => new(

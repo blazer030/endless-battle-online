@@ -1599,7 +1599,8 @@
           "mercenary",
           "waitSecondsLeft",
           "waitEvent",
-          "levelUp"
+          "levelUp",
+          "areaStars"
         ],
         "type": "object",
         "properties": {
@@ -1651,6 +1652,9 @@
                 "$ref": "#/components/schemas/LevelUpReportResponse"
               }
             ]
+          },
+          "areaStars": {
+            "$ref": "#/components/schemas/CurrentAreaStarsResponse"
           }
         }
       },
@@ -1751,7 +1755,8 @@
           "waitSecondsLeft",
           "waitEvent",
           "offline",
-          "levelUp"
+          "levelUp",
+          "areaStars"
         ],
         "type": "object",
         "properties": {
@@ -1806,6 +1811,9 @@
                 "$ref": "#/components/schemas/LevelUpReportResponse"
               }
             ]
+          },
+          "areaStars": {
+            "$ref": "#/components/schemas/CurrentAreaStarsResponse"
           }
         }
       },
@@ -3125,6 +3133,27 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CurrentAreaStarsResponse": {
+        "required": [
+          "selected",
+          "total",
+          "liberationReady"
+        ],
+        "type": "object",
+        "properties": {
+          "selected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "liberationReady": {
+            "type": "boolean"
           }
         }
       },
@@ -5872,7 +5901,8 @@
         "required": [
           "character",
           "waitSecondsLeft",
-          "waitEvent"
+          "waitEvent",
+          "areaStars"
         ],
         "type": "object",
         "properties": {
@@ -5892,6 +5922,9 @@
                 "$ref": "#/components/schemas/BattleEventResponse"
               }
             ]
+          },
+          "areaStars": {
+            "$ref": "#/components/schemas/CurrentAreaStarsResponse"
           }
         }
       },

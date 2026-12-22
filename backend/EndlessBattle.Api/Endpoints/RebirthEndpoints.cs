@@ -2,6 +2,7 @@ using System.Security.Claims;
 using EndlessBattle.Api.Auth;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Rebirth;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -15,7 +16,7 @@ public static class RebirthEndpoints
         rebirth.MapGet("/", async (ClaimsPrincipal user, RebirthService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.PreviewAsync(user.GetAccountId(), cancellationToken))));
 
-        rebirth.MapPost("/", async (ClaimsPrincipal user, RebirthService service, IGameContent content, CancellationToken cancellationToken) =>
+        rebirth.MapPost("/", async (ClaimsPrincipal user, RebirthService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
         {
             var outcome = await service.RebirthAsync(user.GetAccountId(), cancellationToken);
             var profile = outcome.Profile;
@@ -23,7 +24,7 @@ public static class RebirthEndpoints
                 CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content),
                 outcome.RetainPercent,
                 outcome.Abilities.Select(ability => new RebirthRetainedResponse(CodeOf(ability.Ability), ability.Retained)).ToList(),
-                AdventureEndpoints.ToOfflineResponse(outcome.Settled, content)));
+                AdventureEndpoints.ToOfflineResponse(outcome.Settled, await areaStars.ReadAsync(profile.Character, cancellationToken), content)));
         });
 
         return app;
