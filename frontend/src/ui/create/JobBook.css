@@ -23,16 +23,16 @@
 .job-book-marks {
   position: absolute;
   left: 150px;
-  right: 58px;
+  right: 28px;
   top: 0;
   display: flex;
   justify-content: space-between;
 }
 
-/* 書籤翻過來、尖角朝上；選中的多露 20px，圖示跟著下移 10px */
+/* 書籤翻過來、尖角朝上；選中的多露 20px，職業名跟著下移 10px */
 .job-book-mark {
   position: relative;
-  width: 44px;
+  width: 50px;
   height: 110px;
   padding: 0;
   border: 0;
@@ -51,16 +51,20 @@
   filter: drop-shadow(0 -2px 3px rgb(var(--shade-rgb) / 0.45));
 }
 
-.job-book-mark::after {
-  content: "";
+.job-book-mark > span {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   top: 14px;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  background: var(--paper-light);
-  mask: var(--mark-icon) center / contain no-repeat;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 22px;
+  letter-spacing: 0.04em;
+  text-indent: 0.04em;
+  text-align: center;
+  color: var(--paper);
+  text-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.75);
   transition: top 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
@@ -68,7 +72,7 @@
   transform: translateY(-58px);
 }
 
-.job-book-mark[aria-selected="true"]::after {
+.job-book-mark[aria-selected="true"] > span {
   top: 24px;
 }
 
@@ -95,13 +99,8 @@
   border-bottom: 1.5px solid rgb(var(--umber-rgb) / 0.55);
 }
 
-.job-book-head > img {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-}
-
 .job-book-head > b {
+  padding-left: 8px;
   font-family: var(--font-serif);
   font-size: 24px;
   font-weight: 900;

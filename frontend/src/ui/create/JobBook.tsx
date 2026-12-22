@@ -3,7 +3,6 @@ import { growthCells, type JobVo } from "../../game/jobBook"
 import { jobBonusCells } from "../../game/jobBonus"
 import { jobTexts } from "../../game/jobTexts"
 import { ContentImage } from "../ContentImage"
-import { useContentArtUrl } from "../useContentArtUrl"
 import { Seal } from "../title/Seal"
 import { bookmarkOf } from "./art"
 import { jobFlavors } from "./flavor"
@@ -19,7 +18,7 @@ type Props = {
   onPick: (job: JobVo) => void
 }
 
-// 書籤：圖示是職業圖示的遮罩，讀不到 R2 的圖時用佔位圖
+// 書籤：橫寫職業名
 const Bookmark = ({
   job,
   selected,
@@ -28,22 +27,19 @@ const Bookmark = ({
   job: JobVo
   selected: boolean
   onClick: () => void
-}) => {
-  const icon = useContentArtUrl("job-icons", job.id)
-  return (
-    <button
-      type="button"
-      role="tab"
-      className="job-book-mark"
-      aria-selected={selected}
-      aria-label={job.name}
-      style={
-        { "--mark": `url(${bookmarkOf(job.id)})`, "--mark-icon": `url(${icon})` } as CSSProperties
-      }
-      onClick={onClick}
-    />
-  )
-}
+}) => (
+  <button
+    type="button"
+    role="tab"
+    className="job-book-mark"
+    aria-selected={selected}
+    aria-label={job.name}
+    style={{ "--mark": `url(${bookmarkOf(job.id)})` } as CSSProperties}
+    onClick={onClick}
+  >
+    <span>{job.name}</span>
+  </button>
+)
 
 // 職業介紹冊：從櫃檯下方推上來，書籤換頁、「就職」把這頁的職業填進登記證
 export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
@@ -71,7 +67,6 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
       </div>
       <div className="job-book-page" role="tabpanel" aria-label={job.name}>
         <div className="job-book-head">
-          <ContentImage category="job-icons" assetKey={job.id} alt="" />
           <b>{job.name}</b>
           {text !== undefined && <small>{text.english}</small>}
         </div>

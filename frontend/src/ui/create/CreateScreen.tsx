@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { clearAccessToken } from "../../api/authStorage"
 import { ApiError, type ApiClient } from "../../api/client"
 import cardBlank from "../../assets/title/card-blank.webp"
@@ -18,7 +18,6 @@ import type { JobVo } from "../../game/jobBook"
 import { baseStatLabels, statLabel } from "../../game/stats"
 import type { CharacterVo } from "../../game/character"
 import { PassageMilliseconds } from "../../motion/timings"
-import { ContentImage } from "../ContentImage"
 import { Passage } from "../title/Passage"
 import { Seal } from "../title/Seal"
 import { birthLines, jobFlavors, Lines, Questions, sexAddress } from "./flavor"
@@ -150,16 +149,11 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
 
   const job = firstTierJobs.find((candidate) => candidate.id === draft.jobId)
   const card = registryStats(job)
-  const rows: { key: Step; label: string; value: string; icon?: ReactNode }[] = [
+  const rows: { key: Step; label: string; value: string }[] = [
     { key: "name", label: "名字", value: draft.name ?? "" },
     { key: "sex", label: "性別", value: optionName(options.sexes, draft.sex) },
     { key: "birth", label: "出身", value: optionName(options.births, draft.birth) },
-    {
-      key: "job",
-      label: "職業",
-      value: job?.name ?? "",
-      icon: job !== undefined && <ContentImage category="job-icons" assetKey={job.id} alt="" />,
-    },
+    { key: "job", label: "職業", value: job?.name ?? "" },
   ]
 
   const onEnter = (event: KeyboardEvent) => {
@@ -281,10 +275,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
               onClick={() => open(row.key)}
             >
               <span>{row.label}</span>
-              <b>
-                {row.icon}
-                {row.value}
-              </b>
+              <b>{row.value}</b>
             </button>
           ))}
           <div className="create-row create-row--stats" role="group" aria-label="能力">

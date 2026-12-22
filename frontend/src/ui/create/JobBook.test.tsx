@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
+import { expect, test, vi } from "vitest"
 import { contentArtCandidates } from "../../render/contentAssets"
 import { makeCreationOptions, makePublicJob, makePublicJobs } from "../../test/fixtures"
 import { user } from "../../test/user"
@@ -77,6 +77,18 @@ test("JobBook_ListsWarriorSkillsWithPrerequisiteAndDescription", () => {
   expect(list).not.toHaveTextContent("的效果")
 })
 
+// 規格「The page heading has no icon」
+test("JobBook_HeadingHasNoIcon", () => {
+  renderBook("job-6", 1)
+
+  const heading = screen
+    .getByRole("tabpanel", { name: "戰士" })
+    .querySelector<HTMLElement>(".job-book-head")!
+  expect(within(heading).getByText("戰士")).toBeInTheDocument()
+  expect(within(heading).getByText("Warrior")).toBeInTheDocument()
+  expect(heading.querySelector("img")).toBeNull()
+})
+
 test("JobBook_PickFillsJobRowAndCloses", async () => {
   render(
     <CreateScreen
@@ -95,14 +107,14 @@ test("JobBook_PickFillsJobRowAndCloses", async () => {
   expect(screen.getByTestId("lise-line")).toHaveTextContent("盜賊總是比怪物先動手呢")
   await user.click(screen.getByRole("button", { name: "就職" }))
 
-  expect(screen.getByRole("button", { name: /^職業/ })).toHaveAccessibleName("職業 盜賊")
+  const jobRow = screen.getByRole("button", { name: /^職業/ })
+  expect(jobRow).toHaveAccessibleName("職業 盜賊")
+  expect(jobRow).toHaveTextContent("盜賊")
+  expect(jobRow.querySelector("img")).toBeNull()
   expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument()
   expect(screen.getByTestId("lise-line")).toHaveTextContent("那就寫上「盜賊」囉。")
 })
 
-afterEach(() => vi.unstubAllGlobals())
-
-// R2 的圖讀不到時，書籤上的職業圖示要換成佔位圖
 // 立繪讀不到 R2 的圖時換成立繪的佔位圖
 test("JobBook_PortraitFallsBackToPlaceholder", () => {
   const candidates = contentArtCandidates("portraits", "job-7-female")
@@ -115,25 +127,28 @@ test("JobBook_PortraitFallsBackToPlaceholder", () => {
   expect(portrait).toHaveAttribute("src", candidates.at(-1))
 })
 
-test("JobBook_BookmarkIconFallsBackToPlaceholder", async () => {
-  const [remote, placeholder] = contentArtCandidates("job-icons", "job-6")
-  vi.stubGlobal(
-    "Image",
-    class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      set src(url: string) {
-        setTimeout(() => (url === remote ? this.onerror?.() : this.onload?.()))
-      }
-    },
+// 規格「Bookmarks carry the job names」
+test("JobBook_BookmarksCarryTheJobNames", async () => {
+  const onPage = vi.fn()
+  const book = (page: string) => (
+    <JobBook open jobs={firstTier} page={page} sex={1} onPage={onPage} onPick={vi.fn()} />
   )
+  const { rerender } = render(book("job-6"))
 
-  renderBook("job-6", 1)
+  const marks = screen.getAllByRole("tab")
+  expect(marks.map((mark) => mark.textContent)).toEqual(["戰士", "術士", "盜賊", "樂手"])
+  for (const mark of marks) {
+    expect(mark.querySelector("img")).toBeNull()
+    expect(mark.style.getPropertyValue("--mark-icon")).toBe("")
+  }
 
-  const mark = screen.getByRole("tab", { name: "戰士" })
-  await vi.waitFor(() =>
-    expect(mark.style.getPropertyValue("--mark-icon")).toBe(`url(${placeholder})`),
-  )
+  await user.click(screen.getByRole("tab", { name: "盜賊" }))
+  expect(onPage).toHaveBeenCalledExactlyOnceWith("job-8")
+  rerender(book("job-8"))
+
+  expect(screen.getByRole("tab", { name: "盜賊" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("tab", { name: "戰士" })).toHaveAttribute("aria-selected", "false")
+  expect(screen.getByRole("tabpanel", { name: "盜賊" })).toBeInTheDocument()
 })
 
 // 規格「Bonuses of 戰士」：補正在技能之前，照固定順序

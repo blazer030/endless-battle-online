@@ -9,9 +9,9 @@
 
 ## 2. 建角畫面拿掉職業圖示
 
-- [ ] 2.1 [after: 1.6] 建角登記證的職業欄只填職業名（title-and-character-creation「Job introduction book」：`就職` 填進職業名、不帶圖示）：在 `frontend/src/ui/create/JobBook.test.tsx` 的 `JobBook_PickFillsJobRowAndCloses` 加斷言「職業那一列沒有 `img`」（會紅），再把 `CreateScreen` 職業列的 `icon` 拿掉；`rows` 的 `icon` 欄位若沒有別的列在用，一併刪掉。完成時這條測試綠。
-- [ ] 2.2 [after: 2.1] 介紹冊的頁首沒有圖示（title-and-character-creation「Job introduction book」的情境「The page heading has no icon」；Design Source 的介紹冊表）：先寫失敗測試 `JobBook_HeadingHasNoIcon`——介紹冊顯示戰士時，頁首有 戰士 與英文名、沒有 `img`；再拿掉 `.job-book-head` 的圖示與 `.job-book-head > img` 樣式，職業名加 padding-left 8。完成時測試綠。
-- [ ] 2.3 [after: 2.2] 書籤橫寫職業名（design「建角介紹冊的書籤橫寫職業名」；title-and-character-creation「Job introduction book」的情境「Bookmarks carry the job names」）：既有測試 `JobBook_BookmarkIconFallsBackToPlaceholder` 斷言書籤的 `--mark-icon` 是佔位圖，這個行為要消失——把它換成失敗測試 `JobBook_BookmarksCarryTheJobNames`：四張書籤（`role="tab"`）的文字依序是 戰士、術士、盜賊、樂手，裡面沒有圖，`style` 沒有 `--mark-icon`，按 盜賊 的書籤後 `onPage` 收到盜賊的 id、該書籤 `aria-selected` 為 true。再改 `Bookmark`：不再用 `useContentArtUrl("job-icons", …)`，書籤裡放職業名文字，`aria-label` 不變；`JobBook.css` 照 Design Source 的表改（`.job-book-marks` right 28、書籤寬 50、`::after` 與 `--mark-icon` 拿掉、文字位置與字級、選中時 top 24 的過渡）。文字顏色與陰影用 `theme.css` 的變數，不寫死色碼。樣式不寫測試。
+- [x] 2.1 [after: 1.6] 建角登記證的職業欄只填職業名（title-and-character-creation「Job introduction book」：`就職` 填進職業名、不帶圖示）：在 `frontend/src/ui/create/JobBook.test.tsx` 的 `JobBook_PickFillsJobRowAndCloses` 加斷言「職業那一列沒有 `img`」（會紅），再把 `CreateScreen` 職業列的 `icon` 拿掉；`rows` 的 `icon` 欄位若沒有別的列在用，一併刪掉。完成時這條測試綠。
+- [x] 2.2 [after: 2.1] 介紹冊的頁首沒有圖示（title-and-character-creation「Job introduction book」的情境「The page heading has no icon」；Design Source 的介紹冊表）：先寫失敗測試 `JobBook_HeadingHasNoIcon`——介紹冊顯示戰士時，頁首有 戰士 與英文名、沒有 `img`；再拿掉 `.job-book-head` 的圖示與 `.job-book-head > img` 樣式，職業名加 padding-left 8。完成時測試綠。
+- [x] 2.3 [after: 2.2] 書籤橫寫職業名（design「建角介紹冊的書籤橫寫職業名」；title-and-character-creation「Job introduction book」的情境「Bookmarks carry the job names」）：既有測試 `JobBook_BookmarkIconFallsBackToPlaceholder` 斷言書籤的 `--mark-icon` 是佔位圖，這個行為要消失——把它換成失敗測試 `JobBook_BookmarksCarryTheJobNames`：四張書籤（`role="tab"`）的文字依序是 戰士、術士、盜賊、樂手，裡面沒有圖，`style` 沒有 `--mark-icon`，按 盜賊 的書籤後 `onPage` 收到盜賊的 id、該書籤 `aria-selected` 為 true。再改 `Bookmark`：不再用 `useContentArtUrl("job-icons", …)`，書籤裡放職業名文字，`aria-label` 不變；`JobBook.css` 照 Design Source 的表改（`.job-book-marks` right 28、書籤寬 50、`::after` 與 `--mark-icon` 拿掉、文字位置與字級、選中時 top 24 的過渡）。文字顏色與陰影用 `theme.css` 的變數，不寫死色碼。樣式不寫測試。
 
 ## 3. 移除 job-icons 類別（第 1、2 組做完，前端已經沒有任何地方用這個類別）
 

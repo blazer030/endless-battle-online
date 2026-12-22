@@ -311,20 +311,11 @@
 .create-row b {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
   font-family: var(--font-ui);
   font-weight: 400;
   font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.create-row b img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
 }
 
 .create-row--now {
@@ -343,7 +334,7 @@
 .create-row--stats b {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  row-gap: 1px;
+  gap: 1px 5px;
   font-size: 13px;
 }
 
