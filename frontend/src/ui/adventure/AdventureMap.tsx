@@ -40,8 +40,7 @@ type Props = {
 type Load = WorldAreaVo[] | "loading" | "failed"
 
 // 圖釘顏色：推薦、偏難、偏易
-const pinTone = (place: WorldPlace) =>
-  recommendationLabel(place.recommendation)?.tone ?? "recommended"
+const pinTone = (place: WorldPlace) => recommendationLabel(place.recommendation).tone
 
 // 地圖整頁：大陸分頁、圖釘；點圖釘打開地點面板，「前往」移動
 export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
@@ -263,7 +262,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
 
 const RecommendationBadge = ({ place }: { place: WorldPlace }) => {
   const label = recommendationLabel(place.recommendation)
-  return label === null ? null : (
+  return (
     <span className={`adventure-map__badge adventure-map__badge--${label.tone}`}>{label.text}</span>
   )
 }

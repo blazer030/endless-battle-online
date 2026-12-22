@@ -394,7 +394,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, BagItem(inventory, "test-supply").GetProperty("eggPlaceName").ValueKind);
     }
 
-    // 規格 bag-actions：密藥、魔石、精鍊石、鑰匙各自帶效果數值，其他效果欄位是 null 或空
+    // 規格 bag-actions：密藥、魔石、精鍊石各自帶效果數值，其他效果欄位是 null 或空；鑰匙沒有效果
     [Fact]
     public async Task Inventory_EffectFieldsFollowItemKind()
     {
@@ -426,13 +426,11 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             .ToList();
         Assert.Equal([("physicalAttack", 1, 2), ("physicalArmor", 1, 2)], ranges);
 
-        var key = BagItem(inventory, "test-key").GetProperty("key");
-        Assert.Equal(("測試禁地", 3600), (key.GetProperty("placeName").GetString(), key.GetProperty("seconds").GetInt32()));
+        Assert.False(BagItem(inventory, "test-key").TryGetProperty("key", out _));
 
         var sword = BagItem(inventory, "test-sword");
         Assert.Equal(JsonValueKind.Null, sword.GetProperty("elixir").ValueKind);
         Assert.Equal(JsonValueKind.Null, sword.GetProperty("stone").ValueKind);
-        Assert.Equal(JsonValueKind.Null, sword.GetProperty("key").ValueKind);
         Assert.Empty(sword.GetProperty("refineRanges").EnumerateArray());
     }
 

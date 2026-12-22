@@ -138,7 +138,7 @@ describe("effectRow", () => {
     ["材料", makeItem({ category: "Material" })],
     ["勳章", makeItem({ category: "Medal" })],
     ["裝備", makeItem()],
-    ["鑰匙", makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 86400 } })],
+    ["鑰匙", makeItem({ category: "Key" })],
   ])("%s 沒有效果列", (_, item) => {
     expect(effectRow(item)).toBeNull()
   })

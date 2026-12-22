@@ -138,8 +138,6 @@ export type RefineRange = {
   readonly maximum: number
 }
 
-export type ItemKey = { readonly placeName: string; readonly seconds: number }
-
 // refineStoneLevel 只有精鍊石才有值；jobId 為 null 表示不限職業；contentOrder 是內容清單的位置，依種類排序用
 export type InventoryItem = {
   readonly inventoryId: number
@@ -168,7 +166,6 @@ export type InventoryItem = {
   readonly elixir: ItemElixir | null
   readonly stone: ItemStone | null
   readonly refineRanges: readonly RefineRange[]
-  readonly key: ItemKey | null
   // 地區蛋的地點名；不是蛋時 null
   readonly eggPlaceName: string | null
 }

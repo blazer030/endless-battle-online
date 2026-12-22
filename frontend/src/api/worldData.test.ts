@@ -34,11 +34,8 @@ const plainDto = {
     },
   ],
   recommended: { minimum: 1, maximum: 10 },
-  restricted: false,
   current: true,
   recommendation: "Recommended",
-  keys: 0,
-  passExpiresAt: null,
   monsters: [
     {
       monsterId: "monster-1",
@@ -51,20 +48,17 @@ const plainDto = {
   ],
 }
 
-const restrictedDto = {
+const caveDto = {
   ...plainDto,
   id: 17,
-  name: "禁區",
+  name: "廢棄洞窟",
   subPlaces: [],
   recommended: { minimum: 80, maximum: 120 },
-  restricted: true,
   current: false,
-  recommendation: "None",
-  keys: 2,
-  passExpiresAt: "2026-11-11T09:00:00Z",
+  recommendation: "TooHard",
 }
 
-const areaDto = { id: "central", name: "中央大陸", places: [plainDto, restrictedDto] }
+const areaDto = { id: "central", name: "中央大陸", places: [plainDto, caveDto] }
 
 const parseFailure = (value: unknown): ParseError => {
   try {
@@ -82,7 +76,7 @@ test("WorldConverter_ConvertsTheArea", () => {
   expect(area.id).toBe("central")
   expect(area.places[0]).toEqual(plainDto)
   expect(area.places[1].recommended).toEqual({ minimum: 80, maximum: 120 })
-  expect(area.places[1].passExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
+  expect(area.places[1].recommendation).toBe("TooHard")
 })
 
 test("WorldConverter_MissingMinimumNamesThePath", () => {

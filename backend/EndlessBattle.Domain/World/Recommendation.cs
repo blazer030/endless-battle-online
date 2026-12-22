@@ -5,7 +5,6 @@ public enum Recommendation
     Recommended,
     TooHard,
     TooEasy,
-    None,
 }
 
 public static class PlaceRecommendation

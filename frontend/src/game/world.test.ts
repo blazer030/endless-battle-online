@@ -17,10 +17,6 @@ describe("recommendationLabel", () => {
   ] as const)("labels %s", (recommendation, label) => {
     expect(recommendationLabel(recommendation)).toEqual(label)
   })
-
-  it("has no label for None", () => {
-    expect(recommendationLabel("None")).toBeNull()
-  })
 })
 
 describe("moveFailureText reasons", () => {

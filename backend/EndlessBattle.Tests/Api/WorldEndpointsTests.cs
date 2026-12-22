@@ -88,7 +88,11 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("TooHard", places[1].GetProperty("recommendation").GetString());
         Assert.Empty(places[2].GetProperty("subPlaces").EnumerateArray());
         var restricted = areas[1].GetProperty("places")[0];
-        Assert.True(restricted.GetProperty("restricted").GetBoolean());
+        foreach (var removed in new[] { "restricted", "keys", "passExpiresAt" })
+        {
+            Assert.False(restricted.TryGetProperty(removed, out _), removed);
+        }
+
         Assert.Equal("TooHard", restricted.GetProperty("recommendation").GetString());
     }
 

@@ -263,7 +263,6 @@ test("HonourShopConverter_ReadsItemAndMercenaryDetails", () => {
   expect(converted.exchanges[1].item?.requirements).toEqual([
     { stat: "strength", minimum: 435, met: false },
   ])
-  expect(converted.exchanges[1].item?.key).toEqual({ placeName: "靜止之城", seconds: 86400 })
   expect(converted.exchanges[1].item?.elixir).toEqual({
     kind: "Attack",
     multiplier: 1.05,

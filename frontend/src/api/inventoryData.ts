@@ -11,7 +11,6 @@ import {
   type EquippedItem,
   type InventoryItem,
   type ItemElixir,
-  type ItemKey,
   type ItemStone,
   type JobDamage,
   type ObtainedItem,
@@ -154,15 +153,6 @@ const toRefineRange = (value: unknown, path: string): RefineRange[] => {
   ]
 }
 
-const toKey = (value: unknown, path: string): ItemKey | null => {
-  if (value === null) return null
-  const dto = parseObject(value, path)
-  return {
-    placeName: parseString(dto.placeName, `${path}.placeName`),
-    seconds: parseNumber(dto.seconds, `${path}.seconds`),
-  }
-}
-
 export const toInventoryItem = (value: unknown, path: string): InventoryItem => {
   const dto = parseObject(value, path)
   return {
@@ -192,7 +182,6 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
     elixir: toElixir(dto.elixir, `${path}.elixir`),
     stone: toStone(dto.stone, `${path}.stone`),
     refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange).flat(),
-    key: toKey(dto.key, `${path}.key`),
     eggPlaceName: parseNullableString(dto.eggPlaceName, `${path}.eggPlaceName`),
   }
 }
@@ -313,7 +302,6 @@ export const ShopGoodsConverter = {
       elixir: null,
       stone: null,
       refineRanges: [],
-      key: null,
       eggPlaceName: null,
     }
   },

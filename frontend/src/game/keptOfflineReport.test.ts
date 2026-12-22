@@ -11,7 +11,6 @@ const settled = (awaySeconds: number, fights: number) =>
     eventsCoverAll: fights === 0,
     character: makeCharacter(),
     mercenary: null,
-    areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,

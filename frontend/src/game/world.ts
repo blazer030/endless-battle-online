@@ -2,8 +2,8 @@ import { knownErrorText } from "./errorText"
 import type { CharacterVo } from "./character"
 
 // 世界地圖（來自 /api/world），由 api/worldData.ts 轉換
-export const recommendations = ["Recommended", "TooHard", "TooEasy", "None"] as const
-// 只是提示，移動不看等級；禁區為 None
+export const recommendations = ["Recommended", "TooHard", "TooEasy"] as const
+// 只是提示，移動不看等級
 export type Recommendation = (typeof recommendations)[number]
 
 export const monsterFrequencies = ["Common", "Rare"] as const
@@ -26,18 +26,14 @@ export type SubPlace = {
 
 export type LevelRange = { readonly minimum: number; readonly maximum: number }
 
-// keys 是背包裡這個地區的鑰匙數，passExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有意義；
 // monsters 是沒選小地區時整個地點會出現的怪物
 export type WorldPlace = {
   readonly id: number
   readonly name: string
   readonly subPlaces: readonly SubPlace[]
   readonly recommended: LevelRange
-  readonly restricted: boolean
   readonly current: boolean
   readonly recommendation: Recommendation
-  readonly keys: number
-  readonly passExpiresAt: Date | null
   readonly monsters: readonly PlaceMonster[]
 }
 
@@ -62,11 +58,10 @@ export class WorldAreaVo {
 export type RecommendationTone = "recommended" | "too-hard" | "too-easy"
 export type RecommendationLabel = { text: string; tone: RecommendationTone }
 
-const labels: Record<Recommendation, RecommendationLabel | null> = {
+const labels: Record<Recommendation, RecommendationLabel> = {
   Recommended: { text: "推薦", tone: "recommended" },
   TooHard: { text: "偏難", tone: "too-hard" },
   TooEasy: { text: "偏易", tone: "too-easy" },
-  None: null,
 }
 
 export const recommendationLabel = (recommendation: Recommendation) => labels[recommendation]

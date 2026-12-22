@@ -57,7 +57,6 @@ export const itemExchange = (
       consumable: "None",
       requirements: [],
       elixir: null,
-      key: null,
       ...options.item,
     }),
     mercenary: null,
@@ -102,16 +101,10 @@ export const demoExchanges = [
     },
   }),
   itemExchange("10", "破山斧", "Weapon", [["item-1304", 5]]),
-  itemExchange(
-    "29",
-    "靜止鑰匙",
-    "Key",
-    [
-      ["item-1305", 3],
-      ["item-1307", 3],
-    ],
-    { item: { key: { placeName: "靜止之城", seconds: 86400 } } },
-  ),
+  itemExchange("29", "靜止鑰匙", "Key", [
+    ["item-1305", 3],
+    ["item-1307", 3],
+  ]),
   itemExchange("133", "90000HP回復劑", "Consumable", [["item-2222", 1]], {
     quantity: 10,
     item: { consumable: "Supply", supplyHealthPoints: 90000, bound: false, holes: 0, refineMax: 0 },

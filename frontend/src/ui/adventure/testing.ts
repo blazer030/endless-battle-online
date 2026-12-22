@@ -39,7 +39,6 @@ export const offlineReport = (overrides: Partial<OfflineReport> = {}): OfflineRe
 type ResponseParts = {
   character?: CharacterVo
   events?: BattleEvent[]
-  areaPassExpiresAt?: Date | null
   summary?: Partial<AdvanceSummary>
   eventsCoverAll?: boolean
   waitSecondsLeft?: number
@@ -51,7 +50,6 @@ type ResponseParts = {
 const responseParams = ({
   character = hunter,
   events = [],
-  areaPassExpiresAt = null,
   summary = {},
   eventsCoverAll = true,
   waitSecondsLeft = 0,
@@ -64,7 +62,6 @@ const responseParams = ({
   eventsCoverAll,
   character,
   mercenary,
-  areaPassExpiresAt,
   waitSecondsLeft,
   waitEvent,
   levelUp,
@@ -275,14 +272,12 @@ export const world = (): WorldAreaVo[] => [
       makePlace({
         id: 17,
         name: "廢棄洞窟",
-        restricted: true,
         recommended: { minimum: 35, maximum: 45 },
         recommendation: "TooHard",
       }),
       makePlace({
         id: 20,
         name: "黑曜神廟",
-        restricted: false,
         subPlaces: [],
         monsters: [monster("黑曜守衛", 140)],
       }),

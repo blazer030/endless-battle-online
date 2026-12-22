@@ -227,15 +227,6 @@ const toElixir = (value: unknown, path: string): HonourItemDetail["elixir"] => {
   }
 }
 
-const toKey = (value: unknown, path: string): HonourItemDetail["key"] => {
-  if (value === null) return null
-  const dto = parseObject(value, path)
-  return {
-    placeName: parseString(dto.placeName, `${path}.placeName`),
-    seconds: parseNumber(dto.seconds, `${path}.seconds`),
-  }
-}
-
 const toItemDetail = (value: unknown, path: string): HonourItemDetail => {
   const dto = parseObject(value, path)
   return {
@@ -250,7 +241,6 @@ const toItemDetail = (value: unknown, path: string): HonourItemDetail => {
     supplyManaPoints: parseNumber(dto.supplyManaPoints, `${path}.supplyManaPoints`),
     amount: parseNumber(dto.amount, `${path}.amount`),
     elixir: toElixir(dto.elixir, `${path}.elixir`),
-    key: toKey(dto.key, `${path}.key`),
   }
 }
 

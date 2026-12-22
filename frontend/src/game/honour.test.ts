@@ -227,7 +227,7 @@ describe("effectText", () => {
   it.each([
     [{ consumable: "Supply", supplyHealthPoints: 90000 }, "補給欄自動使用：HP 回復 90,000"],
     [{ consumable: "Supply", supplyManaPoints: 1500 }, "補給欄自動使用：SP 回復 1,500"],
-    [{ category: "Key", key: { placeName: "靜止之城", seconds: 86400 } }, null],
+    [{ category: "Key" }, null],
     [
       { consumable: "Elixir", elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 } },
       "物理傷害 ×1.05，2 小時",
@@ -237,9 +237,9 @@ describe("effectText", () => {
     [{ consumable: "PetEgg" }, null],
     [{ category: "Weapon" }, null],
   ] as const)("%o", (overrides, text) => {
-    expect(
-      effectText(makeHonourItem({ consumable: "None", elixir: null, key: null, ...overrides })),
-    ).toBe(text)
+    expect(effectText(makeHonourItem({ consumable: "None", elixir: null, ...overrides }))).toBe(
+      text,
+    )
   })
 })
 

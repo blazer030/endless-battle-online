@@ -2210,8 +2210,6 @@ export interface components {
             eventsCoverAll: boolean;
             character: components["schemas"]["CharacterResponse"];
             mercenary: null | components["schemas"]["MercenaryReportResponse"];
-            /** Format: date-time */
-            areaPassExpiresAt: null | string;
             /** Format: double */
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
@@ -2257,8 +2255,6 @@ export interface components {
             eventsCoverAll: boolean;
             character: components["schemas"]["CharacterResponse"];
             mercenary: null | components["schemas"]["MercenaryReportResponse"];
-            /** Format: date-time */
-            areaPassExpiresAt: null | string;
             /** Format: double */
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
@@ -2772,12 +2768,6 @@ export interface components {
             /** Format: int32 */
             amount: number;
             elixir: null | components["schemas"]["HonourElixirResponse"];
-            key: null | components["schemas"]["HonourKeyResponse"];
-        };
-        HonourKeyResponse: {
-            placeName: string;
-            /** Format: int32 */
-            seconds: number;
         };
         HonourMedalResponse: {
             itemId: string;
@@ -2872,7 +2862,6 @@ export interface components {
             elixir: null | components["schemas"]["ItemElixirResponse"];
             stone: null | components["schemas"]["ItemStoneResponse"];
             refineRanges: components["schemas"]["RefineRangeResponse"][];
-            key: null | components["schemas"]["ItemKeyResponse"];
             eggPlaceName: null | string;
         };
         InventoryResponse: {
@@ -2890,11 +2879,6 @@ export interface components {
             kind: components["schemas"]["BuffKind"];
             /** Format: double */
             multiplier: number;
-            /** Format: int32 */
-            seconds: number;
-        };
-        ItemKeyResponse: {
-            placeName: string;
             /** Format: int32 */
             seconds: number;
         };
@@ -3575,7 +3559,7 @@ export interface components {
             requiredMission: null | components["schemas"]["RecipeRequiredMissionResponse"];
         };
         /** @enum {unknown} */
-        Recommendation: "Recommended" | "TooHard" | "TooEasy" | "None";
+        Recommendation: "Recommended" | "TooHard" | "TooEasy";
         RefineRangeResponse: {
             stat: string;
             /** Format: int32 */
@@ -3911,13 +3895,8 @@ export interface components {
             name: string;
             subPlaces: components["schemas"]["SubPlaceResponse"][];
             recommended: components["schemas"]["LevelRangeResponse"];
-            restricted: boolean;
             current: boolean;
             recommendation: components["schemas"]["Recommendation"];
-            /** Format: int32 */
-            keys: number;
-            /** Format: date-time */
-            passExpiresAt: null | string;
             monsters: components["schemas"]["PlaceMonsterResponse"][];
         };
     };

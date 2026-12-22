@@ -176,11 +176,8 @@ export const makePlace = (overrides: Partial<WorldPlace> & Pick<WorldPlace, "id"
       monsters: [],
     })),
     recommended: { minimum: 1, maximum: 10 },
-    restricted: false,
     current: false,
-    recommendation: "None",
-    keys: 0,
-    passExpiresAt: null,
+    recommendation: "Recommended",
     monsters: [],
     ...overrides,
   }
@@ -222,7 +219,6 @@ export const makeWorld = (): WorldAreaVo[] => [
         id: 17,
         name: "廢棄洞窟",
         recommended: { minimum: 60, maximum: 80 },
-        restricted: true,
       }),
       makePlace({ id: 20, name: "黑曜神廟", recommended: { minimum: 130, maximum: 160 } }),
     ],
@@ -276,7 +272,6 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   elixir: null,
   stone: null,
   refineRanges: [],
-  key: null,
   eggPlaceName: null,
   ...overrides,
 })
@@ -526,7 +521,7 @@ export const makeMercenaryOverview = (
   })
 
 // 持有大陸勳章 2、白銀勳章 0：魔石換得起，B 級傭兵換不起
-// 勳章所詳情：欄位故意都填上（需求、鑰匙、密藥），轉換測試才看得到每一欄
+// 勳章所詳情：欄位故意都填上（需求、密藥），轉換測試才看得到每一欄
 export const makeHonourItem = (overrides: Partial<HonourItemDetail> = {}): HonourItemDetail => ({
   category: "Weapon",
   consumable: "None",
@@ -539,7 +534,6 @@ export const makeHonourItem = (overrides: Partial<HonourItemDetail> = {}): Honou
   supplyManaPoints: 0,
   amount: 0,
   elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 },
-  key: { placeName: "靜止之城", seconds: 86400 },
   ...overrides,
 })
 
@@ -710,7 +704,6 @@ export const makeOffline = (
     eventsCoverAll: true,
     character: makeCharacter(),
     mercenary: null,
-    areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,

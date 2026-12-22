@@ -281,7 +281,6 @@ type AdvanceVoParams = {
   eventsCoverAll: boolean
   character: CharacterVo
   mercenary: MercenaryReport | null
-  areaPassExpiresAt: Date | null
   waitSecondsLeft: number
   waitEvent: WaitEvent | null
   levelUp: LevelUpReport | null
@@ -296,8 +295,6 @@ export class AdvanceVo {
   readonly character: CharacterVo
   // 只在這次推進有傭兵戰鬥時才有值
   readonly mercenary: MercenaryReport | null
-  // 只在目前地區是禁區且有通行證時有值（可能已過期）
-  readonly areaPassExpiresAt: Date | null
   // 到下一場遭遇可以開始的秒數；沒有等待時 0
   readonly waitSecondsLeft: number
   // 正在等的間隔或住宿：這次事件收尾的那一個，沒有事件時是先前存下來的；沒有剩餘秒數時 null
@@ -311,7 +308,6 @@ export class AdvanceVo {
     this.eventsCoverAll = params.eventsCoverAll
     this.character = params.character
     this.mercenary = params.mercenary
-    this.areaPassExpiresAt = params.areaPassExpiresAt
     this.waitSecondsLeft = params.waitSecondsLeft
     this.waitEvent = params.waitEvent
     this.levelUp = params.levelUp

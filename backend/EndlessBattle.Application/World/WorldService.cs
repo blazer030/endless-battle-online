@@ -2,27 +2,22 @@ using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
-using EndlessBattle.Application.Inventory;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
-using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.World;
 
-// Keys 是背包裡這個地區的鑰匙總數；
 // Monsters 是整個地點會遇到的怪物（沒有小地區的地點就看這一份）
 public sealed record WorldPlaceView(
     int Id,
     string Name,
     IReadOnlyList<WorldSubPlaceView> SubPlaces,
     LevelRange Recommended,
-    bool Restricted,
     bool Current,
     Recommendation Recommendation,
-    int Keys,
     IReadOnlyList<PlaceMonster> Monsters);
 
 public sealed record WorldSubPlaceView(int Index, string Name, IReadOnlyList<PlaceMonster> Monsters);
@@ -34,8 +29,6 @@ public sealed record MoveResult(CharacterProfile Profile, double WaitSecondsLeft
 
 public sealed class WorldService(
     ICharacterRepository characters,
-    IInventoryRepository inventory,
-    IEquipmentRepository equipment,
     IGameContent content,
     IUnitOfWork unitOfWork,
     AdventureService adventure)
@@ -43,8 +36,6 @@ public sealed class WorldService(
     public async Task<IReadOnlyList<WorldAreaView>> GetAsync(long accountId, CancellationToken cancellationToken)
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
-        var bag = (await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken)).Bag;
-        var keyItems = KeyItems();
         return content.AllAreas.Select(area => new WorldAreaView(
             area.Id,
             area.Name,
@@ -55,10 +46,8 @@ public sealed class WorldService(
                     .Select(subPlace => new WorldSubPlaceView(subPlace.Index, subPlace.Name, PlaceMonsters.For(content.EncountersOf(place.Id), place.Id, subPlace.Index)))
                     .ToList(),
                 place.Recommended,
-                place.Restricted,
                 place.Id == character.PlaceId,
                 PlaceRecommendation.For(place, character.Level),
-                bag.Where(entry => keyItems.GetValueOrDefault(entry.ItemId)?.Key?.PlaceId == place.Id).Sum(entry => entry.Quantity),
                 PlaceMonsters.For(content.EncountersOf(place.Id), place.Id, subPlace: null))).ToList())).ToList();
     }
 
@@ -85,9 +74,6 @@ public sealed class WorldService(
                 settled.WaitEvent);
         }, cancellationToken);
     }
-
-    private Dictionary<string, ItemDefinition> KeyItems() =>
-        content.AllItems.Where(item => item.Key is not null).ToDictionary(item => item.Id);
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);

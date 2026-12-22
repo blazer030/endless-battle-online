@@ -98,14 +98,11 @@ test("AdventureScreen_LocationBarHasOneLineInAPlaceThatUsedToBeRestricted", asyn
     subPlace: 1,
     subPlaceName: "洞口",
   }
-  const areaPassExpiresAt = new Date(Date.now() + 60_000)
   await renderAdventure({
     character: cave,
     api: createAdventureApi({
-      enterAdventure: vi
-        .fn()
-        .mockResolvedValue(offlineResponse({ character: cave, areaPassExpiresAt })),
-      advance: vi.fn().mockResolvedValue(advanceResponse({ character: cave, areaPassExpiresAt })),
+      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character: cave })),
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: cave })),
     }),
   })
 

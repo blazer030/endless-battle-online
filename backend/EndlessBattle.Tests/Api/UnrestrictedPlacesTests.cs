@@ -79,6 +79,7 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         Assert.Equal(oneDay.GetProperty("summary").GetProperty("fights").GetInt32(), fights);
         Assert.True(thirtyHours.GetProperty("offline").GetProperty("capped").GetBoolean());
         Assert.False(oneDay.GetProperty("offline").GetProperty("capped").GetBoolean());
+        Assert.False(oneDay.TryGetProperty("areaPassExpiresAt", out _));
     }
 
     // 看著時的推進：等待走完就在請求當下開一場遭遇，跟其他地點一樣
@@ -93,5 +94,6 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         var encounter = Assert.Single(body.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() == "encounter");
         Assert.Equal("test-wraith", encounter.GetProperty("monsterId").GetString());
         Assert.Equal(1, body.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.False(body.TryGetProperty("areaPassExpiresAt", out _));
     }
 }

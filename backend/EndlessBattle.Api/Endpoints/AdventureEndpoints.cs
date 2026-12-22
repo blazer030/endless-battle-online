@@ -40,7 +40,6 @@ public static class AdventureEndpoints
             advance.EventsCoverAll,
             advance.Character,
             advance.Mercenary,
-            advance.AreaPassExpiresAt,
             advance.WaitSecondsLeft,
             advance.WaitEvent,
             OfflineReportResponse.From(result.Offline),
@@ -53,7 +52,6 @@ public static class AdventureEndpoints
         result.EventsCoverAll,
         CharacterEndpoints.ToResponse(result.Character, result.JobProficiency, result.Equipment, content),
         result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
-        null,
         result.WaitSecondsLeft,
         result.WaitEvent is null ? null : BattleEventResponse.From(result.WaitEvent),
         LevelUpReportResponse.From(result.LevelUp));

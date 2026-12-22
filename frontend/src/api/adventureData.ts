@@ -348,10 +348,6 @@ const toAdvanceParams = (value: unknown, path: string) => {
     character: CharacterConverter.toVo(dto.character, `${path}.character`),
     mercenary:
       dto.mercenary === null ? null : toMercenaryReport(dto.mercenary, `${path}.mercenary`),
-    areaPassExpiresAt:
-      dto.areaPassExpiresAt === null
-        ? null
-        : parseTimestamp(dto.areaPassExpiresAt, `${path}.areaPassExpiresAt`),
     waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
     waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
     levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),

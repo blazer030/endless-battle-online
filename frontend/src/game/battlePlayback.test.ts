@@ -87,7 +87,6 @@ function response(
     eventsCoverAll,
     character: { ...startCharacter, ...character },
     mercenary,
-    areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,

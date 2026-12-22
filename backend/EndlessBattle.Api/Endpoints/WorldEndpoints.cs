@@ -45,10 +45,7 @@ public static class WorldEndpoints
             place.Name,
             place.SubPlaces.Select(subPlace => new SubPlaceResponse(subPlace.Index, subPlace.Name, subPlace.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList(),
             new LevelRangeResponse(place.Recommended.Minimum, place.Recommended.Maximum),
-            place.Restricted,
             place.Current,
             place.Recommendation,
-            place.Keys,
-            PassExpiresAt: null,
-            Monsters: place.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList());
+            place.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList());
 }

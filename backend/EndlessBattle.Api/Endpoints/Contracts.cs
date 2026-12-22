@@ -200,7 +200,7 @@ public sealed record AdvanceSummaryResponse(
 public sealed record JobProficiencyResponse(string JobId, long Proficiency);
 
 // Events 只含 advance 在請求當下開的那一次遭遇（第 0 秒起），沒在看的場次只計入 Summary；EventsCoverAll 為 false 表示有戰鬥被略去（只略去住宿仍為 true）
-// Mercenary 只在這次推進有傭兵戰鬥時才有值；AreaPassExpiresAt 只在目前地區是禁區且有通行證時有值（可能已過期）
+// Mercenary 只在這次推進有傭兵戰鬥時才有值
 // WaitSecondsLeft、WaitEvent 同 MoveResponse；這次沒有事件時 WaitEvent 是存在角色上的等待
 // LevelUp 涵蓋整段結算（含事件以外的場次與傭兵戰鬥），沒升級是 null
 public sealed record AdvanceResponse(
@@ -209,7 +209,6 @@ public sealed record AdvanceResponse(
     bool EventsCoverAll,
     CharacterResponse Character,
     MercenaryReportResponse? Mercenary,
-    DateTimeOffset? AreaPassExpiresAt,
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
     LevelUpReportResponse? LevelUp);
@@ -221,7 +220,6 @@ public sealed record AdventureOfflineResponse(
     bool EventsCoverAll,
     CharacterResponse Character,
     MercenaryReportResponse? Mercenary,
-    DateTimeOffset? AreaPassExpiresAt,
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
     OfflineReportResponse Offline,
@@ -437,18 +435,14 @@ public sealed record ChangeJobRequest(string? JobId);
 
 public sealed record WorldAreaResponse(string Id, string Name, IReadOnlyList<WorldPlaceResponse> Places);
 
-// Recommendation 只是提示，移動不看等級；禁區為 None。Keys 是背包裡這個地區的鑰匙數，
-// PassExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有；Monsters 是整個地點會遇到的怪物（沒有小地區的地點看這一份）
+// Recommendation 只是提示，移動不看等級；Monsters 是整個地點會遇到的怪物（沒有小地區的地點看這一份）
 public sealed record WorldPlaceResponse(
     int Id,
     string Name,
     IReadOnlyList<SubPlaceResponse> SubPlaces,
     LevelRangeResponse Recommended,
-    bool Restricted,
     bool Current,
     Recommendation Recommendation,
-    int Keys,
-    DateTimeOffset? PassExpiresAt,
     IReadOnlyList<PlaceMonsterResponse> Monsters);
 
 // Monsters 是站在這個小地區一般遇敵會遇到的怪物：常見（遇敵率 0）在前、再依最低等級；等級是遭遇列的區間
@@ -556,7 +550,6 @@ public sealed record InventoryItemResponse(
     ItemElixirResponse? Elixir, // 只有密藥有值
     ItemStoneResponse? Stone, // 只有魔石有值
     IReadOnlyList<RefineRangeResponse> RefineRanges, // 只有精鍊石不為空
-    ItemKeyResponse? Key, // 只有禁區鑰匙有值
     string? EggPlaceName); // 只有寵物蛋有值：孵得出哪個地點的怪
 
 public sealed record WeaponSkillResponse(string SkillId, string Name, int Level, int Rate);
@@ -568,8 +561,6 @@ public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, Sta
 
 // Stat 用 StatBonusResponse 的欄位名（physicalAttack、magicAttack…）
 public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum);
-
-public sealed record ItemKeyResponse(string PlaceName, int Seconds);
 
 public sealed record SocketResponse(int Hole, string StoneId, string StoneName, StatBonusResponse Rolled);
 
@@ -831,7 +822,7 @@ public sealed record HonourExchangeResponse(
     HonourItemResponse? Item,
     HonourMercenaryResponse? Mercenary);
 
-// Elixir 只有密藥有值、Key 只有鑰匙有值；Requirements 只列大於 0 的裝備需求
+// Elixir 只有密藥有值；Requirements 只列大於 0 的裝備需求
 public sealed record HonourItemResponse(
     ItemCategory Category,
     ConsumableKind Consumable,
@@ -843,15 +834,12 @@ public sealed record HonourItemResponse(
     int SupplyHealthPoints,
     int SupplyManaPoints,
     int Amount,
-    HonourElixirResponse? Elixir,
-    HonourKeyResponse? Key);
+    HonourElixirResponse? Elixir);
 
 // Stat 是 strength、intelligence、agility、spirit 之一；Met：角色裸點是否達到
 public sealed record HonourRequirementResponse(string Stat, int Minimum, bool Met);
 
 public sealed record HonourElixirResponse(BuffKind Kind, double Multiplier, int Seconds);
-
-public sealed record HonourKeyResponse(string PlaceName, int Seconds);
 
 public sealed record HonourMercenaryResponse(int Fights, int MoneyPercent, int DropPercent, int ExperiencePercent, int DeathCost);
 

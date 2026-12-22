@@ -63,7 +63,6 @@ const offlineDto = {
   eventsCoverAll: false,
   character: asApiDto(makeCharacter({ level: 183 })),
   mercenary: null,
-  areaPassExpiresAt: null,
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: null,

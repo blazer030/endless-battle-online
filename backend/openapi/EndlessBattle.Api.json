@@ -1529,7 +1529,6 @@
           "eventsCoverAll",
           "character",
           "mercenary",
-          "areaPassExpiresAt",
           "waitSecondsLeft",
           "waitEvent",
           "levelUp"
@@ -1560,13 +1559,6 @@
                 "$ref": "#/components/schemas/MercenaryReportResponse"
               }
             ]
-          },
-          "areaPassExpiresAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           },
           "waitSecondsLeft": {
             "type": "number",
@@ -1688,7 +1680,6 @@
           "eventsCoverAll",
           "character",
           "mercenary",
-          "areaPassExpiresAt",
           "waitSecondsLeft",
           "waitEvent",
           "offline",
@@ -1720,13 +1711,6 @@
                 "$ref": "#/components/schemas/MercenaryReportResponse"
               }
             ]
-          },
-          "areaPassExpiresAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           },
           "waitSecondsLeft": {
             "type": "number",
@@ -3484,8 +3468,7 @@
           "supplyHealthPoints",
           "supplyManaPoints",
           "amount",
-          "elixir",
-          "key"
+          "elixir"
         ],
         "type": "object",
         "properties": {
@@ -3536,32 +3519,6 @@
                 "$ref": "#/components/schemas/HonourElixirResponse"
               }
             ]
-          },
-          "key": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/HonourKeyResponse"
-              }
-            ]
-          }
-        }
-      },
-      "HonourKeyResponse": {
-        "required": [
-          "placeName",
-          "seconds"
-        ],
-        "type": "object",
-        "properties": {
-          "placeName": {
-            "type": "string"
-          },
-          "seconds": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -3791,7 +3748,6 @@
           "elixir",
           "stone",
           "refineRanges",
-          "key",
           "eggPlaceName"
         ],
         "type": "object",
@@ -3918,16 +3874,6 @@
               "$ref": "#/components/schemas/RefineRangeResponse"
             }
           },
-          "key": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ItemKeyResponse"
-              }
-            ]
-          },
           "eggPlaceName": {
             "type": [
               "null",
@@ -4013,22 +3959,6 @@
           "multiplier": {
             "type": "number",
             "format": "double"
-          },
-          "seconds": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "ItemKeyResponse": {
-        "required": [
-          "placeName",
-          "seconds"
-        ],
-        "type": "object",
-        "properties": {
-          "placeName": {
-            "type": "string"
           },
           "seconds": {
             "type": "integer",
@@ -6644,8 +6574,7 @@
         "enum": [
           "Recommended",
           "TooHard",
-          "TooEasy",
-          "None"
+          "TooEasy"
         ]
       },
       "RefineRangeResponse": {
@@ -7814,11 +7743,8 @@
           "name",
           "subPlaces",
           "recommended",
-          "restricted",
           "current",
           "recommendation",
-          "keys",
-          "passExpiresAt",
           "monsters"
         ],
         "type": "object",
@@ -7839,25 +7765,11 @@
           "recommended": {
             "$ref": "#/components/schemas/LevelRangeResponse"
           },
-          "restricted": {
-            "type": "boolean"
-          },
           "current": {
             "type": "boolean"
           },
           "recommendation": {
             "$ref": "#/components/schemas/Recommendation"
-          },
-          "keys": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "passExpiresAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           },
           "monsters": {
             "type": "array",

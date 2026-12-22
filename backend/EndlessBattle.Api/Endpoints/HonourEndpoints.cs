@@ -52,12 +52,12 @@ public static class HonourEndpoints
                         cost.ItemId, content.GetItem(cost.ItemId).Name, cost.Quantity, overview.Medals.GetValueOrDefault(cost.ItemId)))
                     .ToList(),
                 offer.Affordable,
-                exchange.ItemId is { } detailId ? ItemDetail(content.GetItem(detailId), offer.Requirements, content) : null,
+                exchange.ItemId is { } detailId ? ItemDetail(content.GetItem(detailId), offer.Requirements) : null,
                 exchange.MercenaryId is { } contractId ? MercenaryDetail(content.GetMercenary(contractId)) : null);
         }).ToList(),
         overview.HiredMercenaryName);
 
-    private static HonourItemResponse ItemDetail(ItemDefinition item, IReadOnlyList<HonourRequirement> requirements, IGameContent content) => new(
+    private static HonourItemResponse ItemDetail(ItemDefinition item, IReadOnlyList<HonourRequirement> requirements) => new(
         item.Category,
         item.Consumable,
         StatBonusResponse.From(item.Bonus),
@@ -68,8 +68,7 @@ public static class HonourEndpoints
         item.SupplyHealthPoints,
         item.SupplyManaPoints,
         item.Amount,
-        item.Elixir is { } elixir ? new HonourElixirResponse(elixir.Kind, elixir.Multiplier, elixir.Seconds) : null,
-        item.Key is { } key ? new HonourKeyResponse(content.GetPlace(key.PlaceId).Name, key.Seconds) : null);
+        item.Elixir is { } elixir ? new HonourElixirResponse(elixir.Kind, elixir.Multiplier, elixir.Seconds) : null);
 
     private static HonourMercenaryResponse MercenaryDetail(MercenaryDefinition mercenary) => new(
         mercenary.Fights, mercenary.MoneyPercent, mercenary.DropPercent, mercenary.ExperiencePercent, mercenary.DeathCost);

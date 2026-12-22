@@ -65,7 +65,6 @@ const key = makeItem({
   inventoryId: 12,
   itemId: "test-key",
   category: "Key",
-  key: { placeName: "測試禁地", seconds: 3600 },
 })
 const egg = makeItem({
   inventoryId: 13,
@@ -140,10 +139,8 @@ test("InventoryConverter_KeepsTheBagScreenFields", () => {
     "attack",
     "defense",
   ])
-  expect(find("test-key").key).toEqual({ placeName: "測試禁地", seconds: 3600 })
   expect(find("test-sword").elixir).toBeNull()
   expect(find("test-sword").stone).toBeNull()
-  expect(find("test-sword").key).toBeNull()
   expect(find("test-sword").refineRanges).toEqual([])
 })
 
@@ -152,7 +149,6 @@ test.each([
   ["elixir", "inventory.bag[0].items[0].elixir"],
   ["stone", "inventory.bag[0].items[0].stone"],
   ["refineRanges", "inventory.bag[0].items[0].refineRanges"],
-  ["key", "inventory.bag[0].items[0].key"],
 ])("InventoryConverter_Missing_%s_NamesThePath", (field, path) => {
   const dto = asDto(inventoryDto)
   delete (dto.bag as { items: Record<string, unknown>[] }[])[0].items[0][field]
@@ -258,7 +254,6 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     eventsCoverAll: false,
     character: asApiDto(makeCharacter()),
     mercenary: null,
-    areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,

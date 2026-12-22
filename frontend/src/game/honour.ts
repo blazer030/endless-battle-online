@@ -33,7 +33,7 @@ export type HonourRequirement = {
   readonly met: boolean
 }
 
-// 兌換道具的詳情；elixir 只有密藥有、key 只有鑰匙有
+// 兌換道具的詳情；elixir 只有密藥有
 export type HonourItemDetail = {
   readonly category: ItemCategory
   readonly consumable: ConsumableKind
@@ -50,7 +50,6 @@ export type HonourItemDetail = {
     readonly multiplier: number
     readonly seconds: number
   } | null
-  readonly key: { readonly placeName: string; readonly seconds: number } | null
 }
 
 export type HonourMercenaryDetail = {

@@ -12,7 +12,6 @@ import {
   parseObject,
   parseOneOf,
   parseString,
-  parseTimestamp,
 } from "./parse"
 
 const toMonsters = (value: unknown, path: string): PlaceMonster[] =>
@@ -45,14 +44,8 @@ const toPlace = (value: unknown, path: string): WorldPlace => {
       minimum: parseNumber(recommended.minimum, `${path}.recommended.minimum`),
       maximum: parseNumber(recommended.maximum, `${path}.recommended.maximum`),
     },
-    restricted: parseBoolean(dto.restricted, `${path}.restricted`),
     current: parseBoolean(dto.current, `${path}.current`),
     recommendation: parseOneOf(dto.recommendation, recommendations, `${path}.recommendation`),
-    keys: parseNumber(dto.keys, `${path}.keys`),
-    passExpiresAt:
-      dto.passExpiresAt === null
-        ? null
-        : parseTimestamp(dto.passExpiresAt, `${path}.passExpiresAt`),
     monsters: toMonsters(dto.monsters, `${path}.monsters`),
   }
 }

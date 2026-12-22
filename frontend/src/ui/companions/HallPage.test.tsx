@@ -252,7 +252,7 @@ const officialWorld = () => {
     name,
     places: places.map((place) => {
       id += 1
-      return makePlace({ id, name: place, restricted: name === "禁區" })
+      return makePlace({ id, name: place })
     }),
   }))
 }

@@ -29,7 +29,6 @@ const offlineVo = (
     eventsCoverAll: true,
     character: makeCharacter({ level }),
     mercenary,
-    areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
     levelUp: null,

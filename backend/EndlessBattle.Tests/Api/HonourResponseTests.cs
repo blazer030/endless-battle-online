@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Application.Honour;
 using EndlessBattle.Domain.Characters;
@@ -49,17 +50,16 @@ public class HonourResponseTests
 
         Assert.Equal((ItemCategory.Consumable, ConsumableKind.Supply, 90000, 10), (item.Category, item.Consumable, item.SupplyHealthPoints, Respond("honour-133").Quantity));
         Assert.Empty(item.Requirements);
-        Assert.Null(item.Key);
         Assert.Null(item.Elixir);
     }
 
     [Fact]
-    public void Key_HasPlaceNameAndSeconds()
+    public void Key_HasNoPlaceOrSeconds()
     {
         var item = Respond("honour-29").Item!;
 
         Assert.Equal((ItemCategory.Key, true), (item.Category, item.Bound));
-        Assert.Equal(new HonourKeyResponse("靜止之城", 86400), item.Key);
+        Assert.False(JsonSerializer.SerializeToElement(item, JsonSerializerOptions.Web).TryGetProperty("key", out _));
     }
 
     [Fact]

@@ -196,7 +196,6 @@ const advanceDto = {
       },
     ],
   },
-  areaPassExpiresAt: "2026-11-11T09:00:00Z",
   waitSecondsLeft: 0,
   waitEvent: null,
   levelUp: levelUpDto,
@@ -273,7 +272,6 @@ test("AdvanceConverter_ConvertsEveryEventType", () => {
   expect(advance.summary).toEqual(summary)
   expect(advance.character.name).toBe(makeCharacter().name)
   expect(advance.mercenary?.recent[0].at.toISOString()).toBe("2026-11-11T08:00:00.000Z")
-  expect(advance.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
 })
 
 // 規格 skill-strikes：技能事件帶 triggered（出手命中後或打完後觸發的效果結算）
@@ -346,11 +344,10 @@ test("AdvanceConverter_ReportsTheLevelUpPath", () => {
   )
 })
 
-test("AdvanceConverter_AllowsNoMercenaryAndNoPass", () => {
-  const advance = AdvanceConverter.toVo({ ...advanceDto, mercenary: null, areaPassExpiresAt: null })
+test("AdvanceConverter_AllowsNoMercenary", () => {
+  const advance = AdvanceConverter.toVo({ ...advanceDto, mercenary: null })
 
   expect(advance.mercenary).toBeNull()
-  expect(advance.areaPassExpiresAt).toBeNull()
 })
 
 test("converts an interval event", () => {
@@ -459,7 +456,6 @@ test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", ()
 
   expect(vo.events).toEqual(eventVos)
   expect(vo.summary).toEqual(summary)
-  expect(vo.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
   // levelBefore 沒人讀，轉換時略過
   const { levelBefore: _unused, ...report } = offline
   void _unused
