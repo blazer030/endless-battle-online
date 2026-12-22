@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
@@ -252,7 +253,24 @@ public class CentralContinentMonstersTests
         Assert.Equal(CentralContinentTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
     }
 
-    // 規格「Roster」「Remaining mission monsters are untouched」：地點自己的遭遇列裡，不屬於任務的怪只有重做的這些；
+    // 規格「Remaining mission monsters are untouched」：任務還在的風神獸，紀錄、遭遇列與技能列和動工前（7116dc33）相同
+    [Fact]
+    public void RemainingMissionMonster_IsUntouched()
+    {
+        var monster = Content.GetMonster("monster-283");
+
+        Assert.Equal(("風神獸", "mission-152", 5, 35), (monster.Name, monster.MissionId, monster.Element, monster.Meet));
+        Assert.Equal((148_803, 5_850, 5_200, 6_200, 1_800, 1_900),
+            (monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack, monster.Defense, monster.MagicDefense));
+        Assert.Equal((1_450, 1_160, 4_200, 1_450, 610_218, 1_786),
+            (monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit, monster.Experience, monster.Money));
+        Assert.Empty(monster.Drops);
+        Assert.Equal(["skill-113 3 13", "skill-183 1 13"], monster.Skills.Select(skill =>
+            $"{skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}"));
+        Assert.Equal([new EncounterRow(1, 2, "monster-283", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-283"));
+    }
+
+    // 規格「Roster」：地點自己的遭遇列裡，不屬於任務的怪只有重做的這些；
     // 全域怪不死小白的紀錄與那一列都還在
     [Theory]
     [InlineData(1)]
@@ -267,6 +285,43 @@ public class CentralContinentMonstersTests
         Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(ordinary.Contains));
         Assert.Equal("不死小白", Content.GetMonster("monster-192").Name);
         Assert.Equal([new EncounterRow(0, null, "monster-192", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-192"));
+    }
+
+    // 移除前的舊一般怪與掉落 [道具, dropRarity]，照 7116dc33 的 monsters.json 順序凍結；MovedToRare 是掉落改由新稀有怪帶的那一隻
+    private sealed record OldMonster(string Id, JsonElement[][] Drops);
+
+    private sealed record OldPlace(OldMonster[] Merged, OldMonster MovedToRare);
+
+    private static readonly Dictionary<int, OldPlace> OldPlaces = JsonSerializer.Deserialize<Dictionary<int, OldPlace>>(
+        File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests/Content/CentralContinentOldDrops.json")),
+        JsonSerializerOptions.Web)!;
+
+    private static IEnumerable<(string ItemId, int Rarity)> DropsOf(OldMonster monster) =>
+        monster.Drops.Select(drop => (drop[0].GetString()!, drop[1].GetInt32()));
+
+    // N ÷ Σ(1 ÷ dropRarity)，四捨五入（.5 進位）；用整數分數算，不受浮點誤差影響
+    private static int MergedRarity(int monsterCount, IReadOnlyCollection<int> rarities)
+    {
+        var product = rarities.Aggregate(BigInteger.One, (total, rarity) => total * rarity);
+        var numerator = monsterCount * product;
+        var denominator = rarities.Aggregate(BigInteger.Zero, (total, rarity) => total + (product / rarity));
+        return (int)(((2 * numerator) + denominator) / (2 * denominator));
+    }
+
+    // 規格「Place drop tables carry the old drops」：地區蛋之後整串和公式算出的相同（道具照首次出現的順序，稀有怪帶走的那隻不算）
+    [Theory]
+    [InlineData(1, 16)]
+    [InlineData(3, 17)]
+    [InlineData(7, 26)]
+    [InlineData(13, 21)]
+    public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
+    {
+        var merged = OldPlaces[placeId].Merged;
+        var expected = merged.SelectMany(DropsOf).GroupBy(drop => drop.ItemId)
+            .Select(group => new DropEntry(group.Key, MergedRarity(merged.Length, [.. group.Select(drop => drop.Rarity)])));
+
+        Assert.Equal(monsterCount, merged.Length);
+        Assert.Equal(expected, Content.GetPlace(placeId).Drops.Skip(1));
     }
 
     // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
@@ -309,6 +364,11 @@ public class CentralContinentMonstersTests
         Assert.Equal(item is null ? [] : [item], mission.Rewards.Items.Select(reward => $"{reward.ItemId}:{reward.Quantity}"));
     }
 
+    // 規格「Missions with a pet reward」
+    [Fact]
+    public void PetRewardMissions_AreExactlyTwo() =>
+        Assert.Equal(["mission-73", "mission-312"], Content.AllMissions.Where(mission => mission.Rewards.Pet is not null).Select(mission => mission.Id));
+
     // 規格「The central continent has 43 redesigned monsters」「Removed missions and mission monsters」：和 2026-12-22 動工前的數字相差多少
     [Fact]
     public void Totals_ChangeByTheExpectedDifferences()
@@ -347,14 +407,15 @@ public class CentralContinentMonstersTests
         Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
     }
 
-    // 規格「Every old drop still has a source in its place」：移除的怪在各地點掉過的道具（CentralContinentOldDrops.json，移除前從內容算出來的）
+    // 規格「Every old drop still has a source in its place」：移除的怪在各地點掉過的道具（OldPlaces，含掉落改由稀有怪帶的那一隻）
     [Fact]
     public void EveryOldDrop_StillHasASourceInItsPlace()
     {
-        var oldDrops = JsonSerializer.Deserialize<Dictionary<int, string[]>>(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests/Content/CentralContinentOldDrops.json")))!;
+        var oldMonsters = OldPlaces.ToDictionary(entry => entry.Key, entry => entry.Value.Merged.Append(entry.Value.MovedToRare).ToList());
+        var oldDrops = oldMonsters.ToDictionary(entry => entry.Key, entry => entry.Value.SelectMany(DropsOf).Select(drop => drop.ItemId).ToHashSet());
 
         Assert.Equal([1, 3, 7, 13], oldDrops.Keys.Order());
+        Assert.Equal(RemovedOrdinaryMonsterIds.Order(), oldMonsters.Values.SelectMany(monsters => monsters).Select(monster => monster.Id).Order());
         Assert.Equal(348, oldDrops.Values.SelectMany(items => items).Distinct().Count());
         Assert.All(oldDrops, entry =>
         {
