@@ -284,11 +284,17 @@ const describeReward = (event: RewardEvent): LogEntry[] => [
   ...event.drops.map(describeDrop),
 ]
 
+// 解放任務在地圖上完成，不回任務頁
+const isLiberation = ({ missionId }: MissionProgressEvent) => missionId.startsWith("liberation:")
+
 const describeMission = (event: MissionProgressEvent, monster: string): LogEntry[] => {
   const lines: LogEntry[] = [
     { text: `任務進度：${monster} ${event.progress}/${event.required}`, kind: "drop" },
   ]
-  if (event.completed) {
+  if (event.completed && isLiberation(event)) {
+    const targets = event.requiresDelivery ? "擊殺目標" : "目標"
+    lines.push({ text: `任務「${event.title}」的${targets}已達成。`, kind: "trigger" })
+  } else if (event.completed) {
     const remaining = [
       ...(event.requiresDelivery ? ["交付"] : []),
       ...(event.skillTooLow ? ["技能等級達到要求"] : []),

@@ -607,6 +607,45 @@ const cases: [string, PlaybackItem, Line[]][] = [
     }),
     [["任務進度：史萊姆 3/3", "drop"]],
   ],
+  // 解放任務在地圖上完成，不叫玩家去任務頁
+  [
+    "does not send a liberation to the mission page",
+    event({
+      type: "mission",
+      missionId: "liberation:central",
+      title: "解放中央大陸・2 星",
+      monsterId: "slime",
+      monsterName: "史萊姆",
+      progress: 30,
+      required: 30,
+      requiresDelivery: false,
+      skillTooLow: false,
+      completed: true,
+    }),
+    [
+      ["任務進度：史萊姆 30/30", "drop"],
+      ["任務「解放中央大陸・2 星」的目標已達成。", "trigger"],
+    ],
+  ],
+  [
+    "says only the kill targets are met when a liberation needs a delivery",
+    event({
+      type: "mission",
+      missionId: "liberation:central",
+      title: "解放中央大陸・2 星",
+      monsterId: "slime",
+      monsterName: "史萊姆",
+      progress: 30,
+      required: 30,
+      requiresDelivery: true,
+      skillTooLow: false,
+      completed: true,
+    }),
+    [
+      ["任務進度：史萊姆 30/30", "drop"],
+      ["任務「解放中央大陸・2 星」的擊殺目標已達成。", "trigger"],
+    ],
+  ],
   [
     "tells a mixed mission to deliver before reporting",
     event({
