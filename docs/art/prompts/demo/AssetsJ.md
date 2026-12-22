@@ -334,6 +334,51 @@ A single tall sheet of aged parchment paper seen flat from the front, filling th
 Three small separate game icons in a row, evenly spaced, each one clearly isolated. Left to right: (1) a bold golden upward-pointing arrow with a small green laurel sprig wrapped at its base; (2) a five-pointed golden star with a short red ribbon banner under it, no text on the ribbon; (3) a small round green emerald gem set in a gold frame with a tiny gold upward chevron on top. Simple bold shapes readable at 16 pixels, thick ink outline. hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
 
+## 地圖的星・金色（現用）
+
+- 素材：`/_blob/feae25dc74ee4f08bd7f22e5e7ff91f8`
+- 產圖：Codex（GPT 內建產圖），2026-12-23，比例 3:2
+- 對應方式：`work/regionstar/raw-star.png` 四個一排，`cut.py` 去洋紅切開的左一；目前的星數，地圖與冒險主畫面地點條
+- 參考圖：`map-tab-selected.png`、`sub-place-card-selected.png`、`ribbon.png`
+
+```text
+A sprite sheet for a hand-painted fantasy game map: exactly FOUR five-pointed star badges in one horizontal row, evenly spaced, all the same size, same outline shape and same upright front view (one point straight up, slightly plump rounded points), wide empty gaps between them.
+
+Style: same as the attached interface pieces — dark brown ink outline of slightly uneven thickness, soft watercolor shading, warm storybook colors, matte, no gloss, no glow.
+
+From left to right:
+1. LIT star: warm golden yellow with a slightly darker orange-gold lower half and one small pale highlight.
+2. UNLIT star: the same star cut from pale cream parchment, plain and empty, with a thin darker inner line following the edge.
+3. LOCKED star: the same star in dull dark grey-brown iron, with one small closed brass padlock in the middle.
+4. LOCKED star with a commission: exactly the same iron star with the same small brass padlock in the middle, plus one small rolled-open cream paper slip with a round red wax seal pinned over its lower right point.
+
+The stars must read clearly when shown only 30 pixels wide: simple big shapes, few details.
+
+Background: one perfectly flat solid magenta (#FF00FF) everywhere, also between the stars. No shadow on the background, no text, no numbers, no letters, no border, no extra objects.
+Image size: landscape, about 1536x1024 with the row in the middle.
+```
+
+## 地圖的星・紙白色（現用）
+
+- 素材：`/_blob/7ea3ad959e9375aac2ab0398ae222975`
+- 產圖：Codex（GPT 內建產圖），2026-12-23，比例 3:2
+- 對應方式：`work/regionstar/raw-star.png` 四個一排，`cut.py` 去洋紅切開的左二；已解放、沒用到的星
+- 提示詞：同上方「地圖的星・金色」
+
+## 地圖的星・鎖著（現用）
+
+- 素材：`/_blob/bbfddcd42f8a4722c6da52a67d62e5eb`
+- 產圖：Codex（GPT 內建產圖），2026-12-23，比例 3:2
+- 對應方式：`work/regionstar/raw-star.png` 四個一排，`cut.py` 去洋紅切開的左三；還沒解放的星
+- 提示詞：同上方「地圖的星・金色」
+
+## 地圖的星・鎖著＋任務紙條（現用）
+
+- 素材：`/_blob/2741817f2b470b6cc22ea8414c43d6f3`
+- 產圖：Codex（GPT 內建產圖），2026-12-23，比例 3:2
+- 對應方式：`work/regionstar/raw-star.png` 四個一排，`cut.py` 去洋紅切開的左四；下一顆星，點了開解放任務
+- 提示詞：同上方「地圖的星・金色」
+
 ## 分類圖示（12）・武器（現用）
 
 - 素材：`/_blob/d7e4f5836e3161b877ee22b2e1cf4765`
