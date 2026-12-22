@@ -41,6 +41,14 @@ public static class WorldEndpoints
         moved.WaitSecondsLeft,
         moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent));
 
+    private static LiberationResponse ToResponse(LiberationView liberation) => new(
+        liberation.Stars,
+        liberation.Title,
+        liberation.Kills.Select(target => new LiberationKillResponse(
+            target.Kill.MonsterId, target.MonsterName, target.Kill.Count, target.Kill.MinimumMonsterLevel, target.PlaceName, target.Progress)).ToList(),
+        liberation.Deliver.Select(delivery => new LiberationDeliveryResponse(delivery.ItemId, delivery.ItemName, delivery.Quantity, delivery.Owned)).ToList(),
+        liberation.Ready);
+
     private static WorldAreaResponse ToResponse(WorldAreaView area) => new(
         area.Id,
         area.Name,
@@ -48,6 +56,7 @@ public static class WorldEndpoints
             area.Stars.Selected,
             area.Stars.Unlocked,
             area.Levels.Select((star, index) => new AreaStarResponse(index + 1, star.LevelBonus, star.ExperienceMultiplier)).ToList()),
+        area.Liberation is null ? null : ToResponse(area.Liberation),
         area.Places.Select(place => new WorldPlaceResponse(
             place.Id,
             place.Name,

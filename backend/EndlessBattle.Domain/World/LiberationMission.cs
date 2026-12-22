@@ -10,4 +10,10 @@ public sealed record LiberationMission(string Title, IReadOnlyList<LiberationKil
 {
     // 解放任務的編號開頭；missions.json 的任務不能用
     public const string IdPrefix = "liberation:";
+
+    public bool KillsFull(AreaStars stars) => Kills.Select((kill, index) => stars.ProgressOf(index) >= kill.Count).All(full => full);
+
+    // owned 是背包裡各道具的數量
+    public bool Ready(AreaStars stars, IReadOnlyDictionary<string, int> owned) =>
+        KillsFull(stars) && Deliver.All(delivery => owned.GetValueOrDefault(delivery.ItemId) >= delivery.Quantity);
 }

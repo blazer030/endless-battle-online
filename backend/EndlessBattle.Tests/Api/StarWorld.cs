@@ -3,9 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -72,6 +74,19 @@ internal static class StarWorld
         var character = await StoredCharacterAsync(factory, client);
         using var scope = factory.Services.CreateScope();
         return AreaStars.Stored(areaId, await scope.ServiceProvider.GetRequiredService<IAreaStarsRepository>().ListAsync(character.Id, CancellationToken));
+    }
+
+    public static async Task GiveAsync(EndlessBattleApiFactory factory, HttpClient client, string itemId, int quantity)
+    {
+        if (quantity == 0)
+        {
+            return;
+        }
+
+        var character = await StoredCharacterAsync(factory, client);
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IInventoryRepository>()
+            .AddAsync(character.Id, new InventoryEntry(0, itemId, quantity, 0, StatBonus.Zero, [], 0), CancellationToken);
     }
 
     // 角色站在測試神廟，結算到 settledAt；stars 是已存的星數

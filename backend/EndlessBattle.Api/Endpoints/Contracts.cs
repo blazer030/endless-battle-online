@@ -433,7 +433,17 @@ public sealed record JobStatCheckResponse(string Stat, int Minimum, bool Met);
 
 public sealed record ChangeJobRequest(string? JobId);
 
-public sealed record WorldAreaResponse(string Id, string Name, AreaStarsResponse Stars, IReadOnlyList<WorldPlaceResponse> Places);
+// Liberation 是下一顆星的解放任務，全部解放時 null
+public sealed record WorldAreaResponse(string Id, string Name, AreaStarsResponse Stars, LiberationResponse? Liberation, IReadOnlyList<WorldPlaceResponse> Places);
+
+// Stars 是它解放的那顆星；Progress 是上次結算存下的（不超過 Count）；PlaceName 是去哪裡打；Owned 是背包裡的數量
+public sealed record LiberationResponse(
+    int Stars, string Title, IReadOnlyList<LiberationKillResponse> Kills, IReadOnlyList<LiberationDeliveryResponse> Deliver, bool Ready);
+
+public sealed record LiberationKillResponse(
+    string MonsterId, string MonsterName, int Count, int? MinimumMonsterLevel, string PlaceName, int Progress);
+
+public sealed record LiberationDeliveryResponse(string ItemId, string ItemName, int Quantity, int Owned);
 
 // Selected 是目前選的星數、Unlocked 是解放到幾星；Levels 依序是這個大區的每一顆星
 public sealed record AreaStarsResponse(int Selected, int Unlocked, IReadOnlyList<AreaStarResponse> Levels);

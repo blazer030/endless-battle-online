@@ -4819,6 +4819,102 @@
           }
         }
       },
+      "LiberationDeliveryResponse": {
+        "required": [
+          "itemId",
+          "itemName",
+          "quantity",
+          "owned"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "owned": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiberationKillResponse": {
+        "required": [
+          "monsterId",
+          "monsterName",
+          "count",
+          "minimumMonsterLevel",
+          "placeName",
+          "progress"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "monsterName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiberationResponse": {
+        "required": [
+          "stars",
+          "title",
+          "kills",
+          "deliver",
+          "ready"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiberationKillResponse"
+            }
+          },
+          "deliver": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiberationDeliveryResponse"
+            }
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        }
+      },
       "LodgingResponse": {
         "required": [
           "roomId",
@@ -7820,6 +7916,7 @@
           "id",
           "name",
           "stars",
+          "liberation",
           "places"
         ],
         "type": "object",
@@ -7832,6 +7929,16 @@
           },
           "stars": {
             "$ref": "#/components/schemas/AreaStarsResponse"
+          },
+          "liberation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiberationResponse"
+              }
+            ]
           },
           "places": {
             "type": "array",

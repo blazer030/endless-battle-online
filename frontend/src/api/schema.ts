@@ -3130,6 +3130,33 @@ export interface components {
             proficiencyLevelAfter: number;
             masterySkillName: null | string;
         };
+        LiberationDeliveryResponse: {
+            itemId: string;
+            itemName: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            owned: number;
+        };
+        LiberationKillResponse: {
+            monsterId: string;
+            monsterName: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            minimumMonsterLevel: null | number;
+            placeName: string;
+            /** Format: int32 */
+            progress: number;
+        };
+        LiberationResponse: {
+            /** Format: int32 */
+            stars: number;
+            title: string;
+            kills: components["schemas"]["LiberationKillResponse"][];
+            deliver: components["schemas"]["LiberationDeliveryResponse"][];
+            ready: boolean;
+        };
         LodgingResponse: {
             roomId: string;
             /** Format: date-time */
@@ -3948,6 +3975,7 @@ export interface components {
             id: string;
             name: string;
             stars: components["schemas"]["AreaStarsResponse"];
+            liberation: null | components["schemas"]["LiberationResponse"];
             places: components["schemas"]["WorldPlaceResponse"][];
         };
         WorldPlaceResponse: {

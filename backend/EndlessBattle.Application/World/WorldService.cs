@@ -2,10 +2,12 @@ using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
+using EndlessBattle.Application.Inventory;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.World;
@@ -22,8 +24,17 @@ public sealed record WorldPlaceView(
 
 public sealed record WorldSubPlaceView(int Index, string Name, IReadOnlyList<PlaceMonster> Monsters);
 
-// Stars 是角色在這個大區的星數（照內容收斂過）；Levels 是這個大區的每一顆星
-public sealed record WorldAreaView(string Id, string Name, AreaStars Stars, IReadOnlyList<AreaStar> Levels, IReadOnlyList<WorldPlaceView> Places);
+// Stars 是角色在這個大區的星數（照內容收斂過）；Levels 是這個大區的每一顆星；Liberation 是下一顆星的解放任務，全部解放時 null
+public sealed record WorldAreaView(
+    string Id, string Name, AreaStars Stars, IReadOnlyList<AreaStar> Levels, LiberationView? Liberation, IReadOnlyList<WorldPlaceView> Places);
+
+// Stars 是它解放的那顆星；進度是上次結算存下的
+public sealed record LiberationView(
+    int Stars, string Title, IReadOnlyList<LiberationKillView> Kills, IReadOnlyList<LiberationDeliveryView> Deliver, bool Ready);
+
+public sealed record LiberationKillView(LiberationKill Kill, string MonsterName, string PlaceName, int Progress);
+
+public sealed record LiberationDeliveryView(string ItemId, string ItemName, int Quantity, int Owned);
 
 // 移動與改星數不改變等待：WaitSecondsLeft 是到下一場可以開始的秒數；WaitEvent 是那次結算以間隔或住宿收尾時的那個事件
 public sealed record MoveResult(CharacterProfile Profile, double WaitSecondsLeft, BattleEvent? WaitEvent);
@@ -31,6 +42,8 @@ public sealed record MoveResult(CharacterProfile Profile, double WaitSecondsLeft
 public sealed class WorldService(
     ICharacterRepository characters,
     IAreaStarsRepository areaStars,
+    IInventoryRepository inventory,
+    IEquipmentRepository equipment,
     IGameContent content,
     IUnitOfWork unitOfWork,
     AdventureService adventure)
@@ -39,11 +52,12 @@ public sealed class WorldService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var stored = await areaStars.ListAsync(character.Id, cancellationToken);
-        return content.AllAreas.Select(area => ToView(area, AreaStars.Of(area, stored), character)).ToList();
+        var owned = Delivery.Owned((await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken)).Bag);
+        return content.AllAreas.Select(area => ToView(area, AreaStars.Of(area, stored), character, owned)).ToList();
     }
 
     // 地點的建議等級、標籤與怪物都照這個大區目前選的星數
-    private WorldAreaView ToView(AreaDefinition area, AreaStars stars, Character character)
+    private WorldAreaView ToView(AreaDefinition area, AreaStars stars, Character character, IReadOnlyDictionary<string, int> owned)
     {
         var levelBonus = area.Stars[stars.Selected - 1].LevelBonus;
         IReadOnlyList<PlaceMonster> MonstersOf(int placeId, int? subPlace) =>
@@ -54,6 +68,7 @@ public sealed class WorldService(
             area.Name,
             stars,
             area.Stars,
+            LiberationOf(area, stars, owned),
             area.PlaceIds.Select(content.GetPlace).Select(place => new WorldPlaceView(
                 place.Id,
                 place.Name,
@@ -62,6 +77,28 @@ public sealed class WorldService(
                 place.Id == character.PlaceId,
                 PlaceRecommendation.For(place, character.Level, levelBonus),
                 MonstersOf(place.Id, subPlace: null))).ToList());
+    }
+
+    private LiberationView? LiberationOf(AreaDefinition area, AreaStars stars, IReadOnlyDictionary<string, int> owned)
+    {
+        if (stars.NextLiberation(area) is not { } liberation)
+        {
+            return null;
+        }
+
+        var rows = area.PlaceIds.SelectMany(content.EncountersOf).Select(encounter => encounter.Row).Distinct().ToList();
+        return new LiberationView(
+            stars.Unlocked + 1,
+            liberation.Title,
+            // 載入時已確認每個目標在上限那顆星都打得到
+            liberation.Kills.Select((kill, index) => new LiberationKillView(
+                kill,
+                content.GetMonster(kill.MonsterId).Name,
+                content.GetPlace(LiberationPlace.Find(area, rows, kill, stars.Unlocked)!.Value).Name,
+                Math.Min(kill.Count, stars.ProgressOf(index)))).ToList(),
+            liberation.Deliver.Select(delivery => new LiberationDeliveryView(
+                delivery.ItemId, content.GetItem(delivery.ItemId).Name, delivery.Quantity, owned.GetValueOrDefault(delivery.ItemId))).ToList(),
+            liberation.Ready(stars, owned));
     }
 
     // 先把到現在為止的時間在舊地區結算，再以結算後的版本寫入新位置；推進或寫入撞版本都丟 ConflictException

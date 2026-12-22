@@ -38,7 +38,7 @@ public class WorldServiceTests
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(),
             Content, clock, new ZeroRandomFactory(), unitOfWork);
-        service = new WorldService(characters, new InMemoryAreaStarsRepository(), Content, unitOfWork, adventure);
+        service = new WorldService(characters, new InMemoryAreaStarsRepository(), inventory, equipment, Content, unitOfWork, adventure);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
