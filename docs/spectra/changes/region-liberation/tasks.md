@@ -79,4 +79,4 @@ central-continent-monsters 只剩匯入怪物圖（任務 7.1），程式與內�
 ## 7. 階段七：收尾
 
 - [x] 7.1 把 `.spectra/todos.json`「地圖調整」那一條裡已經做掉的部分（解放 1～5 星、解放後新增怪物、③所有地圖沒有進入與時間限制且鑰匙改拿來解放）註明由這個變更完成，其餘（推薦改用戰力、推薦地點清單）保留。驗證：該檔仍是合法 JSON（`jq . .spectra/todos.json` exit code 0）。
-- [ ] 7.2 `./scripts/check.sh` exit code 0（背景執行時不要在後面接會蓋掉 exit code 的指令）。 [after: 1.8, 2.9, 3.6, 4.6, 5.3, 5.4, 6.6, 7.1]
+- [x] 7.2 `./scripts/check.sh` exit code 0（背景執行時不要在後面接會蓋掉 exit code 的指令）。 [after: 1.8, 2.9, 3.6, 4.6, 5.3, 5.4, 6.6, 7.1]
