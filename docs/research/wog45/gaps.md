@@ -320,6 +320,7 @@
 - 要交的道具只有被移出的任務會給、因此交不出來的任務：`mission-35`、`mission-98`、`mission-182`
 - 只為上面這些任務存在的任務怪（連同遭遇列與技能列）：`monster-410`、`monster-429`、`monster-430`、`monster-431`、`monster-432`、`monster-439`、`monster-440`、`monster-441`
 - 中央平原（地點 1）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-1`、`monster-2`、`monster-3`、`monster-4`、`monster-5`、`monster-6`、`monster-9`、`monster-11`、`monster-14`、`monster-47`、`monster-48`、`monster-49`、`monster-50`、`monster-51`、`monster-100`、`monster-138`、`monster-226`
+- 黑暗沼澤（地點 3）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-15`、`monster-16`、`monster-17`、`monster-22`、`monster-23`、`monster-24`、`monster-25`、`monster-26`、`monster-27`、`monster-30`、`monster-31`、`monster-60`、`monster-61`、`monster-62`、`monster-102`、`monster-103`、`monster-105`、`monster-139`
 
 ## 保留的自訂內容
 

@@ -22,9 +22,10 @@ public class CentralContinentMonstersTests
     public static readonly string[] RemovedMissionMonsterIds =
         [.. new[] { 410, 429, 430, 431, 432, 439, 440, 441 }.Select(number => $"monster-{number}")];
 
-    // 規格「removed ordinary monsters」：依地點分（中央平原）
+    // 規格「removed ordinary monsters」：依地點分行（中央平原、黑暗沼澤）
     public static readonly string[] RemovedOrdinaryMonsterIds =
-        [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226 }.Select(number => $"monster-{number}")];
+        [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226,
+            15, 16, 17, 22, 23, 24, 25, 26, 27, 30, 31, 60, 61, 62, 102, 103, 105, 139 }.Select(number => $"monster-{number}")];
 
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
@@ -240,6 +241,7 @@ public class CentralContinentMonstersTests
     // 全域怪不死小白的紀錄與那一列都還在
     [Theory]
     [InlineData(1)]
+    [InlineData(3)]
     public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
     {
         var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId && Content.GetMonster(row.MonsterId).MissionId is null)
@@ -253,6 +255,7 @@ public class CentralContinentMonstersTests
     // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
     [Theory]
     [InlineData(1, 75, "item-204:1440", "item-660:2240", "item-1883:6720", 0.02359)]
+    [InlineData(3, 107, "item-478:10625", "item-671:5440", "item-942:11900", 0.01570)]
     public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
     {
         var drops = Content.GetPlace(placeId).Drops;
@@ -269,6 +272,7 @@ public class CentralContinentMonstersTests
     [InlineData("mission-340", "monster-1001", 5, null, 1500, null)]
     [InlineData("mission-104", "monster-1006", 10, null, 0, "item-224:5")]
     [InlineData("mission-105", "monster-1008", 10, "mission-104", 1500, null)]
+    [InlineData("mission-108", "monster-1016", 10, "mission-107", 0, "item-391:1")]
     public void RetargetedMissions_FightTheRedesignedMonsters(
         string missionId, string monsterId, int count, string? prerequisiteId, long money, string? item)
     {

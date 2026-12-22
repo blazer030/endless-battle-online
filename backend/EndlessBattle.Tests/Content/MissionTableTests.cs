@@ -68,7 +68,7 @@ public class MissionTableTests
         Assert.Equal(
             [
                 new KillTarget("monster-1001", 6), new KillTarget("monster-1003", 6), new KillTarget("monster-19", 6),
-                new KillTarget("monster-104", 6), new KillTarget("monster-22", 5), new KillTarget("monster-26", 5),
+                new KillTarget("monster-104", 6), new KillTarget("monster-1021", 5), new KillTarget("monster-1015", 5),
                 new KillTarget("monster-36", 4), new KillTarget("monster-57", 4),
             ],
             patrol.DailyKills);
