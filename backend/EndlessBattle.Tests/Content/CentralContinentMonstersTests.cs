@@ -1,0 +1,118 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Content;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Content;
+
+// 規格 central-continent-monsters：中央大陸四個地點重做的怪物與怪物專用技能（正式內容）
+public class CentralContinentMonstersTests
+{
+    private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+
+    private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
+
+    // design「Risks」：出手命中後附帶不疊層的持續傷害、照最大 HP 百分比回復 HP，正式內容原本沒有先例，先確認載入檢查接受
+    [Fact]
+    public void SkillsWithNewPartCombinations_Load()
+    {
+        var bite = Assert.Single(Content.GetSkill("skill-1001").LevelAt(1).Strikes);
+        var poison = Assert.IsType<DamageOverTimeEffect>(Assert.Single(bite.OnHit));
+        Assert.Equal([new SkillScaling(SkillScalingBasis.PhysicalDamage, 0.2)], poison.Scaling);
+        Assert.Equal((3, (DamageOverTimeLayers?)null), (poison.Rounds, poison.Layers));
+
+        var heal = Assert.IsType<RestoreEffect>(Assert.Single(Content.GetSkill("skill-1010").LevelAt(1).Effects));
+        Assert.Equal((SkillResource.HitPoints, (double?)15, (double?)null), (heal.Resource, heal.PercentOfMaximum, heal.PercentOfDamage));
+    }
+
+    private static string Scaled(IEnumerable<SkillScaling> scaling) => string.Join("+", scaling.Select(term => $"{term.Basis}×{term.Ratio}"));
+
+    private static string Part(SkillEffect effect) => effect switch
+    {
+        StatChangeEffect change => $"{change.Target} {change.Stat} {change.Percent}% {change.Rounds} rounds",
+        DamageOverTimeEffect overTime => $"DamageOverTime {Scaled(overTime.Scaling)} {overTime.Rounds} rounds" + (overTime.Layers is null ? "" : " layers"),
+        RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} {Scaled(overTime.Scaling ?? [])} {overTime.Rounds} rounds",
+        RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfMaximum}% of maximum",
+        _ => effect.GetType().Name,
+    };
+
+    // 一級的出手與效果：出手寫「來源 傷害種類 百分比×下數」，命中後的效果接在「on hit」後面
+    private static string Parts(SkillLevel level) => string.Join(", ",
+        level.Strikes.Select(strike => $"{strike.Source} {strike.DamageType} {strike.Percent}%×{strike.Hits}"
+            + (strike.OnHit.Count == 0 ? "" : " on hit " + string.Join(" and ", strike.OnHit.Select(Part))))
+        .Concat(level.Effects.Select(Part)));
+
+    // 規格「attack skills by level」「support skills by level」「descriptions」：每招 3 級、主動、出手前、金額 0、機率 100、消耗 SP、冷卻每一級相同
+    [Theory]
+    [InlineData("skill-1001", "毒牙", SkillRole.Attack, 6, 4, 0, "帶毒的一咬，毒會在體內留上一陣子。",
+        "PhysicalDamage Physical 100%×1 on hit DamageOverTime PhysicalDamage×0.2 3 rounds",
+        "PhysicalDamage Physical 100%×1 on hit DamageOverTime PhysicalDamage×0.25 3 rounds",
+        "PhysicalDamage Physical 100%×1 on hit DamageOverTime PhysicalDamage×0.3 3 rounds")]
+    [InlineData("skill-1002", "毒沫", SkillRole.Attack, 6, 4, 0, "吐出一口毒沫，沾上的地方隱隱作痛。",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.2 3 rounds",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.25 3 rounds",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.3 3 rounds")]
+    [InlineData("skill-1003", "迷霧低語", SkillRole.Support, 8, 6, 0, "霧裡傳來低語，讓人分不清方向。",
+        "Opponent HitRating -20% 3 rounds", "Opponent HitRating -25% 3 rounds", "Opponent HitRating -30% 3 rounds")]
+    [InlineData("skill-1004", "腐藤再生", SkillRole.Support, 5, 5, 80, "斷掉的藤蔓又慢慢長了回來。",
+        "RestoreOverTime HitPoints Spirit×0.4 3 rounds", "RestoreOverTime HitPoints Spirit×0.5 3 rounds", "RestoreOverTime HitPoints Spirit×0.6 3 rounds")]
+    [InlineData("skill-1005", "祭火之舞", SkillRole.Support, 10, 6, 0, "繞著祭火起舞，火勢越燒越旺。",
+        "Caster MagicDamage 20% 3 rounds", "Caster MagicDamage 25% 3 rounds", "Caster MagicDamage 30% 3 rounds")]
+    [InlineData("skill-1006", "雙連斬", SkillRole.Attack, 8, 4, 0, "照著教本揮出的連續兩劍。",
+        "PhysicalDamage Physical 65%×2", "PhysicalDamage Physical 70%×2", "PhysicalDamage Physical 75%×2")]
+    [InlineData("skill-1007", "怨嘆", SkillRole.Support, 10, 6, 0, "一聲長嘆，讓人提不起勁。",
+        "Opponent PhysicalDamage -15% 3 rounds, Opponent MagicDamage -15% 3 rounds",
+        "Opponent PhysicalDamage -20% 3 rounds, Opponent MagicDamage -20% 3 rounds",
+        "Opponent PhysicalDamage -25% 3 rounds, Opponent MagicDamage -25% 3 rounds")]
+    [InlineData("skill-1008", "灼熱黏液", SkillRole.Attack, 8, 4, 0, "滾燙的黏液黏在身上，持續灼燒。",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.2 3 rounds",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.25 3 rounds",
+        "MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×0.3 3 rounds")]
+    [InlineData("skill-1009", "熔岩吐息", SkillRole.Attack, 15, 5, 0, "深吸一口氣，吐出熔岩般的火焰。",
+        "MagicDamage Magic 160%×1", "MagicDamage Magic 175%×1", "MagicDamage Magic 190%×1")]
+    [InlineData("skill-1010", "晶泉癒合", SkillRole.Support, 12, 5, 60, "泉水流過裂痕，晶體重新癒合。",
+        "Restore HitPoints 15% of maximum", "Restore HitPoints 18% of maximum", "Restore HitPoints 21% of maximum")]
+    [InlineData("skill-1011", "晶刺", SkillRole.Attack, 15, 4, 0, "地面竄出兩道尖銳的晶柱。",
+        "MagicDamage Magic 80%×2", "MagicDamage Magic 85%×2", "MagicDamage Magic 90%×2")]
+    public void Skills_MatchTheSpecTables(
+        string skillId, string name, SkillRole role, int skillPoints, int cooldown, int hitPointsBelow, string description,
+        string levelOne, string levelTwo, string levelThree)
+    {
+        var skill = Content.GetSkill(skillId);
+
+        Assert.Equal((name, SkillType.Active, SkillTiming.BeforeAttack, role, 3, description, (SkillPrerequisite?)null),
+            (skill.Name, skill.Type, skill.Timing, skill.Role, skill.MaxLevel, skill.Description, skill.Prerequisite));
+        List<SkillCondition> conditions = hitPointsBelow == 0
+            ? [new(SkillConditionKind.Chance, 100)]
+            : [new(SkillConditionKind.HitPointsBelow, hitPointsBelow), new(SkillConditionKind.Chance, 100)];
+        Assert.All(skill.Levels, level =>
+        {
+            Assert.Equal((0L, cooldown, (int?)null), (level.Money, level.Cooldown, level.StrikeDelayRounds));
+            Assert.Equal(conditions, level.Conditions);
+            Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, skillPoints)], level.Costs);
+            Assert.Equal(role == SkillRole.Attack, level.Strikes.Count == 1);
+            Assert.All(level.Strikes, strike => Assert.Empty(strike.Modifiers));
+        });
+        Assert.Equal([levelOne, levelTwo, levelThree], skill.Levels.Select(Parts));
+    }
+
+    // 規格「No job teaches them」
+    [Fact]
+    public void Skills_AreTaughtByNoJob()
+    {
+        var skillIds = Enumerable.Range(1001, 11).Select(number => $"skill-{number}").ToList();
+
+        Assert.All(Content.AllJobs, job => Assert.DoesNotContain(Content.SkillsOf(job.Id), skill => skillIds.Contains(skill.Id)));
+        Assert.All(Content.AllJobs, job => Assert.DoesNotContain(job.MasterySkillId, skillIds));
+        Assert.All(skillIds, skillId => Content.GetSkill(skillId));
+    }
+
+    // design「編號：怪物 monster-1001～1043、技能 skill-1001～1011」：編號像原版紀錄，所以逐一核對 gaps.md「保留的自訂內容」有列出來
+    [Fact]
+    public void RedesignedMonstersAndSkills_AreListedAsKeptCustomContent()
+    {
+        var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
+
+        Assert.All(Enumerable.Range(1001, 11), number => Assert.Contains($"`skill-{number}`", kept));
+    }
+}

@@ -324,3 +324,4 @@
 - `honour-refine-box`：兌換保留的自訂道具 `refine-box`
 - `inn.json`：旅館房型與價格，原版沒有對應的資料表
 - `world.json` 的 `areas`、`recommended`、`startingPlaceId`、`startingSubPlace`：`wog_area_lv` 與地點 id 不同，只當參考
+- 怪物專用技能 `skill-1001`、`skill-1002`、`skill-1003`、`skill-1004`、`skill-1005`、`skill-1006`、`skill-1007`、`skill-1008`、`skill-1009`、`skill-1010`、`skill-1011`：中央大陸重做的怪物用，沒有職業教（central-continent-monsters）

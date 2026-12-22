@@ -2364,16 +2364,16 @@ describe("skill level effects of the tamer parts", () => {
 })
 
 describe("official skill content", () => {
-  it("goes through the converter unchanged for all 127 skills", () => {
+  it("goes through the converter unchanged for all 138 skills", () => {
     const dtos = officialSkills()
 
-    expect(dtos).toHaveLength(127)
+    expect(dtos).toHaveLength(138)
     for (const dto of dtos) {
       expect(SkillConverter.toDto(SkillConverter.toVo(dto))).toEqual(dto)
     }
   })
 
-  it("goes through the form values unchanged for all 127 skills", () => {
+  it("goes through the form values unchanged for all 138 skills", () => {
     for (const dto of officialSkills()) {
       const vo = SkillConverter.toVo(dto)
 
