@@ -710,7 +710,7 @@ const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current
   })
 
 // 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
-// 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用戰士的
+// 圖到之前立繪的位置只寫立繪待補，清單的場景、詳細的背景是佔位圖，印章沿用戰士的
 test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async () => {
   // 不靠真實清單有沒有 job-18 的圖：先拿掉這些項目，測完放回
   const assets: Record<string, unknown> = manifestJson.assets
@@ -837,7 +837,7 @@ const hexer = (sorcererLevel: number, thiefLevel: number, current = false) =>
   })
 
 // 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The job is shown before its images arrive」：
-// 圖到之前立繪是職業圖示＋立繪待補，清單、詳細的圖示、場景、背景是佔位圖，印章沿用術士的
+// 圖到之前立繪的位置只寫立繪待補，清單的場景、詳細的背景是佔位圖，印章沿用術士的
 test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
   // 不靠真實清單有沒有 job-19 的圖：先拿掉這些項目，測完放回
   const assets: Record<string, unknown> = manifestJson.assets

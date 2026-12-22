@@ -4,7 +4,7 @@
 
 | | 是什麼 | 放哪裡 | 怎麼更新 |
 |---|---|---|---|
-| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、職業圖示、戰鬥背景、旅館房型徽章與房間背景 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
+| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、戰鬥背景、旅館房型徽章與房間背景 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
 | 設計素材 | UI 元件、場景、NPC、佔位圖 | `frontend/src/assets/<分類>/`，進 git、由 Vite 打包 | `tools/assets` 的 `design` 指令，跟著畫面改版 |
 
 原檔（生圖的 PNG）上傳到私人 bucket `ebo-originals`，不進 git。
@@ -14,7 +14,6 @@
 | 類別 | 鍵 | 畫布 | 構圖 | 透明 | 品質 | 上限 |
 |---|---|---|---|---|---|---|
 | `portraits` 職業立繪 | `<職業 id>-male`、`<職業 id>-female`（角色 `Sex` 1 男、2 女） | 1200×1200 | 人物高 1100、腳底 y=1180、身體中線 x=600 | 是 | 80 | 160 KB |
-| `job-icons` 職業圖示 | `<職業 id>` | 96×96 | 圖案長邊 88% 置中 | 是 | 85 | 12 KB |
 | `skills` 技能圖示 | `<技能 id>` | 128×128 | 等比縮放後置中裁切填滿 | 否 | 85 | 12 KB |
 | `items` 道具圖示 | `<道具 id>` | 160×160 | 圖案長邊 88% 置中 | 是 | 85 | 20 KB |
 | `monsters` 怪物與寵物 | `<怪物 id>` | 540×540 | 縮到寬 513／高 486 以內、水平置中、腳底 y=529 | 是 | 80 | 60 KB |
@@ -101,7 +100,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `book-page` | 職業介紹冊的紙（780，原圖 720） | `dd89ce59` |
 | `bookmark-warrior`、`-sorcerer`、`-thief`、`-bard` | 介紹冊的書籤（88） | `d702e92f`、`d371eec9`、`88b2eedf`、`2ccfd7be` |
 
-職業圖示不是設計素材：`job-icons/job-6`～`job-9` 用 `import` 上傳 R2（戰士 `62fa0017`、術士 `707f3b3a`、盜賊 `eb722b44`、樂手 `36314e2f`）。
+職業圖示 2026-12-22 起不再使用、類別 `job-icons` 已移除，畫面用職業名文字；R2 上的舊檔與 `docs/art/prompts/demo/JobIcons.md` 的提示詞留作紀錄。
 
 ### `town/`：城鎮（設計板 TownFit）
 
@@ -183,7 +182,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `sheet` | 職業詳細羊皮紙的紙身（520） | `e71193b8` |
 | `info-frame` | 深色資訊框 9-slice（512，border-image 切 76；不要縮放） | `e169ed87` |
 
-登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。列表大頭的頭中心（`frontend/src/game/jobPages.ts` 的 `headCenters`）同樣要重量：頭髮（戴帽子的算帽子）左右的中點離人物框左緣的距離除以人物高。重量 `headCenters` 時，同一檔的 `detailPortraitLefts`（職業詳細的立繪 left）也要跟著重算：二階職業是照 `round(115 − 470 × headCenter)` 推的。
+登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。列表大頭的頭中心（`frontend/src/game/jobPages.ts` 的 `headCenters`）同樣要重量：頭髮（戴帽子的算帽子）左右的中點離人物框左緣的距離除以人物高。重量 `headCenters` 時，同一檔的 `detailPortraitLefts`（職業詳細的立繪 left）也要跟著重算：二階職業是照 `round(115 − 470 × headCenter)` 推的。
 
 ### `bag/`：背包頁（設計板 BagFit）
 

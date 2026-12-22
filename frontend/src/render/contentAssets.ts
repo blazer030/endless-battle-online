@@ -10,7 +10,7 @@ import roomBackgroundsPlaceholder from "../assets/placeholders/room-backgrounds.
 import roomBadgesPlaceholder from "../assets/placeholders/room-badges.svg"
 import skillsPlaceholder from "../assets/placeholders/skills.svg"
 
-// 內容圖（道具、怪物、技能、職業立繪與圖示、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章）放在 R2，清單由 tools/assets 的 import 指令維護
+// 內容圖（道具、怪物、技能、職業立繪、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章）放在 R2，清單由 tools/assets 的 import 指令維護
 export const ContentCategories = [
   "portraits",
   "skills",

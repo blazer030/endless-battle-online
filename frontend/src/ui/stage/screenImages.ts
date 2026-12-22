@@ -112,7 +112,7 @@ export const missionsImages = (): string[] => [
   ...urlsOf(sharedArt),
 ]
 
-// 角色頁（立繪、職業圖示是內容圖，打開時才載）
+// 角色頁（立繪是內容圖，打開時才載）
 export const characterImages = (): string[] => [...urlsOf(characterArt), ...urlsOf(sharedArt)]
 
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
