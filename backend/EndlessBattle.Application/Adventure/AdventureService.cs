@@ -303,7 +303,7 @@ public sealed class AdventureService(
     private PlaceConditions ConditionsOf(int placeId)
     {
         var place = content.GetPlace(placeId);
-        return PlaceConditions.Of(content.GetArea(place.AreaId), place);
+        return PlaceConditions.Of(content.GetArea(place.AreaId), place, stars: 1);
     }
 
     // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）

@@ -9,7 +9,7 @@ public static class RewardFormulas
     private const decimal TimeoutDamageDivisor = 1.5m;
     private const decimal TimeoutExperienceFactor = 0.36m;
 
-    // 打倒的基本經驗：內容的經驗 × 等級倍率 × 大區倍率，最後四捨五入一次；不看角色等級
+    // 打倒的基本經驗：內容的經驗 × 等級倍率 × 大區倍率（含所選星數的），最後四捨五入一次；不看角色等級
     public static long Experience(MonsterDefinition monster, int level, double areaMultiplier = 1) =>
         (long)Math.Round(monster.Experience * MonsterLevel.Multiplier(level) * areaMultiplier, MidpointRounding.AwayFromZero);
 

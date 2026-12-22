@@ -143,6 +143,25 @@ public class AdventureSimulatorTests
         Assert.Equal((3, 110, 110), (encounter.MonsterLevel, encounter.MonsterHealthPoints, encounter.MonsterMaxHealthPoints));
     }
 
+    // 規格 monster-encounters「The star bonus is added to the drawn level」「A row appears from its minimum stars」：
+    // 第 2 星加 12 級，Dummy 的 3 級列遇到 15 級，兩星才出現的怪也遇得到
+    [Fact]
+    public void Settle_uses_the_stars_of_the_place()
+    {
+        PlaceEncounter[] rows = [TestEncounters.Row(Dummy, Place.Id, minimumLevel: 3, maximumLevel: 3), new(new EncounterRow(Place.Id, null, "star", 3, 3, MinimumStars: 2), Monster("star"))];
+        AdventureRun RunWith(PlaceConditions conditions) => AdventureSimulator.Settle(
+            Hero(), Warrior, [], rows, ItemOf, [], settledAt: From, idleFrom: From, idleUntil: From, openAt: From, new ScriptedRandom(0.0, 0.0, 0.99),
+            proficiency: 0, masterySkillName: null, Armor, conditions: conditions);
+        (string, int) Met(AdventureRun run)
+        {
+            var encounter = run.Events.OfType<EncounterEvent>().Single();
+            return (encounter.MonsterId, encounter.MonsterLevel);
+        }
+
+        Assert.Equal((Dummy.Id, 3), Met(RunWith(PlaceConditions.Plain)));
+        Assert.Equal(("star", 15), Met(RunWith(PlaceConditions.Plain with { Stars = 2, LevelBonus = 12 })));
+    }
+
     private static AdventureRun RunAtLevel(MonsterDefinition monster, int level, double seconds, double experienceMultiplier = 1) =>
         AdventureSimulator.Run(
             Hero(), Warrior, [], Place, [TestEncounters.Row(monster, Place.Id, minimumLevel: level, maximumLevel: level)], ItemOf, [], From, From.AddSeconds(seconds),

@@ -92,7 +92,7 @@ public static class MercenarySimulator
         for (; fightAt <= now && remaining > 0; fightAt += Interval)
         {
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightAt);
-            var met = MonsterPool.Pick(ownEncounters, placeId, subPlace: null, random, spawnable);
+            var met = MonsterPool.Pick(ownEncounters, placeId, subPlace: null, random, spawnable, conditions.Stars, conditions.LevelBonus);
             var monster = met.Monster.AtLevel(met.Level);
 
             // NPC 不戰鬥、不扣次數、不列入場次，只推進任務（WOG 只在打完才扣次數）

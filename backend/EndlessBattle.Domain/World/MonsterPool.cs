@@ -10,16 +10,18 @@ public static class MonsterPool
 
     // WOG：擲一次 rand(0,100)，遇敵率 Meet 不高於它、且這個分區（沒有分區時是整個地點）或全域有列的怪物入選；
     // 沒有候選時退回該地點全部的列（含全域），不看 Meet 與分區。
-    // 任務怪只在其任務屬於 activeMissionIds 時才算數，兩個分支都一樣。同一隻怪的幾列合成一個候選，依列的順序
+    // 任務怪只在其任務屬於 activeMissionIds 時才算數，兩個分支都一樣。同一隻怪的幾列合成一個候選，依列的順序。
+    // stars 是地點所在大區選的星數，不到 MinimumStars 的列（含全域）在兩個分支都不算數
     public static IReadOnlyList<EncounterCandidate> Candidates(
         IReadOnlyList<PlaceEncounter> encounters,
         int placeId,
         int? subPlace,
         int roll,
-        IReadOnlySet<string>? activeMissionIds = null)
+        IReadOnlySet<string>? activeMissionIds = null,
+        int stars = 1)
     {
         var eligible = encounters
-            .Where(encounter => InPlace(encounter.Row, placeId) && IsEligible(encounter.Monster, activeMissionIds))
+            .Where(encounter => InPlace(encounter.Row, placeId) && encounter.Row.MinimumStars <= stars && IsEligible(encounter.Monster, activeMissionIds))
             .ToList();
         var matched = eligible
             .Where(encounter => encounter.Monster.Meet <= roll && InSubPlace(encounter.Row, subPlace))
@@ -27,20 +29,22 @@ public static class MonsterPool
         return Merge(matched.Count > 0 ? matched : eligible);
     }
 
-    // 先選怪物、再擲等級；最低等於最高時不取亂數
+    // 先選怪物、再擲等級；最低等於最高時不取亂數，星數的加級直接加在擲出的等級上
     public static MetMonster Pick(
         IReadOnlyList<PlaceEncounter> encounters,
         int placeId,
         int? subPlace,
         IRandomSource random,
-        IReadOnlySet<string>? activeMissionIds = null)
+        IReadOnlySet<string>? activeMissionIds = null,
+        int stars = 1,
+        int levelBonus = 0)
     {
         if (encounters.Count == 0)
         {
             throw new InvalidOperationException("地區沒有任何怪物");
         }
 
-        var candidates = Candidates(encounters, placeId, subPlace, PhpRandom.Between(random, 0, 100), activeMissionIds);
+        var candidates = Candidates(encounters, placeId, subPlace, PhpRandom.Between(random, 0, 100), activeMissionIds, stars);
         if (candidates.Count == 0)
         {
             throw new InvalidOperationException("地區沒有任何可遇到的怪物");
@@ -50,7 +54,7 @@ public static class MonsterPool
         var level = candidate.MinimumLevel == candidate.MaximumLevel
             ? candidate.MinimumLevel
             : PhpRandom.Between(random, candidate.MinimumLevel, candidate.MaximumLevel);
-        return new MetMonster(candidate.Monster, level);
+        return new MetMonster(candidate.Monster, level + levelBonus);
     }
 
     internal static List<EncounterCandidate> Merge(IEnumerable<PlaceEncounter> encounters) =>

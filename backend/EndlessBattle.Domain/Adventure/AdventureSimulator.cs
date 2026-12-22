@@ -253,7 +253,7 @@ public static class AdventureSimulator
             // 任務怪只在其任務尚未達成且未過期時出現；任務邏輯不擲骰，沒有任務怪時擲骰序列不變
             var fightStartsAt = origin.AddSeconds(Cursor);
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightStartsAt);
-            var encounter = MonsterPool.Pick(encounters, character.PlaceId, character.SubPlace, random, spawnable);
+            var encounter = MonsterPool.Pick(encounters, character.PlaceId, character.SubPlace, random, spawnable, conditions.Stars, conditions.LevelBonus);
             var definition = encounter.Monster.AtLevel(encounter.Level);
 
             // NPC 不戰鬥、沒有報酬、不算場次，也不再擲骰；目標未滿才計入任務

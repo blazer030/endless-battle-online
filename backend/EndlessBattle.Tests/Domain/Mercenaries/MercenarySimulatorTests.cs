@@ -58,6 +58,19 @@ public class MercenarySimulatorTests
             masterySkillName: null,
             conditions: new PlaceConditions(1, placeDrops ?? []));
 
+    // 規格 monster-encounters「A mercenary follows the stars of its place」：第 3 星加 26 級、Dummy 的列 2 級，打到的是 28 級（金錢照 28 級放大）
+    [Fact]
+    public void Mercenary_FollowsTheStarsOfItsPlace()
+    {
+        var rich = Dummy with { Money = 40 };
+        PlaceEncounter[] rows = [TestEncounters.Row(rich, 1, minimumLevel: 2, maximumLevel: 2)];
+        MercenaryFight FightAt(PlaceConditions conditions) => Assert.Single(MercenarySimulator.Run(
+            Hero(), Warrior, [], Contract(1, Now), Full, rows, [], new EquipmentBonus(StatBonus.Zero with { Attack = 10_000, Defense = 10_000 }), null, [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, conditions: conditions).Fights);
+
+        Assert.Equal(MonsterLevel.Scale(40, 2), FightAt(PlaceConditions.Plain).Money);
+        Assert.Equal(MonsterLevel.Scale(40, 28), FightAt(PlaceConditions.Plain with { Stars = 3, LevelBonus = 26 }).Money);
+    }
+
     [Fact]
     public void Mercenary_FightsEveryHundredSeconds()
     {
