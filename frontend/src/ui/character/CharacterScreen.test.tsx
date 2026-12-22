@@ -210,7 +210,7 @@ test("RegistrationCardHasNoJobIcon", async () => {
   await renderCharacter()
 
   expect(within(card()).getByText("戰士")).toBeInTheDocument()
-  expect(jobIconsIn(card())).toHaveLength(0)
+  expect(card().querySelector("img")).toBeNull()
 })
 
 // 規格「Proficiency at level 5」：Lv Max、旁邊沒有數字
@@ -711,6 +711,7 @@ const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current
 
 // 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
 // 圖到之前立繪的位置只寫立繪待補，清單的場景、詳細的背景是佔位圖，印章沿用戰士的
+// 也涵蓋 character-screen「Job list」的情境「Row of a job without a portrait」
 test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async () => {
   // 不靠真實清單有沒有 job-18 的圖：先拿掉這些項目，測完放回
   const assets: Record<string, unknown> = manifestJson.assets
@@ -1913,7 +1914,7 @@ test("JobChange_InventoryFailureShowsConnectionFailed", async () => {
   expect(api.changeJob).not.toHaveBeenCalled()
 })
 
-// 規格「The detail has no job icon」「Detail of a job without a portrait」（立繪先從清單拿掉，測完放回）
+// 規格「The detail has no job icon」
 test("JobDetailHasNoJobIcon", async () => {
   await renderCharacter()
   openDetailOf("劍士", "Class II")
@@ -1921,9 +1922,11 @@ test("JobDetailHasNoJobIcon", async () => {
   const name = jobDetailRegion().querySelector(".job-detail__name")!
   expect(name).toHaveTextContent("劍士")
   expect(name).toHaveTextContent("Class II 正式")
+  expect(name.querySelector("img")).toBeNull()
   expect(jobIconsIn(jobDetailRegion())).toHaveLength(0)
 })
 
+// 規格「Detail of a job without a portrait」（立繪先從清單拿掉，測完放回）
 test("JobDetailWithoutPortraitShowsOnlyThePendingText", async () => {
   const assets: Record<string, unknown> = manifestJson.assets
   const key = "portraits/job-10-male"

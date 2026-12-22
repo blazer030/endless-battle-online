@@ -181,7 +181,9 @@ describe("import", () => {
 
       await runCli(["import", "weapons", "sword-1", "monster.png"], output, environment)
 
-      expect(lines.join("\n")).toContain("room-badges、room-backgrounds")
+      expect(lines.join("\n")).toContain(
+        "（可用：portraits、skills、items、monsters、battlefields、room-badges、room-backgrounds、job-scenes、job-backgrounds、job-seals）",
+      )
     })
 
     // 規格 content-assets：Seal only for a first-tier job
