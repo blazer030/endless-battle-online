@@ -8,7 +8,7 @@ The adventure runs on the server whether or not a client is watching: each advan
 
 ### Requirement: Advance simulates the elapsed time
 
-`POST /api/adventure/advance` is the request of a player who is watching the adventure. It SHALL first settle the idle time (see "Time without a watching request is settled at the idle pace"). Then, when the current time is at or after the character's settled time and the character is allowed to fight where it is (in a restricted place, only with an area pass that has not expired), it SHALL open exactly one encounter at the request time and settle it in full: a rest alone when the character meets the automatic rest conditions before fighting; otherwise an NPC encounter with the interval after it, or one fight with the rest or interval that follows it. It SHALL save the resulting character, and the settled time SHALL become the request time plus the length of that encounter plus the watched length of the wait that closes it. One request SHALL NOT open more than one encounter. When the settled time is still in the future it SHALL open nothing; when it then also settled no idle encounter, it SHALL change nothing and return no events.
+`POST /api/adventure/advance` is the request of a player who is watching the adventure. It SHALL first settle the idle time (see "Time without a watching request is settled at the idle pace"). Then, when the current time is at or after the character's settled time, it SHALL open exactly one encounter at the request time and settle it in full: a rest alone when the character meets the automatic rest conditions before fighting; otherwise an NPC encounter with the interval after it, or one fight with the rest or interval that follows it. It SHALL save the resulting character, and the settled time SHALL become the request time plus the length of that encounter plus the watched length of the wait that closes it. One request SHALL NOT open more than one encounter. When the settled time is still in the future it SHALL open nothing; when it then also settled no idle encounter, it SHALL change nothing and return no events.
 
 #### Scenario: One request, one battle
 
@@ -50,11 +50,6 @@ The adventure runs on the server whether or not a client is watching: each advan
 - **WHEN** a defeated character whose settled time has passed requests an advance
 - **THEN** the response carries a rest event at second 0 with a wait of 20 seconds and no fight, and the next advance that opens an encounter is one requested at least 20 seconds later
 
-#### Scenario: An expired area pass
-
-- **WHEN** a character in a restricted place whose pass has expired requests an advance
-- **THEN** no encounter is opened and the response has no events and `waitSecondsLeft` 0
-
 #### Scenario: Switching between requests cannot fight more
 
 - **WHEN** a character sends `POST /api/adventure/offline` and `POST /api/adventure/advance` alternately as fast as it can for 60 seconds
@@ -73,125 +68,478 @@ The adventure runs on the server whether or not a client is watching: each advan
 
 
 <!-- @trace
-source: adventure-entry-without-replay
-updated: 2026-12-10
+source: region-liberation
+updated: 2026-12-23
 code:
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
+  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureMap.css
   - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/testing.ts
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStar.cs
+  - backend/EndlessBattle.Domain/World/AreaStars.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - admin/src/content/world/AreaStarFields.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - admin/src/report/compare.ts
+  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
+  - admin/src/content/shared/drops.ts
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - frontend/src/assets/adventure/star-lock.webp
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
+  - frontend/src/assets/adventure/star-off.webp
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/World/Recommendation.cs
+  - backend/EndlessBattle.Tests/TestContent/world.json
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
+  - CLAUDE.md
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - docs/art/prompts/demo/MonsterCentral.md
   - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - README.md
+  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
+  - frontend/src/game/world.ts
+  - frontend/src/ui/adventure/AreaStarCapsule.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/db/ddl/V000000042__drop_character_area_passes.sql
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Domain/World/LiberationMission.cs
+  - frontend/src/ui/adventure/AreaStarCapsule.css
+  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
+  - frontend/src/assets/adventure/star-on.webp
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/content/world.json
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - frontend/src/ui/adventure/testing.ts
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Domain/World/PlaceMove.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
+  - frontend/src/assets/adventure/star-next.webp
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/game/companions.ts
+  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
+  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
+  - docs/art/prompts/demo/MonsterRest.md
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/ui/honour/testing.ts
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Domain/World/AreaKeys.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/ui/adventure/LiberationSlip.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
+  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000043__add_character_area_stars.sql
+  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/LiberationSlip.css
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
 tests:
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/worldData.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/game/world.test.ts
+  - frontend/src/ui/adventure/LiberationSlip.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/App.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/bagText.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/adventure/AreaStars.test.tsx
+  - frontend/src/api/rebirthData.test.ts
   - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - admin/src/report/compare.test.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
 
 ---
 ### Requirement: Offline time is capped at 24 hours
 
-When more than 86400 seconds have elapsed since the last settled time, the advance SHALL simulate only the last 86400 seconds and SHALL discard the time before them. In a restricted place the discarded time is the oldest time even when it was covered by the area pass, so a pass that expired before the simulated window began yields no battles.
+When more than 86400 seconds have elapsed since the last settled time, the advance SHALL simulate only the last 86400 seconds and SHALL discard the time before them.
 
 #### Scenario: Thirty hours offline
 
 - **WHEN** a character last settled 108000 seconds ago requests an advance
 - **THEN** only the last 86400 seconds are simulated
 
-#### Scenario: Pass time before the window is discarded
-
-- **WHEN** a character in a restricted place last settled 108000 seconds ago and its area pass expired 100000 seconds ago
-- **THEN** the advance simulates no battles, because the simulated window starts 86400 seconds ago, after the pass expired
-
 
 <!-- @trace
-source: backlog-cleanup
-updated: 2026-12-02
+source: region-liberation
+updated: 2026-12-23
 code:
-  - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/tsconfig.node.json
-  - scripts/deploy-nas.sh
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - frontend/src/ui/title/Seal.tsx
-  - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/ContainerStartupTests.cs
-  - docker-compose.yml
-  - scripts/smoke-compose.sh
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - README.md
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
+  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureMap.css
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStar.cs
+  - backend/EndlessBattle.Domain/World/AreaStars.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - admin/src/content/world/AreaStarFields.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - admin/src/report/compare.ts
+  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
+  - admin/src/content/shared/drops.ts
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - frontend/src/assets/adventure/star-lock.webp
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
+  - frontend/src/assets/adventure/star-off.webp
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/World/Recommendation.cs
+  - backend/EndlessBattle.Tests/TestContent/world.json
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
   - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
-  - backend/Dockerfile
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - frontend/vite-plugins/slimContentManifest.ts
-  - backend/EndlessBattle.Tests/Support/FakeClock.cs
-  - frontend/nginx.conf
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Domain/World/PlaceRecovery.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.Partial.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Support/ContainerStartup.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecoveryTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
+  - CLAUDE.md
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - docs/art/prompts/demo/MonsterCentral.md
   - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/vite.config.ts
+  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
+  - frontend/src/game/world.ts
+  - frontend/src/ui/adventure/AreaStarCapsule.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/db/ddl/V000000042__drop_character_area_passes.sql
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Domain/World/LiberationMission.cs
+  - frontend/src/ui/adventure/AreaStarCapsule.css
+  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
+  - frontend/src/assets/adventure/star-on.webp
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/content/world.json
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - frontend/src/ui/adventure/testing.ts
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Domain/World/PlaceMove.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
+  - frontend/src/assets/adventure/star-next.webp
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/game/companions.ts
+  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
+  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
+  - docs/art/prompts/demo/MonsterRest.md
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/ui/honour/testing.ts
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Domain/World/AreaKeys.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/ui/adventure/LiberationSlip.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
+  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000043__add_character_area_stars.sql
+  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/LiberationSlip.css
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
 tests:
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/worldData.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/game/world.test.ts
+  - frontend/src/ui/adventure/LiberationSlip.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/bagText.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/adventure/AreaStars.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/api/adventureData.test.ts
   - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/game/format.test.ts
-  - frontend/src/render/contentAssets.test.ts
-  - frontend/vite-plugins/slimContentManifest.test.ts
+  - admin/src/report/compare.test.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
 
 ---
@@ -211,55 +559,240 @@ When the character's place is no longer in the game content, loading the charact
 
 #### Scenario: Moving out of a removed place
 
-- **WHEN** a character in a removed place moves to an existing unrestricted place
+- **WHEN** a character in a removed place moves to an existing place
 - **THEN** the move succeeds and the character is in the target place
 
+
 <!-- @trace
-source: backlog-cleanup
-updated: 2026-12-02
+source: region-liberation
+updated: 2026-12-23
 code:
-  - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/tsconfig.node.json
-  - scripts/deploy-nas.sh
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - frontend/src/ui/title/Seal.tsx
-  - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/ContainerStartupTests.cs
-  - docker-compose.yml
-  - scripts/smoke-compose.sh
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - README.md
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
+  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureMap.css
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStar.cs
+  - backend/EndlessBattle.Domain/World/AreaStars.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - admin/src/content/world/AreaStarFields.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - admin/src/report/compare.ts
+  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
+  - admin/src/content/shared/drops.ts
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - frontend/src/assets/adventure/star-lock.webp
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
+  - frontend/src/assets/adventure/star-off.webp
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/World/Recommendation.cs
+  - backend/EndlessBattle.Tests/TestContent/world.json
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
   - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
-  - backend/Dockerfile
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - frontend/vite-plugins/slimContentManifest.ts
-  - backend/EndlessBattle.Tests/Support/FakeClock.cs
-  - frontend/nginx.conf
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Domain/World/PlaceRecovery.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.Partial.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Support/ContainerStartup.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecoveryTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
+  - CLAUDE.md
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - docs/art/prompts/demo/MonsterCentral.md
   - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/vite.config.ts
+  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
+  - frontend/src/game/world.ts
+  - frontend/src/ui/adventure/AreaStarCapsule.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/db/ddl/V000000042__drop_character_area_passes.sql
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Domain/World/LiberationMission.cs
+  - frontend/src/ui/adventure/AreaStarCapsule.css
+  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
+  - frontend/src/assets/adventure/star-on.webp
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/content/world.json
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - frontend/src/ui/adventure/testing.ts
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Domain/World/PlaceMove.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
+  - frontend/src/assets/adventure/star-next.webp
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/game/companions.ts
+  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
+  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
+  - docs/art/prompts/demo/MonsterRest.md
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/ui/honour/testing.ts
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Domain/World/AreaKeys.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/ui/adventure/LiberationSlip.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
+  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000043__add_character_area_stars.sql
+  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/LiberationSlip.css
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
 tests:
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/worldData.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/game/world.test.ts
+  - frontend/src/ui/adventure/LiberationSlip.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/bagText.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/adventure/AreaStars.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/api/adventureData.test.ts
   - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/game/format.test.ts
-  - frontend/src/render/contentAssets.test.ts
-  - frontend/vite-plugins/slimContentManifest.test.ts
+  - admin/src/report/compare.test.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
 
 ---
@@ -540,7 +1073,7 @@ tests:
 ---
 ### Requirement: Time without a watching request is settled at the idle pace
 
-Every settlement of the adventure (the two adventure requests, and the settlements made before a move, a settings change, the use of an item that settles first and a skill slot change) SHALL first settle the idle time: the time from the character's settled time to the current time, or to the expiry of the area pass when the character is in a restricted place and that is earlier. Idle encounters SHALL be placed by the server's clock at the idle pace of `battle-pacing` "Idle waits are one and a half times as long": the first begins when the idle length of the wait the character is in has passed, and each following one begins when the idle length of the wait before it has passed. An idle encounter that begins before the end of the idle time SHALL be settled in full, with the rest or interval that follows it, even when it ends later; one that would begin at or after that end SHALL NOT be settled. Idle encounters SHALL be settled without events.
+Every settlement of the adventure (the two adventure requests, and the settlements made before a move, a settings change, the use of an item that settles first and a skill slot change) SHALL first settle the idle time: the time from the character's settled time to the current time, in every place alike. Idle encounters SHALL be placed by the server's clock at the idle pace of `battle-pacing` "Idle waits are one and a half times as long": the first begins when the idle length of the wait the character is in has passed, and each following one begins when the idle length of the wait before it has passed. An idle encounter that begins before the end of the idle time SHALL be settled in full, with the rest or interval that follows it, even when it ends later; one that would begin at or after that end SHALL NOT be settled. Idle encounters SHALL be settled without events.
 
 After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing.
 
@@ -573,22 +1106,6 @@ A character's adventure time SHALL begin with its first adventure request (`POST
 - **WHEN** an idle encounter begins 1 second before the settlement and its fight lasts 4 seconds
 - **THEN** the whole fight and the wait after it are settled, the summary counts it, and the settled time is in the future
 
-#### Scenario: Idle time ends with the area pass
-
-- **WHEN** a character in a restricted place whose pass expired 2 hours ago is settled, and idle encounters began before the expiry
-- **THEN** only encounters that began before the expiry are settled, and no events are reported
-
-#### Scenario: Time after the pass expired is discarded
-
-- **WHEN** a character in a restricted place whose pass expired before the current time is settled or requests an advance
-- **THEN** the character's settled time becomes the current time, even when no encounter was settled, so the time spent without a pass is never settled later
-
-##### Example: Entering the restricted place again
-
-- **GIVEN** a character whose pass expired 3 hours ago and who has not been settled since
-- **WHEN** the character uses a key to enter the same place again and requests an advance 10 seconds later
-- **THEN** no encounter from the 3 hours without a pass is settled
-
 #### Scenario: A character without a stored wait
 
 - **WHEN** a character with no stored wait is settled 10 seconds after its settled time
@@ -596,61 +1113,235 @@ A character's adventure time SHALL begin with its first adventure request (`POST
 
 
 <!-- @trace
-source: adventure-entry-without-replay
-updated: 2026-12-10
+source: region-liberation
+updated: 2026-12-23
 code:
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
+  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureMap.css
   - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/testing.ts
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStar.cs
+  - backend/EndlessBattle.Domain/World/AreaStars.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - admin/src/content/world/AreaStarFields.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - admin/src/report/compare.ts
+  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
+  - admin/src/content/shared/drops.ts
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - frontend/src/assets/adventure/star-lock.webp
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
+  - frontend/src/assets/adventure/star-off.webp
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Domain/World/Recommendation.cs
+  - backend/EndlessBattle.Tests/TestContent/world.json
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
+  - CLAUDE.md
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - docs/art/prompts/demo/MonsterCentral.md
   - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - README.md
+  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
+  - frontend/src/game/world.ts
+  - frontend/src/ui/adventure/AreaStarCapsule.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/db/ddl/V000000042__drop_character_area_passes.sql
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Domain/World/LiberationMission.cs
+  - frontend/src/ui/adventure/AreaStarCapsule.css
+  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
+  - frontend/src/assets/adventure/star-on.webp
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/content/world.json
+  - frontend/src/api/companionData.ts
+  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - admin/src/content/items/ItemFormModal.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - frontend/src/ui/adventure/testing.ts
+  - admin/src/content/items/itemFormValues.ts
+  - admin/src/content/items/ItemConverter.ts
+  - backend/EndlessBattle.Domain/World/PlaceMove.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
+  - frontend/src/assets/adventure/star-next.webp
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/game/companions.ts
+  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
+  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
+  - docs/art/prompts/demo/MonsterRest.md
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - frontend/src/ui/honour/testing.ts
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Domain/World/AreaKeys.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/ui/adventure/LiberationSlip.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
+  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000043__add_character_area_stars.sql
+  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/LiberationSlip.css
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
 tests:
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/worldData.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/game/world.test.ts
+  - frontend/src/ui/adventure/LiberationSlip.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/companions.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/App.test.tsx
   - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/bagText.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/adventure/AreaStars.test.tsx
+  - frontend/src/api/rebirthData.test.ts
   - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - admin/src/report/compare.test.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
 
 ---
