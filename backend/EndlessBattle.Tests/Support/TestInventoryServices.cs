@@ -25,7 +25,7 @@ public static class TestInventoryServices
         var adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
-            lodgings, content, clock, random, unitOfWork);
+            lodgings, new InMemoryAreaStarsRepository(), content, clock, random, unitOfWork);
         return new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, content, clock, random, unitOfWork, adventure,
             new LevelUpProficiencyService(proficiency, buffs, lodgings, content));

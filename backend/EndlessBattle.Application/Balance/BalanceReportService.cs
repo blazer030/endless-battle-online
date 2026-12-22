@@ -11,7 +11,7 @@ using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Balance;
 
-// 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。
+// 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。固定算 1 星：對戰與冒險都用不帶星數的預設。
 // 參考角色（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業照建角規則建角、每級成長取期望值 (min + max) / 2 累計後捨去，
 // 到推薦等級下限的能力總和取平均，再照請求的分配方式分配；帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
 public sealed class BalanceReportService

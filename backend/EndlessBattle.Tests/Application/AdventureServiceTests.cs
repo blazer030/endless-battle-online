@@ -55,14 +55,14 @@ public class AdventureServiceTests
         mercenaries = new InMemoryMercenaryRepository(log);
         unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, buffs);
         service = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock, new ScriptedRandomFactory(), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new ScriptedRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // 用同一組儲存庫、換一份內容的服務
     private AdventureService ServiceWith(JsonGameContent content) => new(
-        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
+        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), content, clock, new ScriptedRandomFactory(), unitOfWork);
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
     // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
@@ -434,7 +434,7 @@ public class AdventureServiceTests
         await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
 
         await advance.AdvanceAsync(AccountId, CancellationToken);
 
@@ -948,7 +948,7 @@ public class AdventureServiceTests
         await AddMissionAsync(character, ActiveRecord("test-sprite-bounty"));
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
             new HookRandomFactory(() =>
             {
                 missions.RemoveAsync(character.Id, "test-hunt", CancellationToken).GetAwaiter().GetResult();
@@ -1185,7 +1185,7 @@ public class AdventureServiceTests
         var sharedInventory = new InMemoryInventoryRepository(log);
         var sharedEquipment = new InMemoryEquipmentRepository(sharedInventory);
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
+            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
             new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, buffs));
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
         clock.Advance(TimeSpan.FromSeconds(20));
@@ -1299,7 +1299,7 @@ public class AdventureServiceTests
         clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
             new HookRandomFactory(() =>
             {
                 mercenaries.RemoveAsync(character.Id, CancellationToken).GetAwaiter().GetResult();

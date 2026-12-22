@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Common;
+using EndlessBattle.Application.Content;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -14,6 +15,9 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
 
     public IRandomSourceFactory Random { get; init; } = new FixedSeedRandomFactory(42);
 
+    // 換掉測試內容（例如 EditedTestContent.Load 改過的）；null 用 TestContent
+    public IGameContent? Content { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -26,6 +30,11 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
             services.AddSingleton<IClock>(Clock);
             services.RemoveAll<IRandomSourceFactory>();
             services.AddSingleton(Random);
+            if (Content is not null)
+            {
+                services.RemoveAll<IGameContent>();
+                services.AddSingleton(Content);
+            }
         });
     }
 }

@@ -8,6 +8,7 @@ using EndlessBattle.Application.Missions;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
@@ -37,6 +38,7 @@ public sealed class AdventureService(
     IMercenaryRepository mercenaries,
     IBuffRepository buffs,
     ILodgingRepository lodgings,
+    IAreaStarsRepository areaStars,
     IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
@@ -132,6 +134,7 @@ public sealed class AdventureService(
         // 看著時沒在看的起點常在現在之後，現在開的那一場（與傭兵到現在的戰鬥）也要查到入住
         var lodgingFrom = from < now ? from : now;
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, lodgingFrom, cancellationToken), content.Inn);
+        var stars = await areaStars.ListAsync(character.Id, cancellationToken);
         var random = randomFactory.Create();
         var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
         var masterySkillName = MasterySkillNames.Of(content, job);
@@ -143,7 +146,7 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ConditionsOf(placeId))
+                    lodging, ConditionsOf(placeId, stars))
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
@@ -166,7 +169,7 @@ public sealed class AdventureService(
             new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
             lodging,
-            ConditionsOf(character.PlaceId));
+            ConditionsOf(character.PlaceId, stars));
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
@@ -299,11 +302,12 @@ public sealed class AdventureService(
             };
     }
 
-    // 地點的戰鬥條件：大區經驗倍率與地點掉落
-    private PlaceConditions ConditionsOf(int placeId)
+    // 地點的戰鬥條件：大區經驗倍率、地點掉落，與角色在那個大區選的星數
+    private PlaceConditions ConditionsOf(int placeId, IReadOnlyList<AreaStars> stars)
     {
         var place = content.GetPlace(placeId);
-        return PlaceConditions.Of(content.GetArea(place.AreaId), place, stars: 1);
+        var area = content.GetArea(place.AreaId);
+        return PlaceConditions.Of(area, place, AreaStars.Of(area, stars).Selected);
     }
 
     // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
