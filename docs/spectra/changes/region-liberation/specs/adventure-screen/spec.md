@@ -204,7 +204,7 @@ The stage SHALL show the battle background of the current place, one shared hero
 | Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
 | The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
-| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. A liberation mission whose kill targets become full shows the same ribbon with the liberation's title. |
+| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. A liberation mission whose kill targets become full shows the same ribbon with the liberation's title under that same condition: a liberation that also asks for a delivery shows no ribbon, and the location bar's liberation hint is what tells the player once the items are there too. |
 
 Before the first encounter is played, the stage SHALL show no monster and no name plate.
 
