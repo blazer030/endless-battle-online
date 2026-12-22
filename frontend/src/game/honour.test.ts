@@ -227,10 +227,7 @@ describe("effectText", () => {
   it.each([
     [{ consumable: "Supply", supplyHealthPoints: 90000 }, "補給欄自動使用：HP 回復 90,000"],
     [{ consumable: "Supply", supplyManaPoints: 1500 }, "補給欄自動使用：SP 回復 1,500"],
-    [
-      { category: "Key", key: { placeName: "靜止之城", seconds: 86400 } },
-      "開啟「靜止之城」24 小時",
-    ],
+    [{ category: "Key", key: { placeName: "靜止之城", seconds: 86400 } }, null],
     [
       { consumable: "Elixir", elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 } },
       "物理傷害 ×1.05，2 小時",

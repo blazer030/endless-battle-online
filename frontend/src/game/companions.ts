@@ -50,8 +50,6 @@ const bartonRejection = (reason: string, contractName: string | undefined): stri
       return `一次只接一份契約，先把${contractName ?? "那位"}的處理掉。`
     case "HONOUR_ONLY":
       return "那兩位得去勳章所換，我這兒不賣。"
-    case "PLACE_RESTRICTED":
-      return "那裡是禁區，我的人不去送死。"
     case "NAME_INVALID":
       return "這名字名冊上寫不了，換一個。"
     default:
@@ -345,17 +343,15 @@ export const canHire = (
 export type DeployPlace = { id: number; name: string; level: string }
 export type DeployGroup = { name: string; places: DeployPlace[] }
 
-// 派遣清單：依大陸分組、排除禁區，附建議等級
+// 派遣清單：每個地點依大陸分組，附建議等級
 export const deployGroups = (areas: readonly WorldAreaVo[]): DeployGroup[] =>
   areas
     .map((area) => ({
       name: area.name,
-      places: area.places
-        .filter((place) => !place.restricted)
-        .map((place) => ({
-          id: place.id,
-          name: place.name,
-          level: `Lv ${place.recommended.minimum}–${place.recommended.maximum}`,
-        })),
+      places: area.places.map((place) => ({
+        id: place.id,
+        name: place.name,
+        level: `Lv ${place.recommended.minimum}–${place.recommended.maximum}`,
+      })),
     }))
     .filter((group) => group.places.length > 0)

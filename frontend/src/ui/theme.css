@@ -508,7 +508,6 @@
   --adventure-ground-deep: #e8ddc6;
   --adventure-ground-rgb: 239 231 214;
   --adventure-back: #5a4428;
-  --adventure-pass: #5a3e7a;
   --adventure-alert-rgb: 176 50 42;
   --adventure-unstable-rgb: 120 30 20;
   --adventure-unstable-text: #ffe8dc;
@@ -594,7 +593,7 @@
   --adventure-log-level-mastery: #8a5a00;
   --adventure-log-level-band-rgb: 242 193 78;
   --adventure-log-level-icon-shadow-rgb: 60 35 10;
-  /* 地圖：木桌、世界地圖、圖釘（推薦／太難／太簡單／禁區）、地點面板 */
+  /* 地圖：木桌、世界地圖、圖釘（推薦／太難／太簡單）、地點面板 */
   --adventure-map-table: #6a4a2e;
   --adventure-map-vignette-rgb: 40 24 10;
   --adventure-map-vignette-edge-rgb: 30 18 6;
@@ -614,7 +613,6 @@
   --adventure-map-pin-recommended: #2f7a6a;
   --adventure-map-pin-too-hard: #c9473a;
   --adventure-map-pin-too-easy: #9a8462;
-  --adventure-map-pin-restricted: #6a4e8a;
   --adventure-map-panel-rgb: 22 15 10;
   --adventure-map-panel-text: #f1e6cf;
   --adventure-map-meta: #e3d3b2;
@@ -625,7 +623,6 @@
   --adventure-map-badge-too-hard-text: #b0322a;
   --adventure-map-badge-too-easy: #e6dcc6;
   --adventure-map-badge-too-easy-text: #6a5434;
-  --adventure-map-pass: #d9c6ee;
   --adventure-map-pass-open: #a8e6cf;
   --adventure-map-pass-locked: #ffb4a0;
   --adventure-map-sub-place: #5a4428;

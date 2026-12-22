@@ -432,7 +432,7 @@ test.each([
   },
 )
 
-// 規格 Nothing to fight：advance 也沒有事件、不用等（通行證到期）時交回輪詢，10 秒內不再送
+// 規格 Nothing to fight：advance 也沒有事件、不用等時交回輪詢，10 秒內不再送
 test("leaves an advance with nothing to fight to the polling interval", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
   const entering = AdventureOfflineVo.create({ ...offlineResponse, events: [], waitSecondsLeft: 0 })
@@ -806,7 +806,7 @@ test("sends nothing after unmounting while a retry waits", async () => {
   expect(advance).toHaveBeenCalledTimes(1)
 })
 
-// 規格 Nothing to fight：進場只帶摘要、不用等，接著送的 advance 也沒有事件（通行證到期）：下一輪輪詢之前不再送
+// 規格 Nothing to fight：進場只帶摘要、不用等，接著送的 advance 也沒有事件：下一輪輪詢之前不再送
 test("sends nothing more before polling when entering brings only a summary and the advance nothing", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
   const entering = AdventureOfflineVo.create({

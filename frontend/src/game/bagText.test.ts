@@ -130,18 +130,6 @@ describe("effectRow", () => {
       "精鍊",
       "Lv 9：HP\u00A0上限\u00A0+25\u2060～\u206050",
     ],
-    [
-      "鑰匙",
-      makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 86400 } }),
-      "效果",
-      "進入 洞窟 停留 24 小時",
-    ],
-    [
-      "鑰匙（不整除小時）",
-      makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 5400 } }),
-      "效果",
-      "進入 洞窟 停留 90 分鐘",
-    ],
   ])("%s", (_, item, label, text) => {
     expect(effectRow(item)).toEqual({ label, text })
   })
@@ -150,6 +138,7 @@ describe("effectRow", () => {
     ["材料", makeItem({ category: "Material" })],
     ["勳章", makeItem({ category: "Medal" })],
     ["裝備", makeItem()],
+    ["鑰匙", makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 86400 } })],
   ])("%s 沒有效果列", (_, item) => {
     expect(effectRow(item)).toBeNull()
   })

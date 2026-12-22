@@ -24,7 +24,6 @@ import {
 export type EffectRow = { readonly label: string; readonly text: string }
 
 const SecondsPerMinute = 60
-const SecondsPerHour = 3600
 
 const labelOf = (key: keyof StatBonus) => bonusLabels.find((row) => row.key === key)?.label ?? key
 
@@ -35,11 +34,6 @@ const rangeText = (rows: readonly { key: keyof StatBonus; minimum: number; maxim
         `${labelOf(key)}${NoBreakSpace}+${minimum}${RangeSeparator}${maximum}`,
     )
     .join("、")
-
-const durationText = (seconds: number) =>
-  seconds % SecondsPerHour === 0
-    ? `${seconds / SecondsPerHour} 小時`
-    : `${Math.round(seconds / SecondsPerMinute)} 分鐘`
 
 const consumableEffect = (item: InventoryItem): EffectRow | null => {
   switch (item.consumable) {
@@ -105,7 +99,7 @@ export const refineRangesText = (item: Pick<InventoryItem, "refineRanges">) =>
     })),
   )
 
-// 材料、勳章與裝備沒有效果列
+// 材料、勳章、鑰匙與裝備沒有效果列
 export const effectRow = (item: InventoryItem): EffectRow | null => {
   switch (item.category) {
     case "Consumable":
@@ -117,13 +111,6 @@ export const effectRow = (item: InventoryItem): EffectRow | null => {
         label: "精鍊",
         text: `Lv ${item.refineStoneLevel ?? 0}：${refineRangesText(item)}`,
       }
-    case "Key":
-      return item.key === null
-        ? null
-        : {
-            label: "效果",
-            text: `進入 ${item.key.placeName} 停留 ${durationText(item.key.seconds)}`,
-          }
     default:
       return null
   }

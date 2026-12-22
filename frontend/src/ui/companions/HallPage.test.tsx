@@ -8,7 +8,13 @@ import {
   type MercenaryCatalogueEntry,
   type MercenaryContract,
 } from "../../game/mercenaries"
-import { makeCharacter, makeMercenaryOverview, makePets, makeWorld } from "../../test/fixtures"
+import {
+  makeCharacter,
+  makeMercenaryOverview,
+  makePets,
+  makePlace,
+  makeWorld,
+} from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { HallPage } from "./HallPage"
 import { createCompanionsApi, fighting } from "./testing"
@@ -230,20 +236,43 @@ test("ContractShowsRemainingOutOfCatalogueFights", async () => {
   expect(screen.getByRole("region", { name: "櫃檯" })).toHaveTextContent("契約 1 / 1")
 })
 
+// 正式內容的大區與地點（backend/content/world.json，2026-12-23 抽出）；前端測試不讀後端內容檔
+const officialAreas: [string, string[]][] = [
+  ["中央大陸", ["中央平原", "黑暗沼澤", "王者之路", "水晶之間"]],
+  ["魔法王國", ["試鍊洞窟", "幻獸森林", "天空之城", "最果之島"]],
+  ["熱帶雨林", ["迷霧森林", "無淵洞窟", "冷峰寒地", "星河異界"]],
+  ["末日王城", ["灼熱荒漠", "古代遺跡", "久遠戰場", "失落古船", "血之魔域"]],
+  ["禁區", ["廢棄洞窟", "日沒碉堡", "靜止之城", "黑曜神廟"]],
+]
+
+const officialWorld = () => {
+  let id = 0
+  return officialAreas.map(([name, places]) => ({
+    id: name,
+    name,
+    places: places.map((place) => {
+      id += 1
+      return makePlace({ id, name: place, restricted: name === "禁區" })
+    }),
+  }))
+}
+
 // 規格 companions-screen：Deployable places
-test("DeploySheetGroupsPlacesWithoutRestricted", async () => {
+test("DeploySheetListsEveryPlaceByContinent", async () => {
   const api = await renderHall({
     current: contract({ fighting: false, placeId: null, placeName: null }),
   })
+  vi.mocked(api.getWorld).mockResolvedValue(officialWorld())
 
   fireEvent.click(screen.getByRole("button", { name: "派遣" }))
   await flush()
 
   expect(api.getWorld).toHaveBeenCalled()
   const places = within(sheet()).getByRole("group", { name: "冒險地" })
-  expect(within(places).getByText("中央大陸")).toBeInTheDocument()
+  for (const [area] of officialAreas) expect(within(places).getByText(area)).toBeInTheDocument()
+  expect(within(places).getAllByRole("button")).toHaveLength(21)
   expect(within(places).getByRole("button", { name: /^中央平原/ })).toHaveTextContent("Lv 1–10")
-  expect(within(places).queryByRole("button", { name: /^廢棄洞窟/ })).not.toBeInTheDocument()
+  expect(within(places).getByRole("button", { name: /^黑曜神廟/ })).toBeInTheDocument()
 })
 
 // 規格 companions-screen：lines 表的派遣與召回
@@ -267,19 +296,6 @@ test("DeployAndRestAreSpoken", async () => {
   fireEvent.click(screen.getByRole("button", { name: "召回休息" }))
   await flush()
   expect(say()).toHaveTextContent("葛雷回來歇口氣了。")
-})
-
-test("RestrictedPlaceRejectionIsSpoken", async () => {
-  const api = await renderHall({ current: contract({ fighting: false }) })
-  vi.mocked(api.deployMercenary).mockRejectedValue(new ApiError(400, ["PLACE_RESTRICTED"]))
-
-  fireEvent.click(screen.getByRole("button", { name: "派遣" }))
-  await flush()
-  fireEvent.click(within(sheet()).getByRole("button", { name: /^中央平原/ }))
-  fireEvent.click(within(sheet()).getByRole("button", { name: "出發" }))
-  await flush()
-
-  expect(within(sheet()).getByRole("alert")).toHaveTextContent("那裡是禁區，我的人不去送死。")
 })
 
 // 規格 companions-screen：lines 表的解約
@@ -465,7 +481,7 @@ test.each([
       settle = () =>
         succeeds
           ? resolve(overview(contract({ placeId: 1, placeName: "中央平原" })))
-          : reject(new ApiError(400, ["PLACE_RESTRICTED"]))
+          : reject(new ApiError(400, ["PLACE_UNKNOWN"]))
     }),
   )
 

@@ -216,9 +216,8 @@ export const clerkLine = (event: ClerkEvent): ClerkLine => {
 const durationText = (seconds: number) =>
   seconds % 3600 === 0 ? `${seconds / 3600} 小時` : `${Math.round(seconds / 60)} 分鐘`
 
-// 消耗品與鑰匙的效果；裝備與材料沒有
+// 消耗品的效果；裝備、材料與鑰匙沒有
 export const effectText = (item: HonourItemDetail): string | null => {
-  if (item.key !== null) return `開啟「${item.key.placeName}」${durationText(item.key.seconds)}`
   switch (item.consumable) {
     case "Supply":
       return item.supplyHealthPoints > 0

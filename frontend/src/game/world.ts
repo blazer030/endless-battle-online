@@ -73,7 +73,6 @@ export const recommendationLabel = (recommendation: Recommendation) => labels[re
 
 const moveReasonTexts: Record<string, string> = {
   UNKNOWN_PLACE: "地區不存在",
-  RESTRICTED: "需用鑰匙開啟地區",
   SUB_PLACE_NOT_ALLOWED: "此地區沒有子地區",
   SUB_PLACE_REQUIRED: "請選擇子地區",
   SUB_PLACE_OUT_OF_RANGE: "子地區不存在",
@@ -92,34 +91,7 @@ export const locationTitle = ({
 }: Pick<CharacterVo, "placeName" | "subPlaceName">) =>
   subPlaceName === null ? placeName : `${placeName}・${subPlaceName}`
 
-const MillisecondsPerMinute = 60_000
-
-const passActive = (passExpiresAt: Date | null, now: Date) =>
-  passExpiresAt !== null && passExpiresAt.getTime() > now.getTime()
-
-const twoDigits = (value: number) => String(value).padStart(2, "0")
-
-// 回應帶回的禁區通行證，以及當時角色所在的位置
-export type AreaPass = { expiresAt: Date | null; placeId: number; subPlace: number | null }
-
-export const areaPassLine = (
-  pass: AreaPass | null,
-  character: Pick<CharacterVo, "placeId" | "subPlace">,
-  now: Date,
-): { text: string; expired: boolean } | null => {
-  if (pass === null || pass.expiresAt === null) return null
-  // 移動前送出的輪詢可能在移動後才回來，只認目前位置的通行證
-  if (pass.placeId !== character.placeId || pass.subPlace !== character.subPlace) return null
-  if (!passActive(pass.expiresAt, now)) return { text: "通行證已到期", expired: true }
-  const remaining = pass.expiresAt.getTime() - now.getTime()
-  return { text: `禁區通行剩 ${Math.ceil(remaining / MillisecondsPerMinute)} 分`, expired: false }
-}
-
-// open：通行證有效；locked：沒有鑰匙進不去；keys：要用鑰匙
-export type PassRow = { text: string; tone: "open" | "locked" | "keys" }
-
 export type PlacePanel = {
-  passRow: PassRow | null
   // here 是角色所在的小地區（「目前所在」）
   subPlaces: { index: number; name: string; selected: boolean; here: boolean }[]
   // 選中小地區的怪物（沒有小地區用地點的清單）
@@ -128,51 +100,16 @@ export type PlacePanel = {
   go: { enabled: boolean; text: string; note: string | null }
 }
 
-// 禁區的通行列：通行證有效免費進出；到期而人還在裡面、有鑰匙時寫到期；其他有鑰匙時進入用掉一把
-const passRow = (
-  place: WorldPlace,
-  character: Pick<CharacterVo, "placeId">,
-  now: Date,
-): PassRow | null => {
-  if (!place.restricted) return null
-  const until = place.passExpiresAt
-  if (until !== null && passActive(until, now))
-    return {
-      text: `通行至 ${twoDigits(until.getHours())}:${twoDigits(until.getMinutes())}・免費進出`,
-      tone: "open",
-    }
-  if (place.keys === 0) return { text: "沒有禁區鑰匙", tone: "locked" }
-  if (until !== null && place.id === character.placeId)
-    return { text: `通行證已到期・鑰匙 ${place.keys} 把`, tone: "keys" }
-  return { text: `鑰匙 ${place.keys} 把・進入用掉 1 把`, tone: "keys" }
-}
-
-const locked = (place: WorldPlace, now: Date) =>
-  place.restricted && !passActive(place.passExpiresAt, now) && place.keys === 0
-
 export const placePanel = (
   place: WorldPlace,
   selectedSubPlace: number | null,
   character: Pick<CharacterVo, "placeId" | "subPlace">,
-  now: Date,
 ): PlacePanel => {
   const inPlace = place.id === character.placeId
   const hereSelected =
     inPlace && (place.subPlaces.length === 0 || character.subPlace === selectedSubPlace)
-  // 通行證到期、人還在裡面而且有鑰匙：自己所在的小地區也能再進入
-  const reEnter =
-    hereSelected &&
-    place.passExpiresAt !== null &&
-    !passActive(place.passExpiresAt, now) &&
-    place.keys > 0
-  const go = locked(place, now)
-    ? { enabled: false, text: "鎖住了", note: null }
-    : hereSelected && !reEnter
-      ? { enabled: false, text: "前往", note: "目前在這裡" }
-      : { enabled: true, text: "前往", note: null }
   const selected = place.subPlaces.find((subPlace) => subPlace.index === selectedSubPlace)
   return {
-    passRow: passRow(place, character, now),
     monstersTitle: selected === undefined ? "出現的怪物" : `${selected.name}・出現的怪物`,
     monsters: (selected?.monsters ?? place.monsters).map((monster) => ({
       name: monster.name,
@@ -186,7 +123,9 @@ export const placePanel = (
       selected: subPlace.index === selectedSubPlace,
       here: inPlace && subPlace.index === character.subPlace,
     })),
-    go,
+    go: hereSelected
+      ? { enabled: false, text: "前往", note: "目前在這裡" }
+      : { enabled: true, text: "前往", note: null },
   }
 }
 

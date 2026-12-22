@@ -171,10 +171,6 @@
   fill: var(--adventure-map-pin-too-easy);
 }
 
-.adventure-map__pin--restricted path {
-  fill: var(--adventure-map-pin-restricted);
-}
-
 .adventure-map__label {
   display: flex;
   flex-direction: column;
@@ -344,31 +340,6 @@
 .adventure-map__badge--too-easy {
   color: var(--adventure-map-badge-too-easy-text);
   background: var(--adventure-map-badge-too-easy);
-}
-
-.adventure-map__pass {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--adventure-map-pass);
-}
-
-.adventure-map__pass--open {
-  color: var(--adventure-map-pass-open);
-}
-
-.adventure-map__pass--locked {
-  color: var(--adventure-map-pass-locked);
-}
-
-.adventure-map__pass svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .adventure-map__sub-places {

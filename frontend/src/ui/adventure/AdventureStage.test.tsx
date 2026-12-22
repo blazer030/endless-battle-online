@@ -30,7 +30,7 @@ const dropLabels = () =>
 const afterIntervals = (count: number) => `${count * DropFloatIntervalMilliseconds}ms`
 
 // 照冒險頁的接法：事件改舞台狀態，再排出一次性的提示
-const Harness = ({ passExpired = false }: { passExpired?: boolean }) => {
+const Harness = () => {
   const [state, setState] = useState(initialStageState)
   const { marks, show } = useStageMarks()
   useEffect(() => {
@@ -43,7 +43,6 @@ const Harness = ({ passExpired = false }: { passExpired?: boolean }) => {
     <AdventureStage
       state={state}
       marks={marks}
-      passExpired={passExpired}
       location={{ place: "中央平原", subPlace: "香茅綠地" }}
     />
   )
@@ -289,15 +288,6 @@ describe("AdventureStage", () => {
     renderStage()
 
     expect(screen.getByRole("img", { name: "主角" })).toBeInTheDocument()
-    expect(monsterShown()).toBe(false)
-  })
-
-  it("AdventureStage_ShowsNoMonster_WhenTheAreaPassHasExpired", () => {
-    const { rerender } = renderStage()
-    act(() => play([encounter()]))
-
-    rerender(<Harness passExpired />)
-
     expect(monsterShown()).toBe(false)
   })
 
@@ -672,17 +662,6 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("group", { name: "探險者" })).toHaveTextContent(
       "這片草原上，史萊姆最愛偷吃野莓。",
     )
-  })
-
-  it("AdventureStage_ShowsNoNpcPlate_WhenTheAreaPassHasExpired", () => {
-    const { rerender } = renderStage()
-    act(() =>
-      play([{ type: "npc", atSeconds: 1, monsterId: "npc-1", name: "探險者", message: null }]),
-    )
-
-    rerender(<Harness passExpired />)
-
-    expect(screen.queryByRole("group", { name: "探險者" })).not.toBeInTheDocument()
   })
 
   // 逃跑後主角轉身跑出左邊，下一場遭遇才回來

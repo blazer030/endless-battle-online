@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { makeCharacter, makePlace, makeWorld } from "../test/fixtures"
 import {
-  areaPassLine,
   initialArea,
   initialSubPlace,
   placePanel,
@@ -26,7 +25,6 @@ describe("recommendationLabel", () => {
 
 describe("moveFailureText reasons", () => {
   it.each([
-    ["RESTRICTED", "需用鑰匙開啟地區"],
     ["SUB_PLACE_REQUIRED", "請選擇子地區"],
     ["SUB_PLACE_NOT_ALLOWED", "此地區沒有子地區"],
     ["SUB_PLACE_OUT_OF_RANGE", "子地區不存在"],
@@ -58,79 +56,6 @@ describe("locationTitle", () => {
   })
 })
 
-describe("areaPassLine", () => {
-  const now = new Date("2026-12-05T08:00:00Z")
-  const here = makeCharacter({ placeId: 17, subPlace: 2 })
-  const passFor = (expiresAt: Date | null, subPlace: number | null = 2) => ({
-    expiresAt,
-    placeId: 17,
-    subPlace,
-  })
-
-  it("counts the remaining minutes up while the pass is valid", () => {
-    const expiresAt = new Date(now.getTime() + (24 * 60 + 10) * 1000)
-
-    expect(areaPassLine(passFor(expiresAt), here, now)).toEqual({
-      text: "禁區通行剩 25 分",
-      expired: false,
-    })
-  })
-
-  it("says the pass has expired", () => {
-    expect(areaPassLine(passFor(now), here, now)).toEqual({
-      text: "通行證已到期",
-      expired: true,
-    })
-  })
-
-  // 移動前送出的輪詢可能在移動後才回來：只認目前位置的通行證
-  it("has no line without a pass or for another location", () => {
-    const later = new Date(now.getTime() + 60_000)
-
-    expect(areaPassLine(null, here, now)).toBeNull()
-    expect(areaPassLine(passFor(null), here, now)).toBeNull()
-    expect(areaPassLine(passFor(later, 1), here, now)).toBeNull()
-    expect(areaPassLine({ ...passFor(later), placeId: 3 }, here, now)).toBeNull()
-  })
-})
-
-describe("placePanel", () => {
-  const now = new Date(2026, 11, 5, 15, 0)
-  const later = new Date(2026, 11, 5, 15, 40)
-  const outside = makeCharacter({ placeId: 1, subPlace: 1 })
-  const inside = makeCharacter({ placeId: 17, subPlace: 2 })
-  const restricted = (keys: number, passExpiresAt: Date | null) =>
-    makePlace({ id: 17, name: "禁區", restricted: true, keys, passExpiresAt })
-
-  it.each([
-    ["a valid pass", restricted(0, later), outside, "通行至 15:40・免費進出", "open", true, "前往"],
-    [
-      "keys without a pass",
-      restricted(2, null),
-      outside,
-      "鑰匙 2 把・進入用掉 1 把",
-      "keys",
-      true,
-      "前往",
-    ],
-    [
-      "an expired pass inside",
-      restricted(2, now),
-      inside,
-      "通行證已到期・鑰匙 2 把",
-      "keys",
-      true,
-      "前往",
-    ],
-    ["no pass and no key", restricted(0, null), outside, "沒有禁區鑰匙", "locked", false, "鎖住了"],
-  ] as const)("shows the pass row for %s", (_, place, character, text, tone, goEnabled, goText) => {
-    const panel = placePanel(place, 2, character, now)
-
-    expect(panel.passRow).toEqual({ text, tone })
-    expect(panel.go).toMatchObject({ enabled: goEnabled, text: goText })
-  })
-})
-
 describe("initialSubPlace", () => {
   const character = makeCharacter({ placeId: 1, subPlace: 3 })
 
@@ -142,30 +67,18 @@ describe("initialSubPlace", () => {
 })
 
 describe("placePanel for the current place", () => {
-  const now = new Date(2026, 11, 5, 15, 0)
   const character = makeCharacter({ placeId: 1, subPlace: 1 })
   const plain = makePlace({ id: 1, name: "中央平原" })
 
   it("marks the sub place the character is in and disables going there", () => {
-    const panel = placePanel(plain, 1, character, now)
+    const panel = placePanel(plain, 1, character)
 
     expect(panel.subPlaces.slice(0, 2)).toEqual([
       { index: 1, name: "香茅綠地", selected: true, here: true },
       { index: 2, name: "綠風草地", selected: false, here: false },
     ])
     expect(panel.go).toEqual({ enabled: false, text: "前往", note: "目前在這裡" })
-    expect(placePanel(plain, 2, character, now).go).toEqual({
-      enabled: true,
-      text: "前往",
-      note: null,
-    })
-  })
-
-  it("lets the character re-enter its own sub place once the pass has expired", () => {
-    const inside = makeCharacter({ placeId: 17, subPlace: 2 })
-    const place = makePlace({ id: 17, name: "禁區", restricted: true, keys: 2, passExpiresAt: now })
-
-    expect(placePanel(place, 2, inside, now).go).toEqual({
+    expect(placePanel(plain, 2, character).go).toEqual({
       enabled: true,
       text: "前往",
       note: null,
@@ -176,12 +89,11 @@ describe("placePanel for the current place", () => {
     const temple = makePlace({ id: 20, name: "黑曜神廟" })
     const there = makeCharacter({ placeId: 20, subPlace: null })
 
-    expect(placePanel(temple, null, there, now).go.note).toBe("目前在這裡")
+    expect(placePanel(temple, null, there).go.note).toBe("目前在這裡")
   })
 })
 
 describe("placePanel monsters", () => {
-  const now = new Date(2026, 11, 5, 15, 0)
   const character = makeCharacter({ placeId: 5, subPlace: null })
   const slime = {
     monsterId: "monster-1",
@@ -209,11 +121,11 @@ describe("placePanel monsters", () => {
       ],
     })
 
-    expect(placePanel(place, 2, character, now)).toMatchObject({
+    expect(placePanel(place, 2, character)).toMatchObject({
       monstersTitle: "綠風草地・出現的怪物",
       monsters: [{ name: "飛兔", level: 4, frequency: "稀有", rare: true }],
     })
-    expect(placePanel(place, 1, character, now).monsters).toEqual([
+    expect(placePanel(place, 1, character).monsters).toEqual([
       { name: "史萊姆", level: 1, frequency: "常見", rare: false },
     ])
   })
@@ -221,7 +133,7 @@ describe("placePanel monsters", () => {
   it("lists the place's own monsters when it has no sub places", () => {
     const temple = makePlace({ id: 20, name: "黑曜神廟", monsters: [rabbit] })
 
-    expect(placePanel(temple, null, character, now)).toMatchObject({
+    expect(placePanel(temple, null, character)).toMatchObject({
       monstersTitle: "出現的怪物",
       monsters: [{ name: "飛兔", level: 4, frequency: "稀有", rare: true }],
     })
@@ -238,7 +150,7 @@ describe("initialArea", () => {
 // 失敗彈窗的字：取第一個認得的原因，沒有就是連線失敗
 describe("moveFailureText", () => {
   it("moveFailureText_UsesTheFirstKnownReasonOrConnectionFailed", () => {
-    expect(moveFailureText(["RESTRICTED"])).toBe("需用鑰匙開啟地區")
+    expect(moveFailureText(["SUB_PLACE_REQUIRED"])).toBe("請選擇子地區")
     expect(moveFailureText(["SOMETHING_NEW", "SAME_PLACE"])).toBe("你已經在這裡")
     expect(moveFailureText(["SOMETHING_NEW"])).toBe("連線失敗")
     expect(moveFailureText([])).toBe("連線失敗")

@@ -3,8 +3,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
-import type { WorldAreaVo } from "../../game/world"
-import { makePlace } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { MovedToastMilliseconds } from "../../motion/timings"
@@ -14,7 +12,6 @@ import {
   encounter,
   hunter,
   moveResponse,
-  advanceResponse,
   fightOnEntry,
   offlineResponse,
   openMap,
@@ -123,60 +120,20 @@ test("AdventureMap_Moving_ClosesTheMapClearsTheStageAndShowsWhereTheHeroWent", a
   ).not.toBeInTheDocument()
 })
 
-// 規格 Restricted place without a key
-test("AdventureMap_RestrictedPlaceWithoutAKey_IsLocked", async () => {
-  await renderAdventure()
+// 規格 A place that used to be restricted：沒有鑰匙也照一般地點顯示、可以前往
+test("AdventureMap_APlaceThatUsedToBeRestricted_IsShownAndEnteredLikeAnyOther", async () => {
+  const { api } = await renderAdventure()
   const map = await openMap()
   fireEvent.click(map.getByRole("tab", { name: "禁區" }))
 
   fireEvent.click(map.getByRole("button", { name: /^廢棄洞窟/ }))
 
   const panel = within(screen.getByRole("region", { name: "地點" }))
-  expect(panel.getByText("沒有禁區鑰匙")).toBeInTheDocument()
-  expect(panel.getByRole("button", { name: "鎖住了" })).toBeDisabled()
-})
-
-// 規格 Re-entering after the pass expired
-test("AdventureMap_ReEnteringAfterThePassExpired_IsAllowedForTheSubPlaceTheHeroIsIn", async () => {
-  const inside = {
-    ...hunter,
-    placeId: 19,
-    placeName: "靜止之城",
-    subPlace: 1,
-    subPlaceName: "無聲大街",
-  }
-  const restricted = (): WorldAreaVo[] => [
-    {
-      id: "restricted",
-      name: "禁區",
-      places: [
-        makePlace({
-          id: 19,
-          name: "靜止之城",
-          restricted: true,
-          current: true,
-          keys: 2,
-          passExpiresAt: new Date("2026-12-05T02:30:00Z"),
-          subPlaces: [{ index: 1, name: "無聲大街", monsters: [] }],
-        }),
-      ],
-    },
-  ]
-  await renderAdventure({
-    character: inside,
-    api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character: inside })),
-      // 通行證已到期：進場後立刻送的 advance 什麼都沒打
-      advance: vi.fn().mockResolvedValue(advanceResponse({ character: inside })),
-      getWorld: vi.fn().mockResolvedValue(restricted()),
-    }),
-  })
-
-  const panel = await openPlace(/^靜止之城/)
-
-  expect(panel.getByText("通行證已到期・鑰匙 2 把")).toBeInTheDocument()
-  expect(panel.getByRole("button", { name: /無聲大街/ })).toHaveAttribute("aria-pressed", "true")
-  expect(panel.getByRole("button", { name: "前往" })).toBeEnabled()
+  expect(panel.getByText("35–45")).toBeInTheDocument()
+  expect(panel.getByText("偏難")).toBeInTheDocument()
+  expect(panel.queryByText(/鑰匙|通行/)).not.toBeInTheDocument()
+  fireEvent.click(panel.getByRole("button", { name: "前往" }))
+  expect(api.moveTo).toHaveBeenCalledWith(17, 1)
 })
 
 // 規格 A place without sub places
@@ -246,7 +203,7 @@ test("a failed world list shows the load failure popup and 關閉 closes the map
 test("AdventureMap_MoveFails_ShowsTheFailurePopupAndKeepsTheMap", async () => {
   const api = createAdventureApi({
     getWorld: vi.fn().mockResolvedValue(world()),
-    moveTo: vi.fn().mockRejectedValue(new ApiError(400, ["RESTRICTED"])),
+    moveTo: vi.fn().mockRejectedValue(new ApiError(400, ["SUB_PLACE_REQUIRED"])),
   })
   await renderAdventure({ api })
   const panel = await openPlace(/^中央平原/)
@@ -257,7 +214,7 @@ test("AdventureMap_MoveFails_ShowsTheFailurePopupAndKeepsTheMap", async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
 
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("需用鑰匙開啟地區")
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("請選擇子地區")
   expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("中央平原・香茅綠地")
 })

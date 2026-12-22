@@ -115,12 +115,6 @@ test.each<[KeeperEvent, "mira" | "barton", string, boolean]>([
     true,
   ],
   [
-    { kind: "mercenaryRejected", reason: "PLACE_RESTRICTED" },
-    "barton",
-    "那裡是禁區，我的人不去送死。",
-    true,
-  ],
-  [
     { kind: "mercenaryRejected", reason: "NAME_INVALID" },
     "barton",
     "這名字名冊上寫不了，換一個。",
@@ -231,8 +225,8 @@ test.each([
   expect(fruitPointsText(points)).toBe(text)
 })
 
-// 規格 companions-screen：Deployable places——依大陸分組、排除禁區、附建議等級
-test("DeployGroups_GroupByContinentWithoutRestricted", () => {
+// 規格 companions-screen：Deployable places——每個地點依大陸分組、附建議等級
+test("DeployGroups_ListEveryPlaceByContinent", () => {
   const groups = deployGroups(makeWorld())
 
   expect(groups.map((group) => group.name)).toEqual(["中央大陸", "魔法王國", "禁區"])
@@ -240,9 +234,7 @@ test("DeployGroups_GroupByContinentWithoutRestricted", () => {
     ["中央平原", "Lv 1–10"],
     ["黑暗沼澤", "Lv 10–20"],
   ])
-  expect(groups.flatMap((group) => group.places).map((place) => place.name)).not.toContain(
-    "廢棄洞窟",
-  )
+  expect(groups[2]!.places.map((place) => place.name)).toEqual(["廢棄洞窟", "黑曜神廟"])
 })
 
 // 規格 companions-screen：Fruits disabled／A fruit with nothing left to give is disabled／吃飽不停用

@@ -89,41 +89,27 @@ test("AdventureScreen_LocationBarShowsThePlaceAloneWithoutASubPlace", async () =
   expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent(/^靜止之城$/)
 })
 
-// 規格 Pass countdown：倒數不靠新回應
-test("AdventureScreen_PassLineCountsDownWithoutANewResponse", async () => {
-  const expiresAt = new Date(Date.now() + 24 * 60_000 + 10_000)
+// 規格 A place that used to be restricted：跟其他地點一樣只有一行
+test("AdventureScreen_LocationBarHasOneLineInAPlaceThatUsedToBeRestricted", async () => {
+  const cave = {
+    ...hunter,
+    placeId: 17,
+    placeName: "廢棄洞窟",
+    subPlace: 1,
+    subPlaceName: "洞口",
+  }
+  const areaPassExpiresAt = new Date(Date.now() + 60_000)
   await renderAdventure({
+    character: cave,
     api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ areaPassExpiresAt: expiresAt })),
-      advance: vi.fn(never),
-    }),
-  })
-  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("禁區通行剩 25 分")
-
-  await advanceTime(60_000)
-
-  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("禁區通行剩 24 分")
-})
-
-// 規格 Pass expired
-test("AdventureScreen_PassLineTellsWhenThePassHasExpired", async () => {
-  const expiredAt = new Date(Date.now() - 1000)
-  await renderAdventure({
-    api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ areaPassExpiresAt: expiredAt })),
-      // 進場後立刻送的 advance 什麼都沒打，回的還是同一張過期的通行證
-      advance: vi.fn().mockResolvedValue(advanceResponse({ areaPassExpiresAt: expiredAt })),
+      enterAdventure: vi
+        .fn()
+        .mockResolvedValue(offlineResponse({ character: cave, areaPassExpiresAt })),
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: cave, areaPassExpiresAt })),
     }),
   })
 
-  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("通行證已到期")
-})
-
-// 規格 No second line outside restricted places
-test("AdventureScreen_NoPassLineOutsideRestrictedPlaces", async () => {
-  await renderAdventure()
-
-  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent(/^中央平原・香茅綠地$/)
+  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent(/^廢棄洞窟・洞口$/)
 })
 
 test("AdventureScreen_LocationBarOpensTheMap", async () => {

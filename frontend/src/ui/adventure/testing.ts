@@ -272,7 +272,13 @@ export const world = (): WorldAreaVo[] => [
     id: "restricted",
     name: "禁區",
     places: [
-      makePlace({ id: 17, name: "廢棄洞窟", restricted: true, keys: 0 }),
+      makePlace({
+        id: 17,
+        name: "廢棄洞窟",
+        restricted: true,
+        recommended: { minimum: 35, maximum: 45 },
+        recommendation: "TooHard",
+      }),
       makePlace({
         id: 20,
         name: "黑曜神廟",

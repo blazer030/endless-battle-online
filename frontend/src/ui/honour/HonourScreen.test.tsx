@@ -311,9 +311,9 @@ test("SheetShowsEffectsForConsumablesAndKeys", async () => {
       name: "靜止鑰匙",
     }),
   )
-  expect(
-    within(screen.getByRole("dialog", { name: "靜止鑰匙" })).getByText("開啟「靜止之城」24 小時"),
-  ).toBeInTheDocument()
+  const keySheet = within(screen.getByRole("dialog", { name: "靜止鑰匙" }))
+  expect(keySheet.getByText("鑰匙・綁定")).toBeInTheDocument()
+  expect(keySheet.queryByText(/靜止之城|小時/)).not.toBeInTheDocument()
 })
 
 test("SheetShowsMercenaryContract", async () => {

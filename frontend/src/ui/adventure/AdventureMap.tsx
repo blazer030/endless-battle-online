@@ -32,7 +32,6 @@ export type MapApi = Pick<ApiClient, "getWorld" | "moveTo">
 type Props = {
   api: MapApi
   character: CharacterVo
-  now: Date
   onClose: () => void
   // 移動成功：伺服器回的角色
   onMoved: (move: MoveVo) => void
@@ -40,14 +39,12 @@ type Props = {
 
 type Load = WorldAreaVo[] | "loading" | "failed"
 
-// 圖釘顏色：推薦、偏難、偏易、禁區
+// 圖釘顏色：推薦、偏難、偏易
 const pinTone = (place: WorldPlace) =>
-  place.restricted
-    ? "restricted"
-    : (recommendationLabel(place.recommendation)?.tone ?? "recommended")
+  recommendationLabel(place.recommendation)?.tone ?? "recommended"
 
 // 地圖整頁：大陸分頁、圖釘；點圖釘打開地點面板，「前往」移動
-export const AdventureMap = ({ api, character, now, onClose, onMoved }: Props) => {
+export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
   const stageHeight = useStage().height
   const [load, setLoad] = useState<Load>("loading")
   const [attempt, setAttempt] = useState(0)
@@ -87,8 +84,7 @@ export const AdventureMap = ({ api, character, now, onClose, onMoved }: Props) =
           stageHeight,
           place?.id ?? null,
         )
-  const panel =
-    place === null ? null : placePanel(place, selected?.subPlace ?? null, character, now)
+  const panel = place === null ? null : placePanel(place, selected?.subPlace ?? null, character)
 
   const go = async () => {
     if (place === null) return
@@ -202,24 +198,7 @@ export const AdventureMap = ({ api, character, now, onClose, onMoved }: Props) =
                 {place.recommended.minimum}–{place.recommended.maximum}
               </b>
             </span>
-            {panel.passRow === null ? (
-              <RecommendationBadge place={place} />
-            ) : (
-              <span className={`adventure-map__pass adventure-map__pass--${panel.passRow.tone}`}>
-                {panel.passRow.tone === "locked" ? (
-                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24">
-                    <rect x="5" y="11" width="14" height="10" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
-                ) : (
-                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24">
-                    <circle cx="8" cy="8" r="4.5" />
-                    <path d="M11.5 11.5L20 20M16 16l2.5-2.5M18.5 18.5l2-2" />
-                  </svg>
-                )}
-                {panel.passRow.text}
-              </span>
-            )}
+            <RecommendationBadge place={place} />
           </div>
           {panel.subPlaces.length > 0 && (
             <div className="adventure-map__sub-places">

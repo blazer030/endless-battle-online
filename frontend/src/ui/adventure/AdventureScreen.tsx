@@ -18,12 +18,8 @@ import {
   stageAfterMove,
   type StageState,
 } from "../../game/stageModel"
-import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
-import {
-  CountdownTickMilliseconds,
-  MovedToastMilliseconds,
-  ToastInMilliseconds,
-} from "../../motion/timings"
+import { locationTitle } from "../../game/world"
+import { MovedToastMilliseconds, ToastInMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
@@ -202,14 +198,6 @@ export const AdventureScreen = ({
   // 同時只開一張：地圖、設定或技能欄位
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)
-  // 最近一次回應的禁區通行證與它所屬的地點；剩餘分鐘用本機時鐘倒數
-  const [areaPass, setAreaPass] = useState<AreaPass | null>(null)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), CountdownTickMilliseconds)
-    return () => clearInterval(timer)
-  }, [])
-
   // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
   const moved = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
@@ -237,7 +225,6 @@ export const AdventureScreen = ({
     onBack()
   }
 
-  // 推進的回應（輪詢或存設定前）：角色交給外層、記下禁區通行證
   // 存好的設定要進播放模型，畫面與下次打開的設定才看得到
   const settingsSaved = (character: CharacterVo) => {
     playback.confirm(character)
@@ -245,6 +232,7 @@ export const AdventureScreen = ({
     onCharacterChange(character)
   }
 
+  // 推進的回應（輪詢或存設定前）：角色交給外層
   const received = (response: AdvanceVo) => {
     // 沒有事件、還在等（進場、回到前景、輪詢）而手上的都播完了：照移動後的樣子接著倒數，走完就要下一批
     const resumed = playback.resumeWait(response, Date.now())
@@ -256,14 +244,8 @@ export const AdventureScreen = ({
     onCharacterChange(response.character)
     setLoaded(true)
     setShown(playback.displayedCharacter)
-    setAreaPass({
-      expiresAt: response.areaPassExpiresAt,
-      placeId: response.character.placeId,
-      subPlace: response.character.subPlace,
-    })
   }
 
-  const passLine = areaPassLine(areaPass, shown, now)
   const layout = adventureLayout(useStage().height)
   const background = useContentArtUrl("battlefields", String(shown.placeId))
   // 版位由舞台高決定：戰報、狀態框、舞台圖與地面線
@@ -276,10 +258,7 @@ export const AdventureScreen = ({
   } as CSSProperties
 
   return (
-    <div
-      className={`adventure-screen${passLine === null ? "" : " adventure-screen--pass"}`}
-      style={frame}
-    >
+    <div className="adventure-screen" style={frame}>
       <div
         className="adventure-picture"
         style={{ backgroundImage: `url("${background}")` } as CSSProperties}
@@ -290,7 +269,6 @@ export const AdventureScreen = ({
         <AdventureStage
           state={stage}
           marks={marks}
-          passExpired={passLine?.expired === true}
           location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
         />
       ) : (
@@ -331,7 +309,7 @@ export const AdventureScreen = ({
       <BackButton label="城鎮" onClick={back} />
       <button
         type="button"
-        className={`adventure-location${passLine?.expired === true ? " adventure-location--expired" : ""}`}
+        className="adventure-location"
         aria-label="開啟地圖"
         onClick={() => setSheet("map")}
       >
@@ -351,15 +329,6 @@ export const AdventureScreen = ({
             <path d="M6 9l6 6 6-6" />
           </svg>
         </span>
-        {passLine !== null && (
-          <span className="adventure-location__pass">
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24">
-              <circle cx="8" cy="8" r="4.5" />
-              <path d="M11.5 11.5L20 20M16 16l2.5-2.5M18.5 18.5l2-2" />
-            </svg>
-            {passLine.text}
-          </span>
-        )}
       </button>
       <button
         type="button"
@@ -408,13 +377,7 @@ export const AdventureScreen = ({
         />
       )}
       {sheet === "map" && (
-        <AdventureMap
-          api={api}
-          character={shown}
-          now={now}
-          onClose={() => setSheet(null)}
-          onMoved={moved}
-        />
+        <AdventureMap api={api} character={shown} onClose={() => setSheet(null)} onMoved={moved} />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (
         <AdventureSkillSlot

@@ -30,11 +30,10 @@ import "./AdventureStage.css"
 
 export type StageMark = { id: number; cue: StageCue }
 
-// passExpired：禁區通行證到期，主角站著、沒有怪物；location 給住宿牌寫回到哪裡
+// location 給住宿牌寫回到哪裡
 type Props = {
   state: StageState
   marks: readonly StageMark[]
-  passExpired: boolean
   location: Location
 }
 
@@ -145,9 +144,8 @@ const durations = {
 // 各職業、各怪物還沒有自己的圖，主角與怪物都用同一張示意圖。
 // 出手時內層前衝、被打時圖片抖動閃色；換一次出手就換內層的 key 重播動畫，
 // 倒下、逃跑、退場放在不換 key 的外層，出手提示過期時不會重播
-export const AdventureStage = ({ state, marks, passExpired, location }: Props) => {
-  const monsterName = passExpired ? null : state.monsterName
-  const npc = passExpired ? null : state.npc
+export const AdventureStage = ({ state, marks, location }: Props) => {
+  const { monsterName, npc } = state
   const heroAttack = latest(marks, "heroAttack")
   const monsterAttack = latest(marks, "monsterAttack")
   const petAttack = latest(marks, "petAttack")

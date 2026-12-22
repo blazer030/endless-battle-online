@@ -95,7 +95,7 @@ const awayText = (awaySeconds: number, capped: boolean) => {
   return minutes === 0 ? `${hours} 小時` : `${hours} 小時 ${minutes} 分`
 }
 
-// 離開不到門檻、或沒有任何戰鬥與傭兵戰報（例如通行證早就到期）時不跳
+// 離開不到門檻、或沒有任何戰鬥與傭兵戰報時不跳
 export const offlineSummary = (vo: AdventureOfflineVo): OfflineSummary | null => {
   const { offline, summary } = vo
   if (offline.awaySeconds < OfflineSummaryMinimumSeconds) return null

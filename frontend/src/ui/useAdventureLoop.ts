@@ -17,7 +17,7 @@ type Options = {
   api: Pick<ApiClient, "advance" | "enterAdventure">
   playback: BattlePlayback
   onItems: (items: PlaybackItem[]) => void
-  // 每次推進回應都會呼叫，用來取播放佇列以外的資訊（例如禁區通行證）
+  // 每次推進回應都會呼叫，用來取播放佇列以外的資訊（例如角色）
   onResponse?: (response: AdvanceVo) => void
   now?: () => number
 }

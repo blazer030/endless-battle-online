@@ -123,39 +123,6 @@
   stroke-linejoin: round;
 }
 
-.adventure-location__pass {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--adventure-pass);
-}
-
-.adventure-location__pass svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.adventure-location--expired {
-  animation: adventure-location-pulse 1.4s ease-in-out infinite;
-}
-
-.adventure-location--expired .adventure-location__pass {
-  font-weight: 700;
-  color: var(--feedback-failure-text);
-}
-
-@keyframes adventure-location-pulse {
-  50% {
-    box-shadow:
-      0 2px 8px rgb(var(--town-shadow-rgb) / 0.2),
-      0 0 0 4px rgb(var(--adventure-alert-rgb) / 0.35);
-  }
-}
-
 .adventure-gear {
   position: absolute;
   z-index: 6;
@@ -177,16 +144,12 @@
   background: url("../../assets/adventure/gear.webp") center / contain no-repeat;
 }
 
-/* 加成列：地點條下置中，禁區多一行時往下 12 */
+/* 加成列：地點條下置中 */
 .adventure-bonuses {
   left: 50%;
   top: 56px;
   transform: translateX(-50%);
   max-width: calc(100% - 24px);
-}
-
-.adventure-screen--pass .adventure-bonuses {
-  top: 68px;
 }
 
 .adventure-bonuses .town-bonuses__row {
