@@ -1,6 +1,7 @@
 namespace EndlessBattle.Domain.Missions;
 
-public sealed record MissionTarget(string MonsterId, int Required, int Progress)
+// MinimumMonsterLevel：遇到時（含星數加級）至少要幾級才算，null 不限
+public sealed record MissionTarget(string MonsterId, int Required, int Progress, int? MinimumMonsterLevel = null)
 {
     public bool Full => Progress >= Required;
 }

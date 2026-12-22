@@ -10,14 +10,14 @@ public sealed record Kill(string MonsterId, int MonsterLevel, int PlaceId, DateT
 
 public static class KillCounter
 {
-    // 以這隻怪為目標、該目標未滿、已接取且未過期的任務各 +1（WOG 同一隻怪只算到其中一個任務，裁定全部都算）
+    // 以這隻怪為目標、等級到了、該目標未滿、已接取且未過期的任務各 +1（WOG 同一隻怪只算到其中一個任務，裁定全部都算）
     public static KillResult Apply(IReadOnlyList<ActiveMission> missions, Kill kill)
     {
         var advanced = new List<ActiveMission>();
         var updated = missions.Select(mission =>
         {
             var target = mission.Targets.FirstOrDefault(candidate => candidate.MonsterId == kill.MonsterId);
-            if (target is null || target.Full || !IsOpen(mission, kill.At))
+            if (target is null || target.Full || kill.MonsterLevel < target.MinimumMonsterLevel || !IsOpen(mission, kill.At))
             {
                 return mission;
             }
