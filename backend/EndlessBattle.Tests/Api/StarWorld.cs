@@ -61,6 +61,16 @@ internal static class StarWorld
         ("world.json", world => world["areas"]!.AsArray().Single(area => area!["id"]!.GetValue<string>() == areaId)!["stars"]![stars - 1]!["liberation"] =
             JsonNode.Parse(liberation));
 
+    // 大區只留前 count 顆星
+    public static (string File, Action<JsonNode> Edit) OnlyFirstStars(string areaId, int count) => ("world.json", world =>
+    {
+        var stars = world["areas"]!.AsArray().Single(area => area!["id"]!.GetValue<string>() == areaId)!["stars"]!.AsArray();
+        while (stars.Count > count)
+        {
+            stars.RemoveAt(stars.Count - 1);
+        }
+    });
+
     public static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)
     {
         var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);

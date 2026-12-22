@@ -102,6 +102,23 @@ public class CompleteLiberationTests(MySqlDatabaseFixture database)
         Assert.Equal(before.Version, (await StarWorld.StoredCharacterAsync(factory, client)).Version);
     }
 
+    // 沒有這個大區或已經全部解放：不結算，上次結算以來的 10 分鐘還留著
+    [Theory]
+    [InlineData(1, "nowhere", "AREA_UNKNOWN")]
+    [InlineData(5, "central", "STARS_ALL_LIBERATED")]
+    public async Task A_request_with_nothing_to_liberate_settles_nothing(int unlocked, string areaId, string reason)
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = Content };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddMinutes(-10), new AreaStars("central", unlocked, 1, []));
+        var before = await StarWorld.StoredCharacterAsync(factory, client);
+
+        var response = await CompleteAsync(client, areaId);
+
+        Assert.Equal([reason], await response.ReadReasonsAsync());
+        var after = await StarWorld.StoredCharacterAsync(factory, client);
+        Assert.Equal((before.LastSettledAt, before.Version), (after.LastSettledAt, after.Version));
+    }
+
     // 「Areas are independent」；人在 central 也能完成 restricted 的
     [Fact]
     public async Task Areas_are_independent()

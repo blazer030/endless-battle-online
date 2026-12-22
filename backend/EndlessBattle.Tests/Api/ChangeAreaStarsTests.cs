@@ -86,6 +86,25 @@ public class ChangeAreaStarsTests(MySqlDatabaseFixture database)
         Assert.Equal(1, encounter.GetProperty("monsterLevel").GetInt32());
     }
 
+    // 內容的星數比存著的少（5 星減成 2 星）：改星數與結算都不改寫存著的上限
+    [Fact]
+    public async Task Fewer_stars_in_the_content_keep_what_was_liberated()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.With(StarWorld.OnlyFirstStars("central", 2)) };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddMinutes(-10), new AreaStars("central", 5, 3, [4]));
+
+        StarWorld.AssertEveryWinAtLevel(13, (await StarWorld.OfflineAsync(client)).GetProperty("summary"));
+
+        var settled = await StarWorld.StoredStarsAsync(factory, client, "central");
+        Assert.Equal((5, 3), (settled.Unlocked, settled.Selected));
+        Assert.Equal([4], settled.LiberationProgress);
+
+        Assert.Equal(HttpStatusCode.OK, (await SelectAsync(client, "central", new { stars = 1 })).StatusCode);
+
+        var changed = await StarWorld.StoredStarsAsync(factory, client, "central");
+        Assert.Equal((5, 1), (changed.Unlocked, changed.Selected));
+    }
+
     // 人不在那個大區也能改，選跟目前一樣的也成功
     [Theory]
     [InlineData(2)]
