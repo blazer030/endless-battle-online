@@ -7,7 +7,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
-// 預設角色 2000 錢。TestContent：test-mercenary 100 錢、3 次；test-honour-mercenary 只能用勳章兌換；地區 1 平原、17 禁地
+// 預設角色 2000 錢。TestContent：test-mercenary 100 錢、3 次；test-honour-mercenary 只能用勳章兌換；地區 1 平原
 public class MercenaryServiceTests
 {
     private const long AccountId = 7;
@@ -115,19 +115,6 @@ public class MercenaryServiceTests
         Assert.Equal((2, Now.AddSeconds(100), true), (overview.Contract!.PlaceId, overview.Contract.NextFightAt, overview.Contract.Fighting));
         Assert.Equal(overview.Contract, await mercenaries.FindAsync(character.Id, CancellationToken));
         Assert.Equal(["update", "mercenary:update"], log);
-    }
-
-    [Fact]
-    public async Task Deploy_RejectsRestrictedPlace()
-    {
-        await HireAsync();
-
-        var restricted = await RejectedAsync(() => service.DeployAsync(AccountId, placeId: 17, CancellationToken));
-        var unknown = await RejectedAsync(() => service.DeployAsync(AccountId, placeId: 999, CancellationToken));
-
-        Assert.Equal(["PLACE_RESTRICTED"], restricted.Reasons);
-        Assert.Equal(["PLACE_UNKNOWN"], unknown.Reasons);
-        Assert.Empty(log);
     }
 
     [Fact]

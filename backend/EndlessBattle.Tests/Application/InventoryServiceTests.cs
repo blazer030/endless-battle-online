@@ -42,7 +42,7 @@ public class InventoryServiceTests
         unitOfWork = new InMemoryUnitOfWork(characters, inventory, equipment, pets, proficiency, buffs);
         adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
-            new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), buffs,
+            new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
             new InMemoryLodgingRepository(), Content, clock, random, unitOfWork);
         service = new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure,

@@ -81,7 +81,6 @@ public static partial class ErrorCodes
 
     // 地圖、設定
     public const string UnknownPlace = "UNKNOWN_PLACE";
-    public const string Restricted = "RESTRICTED";
     public const string SamePlace = "SAME_PLACE";
     public const string SubPlaceNotAllowed = "SUB_PLACE_NOT_ALLOWED";
     public const string SubPlaceRequired = "SUB_PLACE_REQUIRED";
@@ -99,7 +98,6 @@ public static partial class ErrorCodes
     public const string PetCarried = "PET_CARRIED";
     public const string MercenaryHired = "MERCENARY_HIRED";
     public const string HonourOnly = "HONOUR_ONLY";
-    public const string PlaceRestricted = "PLACE_RESTRICTED";
     public const string MercenaryUnknown = "MERCENARY_UNKNOWN";
     public const string NoMercenary = "NO_MERCENARY";
     public const string PlaceUnknown = "PLACE_UNKNOWN";

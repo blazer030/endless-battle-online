@@ -26,17 +26,6 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     private static Task<HttpResponseMessage> MoveAsync(HttpClient client, int placeId, int? subPlace) =>
         client.PutAsJsonAsync("/api/world/location", new { placeId, subPlace }, CancellationToken);
 
-    // 直接寫入鑰匙：取得鑰匙要靠勳章所，這裡跳過
-    private static async Task GiveKeysAsync(EndlessBattleApiFactory factory, HttpClient client, int quantity)
-    {
-        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
-        using var scope = factory.Services.CreateScope();
-        var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
-            .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
-        await scope.ServiceProvider.GetRequiredService<IInventoryRepository>()
-            .AddAsync(character!.Id, TestItems.Entry(0, "test-key", quantity), CancellationToken);
-    }
-
     private static async Task<JsonElement> PlaceAsync(HttpClient client, int placeId) =>
         (await client.GetFromJsonAsync<JsonElement>("/api/world", CancellationToken)).EnumerateArray()
             .SelectMany(area => area.GetProperty("places").EnumerateArray())
@@ -100,7 +89,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(places[2].GetProperty("subPlaces").EnumerateArray());
         var restricted = areas[1].GetProperty("places")[0];
         Assert.True(restricted.GetProperty("restricted").GetBoolean());
-        Assert.Equal("None", restricted.GetProperty("recommendation").GetString());
+        Assert.Equal("TooHard", restricted.GetProperty("recommendation").GetString());
     }
 
     // 把角色放進內容裡沒有的地區 999（模擬營運者移除了地區）
@@ -217,55 +206,16 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
 
-        var response = await MoveAsync(client, 17, 1);
+        var response = await MoveAsync(client, 17, null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(["RESTRICTED"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal(["SUB_PLACE_REQUIRED"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(1, me.GetProperty("placeId").GetInt32());
         Assert.Equal(
             HttpStatusCode.BadRequest,
             (await client.PutAsJsonAsync("/api/world/location", new { }, CancellationToken)).StatusCode);
-    }
-
-    [Fact]
-    public async Task World_ShowsKeysAndPass()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        await GiveKeysAsync(factory, client, 2);
-
-        var restricted = await PlaceAsync(client, 17);
-        Assert.Equal((2, JsonValueKind.Null), (restricted.GetProperty("keys").GetInt32(), restricted.GetProperty("passExpiresAt").ValueKind));
-        var plain = await PlaceAsync(client, 2);
-        Assert.Equal((0, JsonValueKind.Null), (plain.GetProperty("keys").GetInt32(), plain.GetProperty("passExpiresAt").ValueKind));
-
-        (await MoveAsync(client, 17, 1)).EnsureSuccessStatusCode();
-
-        restricted = await PlaceAsync(client, 17);
-        Assert.Equal(1, restricted.GetProperty("keys").GetInt32());
-        Assert.Equal(factory.Clock.UtcNow.AddSeconds(3600), restricted.GetProperty("passExpiresAt").GetDateTimeOffset());
-    }
-
-    // 用鑰匙進入禁區；之後的推進回應帶著通行證到期時刻
-    [Fact]
-    public async Task World_EnterRestrictedWithKey()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        await GiveKeysAsync(factory, client, 1);
-
-        var response = await MoveAsync(client, 17, 1);
-
-        response.EnsureSuccessStatusCode();
-        var body = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
-        Assert.Equal((17, "測試禁地"), (body.GetProperty("placeId").GetInt32(), body.GetProperty("placeName").GetString()));
-        var expiresAt = factory.Clock.UtcNow.AddSeconds(3600);
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
-        var advance = await (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(expiresAt, advance.GetProperty("areaPassExpiresAt").GetDateTimeOffset());
-        Assert.Equal(0, (await PlaceAsync(client, 17)).GetProperty("keys").GetInt32());
     }
 
     // 直接改角色狀態：倒下、門檻這些要靠戰鬥才會出現的狀態，這裡跳過

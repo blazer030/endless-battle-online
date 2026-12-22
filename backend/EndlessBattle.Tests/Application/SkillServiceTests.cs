@@ -38,7 +38,7 @@ public class SkillServiceTests
         unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory);
         adventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
         service = WithContent(Content);
     }
@@ -549,7 +549,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var thief = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-8" }, CancellationToken);
@@ -573,7 +573,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var swordsman = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-10" }, CancellationToken);
@@ -597,7 +597,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var knight = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-11" }, CancellationToken);
@@ -621,7 +621,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var assassin = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-14" }, CancellationToken);
@@ -645,7 +645,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var fighter = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-15" }, CancellationToken);
@@ -671,7 +671,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var priest = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-13" }, CancellationToken);
@@ -695,7 +695,7 @@ public class SkillServiceTests
         var inventory = new InMemoryInventoryRepository();
         var releasedAdventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
             new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
         var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
         var mage = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-12", Money = 10_000_000 }, CancellationToken);

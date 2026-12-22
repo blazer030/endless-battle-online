@@ -8,7 +8,6 @@ using EndlessBattle.Application.Missions;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Application.Skills;
-using EndlessBattle.Application.World;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
@@ -36,7 +35,6 @@ public sealed class AdventureService(
     IMissionRepository missions,
     IPetRepository pets,
     IMercenaryRepository mercenaries,
-    IAreaPassRepository areaPasses,
     IBuffRepository buffs,
     ILodgingRepository lodgings,
     IGameContent content,
@@ -96,23 +94,18 @@ public sealed class AdventureService(
         }
 
         var elapsedSeconds = (now - character.LastSettledAt).TotalSeconds;
-        var place = content.GetPlace(character.PlaceId);
-        var pass = place.Restricted ? await areaPasses.FindAsync(character.Id, place.Id, cancellationToken) : null;
 
         // 沒在看的時間從離線開打的時刻算起；超過上限的部分直接捨棄，只模擬最後 MaxSimulatedSeconds 秒
         var idleStart = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
         var capStart = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
         var from = idleStart > capStart ? idleStart : capStart;
-        // 禁區只模擬到通行證到期為止；到期（或沒有通行證）後的時間捨棄，不自動再扣鑰匙，也不開遭遇
-        var until = AreaKeys.SimulateUntil(place, pass, now);
-        var idleUntil = until > from ? until : from;
-        var passExpired = until < now;
-        var openAt = opensEncounter && !AreaKeys.NeedsKey(place, pass, now) ? now : (DateTimeOffset?)null;
+        var idleUntil = now > from ? now : from;
+        var openAt = opensEncounter ? now : (DateTimeOffset?)null;
 
-        // 沒有沒在看的時間可結算、也開不了遭遇時什麼都不寫；通行證過期時結算點要移到現在（之後不再補算沒有通行證的時間）
+        // 沒有沒在看的時間可結算、也開不了遭遇時什麼都不寫
         var settlesIdleTime = idleUntil > from;
         var opens = openAt is { } at && at >= character.LastSettledAt;
-        if (!settlesIdleTime && !opens && !(passExpired && elapsedSeconds > 0))
+        if (!settlesIdleTime && !opens)
         {
             // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
             if (starts)
@@ -121,7 +114,7 @@ public sealed class AdventureService(
             }
 
             return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
-                await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level), AreaPassExpiresAt: pass?.ExpiresAt);
+                await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
         }
 
         var tracked = KillCounter.Track(
@@ -184,13 +177,11 @@ public sealed class AdventureService(
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 結算到看著時最早能開下一場的時刻（最後一段等待開始＋基本秒數），可能在現在之後也可能已過。
-            // 通行證在現在之前到期時至少結算到現在，最後一段等待還沒走完就停在它的結尾。
             // 一起存下整段結算最後的等待（沒有輸出事件的也算）
-            var readyAt = run.ReadyAt ?? character.LastSettledAt;
             var updated = await characters.UpdateAsync(
                 run.Character with
                 {
-                    LastSettledAt = passExpired && readyAt < now ? now : readyAt,
+                    LastSettledAt = run.ReadyAt ?? character.LastSettledAt,
                     SavedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait),
                 },
                 cancellationToken);
@@ -223,7 +214,7 @@ public sealed class AdventureService(
                 [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
             // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
             return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report, pass?.ExpiresAt)
+                await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
             {
                 LevelUp = levelUp,
             };

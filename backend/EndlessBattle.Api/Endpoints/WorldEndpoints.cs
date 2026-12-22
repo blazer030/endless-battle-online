@@ -49,6 +49,6 @@ public static class WorldEndpoints
             place.Current,
             place.Recommendation,
             place.Keys,
-            place.PassExpiresAt,
-            place.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList());
+            PassExpiresAt: null,
+            Monsters: place.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList());
 }

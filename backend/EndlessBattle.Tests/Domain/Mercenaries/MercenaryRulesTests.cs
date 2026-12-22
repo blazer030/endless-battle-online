@@ -45,11 +45,10 @@ public class MercenaryRulesTests
     }
 
     [Fact]
-    public void CanDeploy_RejectsRestricted()
+    public void CanDeploy_RejectsOnlyAnUnknownPlace()
     {
         var plain = new PlaceDefinition(1, "平原", "central", [], new LevelRange(1, 10), Restricted: false);
 
-        Assert.Equal(["PLACE_RESTRICTED"], MercenaryRules.CanDeploy(plain with { Restricted = true }));
         Assert.Equal(["PLACE_UNKNOWN"], MercenaryRules.CanDeploy(null));
         Assert.Empty(MercenaryRules.CanDeploy(plain));
     }

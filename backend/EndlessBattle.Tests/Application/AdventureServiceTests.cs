@@ -39,7 +39,6 @@ public class AdventureServiceTests
     private readonly InMemoryMissionRepository missions;
     private readonly InMemoryPetRepository pets;
     private readonly InMemoryMercenaryRepository mercenaries;
-    private readonly InMemoryAreaPassRepository passes = new();
     private readonly InMemoryBuffRepository buffs = new();
     private readonly InMemoryLodgingRepository lodgings = new();
     private readonly FakeClock clock = new(Start);
@@ -54,16 +53,16 @@ public class AdventureServiceTests
         missions = new InMemoryMissionRepository(log);
         pets = new InMemoryPetRepository(log);
         mercenaries = new InMemoryMercenaryRepository(log);
-        unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, passes, buffs);
+        unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, buffs);
         service = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock, new ScriptedRandomFactory(), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock, new ScriptedRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // 用同一組儲存庫、換一份內容的服務
     private AdventureService ServiceWith(JsonGameContent content) => new(
-        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
+        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
     // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
@@ -376,7 +375,6 @@ public class AdventureServiceTests
         Assert.Empty(result.Events);
         Assert.Equal(AdvanceSummary.Empty, result.Summary);
         Assert.Equal((1, (int?)1, Start), (result.Character.PlaceId, result.Character.SubPlace, result.Character.LastSettledAt));
-        Assert.Null(result.AreaPassExpiresAt);
         Assert.Equal(result.Character, await repository.FindByAccountAsync(AccountId, CancellationToken));
     }
 
@@ -396,24 +394,6 @@ public class AdventureServiceTests
         Assert.Equal(saved, result.Character);
     }
 
-    // 禁地・禁一只有測試怨靈；通行證在 Start + 120 到期、離線 600 秒：只打開打時刻早於到期的場次（沒在看的節奏至少 7.5 秒一場，最多 16 場），
-    // 到期後的時間捨棄、不開遭遇，結算點移到現在
-    [Fact]
-    public async Task Advance_StopsAtAreaPassExpiry()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
-        var expiresAt = Start.AddSeconds(120);
-        await passes.SaveAsync(character.Id, new AreaPass(17, expiresAt), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.InRange(result.Summary.Fights, 1, 16);
-        Assert.Empty(result.Events);
-        Assert.Equal(expiresAt, result.AreaPassExpiresAt);
-        Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
-    }
-
     // 推進回報結算用的時刻：有經過時間、沒經過時間、被移除的地區都是推進讀到的那個 now（之後再讀時鐘也不變）
     [Theory]
     [InlineData(20, 1)]
@@ -429,71 +409,6 @@ public class AdventureServiceTests
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Equal(expected, result.SettledAt);
-    }
-
-    // 離線 108000 秒、通行證在 8000 秒時（100000 秒前）到期：只模擬最後 86400 秒，已付費的通行時間落在窗口之前被捨棄，一場都不打
-    [Fact]
-    public async Task Advance_PassTimeBeforeWindowIsDiscarded()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(8000)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(108000));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(0, result.Summary.Fights);
-        Assert.Empty(result.Events);
-        Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
-    }
-
-    // 上次結算時通行證已到期：不打怪、不自動扣鑰匙，結算時刻直接移到現在
-    [Fact]
-    public async Task Advance_AfterExpiryFightsNothingAndMovesSettlementToNow()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
-        await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-key", 1), CancellationToken);
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(0, result.Summary.Fights);
-        Assert.Empty(result.Events);
-        Assert.Equal(Start, result.AreaPassExpiresAt);
-        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal((clock.UtcNow, character.Experience), (stored!.LastSettledAt, stored.Experience));
-        Assert.Equal(1, Assert.Single(await inventory.ListAsync(character.Id, CancellationToken)).Quantity);
-        Assert.Equal(new AreaPass(17, Start), await passes.FindAsync(character.Id, 17, CancellationToken));
-    }
-
-    // 通行證已到期：冒險不打，但在別的地區出擊的傭兵照常結算（now − 200、−100、now 三場），攜帶寵物的飢餓照常扣
-    [Fact]
-    public async Task Advance_AfterExpiryStillSettlesMercenaryAndHunger()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, NextLevelExperience = 1_000_000 });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
-        var petId = await pets.AddAsync(
-            character.Id, TestPets.Create("小雪", "test-sprite", intimacy: 5) with { HungerSince = Start.AddHours(-1) }, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
-        await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(0, result.Summary.Fights);
-        Assert.Equal(3, result.Mercenary!.Fights.Count);
-        Assert.Equal(clock.UtcNow, (await pets.ListAsync(character.Id, CancellationToken)).Single(pet => pet.Id == petId).HungerSince);
-        Assert.Contains("mercenary:update", log);
-        Assert.Contains($"pet:update:{petId}", log);
-    }
-
-    // 一般地區沒有通行證
-    [Fact]
-    public async Task Advance_NormalPlaceHasNoAreaPass()
-    {
-        await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromSeconds(20));
-
-        Assert.Null((await service.AdvanceAsync(AccountId, CancellationToken)).AreaPassExpiresAt);
     }
 
     // 角色已寫入後掉落才寫入失敗：整筆推進回滾，角色、熟練度與背包都維持原狀，例外照常拋出
@@ -519,7 +434,7 @@ public class AdventureServiceTests
         await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
 
         await advance.AdvanceAsync(AccountId, CancellationToken);
 
@@ -1033,7 +948,7 @@ public class AdventureServiceTests
         await AddMissionAsync(character, ActiveRecord("test-sprite-bounty"));
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
             new HookRandomFactory(() =>
             {
                 missions.RemoveAsync(character.Id, "test-hunt", CancellationToken).GetAwaiter().GetResult();
@@ -1270,8 +1185,8 @@ public class AdventureServiceTests
         var sharedInventory = new InMemoryInventoryRepository(log);
         var sharedEquipment = new InMemoryEquipmentRepository(sharedInventory);
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock,
-            new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, passes, buffs));
+            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
+            new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, buffs));
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
         clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
@@ -1384,7 +1299,7 @@ public class AdventureServiceTests
         clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, Content, clock,
             new HookRandomFactory(() =>
             {
                 mercenaries.RemoveAsync(character.Id, CancellationToken).GetAwaiter().GetResult();
@@ -1646,19 +1561,6 @@ public class AdventureServiceTests
         Assert.InRange(fights, 1, watched.Summary.Fights);
     }
 
-    // 規格 adventure-catch-up「An expired area pass」：禁區通行證在現在之前到期，推進不開遭遇、沒有事件、剩 0 秒
-    [Fact]
-    public async Task Advance_WithAnExpiredPass_OpensNothing()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(-1)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(1));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal((0, 0, 0.0), (result.Events.Count, result.Summary.Fights, result.WaitSecondsLeft));
-    }
-
     // 規格 adventure-catch-up「A little late is not idle time」：同上的角色第 2 秒結算（沒在看要到 2.5 秒才開打）：什麼都不結算、不寫入
     [Fact]
     public async Task Settle_BeforeTheIdleWaitIsOver_WritesNothing()
@@ -1704,55 +1606,6 @@ public class AdventureServiceTests
         var result = await service.SettleAsync(AccountId, CancellationToken);
 
         Assert.Equal(2, result.Summary.Fights);
-    }
-
-    // 規格 adventure-catch-up「Entering the restricted place again」：通行證 3 小時前到期、之後沒結算過；
-    // 先結算（例如移動前）把結算點移到現在，再用鑰匙進去、10 秒後推進：沒有那 3 小時裡的場次
-    [Fact]
-    public async Task Settle_AfterThePassExpired_NeverSettlesTheTimeWithoutAPass()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, NextLevelExperience = 1_000_000_000 });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
-        clock.Advance(TimeSpan.FromHours(3));
-
-        var settled = await service.SettleAsync(AccountId, CancellationToken);
-        await passes.SaveAsync(character.Id, new AreaPass(17, clock.UtcNow.AddHours(1)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(10));
-        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(0, settled.Summary.Fights);
-        Assert.InRange(advanced.Summary.Fights, 1, 2);
-    }
-
-    // 通行證在第 1 秒到期、HP 1 的角色在第 0 秒先住宿（基本 10 秒）：第 3 秒結算時結算點停在第 10 秒，不拉到現在；
-    // 用鑰匙重進、第 4 秒推進也不開打（不得早於基本秒數開打）
-    [Fact]
-    public async Task Settle_AfterThePassExpiredDuringAWait_KeepsTheWait()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, HealthPoints = 1, NextLevelExperience = 1_000_000_000 });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(1)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(3));
-
-        var settled = await service.SettleAsync(AccountId, CancellationToken);
-        await passes.SaveAsync(character.Id, new AreaPass(17, clock.UtcNow.AddHours(1)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(1));
-        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal(Start.AddSeconds(BattleTiming.RestWaitSeconds), settled.Character.LastSettledAt);
-        Assert.Equal(0, advanced.Summary.Fights);
-    }
-
-    // 通行證已過期、結算點還在未來（第 10 秒）：第 3 秒結算不把結算點往回拉
-    [Fact]
-    public async Task Settle_AfterThePassExpiredBeforeTheSettledTime_KeepsTheSettledTime()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, LastSettledAt = Start.AddSeconds(10) });
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(1)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(3));
-
-        await service.SettleAsync(AccountId, CancellationToken);
-
-        Assert.Equal(Start.AddSeconds(10), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
 
     // 規格 adventure-catch-up：還沒進過冒險頁的角色，建角 60 秒後的先結算（移動、改設定等）什麼都不結算、不寫入

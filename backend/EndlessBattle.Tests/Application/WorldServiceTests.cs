@@ -12,7 +12,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
-// TestContent：1 測試平原 1–10（四個子地區）、2 測試洞窟 6–15、20 測試神廟 30–40（無子地區）、17 測試禁地（禁區，test-key 3600 秒）
+// TestContent：1 測試平原 1–10（四個子地區）、2 測試洞窟 6–15、20 測試神廟 30–40（無子地區）、17 測試禁地 60–80
 public class WorldServiceTests
 {
     private const long AccountId = 7;
@@ -23,7 +23,6 @@ public class WorldServiceTests
     private readonly LoggingCharacterRepository characters;
     private readonly InMemoryJobProficiencyRepository proficiencies;
     private readonly InMemoryInventoryRepository inventory;
-    private readonly InMemoryAreaPassRepository passes;
     private readonly FakeClock clock = new(Start);
     private readonly AdventureService adventure;
     private readonly WorldService service;
@@ -33,14 +32,13 @@ public class WorldServiceTests
         characters = new LoggingCharacterRepository(log);
         proficiencies = new InMemoryJobProficiencyRepository(log);
         inventory = new InMemoryInventoryRepository(log);
-        passes = new InMemoryAreaPassRepository(log);
         var equipment = new InMemoryEquipmentRepository(inventory);
-        var unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, passes);
+        var unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory);
         adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
-            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), passes, new InMemoryBuffRepository(), new InMemoryLodgingRepository(),
+            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(),
             Content, clock, new ZeroRandomFactory(), unitOfWork);
-        service = new WorldService(characters, inventory, equipment, passes, Content, clock, unitOfWork, adventure);
+        service = new WorldService(characters, inventory, equipment, Content, unitOfWork, adventure);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -62,8 +60,8 @@ public class WorldServiceTests
     [InlineData(1, 1, Recommendation.Recommended)]
     [InlineData(10, 1, Recommendation.Recommended)]
     [InlineData(11, 1, Recommendation.TooEasy)]
-    [InlineData(5, 17, Recommendation.None)]
-    [InlineData(70, 17, Recommendation.None)]
+    [InlineData(5, 17, Recommendation.TooHard)]
+    [InlineData(70, 17, Recommendation.Recommended)]
     public async Task World_MarksRecommendation(int level, int placeId, Recommendation expected)
     {
         await AddCharacterAsync(character => character with { Level = level });
@@ -107,31 +105,18 @@ public class WorldServiceTests
         Assert.Equal(1, stored.Version);
     }
 
-    private async Task GiveKeysAsync(long characterId, int quantity)
-    {
-        await inventory.AddAsync(characterId, TestItems.Entry(0, "test-key", quantity), CancellationToken);
-        log.Clear();
-    }
-
-    private async Task<int> KeysAsync(long characterId) =>
-        (await inventory.ListAsync(characterId, CancellationToken)).Where(entry => entry.ItemId == "test-key").Sum(entry => entry.Quantity);
-
-    // 已過 20 秒：若先推進了，LastSettledAt 會往前並寫入；被擋下時什麼都不寫（通行證過期也不算）
+    // 已過 20 秒：若先推進了，LastSettledAt 會往前並寫入；被擋下時什麼都不寫
     [Fact]
-    public async Task Move_RejectsRestrictedWithoutKeyAndWritesNothing()
+    public async Task Move_RejectedAfterElapsedTime_WritesNothing()
     {
-        var character = await AddCharacterAsync();
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
-        log.Clear();
+        await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
 
-        var exception = await Assert.ThrowsAsync<InputValidationException>(() => service.MoveAsync(AccountId, 17, 1, CancellationToken));
+        await Assert.ThrowsAsync<InputValidationException>(() => service.MoveAsync(AccountId, 17, null, CancellationToken));
 
-        Assert.Equal(["RESTRICTED"], exception.Reasons);
         Assert.Empty(log);
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((1, 1, Start), (stored!.PlaceId, stored.SubPlace, stored.LastSettledAt));
-        Assert.Equal(new AreaPass(17, Start), await passes.FindAsync(character.Id, 17, CancellationToken));
     }
 
     // 規格 adventure-catch-up「Time without a watching request is settled at the idle pace」：間隔在 1.5 秒前走完時移動，
@@ -145,123 +130,6 @@ public class WorldServiceTests
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((Start.AddSeconds(-1.5), 0.0), (stored!.LastSettledAt, result.WaitSecondsLeft));
-    }
-
-    [Fact]
-    public async Task Move_ConsumesOneKeyAndOpensPass()
-    {
-        var character = await AddCharacterAsync();
-        await GiveKeysAsync(character.Id, 2);
-
-        var moved = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
-
-        Assert.Equal((17, (int?)1), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
-        Assert.Equal(1, await KeysAsync(character.Id));
-        var places = (await service.GetAsync(AccountId, CancellationToken)).SelectMany(area => area.Places).ToList();
-        var restricted = places.Single(place => place.Id == 17);
-        Assert.Equal((1, (DateTimeOffset?)Start.AddSeconds(3600)), (restricted.Keys, restricted.PassExpiresAt));
-        var plain = places.Single(place => place.Id == 2);
-        Assert.Equal((0, (DateTimeOffset?)null), (plain.Keys, plain.PassExpiresAt));
-    }
-
-    // 通行證未到期：免費進入，鑰匙與到期時刻都不變
-    [Fact]
-    public async Task Move_WithValidPassKeepsKey()
-    {
-        var character = await AddCharacterAsync();
-        await GiveKeysAsync(character.Id, 2);
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(60)), CancellationToken);
-        log.Clear();
-
-        await service.MoveAsync(AccountId, 17, 2, CancellationToken);
-
-        Assert.Equal(2, await KeysAsync(character.Id));
-        Assert.Equal(new AreaPass(17, Start.AddSeconds(60)), await passes.FindAsync(character.Id, 17, CancellationToken));
-        Assert.Equal(["update"], log);
-    }
-
-    // 人在禁地・禁一、通行證在 Start + 60 到期、離線到 Start + 600：到期後的時間不結算，同一子地區可以用最後一把鑰匙再次進入
-    [Fact]
-    public async Task Move_ReentersSameRestrictedPlaceWithKeyAfterExpiry()
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
-        await GiveKeysAsync(character.Id, 1);
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(60)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
-
-        var moved = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
-
-        Assert.Equal((17, (int?)1), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
-        Assert.Equal(0, await KeysAsync(character.Id));
-        Assert.Equal(new AreaPass(17, clock.UtcNow.AddSeconds(3600)), await passes.FindAsync(character.Id, 17, CancellationToken));
-        Assert.Equal(clock.UtcNow, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
-    }
-
-    // 規格 adventure-catch-up「Time after the pass expired is discarded」例子「Entering the restricted place again」：
-    // 人在禁地・禁一、通行證 3 小時前到期、之後沒結算過；用鑰匙重進同一禁區，或移到一般地區，10 秒後推進：
-    // 都只有這 10 秒的場次，沒有那 3 小時裡的
-    [Theory]
-    [InlineData(17, 1)]
-    [InlineData(1, 1)]
-    public async Task Move_AfterThePassExpired_NeverSettlesTheTimeWithoutAPass(int placeId, int subPlace)
-    {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, NextLevelExperience = 1_000_000_000 });
-        await GiveKeysAsync(character.Id, 1);
-        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
-        clock.Advance(TimeSpan.FromHours(3));
-
-        await service.MoveAsync(AccountId, placeId, subPlace, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(10));
-        var advanced = await adventure.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal((placeId, (int?)subPlace), (advanced.Character.PlaceId, advanced.Character.SubPlace));
-        Assert.InRange(advanced.Summary.Fights, 1, 2);
-    }
-
-    // 角色版本更新是交易裡的第一個寫入，之後才扣鑰匙、寫通行證
-    [Fact]
-    public async Task Move_WritesCharacterVersionFirst()
-    {
-        var character = await AddCharacterAsync();
-        await GiveKeysAsync(character.Id, 2);
-        var keyId = (await inventory.ListAsync(character.Id, CancellationToken)).Single().Id;
-
-        await service.MoveAsync(AccountId, 17, 1, CancellationToken);
-
-        Assert.Equal(["update", $"quantity:{keyId}", "pass:17"], log);
-    }
-
-    // 已扣鑰匙、寫通行證失敗：整筆回滾，鑰匙還是 2 把、角色還在測試平原
-    [Fact]
-    public async Task Move_KeyRollbackWhenPassSaveFails()
-    {
-        var character = await AddCharacterAsync();
-        await GiveKeysAsync(character.Id, 2);
-        passes.FailSave = true;
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.MoveAsync(AccountId, 17, 1, CancellationToken));
-
-        Assert.Equal(2, await KeysAsync(character.Id));
-        var stored = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
-        Assert.Equal((1, (int?)1), (stored.PlaceId, stored.SubPlace));
-    }
-
-    // 驗證時讀到鑰匙，交易裡重讀時鑰匙已被別的請求用掉：409，不寫通行證，角色與背包回滾
-    [Fact]
-    public async Task Move_ConflictsWhenKeyIsGoneOnReread()
-    {
-        var character = await AddCharacterAsync();
-        await GiveKeysAsync(character.Id, 1);
-        var keyId = (await inventory.ListAsync(character.Id, CancellationToken)).Single().Id;
-        characters.BeforeNextUpdate = () => inventory.RemoveAsync(character.Id, keyId, CancellationToken).GetAwaiter().GetResult();
-
-        var conflict = await Assert.ThrowsAsync<ConflictException>(() => service.MoveAsync(AccountId, 17, 1, CancellationToken));
-
-        Assert.Equal(["CONCURRENT_UPDATE"], conflict.Reasons);
-        Assert.Null(await passes.FindAsync(character.Id, 17, CancellationToken));
-        Assert.Equal(1, await KeysAsync(character.Id));
-        var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal((1, (int?)1, 0), (stored!.PlaceId, stored.SubPlace, stored.Version));
     }
 
     [Fact]

@@ -48,7 +48,7 @@ public static class MercenaryRules
         new(definition.Id, definition.Name, definition.Fights, PlaceId: null, NextFightAt: null, hiredAt);
 
     public static IReadOnlyList<string> CanDeploy(PlaceDefinition? place) =>
-        place is null ? [ErrorCodes.PlaceUnknown] : place.Restricted ? [ErrorCodes.PlaceRestricted] : [];
+        place is null ? [ErrorCodes.PlaceUnknown] : [];
 
     // 去頭尾空白後 1～8 字（WOG 輸入框 maxlength 8）；以字碼計算
     public static IReadOnlyList<string> CanRename(string? name)
