@@ -56,7 +56,7 @@ public class MercenarySimulatorTests
             random ?? new ScriptedRandom(0.0),
             proficiency: 0,
             masterySkillName: null,
-            placeDrops: placeDrops);
+            conditions: new PlaceConditions(1, placeDrops ?? []));
 
     [Fact]
     public void Mercenary_FightsEveryHundredSeconds()
@@ -99,7 +99,7 @@ public class MercenarySimulatorTests
 
         var run = MercenarySimulator.Run(
             Hero(), Warrior, [], Contract(1, Now), halfMoney, [TestEncounters.Row(Dummy with { Money = 40 }, 1, minimumLevel: 10, maximumLevel: 10)], [], EquipmentBonus.Zero, null,
-            [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, experienceMultiplier: 1.5);
+            [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, conditions: new PlaceConditions(1.5, []));
 
         var fight = Assert.Single(run.Fights);
         Assert.Equal((MercenaryFightResult.Won, 233L, 31L), (fight.Result, fight.Experience, fight.Money));

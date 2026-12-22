@@ -31,7 +31,7 @@ central-continent-monsters 只剩匯入怪物圖（任務 7.1），程式與內�
 
 ## 2. 階段二：內容定義與戰鬥規則（Domain、內容載入）
 
-- [ ] 2.1 結構性變更（單獨 commit，行為不變）：照 design「結算的地點條件先收成一個物件」，把 `AdventureSimulator.Settle` 與 `MercenarySimulator.Run` 收到的大區經驗倍率與地點掉落收成一個值物件，所有呼叫端跟著改。驗證：不新增測試，改之前與改之後 `dotnet test` 全綠、沒有任何斷言被修改。 [after: 1.8]
+- [x] 2.1 結構性變更（單獨 commit，行為不變）：照 design「結算的地點條件先收成一個物件」，把 `AdventureSimulator.Settle` 與 `MercenarySimulator.Run` 收到的大區經驗倍率與地點掉落收成一個值物件，所有呼叫端跟著改。驗證：不新增測試，改之前與改之後 `dotnet test` 全綠、沒有任何斷言被修改。 [after: 1.8]
 - [ ] 2.2 大區可以定義星數（Requirement: An area defines its stars；design「星數的數值寫在大區的 stars 清單」）：`AreaDefinition` 帶每顆星的 `levelBonus` 與 `experienceMultiplier`，沒寫 `stars` 的大區是一顆 0、1 的星，載入時擋下規格表列的九種壞清單並點名大區。先寫失敗測試 `AreaStarsContentTests`（五星大區讀得到第三星 26、1.4；沒寫是一星；九種壞清單各丟 `GameContentException`），再實作。 [after: 2.1]
 - [ ] 2.3 每顆星帶解放任務的定義（Requirement: A star after the first defines its liberation mission 的形狀部分；design「解放任務寫在大區的每顆星上」）：第 2 星起每顆星讀得到 `liberation` 的標題、擊殺目標（怪物、數量、選填的最低怪物等級）與繳交道具；載入擋下第 1 星有、後面的星沒有、標題空白、兩個清單都空、數量或最低等級小於 1、同一隻怪或同一個道具重複；任務編號以 `liberation:` 開頭的任務也擋下。先寫失敗測試 `LiberationDefinitionTests`（規格「A liberation mission with a kill target and a delivery」；規格壞任務表的前七列各丟 `GameContentException` 並點名大區與星；`liberation:x` 的任務編號被擋），再實作；2.2 的測試內容裡多星的大區補上解放任務。 [after: 2.2]
 - [ ] 2.4 遭遇列可以設幾星以上才出現並通過新的載入檢查（Requirement: Encounters are listed in their own content file）：`EncounterRow` 帶 `minimumStars`（沒寫是 1），載入擋下 0、6、超過大區星數、地點沒有 1 星能遇到的非任務怪，溢位檢查改用 `maximumLevel`＋該大區最大加級與最大星數經驗倍率。先寫失敗測試 `EncounterStarsContentTests`（規格「Rows with broken stars are rejected」的五列與「A row without stars is a one-star row」），再實作。 [after: 2.2]

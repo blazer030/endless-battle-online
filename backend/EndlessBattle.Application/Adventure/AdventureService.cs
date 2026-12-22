@@ -143,7 +143,7 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ExperienceMultiplierOf(placeId), content.GetPlace(placeId).Drops)
+                    lodging, ConditionsOf(placeId))
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
@@ -166,8 +166,7 @@ public sealed class AdventureService(
             new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
             lodging,
-            ExperienceMultiplierOf(character.PlaceId),
-            content.GetPlace(character.PlaceId).Drops);
+            ConditionsOf(character.PlaceId));
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
@@ -300,8 +299,12 @@ public sealed class AdventureService(
             };
     }
 
-    // 地點所在大區的經驗倍率
-    private double ExperienceMultiplierOf(int placeId) => content.GetArea(content.GetPlace(placeId).AreaId).ExperienceMultiplier;
+    // 地點的戰鬥條件：大區經驗倍率與地點掉落
+    private PlaceConditions ConditionsOf(int placeId)
+    {
+        var place = content.GetPlace(placeId);
+        return PlaceConditions.Of(content.GetArea(place.AreaId), place);
+    }
 
     // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
     private async Task StoreSupplyAsync(long characterId, Loadout equipped, int? remaining, CancellationToken cancellationToken)
