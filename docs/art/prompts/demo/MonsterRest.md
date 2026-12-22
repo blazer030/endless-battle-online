@@ -3,7 +3,7 @@
 使用者原話：「其他地點的怪物圖可以接著產」。畫風、規格、流程跟中央平原定案的 11 隻一樣，見 [MonsterCentral.md](MonsterCentral.md)。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster2`～`4`；產生器 `.design-work/work/assetlib/monster/build.py <swamp|road|crystal>`）。
-- 狀態：黑暗沼澤、王者之路 22 隻：2026-12-22 產完、Claude 逐格自檢過，等使用者看。水晶之間 10 隻：只有幻影兵完成，步道幽靈要修，其他等 Codex 額度（當天 20:31 重置）接著產。都還沒匯入 R2，也沒動內容清單。
+- 狀態：黑暗沼澤、王者之路 22 隻與水晶之間 10 隻：2026-12-22 全部產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁，等使用者看。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -25,12 +25,17 @@
 | monster-1021 鏽釜骷髏兵 | 戰鬥圖沒有鼻孔，看起來像光頭的人 | 五格都補鼻孔與牙線 |
 | monster-1022 盜墓者 | 受擊、倒下沒有尖鼻子；第一次補成很長的木偶鼻 | 回到原圖重修，寫明「只凸出一個眼睛高、不是長刺」 |
 | monster-1030 塔樓鬥士 | 施法格左臂多一個刺青 | 程式擦掉（`tattoo.py`） |
+| monster-1036 步道幽靈 | 施法多一個霧捲、受擊旁邊有多餘的圈、倒下靴子太靠裡面 | 附立繪修一次 |
+| monster-1039 藍晶魔石 | 施法腳邊的小水晶變成 5 根（其他格 3 根） | 第一次只降到 4 根；第二次指明拿掉左邊上面那根才對 |
+| monster-1041 礦脈晶蟲 | 立繪近側 4 隻腳、戰鬥圖腳數每格不同、施法水晶沒往前指 | 先修立繪再修戰鬥圖兩次；受擊格最後用程式墊一隻遠側的腳（`bug_foot.py`） |
+| monster-1043 水晶王 | 倒下頭上和地上各一頂王冠 | 寫明只有一頂、頭是光的 |
 
 學到的：
 
 - 腳多的（6、8 隻）一次畫不準；修圖時寫「現在幾隻、補哪一側、最後左右各幾隻」最有效。寫「加兩隻」容易加過頭。
 - 只有一兩格少一隻腳時，用程式從別版取一隻墊在身體後面，比一直重產快。
 - 五官規則只寫「眼睛和嘴」時，鼻子會在受擊、倒下漏掉；王者之路起改成「圖 2 有的五官每格都要畫」，就沒再漏。
+- 零件數量不對時，寫「有幾個、要幾個、拿掉哪一個（位置）」；只寫「剛好三個」常常改不到。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -643,5 +648,59 @@ Image 1 is a finished row of five battle poses of the same walkway ghost. Image 
 - Pose 3 (standing straight, mouth open): it has TWO curls on its head. It must have only ONE: the long one that sweeps forward to the LEFT and ends in a small curled tip. Remove the other curl at the upper right completely.
 - Pose 4 (knocked back, eyes shut): remove the two little bubbles floating beside its head.
 - Pose 5 (slumped on the ground): move the two fallen brown boots to the right so that they lie directly in front of the ghost and touch the left edge of its body; there is a wide empty gap between the boots and pose 4.
+Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1039-sheet-v1
+
+```text
+Image 1 is a finished row of five battle poses of the same living magic stone; image 2 is its portrait. Redraw exactly the same row and correct ONE mistake: in pose 3 (casting, mouth open, upright) there are FIVE small crystals at its foot; there must be exactly THREE, as in every other pose.
+In pose 3 draw exactly three small crystals growing from the rock base, one at the left, one in the middle in front, one at the right. All three have grown long like spears and slant to the LEFT, tips pointing left toward the enemy. No other small crystals, no upright one.
+Poses 1, 2, 4 and 5 stay exactly as they are.
+Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1039-sheet
+
+```text
+Image 1 is a finished row of five battle poses of the same living magic stone. Redraw exactly the same row and correct ONE mistake: in pose 3 (upright, mouth open) there are FOUR slanted crystal spears at its foot, it must have exactly THREE.
+In pose 3 there are two spears at the far left, one above the other. REMOVE the UPPER one of these two completely; where it was, only empty transparent background and the plain blue side of the big crystal remain. What stays in pose 3: the lower left spear, the middle spear and the right spear. Final count in pose 3: three.
+Poses 1, 2, 4 and 5 stay exactly as they are.
+Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-portrait
+
+```text
+Image 1 is a finished portrait of an ore-eating bug. Redraw exactly the same picture and correct ONE mistake: it has too many legs. On the near side there are now FOUR big light legs in a row; there must be exactly THREE.
+Remove one of the four near legs and space the remaining three evenly under the body: one behind the head, one in the middle, one near the tail end. On the far side show exactly THREE darker feet peeking out below the belly in the gaps between the near legs. Final count: three near legs plus three far feet, six in total.
+Keep EVERYTHING else exactly as it is in image 1: the same head, face, two pincer jaws with green drops, two antennae, plum-grey armor plates, exactly FOUR green crystals in a row on the back, pose, colors, thin outlines and soft shading. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-sheet-v1
+
+```text
+Image 1 is a finished row of five battle poses of the same ore-eating bug; image 2 is its portrait. Redraw the same row and correct these mistakes.
+LEGS: this bug has exactly SIX short legs, three near (lighter) and three far (darker). In poses 1, 2 and 3 show the three near legs plus three darker far feet peeking out below the belly in the gaps between them. In pose 4 (knocked back, eyes shut) exactly six legs in total. In pose 5 (upside down) there are now too many legs: draw exactly six legs up in the air, a front row of three lighter legs and three darker ones behind them.
+CRYSTALS: exactly FOUR green crystals in a row on the back in every pose, as in image 2. In pose 3 (casting) there are five now; draw four, each about twice as long as in pose 1 and all slanting strongly forward so that their tips point LEFT, over the head, toward the enemy.
+Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-sheet
+
+```text
+Image 1 is a finished row of five battle poses of the same ore-eating bug. Redraw exactly the same row and correct TWO mistakes.
+1. Pose 3 (mouth open, long green crystals on the back) has FIVE long crystals, it must have exactly FOUR. REMOVE the last one, the shortest, at the tail end on the right; there only the smooth rounded plum-grey armor plate remains. The other four long crystals stay, slanting to the left. Leave a clear empty gap between their tips and pose 2.
+2. Pose 4 (knocked back, eyes shut) has SEVEN legs, it must have exactly SIX. REMOVE the small dark foot in the middle of the belly, the one squeezed between the raised front leg and the next light leg; only the belly outline remains there. Final count in pose 4: three light near legs, three far legs.
+Poses 1, 2 and 5 already are correct and stay exactly as they are.
+Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1043-sheet
+
+```text
+Image 1 is a finished row of five battle poses of the same crystal king; image 2 is his portrait. Redraw exactly the same row and correct ONE mistake: in pose 5 (lying on his back) there are TWO crowns, one still on his head and one on the ground. There is only ONE crown.
+In pose 5 remove the crown from his HEAD: his head is bare there, a smooth rounded head made of the same rose-pink crystal with a few flat facets. The golden five-pointed crown lying on the ground beside his head stays, and so does the scepter on the ground.
+Poses 1 to 4 stay exactly as they are, with the crown on his head.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
