@@ -75,7 +75,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
    - migration 要用 `DROP TABLE`、`DROP VIEW`、`DROP DATABASE`、`TRUNCATE` 時，每次都要先問使用者這次可不可以用，同意才能用；同意只算當次。
 4. `EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs` 與 `Persistence/Models/*.cs` 由 `scripts/scaffold-db.sh` 產生，**不得手改**；擴充寫在 `*.Partial.cs`。
 5. scaffold 產生的 model 只在 Infrastructure 使用，Application 與 Domain 只看見 Domain 型別。
-6. 遊戲內容只放 `backend/content/*.json`，資料庫只存玩家狀態；測試用 `EndlessBattle.Tests/TestContent/`。內容圖（道具、怪物、技能、職業立繪與圖示、戰鬥背景）放 Cloudflare R2，清單在 `frontend/src/assets/content-manifest.json`，只用 `tools/assets` 的 `import` 指令更新。
+6. 遊戲內容只放 `backend/content/*.json`，資料庫只存玩家狀態；測試用 `EndlessBattle.Tests/TestContent/`。內容圖（道具、怪物、技能、職業立繪、戰鬥背景）放 Cloudflare R2，清單在 `frontend/src/assets/content-manifest.json`，只用 `tools/assets` 的 `import` 指令更新。
 7. 時間一律 UTC；資料庫時間欄位用 `DATETIME(6)`。
 
 ### 遊戲前端（`frontend`）
