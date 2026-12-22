@@ -808,6 +808,31 @@ describe("AdventureStage", () => {
       expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
     })
 
+    // 解放任務：只有擊殺的出緞帶，還要繳交的不出
+    it.each([
+      [false, 1],
+      [true, 0],
+    ])(
+      "AdventureStage_ALiberationWithItsKillsFull_DeliveryStillNeeded_%s_ShowsRibbons_%s",
+      (requiresDelivery, ribbons) => {
+        renderStage()
+        act(() => play([encounter()]))
+
+        act(() =>
+          play([
+            {
+              ...mission(true, requiresDelivery),
+              missionId: "liberation:central",
+              title: "解放中央大陸・2 星",
+            },
+          ]),
+        )
+
+        expect(screen.queryAllByText("任務達成")).toHaveLength(ribbons)
+        expect(screen.queryAllByText("解放中央大陸・2 星")).toHaveLength(ribbons)
+      },
+    )
+
     it("AdventureStage_ShowsNoRibbon_WhenTheMissionIsOnlyPartlyDone", () => {
       renderStage()
       act(() => play([encounter()]))

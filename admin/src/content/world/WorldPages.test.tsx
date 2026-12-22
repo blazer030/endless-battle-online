@@ -370,6 +370,21 @@ describe("PlaceListPage", () => {
     ])
   })
 
+  // 規格 admin-console「Level bounds of a drop」的地點部分
+  it("saves the level bounds of a drop of the place", async () => {
+    const calls = renderPage("/places")
+    const dialog = await openEdit("1")
+
+    await setNumber(dialog, "掉落等級下限 1", "3")
+    await setNumber(dialog, "掉落等級上限 1", "12")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<PlaceDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<PlaceDto>(calls, "PUT").drops).toEqual([
+      { itemId: "item-7", dropRarity: 40, minimumMonsterLevel: 3, maximumMonsterLevel: 12 },
+    ])
+  })
+
   it("creates a place with a numeric id from a copy", async () => {
     const calls = renderPage("/places")
     await screen.findByRole("row", { name: /^1 / })
