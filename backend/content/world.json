@@ -15,7 +15,7 @@
     {"id": 4, "name": "迷霧森林", "subPlaces": ["微風樹林", "密林古城", "幻境花園", "濃霧曠野"], "recommended": [12, 22], "restricted": false, "drops": [{"itemId": "region-egg-4", "dropRarity": 112}]},
     {"id": 5, "name": "古代遺跡", "subPlaces": ["灰雨祭壇", "藤蔓古道", "地底通道", "地下遺跡"], "recommended": [60, 75], "restricted": false, "drops": [{"itemId": "region-egg-5", "dropRarity": 112}]},
     {"id": 6, "name": "久遠戰場", "subPlaces": ["古老戰地", "接境戰場", "征戰遺址", "赭紅荒原"], "recommended": [75, 90], "restricted": false, "drops": [{"itemId": "region-egg-6", "dropRarity": 112}]},
-    {"id": 7, "name": "王者之路", "subPlaces": ["試煉之道", "邪靈棧橋", "中央高塔", "熔岩斷層"], "recommended": [20, 32], "restricted": false, "drops": [{"itemId": "region-egg-7", "dropRarity": 112}]},
+    {"id": 7, "name": "王者之路", "subPlaces": ["試煉之道", "邪靈棧橋", "中央高塔", "熔岩斷層"], "recommended": [11, 15], "restricted": false, "drops": [{"itemId": "region-egg-7", "dropRarity": 112}]},
     {"id": 8, "name": "幻獸森林", "subPlaces": ["沉靜叢林", "秘密獸道", "光輝草原", "精靈幻境"], "recommended": [15, 26], "restricted": false, "drops": [{"itemId": "region-egg-8", "dropRarity": 112}]},
     {"id": 9, "name": "星河異界", "subPlaces": ["流星之丘", "星絲銀河", "三角祕境", "次元蟲洞"], "recommended": [48, 62], "restricted": false, "drops": [{"itemId": "region-egg-9", "dropRarity": 112}]},
     {"id": 10, "name": "灼熱荒漠", "subPlaces": ["幻覺沙丘", "海市蜃樓", "大漠絲路", "炎獸沙漠"], "recommended": [45, 60], "restricted": false, "drops": [{"itemId": "region-egg-10", "dropRarity": 112}]},

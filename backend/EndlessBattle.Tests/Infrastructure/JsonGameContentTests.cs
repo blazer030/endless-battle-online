@@ -623,12 +623,12 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(ShippedContentDirectory);
         var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
 
-        Assert.Equal(["monster-1011", "monster-1022"], rare.Select(monster => monster.Id));
+        Assert.Equal(["monster-1011", "monster-1022", "monster-1033"], rare.Select(monster => monster.Id));
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做：加了 22 隻、移除 35 隻
-        Assert.Equal(355 + 22 - 35, hatchable.Count);
+        // 中央大陸怪物重做：加了 33 隻、移除 35 隻
+        Assert.Equal(355 + 33 - 35, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
@@ -1938,7 +1938,7 @@ public class JsonGameContentTests
         Assert.False(content.GetPlace(20).HasSubPlaces);
 
         Assert.Equal(new LevelRange(1, 5), content.GetPlace(1).Recommended);
-        Assert.Equal(new LevelRange(20, 32), content.GetPlace(7).Recommended);
+        Assert.Equal(new LevelRange(11, 15), content.GetPlace(7).Recommended);
         Assert.Equal(new LevelRange(26, 40), content.GetPlace(12).Recommended);
         Assert.Equal(new LevelRange(35, 48), content.GetPlace(16).Recommended);
         Assert.Equal(new LevelRange(110, 140), content.GetPlace(21).Recommended);

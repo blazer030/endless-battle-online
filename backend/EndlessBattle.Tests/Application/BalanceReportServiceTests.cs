@@ -244,19 +244,20 @@ public class BalanceReportServiceTests
         Assert.Equal(new BaseStats(50, 17, 17, 16), new BalanceStatProfile(BaseStat.Strength).Spread(100));
     }
 
-    // 規格 Example「maximum health points of the reference character」：推薦 20 級起的地區
-    // 戰士 350 + 50 × 19 = 1300；劍士用初階祖先戰士的 350，+ 57.5 × 19 = 1442.5 捨去；SP 兩者都是 60 + 3 × 19 = 117
+    // 規格 Example「maximum health points of the reference character」的算法，用推薦 22 級起的無淵洞窟（地點 11）：
+    // 戰士 350 + 50 × 21 = 1400；劍士用初階祖先戰士的 350，+ 57.5 × 21 = 1557.5 捨去；SP 兩者都是 60 + 3 × 21 = 123
     [Fact]
     public void Matchups_ReferenceCharacterMaximumsFollowTheJob()
     {
         var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var place = content.AllPlaces.First(candidate => candidate.Recommended.Minimum == 20);
+        var place = content.GetPlace(11);
+        Assert.Equal(22, place.Recommended.Minimum);
 
         var warrior = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-6"), place, BalanceStatProfile.Balanced);
         var swordsman = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-10"), place, BalanceStatProfile.Balanced);
 
-        Assert.Equal((1300, 117), (warrior.BaseMaxHealthPoints, warrior.BaseMaxManaPoints));
-        Assert.Equal((1442, 117), (swordsman.BaseMaxHealthPoints, swordsman.BaseMaxManaPoints));
+        Assert.Equal((1400, 123), (warrior.BaseMaxHealthPoints, warrior.BaseMaxManaPoints));
+        Assert.Equal((1557, 123), (swordsman.BaseMaxHealthPoints, swordsman.BaseMaxManaPoints));
         Assert.Equal(warrior.Base, swordsman.Base);
     }
 

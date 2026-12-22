@@ -766,6 +766,19 @@
     {"placeId": 3, "subPlace": 4, "monsterId": "monster-1020", "minimumLevel": 9, "maximumLevel": 10},
     {"placeId": 3, "subPlace": 4, "monsterId": "monster-1021", "minimumLevel": 9, "maximumLevel": 10},
     {"placeId": 3, "subPlace": 2, "monsterId": "monster-1022", "minimumLevel": 7, "maximumLevel": 8},
-    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1022", "minimumLevel": 9, "maximumLevel": 10}
+    {"placeId": 3, "subPlace": 4, "monsterId": "monster-1022", "minimumLevel": 9, "maximumLevel": 10},
+    {"placeId": 7, "subPlace": 1, "monsterId": "monster-1023", "minimumLevel": 11, "maximumLevel": 12},
+    {"placeId": 7, "subPlace": 2, "monsterId": "monster-1023", "minimumLevel": 12, "maximumLevel": 13},
+    {"placeId": 7, "subPlace": 1, "monsterId": "monster-1024", "minimumLevel": 11, "maximumLevel": 12},
+    {"placeId": 7, "subPlace": 1, "monsterId": "monster-1025", "minimumLevel": 11, "maximumLevel": 12},
+    {"placeId": 7, "subPlace": 4, "monsterId": "monster-1025", "minimumLevel": 14, "maximumLevel": 15},
+    {"placeId": 7, "subPlace": 2, "monsterId": "monster-1026", "minimumLevel": 12, "maximumLevel": 13},
+    {"placeId": 7, "subPlace": 2, "monsterId": "monster-1027", "minimumLevel": 12, "maximumLevel": 13},
+    {"placeId": 7, "subPlace": 3, "monsterId": "monster-1028", "minimumLevel": 13, "maximumLevel": 14},
+    {"placeId": 7, "subPlace": 3, "monsterId": "monster-1029", "minimumLevel": 13, "maximumLevel": 14},
+    {"placeId": 7, "subPlace": 3, "monsterId": "monster-1030", "minimumLevel": 13, "maximumLevel": 14},
+    {"placeId": 7, "subPlace": 4, "monsterId": "monster-1031", "minimumLevel": 14, "maximumLevel": 15},
+    {"placeId": 7, "subPlace": 4, "monsterId": "monster-1032", "minimumLevel": 14, "maximumLevel": 15},
+    {"placeId": 7, "subPlace": 4, "monsterId": "monster-1033", "minimumLevel": 14, "maximumLevel": 15}
   ]
 }

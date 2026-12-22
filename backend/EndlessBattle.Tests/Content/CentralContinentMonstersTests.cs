@@ -209,6 +209,18 @@ public class CentralContinentMonstersTests
             RedesignedMonstersOf(placeId).SelectMany(monster => monster.Skills.Select(skill =>
                 $"{monster.Id} {skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}")));
 
+    // 規格「levels used」：內容寫第 1 級，怪物 Lv 11 起用第 2 級
+    [Theory]
+    [InlineData("monster-1012", 7, "skill-1001", 1)]
+    [InlineData("monster-1023", 11, "skill-1006", 2)]
+    public void MonsterSkillLevel_FollowsTheMonsterLevel(string monsterId, int monsterLevel, string skillId, int skillLevel)
+    {
+        Assert.Contains(Content.AllEncounters, row => row.MonsterId == monsterId && row.MinimumLevel <= monsterLevel && monsterLevel <= row.MaximumLevel);
+        var skill = Assert.Single(Content.GetMonster(monsterId).AtLevel(monsterLevel).Skills);
+
+        Assert.Equal((skillId, skillLevel), (skill.Skill.Id, skill.Level));
+    }
+
     // 規格「Rarity and hatching」「drops of the rare monsters」：稀有怪沿用同地點原本那隻稀有怪的掉落，一般怪沒有自己的掉落
     [Theory]
     [MemberData(nameof(Places))]
