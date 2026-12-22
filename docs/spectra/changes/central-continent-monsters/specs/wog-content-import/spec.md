@@ -24,7 +24,7 @@ The official content files in `backend/content/` SHALL be the only source of the
 
 - **GIVEN** the original job 6 戰士 with strength growth `"1,3"` and no parent job
 - **WHEN** the official content is loaded
-- **THEN** job `job-6` is a tier 1 job whose strength growth is `[1, 3]`
+- **THEN** job `job-6` is a tier 1 job whose strength growth is `[2, 3]`
 
 #### Scenario: A delivery mission keeps its original goal and reward
 
@@ -155,7 +155,7 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 
 - **GIVEN** the original monster 399 in place 6 with no sub-places
 - **WHEN** the import runs
-- **THEN** `monster-399` is in `monsters.json` with empty `subPlaces`
+- **THEN** `monster-399` is in `monsters.json` and `encounters.json` has a row for it in each of the four sub-places of place 6
 
 #### Scenario: A mission monster that is not a target is imported
 

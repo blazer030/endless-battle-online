@@ -44,11 +44,13 @@
 - `battle-turn-flow`: 不照暫定規則填類型與冷卻的技能名單加上 skill-1001～1011。
 - `tier-two-priest-skills`: 「舊技能留在怪物與武器上」的例子從 monster-88 改成 monster-137。
 - `item-use`: 留下的三本心得書改成「各自仍有掉落來源」：魔導心得書LV1 併進水晶之間的地點掉落，另外兩本仍由怪物掉；移除的 21 本怪物與地點都不掉。
+- `character-stats`: 「怪物的精神＝原本的魅力」只指沿用原版的怪，新設計的怪自己填。
+- `balance-report`: 參考角色最大 HP 的例子改成建議等級 22 起的地點（正式內容已沒有 20 起的地點）。
 - `region-eggs`: 描述正式內容的兩個情境：只有四隻稀有怪寫稀有度、可孵 314 隻；中央大陸四個地點的掉落除了地區蛋還有併進來的舊掉落。
 
 ## Impact
 
-- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen、content-draft、skill-strikes、battle-turn-flow、tier-two-priest-skills、region-eggs、item-use
+- Affected specs: central-continent-monsters（新）、wog-content-import、monster-levels、mission-objectives、missions-screen、content-draft、skill-strikes、battle-turn-flow、tier-two-priest-skills、region-eggs、item-use、character-stats、balance-report
   - Modified（2026-12-22 補）: backend/EndlessBattle.Tests/Content（OfficialSkillTests.cs、FighterSkillsTests.cs、PriestSkillsTests.cs）、backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
 - Affected code:
   - Modified: backend/content/monsters.json、backend/content/encounters.json、backend/content/monster-skills.json、backend/content/skills.json、backend/content/world.json、backend/content/missions.json
