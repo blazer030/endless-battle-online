@@ -200,9 +200,9 @@ export const AdventureScreen = ({
   // 同時只開一張：地圖、設定或技能欄位
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)
-  // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
+  // 移動或換所在大陸的星數成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
-  const moved = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
+  const restartBattle = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
     playback.discardQueued()
     movedSignalRef.current(waitSecondsLeft)
     playback.confirm(character)
@@ -212,9 +212,13 @@ export const AdventureScreen = ({
     clearMarks()
     onCharacterChange(character)
     setShown(playback.displayedCharacter)
+  }
+
+  const moved = (move: MoveVo) => {
+    restartBattle(move)
     setSheet(null)
     setToast((current) => ({
-      text: `已前往 ${locationTitle(character)}`,
+      text: `已前往 ${locationTitle(move.character)}`,
       serial: (current?.serial ?? 0) + 1,
     }))
   }
@@ -379,7 +383,13 @@ export const AdventureScreen = ({
         />
       )}
       {sheet === "map" && (
-        <AdventureMap api={api} character={shown} onClose={() => setSheet(null)} onMoved={moved} />
+        <AdventureMap
+          api={api}
+          character={shown}
+          onClose={() => setSheet(null)}
+          onMoved={moved}
+          onBattleRestarted={restartBattle}
+        />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (
         <AdventureSkillSlot

@@ -19,7 +19,7 @@ import {
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
 import type { CharacterVo } from "../../game/character"
-import type { CurrentAreaStars, PlaceMonster, WorldAreaVo } from "../../game/world"
+import type { CurrentAreaStars, Liberation, PlaceMonster, WorldAreaVo } from "../../game/world"
 import { InnVo } from "../../game/inn"
 import { makeCharacter, makePlace, makeStars, makeSummary, oneStar } from "../../test/fixtures"
 import type { AdventureApi } from "./AdventureScreen"
@@ -294,6 +294,70 @@ export const world = (): WorldAreaVo[] => [
     ],
   },
 ]
+
+// 解放中央大陸第 stars 顆星：還沒打完
+export const makeLiberation = (overrides: Partial<Liberation> = {}): Liberation => ({
+  stars: 2,
+  title: "解放中央大陸・2 星",
+  kills: [
+    {
+      monsterId: "monster-9",
+      monsterName: "飛兔",
+      count: 30,
+      minimumMonsterLevel: null,
+      placeName: "中央平原",
+      progress: 12,
+    },
+  ],
+  deliver: [],
+  ready: false,
+  ...overrides,
+})
+
+type AreaStarParts = {
+  selected?: number
+  unlocked?: number
+  total?: number
+  liberation?: Liberation | null
+}
+
+const areaParts = ({
+  selected = 1,
+  unlocked = selected,
+  total = 5,
+  liberation = unlocked < total ? makeLiberation({ stars: unlocked + 1 }) : null,
+}: AreaStarParts) => ({ stars: makeStars(selected, unlocked, total), liberation })
+
+// 有星的世界清單：中央平原（Lv 1–5）與魔法王國的試鍊洞窟；中央大陸的等級照選的星數加
+export const starWorld = (central: AreaStarParts = {}, magic: AreaStarParts = {}) => {
+  const stars = areaParts(central)
+  const bonus = stars.stars.levels[stars.stars.selected - 1].levelBonus
+  return [
+    {
+      id: "central",
+      name: "中央大陸",
+      ...stars,
+      places: [
+        makePlace({
+          id: 1,
+          name: "中央平原",
+          current: true,
+          recommended: { minimum: 1 + bonus, maximum: 5 + bonus },
+          subPlaces: [
+            { index: 1, name: "香茅綠地", monsters: [monster("史萊姆", 2 + bonus)] },
+            { index: 2, name: "綠風草地", monsters: [monster("飛兔", 6 + bonus, "Rare")] },
+          ],
+        }),
+      ],
+    },
+    {
+      id: "magic",
+      name: "魔法王國",
+      ...areaParts(magic),
+      places: [makePlace({ id: 2, name: "試鍊洞窟", recommended: { minimum: 16, maximum: 20 } })],
+    },
+  ]
+}
 
 export const openMap = async () => {
   fireEvent.click(screen.getByRole("button", { name: "開啟地圖" }))

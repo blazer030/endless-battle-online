@@ -77,6 +77,17 @@ export type Liberation = {
   readonly ready: boolean
 }
 
+// selected 選中、liberated 已解放未選、next 下一顆（有解放任務）、locked 更後面還不能碰
+export type AreaStarState = "selected" | "liberated" | "next" | "locked"
+
+export type AreaStarView = {
+  readonly stars: number
+  readonly state: AreaStarState
+  // 目前選的就是這個星數
+  readonly current: boolean
+  readonly label: string
+}
+
 // 角色所在大區的星數：結算、移動、換星數與解放的回應都帶；total 是那個大區共有幾顆星
 export type CurrentAreaStars = {
   readonly selected: number
@@ -111,6 +122,25 @@ export class WorldAreaVo {
   static create(params: WorldAreaVoParams): WorldAreaVo {
     return new WorldAreaVo(params)
   }
+}
+
+// 地圖上的星；只有一顆星的大區不顯示
+export const areaStarViews = ({
+  stars: { selected, unlocked, levels },
+  liberation,
+}: Pick<WorldAreaVo, "stars" | "liberation">): AreaStarView[] => {
+  if (levels.length < 2) return []
+  const stateOf = (stars: number): AreaStarState => {
+    if (stars <= selected) return "selected"
+    if (stars <= unlocked) return "liberated"
+    return stars === unlocked + 1 && liberation !== null ? "next" : "locked"
+  }
+  return levels.map(({ stars }) => ({
+    stars,
+    state: stateOf(stars),
+    current: stars === selected,
+    label: stars > unlocked ? `${stars} 星，未解放` : `${stars} 星`,
+  }))
 }
 
 export type RecommendationTone = "recommended" | "too-hard" | "too-easy"

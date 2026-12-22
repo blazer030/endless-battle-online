@@ -13,10 +13,13 @@ import {
 } from "../../game/world"
 import { mapView } from "../../game/worldMap"
 import {
+  LevelJumpMilliseconds,
   MapOpenMilliseconds,
   MapPanMilliseconds,
   PinBounceMilliseconds,
   PlacePanelOpenMilliseconds,
+  StarPopMilliseconds,
+  StarPopStaggerMilliseconds,
 } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
@@ -25,9 +28,10 @@ import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
+import { AreaStarCapsule } from "./AreaStarCapsule"
 import "./AdventureMap.css"
 
-export type MapApi = Pick<ApiClient, "getWorld" | "moveTo">
+export type MapApi = Pick<ApiClient, "getWorld" | "moveTo" | "selectStars">
 
 type Props = {
   api: MapApi
@@ -35,7 +39,18 @@ type Props = {
   onClose: () => void
   // 移動成功：伺服器回的角色
   onMoved: (move: MoveVo) => void
+  // 換了所在大陸的星數：戰鬥同移動重來，地圖不關
+  onBattleRestarted: (change: MoveVo) => void
 }
+
+// 剛換過星數：等級跳一下；from 是換之前的星數
+type StarChange = { from: number; to: number; serial: number }
+
+const starChangeMilliseconds = ({ from, to }: StarChange) =>
+  Math.max(
+    LevelJumpMilliseconds,
+    StarPopMilliseconds + StarPopStaggerMilliseconds * Math.max(to - from - 1, 0),
+  )
 
 type Load = WorldAreaVo[] | "loading" | "failed"
 
@@ -43,7 +58,7 @@ type Load = WorldAreaVo[] | "loading" | "failed"
 const pinTone = (place: WorldPlace) => recommendationLabel(place.recommendation).tone
 
 // 地圖整頁：大陸分頁、圖釘；點圖釘打開地點面板，「前往」移動
-export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
+export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestarted }: Props) => {
   const stageHeight = useStage().height
   const [load, setLoad] = useState<Load>("loading")
   const [attempt, setAttempt] = useState(0)
@@ -52,6 +67,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
     null,
   )
   const [failure, setFailure] = useState<string | null>(null)
+  const [starChange, setStarChange] = useState<StarChange | null>(null)
   const feedback = useActionFeedback()
 
   useEffect(() => {
@@ -69,6 +85,12 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
     }
   }, [api, attempt])
 
+  useEffect(() => {
+    if (starChange === null) return
+    const timer = setTimeout(() => setStarChange(null), starChangeMilliseconds(starChange))
+    return () => clearTimeout(timer)
+  }, [starChange])
+
   const areas = Array.isArray(load) ? load : []
   // 還沒選過分頁時停在目前地點所屬的大陸
   const shownAreaId = areaId ?? initialArea(areas, character)
@@ -85,13 +107,42 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
         )
   const panel = place === null ? null : placePanel(place, selected?.subPlace ?? null, character)
 
+  const showFailure = (error: unknown) =>
+    setFailure(moveFailureText(error instanceof ApiError ? error.reasons : null))
+
   const go = async () => {
     if (place === null) return
     const outcome = await feedback.run(() => api.moveTo(place.id, selected?.subPlace ?? null))
     if (outcome.ok) onMoved(outcome.value)
-    else
-      setFailure(moveFailureText(outcome.error instanceof ApiError ? outcome.error.reasons : null))
+    else showFailure(outcome.error)
   }
+
+  // 換星數後等級一律照新的世界清單；讀不到就是讀取失敗，不留舊的
+  const selectStars = async (stars: number) => {
+    if (area === null) return
+    const inArea = area.places.some((candidate) => candidate.id === character.placeId)
+    const outcome = await feedback.run(async () => {
+      const change = await api.selectStars(area.id, stars)
+      if (inArea) onBattleRestarted(change)
+      return api.getWorld().catch(() => "failed" as const)
+    })
+    if (!outcome.ok) {
+      showFailure(outcome.error)
+      return
+    }
+    setLoad(outcome.value)
+    setStarChange((current) => ({
+      from: area.stars.selected,
+      to: stars,
+      serial: (current?.serial ?? 0) + 1,
+    }))
+  }
+
+  // 等級跳動：每次換星數換 key 重播
+  const levelJump =
+    starChange === null
+      ? ""
+      : ` adventure-map__level--${starChange.to > starChange.from ? "higher" : "lower"}`
 
   return (
     <section
@@ -104,6 +155,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
           "--adventure-map-pan-duration": `${MapPanMilliseconds}ms`,
           "--adventure-map-panel-duration": `${PlacePanelOpenMilliseconds}ms`,
           "--adventure-map-pin-bounce-duration": `${PinBounceMilliseconds}ms`,
+          "--adventure-map-level-jump-duration": `${LevelJumpMilliseconds}ms`,
         } as CSSProperties
       }
     >
@@ -149,7 +201,9 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
                 </svg>
                 <span className="adventure-map__label adventure-map__scroll">
                   <b>{candidate.name}</b>
-                  <small>{range}</small>
+                  <small key={starChange?.serial} className={`adventure-map__level${levelJump}`}>
+                    {range}
+                  </small>
                 </span>
               </button>
             )
@@ -157,6 +211,13 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
       </div>
       <div className="adventure-map__shade" aria-hidden="true" />
       <BackButton label="冒險" onClick={onClose} />
+      {area !== null && (
+        <AreaStarCapsule
+          area={area}
+          poppedAbove={starChange?.from ?? null}
+          onSelect={(stars) => void selectStars(stars)}
+        />
+      )}
       {area !== null && (
         <div className="adventure-map__tabs" role="tablist" aria-label="大陸">
           {areas.map((candidate) => (
@@ -168,6 +229,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
               aria-selected={candidate.id === area.id}
               onClick={() => {
                 setAreaId(candidate.id)
+                setStarChange(null)
                 setSelected(null)
               }}
             >
@@ -193,7 +255,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
           <div className="adventure-map__meta">
             <span>
               Lv{" "}
-              <b>
+              <b key={starChange?.serial} className={`adventure-map__level${levelJump}`}>
                 {place.recommended.minimum}–{place.recommended.maximum}
               </b>
             </span>
@@ -221,7 +283,12 @@ export const AdventureMap = ({ api, character, onClose, onMoved }: Props) => {
               {panel.monsters.map((monster, index) => (
                 <div key={index} className="adventure-map__monster">
                   <b>{monster.name}</b>
-                  <span className="adventure-map__monster-level">Lv {monster.level}</span>
+                  <span
+                    key={starChange?.serial}
+                    className={`adventure-map__monster-level adventure-map__level${levelJump}`}
+                  >
+                    Lv {monster.level}
+                  </span>
                   <span
                     className={`adventure-map__frequency${monster.rare ? " adventure-map__frequency--rare" : ""}`}
                   >

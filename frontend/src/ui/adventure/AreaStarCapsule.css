@@ -1,0 +1,64 @@
+/* 地圖上方的星膠囊：跟返回鍵同一排，靠右 */
+.area-stars {
+  position: absolute;
+  z-index: 2;
+  right: 6px;
+  top: 3px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  background: rgb(var(--adventure-map-panel-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(var(--adventure-map-rule-rgb) / 0.32);
+}
+
+.area-star {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: url("../../assets/adventure/star-on.webp") center / 32px 32px no-repeat;
+}
+
+button.area-star {
+  cursor: pointer;
+}
+
+button.area-star:active {
+  transform: scale(0.9);
+}
+
+.area-star[data-state="liberated"] {
+  background-image: url("../../assets/adventure/star-off.webp");
+}
+
+.area-star[data-state="next"] {
+  background-image: url("../../assets/adventure/star-next.webp");
+}
+
+.area-star[data-state="locked"] {
+  background-image: url("../../assets/adventure/star-lock.webp");
+}
+
+.area-star--popped {
+  animation: area-star-pop var(--area-star-pop-duration) cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+@keyframes area-star-pop {
+  from {
+    transform: scale(0.55);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area-star--popped {
+    animation: none;
+  }
+}

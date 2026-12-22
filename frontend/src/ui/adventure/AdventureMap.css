@@ -197,6 +197,41 @@
   color: var(--adventure-map-label-level);
 }
 
+/* 換星數後等級跳一下：變難紅、變容易綠，再回原色；面板是深底，用亮一點的紅綠 */
+.adventure-map__level {
+  display: inline-block;
+}
+
+.adventure-map__level--higher {
+  --adventure-map-level-jump: var(--adventure-map-pin-too-hard);
+  --adventure-map-level-jump-scale: 1.28;
+  animation: adventure-map-level-jump var(--adventure-map-level-jump-duration) ease-out;
+}
+
+.adventure-map__level--lower {
+  --adventure-map-level-jump: var(--adventure-map-pin-recommended);
+  --adventure-map-level-jump-scale: 0.8;
+  animation: adventure-map-level-jump var(--adventure-map-level-jump-duration) ease-out;
+}
+
+.adventure-map__panel .adventure-map__level--higher {
+  --adventure-map-level-jump: var(--adventure-map-level-higher);
+}
+
+.adventure-map__panel .adventure-map__level--lower {
+  --adventure-map-level-jump: var(--adventure-map-level-lower);
+}
+
+@keyframes adventure-map-level-jump {
+  0% {
+    transform: scale(var(--adventure-map-level-jump-scale));
+    color: var(--adventure-map-level-jump);
+  }
+  55% {
+    color: var(--adventure-map-level-jump);
+  }
+}
+
 .adventure-map__pin[aria-pressed="true"] {
   z-index: 3;
 }
@@ -516,6 +551,7 @@
 @media (prefers-reduced-motion: reduce) {
   .adventure-map,
   .adventure-map__panel,
+  .adventure-map__level,
   .adventure-map__pin[aria-pressed="true"] svg {
     animation: none;
   }
