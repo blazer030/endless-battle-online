@@ -244,19 +244,25 @@ test("PortraitBySex", async () => {
   )
 })
 
-// 規格「Job without a portrait」：清單沒有這個職業的立繪時顯示職業圖示＋立繪待補
+// 規格「Job without a portrait」：清單沒有劍士的立繪時顯示職業圖示＋立繪待補（先從清單拿掉，測完放回）
 test("JobWithoutPortraitShowsPlaceholder", async () => {
-  await renderCharacter({
-    api: createCharacterApi({
-      getMyCharacter: vi
-        .fn()
-        .mockResolvedValue({ ...warrior, jobId: "job-404", jobName: "新職業" }),
-    }),
-  })
+  const assets: Record<string, unknown> = manifestJson.assets
+  const key = "portraits/job-10-male"
+  const removed = assets[key]
+  delete assets[key]
+  try {
+    await renderCharacter({
+      api: createCharacterApi({
+        getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "劍士" }),
+      }),
+    })
 
-  const portrait = document.querySelector(".character__portrait")!
-  expect(portrait).toHaveTextContent("立繪待補")
-  expect(portrait.querySelector("img")).toHaveAttribute("data-asset", "job-icons/job-404")
+    const portrait = document.querySelector(".character__portrait")!
+    expect(portrait).toHaveTextContent("立繪待補")
+    expect(portrait.querySelector("img")).toHaveAttribute("data-asset", "job-icons/job-10")
+  } finally {
+    assets[key] = removed
+  }
 })
 
 // 規格「Wallet」
@@ -1687,6 +1693,30 @@ test("JobChangeSuccessShowsPopupAndNewJob", async () => {
 
   expect(screen.queryByRole("dialog", { name: "轉職成功" })).toBeNull()
   expect(within(card()).getByText("劍士")).toBeInTheDocument()
+})
+
+// 清單沒有新職業的立繪時，轉職成功彈窗顯示職業圖示＋立繪待補（先從清單拿掉，測完放回）
+test("JobChangePopupWithoutPortraitShowsPlaceholder", async () => {
+  const assets: Record<string, unknown> = manifestJson.assets
+  const key = "portraits/job-10-male"
+  const removed = assets[key]
+  delete assets[key]
+  try {
+    await renderCharacter({ api: readyWarriorApi() })
+    openDetailOf("劍士", "Class II")
+
+    pressJobChange()
+    await settle()
+
+    const scene = screen
+      .getByRole("dialog", { name: "轉職成功" })
+      .querySelector(".job-changed-popup__scene")!
+    expect(scene).toHaveTextContent("立繪待補")
+    expect(scene.querySelector('img[data-asset="job-icons/job-10"]')).not.toBeNull()
+    expect(scene.querySelector('img[data-asset="portraits/job-10-male"]')).toBeNull()
+  } finally {
+    assets[key] = removed
+  }
 })
 
 // 重讀技能或職業失敗時留舊的，不跳失敗彈窗
