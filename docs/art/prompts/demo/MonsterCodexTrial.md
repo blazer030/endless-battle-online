@@ -132,3 +132,33 @@ cd .design-work/work/battlemock/codex
 zsh gen.sh mon1005-portrait2-codex ../../monsters-trial/m1005-portrait-cartoon.txt ../../monsters-trial/ref-slime-user.png ../../monsters-trial/mon1005-portrait-codex.png
 zsh gen.sh mon1005-cast-codex ../../monsters-trial/m1005-cast.txt ../../monsters-trial/mon1005-sheet-codex.png
 ```
+
+## 第三輪（2026-12-22）：霧面、參考職業立繪
+
+使用者看第二版後問：「不是要讓他這麼光滑，還是應該拿職業的立繪圖作參考？」
+
+- 第一版其實已經拿職業立繪（術士男）當畫風參考，結果毛髮、草裙的細節太多、偏粗糙。
+- 這版改成附三張參考圖，一次就成（80 秒）：
+  - 圖 1：二階馴獸師（男）立繪 `tier2-portraits/raw2/m-tamer.png`，看畫法：乾淨墨線、淡淡的水彩陰影、霧面。
+  - 圖 2：史萊姆，只看簡化程度，不看亮面。
+  - 圖 3：第二版，看造型與姿勢。
+- 提示詞寫明：不要塑膠反光、白色高光、亮邊，也不要毛的紋理和排線。
+- 結果：造型跟第二版一樣圓潤，表面改成霧面、顏色偏淡。
+- 三版並排：`compare-portrait-3ways.png`（`cmp3.py` 產生）。
+
+```text
+Image 1 is the ART STYLE reference (a hero portrait from this game) — use only its rendering, not its character: clean, confident dark ink linework, soft light watercolor-like shading with gentle color transitions, a matte finish, muted natural colors. Image 2 only shows how cute and simple a monster in this game should be (rounded shapes, simple face) — use only its level of simplicity, NOT its glossy jelly shine. Image 3 is the monster design — keep who it is, its outfit, colors, pose and club.
+
+Draw the SAME GRASSLAND GOBLIN as image 3, rendered like image 1: moss-green skin, two long pointed ears, a long pointy nose, a wide grin with two small lower fangs, small dark eyes, a patched brown leather vest, a skirt of tied meadow-grass bundles, a rope belt with a small leather pouch, bare three-toed feet, a short wooden club with a grey stone bound to its head with rope resting on its shoulder in the same hand as image 3, a small tuft of grass behind one ear.
+
+Keep it cute and rounded like image 3 (a big round head, short plump body), but the surface must be MATTE like image 1: no glossy plastic shine, no bright white specular highlights, no shiny rim light. Shading is soft and painterly like image 1, with only a few subtle lighter areas. Keep the details simple: smooth skin, a few clean strands of hair, grass blades drawn as simple shapes — no fur texture, no hatching, no sketchy scratchy lines.
+
+Full body, from the tips of the ears down to the soles of both feet fully inside the image. Body turned to the LEFT in a three-quarter view so it faces the left edge of the image (the hero stands on the left). Horizontally centered, the soles of the feet on a line about 2% above the bottom edge, the creature about 85% of the image height.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no gradient, no shadow, no ground, no scenery, no checkerboard pattern. No text. Aspect ratio 1:1.
+```
+
+```bash
+cd .design-work/work/battlemock/codex
+zsh gen.sh mon1005-portrait3-codex ../../monsters-trial/m1005-portrait-jobstyle.txt ../../tier2-portraits/raw2/m-tamer.png ../../monsters-trial/ref-slime-user.png ../../monsters-trial/mon1005-portrait2-codex.png
+```
