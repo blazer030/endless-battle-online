@@ -161,6 +161,8 @@ describe("import", () => {
     it.each([
       ["品質降到 60 仍超過上限", ["battlefields", "1", "noise.png"]],
       ["類別不認得", ["weapons", "sword-1", "monster.png"]],
+      // 規格 content-assets：Job icons are no longer a category
+      ["職業圖示不再是認得的類別", ["job-icons", "job-6", "monster.png"]],
       ["鍵含大寫", ["monsters", "Monster-1", "monster.png"]],
       ["鍵不在內容裡", ["monsters", "monster-l", "monster.png"]],
       ["立繪漏了 -male／-female", ["portraits", "job-6", "portrait.png"]],
@@ -174,7 +176,7 @@ describe("import", () => {
       expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
     })
 
-    it("類別不認得時列出可用的八類", async () => {
+    it("類別不認得時列出可用的十類", async () => {
       const { output, lines } = capture()
 
       await runCli(["import", "weapons", "sword-1", "monster.png"], output, environment)

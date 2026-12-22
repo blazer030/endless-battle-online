@@ -16,7 +16,6 @@ const guides = (category: Category, width: number, height: number): string => {
       return line(0, 529, width, 529, "#d33")
     case "items":
     case "skills":
-    case "job-icons":
     case "room-badges":
     case "job-seals": {
       const inner = Math.round(width * 0.88)

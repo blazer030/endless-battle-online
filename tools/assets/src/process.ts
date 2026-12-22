@@ -4,7 +4,6 @@ export class AssetError extends Error {}
 
 export const Categories = [
   "portraits",
-  "job-icons",
   "skills",
   "items",
   "monsters",
@@ -23,7 +22,6 @@ type Spec = { width: number; height: number; quality: number; maxBytes: number; 
 // 規格依 2026-11-08 試轉結果，見 docs/art/README.md
 export const Specs: Record<Category, Spec> = {
   portraits: { width: 1200, height: 1200, quality: 80, maxBytes: 163_840, alpha: true },
-  "job-icons": { width: 96, height: 96, quality: 85, maxBytes: 12_288, alpha: true },
   // 技能圖示是不透明方圖，顯示時放進圓角方框；見 tier-one-job-skills design
   skills: { width: 128, height: 128, quality: 85, maxBytes: 12_288, alpha: false },
   items: { width: 160, height: 160, quality: 85, maxBytes: 20_480, alpha: true },
@@ -228,7 +226,6 @@ const compose = async (
     case "portraits":
       return composePortrait(raw, spec, options.headY)
     case "items":
-    case "job-icons":
     case "room-badges":
     case "job-seals":
       return composeIcon(raw, spec)

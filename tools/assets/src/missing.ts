@@ -32,7 +32,6 @@ export const expectedKeys = async (
   const rooms = await readList(contentDirectory, "inn.json", "rooms")
   return {
     portraits: jobs.flatMap((id) => [`${id}-male`, `${id}-female`]),
-    "job-icons": jobs,
     skills: await readList(contentDirectory, "skills.json", "skills"),
     items: await readList(contentDirectory, "items.json", "items"),
     monsters: await readList(contentDirectory, "monsters.json", "monsters"),

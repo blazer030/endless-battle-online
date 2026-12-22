@@ -25,16 +25,6 @@ describe("processImage 圖示類", () => {
     expect(Math.abs(opaque.left - (159 - opaque.right))).toBeLessThanOrEqual(1)
   })
 
-  it("job-icons 輸出 96×96", async () => {
-    const source = await syntheticImage(300, 200, [{ left: 10, top: 10, width: 200, height: 150 }])
-
-    const measured = await measure((await processImage("job-icons", source)).webp)
-
-    expect([measured.width, measured.height]).toEqual([96, 96])
-    const opaque = measured.opaque!
-    expect(opaque.right - opaque.left + 1).toBe(84)
-  })
-
   it("放大時有警告", async () => {
     const source = await syntheticImage(40, 40, [{ left: 5, top: 5, width: 20, height: 30 }])
 
@@ -226,10 +216,14 @@ describe("輸入檢查", () => {
     expect(() => parseCategory("weapons")).toThrow(AssetError)
   })
 
-  it("十一個類別都認得", () => {
+  // 規格 content-assets：Job icons are no longer a category
+  it("job-icons 當成未知類別拒絕", () => {
+    expect(() => parseCategory("job-icons")).toThrow(AssetError)
+  })
+
+  it("十個類別都認得", () => {
     for (const name of [
       "portraits",
-      "job-icons",
       "skills",
       "items",
       "monsters",

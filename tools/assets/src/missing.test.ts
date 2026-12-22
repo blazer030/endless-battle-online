@@ -90,13 +90,13 @@ describe("missing", () => {
     expect(backgrounds).toContain("job-backgrounds：有圖 0／應有 12")
   })
 
-  it("沒有指定類別時十一類都列出", async () => {
+  // 規格 content-assets：The report has no job icon line
+  it("沒有指定類別時十類都列出，沒有 job-icons", async () => {
     const { exitCode, text } = await run(["missing"])
 
     expect(exitCode).toBe(0)
     for (const line of [
       "portraits：有圖 8／應有 24",
-      "job-icons：有圖 0／應有 12",
       "skills：有圖 0／應有 2",
       "items：有圖 0／應有 1",
       "monsters：有圖 1／應有 2",
@@ -108,6 +108,7 @@ describe("missing", () => {
       "job-seals：有圖 0／應有 12",
     ])
       expect(text).toContain(line)
+    expect(text).not.toContain("job-icons")
   })
 
   it("只列出還沒有圖的怪物", async () => {
