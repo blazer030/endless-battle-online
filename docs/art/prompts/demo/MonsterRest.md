@@ -34,6 +34,8 @@
 | monster-1015 沼原餓狼、monster-1016 腐葉甲蟲 | 使用者：狼的眼睛、嘴巴、舌頭位置怪，白毛太多、腿變形；甲蟲的鼻子位置怪，後面兩隻腳不用硬露出來 | 先用程式把待機格的頭（甲蟲是整個身體）貼到倒下格當底稿（`down/guide-m*.png`），再請 Codex 收乾淨，提示詞寫明頭是對的、不要改；甲蟲漏畫的嘴用程式補（`eyes.py` 的 `MOUTH`） |
 | monster-1014 腐藤南瓜、1025 幼火蜥、1031 熔岩蟲、1041 礦脈晶蟲 | 使用者：南瓜也不要整個翻過來；另外三隻是同樣問題，一起改 | 同樣用 `down.sh`、`down.py` 只換第 5 格；晶蟲第三隻腳用程式補 |
 | 32 隻（含中央平原 8 隻） | 使用者：倒下的眼睛變成兩個圈圈，不是螺旋 | `eyes.py` 在 `post.py` 之後跑：擦掉原本的圈圈，用程式畫一條往外繞、尾端打開的螺旋；自動找不到的位置寫在 `eyes_manual.py` |
+| monster-1022 盜墓者 | 使用者：受擊、倒下的鼻子不見，臉突了一塊 | 待機格的頭轉 28～32 度貼到這兩格當底稿（`down/guide-m1022.png`）再請 Codex 換表情、收邊；`nose1022.py` 只取第 4、5 格併回 |
+| monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 倒下漏畫圓鼻子（照盜墓者的問題回頭查出來的） | 程式補畫（`eyes.py` 的 `NOSE`） |
 
 學到的：
 
@@ -46,6 +48,7 @@
 - 暈眼寫「swirl eyes」常畫成同心圓；提示詞要寫「一條線往外繞、尾端打開，像蝸牛殼，不是封閉的圈」，還是不準就用 `eyes.py` 畫。重跑 `post.py` 會蓋掉，之後要再跑 `eyes.py`。
 - 臉常走樣時，先把待機格的頭貼上去當底稿再請 Codex 修，比只用文字形容準。
 - 身體擋住、這個角度看不到的腳不用硬畫出來。
+- 鼻子要看的是有沒有鼻樑線，不是臉的外框有沒有凸出來；受擊、倒下每隻都放大跟待機格比。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -727,6 +730,16 @@ Keep EVERYTHING else exactly as it is in image 1: the same number of figures in 
 Image 1 is a finished row of five battle poses of the same skeleton soldier. Image 2 shows its correct design. Redraw exactly the same row and correct ONE mistake: the face looks like a bald person because the skull's nose is missing.
 In EVERY one of the five poses add the small black upside-down-heart-shaped NOSE HOLE of a skull in the middle of the face between and just below the eyes, exactly like in image 2, and a few short simple tooth lines at the mouth so that it clearly reads as a skull. Eyes, eyebrows and mouth shapes stay as they are.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1022-down
+
+```text
+Image 1 is a row of five battle poses of the same grave robber; image 2 is his portrait. Poses 1, 2 and 3 are finished. Poses 4 (knocked back) and 5 (lying on the ground) are only a rough cut-and-paste guide: his head was copied from pose 1 and tilted. Finish poses 4 and 5 as clean drawings.
+The copied head in both poses is CORRECT: keep its shape, size, position and tilt, the cap with its goggles, the hair, the ear, and above all the NOSE: a small pointed nose growing out of the middle of the face, between and just below the eyes, pointing to the left past the cheek, with its own dark line along the top edge and the bottom edge, exactly as in poses 1, 2 and 3. The face outline behind the nose is a smooth round cheek; there is no other bump on the face.
+Change only the expression. Pose 4: both eyes squeezed shut like > <, no eyebrows, a wavy mouth below the nose where the grin is now, no teeth. Pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings; no eyebrows; a wavy mouth below the nose where the grin is now, no teeth.
+Clean up the cut edges around the head: the yellow scarf sits under the chin, the sack with the gold candlestick, the pearls and the red book stays behind the shoulder, no grey shovel leftovers behind the ear, one cap only. Bodies, arms, legs, sack and shovel stay as they are.
+Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1022-sheet
