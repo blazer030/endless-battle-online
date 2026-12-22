@@ -2448,6 +2448,7 @@ public class JsonGameContentTests
         { "monsters": [
           { "id": "sprite", "name": "雪精", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "money": 5 },
           { "id": "chief", "name": "首領", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "experience": 10, "money": 5, "missionId": "chief-hunt" },
+          { "id": "statue", "name": "石像", "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "encounterRate": 0, "experience": 10, "money": 5, "hatchable": false },
           { "id": "puff", "name": "絨球", "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "encounterRate": 95, "experience": 10, "money": 5 }] }
         """;
 
@@ -2523,12 +2524,13 @@ public class JsonGameContentTests
 
     private static string ItemsWith(string extra) => MissionItems.Replace("] }", $", {extra}] }}");
 
-    // 地點 2 的遭遇列只有任務怪 chief
-    private const string ChiefAlsoInPlaceTwo = """
+    // 地點 2 的遭遇列只有任務怪 chief 與不可孵的 statue
+    private const string NothingToHatchInPlaceTwo = """
         { "encounters": [
           { "placeId": 1, "subPlace": 1, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 },
           { "placeId": 1, "subPlace": 1, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 },
           { "placeId": 2, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 2, "monsterId": "statue", "minimumLevel": 1, "maximumLevel": 1 },
           { "placeId": 0, "monsterId": "puff", "minimumLevel": 1, "maximumLevel": 1 }] }
         """;
 
@@ -2600,7 +2602,7 @@ public class JsonGameContentTests
         { PlainEgg.Replace(", \"eggPlaceId\": 1", ""), MissionEncounters, "plain-egg" },
         { """{ "id": "tonic", "name": "補藥", "category": "Consumable", "consumable": "Supply", "supplyHealthPoints": 50, "price": 10, "shopLevel": 1, "shopSellable": true, "eggPlaceId": 1 }""", MissionEncounters, "tonic" },
         { PlainEgg.Replace("\"eggPlaceId\": 1", "\"eggPlaceId\": 99"), MissionEncounters, "plain-egg" },
-        { PlainEgg.Replace("\"eggPlaceId\": 1", "\"eggPlaceId\": 2"), ChiefAlsoInPlaceTwo, "plain-egg" },
+        { PlainEgg.Replace("\"eggPlaceId\": 1", "\"eggPlaceId\": 2"), NothingToHatchInPlaceTwo, "plain-egg" },
         { $"{PlainEgg}, {PlainEgg.Replace("plain-egg", "second-egg")}", MissionEncounters, "second-egg" },
     };
 

@@ -10,10 +10,10 @@ public static class EncounterStarRules
         return row.MinimumStars < 1 || row.MinimumStars > maximumStars ? $"minimumStars 必須在 1～{maximumStars}" : null;
     }
 
-    // 1 星時也要遇得到一般怪：全部都要更多星才出現時，回傳其中第一列
+    // 地點有自己的列時，其中要有 1 星就遇得到的一般怪（傭兵遇不到全域的怪，所以全域的列不算）；沒有時回傳其中第一列
     public static EncounterRow? FindMissingFirstStar(int placeId, IReadOnlyList<EncounterRow> encounters, Func<string, bool> isMissionMonster)
     {
-        var rows = encounters.Where(row => MonsterPool.InPlace(row, placeId) && !isMissionMonster(row.MonsterId)).ToList();
-        return rows.All(row => row.MinimumStars > 1) ? rows.FirstOrDefault() : null;
+        var rows = encounters.Where(row => row.PlaceId == placeId).ToList();
+        return rows.Any(row => row.MinimumStars == 1 && !isMissionMonster(row.MonsterId)) ? null : rows.FirstOrDefault();
     }
 }

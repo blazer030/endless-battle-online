@@ -165,6 +165,24 @@ public class LiberationRecordTests(MySqlDatabaseFixture database)
         await AssertRefusedAsync(directories, await client.PutAsJsonAsync("/admin/content/encounters/1:1:test-wolf", row, CancellationToken), "minimumStars");
     }
 
+    // 測試守衛是測試神廟唯一的列：改成 2 星以上，那裡 1 星時就沒有自己的怪
+    [Fact]
+    public async Task The_only_one_star_row_of_a_place_cannot_ask_for_more_stars()
+    {
+        using var directories = new AdminContentDirectories();
+        var world = Path.Combine(directories.Official, "world.json");
+        var root = JsonNode.Parse(File.ReadAllText(world))!.AsObject();
+        var stars = new JsonArray(JsonNode.Parse("""{ "levelBonus": 0, "experienceMultiplier": 1 }"""), SecondStar(GuardianHunt));
+        root["areas"]!.AsArray().Single(area => area!["placeIds"]!.AsArray().Any(id => (int)id! == 20))!["stars"] = stars;
+        File.WriteAllText(world, EndlessBattle.Infrastructure.Content.ContentFileFormatter.Format(root));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var row = await GetAsync(client, "encounters/20:0:test-guardian");
+        row!["minimumStars"] = 2;
+
+        await AssertRefusedAsync(directories, await client.PutAsJsonAsync("/admin/content/encounters/20:0:test-guardian", row, CancellationToken), "minimumStars");
+    }
+
     [Theory]
     [InlineData("monsters/test-sprite", 0, null, "drops[0].minimumMonsterLevel")]
     [InlineData("monsters/test-sprite", null, 0, "drops[0].maximumMonsterLevel")]

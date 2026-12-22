@@ -88,6 +88,19 @@ public class EncounterStarsContentTests
         Assert.Contains("1 星", message);
     }
 
+    // 傭兵遇不到全域的怪：地點自己的列都要更多星時，有一星的全域列也不行
+    [Fact]
+    public void A_global_row_does_not_count_as_the_places_own_monster_at_one_star()
+    {
+        (string, Action<JsonNode>) global = ("encounters.json", file =>
+            file["encounters"]!.AsArray().Add(JsonNode.Parse("""{ "placeId": 0, "monsterId": "test-bat", "minimumLevel": 1, "maximumLevel": 1 }""")));
+
+        var message = EditedTestContent.Rejected(CentralWith(1.2, 0, 12), global, GuardianRow(row => row["minimumStars"] = 2)).Message;
+
+        Assert.Contains(GuardianName, message);
+        Assert.Contains("地區 20 在 1 星時", message);
+    }
+
     // 任務怪不算數：只剩任務怪是一星時還是沒有怪
     [Fact]
     public void A_mission_monster_does_not_count_as_a_monster_at_one_star()

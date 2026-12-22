@@ -49,7 +49,6 @@ public sealed class AreaStarsCheck(
 
 public sealed class EncounterStarsCheck(
     IContentRecordStore<AreaRecord> areas,
-    IContentRecordStore<PlaceRecord> places,
     IContentRecordStore<EncounterRecord> encounters,
     IContentRecordStore<MonsterRecord> monsters) : IContentRecordCheck<EncounterRecord>
 {
@@ -62,17 +61,17 @@ public sealed class EncounterStarsCheck(
             return new ContentFieldError("minimumStars", problem);
         }
 
-        if (record.MinimumStars == 1)
+        // 全域的列不影響地點有沒有自己的怪
+        if (record.MinimumStars == 1 || record.PlaceId == MonsterPool.GlobalPlaceId)
         {
             return null;
         }
 
         var rows = (await encounters.ReadAsync(cancellationToken)).Where(row => row.Id != record.Id).Append(record).Select(LiberationFields.ToRow).ToList();
         var missionMonsters = (await monsters.ReadAsync(cancellationToken)).Where(monster => monster.ExclusiveMissionId is not null).Select(monster => monster.Id).ToHashSet();
-        var emptied = (await places.ReadAsync(cancellationToken))
-            .Where(place => MonsterPool.InPlace(LiberationFields.ToRow(record), place.Id))
-            .FirstOrDefault(place => EncounterStarRules.FindMissingFirstStar(place.Id, rows, missionMonsters.Contains) is not null);
-        return emptied is null ? null : new ContentFieldError("minimumStars", $"地點 {emptied.Id} 在 1 星時會沒有任何怪物");
+        return EncounterStarRules.FindMissingFirstStar(record.PlaceId, rows, missionMonsters.Contains) is null
+            ? null
+            : new ContentFieldError("minimumStars", $"地點 {record.PlaceId} 在 1 星時會沒有自己的怪物");
     }
 }
 

@@ -260,7 +260,7 @@ public sealed class JsonGameContent : IGameContent
 
             if (EncounterStarRules.FindMissingFirstStar(place.Id, allEncounters, monsterId => monsters[monsterId].MissionId is not null) is { } laterRow)
             {
-                throw new GameContentException($"{laterRow.Description}要更多星才出現，地區 {place.Id} 在 1 星時沒有任何怪物");
+                throw new GameContentException($"{laterRow.Description}：地區 {place.Id} 在 1 星時沒有自己的怪物");
             }
         }
 
