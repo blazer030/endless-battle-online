@@ -36,6 +36,8 @@
 | 32 隻（含中央平原 8 隻） | 使用者：倒下的眼睛變成兩個圈圈，不是螺旋 | `eyes.py` 在 `post.py` 之後跑：擦掉原本的圈圈，用程式畫一條往外繞、尾端打開的螺旋；自動找不到的位置寫在 `eyes_manual.py` |
 | monster-1022 盜墓者 | 使用者：受擊、倒下的鼻子不見，臉突了一塊 | 待機格的頭轉 28～32 度貼到這兩格當底稿（`down/guide-m1022.png`）再請 Codex 換表情、收邊；`nose1022.py` 只取第 4、5 格併回 |
 | monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 倒下漏畫圓鼻子（照盜墓者的問題回頭查出來的） | 程式補畫（`eyes.py` 的 `NOSE`） |
+| monster-1022 盜墓者 | 使用者：倒下的臉感覺有點歪 | 兩眼調成一樣大、拿掉左眼上的怒眉、嘴跟兩眼連線平行（`eyes_manual.py`） |
+| monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 使用者：鼻子下的鬍子不見了 | 待機格的頭轉角度貼上去當底稿（`headguide.py`），提示詞寫明頭是對的、嘴不能蓋掉鬍子；`merge45.py` 只取受擊、倒下兩格併回，1030 最後跑 `trim1030.py` 收回格寬 |
 
 學到的：
 
@@ -750,6 +752,17 @@ In pose 4 and pose 5 add exactly the same nose as in pose 1, pose 2 and pose 3: 
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1024-down
+
+```text
+Image 1 is a row of five battle poses of the same stone-road guard; image 2 is his portrait. Poses 1, 2 and 3 are finished.
+Pose 5 (lying on the ground) is only a rough cut-and-paste guide: his head was copied from pose 1 and tilted. The copied head is CORRECT: keep its shape, size, position and tilt, the stone helmet, the ear, the round nose, and above all the MUSTACHE: the thick two-lobed brown mustache directly under the nose, with its own dark outline, clearly separate from the big beard below it, exactly as in pose 1.
+Change only the eyes of pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size, no eyebrows. The mustache droops a little; a short wavy mouth line shows just below the mustache, never across it.
+Pose 4 (knocked back): keep everything, only draw the same two-lobed mustache with its own dark outline directly under the nose, as in pose 1, and the short wavy mouth line just below it.
+Bodies, arms, legs and gear stay as they are. Clean up all cut edges and gaps around the head so that head, neck and body join naturally with clean dark outlines.
+Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
 ### 1025-down
 
 ```text
@@ -758,6 +771,17 @@ New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT 
 Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
 A wavy mouth BELOW the eyes, with the same two small fangs pointing down.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1030-down
+
+```text
+Image 1 is a row of five battle poses of the same tower brawler; image 2 is his portrait. Poses 1, 2 and 3 are finished. Poses 4 (knocked back) and 5 (lying on the ground) are only a rough cut-and-paste guide: his head was copied from pose 1 and tilted.
+The copied head in both poses is CORRECT: keep its shape, size, position and tilt, the red headband with its knot, the ear, the round nose, the beard, and above all the MUSTACHE: the red-brown mustache directly under the nose, running to both cheeks, exactly as in poses 1, 2 and 3.
+Change only the expression. Pose 4: both eyes squeezed shut like > <, no eyebrows; the open grin becomes a closed wavy mouth line just below the mustache, no teeth, no tongue. Pose 5: each eye is ONE spiral line winding outward from the center with an open end, like a snail shell, NOT closed rings, both the same size, no eyebrows; the open grin becomes a closed wavy mouth line just below the mustache. The skin-colored area around the mouth between mustache and beard stays as in pose 1. The mouth line never crosses the mustache.
+In pose 5 the orange flame tattoo on the near upper arm stays complete.
+Bodies, arms, legs and gear stay as they are. Clean up all cut edges and gaps around the head so that head, neck and body join naturally with clean dark outlines.
+Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
 ### 1031-down
