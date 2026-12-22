@@ -125,7 +125,7 @@ export class WorldAreaVo {
   }
 }
 
-// 可以解放的星與分頁給輔助技術的說明
+// 可以解放的星、分頁與地點條給輔助技術的說明
 export const readyDescription = "可以解放"
 
 // 地圖上的星；只有一顆星的大區不顯示

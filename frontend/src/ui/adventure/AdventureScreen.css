@@ -115,6 +115,34 @@
   fill: var(--white);
 }
 
+/* 目前大區的星數：一顆星加數字（不用 Cinzel，單獨一個 1 會像字母 I） */
+.adventure-location__stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--adventure-star-count);
+}
+
+.adventure-location__stars::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  background: url("../../assets/adventure/star-on.webp") center / contain no-repeat;
+}
+
+.adventure-location__stars--ready::before {
+  animation: adventure-location-ready var(--adventure-ready-duration) ease-in-out infinite;
+}
+
+@keyframes adventure-location-ready {
+  50% {
+    transform: scale(1.22);
+    filter: drop-shadow(0 0 4px var(--adventure-star-bar-glow)) brightness(1.1);
+  }
+}
+
 .adventure-location__chevron path {
   fill: none;
   stroke: var(--town-muted);
@@ -225,8 +253,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .adventure-toast,
-  .adventure-location--expired,
   .adventure-unstable i {
     animation: none;
+  }
+
+  /* 提示不循環，停在最亮的那一格；星不放大 */
+  .adventure-location__stars--ready::before {
+    animation: none;
+    filter: drop-shadow(0 0 4px var(--adventure-star-bar-glow)) brightness(1.1);
   }
 }

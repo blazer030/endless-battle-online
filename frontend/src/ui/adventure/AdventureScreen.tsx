@@ -18,8 +18,12 @@ import {
   stageAfterMove,
   type StageState,
 } from "../../game/stageModel"
-import { locationTitle } from "../../game/world"
-import { MovedToastMilliseconds, ToastInMilliseconds } from "../../motion/timings"
+import { locationTitle, readyDescription, type CurrentAreaStars } from "../../game/world"
+import {
+  LiberationReadyPulseMilliseconds,
+  MovedToastMilliseconds,
+  ToastInMilliseconds,
+} from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
@@ -166,6 +170,8 @@ export const AdventureScreen = ({
   const [leaving, setLeaving] = useState(false)
   // 第一個離開期間結算回來前，數字與金錢空白
   const [loaded, setLoaded] = useState(false)
+  // 目前大區的星數：照最近一次結算、移動、換星數或解放的回應
+  const [areaStars, setAreaStars] = useState<CurrentAreaStars | null>(null)
   // 技能總覽：打開時讀一次，取得奧義後再讀（skillsReads 加一）；讀不到時維持手上的那份，一開始是空白印章
   const [skills, setSkills] = useState<SkillOverviewVo | null>(null)
   const [skillsReads, setSkillsReads] = useState(0)
@@ -202,7 +208,8 @@ export const AdventureScreen = ({
   const [bonusOpen, setBonusOpen] = useState(false)
   // 移動或換所在大陸的星數成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
-  const restartBattle = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
+  const restartBattle = ({ character, waitSecondsLeft, waitEvent, areaStars }: MoveVo) => {
+    setAreaStars(areaStars)
     playback.discardQueued()
     movedSignalRef.current(waitSecondsLeft)
     playback.confirm(character)
@@ -248,6 +255,7 @@ export const AdventureScreen = ({
       setStage(restored)
     }
     onCharacterChange(response.character)
+    setAreaStars(response.areaStars)
     setLoaded(true)
     setShown(playback.displayedCharacter)
   }
@@ -261,6 +269,7 @@ export const AdventureScreen = ({
     "--adventure-picture-height": `${layout.stageHeight}px`,
     "--adventure-ground-line": `${layout.groundLine}px`,
     "--adventure-toast-duration": `${ToastInMilliseconds}ms`,
+    "--adventure-ready-duration": `${LiberationReadyPulseMilliseconds}ms`,
   } as CSSProperties
 
   return (
@@ -325,6 +334,15 @@ export const AdventureScreen = ({
             <circle cx="7" cy="7" r="2.2" />
           </svg>
           {locationTitle(shown)}
+          {areaStars !== null && areaStars.total > 1 && (
+            <span
+              className={`adventure-location__stars${areaStars.liberationReady ? " adventure-location__stars--ready" : ""}`}
+              role="img"
+              aria-label={`${areaStars.selected} 星${areaStars.liberationReady ? `，${readyDescription}` : ""}`}
+            >
+              {areaStars.selected}
+            </span>
+          )}
           <svg
             aria-hidden="true"
             className="adventure-location__chevron"
@@ -389,6 +407,7 @@ export const AdventureScreen = ({
           onClose={() => setSheet(null)}
           onMoved={moved}
           onBattleRestarted={restartBattle}
+          onAreaStarsChange={setAreaStars}
         />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (

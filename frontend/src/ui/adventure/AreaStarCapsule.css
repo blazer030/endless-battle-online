@@ -59,7 +59,7 @@ button.area-star:active {
 
 /* 可以解放：下一顆星與別的大陸的分頁一明一暗 */
 .area-ready {
-  animation: area-ready-glow var(--adventure-map-ready-duration) ease-in-out infinite;
+  animation: area-ready-glow var(--adventure-ready-duration) ease-in-out infinite;
 }
 
 @keyframes area-ready-glow {

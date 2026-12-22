@@ -9,6 +9,7 @@ import {
   placePanel,
   readyDescription,
   recommendationLabel,
+  type CurrentAreaStars,
   type WorldAreaVo,
   type WorldPlace,
 } from "../../game/world"
@@ -16,7 +17,6 @@ import { mapView } from "../../game/worldMap"
 import {
   LevelJumpMilliseconds,
   LiberationNextStarMilliseconds,
-  LiberationReadyPulseMilliseconds,
   MapOpenMilliseconds,
   MapPanMilliseconds,
   PinBounceMilliseconds,
@@ -45,6 +45,8 @@ type Props = {
   onMoved: (move: MoveVo) => void
   // 換了所在大陸的星數：戰鬥同移動重來，地圖不關
   onBattleRestarted: (change: MoveVo) => void
+  // 解放成功：角色所在大陸的星數與提示，戰鬥照舊
+  onAreaStarsChange: (areaStars: CurrentAreaStars) => void
 }
 
 // 剛換過星數：等級跳一下；from 是換之前的星數
@@ -62,7 +64,14 @@ type Load = WorldAreaVo[] | "loading" | "failed"
 const pinTone = (place: WorldPlace) => recommendationLabel(place.recommendation).tone
 
 // 地圖整頁：大陸分頁、圖釘；點圖釘打開地點面板，「前往」移動
-export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestarted }: Props) => {
+export const AdventureMap = ({
+  api,
+  character,
+  onClose,
+  onMoved,
+  onBattleRestarted,
+  onAreaStarsChange,
+}: Props) => {
   const stageHeight = useStage().height
   const [load, setLoad] = useState<Load>("loading")
   const [attempt, setAttempt] = useState(0)
@@ -157,7 +166,7 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
 
   const liberate = async (area: WorldAreaVo) => {
     const liberated = await changeArea(async () => {
-      await api.liberate(area.id)
+      onAreaStarsChange((await api.liberate(area.id)).areaStars)
     })
     if (!liberated) return
     setSlipOpen(false)
@@ -191,7 +200,6 @@ export const AdventureMap = ({ api, character, onClose, onMoved, onBattleRestart
           "--adventure-map-pan-duration": `${MapPanMilliseconds}ms`,
           "--adventure-map-panel-duration": `${PlacePanelOpenMilliseconds}ms`,
           "--adventure-map-pin-bounce-duration": `${PinBounceMilliseconds}ms`,
-          "--adventure-map-ready-duration": `${LiberationReadyPulseMilliseconds}ms`,
           "--adventure-map-level-jump-duration": `${LevelJumpMilliseconds}ms`,
         } as CSSProperties
       }
