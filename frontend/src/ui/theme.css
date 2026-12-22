@@ -508,7 +508,6 @@
   --adventure-ground-deep: #e8ddc6;
   --adventure-ground-rgb: 239 231 214;
   --adventure-back: #5a4428;
-  --adventure-alert-rgb: 176 50 42;
   --adventure-unstable-rgb: 120 30 20;
   --adventure-unstable-text: #ffe8dc;
   --adventure-unstable-dot: #ffd0c0;
@@ -623,8 +622,8 @@
   --adventure-map-badge-too-hard-text: #b0322a;
   --adventure-map-badge-too-easy: #e6dcc6;
   --adventure-map-badge-too-easy-text: #6a5434;
-  --adventure-map-pass-open: #a8e6cf;
-  --adventure-map-pass-locked: #ffb4a0;
+  --adventure-map-level-lower: #a8e6cf;
+  --adventure-map-level-higher: #ffb4a0;
   --adventure-map-sub-place: #5a4428;
   --adventure-map-soft: #cdbb98;
   --adventure-map-rule-rgb: 240 225 190;
@@ -632,6 +631,14 @@
   --adventure-map-common-text: #5a4428;
   --adventure-map-rare: #f3e0b0;
   --adventure-map-rare-text: #8a4a0e;
+  /* 大區的星與解放任務 */
+  --adventure-liberation-rule: #9c876d;
+  --adventure-liberation-note: #6b5334;
+  --adventure-star-count: #7a4a10;
+  --adventure-star-bar-glow: #f2a21e;
+  --adventure-star-glow: #ffd36a;
+  --adventure-star-glow-core: #ffe9a8;
+  --adventure-star-ring: #ffe09a;
   /* 羊皮紙面板（冒險設定、技能欄位）：撕邊頂條＋紙身、標題兩側金線菱形 */
   --adventure-sheet-scrim-rgb: 40 30 18;
   --adventure-sheet-shadow-rgb: 30 18 6;

@@ -111,6 +111,20 @@ export const MapOpenMilliseconds = 320
 export const MapPanMilliseconds = 600
 export const PlacePanelOpenMilliseconds = 280
 export const PinBounceMilliseconds = 1_000
+// 換大區的星數：新亮的星依序彈一下，建議等級與怪物等級跳一下
+export const StarPopMilliseconds = 360
+export const StarPopStaggerMilliseconds = 70
+export const LevelJumpMilliseconds = 600
+// 解放紙條出現
+export const LiberationSlipOpenMilliseconds = 180
+// 解放成功：鎖淡掉、星彈大、金圈放大，最後下一顆換上封蠟紙條（從頭算 860，第 500 換圖）
+export const LiberationLockFadeMilliseconds = 220
+export const LiberationStarMilliseconds = 700
+export const LiberationRingMilliseconds = 600
+export const LiberationRingDelayMilliseconds = 100
+export const LiberationNextStarMilliseconds = 860
+// 可以解放的發光一明一暗的週期
+export const LiberationReadyPulseMilliseconds = 1_600
 // 「已前往 …」膠囊浮現
 export const ToastInMilliseconds = 250
 // 羊皮紙面板（冒險設定、技能欄位）從下方升起；門檻量條跟著數值伸縮
