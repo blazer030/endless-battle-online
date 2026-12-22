@@ -627,8 +627,8 @@ public class JsonGameContentTests
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做：加了 43 隻、移除 62 隻
-        Assert.Equal(355 + 43 - 62, hatchable.Count);
+        // 中央大陸怪物重做：加了 43 隻、移除 84 隻
+        Assert.Equal(355 + 43 - 84, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
@@ -2171,7 +2171,8 @@ public class JsonGameContentTests
     }
 
     // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
-    // 正式內容沒有 ProficiencyBook、21 本不是道具也沒有怪物掉；留下的三本是材料、還有怪物掉。
+    // 正式內容沒有 ProficiencyBook、21 本不是道具，怪物與地點都不掉；留下的三本是材料、各自還有掉落來源
+    // （魔導心得書由水晶之間的地點掉落，另外兩本由怪物掉落；規格 central-continent-monsters 把舊怪的掉落併進地點）。
     // 任務 258、260 暫時移除（規格 missions「The official missions grant no skill for now」），現在只剩 259 要交獸師心得書
     [Fact]
     public void 正式內容沒有心得書種類()
@@ -2187,10 +2188,13 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
         Assert.Empty(content.AllItems.Select(item => item.Id).Intersect(removed));
-        Assert.Empty(content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).Intersect(removed));
+        var monsterDrops = content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).ToHashSet();
+        Assert.Empty(monsterDrops.Intersect(removed));
+        Assert.Empty(content.AllPlaces.SelectMany(place => place.Drops).Select(drop => drop.ItemId).Intersect(removed));
         string[] kept = ["item-1855", "item-1859", "item-1860"];
         Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
-        Assert.Equal(kept.Order(), content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).Intersect(kept).Order());
+        Assert.Equal([13], content.AllPlaces.Where(place => place.Drops.Any(drop => drop.ItemId == "item-1855")).Select(place => place.Id));
+        Assert.Equal(["item-1859", "item-1860"], kept.Where(monsterDrops.Contains));
         var delivered = content.AllMissions.SelectMany(mission => mission.Deliver).Select(item => item.ItemId).Intersect(kept);
         Assert.Equal(["item-1860"], delivered);
     }
@@ -2559,7 +2563,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.Equal([1, 3, 7], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.Equal([1, 3, 7, 13], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
         Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
     }
 

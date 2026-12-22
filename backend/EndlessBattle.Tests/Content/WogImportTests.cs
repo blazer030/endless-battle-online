@@ -350,8 +350,8 @@ public class WogImportTests
         Assert.Equal(("skill-1", 3, 17), Row(Assert.Single(Content.GetMonster("monster-190").Skills, skill => skill.Skill.Name == "爆氣")));
         Assert.Contains("| 190 | 怒神像 | 技能 爆氣 Lv1 rate 12", Gaps);
         // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-490 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招
-        // 中央大陸怪物重做移出的任務怪共 1 招；移除的舊一般怪共 75 招
-        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1 - 75, ImportedMonsters.Sum(monster => monster.Skills.Count));
+        // 中央大陸怪物重做移出的任務怪共 1 招；移除的舊一般怪共 117 招
+        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1 - 117, ImportedMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]

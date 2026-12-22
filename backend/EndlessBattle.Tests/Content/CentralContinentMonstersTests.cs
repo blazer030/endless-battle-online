@@ -26,7 +26,8 @@ public class CentralContinentMonstersTests
     public static readonly string[] RemovedOrdinaryMonsterIds =
         [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226,
             15, 16, 17, 22, 23, 24, 25, 26, 27, 30, 31, 60, 61, 62, 102, 103, 105, 139,
-            79, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 111, 112, 128, 286, 291, 400, 403, 406 }.Select(number => $"monster-{number}")];
+            79, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 111, 112, 128, 286, 291, 400, 403, 406,
+            166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 219, 254, 267, 339, 401, 404, 408 }.Select(number => $"monster-{number}")];
 
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
@@ -133,7 +134,7 @@ public class CentralContinentMonstersTests
 
         Assert.All(Enumerable.Range(1001, 11), number => Assert.Contains($"`skill-{number}`", kept));
         var redesigned = Content.AllMonsters.Where(monster => CustomContent.IsRedesignedMonster(monster.Id)).ToList();
-        Assert.NotEmpty(redesigned);
+        Assert.Equal(43, redesigned.Count);
         Assert.All(redesigned, monster => Assert.Contains($"`{monster.Id}`", kept));
     }
 
@@ -257,6 +258,7 @@ public class CentralContinentMonstersTests
     [InlineData(1)]
     [InlineData(3)]
     [InlineData(7)]
+    [InlineData(13)]
     public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
     {
         var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId && Content.GetMonster(row.MonsterId).MissionId is null)
@@ -272,6 +274,7 @@ public class CentralContinentMonstersTests
     [InlineData(1, 75, "item-204:1440", "item-660:2240", "item-1883:6720", 0.02359)]
     [InlineData(3, 107, "item-478:10625", "item-671:5440", "item-942:11900", 0.01570)]
     [InlineData(7, 100, "item-562:12740", "item-827:11700", "item-1298:5980", 0.00970)]
+    [InlineData(13, 68, "item-332:9513", "item-964:5250", "item-1855:17850", 0.00812)]
     public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
     {
         var drops = Content.GetPlace(placeId).Drops;
@@ -304,5 +307,88 @@ public class CentralContinentMonstersTests
             (mission.Title, mission.Description.Trim(), mission.Level));
         Assert.Equal((prerequisiteId, money), (mission.Requirements.PrerequisiteId, mission.Rewards.Money));
         Assert.Equal(item is null ? [] : [item], mission.Rewards.Items.Select(reward => $"{reward.ItemId}:{reward.Quantity}"));
+    }
+
+    // 規格「The central continent has 43 redesigned monsters」「Removed missions and mission monsters」：和 2026-12-22 動工前的數字相差多少
+    [Fact]
+    public void Totals_ChangeByTheExpectedDifferences()
+    {
+        var missionMonsters = Content.AllMonsters.Count(monster => monster.MissionId is not null);
+
+        // 任務、任務怪、怪物、一般怪、遭遇列、怪物技能列、技能
+        Assert.Equal(
+            (317 - 42, 96 - 8, 451 - 49, 355 - 41, 820 - 114, 638 - 106, 127 + 11),
+            (Content.AllMissions.Count, missionMonsters, Content.AllMonsters.Count, Content.AllMonsters.Count - missionMonsters,
+                Content.AllEncounters.Count, Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllSkills.Count));
+    }
+
+    // 規格「The old ordinary monsters are gone」：任何一個內容檔（怪物、遭遇列、技能列、任務、掉落、每日池）都沒有它們的編號
+    [Fact]
+    public void OldOrdinaryMonsters_AreGoneEverywhere()
+    {
+        Assert.Equal(84, RemovedOrdinaryMonsterIds.Distinct().Count());
+        foreach (var file in Directory.GetFiles(Path.Combine(BackendPaths.BackendDirectory, "content"), "*.json"))
+        {
+            var text = File.ReadAllText(file);
+            Assert.All(RemovedOrdinaryMonsterIds, id => Assert.DoesNotContain($"\"{id}\"", text, StringComparison.Ordinal));
+        }
+    }
+
+    // 規格「Rows by sub-place」：62 列都在自己的地點，每一隻都遇得到
+    [Fact]
+    public void RedesignedMonsters_AreMetOnlyInTheirPlace()
+    {
+        var places = CentralContinentTables.Places.Keys
+            .SelectMany(placeId => RedesignedMonstersOf(placeId).Select(monster => (monster.Id, PlaceId: placeId))).ToDictionary(entry => entry.Id, entry => entry.PlaceId);
+        var rows = Content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).ToList();
+
+        Assert.Equal(62, rows.Count);
+        Assert.All(rows, row => Assert.Equal(places[row.MonsterId], row.PlaceId));
+        Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
+    }
+
+    // 規格「Every old drop still has a source in its place」：移除的怪在各地點掉過的道具（CentralContinentOldDrops.json，移除前從內容算出來的）
+    [Fact]
+    public void EveryOldDrop_StillHasASourceInItsPlace()
+    {
+        var oldDrops = JsonSerializer.Deserialize<Dictionary<int, string[]>>(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests/Content/CentralContinentOldDrops.json")))!;
+
+        Assert.Equal([1, 3, 7, 13], oldDrops.Keys.Order());
+        Assert.Equal(348, oldDrops.Values.SelectMany(items => items).Distinct().Count());
+        Assert.All(oldDrops, entry =>
+        {
+            var rare = Content.GetMonster(CentralContinentTables.Places[entry.Key].RareMonster);
+            var sources = Content.GetPlace(entry.Key).Drops.Concat(rare.Drops).Select(drop => drop.ItemId).ToHashSet();
+            Assert.Empty(entry.Value.Except(sources));
+        });
+    }
+
+    private static IEnumerable<string> DailyTargets(MissionDefinition mission) => [.. mission.DailyPets, .. mission.DailyKills.Select(kill => kill.MonsterId)];
+
+    // 規格「central continent monsters in the pools」：重做的怪排在其他地點的怪後面
+    [Theory]
+    [InlineData("mission-223", 1001, 1010, 1012, 1021, 1)]
+    [InlineData("mission-225", 1023, 1032, 0, -1, 1)]
+    [InlineData("mission-271", 1012, 1021, 0, -1, 3)]
+    [InlineData("mission-273", 1023, 1032, 1034, 1042, 3)]
+    public void DailyPools_EndWithTheRedesignedMonsters(string missionId, int first, int last, int nextFirst, int nextLast, int entriesEach)
+    {
+        var targets = DailyTargets(Content.GetMission(missionId)).ToList();
+        var expected = Enumerable.Range(first, last - first + 1).Concat(Enumerable.Range(nextFirst, nextLast - nextFirst + 1))
+            .SelectMany(number => Enumerable.Repeat($"monster-{number}", entriesEach)).ToList();
+
+        Assert.Equal(expected, targets.TakeLast(expected.Count));
+        Assert.DoesNotContain(targets.SkipLast(expected.Count), CustomContent.IsRedesignedMonster);
+    }
+
+    // 規格「Rare monsters are not in the pools」
+    [Fact]
+    public void RareMonsters_AreNotInTheDailyPools()
+    {
+        var rare = CentralContinentTables.Places.Values.Select(table => table.RareMonster).ToHashSet();
+
+        Assert.Equal(4, rare.Count);
+        Assert.DoesNotContain(Content.AllMissions.Where(mission => mission.Daily).SelectMany(DailyTargets), rare.Contains);
     }
 }
