@@ -247,6 +247,32 @@
         "rightReach": 184.5
       }
     },
+    "job-battle-sprites/job-13-female": {
+      "file": "job-battle-sprites/job-13-female.b14861eb9c7d.webp",
+      "original": "job-battle-sprites/job-13-female.f92ee99a750f.png",
+      "sprite": {
+        "cellWidth": 355,
+        "cellHeight": 337,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9199,
+        "idleHeight": 284,
+        "rightReach": 165.5
+      }
+    },
+    "job-battle-sprites/job-13-male": {
+      "file": "job-battle-sprites/job-13-male.8995ffe7b800.webp",
+      "original": "job-battle-sprites/job-13-male.ed15181bd3a9.png",
+      "sprite": {
+        "cellWidth": 375,
+        "cellHeight": 340,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9206,
+        "idleHeight": 283,
+        "rightReach": 175.5
+      }
+    },
     "job-battle-sprites/job-14-female": {
       "file": "job-battle-sprites/job-14-female.f94602c51fb0.webp",
       "original": "job-battle-sprites/job-14-female.03bd112fe42b.png",
@@ -271,6 +297,19 @@
         "anchorY": 0.9357,
         "idleHeight": 283,
         "rightReach": 169.5
+      }
+    },
+    "job-battle-sprites/job-15-male": {
+      "file": "job-battle-sprites/job-15-male.17a79b35437d.webp",
+      "original": "job-battle-sprites/job-15-male.7b7a39d1b000.png",
+      "sprite": {
+        "cellWidth": 259,
+        "cellHeight": 318,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9308,
+        "idleHeight": 277,
+        "rightReach": 117.5
       }
     },
     "job-battle-sprites/job-16-female": {
@@ -323,6 +362,32 @@
         "anchorY": 0.9303,
         "idleHeight": 279,
         "rightReach": 204
+      }
+    },
+    "job-battle-sprites/job-19-female": {
+      "file": "job-battle-sprites/job-19-female.4b6adab044e5.webp",
+      "original": "job-battle-sprites/job-19-female.00b0bc64e336.png",
+      "sprite": {
+        "cellWidth": 326,
+        "cellHeight": 316,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9304,
+        "idleHeight": 275,
+        "rightReach": 150
+      }
+    },
+    "job-battle-sprites/job-19-male": {
+      "file": "job-battle-sprites/job-19-male.e60eb6913d32.webp",
+      "original": "job-battle-sprites/job-19-male.144b84845279.png",
+      "sprite": {
+        "cellWidth": 335,
+        "cellHeight": 317,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9306,
+        "idleHeight": 280,
+        "rightReach": 155.5
       }
     },
     "job-battle-sprites/job-6-female": {

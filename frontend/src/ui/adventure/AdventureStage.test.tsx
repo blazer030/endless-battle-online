@@ -103,8 +103,9 @@ describe("AdventureStage", () => {
 
   // 規格「A job without a sheet…」「A monster without a sheet keeps its name」
   it("AdventureStage_ShowsTheGenericSprites_WithoutTheirOwnSheets", () => {
-    renderStage("job-13-male")
-    act(() => play([encounter({ monsterId: "monster-9", monsterName: "飛兔" })]))
+    // 不存在的編號，之後補上哪一組圖都不影響
+    renderStage("job-0-male")
+    act(() => play([encounter({ monsterId: "monster-0", monsterName: "飛兔" })]))
     loadSprites()
 
     expect(picture("主角").style.backgroundImage).toContain(
