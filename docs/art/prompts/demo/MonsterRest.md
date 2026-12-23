@@ -3,7 +3,7 @@
 使用者原話：「其他地點的怪物圖可以接著產」。畫風、規格、流程跟中央平原定案的 11 隻一樣，見 [MonsterCentral.md](MonsterCentral.md)。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster2`～`4`；產生器 `.design-work/work/assetlib/monster/build.py <swamp|road|crystal>`）。
-- 狀態：黑暗沼澤、王者之路 22 隻與水晶之間 10 隻：2026-12-22 全部產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁，等使用者看。都還沒匯入 R2，也沒動內容清單。
+- 狀態：黑暗沼澤的沼地毒蝠、腐藤南瓜 2026-12-23 使用者定案；其他 30 隻產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁等使用者看。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -18,7 +18,7 @@
 
 | 編號 | 問題 | 怎麼修 |
 |---|---|---|
-| monster-1012 沼地毒蛛 | 第一版腳數每格不同（5～7）、倒下多一對牙；第二版固定 7 隻 | 先改提示詞寫明左右各 4 隻重產，再各修一次立繪與戰鬥圖補右側第 4 隻 |
+| monster-1012 沼地毒蛛（改名前） | 第一版腳數每格不同（5～7）、倒下多一對牙；第二版固定 7 隻 | 先改提示詞寫明左右各 4 隻重產，再各修一次立繪與戰鬥圖補右側第 4 隻 |
 | monster-1014 腐藤南瓜 | 立繪的藤蔓末端畫成拳頭 | 附戰鬥圖，只把拳頭換成捲曲的藤蔓尖 |
 | monster-1015 沼原餓狼 | 倒下只看得到 3 隻腳 | 只補倒下格一隻腳 |
 | monster-1016 腐葉甲蟲 | 戰鬥圖每格 4～5 隻腳；補完後受擊變 8 隻、再修變 5 隻 | 其他格用修圖；受擊格最後用程式從前一版取一隻遠側腳墊在後面（`beetle_foot.py`） |
@@ -29,7 +29,7 @@
 | monster-1039 藍晶魔石 | 施法腳邊的小水晶變成 5 根（其他格 3 根） | 第一次只降到 4 根；第二次指明拿掉左邊上面那根才對 |
 | monster-1041 礦脈晶蟲 | 立繪近側 4 隻腳、戰鬥圖腳數每格不同、施法水晶沒往前指 | 先修立繪再修戰鬥圖兩次；受擊格最後用程式墊一隻遠側的腳（`bug_foot.py`） |
 | monster-1043 水晶王 | 倒下頭上和地上各一頂王冠 | 寫明只有一頂、頭是光的 |
-| monster-1012 沼地毒蛛、monster-1016 腐葉甲蟲 | 使用者：倒下不適合整個翻身 | 倒下改成腿軟趴在地上、方向跟待機一樣；只換第 5 格（`down.sh`、`down.py`），缺的腳從同一格複製一隻墊在後面 |
+| monster-1012 沼地毒蛛（改名前）、monster-1016 腐葉甲蟲 | 使用者：倒下不適合整個翻身 | 倒下改成腿軟趴在地上、方向跟待機一樣；只換第 5 格（`down.sh`、`down.py`），缺的腳從同一格複製一隻墊在後面 |
 | monster-1015 沼原餓狼 | 使用者：倒下的頭變形（頭轉向右、臉卻是正面） | 改成趴著、朝左，寫明頭的形狀與角度跟第 1 格一樣 |
 | monster-1015 沼原餓狼、monster-1016 腐葉甲蟲 | 使用者：狼的眼睛、嘴巴、舌頭位置怪，白毛太多、腿變形；甲蟲的鼻子位置怪，後面兩隻腳不用硬露出來 | 先用程式把待機格的頭（甲蟲是整個身體）貼到倒下格當底稿（`down/guide-m*.png`），再請 Codex 收乾淨，提示詞寫明頭是對的、不要改；甲蟲漏畫的嘴用程式補（`eyes.py` 的 `MOUTH`） |
 | monster-1014 腐藤南瓜、1025 幼火蜥、1031 熔岩蟲、1041 礦脈晶蟲 | 使用者：南瓜也不要整個翻過來；另外三隻是同樣問題，一起改 | 同樣用 `down.sh`、`down.py` 只換第 5 格；晶蟲第三隻腳用程式補 |
@@ -39,9 +39,11 @@
 | monster-1022 盜墓者 | 使用者：倒下的臉感覺有點歪 | 兩眼調成一樣大、拿掉左眼上的怒眉、嘴跟兩眼連線平行（`eyes_manual.py`） |
 | monster-1024 石道衛兵、monster-1030 塔樓鬥士 | 使用者：鼻子下的鬍子不見了 | 待機格的頭轉角度貼上去當底稿（`headguide.py`），提示詞寫明頭是對的、嘴不能蓋掉鬍子；`merge45.py` 只取受擊、倒下兩格併回，1030 最後跑 `trim1030.py` 收回格寬 |
 | monster-1024 石道衛兵 | 使用者：鬍子還是怪怪的（變成兩片各自描邊的葉子，鼻子下空一塊），兩格重產 | 分兩步：先把待機的頭貼到兩格、請 Codex 只收邊（`down/clean-m1024.png`），再用它當圖 1、提示詞只准改眼睛（`prompts/fix/1024-eyes.txt`），不畫嘴；併回時色調對回原圖。提示詞不要寫「two-lobed mustache with its own outline」 |
-| monster-1012 沼地毒蛛 | 使用者 12/23：腳應該一邊四隻（原本遠側 3、近側 5，受擊 3＋6） | 程式改立繪與五格（`legs/spider.py`）：近側拿掉一隻、照身體外框的圓弧補回來，再把一隻腳翻到遠側墊在後面；沒有重產。使用者看過：「蜘蛛的腳看起來還是有點怪」，改成使用者用 Gemini 產動作圖、再由 Codex 重畫（提示詞在 `.design-work/out/prompt-pack-monster-1012/prompt.txt`，純文字、不附圖；附參考圖的版本使用者說「會變的很怪」） |
+| monster-1012 沼地毒蛛（改名前） | 使用者 12/23：腳應該一邊四隻（原本遠側 3、近側 5，受擊 3＋6） | 程式改立繪與五格（`legs/spider.py`）：近側拿掉一隻、照身體外框的圓弧補回來，再把一隻腳翻到遠側墊在後面；沒有重產。使用者看過：「蜘蛛的腳看起來還是有點怪」，改成使用者用 Gemini 產動作圖、再由 Codex 重畫（提示詞在 `.design-work/out/prompt-pack-monster-1012/prompt.txt`，純文字、不附圖；附參考圖的版本使用者說「會變的很怪」） |
 | monster-1014、1016、1019、1022 | 12/23 立繪和五格並排查出來的：南瓜受擊兩條藤在同一邊、甲蟲觸角與角的顏色跟立繪不同、沼霧精偏灰且施法的嘴像字母 c、盜墓者每格補丁數量不同 | 都用程式改（`legs/swamp.py`），其他格沒動；改完一樣跑 `post.py`、`eyes.py`。沼原餓狼施法的遠側眼睛也改過，使用者：「原本就還行」，已換回 |
-| monster-1012 沼地毒蛛 | 12/23 試了 Gemini 動作圖→Codex 重畫（low、high 各一次），再試不附動作圖；使用者：不附動作圖的「整體變型的狀況好很多」，立繪重繪「沒什麼差」維持原本 | 五格用 `prompts/fix/1012-no-pose.txt`（只附立繪與已定案的怪當畫風）；施法肚子彎太多，單格重畫兩次（`1012-cast-high.txt`、`1012-cast-high2.txt`），再用 `legs/cast_final.py` 拿掉左上那段後腳、把紫色與綠色調到跟待機格一致。提示詞不要寫「像蠍子尾巴捲過來」，肚子會變形；腳被身體遮住是正常的，不必要求每隻都露出來 |
+| monster-1012 沼地毒蛛（改名前） | 12/23 試了 Gemini 動作圖→Codex 重畫（low、high 各一次），再試不附動作圖；使用者：不附動作圖的「整體變型的狀況好很多」，立繪重繪「沒什麼差」維持原本 | 五格用 `prompts/fix/1012-no-pose.txt`（只附立繪與已定案的怪當畫風）；施法肚子彎太多，單格重畫兩次（`1012-cast-high.txt`、`1012-cast-high2.txt`），再用 `legs/cast_final.py` 拿掉左上那段後腳、把紫色與綠色調到跟待機格一致。提示詞不要寫「像蠍子尾巴捲過來」，肚子會變形；腳被身體遮住是正常的，不必要求每隻都露出來 |
+| monster-1012 沼地毒蛛 → 沼地毒蛇 → 沼地毒蝠 | 使用者 12/23：蜘蛛腳太多一直畫不順，換成毒蛇；蛇的五格每格都要整條身體變形，直接產、盤著只動頭、照 Gemini 動作圖重畫都不行（「總覺得哪裡還是怪怪的」、雜點多），再換成毒蝠 | 編號與能力不變。毒蝠立繪 `prompts/bat-1012-portrait.txt`，使用者嫌胖，用 `1012-bat-smaller` 縮小一圈（`1012-bat-slim` 瘦過頭，沒用）；五格 `prompts/bat-1012-sheet.txt`（圖 1 立繪、圖 2 謎語貓的無邊版）；倒下翅膀從身體下面長出來，用 `1012-bat-down` 重畫；撲擊與待機的牙用 `legs/bat_final.py` 畫。思考程度 low、high 沒差別，之後用 low。蜘蛛與蛇的提示詞不收在這裡，留在 `.design-work/work/monsters-rest/prompts/` |
+| monster-1014 腐藤南瓜 | 使用者 12/23：受擊右邊的手太高 | `legs/swamp.py` 往下移 40 px，跟待機的手同高；使用者說可以 |
 
 學到的：
 
@@ -57,12 +59,13 @@
 - 鼻子要看的是有沒有鼻樑線，不是臉的外框有沒有凸出來；受擊、倒下每隻都放大跟待機格比。
 - 腳多的怪物，數腳要分左右兩側數，只數總數會漏（毒蛛總數 8 隻，左右卻是 3 和 5）。
 - 立繪和五格並排看，逐項比：零件顏色、補丁這類小配件的數量、成對的部件有沒有跑到同一邊。
+- 身體本身要大幅變形的怪（蛇）、腳多的怪（蜘蛛）都很難五格一致；選身體是一整塊、靠翅膀和表情做動作的造型最穩。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
 | 編號 | 怪物 | 待機高 | hover |
 |---|---|---|---|
-| monster-1012 | 沼地毒蛛 | 160 |  |
+| monster-1012 | 沼地毒蝠 | 160 | 70 |
 | monster-1013 | 泥沼蛇女 | 270 |  |
 | monster-1014 | 腐藤南瓜 | 230 |  |
 | monster-1015 | 沼原餓狼 | 210 |  |
@@ -143,18 +146,18 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 
 ## 黑暗沼澤（`AssetsJMonster2`）
 
-### 沼地毒蛛（monster-1012）
+### 沼地毒蝠（monster-1012）
 
 ```text
-name: SWAMP POISON SPIDER
-design: a small, round, fuzzy swamp spider about the size of a cat: a big round abdomen in dusky purple with three soft moss-green drop-shaped markings, a smaller round head with two dark eyes and two short pale fangs, and exactly EIGHT short sturdy legs striped purple and moss-green: FOUR legs in a row on its near side and FOUR legs in a row on its far side, spread wide apart like a fan so that all eight feet are visible on the ground and can be counted (1 to 4 to the left of and below the head, 5 to 8 to the right under the abdomen), none hidden behind the head or the body. A tiny duckweed leaf sticks to its back. Quick and sneaky, but cute.
-short: a small round fuzzy spider with a big dusky-purple abdomen with moss-green drop markings, a round head with two short pale fangs and eight short legs striped purple and green
-hands: LEG RULE, for every cell: exactly EIGHT striped legs, count them: four on the LEFT half of its body and four on the RIGHT half, spread apart like a fan; all eight feet are visible in every cell, none hidden behind the head or the body, none merged. FANG RULE: exactly TWO short pale fangs in every cell, never four. The big abdomen is behind the head, on the right.
-(1) idle: standing on all eight legs, body low; a sly little smile with the two fangs showing;
-(2) attack: springing forward to the left to BITE: the head leads, mouth wide open with the two fangs pointing straight at the hero, the two front legs thrown up and apart beside the head, the other SIX legs all visible on the ground: two on the left, four on the right; eyebrows slanted down;
-(3) cast: it casts with its ABDOMEN: standing firmly on all eight legs with its head low, the big round abdomen raised high up behind and above its head and tipped forward so that its tip points LEFT toward the hero; all eight feet on the ground, four on the left and four on the right, no leg is raised; eyebrows slanted down, mouth open;
-(4) hit: knocked back to the right, tipped backward, two front legs flung up, the other SIX legs all visible below: two on the left, four on the right; eyes squeezed shut drawn as > <, wavy mouth;
-(5) down: lying on its back with the abdomen on the ground, all EIGHT legs sticking up into the air side by side, four on the left and four on the right, every foot visible. The WHOLE creature is upside down, INCLUDING THE FACE: the wavy mouth is ABOVE the two swirly eyes; only the same two fangs, pointing up;
+name: SWAMP VENOM BAT
+design: a small round bat about the size of a cat, hovering in the air. Its body and head are ONE single soft round ball of short fur, like a plump dumpling, with no neck. Two large rounded ears stand on top; between them grows a tiny two-leaf duckweed sprout. Two wings, one on each side of the ball, spread open: each wing looks like an old withered swamp leaf, with a few simple leaf veins as its wing bones, a softly scalloped lower edge and one or two small nibbled holes. The wings are short and broad, each about as wide as the body. Two tiny round feet hang under the ball, and there is no tail. Colors: dusky purple fur, a lighter mauve-gray belly patch, moss-green wings and inner ears, with three moss-green drop-shaped markings on the side of the body. Two dark oval eyes, thin grumpy eyebrows, a tiny button nose, a sly little smile with exactly two short white fangs pointing down from the upper jaw. No arms, no hands, no claws on the wings, no horns, no hair tuft. Quick and sneaky, but cute.
+short: head and body are ONE round plump furry ball, no neck, always the same size and the same round shape. Two large ears with moss-green insides, a tiny two-leaf sprout between them, a small fringe on the forehead. Dusky purple fur with only a few simple fur tufts at the cheeks and sides, a lighter mauve oval belly patch, three moss-green drop markings on its flank at the right. Two moss-green bat wings, each with a few simple ribs, a scalloped lower edge and small holes, always the same size. Two tiny round feet, no tail, no arms, no hands. Exactly two short white fangs in the upper jaw, no lower teeth. Simple solid dark-brown oval eyes without white highlights.
+hands: It always faces LEFT in the same three-quarter view as image 1. The ball never bends or stretches; only the tilt of the whole ball, the wings, the ears and the face change.
+(1) IDLE: hovering upright, both wings spread half open to the sides, sly little smile, grumpy eyebrows.;
+(2) ATTACK: swooping at the enemy on the left. The whole ball is tilted forward, face leading to the left, both wings swept up and back behind it, ears blown back, feet trailing behind. Mouth open to bite, angry eyebrows.;
+(3) CAST: hovering upright, chest pushed out, both wings raised high and spread wide open like a threatening cape, mouth opened very wide showing the two venomous fangs, angry eyebrows.;
+(4) HIT: struck from the left and knocked back: the whole ball tilts backward to the right, both wings flung loosely forward to the left, eyes squeezed shut like > <, wavy mouth with the two fangs.;
+(5) DEFEATED: fallen on the ground, sitting upright and slumped on its round bottom, not turned over. Both wings hang limp and lie spread on the ground at the left and right, ears drooping to the sides, sprout drooping. Each eye is a spiral, one single line winding outward and open at its end, not closed rings; wavy mouth with the two fangs.;
 ```
 
 ### 泥沼蛇女（monster-1013）
@@ -597,131 +600,49 @@ hands: SCEPTER RULE, for every cell: exactly ONE straight scepter, always held i
 
 ## 修圖提示詞
 
-### 1012-cast-high
+### 1012-bat-down
 
 ```text
-Image 1 is a finished battle sheet of a swamp spider: idle, attack, cast, hit, defeated. Draw ONE new picture: a replacement for the third pose, the CAST pose, of exactly the same spider. Copy its design, colors, outline thickness, shading and proportions from the first pose of image 1.
+Image 1 is a battle sheet of a swamp venom bat: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE picture: the fifth pose of image 1, DEFEATED, again: the same round furry ball sitting slumped on the ground, the same size, view, drooping ears, fringe, drooping sprout, belly patch, three green drop markings, feet in front, colors, outline thickness and flat matte shading. Change only these things:
 
-THE CAST POSE: the spider crouches with its head low at the lower left, and lifts its big abdomen up high, so it rises above and behind the head and leans a little forward to the left. The abdomen keeps exactly the shape it has in the first pose: one simple round ball, the same size, only raised and tilted. It is NOT bent, NOT curled, NOT a hook, NOT stretched, and it has no pointed tip. Its bottom sits on the body behind the head. The three drop-shaped markings and the two-leaf sprout tilt with it.
-Angry eyebrows, small open mouth with exactly two short white fangs, simple solid dark eyes.
+1. THE WINGS. In image 1 they wrongly grow out of the bottom of the body. Bat wings grow from the shoulders. Here each wing is attached high at the side of the ball, at the height of the mouth, exactly where it is attached in the first pose. From there the wing hangs down limply along the side of the body, half folded, and only its tip and lower edge rest on the ground, spread a little outward. The wing's upper arm bone is clearly visible running from the shoulder downward and outward. Left and right wing the same. Wings as large as in the first pose, moss green, simple ribs, scalloped lower edge, one or two small holes through which the background is visible, not dark dots.
+2. THE FANGS. Exactly two clean short white fangs, same size and shape: simple pointed triangles with the wide end at the mouth line, pointing straight down, one near each end of the wavy mouth, like in the third pose but smaller. The wavy mouth is one simple thin line.
+3. THE EYES. Each eye is a spiral: one single line winding outward, open at its end, not closed rings.
 
-LEGS: eight, four on each side of the body, all standing on the ground, spread like a fan and braced. Legs on the far side may be partly hidden by the head or the body, as in real perspective.
+Matte surfaces, no glossy highlights, no specks. Draw only this one bat, full body, nothing cropped, centered.
 
-Do not copy the third pose of image 1: its abdomen is bent wrongly. Draw only this one spider, facing left, full body, nothing cropped, centered, about 85% of the image height or as wide as fits. Matte surfaces, no glossy highlights.
-
-Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
 ```
 
-### 1012-cast-high2
+### 1012-bat-slim
 
 ```text
-Image 1 is a swamp spider in its casting pose. Redraw the same picture and correct only the legs on the RIGHT side of the image. Keep everything else as it is in image 1: the head, hair and face, the big round raised abdomen with its three markings and leaf sprout, the two legs on the left side, the outline thickness, the matte shading, the view and the size. Use the slightly cooler, grayer purple of image 2.
+Redraw image 1, a cute swamp venom bat, as the same character with a slimmer body. Keep its design, face, expression, colors, ears, leaf sprout, green wings with small holes, drop-shaped markings, view direction, outline thickness and matte watercolor-like shading. Image 2 is another monster of the same game: match its level of simplicity.
 
-What is wrong in image 1: only three legs are visible on the right side, and the front one grows straight out of the side of the head, next to the cheek.
+CHANGE THESE THINGS:
+1. THE BODY is much slimmer and smaller. The bat is now mostly a big round head with a small body under it: the head is about as wide as it is tall, and below it a small, short, slightly tapered body, clearly narrower than the head (about two thirds of its width) and about half the head's height. No fat belly, no huge ball. The small lighter mauve belly patch and three small green drop markings sit on this small body. The two tiny round feet hang under it.
+2. THE WINGS grow from the sides of the small body, just below the head. They are as large as before, so they look bigger next to the slim body.
+3. THE FUR is simple: smooth, clean outlines with only two or three small tufts on the cheeks. No fringe and no hair on the forehead, the forehead is smooth.
 
-RIGHT SIDE, correct: exactly FOUR legs, all visible, with four separate feet on the ground, spread like a fan from front to back. All four grow from the small furry body BEHIND the head and under the abdomen, one behind the other, never from the head, the cheek or the hair. There is a clear gap between the cheek and the front leg, and the head fur overlaps in front of the leg roots. Each leg arches up in one soft bend and comes down to the ground; all have the same length, thickness and purple and moss-green stripes. Image 2 shows the same spider in other poses: in its first pose the four legs on the right side are attached correctly, one after the other behind the head; follow that arrangement.
+Exactly two short white fangs in the upper jaw, two ears, two wings, two feet, no tail, no arms.
 
-Ignore the bent abdomen in the third pose of image 2. Draw only the one spider of image 1, full body, nothing cropped, centered.
+Full body, nothing cropped, three-quarter view facing LEFT, hovering, horizontally centered, as large as fits. Matte surface, no glossy highlights.
 
-Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no text. Aspect ratio 1:1.
 ```
 
-### 1012-down
+### 1012-bat-smaller
 
 ```text
-Image 1 is a finished row of five battle poses of the same swamp spider; image 2 is its portrait. Redraw the same row and change ONLY pose 5, the last one (defeated).
-New pose 5: the spider is NOT turned over any more. It stands the right way up, facing LEFT like in pose 1, and has collapsed flat onto its belly: the legs gave way, so the big purple abdomen (behind, on the right) sags low on the ground like a deflated ball, slightly flattened, the duckweed leaf on top hanging limp, and the fuzzy green head rests with its chin on the ground at the left. The head has the same shape and the same tuft as in pose 1. All EIGHT striped legs lie limp and flat on the ground, sprawled out to the sides, four on the left half and four on the right half, every foot visible and separate.
-Face, the right way up: two swirly eyes, a wavy mouth below them, the same two short fangs pointing down.
-Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. In pose 5 the creature keeps the same scale as in pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
-```
+Redraw image 1, a cute swamp venom bat. Keep the picture as it is: the same character, the same single round furry body with the face on it (head and body are ONE ball, no neck, no separate head), the same fringe on the forehead, face, eyes, fangs, ears, leaf sprout, wings with small holes, belly patch, three drop-shaped markings, feet, pose, view direction, colors, outline thickness and matte watercolor-like shading.
 
-### 1012-down3
+Change ONE thing: the round body is a little smaller, by about 15 percent, mostly at the belly: the lower half is less wide and less heavy, so the ball looks light and a bit rounder, not fat. The face, the ears, the wings and the feet keep their present size and simply move in to stay attached to the smaller body in the same places: wings at the middle of the sides, ears on top, feet under the belly.
 
-```text
-Image 1 is a finished row of five battle poses of the same swamp spider; image 2 is its portrait. Redraw exactly the same row and correct ONE thing in pose 5, the last one (collapsed flat on its belly, swirly eyes): only SIX legs are visible there, two at the left of the head and four at the right. It must have EIGHT.
-Add exactly TWO more limp striped legs, in the same style and size, lying flat on the ground behind the body: one more at the LEFT, coming out from behind the head above the two that are already there, its foot pointing up-left; and one more at the far RIGHT, coming out from behind the purple abdomen above the last one, its foot pointing right. Final count in pose 5: three at the left, five at the right, every foot visible and separate.
-Everything else in pose 5 stays: the sagging abdomen, the head, the face with two fangs, the other six legs.
-Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
-```
+It is still a plump, round, cute bat. Do not make it thin, do not split it into a head and a body. Exactly two short white fangs, two ears, two wings, two feet, no tail, no arms.
 
-### 1012-from-gemini
+Full body, nothing cropped, hovering, horizontally centered, as large as fits. Matte surface, no glossy highlights.
 
-```text
-Redraw the spider battle sheet of image 1 in the exact art style and character design of image 2. 
-
-Image 1 is the POSE sheet: five poses in one row, in this order: idle, attack, cast, hit, defeated. For every cell copy from image 1: the pose, the body angle, the position of the head and the abdomen, and every leg — how many there are, where each one starts, how it bends and where its foot stands.
-Image 2 is the CHARACTER: the same swamp spider as it already looks in the game. Copy from image 2: the face, the two eyes, the two short white fangs, the fluffy moss-green head, the dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout, the striped purple and moss-green legs with small rounded green feet, and all colors. Do NOT copy the leg arrangement of image 2, it is wrong; the legs come only from image 1.
-Image 3 only shows the finish of a battle sheet in this game: thick dark-brown outlines, flat matte colors with one soft shade tone. Do not copy its monster.
-
-Image 1 is a rough paste-up: clean up its cut edges, flat patches and seams. The pale, washed-out leg on the left side in some cells is a normal leg farther back; draw it with the same solid stripes and outline as the others.
-CAST cell: the spider crouches with its head low and curls its big abdomen up and forward over its head like a scorpion, aiming it at the hero on the left. The abdomen is clearly the thing it attacks with. All eight feet stay on the ground.
-
-LEG RULE, for every cell: exactly eight legs, FOUR on the left side of the body and FOUR on the right side, raised legs included. All eight are separate and can be counted. No leg grows out of the hair, the face or the abdomen.
-
-FACE RULE: the eyes are simple solid dark ovals. Exceptions: in the hit cell the eyes are squeezed shut like > <; in the defeated cell each eye is a spiral, one single line winding outward and open at its end, not closed rings. Exactly two fangs in every cell.
-
-LAYOUT: one row of 5 cells of equal size, the spider at the same scale in every cell, on the same ground line, with wide empty gaps between the cells; nothing cropped. All poses face left. Aspect ratio 21:9.
-
-Do NOT draw a white sticker border, a shadow, effects, text, numbers, frames or grid lines. Background: fully transparent (PNG with a real alpha channel), nothing behind the spider.
-```
-
-### 1012-no-pose
-
-```text
-Draw a battle sheet of the swamp spider of image 1: the same spider in five poses, in one row, in this order: idle, attack, cast, hit, defeated.
-
-Image 1 is the CHARACTER. Copy from it: the face, the two eyes, the two short white fangs, the fluffy moss-green head with tousled fur, the big round dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout on top of the abdomen, the short chubby legs striped purple and moss green with small rounded green feet, all colors, and the matte watercolor-like shading. Do not copy its leg arrangement; the legs are described below.
-Image 2 only shows the finish of a battle sheet in this game: thick dark-brown outlines, matte colors with one soft shade tone. Do not copy its monster.
-
-LEGS, in every pose: exactly eight, FOUR on the left side of the body and FOUR on the right side, raised legs included. They grow from the body just behind the head, close to the ground, and spread out like a fan on each side. Each leg arches up in one soft bend and comes down to the ground. All eight are the same length and thickness, all eight feet can be seen, with a little space between them. No leg grows out of the hair, the face or the abdomen.
-
-VIEW: seen from the front and slightly from the side. The face looks toward the lower left; the abdomen sits behind the head, higher and a little to the right. Both groups of four legs are clearly visible.
-
-THE FIVE POSES
-1. Idle: standing on all eight legs, body low, a sly little smile showing the two fangs.
-2. Attack: lunging to the left to bite, head pushed forward, mouth wide open with only the two upper fangs, angry eyebrows. The front leg on each side is raised next to the head; the other six stand on the ground, three on each side.
-3. Cast: crouching with the head low, all eight feet on the ground, the big abdomen curled up and forward over the head like a scorpion's tail, aimed at the hero on the left. Angry eyebrows, small open mouth.
-4. Hit: knocked back, leaning to the right, eyes squeezed shut like > <, wavy mouth with the two fangs. The front leg on each side is flung up; the other six stand on the ground, three on each side.
-5. Defeated: collapsed flat on its belly, not turned over, head resting on the ground. All eight legs are limp and lie flat, four spread out to the left and four to the right. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth with the two fangs.
-
-FACE RULE: apart from poses 4 and 5 the eyes are simple solid dark ovals. Exactly two fangs in every pose, never any lower teeth. Matte surfaces, no glossy highlights.
-
-LAYOUT: one row of 5 cells of equal size, the spider at the same scale in every cell, on the same ground line, with wide empty gaps between the cells; nothing cropped. Aspect ratio 21:9.
-
-Do NOT draw a white sticker border, a shadow, effects, text, numbers, frames or grid lines. Background: fully transparent (PNG with a real alpha channel), nothing behind the spider.
-```
-
-### 1012-portrait-high
-
-```text
-Redraw the portrait of the swamp spider of image 1 as one clean, freshly drawn picture. Image 1 has been patched together and its legs look stiff; draw the whole creature again from scratch.
-
-Keep from image 1: the character and its charm: the cheeky grin with exactly two short white fangs, the small dark eyes and thin eyebrows, the fluffy moss-green head with tousled fur, the big ROUND dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout on top, the chubby legs striped purple and moss green with small rounded green feet, and all colors.
-Image 2 is another approved monster from the same set: match its rendering, line weight, level of detail and matte finish, but not its design.
-
-LEGS: a spider has eight legs, four on each side of the body. They grow from the body just behind the head, close to the ground, and spread out like a fan. They look relaxed and natural: each arches up in one soft bend and comes down to the ground, with slightly different angles, and they overlap the way they would in real perspective. Legs on the far side may be partly hidden by the head or the body. No leg grows out of the hair, the face or the abdomen.
-
-STYLE: clean, confident dark ink linework, soft light watercolor-like shading, muted natural colors, matte: no glossy shine, no highlights. Simple clean shapes, no fine fur strands, no hatching.
-
-VIEW: full body, nothing cropped, standing, body turned to the left in a three-quarter view, face toward the lower left, abdomen behind the head, higher and to the right. Horizontally centered, feet about 2% above the bottom edge, the creature about 85% of the image height or as wide as fits.
-
-Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
-```
-
-### 1012-portrait
-
-```text
-Image 1 is a finished monster illustration of a small round spider. Redraw exactly the same picture and correct ONE mistake: it has only SEVEN legs, a spider must have EIGHT.
-Add ONE more leg on the RIGHT side: right now three legs come out on the right side under the big purple abdomen; there must be FOUR on the right side, the new one being the farthest to the right and a little behind the others, with the same purple and moss-green stripes, the same thickness, the same round green foot standing on the ground, clearly separate from its neighbours with a visible gap. The four legs on the left side stay as they are. Final count: four feet on the left half and four feet on the right half, eight in total.
-Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
-```
-
-### 1012-sheet
-
-```text
-Image 1 is a finished row of five battle poses of the same spider. Image 2 shows the spider's correct design with EIGHT legs. Redraw exactly the same row and correct ONE mistake: in poses 1, 2, 3 and 4 the spider has only seven legs, it must have EIGHT.
-In each of poses 1, 2, 3 and 4 add ONE more leg on the RIGHT side, coming out from under the big purple abdomen: right now three legs stand on the ground on the right side, there must be FOUR standing there, the new one the farthest to the right, a little behind the others, same stripes, same thickness, same round green foot, clearly separate with a visible gap. Pose 5 (lying on its back) stays exactly as it is.
-Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no text. Aspect ratio 1:1.
 ```
 
 ### 1014-down
