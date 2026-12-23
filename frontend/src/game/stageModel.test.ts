@@ -405,14 +405,19 @@ describe("stageModel", () => {
     expect(applyToStage(beaten, npc).monsterDefeated).toBe(false)
   })
 
-  // 逃跑後住宿：主角回來站著休息；倒下後的住宿仍躺著
-  it("applyToStage_RestAfterEscape_BringsTheHeroBackStanding", () => {
+  // 規格 adventure-screen「The view follows an escaping hero」：住宿不打斷逃跑，怪物留在場上退走、淡出，下一場遭遇才換掉
+  it("applyToStage_RestAfterEscape_LetsTheEscapeFinish", () => {
     const escaped = applyToStage(midFight, { type: "escape", atSeconds: 2 })
 
     const rested = applyToStage(escaped, rest({ cost: 120 }))
 
-    expect(rested).toMatchObject({ playerEscaped: false, playerDown: false })
-    expect(rested.rest?.defeated).toBe(false)
+    expect(rested).toMatchObject({
+      playerEscaped: true,
+      playerDown: false,
+      monsterId: midFight.monsterId,
+      rest: { defeated: false },
+    })
+    expect(applyToStage(rested, encounter)).toMatchObject({ playerEscaped: false, rest: null })
   })
 
   // 規格 battle-pacing「No plate after a monster is defeated」：間隔不擺牌子，舞台維持打倒後的樣子

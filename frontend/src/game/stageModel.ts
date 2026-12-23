@@ -33,8 +33,7 @@ export type StageState = {
   petDefeated: boolean
   petHp: number
   petHpMax: number
-  // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，持續到下一場遭遇或 NPC；
-  // 逃跑後住宿時主角回來站著
+  // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，持續到下一場遭遇或 NPC
   playerDown: boolean
   monsterDefeated: boolean
   playerEscaped: boolean
@@ -204,12 +203,11 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerMp: Math.min(state.playerMpMax, state.playerMp + event.manaPoints),
       }
     case "rest":
-      // 逃跑後回來站著休息；倒下後的住宿仍躺著（看事件自己的 defeated，不看前面的事件）
+      // 逃跑演完才躺到床上，怪物留著退走、淡出；倒下後的住宿先躺著（看事件自己的 defeated，不看前面的事件）
       return {
         ...state,
-        ...noMonster,
+        ...(state.playerEscaped ? {} : noMonster),
         playerDown: event.defeated,
-        playerEscaped: false,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
         nextFight: null,

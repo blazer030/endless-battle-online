@@ -102,6 +102,14 @@ export const resumeMarch = (march: March, now: number, resting: boolean): March 
     ? stop(march, now)
     : replaceKeys(march, now, { at: now, speed: MarchSpeedPixelsPerSecond })
 
+// 住宿：立刻停、不再起步；逃跑正演到一半時照樣捲完，只取消之後的起步
+const cancelStart = (march: March, now: number): March => {
+  const lastStill = march.keys.findLastIndex(({ at, speed }) => at >= now && speed <= 0)
+  return lastStill === -1 || marchAt(march, now).speed > 0
+    ? stop(march, now)
+    : { ...march, keys: march.keys.slice(0, lastStill + 1) }
+}
+
 // 播出一筆事件
 export const playOnMarch = (march: March, event: BattleEvent, now: number): March => {
   switch (event.type) {
@@ -117,7 +125,7 @@ export const playOnMarch = (march: March, event: BattleEvent, now: number): Marc
     case "escape":
       return followEscape(march, now)
     case "rest":
-      return stop(march, now)
+      return cancelStart(march, now)
     default:
       return march
   }

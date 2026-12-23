@@ -339,4 +339,20 @@ describe("怪物留在原地、主角離開", () => {
     expect(poseAt(motion, now).opacity).toBeCloseTo(opacity, 6)
     expect(monsterCompanions(motion, sheet, now).dx).toBeCloseTo(dx, 6)
   })
+
+  it("逃跑演到一半播出住宿：怪物照樣退走、淡出", () => {
+    const escape: BattleEvent = { type: "escape", atSeconds: 1 }
+    const rest: BattleEvent = {
+      type: "rest",
+      atSeconds: 1.5,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 15,
+      defeated: false,
+    }
+    const motion = played([0, escape], [500, rest])
+
+    expect(poseAt(motion, 1800).dx).toBeCloseTo(182.4, 6)
+    expect(poseAt(motion, 2500).opacity).toBe(0)
+  })
 })

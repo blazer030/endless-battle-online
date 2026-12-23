@@ -155,6 +155,34 @@ describe("兩場之間行進", () => {
 describe("鏡頭追著逃跑的主角", () => {
   const escape: BattleEvent = { type: "escape", atSeconds: 1 }
 
+  // 規格 adventure-screen「A rest after an escape waits for the hero to come back」：照樣捲完，2600 毫秒後不起步
+  it.each([
+    [500, 0, 0],
+    [1000, -192, -28.8],
+    [1800, -192, -182.4],
+    [2300, 0, -230.4],
+    [2850, 0, -230.4],
+    [9000, 0, -230.4],
+  ])("逃跑 500 毫秒後播出住宿，%i 毫秒時：時速 %f、走了 %f", (now, speed, distance) => {
+    const rest: BattleEvent = {
+      type: "rest",
+      atSeconds: 1.5,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 15,
+      defeated: false,
+    }
+    expectMarch(
+      played([
+        [0, escape],
+        [500, rest],
+      ]),
+      now,
+      speed,
+      distance,
+    )
+  })
+
   // 規格 adventure-screen「The background during an escape」
   it.each([
     [500, 0, 0],
