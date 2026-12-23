@@ -609,3 +609,37 @@ C 張加：
 ```text
 The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls (one continuous line winding inwards, not closed rings), the wand lies flat on the ground in front of him and both hands are empty. In the top-right cell (victory) the wand points straight up in his raised fist, skull at the top. In the bottom-left cell (drinking a potion) his eyes are closed happily like ^ ^, the round bottle of red potion has NO cork, and the wand hangs low in his other hand.
 ```
+
+### 女咒術師（2026-12-23，照男咒術師）
+
+使用者：「可以，換上」。三張各產一次，執行 `run-hxf.sh`（Codex low，80～90 秒）。
+
+- 動作模板：男咒術師定案切格（`make.py hexer-m-codexfromgem hxftpl`）；圖 2：她現用的 Codex 待機格（`hxfstyle-codex-idle.png`）。
+- 跟男生不同、要寫明的：畫面左側一條綁骨頭飾的辮子（每格同一側）、胸前綁帶、雙層破裙襬、很短的連帽小披肩。
+- 後製：`run-post.sh hxfcfg hexer-m-codexfromgem hexer-f`（326×316，anchor 0.9304）；膚色 A (251,200,166)、B (250,200,165)、C (246,198,167)，差距小，沒有校正。
+- 玻璃瓶在倒下、勝利、喝藥三格是兩個、其他格一個；倒下左眼最外圈是閉合的圓、骷髏稍大。已告訴使用者，照樣定案。
+- 上線（素材庫 v679）：`swap-hero.py`；舊現用 0950bd50… 移到備用（`patch-hexer-f-old-spare.py`）；備份 `heroes-before-codex-hexer-f/`、`extra-before-codex-hexer-f/`。
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: poses in a 2-column × 2-row grid, acted out by a DIFFERENT character of our game (a short-haired male hexer). It is ONLY for the poses: do NOT take his short hair, his face, his boyish build, his robe or his long shawl. Image 2 shows WHO to draw: our game's own drawing of our young female hexer. Redraw image 1 as ONE new 2×2 sprite sheet, every cell showing this same young woman. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and the wand: where it is, which way the skull end points and which hand grips it. Do not invent new poses. But draw her exactly the way image 2 draws her: image 2's big round face and small solid black oval dot eyes (no eye whites, no lashes), its long, soft, wavy hair with soft bangs, falling behind the shoulders to the waist, with ONE thin braid tied with tiny bone clips hanging in front of her shoulder on the LEFT side of the picture (the SAME hair shape, length and braid in all cells; it only sways a little with the pose), no hat, the hood always down around the neck, its big head on a short slim body — about 3 heads tall, the same proportions as image 2 — its soft warm-brown hand-drawn lines and its muted colors (dark desaturated grey-teal hair; a dusty plum-purple dress with a laced-up front, torn elbow-length sleeves and a ragged layered skirt ending at the shins, with one moss-green panel down the front; a very short ragged dark-brown hooded capelet lying around the shoulders, closed at the neck with one small clasp and ending above the elbows; a tan rope belt with hanging rope ends, one tiny bone charm and small glass vials at her front; grey bandage wraps around the ankles; tan rope sandals on bare toes; bare hands). The capelet is short and lies close on her shoulders: it is NOT a cape or a cloak, nothing long except her hair hangs or flies behind her back; the skirt hem only sways a little with the pose. Expressions use the short eyebrows, a small simple mouth and the blush; the eye dots never change except where a cell says so; in calm cells the eyebrows are relaxed, not frowning. Her only weapon is the one from image 2: ONE SHORT wand, a thin, slightly crooked dark-brown wooden stick with one small bone-white skull on its far end. The wand is short — in every cell the same length and thickness as in image 1, about as long as her arm, never a long staff — and the skull has the same small size in every cell. Her fist always grips it close to the plain end, so only a tiny bit of plain wood sticks out behind the fist. No second wand; the other hand is empty. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear margin on every side; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks, no magic glow.
+```
+
+A 張加：
+
+```text
+In the top-left cell (idle) she stands relaxed, the wand pointing diagonally up to the right across her front. In the top-right cell (walking) the wand hangs low in the same hand, pointing forward and down. In the bottom-left cell (casting) the arm is stretched forward and the wand points diagonally up to the right, the other hand open and empty at waist height. In the bottom-right cell (wind-up) the fist is raised above and behind the head and the wand points up.
+```
+
+B 張加：
+
+```text
+In the top-left cell (strike) the arm is stretched straight forward and the wand points straight forward, skull at the front. In the bottom-left cell (hit) her eyes are squeezed shut, drawn as > <. In the bottom-right cell (dodge) the wand is held in front of the chest.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY and transparent. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls (one continuous line winding inwards with an open outer end, not closed rings), the wand lies flat on the ground in front of her and both hands are empty; the small vials still hang from the belt. In the top-right cell (victory) the wand points straight up in her raised fist, skull at the top. In the bottom-left cell (drinking a potion) her eyes are closed happily like ^ ^, the round bottle of red potion has NO cork, and the wand hangs low in her other hand.
+```
