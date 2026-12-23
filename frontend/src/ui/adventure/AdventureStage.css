@@ -71,10 +71,10 @@
   animation: adventure-monster-down var(--adventure-plate-fade-duration) forwards;
 }
 
-/* 怪物倒下演到 65%～95% 淡出，影子同步 */
+/* 怪物倒下後淡出，影子同步 */
 .adventure-shadow.adventure-defeated {
-  animation: adventure-shadow-down var(--adventure-monster-defeat-duration)
-    var(--adventure-monster-defeat-delay) forwards;
+  animation: adventure-shadow-down var(--adventure-monster-fade-duration)
+    var(--adventure-monster-fade-delay) forwards;
 }
 
 @keyframes adventure-monster-down {
@@ -86,12 +86,7 @@
 }
 
 @keyframes adventure-shadow-down {
-  0%,
-  65% {
-    opacity: 1;
-  }
-  95%,
-  100% {
+  to {
     opacity: 0;
   }
 }

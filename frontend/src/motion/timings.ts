@@ -159,8 +159,15 @@ export const HeroDodgeMilliseconds = 250
 export const HeroVictoryDelayMilliseconds = 550
 export const HeroVictoryMilliseconds = 750
 export const HeroVictoryHopMilliseconds = 300
-// 怪物的受擊格；主角沒打中時在命中前這麼久往後跳、歷時多久；倒下到淡完
+// 怪物的受擊格；主角沒打中時在命中前這麼久往後跳、歷時多久
 export const MonsterHitMilliseconds = 300
 export const MonsterHopLeadMilliseconds = 60
 export const MonsterHopMilliseconds = 300
-export const MonsterDefeatMilliseconds = 1_100
+// 撲擊：蓄力壓扁多久、碰到主角後停多久；命中在 StrikeImpactDelayMilliseconds，剩下的時間跳回站位
+export const MonsterLungeCrouchMilliseconds = 125
+export const MonsterLungeHoldMilliseconds = 75
+// 倒下：先演多久受擊格、換倒下格後白閃多久退完；過多久開始淡出、淡多久
+export const MonsterDefeatHitMilliseconds = 165
+export const MonsterDefeatFlashMilliseconds = 165
+export const MonsterDefeatFadeDelayMilliseconds = 715
+export const MonsterDefeatFadeMilliseconds = 330

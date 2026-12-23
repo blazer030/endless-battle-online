@@ -22,10 +22,15 @@ import {
 import {
   AdventureActionMilliseconds,
   DamageNumberDelayMilliseconds,
-  MonsterDefeatMilliseconds,
+  MonsterDefeatFadeDelayMilliseconds,
+  MonsterDefeatFadeMilliseconds,
+  MonsterDefeatFlashMilliseconds,
+  MonsterDefeatHitMilliseconds,
   MonsterHitMilliseconds,
   MonsterHopLeadMilliseconds,
   MonsterHopMilliseconds,
+  MonsterLungeCrouchMilliseconds,
+  MonsterLungeHoldMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../motion/timings"
 
@@ -48,24 +53,25 @@ const ContactGap = 66
 
 // 魔法命中的白閃減弱，之後的特效才看得到
 const MagicFlash = 0.4
-// 倒下的前這一段是受擊格
-const DefeatHitShare = 0.15
-
-// 蓄力壓扁、跳到接觸點（0.45 命中）、停一下、跳回
+// 蓄力壓扁、跳到接觸點命中、停一下、跳回
 const lungePose = (elapsed: number, contact: number): Pose | null => {
-  const value = elapsed / AdventureActionMilliseconds
-  if (value >= 1) return null
+  if (elapsed >= AdventureActionMilliseconds) return null
   const lunging = { ...still, frame: Frame.lunge }
-  if (value < 0.25) {
-    const crouch = value / 0.25
+  if (elapsed < MonsterLungeCrouchMilliseconds) {
+    const crouch = elapsed / MonsterLungeCrouchMilliseconds
     return { ...lunging, scaleX: 1 + 0.16 * crouch, scaleY: 1 - 0.18 * crouch }
   }
-  if (value < 0.45) {
-    const leap = progress(value, 0.25, 0.2)
+  if (elapsed < StrikeImpactDelayMilliseconds) {
+    const leap = progress(
+      elapsed,
+      MonsterLungeCrouchMilliseconds,
+      StrikeImpactDelayMilliseconds - MonsterLungeCrouchMilliseconds,
+    )
     return { ...lunging, dx: contact * easeInOut(leap), dy: -42 * arc(leap) }
   }
-  if (value < 0.6) return { ...lunging, dx: contact }
-  const back = progress(value, 0.6, 0.4)
+  const leaves = StrikeImpactDelayMilliseconds + MonsterLungeHoldMilliseconds
+  if (elapsed < leaves) return { ...lunging, dx: contact }
+  const back = progress(elapsed, leaves, AdventureActionMilliseconds - leaves)
   return { ...lunging, dx: contact * (1 - easeInOut(back)), dy: -26 * arc(back) }
 }
 
@@ -90,17 +96,16 @@ const hopPose = (elapsed: number): Pose | null => {
   return { ...still, dx: 22 * away, dy: -18 * away }
 }
 
-const defeatedPose = (elapsed: number): Pose => {
-  const value = progress(elapsed, 0, MonsterDefeatMilliseconds)
-  return value < DefeatHitShare
+const defeatedPose = (elapsed: number): Pose =>
+  elapsed < MonsterDefeatHitMilliseconds
     ? { ...still, frame: Frame.hit, flash: 1 }
     : {
         ...still,
         frame: Frame.down,
-        flash: 1 - progress(value, DefeatHitShare, 0.15),
-        opacity: 1 - progress(value, 0.65, 0.3),
+        flash: 1 - progress(elapsed, MonsterDefeatHitMilliseconds, MonsterDefeatFlashMilliseconds),
+        opacity:
+          1 - progress(elapsed, MonsterDefeatFadeDelayMilliseconds, MonsterDefeatFadeMilliseconds),
       }
-}
 
 const actionPose = (action: MonsterAction, elapsed: number, contact: number): Pose | null => {
   switch (action.type) {
