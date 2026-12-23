@@ -299,6 +299,19 @@
         "rightReach": 169.5
       }
     },
+    "job-battle-sprites/job-15-female": {
+      "file": "job-battle-sprites/job-15-female.77754a329465.webp",
+      "original": "job-battle-sprites/job-15-female.69769d9a6693.png",
+      "sprite": {
+        "cellWidth": 276,
+        "cellHeight": 325,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9323,
+        "idleHeight": 279,
+        "rightReach": 126
+      }
+    },
     "job-battle-sprites/job-15-male": {
       "file": "job-battle-sprites/job-15-male.17a79b35437d.webp",
       "original": "job-battle-sprites/job-15-male.7b7a39d1b000.png",
