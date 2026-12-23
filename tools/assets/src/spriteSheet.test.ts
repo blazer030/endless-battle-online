@@ -120,6 +120,26 @@ describe("layOutSpriteSheet", () => {
       ).rejects.toThrow("11 格")
     })
 
+    // 量不出正值的圖前端不會用：每格 100×100、腳底線在 y 50
+    it.each([
+      ["待機格不透明處都在腳底線以下", { left: 40, top: 60, height: 20 }, "idleHeight"],
+      ["每一格不透明處都在中線左邊", { left: 10, top: 10, height: 40 }, "rightReach"],
+    ])("%s", async (_, { left, top, height }, message) => {
+      const strip = await syntheticImage(
+        500,
+        100,
+        [0, 1, 2, 3, 4].map((cell) => ({ left: cell * 100 + left, top, width: 20, height })),
+      )
+
+      const rejected = layOutSpriteSheet("monster-battle-sprites", {
+        strip,
+        frames: frames(100, 100, 0.5, 5),
+      })
+
+      await expect(rejected).rejects.toThrow(AssetError)
+      await expect(rejected).rejects.toThrow(message)
+    })
+
     it("喝藥格跟一格不一樣大", async () => {
       await expect(
         layOutSpriteSheet("job-battle-sprites", {

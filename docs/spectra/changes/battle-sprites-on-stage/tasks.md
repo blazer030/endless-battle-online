@@ -70,4 +70,4 @@
 ## 10. Codex 審查後的修正
 
 - [x] 10.1 怪物多段攻擊接續撲擊（Requirement: Monster poses）：撲擊還在前往或停在接觸點時再來一筆怪物出手，就接成下一下、不重新蓄力；回位途中再來才重新起手（同主角 withAttack 的規則）。先寫失敗的 vitest（規格「A two-strike lunge continues」，`monsterPose.test.ts`），再實作。驗證：測試通過；現有「A lunge」等情境仍綠。
-- [ ] 10.2 匯入拒絕量不出正值的戰鬥圖（Requirement: Battle sprite sheets）：`idleHeight` 或 `rightReach` 不大於 0 時丟 `AssetError`、不上傳、不改清單。先寫失敗的 vitest（`spriteSheet.test.ts`：待機格不透明處都在腳底線以下；所有格不透明處都在中線左邊），再實作。驗證：測試通過，`cd tools/assets && pnpm check` 綠。
+- [x] 10.2 匯入拒絕量不出正值的戰鬥圖（Requirement: Battle sprite sheets）：`idleHeight` 或 `rightReach` 不大於 0 時丟 `AssetError`、不上傳、不改清單。先寫失敗的 vitest（`spriteSheet.test.ts`：待機格不透明處都在腳底線以下；所有格不透明處都在中線左邊），再實作。驗證：測試通過，`cd tools/assets && pnpm check` 綠。

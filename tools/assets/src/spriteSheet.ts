@@ -127,6 +127,13 @@ export const layOutSpriteSheet = async (
   const reaches = cells.map(({ raw, left }) => opaqueReach(raw, left, cellW))
   const idle = reaches[0]
   if (idle == null) throw new AssetError("待機格（第 0 格）沒有不透明的部分")
+  // anchorY 只有四位小數，收成整數列
+  const idleHeight = Math.round(anchorY * cellH - idle.top)
+  const rightReach = Math.max(...reaches.map((reach) => (reach?.right ?? 0) - cellW / 2))
+  if (idleHeight <= 0)
+    throw new AssetError(`待機格不透明的部分要高過腳底線，量到的 idleHeight 是 ${idleHeight}`)
+  if (rightReach <= 0)
+    throw new AssetError(`至少一格要有超過中線右邊的部分，量到的 rightReach 是 ${rightReach}`)
   return {
     png: await sharp(data, { raw: { width, height, channels: 4 } })
       .png()
@@ -138,9 +145,8 @@ export const layOutSpriteSheet = async (
       frames: cells.length,
       anchorY,
       ...(hover === undefined ? {} : { hover }),
-      // anchorY 只有四位小數，收成整數列
-      idleHeight: Math.round(anchorY * cellH - idle.top),
-      rightReach: Math.max(...reaches.map((reach) => (reach?.right ?? 0) - cellW / 2)),
+      idleHeight,
+      rightReach,
     },
   }
 }
