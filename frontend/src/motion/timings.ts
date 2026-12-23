@@ -180,3 +180,11 @@ export const MarchRampMilliseconds = 500
 export const MarchStartAfterDefeatMilliseconds = 1_300
 // 膠著的墨章留多久；收掉時怪物開始淡出、主角起步
 export const StandOffSealMilliseconds = 1_400
+// 逃跑（從逃跑事件起算）：鏡頭從什麼時候開始往回追、什麼時候追到最快、什麼時候開始放慢、什麼時候停下，
+// 主角轉回右邊後什麼時候再起步；最快是等速的幾倍
+export const EscapeViewStartMilliseconds = 700
+export const EscapeViewFastestMilliseconds = 1_000
+export const EscapeViewSlowdownMilliseconds = 1_800
+export const EscapeReturnedMilliseconds = 2_300
+export const EscapeMarchStartMilliseconds = 2_600
+export const EscapeViewSpeedRatio = 3

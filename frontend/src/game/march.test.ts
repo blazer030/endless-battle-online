@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest"
 import { encounter } from "../ui/adventure/testing"
 import type { BattleEvent } from "./battleEvents"
-import { freshMarch, marchAt, playOnMarch, resumeMarch, standingMarch, type March } from "./march"
+import {
+  freshMarch,
+  layerShift,
+  LayerRatio,
+  marchAt,
+  playOnMarch,
+  resumeMarch,
+  standingMarch,
+  type March,
+  walkPose,
+} from "./march"
 
 const monsterDefeated: BattleEvent = { type: "defeat", atSeconds: 1, loser: "Monster" }
 
@@ -139,5 +149,57 @@ describe("兩場之間行進", () => {
     expectMarch(walked, 1000, 0, 64)
     expectMarch(walked, 5000, 0, 64)
     expectMarch(resumeMarch(walked, 20_000, false), 21_000, 64, 128)
+  })
+})
+
+describe("鏡頭追著逃跑的主角", () => {
+  const escape: BattleEvent = { type: "escape", atSeconds: 1 }
+
+  // 規格 adventure-screen「The background during an escape」
+  it.each([
+    [500, 0, 0],
+    [850, -96, -7.2],
+    [1000, -192, -28.8],
+    [1800, -192, -182.4],
+    [2050, -96, -218.4],
+    [2300, 0, -230.4],
+    [2600, 0, -230.4],
+    [2850, 32, -226.4],
+    [3100, 64, -214.4],
+  ])("逃跑後 %i 毫秒：時速 %f、走了 %f", (now, speed, distance) => {
+    expectMarch(played([[0, escape]]), now, speed, distance)
+  })
+})
+
+describe("三層背景的位移", () => {
+  // 規格 adventure-screen「How far each layer has shifted」：每層畫出來 800 寬
+  it.each([
+    [0, 0, 0, 0],
+    [100, -12, -35, -100],
+    [1000, -120, -350, -200],
+    [-230, -772.4, -719.5, -570],
+  ])("走了 %i：遠山 %f、中景 %f、地面 %f", (distance, far, mid, ground) => {
+    expect(layerShift(distance, LayerRatio.far, 800)).toBeCloseTo(far, 6)
+    expect(layerShift(distance, LayerRatio.mid, 800)).toBeCloseTo(mid, 6)
+    expect(layerShift(distance, LayerRatio.ground, 800)).toBeCloseTo(ground, 6)
+  })
+})
+
+describe("行走的起伏", () => {
+  // 規格 adventure-screen「Marching between fights」
+  it("停著時不動；走的時候起伏不超過 4、前傾不超過 0.08，慢下來就跟著變小", () => {
+    expect(walkPose(37, 0)).toEqual({ bob: 0, lean: 0 })
+    // 距離 15 是半步：起伏到頂、前傾回到 0.02；距離 7.5 前傾最大
+    expect(walkPose(15, 64).bob).toBeCloseTo(-4, 6)
+    expect(walkPose(15, 64).lean).toBeCloseTo(0.02, 6)
+    expect(walkPose(7.5, 64).lean).toBeCloseTo(0.08, 6)
+    // 時速 16：1.4 × 16 ÷ 64 ＝ 0.35
+    expect(walkPose(15, 16).bob).toBeCloseTo(-1.4, 6)
+    expect(walkPose(7.5, 16).lean).toBeCloseTo(0.028, 6)
+    for (let distance = -300; distance <= 300; distance += 1) {
+      const { bob, lean } = walkPose(distance, 64)
+      expect(Math.abs(bob)).toBeLessThanOrEqual(4)
+      expect(Math.abs(lean)).toBeLessThanOrEqual(0.08 + 1e-9)
+    }
   })
 })

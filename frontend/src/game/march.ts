@@ -1,4 +1,10 @@
 import {
+  EscapeMarchStartMilliseconds,
+  EscapeReturnedMilliseconds,
+  EscapeViewFastestMilliseconds,
+  EscapeViewSlowdownMilliseconds,
+  EscapeViewSpeedRatio,
+  EscapeViewStartMilliseconds,
   MarchRampMilliseconds,
   MarchSpeedPixelsPerSecond,
   MarchStartAfterDefeatMilliseconds,
@@ -62,6 +68,25 @@ const startMarching = (march: March, now: number, startsAt: number) =>
     { at: startsAt + MarchRampMilliseconds, speed: MarchSpeedPixelsPerSecond },
   )
 
+// 鏡頭往回追逃跑的主角，等他跑回來再起步
+const followEscape = (march: March, now: number) => {
+  const backward = -EscapeViewSpeedRatio * MarchSpeedPixelsPerSecond
+  return replaceKeys(
+    march,
+    now,
+    { at: now, speed: 0 },
+    { at: now + EscapeViewStartMilliseconds, speed: 0 },
+    { at: now + EscapeViewFastestMilliseconds, speed: backward },
+    { at: now + EscapeViewSlowdownMilliseconds, speed: backward },
+    { at: now + EscapeReturnedMilliseconds, speed: 0 },
+    { at: now + EscapeMarchStartMilliseconds, speed: 0 },
+    {
+      at: now + EscapeMarchStartMilliseconds + MarchRampMilliseconds,
+      speed: MarchSpeedPixelsPerSecond,
+    },
+  )
+}
+
 // 從此刻的速度減到停
 const slowDown = (march: March, now: number) =>
   replaceKeys(
@@ -89,9 +114,36 @@ export const playOnMarch = (march: March, event: BattleEvent, now: number): Marc
         : stop(march, now)
     case "timeout":
       return startMarching(march, now, now + StandOffSealMilliseconds)
+    case "escape":
+      return followEscape(march, now)
     case "rest":
       return stop(march, now)
     default:
       return march
+  }
+}
+
+// 每一層跟著走多少：越遠越慢
+export const LayerRatio = { far: 0.12, mid: 0.35, ground: 1 } as const
+
+// 一層背景往左移多少，折回在一張圖的寬度裡；往回走（距離是負的）也不露出左緣
+export const layerShift = (distance: number, ratio: number, width: number) =>
+  0 - ((((distance * ratio) % width) + width) % width)
+
+// 走一步多遠（px）；起伏最高、平常的前傾與一步之間前傾的擺動（弧度）；速度低於等速的 1 ÷ 1.4 起跟著變小
+const StepLength = 30
+const WalkBob = 4
+const WalkLean = 0.02
+const WalkLeanSwing = 0.06
+const WalkFullStrideRatio = 1.4
+
+// 行走時的上下起伏（往上為負）與前傾（弧度），照走過的距離算
+export const walkPose = (distance: number, speed: number) => {
+  const stride = Math.min(1, (WalkFullStrideRatio * Math.abs(speed)) / MarchSpeedPixelsPerSecond)
+  if (stride === 0) return { bob: 0, lean: 0 }
+  const phase = (distance / StepLength) * Math.PI
+  return {
+    bob: -WalkBob * Math.abs(Math.sin(phase)) * stride,
+    lean: (WalkLean + WalkLeanSwing * Math.sin(2 * phase)) * stride,
   }
 }
