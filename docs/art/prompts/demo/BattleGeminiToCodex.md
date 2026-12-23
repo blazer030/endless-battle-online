@@ -721,3 +721,39 @@ C 張加：
 ```text
 The bottom-right cell stays completely EMPTY and transparent. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls (one continuous line winding inwards with an open outer end, not closed rings), both hands are empty and NOTHING lies on the ground. In the top-right cell (victory) he raises one closed fist high, the other fist on his hip. In the bottom-left cell (drinking a potion) his eyes are closed happily like ^ ^, the round bottle of red potion has NO cork, and his other hand is an empty fist hanging low.
 ```
+
+## 女格鬥家（2026-12-23，照男格鬥家）
+
+使用者：「做女格鬥家」→ 第一版「比例好像有點太細長了」→ 第二版「可以，換上」。執行 `run-fgf.sh`（Codex low，三張同時約 90 秒，一次過）。
+
+- 動作模板：男格鬥家定案切格（`make.py fighter-m-codexfromgem fgftpl`）。
+- 圖 2：她原本的 Codex 待機格。第一版原樣使用，頭偏小、腿偏長也跟著帶進來；第二版用 `fgf-style.py` 把頭放大 1.12 倍、脖子以下壓矮成 0.8 倍再當圖 2，提示詞另外寫明頭佔全高 45%、照圖 1 的身體比例。圖 2 的比例會直接影響成品，比例不對先改圖 2。
+- 跟男生不同、要寫明的：一條辮子（畫面左側、不擋身體）、長前襬每格都要看得到、腰帶結在畫面右側。
+- 後製：`fgf-fix.py` 把 B 張膚色 (250,201,169) 校到 A (242,192,162)；C (241,191,158) 沒動。`run-post.sh fgfs fighter-m-codexfromgem fighter-f`（276×325，anchor 0.9323；比例 0.656、0.634、0.683）。
+- 受擊格的辮子比其他格長，已告訴使用者，照樣定案。
+- 第一版留在 `codexfromgem/v1-slim/`、`fighter-f-codexfromgem-slim/`。
+- 上線（素材庫 v683）：`swap-hero.py`；舊現用 ae0840c0… 移到備用（`patch-fighter-f-old-spare.py`）；備份 `heroes-before-codex-fighter-f/`、`extra-before-codex-fighter-f/`。
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: poses in a 2-column × 2-row grid, acted out by a DIFFERENT character of our game (a short-haired male fighter). It is ONLY for the poses and what each hand does: do NOT take his short hair, his face, his boyish build, his short tunic or his sash. Image 2 shows WHO to draw: our game's own drawing of our young female fighter. Redraw image 1 as ONE new 2×2 sprite sheet, every cell showing this same young woman. In every cell copy image 1's pose exactly — the body, the head direction, the arms, each hand (closed fist or open palm), the legs and feet. Do not take the pose of image 2 and do not invent new poses. She NEVER holds a weapon. But draw her exactly the way image 2 draws her: image 2's big round face and small solid black oval dot eyes (no eye whites, no lashes), its hair with soft bangs, one small curl on top and ONE thick braid that starts at the nape and falls behind her back on the LEFT side of the picture, down to the hips, tied near its end with a small red cord bow and ending in a soft tuft (the SAME hair shape, braid length and red bow in all cells; the braid only sways a little with the pose and never passes in front of her body), no hat, a BIG head on a SHORT, compact, slightly sturdy chibi body: measured from the top of the hair to the soles, the head with its hair (down to the chin) takes up 45% of the whole height, and the head with its hair is wider than her shoulders and as large as the head in image 1 — keep image 1's body proportions: almost no neck, a short torso with a soft, not narrow, waist, SHORT legs, short plump arms. She must NOT look tall, slender or long-legged — its soft warm-brown hand-drawn lines, the lines fine and even, not thicker than in image 2, and its muted colors (dark desaturated grey-teal hair; a fitted sleeveless cream-white tunic with a small stand collar and a diagonal front closing, its long narrow front panel and back panel split at the sides and ending at the knees; a dusty red cloth sash around the waist, knotted at the front on the RIGHT side of the picture with two tails ending at mid-thigh; loose dark-brown trousers gathered below the knees; cream bandage wraps around both shins and both forearms; brown leather FINGERLESS gloves on both hands; bare arms; bare feet with toes). Both hands always wear the same fingerless glove with the bare fingertips showing, and each hand has a thumb and four fingers. The narrow front tunic panel hanging down in front of the trousers is visible in EVERY cell, also while walking, and never reaches the ground; both sash tails hang on the RIGHT side of the picture in every cell; the sash tails and the tunic panels have the same length in every cell and only sway a little with the pose. Expressions use the short eyebrows, a small simple mouth and the blush; the eye dots never change except where a cell says so; in calm cells the eyebrows are relaxed, not frowning. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear margin on every side; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no speed lines, no impact marks, no magic glow.
+```
+
+A 張加：
+
+```text
+In the top-left cell (idle) she stands in a relaxed boxing guard with both fists up in front of her chest. In the top-right cell (walking) both arms swing low at her sides with loose fists. In the bottom-left cell (casting) one arm is stretched forward with an open palm pushing toward the right, fingers up, and the other fist rests at the hip. In the bottom-right cell (wind-up) the fist on the LEFT side of the picture is pulled back beside her head, ready to punch, and the other fist is held forward.
+```
+
+B 張加：
+
+```text
+In the top-left cell (strike) she throws a straight punch: the arm that crosses in front of her chest — the one nearest to the left side of the picture, the same arm that was pulled back in the wind-up — is stretched straight forward to the right at shoulder height with a closed fist at its end; the other fist is pulled in at the waist. In the top-right cell (power-up) both fists are clenched low at her sides and she shouts. In the bottom-left cell (hit) her eyes are squeezed shut, drawn as > <, and BOTH hands are open. In the bottom-right cell (dodge) one empty fist guards her chest and the other arm is stretched out for balance.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY and transparent. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls (one continuous line winding inwards with an open outer end, not closed rings), both hands are empty and NOTHING lies on the ground. In the top-right cell (victory) she raises one closed fist high, the other fist on her hip. In the bottom-left cell (drinking a potion) her eyes are closed happily like ^ ^, the round bottle of red potion has NO cork, and her other hand is an empty fist hanging low.
+```
