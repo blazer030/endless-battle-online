@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
 import type { AttackKind } from "../../game/character"
 import { playOnHero, restingHero } from "../../game/heroPose"
-import { freshMarch, playOnMarch } from "../../game/march"
+import { freshMarch, playOnMarch, resumeMarch, standingMarch } from "../../game/march"
 import { playOnMonster, restingMonster } from "../../game/monsterPose"
+import { bedAtOnce, bedShown, noBed, playOnBed, type RestBed } from "../../game/restBed"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
@@ -15,7 +16,7 @@ import {
   SkillSealGlowMilliseconds,
   StandOffSealMilliseconds,
 } from "../../motion/timings"
-import type { StageMark, StageMotions } from "./AdventureStage"
+import type { StageBed, StageMark, StageMotions } from "./AdventureStage"
 
 // 出手與技能名留一個動作；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
@@ -53,6 +54,9 @@ const freshMotions = (): StageMotions => ({
 export const useStageMarks = (dominantAttackKind: AttackKind) => {
   const [motions, setMotions] = useState(freshMotions)
   const [marks, setMarks] = useState<readonly StageMark[]>([])
+  // 主角的位置此刻是不是床；要等主角演完時，到點才換
+  const [bed, setBed] = useState<StageBed>({ shown: false, fadesIn: true })
+  const latestBed = useRef(noBed)
   const nextId = useRef(0)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   useEffect(() => {
@@ -68,6 +72,17 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     }, milliseconds)
     timers.current.add(timer)
   }
+  const changeBed = (next: RestBed, now: number) => {
+    if (next === latestBed.current) return
+    latestBed.current = next
+    const { shownFrom, fadesIn } = next
+    setBed({ shown: bedShown(next, now), fadesIn })
+    if (shownFrom === null || shownFrom <= now) return
+    later(shownFrom - now, () => {
+      // 等待中換了一場就不換床
+      if (latestBed.current === next) setBed({ shown: true, fadesIn })
+    })
+  }
   const add = (cue: StageCue) => {
     nextId.current += 1
     const id = nextId.current
@@ -80,6 +95,10 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
   const show = (events: readonly BattleEvent[]) => {
     for (const cue of stageCuesForBatch(events, dominantAttackKind)) add(cue)
     const now = performance.now()
+    changeBed(
+      events.reduce((bed, event) => playOnBed(bed, event, now), latestBed.current),
+      now,
+    )
     setMotions((current) =>
       events.reduce<StageMotions>(
         ({ hero, monster, march }, event) => ({
@@ -91,12 +110,25 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
       ),
     )
   }
-  // 移動後舊地區的提示與動作全部收掉
-  const clear = () => {
+  // 移動後舊地區的提示與動作全部收掉；還在住宿（resting）就直接是床、停著
+  const clear = (resting: boolean) => {
     for (const timer of timers.current) clearTimeout(timer)
     timers.current.clear()
     setMarks([])
-    setMotions(freshMotions())
+    const now = performance.now()
+    const cleared = freshMotions()
+    setMotions(resting ? { ...cleared, march: standingMarch(now) } : cleared)
+    changeBed(resting ? bedAtOnce(now) : noBed, now)
   }
-  return { marks, motions, show, clear }
+  // 進頁面、回到前景時接回等待：走過的距離留著，怪物已經不在
+  const resume = (resting: boolean) => {
+    const now = performance.now()
+    setMotions(({ march }) => ({
+      hero: restingHero,
+      monster: restingMonster,
+      march: resumeMarch(march, now, resting),
+    }))
+    changeBed(resting ? bedAtOnce(now) : noBed, now)
+  }
+  return { marks, motions, bed, show, clear, resume }
 }

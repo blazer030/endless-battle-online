@@ -190,7 +190,14 @@ export const AdventureScreen = ({
     }
   }, [api, skillsReads])
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能名發光
-  const { marks, motions, show, clear: clearMarks } = useStageMarks(shown.dominantAttackKind)
+  const {
+    marks,
+    motions,
+    bed,
+    show,
+    clear: clearMarks,
+    resume: resumeMarks,
+  } = useStageMarks(shown.dominantAttackKind)
   const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // 「已前往 …」膠囊
@@ -218,7 +225,7 @@ export const AdventureScreen = ({
     const restored = stageAfterMove(waitEvent ?? playback.lastWait, waitSecondsLeft)
     latestStage.current = restored
     setStage(restored)
-    clearMarks()
+    clearMarks(restored.rest !== null)
     onCharacterChange(character)
     setShown(playback.displayedCharacter)
   }
@@ -255,6 +262,7 @@ export const AdventureScreen = ({
       const restored = stageAfterMove(resumed.wait, resumed.secondsLeft)
       latestStage.current = restored
       setStage(restored)
+      resumeMarks(restored.rest !== null)
     }
     onCharacterChange(response.character)
     setAreaStars(response.areaStars)
@@ -289,6 +297,7 @@ export const AdventureScreen = ({
           state={stage}
           marks={marks}
           motions={motions}
+          bed={bed}
           heroKey={portraitKey(shown.jobId, shown.sex)}
           location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
         />

@@ -11,6 +11,7 @@ import {
 } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
+  BedFadeMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   EscapeDustPuffMilliseconds,
@@ -25,7 +26,9 @@ import {
   RibbonMilliseconds,
   StandOffStepMilliseconds,
   StrikeImpactDelayMilliseconds,
+  ZzzCycleMilliseconds,
 } from "../../motion/timings"
+import bedArt from "../../assets/adventure/rest-bed.webp"
 import petArt from "../../assets/companions/pet-silhouette.webp"
 import {
   clampMonsterFrame,
@@ -49,11 +52,15 @@ export type StageMark = { id: number; cue: StageCue }
 // 主角與怪物的動作時間軸、行進的速度與距離
 export type StageMotions = { hero: HeroMotion; monster: MonsterMotion; march: March }
 
+// 住宿的床：shown 時取代主角與影子；fadesIn 是 false 時直接出現、不淡入
+export type StageBed = { shown: boolean; fadesIn: boolean }
+
 // heroKey 是主角的戰鬥圖鍵（跟立繪同一套）；location 給住宿牌寫回到哪裡
 type Props = {
   state: StageState
   marks: readonly StageMark[]
   motions: StageMotions
+  bed: StageBed
   heroKey: string
   location: Location
 }
@@ -147,6 +154,12 @@ const NextFightPlate = ({ nextFight }: { nextFight: StageNextFight }) => {
   )
 }
 
+// 床的圖（原圖 390×255）縮到幾成、圖裡哪一點對在哪裡：橫的是床的中心，直的是床腳
+const BedWidth = 390 * 0.44
+const BedHeight = 255 * 0.44
+const BedCenter = { x: 0.4128, y: 0.9294 }
+const BedCenterX = HeroStandingX - 24
+
 const durations = {
   "--adventure-action-duration": `${AdventureActionMilliseconds}ms`,
   "--adventure-drop-duration": `${DropFloatMilliseconds}ms`,
@@ -161,6 +174,8 @@ const durations = {
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
+  "--adventure-bed-fade-duration": `${BedFadeMilliseconds}ms`,
+  "--adventure-snore-duration": `${ZzzCycleMilliseconds}ms`,
   "--adventure-dust-duration": `${EscapeDustPuffMilliseconds}ms`,
 } as CSSProperties
 
@@ -240,7 +255,7 @@ const MonsterFigure = ({
 // 主角與怪物的格與位移由姿勢模型算（game/heroPose、monsterPose）；
 // 寵物出手時內層前衝、被打時圖片閃色：換一次出手就換內層的 key 重播動畫，
 // 退場放在不換 key 的外層，出手提示過期時不會重播
-export const AdventureStage = ({ state, marks, motions, heroKey, location }: Props) => {
+export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }: Props) => {
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
@@ -276,7 +291,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
   const petIdle = state.petIdle && !state.petDefeated ? " adventure-pet--idle" : ""
   return (
     <div
-      className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}`}
+      className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}${bed.shown ? " adventure-stage--in-bed" : ""}${bed.fadesIn ? "" : " adventure-stage--bed-at-once"}`}
       style={{ ...durations, ...placement }}
     >
       {monsterName !== null && (
@@ -288,7 +303,19 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
           hit={monsterHit}
         />
       )}
-      <i ref={shadow} className="adventure-shadow adventure-shadow--hero" />
+      <div className="adventure-awake">
+        <i ref={shadow} className="adventure-shadow adventure-shadow--hero" />
+      </div>
+      <div
+        className="adventure-bed"
+        style={{
+          left: BedCenterX - BedCenter.x * BedWidth,
+          top: `calc(var(--adventure-ground-line) - ${BedCenter.y * BedHeight}px)`,
+        }}
+        aria-hidden={!bed.shown}
+      >
+        <img src={bedArt} alt="床" width={BedWidth} height={BedHeight} />
+      </div>
       {petName !== null && (
         <div className={`adventure-pet${petRetired}${petIdle}`}>
           <div
@@ -305,11 +332,13 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
         </div>
       )}
       <div className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}`}>
-        <BattleSpriteFigure
-          sprite={heroSprite}
-          label="主角"
-          poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now, motions.march)}
-        />
+        <div className="adventure-awake" aria-hidden={bed.shown}>
+          <BattleSpriteFigure
+            sprite={heroSprite}
+            label="主角"
+            poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now, motions.march)}
+          />
+        </div>
       </div>
       {petName !== null && (
         <div className={`adventure-pet-plate${petRetired}`} role="group" aria-label={petName}>
@@ -430,6 +459,13 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
             />
           ))}
         </>
+      )}
+      {bed.shown && (
+        <div className="adventure-snore" aria-hidden="true">
+          <b>Z</b>
+          <b>Z</b>
+          <b>Z</b>
+        </div>
       )}
       {state.rest !== null && <RestPlate rest={state.rest} location={location} />}
       {state.nextFight !== null && state.rest === null && (

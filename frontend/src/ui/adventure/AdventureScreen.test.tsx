@@ -594,11 +594,10 @@ const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?
 // 舞台上沒有牌子（住宿牌或倒數）
 const expectNoPlate = () =>
   expect(document.querySelector(".adventure-stage [role=status]")).toBeNull()
-// 主角的戰鬥圖載入好之後顯示第幾格
-const DownFrame = "8"
-const heroFrame = () => {
-  fireEvent.load(document.querySelector(".adventure-hero img")!)
-  return screen.getByRole("img", { name: "主角" }).dataset.frame
+// 住宿中的舞台：主角的位置立刻是床
+const expectHeroInBed = () => {
+  expect(screen.getByRole("img", { name: "床" })).toBeInTheDocument()
+  expect(screen.queryByRole("img", { name: "主角" })).toBeNull()
 }
 
 const fallenRest = {
@@ -635,7 +634,7 @@ const enteringWith = (waitSecondsLeft: number, waitEvent: WaitEvent | null) =>
 test("resumes the rest after a defeat on entering", async () => {
   const { api } = await renderAdventure({ api: enteringWith(12, { ...fallenRest, atSeconds: 0 }) })
 
-  expect(heroFrame()).toBe(DownFrame)
+  expectHeroInBed()
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("12")
   await advanceTime(1_000)
@@ -823,7 +822,7 @@ test("keeps the rest countdown after moving while fallen", async () => {
 
   expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("中央平原・綠風草地")
   expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
-  expect(heroFrame()).toBe(DownFrame)
+  expectHeroInBed()
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("12")
   await advanceTime(1_000)
@@ -861,7 +860,7 @@ test("shows the rest reported by the move itself", async () => {
 
   await moveAway()
 
-  expect(heroFrame()).toBe(DownFrame)
+  expectHeroInBed()
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("22")
 })

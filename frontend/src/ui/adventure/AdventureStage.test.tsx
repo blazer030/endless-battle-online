@@ -32,7 +32,7 @@ const afterIntervals = (count: number) => `${count * DropFloatIntervalMillisecon
 // 照冒險頁的接法：事件改舞台狀態，再排出一次性的提示
 const Harness = ({ heroKey }: { heroKey: string }) => {
   const [state, setState] = useState(initialStageState)
-  const { marks, motions, show } = useStageMarks("Physical")
+  const { marks, motions, bed, show } = useStageMarks("Physical")
   useEffect(() => {
     stage.play = (events) => {
       setState((current) => events.reduce(applyToStage, current))
@@ -44,6 +44,7 @@ const Harness = ({ heroKey }: { heroKey: string }) => {
       state={state}
       marks={marks}
       motions={motions}
+      bed={bed}
       heroKey={heroKey}
       location={{ place: "中央平原", subPlace: "香茅綠地" }}
     />
@@ -557,6 +558,69 @@ describe("AdventureStage", () => {
     act(() => vi.advanceTimersByTime(20))
     expect(frameOf("主角")).toBe("0")
     expect(picture("主角").style.transform).toContain("scale(1, ")
+  })
+
+  // 規格 A resting hero is shown as a bed
+  describe("bed", () => {
+    const rest = (defeated: boolean): BattleEvent => ({
+      type: "rest",
+      atSeconds: 1.5,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 15,
+      defeated,
+    })
+    const bed = () => screen.queryByRole("img", { name: "床" })
+    const hero = () => screen.queryByRole("img", { name: "主角" })
+
+    it("AdventureStage_ShowsTheBedInsteadOfTheHero_WhileResting", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      loadSprites()
+      expect(bed()).toBeNull()
+      expect(hero()).toBeInTheDocument()
+
+      act(() => play([rest(false)]))
+      expect(bed()).toBeInTheDocument()
+      expect(hero()).toBeNull()
+
+      act(() => play([encounter()]))
+      expect(bed()).toBeNull()
+      expect(hero()).toBeInTheDocument()
+    })
+
+    // 規格 A rest after an escape waits for the hero to come back
+    it("AdventureStage_FinishesTheEscape_BeforeTheBedTakesOver", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      loadSprites()
+
+      act(() => play([{ type: "escape", atSeconds: 1 }]))
+      act(() => vi.advanceTimersByTime(500))
+      act(() => play([rest(false)]))
+      expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
+      act(() => vi.advanceTimersByTime(2_099))
+      expect(bed()).toBeNull()
+      act(() => vi.advanceTimersByTime(1))
+      expect(bed()).toBeInTheDocument()
+    })
+
+    it("AdventureStage_KeepsTheHeroDown_UntilTheBedTakesOver", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      loadSprites()
+
+      act(() => play([{ type: "defeat", atSeconds: 1, loser: "Player" }]))
+      act(() => vi.advanceTimersByTime(500))
+      act(() => play([rest(true)]))
+      act(() => vi.advanceTimersByTime(500))
+      expect(frameOf("主角")).toBe("8")
+      act(() => vi.advanceTimersByTime(824))
+      expect(bed()).toBeNull()
+      act(() => vi.advanceTimersByTime(1))
+      expect(bed()).toBeInTheDocument()
+      expect(hero()).toBeNull()
+    })
   })
 
   // 規格 Paid and unpaid rests

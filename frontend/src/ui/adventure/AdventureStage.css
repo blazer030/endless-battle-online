@@ -923,6 +923,90 @@ img.adventure-pet--guarding {
   color: var(--adventure-rest-note);
 }
 
+/* 住宿：主角與影子淡出、床淡入；接回住宿中的舞台時直接是床 */
+.adventure-awake,
+.adventure-bed {
+  transition: opacity var(--adventure-bed-fade-duration);
+}
+
+.adventure-stage--bed-at-once .adventure-awake,
+.adventure-stage--bed-at-once .adventure-bed {
+  transition: none;
+}
+
+.adventure-bed {
+  position: absolute;
+  opacity: 0;
+}
+
+.adventure-bed img {
+  display: block;
+}
+
+.adventure-stage--in-bed .adventure-awake {
+  opacity: 0;
+}
+
+.adventure-stage--in-bed .adventure-bed {
+  opacity: 1;
+}
+
+/* 三個 Z 輪流從枕頭往右上飄 */
+.adventure-snore {
+  position: absolute;
+  left: 64px;
+  top: calc(var(--adventure-ground-line) - 96px);
+}
+
+.adventure-snore b {
+  --snore-x: 0px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  opacity: 0;
+  font-family: var(--font-number);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--umber-deep);
+  text-shadow:
+    0 0 2px var(--adventure-bubble),
+    0 0 2px var(--adventure-bubble),
+    0 0 3px var(--adventure-bubble);
+  animation: adventure-snore var(--adventure-snore-duration) 0.4s linear infinite;
+}
+
+.adventure-snore b:nth-child(2) {
+  --snore-x: 4px;
+  left: 6px;
+  font-size: 19px;
+  animation-delay: calc(0.4s + var(--adventure-snore-duration) / 3);
+}
+
+.adventure-snore b:nth-child(3) {
+  --snore-x: 8px;
+  left: 12px;
+  font-size: 23px;
+  animation-delay: calc(0.4s + var(--adventure-snore-duration) * 2 / 3);
+}
+
+@keyframes adventure-snore {
+  0% {
+    opacity: 0;
+    transform: translate(var(--snore-x), 0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--snore-x) + 18px), -34px) scale(1.2);
+  }
+}
+
 /* 下一場倒數：主角與怪物中間、地面線上的小牌，底與字同住宿牌 */
 .adventure-next-fight {
   position: absolute;
