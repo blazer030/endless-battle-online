@@ -512,31 +512,31 @@ tests:
 ---
 ### Requirement: Battle presentation
 
-The stage SHALL show the battle background of the current place, one shared hero picture on the left facing right for every job, and one shared monster picture on the right facing left for every monster, with a name plate above the monster showing its name, "Lv" with `monsterLevel`, and an HP bar. The stage SHALL present each played event as follows:
+The stage SHALL show the battle background of the current place, the hero's battle sprite on the left facing right and the monster's battle sprite on the right facing left (see "Battle sprites on the stage"), with a name plate at the monster's feet, drawn over its sprite, showing its name, "Lv" with `monsterLevel`, and an HP bar. The stage SHALL present each played event as follows:
 
 | Event | Presentation |
 | --- | --- |
-| The hero's hit | The hero lunges toward the monster; the monster flashes and shakes, its HP bar drops, and one damage number per part of the strike floats up above it, stacked in the order physical, magic, each line slightly later than the one above. |
-| The monster's hit | The monster lunges toward the hero; the hero shakes and flashes, and the damage number of the monster's part floats up above the hero. |
+| The hero's hit | The hero plays the strike or the cast chosen by "Which frames a strike plays". The monster's HP bar drops when the event is played; when the strike lands, the monster plays the reaction of "Monster poses" and one damage number per part of the strike floats up above it, stacked in the order physical, magic, each line slightly later than the one above. |
+| The monster's hit | The monster plays the lunge or the cast chosen by "Which frames a strike plays"; when the strike lands, the hero plays the reaction of "Hero poses" and the damage number of the monster's part floats up above the hero. |
 | Damage colours | A physical number is red, a magic number blue, and true damage (damage over time and direct HP loss from skills) white on a line of its own. Damage numbers floating over a combatant are written without thousands separators (`1234`, not `1,234`). No word is attached to a number. |
 | A critical part | Its number is larger, snaps in with a recoil, and a burst of rays in the part's colour flashes behind it. |
 | A magic part reduced by magic resistance | Its number is smaller and greyish blue without the outer glow, and pale blue motes scatter from the target and fade. A critical part that is also resisted keeps a smaller burst together with denser motes. |
-| A physical part that misses | Its line reads "MISS" in a lighter red, smaller than a damage number, drifting up and aside without a burst. When no part of the strike hits, the target does not flash. Magic parts never show "MISS". |
-| The hero's skill | A small dark plate with the skill's name above the hero, and the seal glow of the skill rail. |
-| Reward with drops | The monster fades out and each dropped item's name floats up from it, one after another; a dropped region egg is shown the same way as any other drop. |
+| A physical part that misses | Its line reads "MISS" in a lighter red, smaller than a damage number, drifting up and aside without a burst. When no part of the strike hits, the target plays no hit reaction: the hero dodges and the monster hops back, as the pose requirements say. Magic parts never show "MISS". |
+| The hero's skill | The skill's name above the hero's head as "Skill names over the caster" says, the pose of "Hero poses", and the seal glow of the skill rail. |
+| Reward with drops | The monster plays its defeat and each dropped item's name floats up from where it stood, one after another; a dropped region egg is shown the same way as any other drop. |
 | Level up | "升級！" above the hero and the level in the status box glows; the HP and SP bars are full. |
-| The hero is defeated, then rests | The monster is gone and the hero lies grey; a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
+| The hero is defeated, then rests | The monster is gone and the hero shows its down frame; a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
 | A rest without defeat | A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
-| Escape | The hero turns and runs off the left edge. |
+| Escape | The hero turns, showing its walking frame mirrored to face left, and runs off the left edge. |
 | Timeout | Both step back and a red seal reads "膠著". |
-| Potion | A green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
+| Potion | The hero shows its drinking frame for one action, with no separate flask picture, and a green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
 | Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
-| Pet enters | The shared pet silhouette appears at the place the stage already uses for the pet, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
+| Pet enters | The shared pet silhouette appears behind the hero, its feet centred at x 52 and 6 above the ground line and drawn under the hero's sprite, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
 | The pet's hit | The pet plays the existing pet-attack motion; the monster reacts and the damage numbers show as for the hero's hit. |
 | The monster's hit on the pet | The pet plays the existing flash it used for a guard and stays in its place; the damage numbers of the strike float up at the pet's place with the same colours, sizes and "MISS" rules as over the hero, nothing shows over the hero, and the pet's bar drops to `targetHealthPointsAfter`. |
 | The pet's skill | No plate on the stage (the battle log names the skill); HP it restores to itself shows as a green "+N HP" at the pet's place, in the style of the potion text. |
 | Pet idle | The pet's picture is greyed, with the grey of a retired pet and without fading, until the next round begins; the same for a failed vigor roll and for a stun carried into the round. |
-| An attack lost to a stun | The stunned attacker — the hero, the monster or the pet — does not play the attack motion and the 暈眩 plate shows at its own place for as long as a skill-name plate shows. |
+| An attack lost to a stun | The stunned attacker — the hero, the monster or the pet — does not play the attack motion and the 暈眩 plate shows at its own place for one action (0.5 seconds). |
 | A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the white true-damage number floats up at the pet's place and the pet's bar drops to `opponentHealthPointsAfter`. |
 | Pet defeated | The pet turns grey and fades out with its name and bar (the existing retire animation), and nothing of the pet is shown for the rest of the fight. |
 | The fight ends | A pet still on the field is removed with the fight; it is not shown between fights. |
@@ -575,10 +575,16 @@ Before the first encounter is played, the stage SHALL show no monster and no nam
 - **WHEN** an encounter with 史萊姆, `monsterLevel` 2 and 40 of 40 HP is played
 - **THEN** the name plate shows "史萊姆", "Lv 2" and a full HP bar
 
-#### Scenario: Shared pictures
+#### Scenario: Each job and monster shows its own sprite
 
-- **WHEN** a mage meets 飛兔 and later a warrior meets 史萊姆
-- **THEN** both fights show the same hero picture and the same monster picture
+- **GIVEN** the manifest has `job-battle-sprites/job-7-female`, `job-battle-sprites/job-6-male`, `monster-battle-sprites/monster-1001` and `monster-battle-sprites/monster-1002`
+- **WHEN** a female 術士 (`job-7`) meets `monster-1001` and later a male 戰士 (`job-6`) meets `monster-1002`
+- **THEN** the first fight shows the sprites `job-7-female` and `monster-1001`, and the second shows `job-6-male` and `monster-1002`
+
+#### Scenario: The pet does not move the hero
+
+- **WHEN** a pet-enter event is played
+- **THEN** the hero stays with its feet centred at x 124 and the pet silhouette is shown with its feet centred at x 52
 
 #### Scenario: Defeat then rest
 
@@ -624,239 +630,6 @@ Before the first encounter is played, the stage SHALL show no monster and no nam
 
 - **WHEN** a reward with the drops 鐵礦石 and 毒蜂的針 is played
 - **THEN** "鐵礦石" floats up first and "毒蜂的針" after it
-
-
-<!-- @trace
-source: region-liberation
-updated: 2026-12-23
-code:
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
-  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
-  - admin/src/content/world/PlaceListPage.tsx
-  - frontend/src/api/worldData.ts
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
-  - frontend/src/api/adventureData.ts
-  - frontend/src/ui/adventure/AdventureMap.css
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStar.cs
-  - backend/EndlessBattle.Domain/World/AreaStars.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
-  - admin/src/content/shared/DropList.tsx
-  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
-  - admin/src/content/world/AreaStarFields.tsx
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
-  - admin/src/report/compare.ts
-  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - admin/src/content/world/testData.ts
-  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
-  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
-  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
-  - admin/src/content/monsters/testData.ts
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
-  - admin/src/content/shared/drops.ts
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
-  - frontend/src/assets/adventure/star-lock.webp
-  - admin/src/content/world/WorldVo.ts
-  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - frontend/src/assets/adventure/star-off.webp
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Domain/World/Recommendation.cs
-  - backend/EndlessBattle.Tests/TestContent/world.json
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
-  - CLAUDE.md
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
-  - backend/EndlessBattle.Domain/World/EncounterRow.cs
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - docs/art/prompts/demo/MonsterCentral.md
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
-  - frontend/src/game/world.ts
-  - frontend/src/ui/adventure/AreaStarCapsule.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/db/ddl/V000000042__drop_character_area_passes.sql
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Domain/World/LiberationMission.cs
-  - frontend/src/ui/adventure/AreaStarCapsule.css
-  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
-  - frontend/src/assets/adventure/star-on.webp
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
-  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
-  - admin/src/content/encounters/EncounterConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
-  - backend/content/world.json
-  - frontend/src/api/companionData.ts
-  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - frontend/src/game/honour.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - admin/src/content/encounters/EncounterVo.ts
-  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
-  - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
-  - frontend/src/ui/adventure/testing.ts
-  - admin/src/content/items/itemFormValues.ts
-  - admin/src/content/items/ItemConverter.ts
-  - backend/EndlessBattle.Domain/World/PlaceMove.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
-  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
-  - frontend/src/assets/adventure/star-next.webp
-  - frontend/src/ui/adventure/renderAdventure.tsx
-  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - admin/src/content/world/WorldConverter.ts
-  - frontend/src/game/companions.ts
-  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
-  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
-  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
-  - frontend/src/ui/adventure/AdventureScreen.css
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
-  - docs/art/prompts/demo/MonsterRest.md
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
-  - admin/src/content/encounters/EncounterListPage.tsx
-  - admin/src/content/monsters/MonsterVo.ts
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - frontend/src/ui/honour/testing.ts
-  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
-  - backend/EndlessBattle.Domain/World/MonsterPool.cs
-  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Domain/World/AreaKeys.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - docs/art/prompts/demo/AssetsJ.md
-  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
-  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/world/AreaListPage.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/encounters/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/db/ddl/V000000043__add_character_area_stars.sql
-  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/useAdventureLoop.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
-  - frontend/src/ui/adventure/LiberationSlip.css
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/StarWorld.cs
-tests:
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/api/worldData.test.ts
-  - admin/src/content/world/WorldPages.test.tsx
-  - frontend/src/game/world.test.ts
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/game/keptOfflineReport.test.ts
-  - frontend/src/game/companions.test.ts
-  - frontend/src/game/offlineSummary.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/bagText.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/ui/adventure/AreaStars.test.tsx
-  - frontend/src/api/rebirthData.test.ts
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - admin/src/report/compare.test.ts
-  - admin/src/content/encounters/EncounterPages.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/adventure/LocationStars.test.tsx
--->
 
 ---
 ### Requirement: Battle log
@@ -5644,3 +5417,265 @@ tests:
   - frontend/src/api/companionData.test.ts
   - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
+
+---
+### Requirement: Battle sprites on the stage
+
+The stage SHALL draw the hero from the battle sprite sheet of the `job-battle-sprites` category with the key `<jobId>-male` or `<jobId>-female` by the character's sex (the key the portraits use), and the monster from the sheet of the `monster-battle-sprites` category with the encounter's `monsterId` as the key, both obtained only through the battle sprite lookup of the `content-assets` capability. A job or a monster without a sheet in the manifest, and a sheet that fails to load, SHALL be drawn with the generic sheet of its category; the name plate and the battle log SHALL keep the real name. A combatant SHALL NOT be drawn before its sheet has loaded.
+
+Every sprite SHALL be drawn at half the size of its cell, showing one frame at a time, with the frame's horizontal centre on the combatant's standing x and the row at `anchorY` of the cell height on the ground line. The hero SHALL stand at x 124 of the 390-wide stage and the monster at x 292 unless "Large and hovering monsters keep clear of the edge and the name plate" moves it. The frames SHALL be numbered left to right, top to bottom: for a job 0 idle, 1 unused, 2 walking, 3 raised, 4 swing, 5 charging, 6 hit, 7 dodge, 8 down, 9 victory, 10 casting, 11 drinking; for a monster 0 idle, 1 lunge, 2 casting, 3 hit, 4 down.
+
+#### Scenario: A job without a sheet shows the generic job sprite
+
+- **GIVEN** the manifest has no `job-battle-sprites/job-13-male`
+- **WHEN** a male 祈禱師 (`job-13`) is on the stage
+- **THEN** the hero is drawn with the generic job sheet and its sheet data
+
+#### Scenario: A monster without a sheet keeps its name
+
+- **GIVEN** the manifest has no `monster-battle-sprites/monster-9`
+- **WHEN** an encounter with `monster-9` named 飛兔 is played
+- **THEN** the monster is drawn with the generic monster sheet and the name plate reads 飛兔
+
+#### Scenario: A sheet that fails to load
+
+- **GIVEN** the manifest has `monster-battle-sprites/monster-1001`
+- **WHEN** its image fails to load
+- **THEN** the monster is drawn with the generic monster sheet and the generic sheet's data
+
+#### Scenario: Where a frame is drawn
+
+##### Example: placement from the sheet data, ground line at y 294
+
+| Sheet | Standing x | Drawn width × height | Left edge | Top edge |
+| --- | --- | --- | --- | --- |
+| cell 400×342, `anchorY` 0.9357 | 124 | 200×171 | 24 | 294 − 342 × 0.9357 × 0.5 = 134 (rounded) |
+| cell 295×269, `anchorY` 0.9182 | 292 | 147.5×134.5 | 218.25 | 294 − 269 × 0.9182 × 0.5 = 170.5 (rounded to 0.5) |
+
+- **WHEN** the idle frame of the sheet is placed for a combatant standing at that x
+- **THEN** the frame's box is as in the table
+
+---
+### Requirement: Which frames a strike plays
+
+For an attack event that is not `stunned`, the stage SHALL choose the attacker's motion from the event's `parts`. For the hero: when every part's `kind` is `Physical` the hero SHALL play the physical strike (raised frame, then swing frame); when every part's `kind` is `Magic` the hero SHALL play the cast (casting frame); when the parts have both kinds the hero SHALL play the physical strike if the character's `dominantAttackKind` is `Physical` and the cast if it is `Magic`. For the monster: when every part's `kind` is `Magic` the monster SHALL play the cast (casting frame, in place); otherwise it SHALL play the lunge. A `stunned` attack event SHALL play no motion. The pet's attack keeps its existing motion.
+
+#### Scenario: The hero's motion by parts and job
+
+##### Example: hero attack events
+
+| Parts (`kind`) | `dominantAttackKind` | Motion |
+| --- | --- | --- |
+| Physical | Physical | physical strike |
+| Physical | Magic | physical strike |
+| Magic | Magic | cast |
+| Magic | Physical | cast |
+| Physical, Magic | Physical | physical strike |
+| Physical, Magic | Magic | cast |
+| Physical (missed) | Physical | physical strike |
+| none, `stunned` true | Physical | none |
+
+- **WHEN** an attack event with `attacker` `Player` and those parts is played for a character with that `dominantAttackKind`
+- **THEN** the hero's motion is as in the table
+
+#### Scenario: The monster's motion by parts
+
+##### Example: monster attack events
+
+| Parts (`kind`) | Motion |
+| --- | --- |
+| Physical | lunge |
+| Magic | cast |
+| Physical, Magic | lunge |
+| none, `stunned` true | none |
+
+- **WHEN** an attack event with `attacker` `Monster` and those parts is played
+- **THEN** the monster's motion is as in the table
+
+---
+### Requirement: Hero poses
+
+The hero's frame and displacement SHALL be a function of the hero's current action and the time since that action began, computed without React, Pixi or the DOM. A strike SHALL land 225 milliseconds after its attack event. The hero SHALL show:
+
+| Situation | Frames |
+| --- | --- |
+| Nothing happening | Idle frame (0). |
+| Physical strike | Raised frame (3) from the attack event until the strike lands, moving toward the monster; swing frame (4) from the moment it lands; then the idle frame while returning to its standing place. |
+| A further attack event by the hero while a physical strike is still playing | The same strike continues with one more swing landing 225 milliseconds after that event, showing the raised frame briefly before it, without a new wind-up from the standing place. |
+| Cast | Casting frame (10) from the attack event until 90 milliseconds after the last strike of the cast lands, then the idle frame. |
+| The hero's skill, cast as an action (not `lasting`, not `triggered`) | For one action (0.5 seconds): the casting frame (10) when the skill's `role` is `Attack` and the character's `dominantAttackKind` is `Magic`; the charging frame (5) otherwise. |
+| A strike lands on the hero with at least one part hitting | Hit frame (6) for 340 milliseconds from the moment it lands. |
+| A strike on the hero with no part hitting | Dodge frame (7) for 250 milliseconds, beginning 75 milliseconds before the moment the strike would land. |
+| The hero is defeated | The hit frame of the strike that defeated it, then the down frame (8), kept until the next encounter or NPC; a rest after a defeat keeps the down frame. |
+| The monster is defeated | Victory frame (9) from 550 milliseconds after the defeat event until 1300 milliseconds after it, then the idle frame. |
+| Potion | Drinking frame (11) for one action. |
+| Escape | Walking frame (2), mirrored to face left, while the hero runs off. |
+| A rest without defeat | Idle frame. |
+
+A newer action of the hero SHALL replace the one in progress.
+
+#### Scenario: A single physical strike
+
+- **WHEN** an attack event with `attacker` `Player` and one physical part is played at time 0
+- **THEN** the hero shows the raised frame at 100 milliseconds, the swing frame at 225 milliseconds, and the idle frame at its standing place once the return has finished
+
+#### Scenario: A three-hit strike
+
+- **WHEN** attack events with `attacker` `Player` and physical parts are played at 0, 167 and 333 milliseconds
+- **THEN** the swing frame is shown from 225, from 392 and from 558 milliseconds, the hero does not return to its standing place between them, and it returns after the third
+
+#### Scenario: Frames for a skill cast
+
+##### Example: the hero's skill events, not lasting and not triggered
+
+| `role` | `dominantAttackKind` | Frame |
+| --- | --- | --- |
+| Support | Physical | charging (5) |
+| Support | Magic | charging (5) |
+| Attack | Physical | charging (5) |
+| Attack | Magic | casting (10) |
+
+- **WHEN** the skill event is played
+- **THEN** the hero shows the frame of the table for 0.5 seconds and then the idle frame
+
+#### Scenario: A lasting or triggered skill event changes no pose
+
+- **WHEN** a skill event with `caster` `Player` and `lasting` true, or `triggered` true, is played
+- **THEN** the hero's frame does not change
+
+#### Scenario: Hit and dodge
+
+##### Example: monster attack events played at time 0
+
+| Parts | Hero frame | From | Until |
+| --- | --- | --- | --- |
+| physical, hit | hit (6) | 225 ms | 565 ms |
+| physical, missed | dodge (7) | 150 ms | 400 ms |
+| physical missed and magic hit | hit (6) | 225 ms | 565 ms |
+
+- **WHEN** the event is played
+- **THEN** the hero shows that frame during that time and the idle frame after it
+
+#### Scenario: Victory
+
+- **WHEN** a defeat event with `loser` `Monster` is played at time 0
+- **THEN** the hero shows the victory frame from 550 milliseconds until 1300 milliseconds and the idle frame after that
+
+#### Scenario: Defeat then rest
+
+- **WHEN** the hero is defeated and the rest event with `defeated` true is played
+- **THEN** the hero shows the down frame through the rest, and the idle frame when the next encounter is played
+
+---
+### Requirement: Monster poses
+
+The monster's frame and displacement SHALL be a function of its current action and the time since that action began, computed without React, Pixi or the DOM. A monster's strike SHALL land 225 milliseconds after its attack event. The monster SHALL show:
+
+| Situation | Frames |
+| --- | --- |
+| Nothing happening | Idle frame (0). |
+| Lunge | Lunge frame (1) from the attack event until it is back at its standing place 500 milliseconds later, reaching the hero at 225 milliseconds. |
+| Cast (an attack whose parts are all magic) | Casting frame (2) in place for one action. |
+| The monster's skill, cast as an action (not `lasting`, not `triggered`) | Casting frame (2) in place for one action. |
+| A strike lands on the monster with at least one part hitting | Hit frame (3) with a white flash for 300 milliseconds from the moment it lands. |
+| A strike by the hero on the monster with no part hitting | Idle frame, hopping back and returning within 300 milliseconds, beginning 60 milliseconds before the moment the strike would land. |
+| The monster is defeated | From the moment the defeating strike lands (225 milliseconds after the defeat event): the hit frame, then the down frame (4), fading out, gone 1100 milliseconds later. |
+
+A monster with `hover` in its sheet data SHALL be drawn `hover` × 0.5 above the ground line in every frame except the down frame, which SHALL be drawn on the ground line. A newer action of the monster SHALL replace the one in progress, except that an attack event played while a lunge is still on its way to or at the hero SHALL continue that lunge instead of starting it again: the monster stays at the contact point for the further strike, which lands 225 milliseconds after its own event, and returns to its standing place after the last one. The pet's strikes on the monster SHALL keep their existing timing.
+
+#### Scenario: A lunge
+
+- **WHEN** an attack event with `attacker` `Monster` and one physical part is played at time 0
+- **THEN** the monster shows the lunge frame from 0 to 500 milliseconds, is at the contact point at 225 milliseconds, and shows the idle frame at its standing place after 500 milliseconds
+
+#### Scenario: A two-strike lunge continues
+
+- **WHEN** two attack events with `attacker` `Monster` and one physical part each are played at times 0 and 250 milliseconds
+- **THEN** the monster is at the contact point at 225 milliseconds, is still at the contact point at 300 and at 475 milliseconds without having returned to its standing place in between, and is back at its standing place showing the idle frame after the second strike's lunge ends
+
+#### Scenario: A monster's skill
+
+- **WHEN** a skill event with `caster` `Monster`, not lasting and not triggered, is played
+- **THEN** the monster shows the casting frame for 0.5 seconds and then the idle frame
+
+#### Scenario: Hit, miss and defeat
+
+##### Example: hero attack events played at time 0
+
+| Event | Monster frame | From | Until |
+| --- | --- | --- | --- |
+| one physical part, hit | hit (3) | 225 ms | 525 ms |
+| one physical part, missed | idle (0), hopping back | 165 ms | 465 ms |
+| a hit followed by the defeat event at the same time | hit (3), then down (4) | 225 ms | gone at 1325 ms |
+
+- **WHEN** the events are played
+- **THEN** the monster shows those frames during those times
+
+#### Scenario: A hovering monster
+
+##### Example: a sheet with `hover` 90, ground line at y 294
+
+| Frame | Feet row drawn at y |
+| --- | --- |
+| idle | 249 |
+| lunge | 249 |
+| hit | 249 |
+| down | 294 |
+
+- **WHEN** the monster shows that frame at its standing place
+- **THEN** the row at `anchorY` is drawn at that y
+
+---
+### Requirement: Skill names over the caster
+
+When the hero casts a skill as an action (a skill event with `caster` `Player`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in large text above the hero's head for one action (0.5 seconds) and SHALL NOT show the dark skill plate. When the monster casts a skill as an action (a skill event with `caster` `Monster`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in the same way above the monster's head, and the monster's name plate SHALL stay visible. The hero's skill name SHALL be centred at x = 130 − (292 − the monster's standing x) and 150 above the ground line, so it moves left by as much as a large monster stands left of 292. The monster's skill name SHALL be centred on the monster's standing x, at a height above the ground line of the larger of 150 and (`hover` + `idleHeight`) × 0.5 + 22. A skill name SHALL be 30px, and 26px when it has five or more characters. A pet's skill, a lasting event and a triggered event SHALL show no name on the stage.
+
+#### Scenario: Whose skills show a name
+
+##### Example: skill events named 爆氣
+
+| `caster` | `lasting` | `triggered` | Name on the stage |
+| --- | --- | --- | --- |
+| Player | false | false | 爆氣 above the hero |
+| Monster | false | false | 爆氣 above the monster |
+| Pet | false | false | none |
+| Player | true | false | none |
+| Monster | false | true | none |
+
+- **WHEN** the skill event is played
+- **THEN** the stage shows the name as in the table, for 0.5 seconds
+
+---
+### Requirement: Large and hovering monsters keep clear of the edge and the name plate
+
+The monster SHALL stand at x = the smaller of 292 and 390 − 4 − `rightReach` × 0.5, where `rightReach` comes from its sheet data, so no frame of its sprite passes the right edge of the stage; the point where its lunge meets the hero SHALL be computed from where it actually stands. The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name.
+
+#### Scenario: Where a monster stands, where its plate sits and where the skill names go
+
+##### Example: sheet data to placement
+
+| `rightReach` | `hover` | `idleHeight` | Standing x | Plate left edge | Plate top above the ground line | Monster skill name centre above the ground line | Hero skill name centre x |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 140 | none | 200 | 292 | 218 | 22 | 150 | 130 |
+| 188 | none | 200 | 292 | 218 | 22 | 150 | 130 |
+| 238 | none | 300 | 267 | 193 | 22 | 172 | 105 |
+| 262 | none | 316 | 255 | 181 | 22 | 180 | 93 |
+| 120 | 90 | 160 | 292 | 218 | 22 | 150 | 130 |
+| 150 | 40 | 324 | 292 | 218 | 22 | 204 | 130 |
+| 232 | none | 354 | 270 | 196 | 22 | 199 | 108 |
+
+- **WHEN** an encounter with a monster whose sheet has that data is played and each side casts a skill
+- **THEN** the monster stands at that x, its name plate is placed as in the table, and the two skill names are centred as in the table
+
+#### Scenario: Skill name size by length
+
+##### Example: names
+
+| Name | Size |
+| --- | --- |
+| 爆氣 | 30px |
+| 鬥氣解放 | 30px |
+| 瘟疫的微笑 | 26px |
+
+- **WHEN** the skill's name is shown over its caster
+- **THEN** the text has that size

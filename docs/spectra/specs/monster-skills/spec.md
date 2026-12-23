@@ -576,7 +576,7 @@ tests:
 ---
 ### Requirement: The stage and log show monster skills
 
-The battle log SHALL describe a monster's skill with the monster's name and the amounts it healed, restored, dealt and removed, and SHALL NOT describe the monster's costs. The battle stage SHALL show a monster's cast as a cyan plate with the skill's name over the monster, with no full-screen flash, and SHALL update both sides' HP from the event. A stunned player SHALL be shown with a muted 暈眩 plate over the player and a log line.
+The battle log SHALL describe a monster's skill with the monster's name and the amounts it healed, restored, dealt and removed, and SHALL NOT describe the monster's costs. The battle stage SHALL show a monster's cast (a skill event with caster `Monster` that is neither lasting nor triggered) with the monster's casting frame and the skill's name in large text over the monster's head, as the `adventure-screen` capability's "Monster poses" and "Skill names over the caster" say, with no plate and no full-screen flash, and SHALL update both sides' HP from the event. A stunned player SHALL be shown with a 暈眩 plate over the player and a log line.
 
 #### Scenario: Log lines for a monster's skill
 
@@ -603,12 +603,12 @@ The battle log SHALL describe a monster's skill with the monster's name and the 
 #### Scenario: Stage effects of a monster's cast
 
 - **WHEN** a skill event with caster `Monster` and name 爆氣 is shown, not lasting
-- **THEN** the stage effects are one cyan plate 爆氣 over the monster, with no skill flash
+- **THEN** the monster shows its casting frame and the name 爆氣 over its head for 0.5 seconds, with no plate and no skill flash
 
 #### Scenario: Stage effects of a stunned player
 
 - **WHEN** an attack event has attacker `Player` and stunned true
-- **THEN** the stage effects are one muted plate 暈眩 over the player
+- **THEN** the stage shows one 暈眩 plate over the player and the hero plays no attack motion
 
 #### Scenario: Stage HP follows a monster's skill
 
@@ -629,58 +629,3 @@ The battle log SHALL describe a monster's skill with the monster's name and the 
 - **GIVEN** a skill event with caster `Monster`
 - **WHEN** the adventure summary counts skills cast
 - **THEN** the event is not counted as a skill cast
-
-<!-- @trace
-source: monster-skills
-updated: 2026-11-07
-code:
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - docs/research/wog45/gaps.md
-  - frontend/src/ui/bagWidgets.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/monster-skills.json
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/ui/BagScreen.tsx
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/content/monster-skills.json
-  - backend/content/skills.json
-  - frontend/src/api/schema.ts
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
-  - README.md
-tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/stageModel.test.ts
--->
