@@ -740,7 +740,7 @@
   }
 }
 
-/* 寵物站在主角後方，腳底中心 x 52、地面線上 6 */
+/* 寵物站在主角後方，腳底中心 x 44、地面線上 6 */
 .adventure-pet {
   position: absolute;
   left: calc(var(--adventure-pet-x) - 31px);

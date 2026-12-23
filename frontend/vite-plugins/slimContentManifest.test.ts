@@ -37,7 +37,13 @@ describe("slimContentManifest", () => {
       anchorY: 0.9048,
       hover: 90,
       idleHeight: 160,
-      rightReach: 120,
+      frameReach: [
+        [92, 96],
+        [130, 120],
+        [88, 104],
+        [90, 98],
+        [110, 118],
+      ],
     }
     const file = "monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp"
 
