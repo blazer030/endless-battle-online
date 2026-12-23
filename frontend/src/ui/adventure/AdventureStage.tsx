@@ -13,6 +13,7 @@ import {
   AdventureActionMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
+  EscapeDustPuffMilliseconds,
   LevelUpMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
@@ -21,7 +22,6 @@ import {
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
   RibbonMilliseconds,
-  FightIntervalMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import petArt from "../../assets/companions/pet-silhouette.webp"
@@ -33,7 +33,8 @@ import {
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
-import { heroPose, type HeroMotion } from "../../game/heroPose"
+import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
+import type { March } from "../../game/march"
 import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
 import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
@@ -42,8 +43,8 @@ import "./AdventureStage.css"
 
 export type StageMark = { id: number; cue: StageCue }
 
-// 主角與怪物的動作時間軸
-export type StageMotions = { hero: HeroMotion; monster: MonsterMotion }
+// 主角與怪物的動作時間軸、行進的速度與距離
+export type StageMotions = { hero: HeroMotion; monster: MonsterMotion; march: March }
 
 // heroKey 是主角的戰鬥圖鍵（跟立繪同一套）；location 給住宿牌寫回到哪裡
 type Props = {
@@ -155,7 +156,7 @@ const durations = {
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
-  "--adventure-fight-interval-duration": `${FightIntervalMilliseconds}ms`,
+  "--adventure-dust-duration": `${EscapeDustPuffMilliseconds}ms`,
 } as CSSProperties
 
 // 怪物、影子與名牌
@@ -240,6 +241,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
     "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
     "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,
   }
+  const shadow = useRef<HTMLElement>(null)
   const petAttack = latest(marks, "petAttack")
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
   const monsterHit = landed(latestHitOn(marks, "monster"))
@@ -267,9 +269,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
           hit={monsterHit}
         />
       )}
-      <i
-        className={`adventure-shadow adventure-shadow--hero${state.playerEscaped ? " adventure-shadow--escaping" : ""}`}
-      />
+      <i ref={shadow} className="adventure-shadow adventure-shadow--hero" />
       {petName !== null && (
         <div className={`adventure-pet${petRetired}${petIdle}`}>
           <div
@@ -285,13 +285,17 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
           </div>
         </div>
       )}
-      <div
-        className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}`}
-      >
+      <div className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}`}>
         <BattleSpriteFigure
           sprite={heroSprite}
           label="主角"
-          poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now)}
+          poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now, motions.march)}
+          onPose={(_, __, now) => {
+            const { dx, opacity } = heroShadow(motions.hero, now)
+            if (shadow.current === null) return
+            shadow.current.style.transform = `translateX(${dx}px)`
+            shadow.current.style.opacity = String(opacity)
+          }}
         />
       </div>
       {petName !== null && (
@@ -403,8 +407,15 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
       )}
       {state.playerEscaped && (
         <>
-          <i className="adventure-dust" />
-          <i className="adventure-dust adventure-dust--later" />
+          {escapeDust.map(({ at, dx }) => (
+            <i
+              key={at}
+              className="adventure-dust"
+              style={
+                { "--adventure-dust-shift": `${dx}px`, animationDelay: `${at}ms` } as CSSProperties
+              }
+            />
+          ))}
         </>
       )}
       {state.rest !== null && <RestPlate rest={state.rest} location={location} />}

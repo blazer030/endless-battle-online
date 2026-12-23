@@ -1,6 +1,7 @@
 import type { BattleEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
 import { HeroStandingX } from "./battleSprites"
+import { marchAt, walkPose, type March } from "./march"
 import {
   arc,
   currentAction,
@@ -22,6 +23,13 @@ import {
 } from "./stageModel"
 import {
   AdventureActionMilliseconds,
+  EscapeComeBackMilliseconds,
+  EscapeDustMilliseconds,
+  EscapeMarchStartMilliseconds,
+  EscapeReturnedMilliseconds,
+  EscapeRunMilliseconds,
+  EscapeTurnBackMilliseconds,
+  EscapeTurnMilliseconds,
   HeroCastKickMilliseconds,
   HeroCastLeanMilliseconds,
   HeroDodgeLeadMilliseconds,
@@ -58,7 +66,7 @@ const Frame = {
 type HeroAction = { readonly startsAt: number } & (
   | { readonly type: HeroAttackMotion; readonly impacts: readonly number[] }
   | { readonly type: "skill"; readonly motion: SkillMotion }
-  | { readonly type: "hit" | "dodge" | "victory" | "defeated" | "potion" }
+  | { readonly type: "hit" | "dodge" | "victory" | "defeated" | "potion" | "escape" }
 )
 
 // 主角的動作時間軸，時間是播出的毫秒數
@@ -156,6 +164,59 @@ const potionPose = (elapsed: number): Pose | null =>
     ? null
     : { ...still, frame: Frame.drinking, dy: smallHop(elapsed) }
 
+// 跑到舞台左緣外多遠
+const EscapeDistance = HeroStandingX + 80
+const EscapeGone = EscapeTurnMilliseconds + EscapeRunMilliseconds
+// 轉身小跳的高度；跑出去與滑回來的起伏、前傾（弧度，都朝左）
+const EscapeTurnHop = 6
+const EscapeRunBob = 5
+const EscapeRunLean = -0.08
+const EscapeComeBackBob = 4
+const EscapeComeBackLean = -0.04
+
+// 跑出去時離站位多遠
+const escapeRunDistance = (elapsed: number) =>
+  -EscapeDistance * easeIn(progress(elapsed, EscapeTurnMilliseconds, EscapeRunMilliseconds))
+
+// 跑的時候腳邊揚起的煙塵：各在什麼時候、那時主角離站位多遠
+export const escapeDust = EscapeDustMilliseconds.map((at) => ({ at, dx: escapeRunDistance(at) }))
+
+// 轉身往左跑出畫面、鏡頭追過去時從左邊滑回站位、站一下再轉回右邊
+const escapePose = (elapsed: number): Pose | null => {
+  if (elapsed >= EscapeMarchStartMilliseconds) return null
+  const facingLeft = { ...still, mirrored: true }
+  const running = { ...facingLeft, frame: Frame.walking }
+  if (elapsed < EscapeTurnMilliseconds)
+    return { ...facingLeft, dy: -EscapeTurnHop * arc(elapsed / EscapeTurnMilliseconds) }
+  if (elapsed < EscapeGone) {
+    const run = progress(elapsed, EscapeTurnMilliseconds, EscapeRunMilliseconds)
+    return {
+      ...running,
+      dx: escapeRunDistance(elapsed),
+      dy: -EscapeRunBob * Math.abs(arc(run * 4)),
+      tilt: EscapeRunLean,
+    }
+  }
+  if (elapsed < EscapeComeBackMilliseconds)
+    return { ...running, dx: -EscapeDistance, tilt: EscapeRunLean, opacity: 0 }
+  if (elapsed < EscapeReturnedMilliseconds) {
+    const back = progress(
+      elapsed,
+      EscapeComeBackMilliseconds,
+      EscapeReturnedMilliseconds - EscapeComeBackMilliseconds,
+    )
+    return {
+      ...running,
+      dx: -EscapeDistance * (1 - easeOut(back)),
+      dy: -EscapeComeBackBob * Math.abs(arc((elapsed / 1000) * 2.4)),
+      tilt: EscapeComeBackLean,
+    }
+  }
+  if (elapsed < EscapeTurnBackMilliseconds) return facingLeft
+  const turn = progress(elapsed, EscapeTurnBackMilliseconds, EscapeTurnMilliseconds)
+  return { ...still, dy: -EscapeTurnHop * arc(turn) }
+}
+
 const actionPose = (action: HeroAction, elapsed: number, monsterX: number): Pose | null => {
   switch (action.type) {
     case "strike":
@@ -172,6 +233,8 @@ const actionPose = (action: HeroAction, elapsed: number, monsterX: number): Pose
       return victoryPose(elapsed)
     case "potion":
       return potionPose(elapsed)
+    case "escape":
+      return escapePose(elapsed)
     // 躺到時間軸清掉（下一場遭遇、NPC）為止
     case "defeated":
       return hitPose(elapsed) ?? downPose
@@ -230,11 +293,12 @@ export const playOnHero = (
   now: number,
 ): HeroMotion => {
   switch (event.type) {
-    // 換一場或跑掉：還沒播完的動作全部收掉
+    // 換一場：還沒播完的動作全部收掉
     case "encounter":
     case "npc":
-    case "escape":
       return restingHero
+    case "escape":
+      return [{ type: "escape", startsAt: now }]
     // 戰敗後的住宿仍躺著
     case "rest":
       return event.defeated ? motion : restingHero
@@ -256,14 +320,14 @@ export const playOnHero = (
   }
 }
 
-// 主角此刻的樣子：有動作照動作，沒有就看舞台狀態。monsterX 是怪物的站位，揮擊照它算衝多遠
+// 主角此刻的樣子：有動作照動作，沒有就看舞台狀態，兩場之間走路。monsterX 是怪物的站位，揮擊照它算衝多遠
 export const heroPose = (
   motion: HeroMotion,
-  state: Pick<StageState, "playerDown" | "playerEscaped">,
+  state: Pick<StageState, "playerDown">,
   monsterX: number,
   now: number,
+  march: March,
 ): Pose => {
-  if (state.playerEscaped) return { ...still, frame: Frame.walking }
   // 沒倒下（例如接回等待的畫面）時不演倒下
   const actions = state.playerDown ? motion : motion.filter((action) => action.type !== "defeated")
   const current = currentAction(actions, now)
@@ -271,5 +335,21 @@ export const heroPose = (
   if (acting !== null) return acting
   // 倒下的那一擊還沒打到之前先站著；時間軸裡沒有那一擊（例如重新進頁面）就直接躺著
   const falling = actions.some((action) => action.type === "defeated")
-  return state.playerDown && !falling ? downPose : idlePose(now)
+  if (state.playerDown && !falling) return downPose
+  const { speed, distance } = marchAt(march, now)
+  if (speed === 0) return idlePose(now)
+  const { bob, lean } = walkPose(distance, speed)
+  return { ...still, frame: Frame.walking, dy: bob, tilt: lean }
+}
+
+// 影子此刻離站位多遠、看不看得見：只有逃跑時跟著主角離開，主角跑回站位才再出現
+export const heroShadow = (motion: HeroMotion, now: number) => {
+  const inPlace = { dx: 0, opacity: 1 }
+  const current = currentAction(motion, now)
+  if (current?.type !== "escape") return inPlace
+  const elapsed = now - current.startsAt
+  if (elapsed >= EscapeReturnedMilliseconds) return inPlace
+  return elapsed < EscapeGone
+    ? { dx: escapeRunDistance(elapsed), opacity: 1 }
+    : { dx: -EscapeDistance, opacity: 0 }
 }

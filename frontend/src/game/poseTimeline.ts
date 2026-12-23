@@ -8,6 +8,8 @@ export type Pose = {
   readonly dy: number
   // 往右倒為正（弧度，以腳底為準）
   readonly tilt: number
+  // 整格左右翻：主角朝左
+  readonly mirrored: boolean
   readonly scaleX: number
   readonly scaleY: number
   readonly opacity: number
@@ -19,6 +21,7 @@ export const still: Pose = {
   dx: 0,
   dy: 0,
   tilt: 0,
+  mirrored: false,
   scaleX: 1,
   scaleY: 1,
   opacity: 1,

@@ -12,7 +12,7 @@ type Props = {
   // 這一刻的樣子，time 是 performance.now()
   poseAt: (sheet: SpriteSheet, time: number) => Pose
   // 每畫一幀通知一次，讓圖外面的東西（影子）跟著
-  onPose?: (sheet: SpriteSheet, pose: Pose) => void
+  onPose?: (sheet: SpriteSheet, pose: Pose, time: number) => void
 }
 
 // 一張戰鬥圖的一格，外層把腳底中線放在站位；每一幀問姿勢，直接寫行內樣式。圖載入完才畫
@@ -30,15 +30,16 @@ export const BattleSpriteFigure = ({ sprite, label, poseAt, onPose }: Props) => 
     if (!loaded) return
     let request = 0
     const draw = () => {
-      const pose = latestPoseAt.current(sheet, performance.now())
-      latestOnPose.current?.(sheet, pose)
+      const now = performance.now()
+      const pose = latestPoseAt.current(sheet, now)
+      latestOnPose.current?.(sheet, pose, now)
       const offset = frameOffset(sheet, pose.frame)
       const position = `${pixels(offset.x)} ${pixels(offset.y)}`
       if (figure.current !== null && whitening.current !== null) {
         figure.current.dataset.frame = String(pose.frame)
         figure.current.style.backgroundPosition = position
         figure.current.style.opacity = String(pose.opacity)
-        figure.current.style.transform = `translate(${pixels(pose.dx)}, ${pixels(pose.dy)}) scale(${pose.scaleX}, ${pose.scaleY})`
+        figure.current.style.transform = `translate(${pixels(pose.dx)}, ${pixels(pose.dy)}) rotate(${pose.tilt}rad) scale(${pose.mirrored ? -pose.scaleX : pose.scaleX}, ${pose.scaleY})`
         whitening.current.style.backgroundPosition = position
         whitening.current.style.opacity = String(pose.flash * HitFlashStrength)
       }

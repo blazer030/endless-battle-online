@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 import { attack, encounter, heroSkill } from "../ui/adventure/testing"
 import type { BattleEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
-import { heroPose, playOnHero, restingHero, type HeroMotion } from "./heroPose"
+import { heroPose, heroShadow, playOnHero, restingHero, type HeroMotion } from "./heroPose"
+import { freshMarch, playOnMarch, standingMarch } from "./march"
 
-const standing = { playerDown: false, playerEscaped: false }
+const standing = { playerDown: false }
+const stopped = standingMarch(0)
 
 // 依序在各個時刻（毫秒）播事件
 const played = (
@@ -17,10 +19,10 @@ const played = (
   )
 
 const frameAt = (motion: HeroMotion, now: number, state = standing) =>
-  heroPose(motion, state, 304, now).frame
+  heroPose(motion, state, 304, now, stopped).frame
 
 const atStandingPlace = (motion: HeroMotion, now: number) => {
-  const { dx, dy } = heroPose(motion, standing, 304, now)
+  const { dx, dy } = heroPose(motion, standing, 304, now, stopped)
   return dx === 0 && dy === 0
 }
 
@@ -72,7 +74,7 @@ describe("揮擊", () => {
       [392, even],
       [558, odd],
     ])
-      expect(heroPose(motion, standing, monsterX, landed)).toMatchObject({ frame: 4, dx })
+      expect(heroPose(motion, standing, monsterX, landed, stopped)).toMatchObject({ frame: 4, dx })
   })
 
   it("回位途中再出手，重新起手", () => {
@@ -82,7 +84,7 @@ describe("揮擊", () => {
     ])
 
     expect(frameAt(motion, 495)).toBe(3)
-    expect(Math.abs(heroPose(motion, standing, 304, 495).dx)).toBeLessThan(6)
+    expect(Math.abs(heroPose(motion, standing, 304, 495, stopped).dx)).toBeLessThan(6)
     expect(frameAt(motion, 714)).toBe(3)
     expect(frameAt(motion, 715)).toBe(4)
   })
@@ -234,15 +236,6 @@ describe("其他", () => {
     expect(frameAt(motion, 500)).toBe(0)
   })
 
-  it("逃跑時是行走格，還沒播完的動作收掉", () => {
-    const motion = played([
-      [0, attack()],
-      [100, { type: "escape", atSeconds: 1 }],
-    ])
-
-    expect(frameAt(motion, 100, { ...standing, playerEscaped: true })).toBe(2)
-  })
-
   it("沒倒下的住宿站著，還沒播完的動作收掉", () => {
     const motion = played([
       [0, attack()],
@@ -302,5 +295,49 @@ describe("其他", () => {
     ])
 
     expect(frameAt(motion, 100)).toBe(3)
+  })
+})
+
+describe("行進", () => {
+  // 規格 adventure-screen「Hero poses」Marching：半秒走 32，起伏與前傾照走過的距離算
+  it("走的時候是行走格，帶著起伏與前傾；停下來是待機", () => {
+    const walking = heroPose(restingHero, standing, 304, 500, freshMarch(0))
+
+    expect(walking).toMatchObject({ frame: 2, dx: 0 })
+    expect(walking.dy).toBeCloseTo(-0.8316, 4)
+    expect(walking.tilt).toBeCloseTo(0.044404, 5)
+    expect(heroPose(restingHero, standing, 304, 500, stopped)).toMatchObject({ frame: 0, tilt: 0 })
+  })
+})
+
+describe("逃跑", () => {
+  const escape: BattleEvent = { type: "escape", atSeconds: 1 }
+  const escaping = played([[0, escape]])
+  const followed = playOnMarch(stopped, escape, 0)
+
+  // 規格 adventure-screen「Where the hero is during an escape」：主角站 104
+  it.each([
+    [60, 0, 0, "left"],
+    [1020, -184, 2, "left"],
+    [1400, -184, 2, "left"],
+    [2300, 0, 0, "left"],
+    [2600, 0, 0, "right"],
+    [3200, 0, 2, "right"],
+  ])("逃跑後 %i 毫秒：離站位 %i、第 %i 格、朝 %s", (now, dx, frame, facing) => {
+    const pose = heroPose(escaping, standing, 304, now, followed)
+
+    expect(pose.dx).toBeCloseTo(dx, 6)
+    expect(pose).toMatchObject({ frame, mirrored: facing === "left" })
+  })
+
+  // 規格 adventure-screen「The hero's shadow leaves with an escaping hero」
+  it("影子跟著主角跑出去，回到站位才再出現；下一場遭遇立刻回來", () => {
+    expect(heroShadow(escaping, 570)).toEqual({ dx: -46, opacity: 1 })
+    expect(heroShadow(escaping, 1500).opacity).toBe(0)
+    expect(heroShadow(escaping, 2300)).toEqual({ dx: 0, opacity: 1 })
+    expect(heroShadow(playOnHero(escaping, encounter(), "Physical", 1500), 1500)).toEqual({
+      dx: 0,
+      opacity: 1,
+    })
   })
 })

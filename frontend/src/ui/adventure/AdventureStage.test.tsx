@@ -554,9 +554,8 @@ describe("AdventureStage", () => {
 
   // 住宿與 NPC 前面沒有遭遇：主角不能停在上一場倒下或逃跑的樣子
   it("AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter", () => {
-    const { container } = renderStage()
+    renderStage()
     loadSprites()
-    const hero = () => container.querySelector(".adventure-hero")
     const rest = {
       type: "rest",
       atSeconds: 2,
@@ -586,11 +585,12 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("group", { name: "旅行商人" })).toBeInTheDocument()
 
     act(() => play([encounter(), { type: "escape", atSeconds: 1 }, { ...rest, waitSeconds: 5 }]))
-    expect(hero()).not.toHaveClass("adventure-hero--escaping")
     expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
 
     act(() => play([encounter(), { type: "escape", atSeconds: 1 }, npc]))
-    expect(hero()).not.toHaveClass("adventure-hero--escaping")
+    act(() => vi.advanceTimersByTime(20))
+    expect(frameOf("主角")).toBe("0")
+    expect(picture("主角").style.transform).toContain("scale(1, ")
   })
 
   // 規格 Paid and unpaid rests
@@ -796,30 +796,36 @@ describe("AdventureStage", () => {
     )
   })
 
-  // 逃跑後主角轉身跑出左邊，下一場遭遇才回來
+  // 規格 The view follows an escaping hero：往左跑是翻過來的行走格；下一場遭遇立刻回來
   it("AdventureStage_RunsTheHeroOff_WhenTheHeroEscapes", () => {
-    const { container } = renderStage()
+    renderStage()
     act(() => play([encounter()]))
-    const hero = () => container.querySelector(".adventure-hero")
+    loadSprites()
 
     act(() => play([{ type: "escape", atSeconds: 1 }]))
-    expect(hero()).toHaveClass("adventure-hero--escaping")
+    act(() => vi.advanceTimersByTime(600))
+    expect(frameOf("主角")).toBe("2")
+    expect(picture("主角").style.transform).toContain("scale(-1, 1)")
 
     act(() => play([encounter()]))
-    expect(hero()).not.toHaveClass("adventure-hero--escaping")
+    act(() => vi.advanceTimersByTime(20))
+    expect(frameOf("主角")).toBe("0")
   })
 
   // 規格 The hero's shadow leaves with an escaping hero
   it("AdventureStage_TheHerosShadowLeavesWithTheHero_UntilTheNextEncounter", () => {
     const { container } = renderStage()
     act(() => play([encounter()]))
-    const shadow = () => container.querySelector(".adventure-shadow--hero")
+    loadSprites()
+    const shadow = () => container.querySelector<HTMLElement>(".adventure-shadow--hero")
 
     act(() => play([{ type: "escape", atSeconds: 1 }]))
-    expect(shadow()).toHaveClass("adventure-shadow--escaping")
+    act(() => vi.advanceTimersByTime(1500))
+    expect(shadow()?.style.opacity).toBe("0")
 
     act(() => play([encounter()]))
-    expect(shadow()).not.toHaveClass("adventure-shadow--escaping")
+    act(() => vi.advanceTimersByTime(20))
+    expect(shadow()?.style.opacity).toBe("1")
   })
 
   // 出手提示 0.8 秒後過期，帶倒下、逃跑、退場的那一層不能重掛，否則淡出會從頭再播一次
@@ -835,11 +841,7 @@ describe("AdventureStage", () => {
       ".adventure-shadow--monster.adventure-defeated",
       [attack({ attacker: "Monster" }), { type: "defeat", atSeconds: 1, loser: "Monster" }],
     ],
-    [
-      "the hero's escape",
-      ".adventure-hero--escaping",
-      [attack(), { type: "escape", atSeconds: 1 }],
-    ],
+    ["the dust of an escape", ".adventure-dust", [attack(), { type: "escape", atSeconds: 1 }]],
     [
       "the pet's retirement",
       "div.adventure-pet--retired:not(.adventure-pet-plate)",

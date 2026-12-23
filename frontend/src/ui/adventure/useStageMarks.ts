@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
 import type { AttackKind } from "../../game/character"
 import { playOnHero, restingHero } from "../../game/heroPose"
+import { freshMarch, playOnMarch } from "../../game/march"
 import { playOnMonster, restingMonster } from "../../game/monsterPose"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
@@ -40,12 +41,17 @@ const markMilliseconds = (cue: StageCue) => {
   }
 }
 
-const resting: StageMotions = { hero: restingHero, monster: restingMonster }
+// 剛進舞台或剛換地點：主角等速走
+const freshMotions = (): StageMotions => ({
+  hero: restingHero,
+  monster: restingMonster,
+  march: freshMarch(performance.now()),
+})
 
 // 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉；
-// 主角與怪物的動作另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
+// 主角與怪物的動作、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
 export const useStageMarks = (dominantAttackKind: AttackKind) => {
-  const [motions, setMotions] = useState(resting)
+  const [motions, setMotions] = useState(freshMotions)
   const [marks, setMarks] = useState<readonly StageMark[]>([])
   const nextId = useRef(0)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
@@ -76,9 +82,10 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     const now = performance.now()
     setMotions((current) =>
       events.reduce<StageMotions>(
-        ({ hero, monster }, event) => ({
+        ({ hero, monster, march }, event) => ({
           hero: playOnHero(hero, event, dominantAttackKind, now),
           monster: playOnMonster(monster, event, dominantAttackKind, now),
+          march: playOnMarch(march, event, now),
         }),
         current,
       ),
@@ -89,7 +96,7 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     for (const timer of timers.current) clearTimeout(timer)
     timers.current.clear()
     setMarks([])
-    setMotions(resting)
+    setMotions(freshMotions())
   }
   return { marks, motions, show, clear }
 }

@@ -198,3 +198,12 @@ export const MonsterEntranceLeanRadians = 0.09
 export const MonsterEntranceLeanMilliseconds = 420
 export const MonsterEntranceRecoilRadians = 0.07
 export const MonsterEntranceRecoilMilliseconds = 280
+// 逃跑的主角：轉身小跳多久、跑到畫面外多久、什麼時候從左邊滑回來（回到站位是 EscapeReturnedMilliseconds）、
+// 什麼時候轉回右邊
+export const EscapeTurnMilliseconds = 120
+export const EscapeRunMilliseconds = 900
+export const EscapeComeBackMilliseconds = 1_400
+export const EscapeTurnBackMilliseconds = 2_450
+// 逃跑時腳邊揚起的三團煙塵：各在什麼時候、每團多久
+export const EscapeDustMilliseconds = [120, 340, 560]
+export const EscapeDustPuffMilliseconds = 600
