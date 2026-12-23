@@ -503,3 +503,40 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 鏡射：Gemini 可能照貼鏡射版，還會搞混朝向。
     - 完全不附圖 1：Gemini 會照立繪畫成寫實比例，四肢長度和手的位置換到大頭身上會走樣。
   - 其他檔名：正式檔是 `hero-plain.webp`，格子資料在 `meta.json` 的 `hero`；立繪是 `out/tier2-fig/m-warrior.png`。產生器都已處理。
+
+## 不經 Gemini：直接照別的職業的定案動作畫（2026-12-23 起）
+
+使用者：「如果要用魔導師的動作當參考，是不是可以直接請 codex 產？」試了男祈禱師，三張各產一次就對，使用者：「可以，換上」。
+
+- **什麼時候用**：動作能沿用已定案職業的（同類武器，或同職業的另一個性別）。武器和動作都要另外想的（格鬥家空手、馴獸師的鞭子和老鷹），仍先請使用者用 Gemini 產動作圖。
+- **動作模板**：來源角色定案的切格（男魔導師 `gemini/archmage-m-codexfromgem/`），`make.py archmage-m-codexfromgem prmtpl` 排成三張 2×2。不用來源的 Gemini 原圖，那張的錯（長斗篷、杖穿過衣服、杖歪）只在定案版修掉。
+- **圖 2**：要畫的角色現用的 Codex 待機格（`prmstyle-codex-idle.png`）。
+- **提示詞重點**：寫明圖 1 是另一個角色、只照動作，逐項列出不要帶過來的東西（袍、披肩、腰帶、鞋、杖、水晶）；武器寫「圖 1 的水晶端改畫太陽環」。
+- 執行 `run-prm.sh`：Codex low、三張並行 80～120 秒，直接出透明底。
+- **後製**：`post.py prmcfg src=archmage-m-codexfromgem` → `post11.py … trial-prmcfg-priest-m`（375×340，anchor 0.9206）。`post.py` 這次加了三件事：透明底直接用它的 alpha；杖環中間被填白的挖空（倒下、勝利、喝藥三格）；依整塊人物切格，杖尖超出格線也不會被切平。
+- 膚色中位數 A (251,203,163)、B (251,206,167)、C (251,203,161)，三張一致，不用校正。
+- **男祈禱師上線**（素材庫 v673）：舊現用 b74002b2… 移到備用（`patch-priest-m-old-spare.py`）；備份 `heroes-before-codex-priest-m/`、`extra-before-codex-priest-m/`。先前出的 Gemini 包（`out/prompt-pack-11-priest-m/`）沒有用到。
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: four poses in a 2-column × 2-row grid, acted out by a DIFFERENT character of our game (a purple-robed archmage with a wooden staff). It is ONLY for the poses: take NOTHING of his look — not his purple robe, his navy mantle, his chain belt, his shoes, his wooden staff or its crystal. Image 2 shows WHO to draw: our game's own drawing of our young male priest. Redraw image 1 as ONE new 2×2 sprite sheet. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and the staff: where it is, which way its top end points and which hand or hands grip it. Do not invent new poses. But draw him exactly the way image 2 draws him: image 2's big round face and small solid black oval dot eyes (no eye whites, no lashes), its short, full, messy hair (the SAME hair shape in all four cells), no hat, the hood always down, its big head on a short slim body — about 3 heads tall, the same proportions as image 2 — its soft warm-brown hand-drawn lines and its muted colors (dark desaturated grey-teal hair; a warm cream-white linen robe down to the ankles with a pale-ochre border; a short cream-white hooded capelet ending at the elbows; a dusty blue stole with an ochre edge and small ochre sun motifs; a cream rope belt with a small brown prayer book and a small silver sun pendant; brown strappy sandals on bare feet). The blue stole is one narrow band around his neck whose two flat ends hang down the FRONT of the robe to the knees; it is NOT a cape or a coat, nothing long hangs or flies behind his back, and the ends only sway a little with the pose. Expressions use the short eyebrows, a small simple mouth and the blush; the eye dots never change except where a cell says so. He has exactly ONE long staff, the one from image 2: a slender soft silver-grey metal shaft with a small pointed tip at the bottom and, at the top, one round OPEN ring with short pointed rays all around it — the same length, the same ring size and the same rays in every cell, never wood, never a crystal, no second staff. Where image 1 shows the crystal end, draw the sun ring. The staff is ONE perfectly STRAIGHT rigid rod: wherever a fist grips it, the part above the fist and the part below the fist line up exactly on the same straight line, as if drawn with a ruler — never kinked or offset at the hand. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a clear margin; fully transparent background (PNG with a real alpha channel, also inside the staff's open ring), no text, no white sticker border, no shadow, no effect marks, no magic glow.
+```
+
+A 張加：
+
+```text
+In the bottom-left cell (casting) the right hand grips the middle of the staff with the sun ring pointing forward and up, and the left hand is open and empty, exactly as image 1 shows.
+```
+
+B 張加：
+
+```text
+In the top-left cell (strike) the whole staff is drawn ON TOP of his body and clothes, fully visible from end to end: it never passes through or disappears into the robe, the sleeve, the stole or the capelet; its back end sticks out clearly past his shoulder on the left, exactly as image 1 shows. In the bottom-left cell (hit) his eyes are squeezed shut, drawn as > <. In the bottom-right cell (dodge) BOTH hands hold the staff across the front of his body, exactly as image 1 shows.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls, the staff lies flat on the ground and both hands are empty. In the top-right cell (victory) the staff stands perfectly upright in his raised left fist. In the bottom-left cell (drinking a potion) his eyes are closed happily like ^ ^ and the bottle has NO cork.
+```
