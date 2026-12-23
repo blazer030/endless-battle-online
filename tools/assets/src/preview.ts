@@ -1,8 +1,8 @@
 import sharp from "sharp"
-import { Specs, type Category } from "./process.ts"
+import { Specs, type ImageCategory } from "./process.ts"
 
 // 預覽圖：棋盤底（看得出透明）＋輔助線，給人眼確認對齊
-const guides = (category: Category, width: number, height: number): string => {
+const guides = (category: ImageCategory, width: number, height: number): string => {
   const line = (x1: number, y1: number, x2: number, y2: number, color: string) =>
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2" stroke-dasharray="8 6"/>`
   switch (category) {
@@ -30,7 +30,7 @@ const guides = (category: Category, width: number, height: number): string => {
   }
 }
 
-export const renderPreview = async (category: Category, webp: Buffer): Promise<Buffer> => {
+export const renderPreview = async (category: ImageCategory, webp: Buffer): Promise<Buffer> => {
   const { width, height } = Specs[category]
   const cell = Math.max(8, Math.round(width / 40))
   const checker = Buffer.from(

@@ -15,7 +15,7 @@
 
 ## 2. 匯入工具：戰鬥圖
 
-- [ ] 2.1 〔結構性〕類別清單與單張圖的規格分開，行為不變（design「戰鬥圖是兩個新的內容圖類別」的前置）：`tools/assets` 現在「類別」等於「有固定畫布的單張圖規格」，先把兩者拆開，讓之後的類別可以沒有固定畫布；輸出、指令與測試都不變。驗證：`cd tools/assets && pnpm check` 前後都綠；單獨以結構性變更 commit。
+- [x] 2.1 〔結構性〕類別清單與單張圖的規格分開，行為不變（design「戰鬥圖是兩個新的內容圖類別」的前置）：`tools/assets` 現在「類別」等於「有固定畫布的單張圖規格」，先把兩者拆開，讓之後的類別可以沒有固定畫布；輸出、指令與測試都不變。驗證：`cd tools/assets && pnpm check` 前後都綠；單獨以結構性變更 commit。
 - [ ] 2.2 戰鬥圖的排版與檢查（Requirement: Battle sprite sheets；design「匯入只排版與壓縮，格子資料寫進清單」）：一個純函式把橫排圖（加上職業的喝藥格）排成成品——職業 12 格排 6 欄 2 列、喝藥格在最後，怪物 5 格一排；不裁切、不縮放；寬高或格數不符、職業少喝藥格、怪物多了喝藥格都拒絕並說明原因。先寫失敗的 vitest（`spriteSheet.test.ts`：規格的「A job sheet is laid out in two rows」「A monster sheet keeps one row and its hover」與「Rejected imports」表裡屬於這個函式的各列），再實作。驗證：這些測試通過。
 - [ ] 2.3 量出待機高度與右側伸出量（Requirement: Battle sprite sheets）：同一個函式回報 `idleHeight` 與 `rightReach`（alpha > 24 才算不透明；右側量到最右不透明欄的右緣）。先寫失敗的 vitest（規格「Measured numbers」：100×100 的格、anchorY 0.9 → 70 與 45），再實作。驗證：測試通過。
 - [ ] 2.4 `import` 認得兩個新類別（Requirement: Content image categories and output specifications；Battle sprite sheets；Content manifest）：`import job-battle-sprites <鍵> <橫排圖> --frames <json> --drink <圖>` 與 `import monster-battle-sprites <鍵> <橫排圖> --frames <json>` 會編成 WebP（品質 80 起、上限 409,600／307,200 bytes，超過照既有規則降品質）、上傳排版後的 PNG 與 WebP、清單寫入 `sprite`；`--dry-run` 印出尺寸、品質、bytes、`idleHeight`、`rightReach` 並寫預覽圖；`--frames`／`--drink` 用在其他類別、鍵不在內容裡都照規格拒絕。先寫失敗的 vitest（`cli.test.ts`、`publish.test.ts`：成功一條、試轉一條、「Rejected imports」表裡屬於指令的各列、「Unknown category or invalid key」改成十二類），再實作。驗證：`cd tools/assets && pnpm check` 通過。

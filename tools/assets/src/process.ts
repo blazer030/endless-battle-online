@@ -2,7 +2,8 @@ import sharp, { type Sharp } from "sharp"
 
 export class AssetError extends Error {}
 
-export const Categories = [
+// 有固定畫布的單張圖
+export const ImageCategories = [
   "portraits",
   "skills",
   "items",
@@ -15,12 +16,16 @@ export const Categories = [
   "job-seals",
 ] as const
 
+export type ImageCategory = (typeof ImageCategories)[number]
+
+export const Categories = [...ImageCategories] as const
+
 export type Category = (typeof Categories)[number]
 
 type Spec = { width: number; height: number; quality: number; maxBytes: number; alpha: boolean }
 
 // 規格依 2026-11-08 試轉結果，見 docs/art/README.md
-export const Specs: Record<Category, Spec> = {
+export const Specs: Record<ImageCategory, Spec> = {
   portraits: { width: 1200, height: 1200, quality: 80, maxBytes: 163_840, alpha: true },
   // 技能圖示是不透明方圖，顯示時放進圓角方框；見 tier-one-job-skills design
   skills: { width: 128, height: 128, quality: 85, maxBytes: 12_288, alpha: false },
@@ -217,7 +222,7 @@ const composeBattlefield = async (raw: Raw, spec: Spec): Promise<Composed> => {
 }
 
 const compose = async (
-  category: Category,
+  category: ImageCategory,
   raw: Raw,
   spec: Spec,
   options: ProcessOptions,
@@ -243,7 +248,7 @@ const compose = async (
 export type Processed = { webp: Buffer; quality: number; warnings: string[] }
 
 export const processImage = async (
-  category: Category,
+  category: ImageCategory,
   source: Buffer,
   options: ProcessOptions = {},
 ): Promise<Processed> => {
