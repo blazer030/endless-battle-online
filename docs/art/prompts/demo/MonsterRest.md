@@ -3,7 +3,7 @@
 使用者原話：「其他地點的怪物圖可以接著產」。畫風、規格、流程跟中央平原定案的 11 隻一樣，見 [MonsterCentral.md](MonsterCentral.md)。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster2`～`4`；產生器 `.design-work/work/assetlib/monster/build.py <swamp|road|crystal>`）。
-- 狀態：黑暗沼澤 11 隻、王者之路 11 隻 2026-12-23 使用者定案；水晶之間 10 隻產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁等使用者看。都還沒匯入 R2，也沒動內容清單。
+- 狀態：黑暗沼澤 11 隻、王者之路 11 隻、水晶之間 10 隻，2026-12-23 使用者全部定案。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -46,6 +46,7 @@
 | monster-1014 腐藤南瓜 | 使用者 12/23：受擊右邊的手太高 | `legs/swamp.py` 往下移 40 px，跟待機的手同高；使用者說可以 |
 | 王者之路 1025、1027、1028、1030、1031、1032、1033 | 使用者 12/23：幼火蜥倒下臉全紅；貴族撲擊與施法都用撲擊、倒下面朝左；鬥士受擊與倒下的頭偏了；石像倒下改成只剩底座、上面碎掉；熔岩蟲立繪和待機少一節；灰翼撲擊的手和翅膀穿模；幼龍倒下要往前趴 | 8 張單張重產（提示詞 `prompts/fix/*-1223.txt`，由 `legs/road_prompts.py` 產生），`legs/road_final.py` 縮到同倍率併回整排；貴族直接複製與翻轉；幼龍身體水平縮短 |
 | 上面 8 格，加 1024 受擊與倒下、1012 五格 | 使用者：「有新產的線條好像都沒有這麼粗」 | 單張放大產再縮回去，外框線只剩其他格的五到八成；`legs/linew.py` 量線寬、`legs/thick.py` 補粗到跟同一隻其他格一樣 |
+| 水晶之間 1035、1036、1039、1041、1043 | 使用者 12/23：石人、藍晶、水晶王線條過粗；石人倒下頭和身體分離、變形，改用碎掉呈現；藍晶倒下臉的方向不對，改成立著然後碎掉；晶蟲的牙和嘴分開；幽靈施法的袖子看不出是什麼；水晶王倒下維持原圖、只改細線條 | 採用的提示詞：`1035-lines-v2`、`1035-down-v3`、`1036-cast`、`1039-lines`、`1039-down`、`1041-portrait`、`1041-sheet`、`1043-lines`（檔名都接 `-1223.txt`，由 `legs/crystal_prompts.py`、`legs/crystal_thin_prompts.py` 產生）；其他版本（1035-lines、1035-down、1035-down-v2、1043-down、1043-down-v2）沒採用。`legs/crystal_final.py` 併回整排；水晶王兩眼的螺旋由 `eyes.py` 用同一半徑重畫 |
 
 學到的：
 
@@ -63,6 +64,8 @@
 - 立繪和五格並排看，逐項比：零件顏色、補丁這類小配件的數量、成對的部件有沒有跑到同一邊。
 - 身體本身要大幅變形的怪（蛇）、腳多的怪（蜘蛛）都很難五格一致；選身體是一整塊、靠翅膀和表情做動作的造型最穩。
 - 單格重產併回整排前，一定要量外框線粗細，補到跟同一隻其他格一樣。
+- 線條太粗不要用程式削（會斷線、留白點）：請 Codex 照原圖重畫成細線，再用 `legs/thick.py` 補到要的粗細。
+- 石頭、水晶這類怪物的倒下用碎掉呈現，比躺下自然。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -943,6 +946,81 @@ Matte surfaces, no glossy highlights, no specks. Only this one character, full b
 Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
 ```
 
+### 1035-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the frost stone golem lies knocked out on its back on the ground, feet at the left, head at the right, seen from the side, big stone arms resting limply on the ground.
+THE HEAD, very important: exactly as in the first pose the golem has no neck, its wide flat head is set directly into the top of its chest between the two huge shoulders, and the head is partly sunk into the body. Keep this here: head, chest and belly form one solid connected mass, the lower edge of the face overlaps the chest, both shoulders press against the sides of the head. In the old picture the head looks like a separate ball lying behind the body, that is wrong. The face is turned to the viewer, same size as in the first pose. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth. Snow on the shoulders, forearms and top of the head, a cluster of pale blue crystals on each shoulder.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1035-down-v2-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the frost stone golem has fallen apart into a low heap of its own boulders. No body, no arms, no legs any more, only the separate round stones it was built of, lying on the ground: a few big rounded gray boulders with white snow caps, two or three middle ones, the two broken fists with their blunt stone fingers still recognizable, and two clusters of pale blue crystals, one still on its shoulder boulder, one lying on the ground. About nine to eleven pieces in all, simple rounded shapes, no tiny crumbs, no dust.
+In front, a little left of the middle, lies the HEAD boulder: the wide flat rounded head of the first pose with snow on top, same size as in the first pose, upright and only slightly tilted, the face turned to the viewer: Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Small wavy mouth.
+The heap is wide and low, about as wide as the golem in the first pose and less than half as high.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1035-down-v3-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the frost stone golem has collapsed into a compact PILE of its own BIG boulders. No standing body any more, only the separate round stones it was built of, piled on each other in two layers, like a small cairn that has tumbled: at the back one very large round chest boulder and beside it the two big shoulder boulders with white snow caps, each still carrying its cluster of pale blue crystals; in front the HEAD boulder and the two big fists with their blunt stone fingers. Exactly six big boulders and two or three smaller round ones between them. The stones overlap and touch each other, no gaps, no tiny crumbs, no dust.
+The HEAD boulder lies in front in the middle, large and clearly visible: the wide flat rounded head of the first pose with snow on top, tilted a little to the left, face turned to the viewer: Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Small wavy mouth.
+PROPORTIONS: the pile is about one and a half times as wide as high, a compact mound, not a long flat row. Every boulder is as big as the same body part in the first pose. The pile fills the picture width.
+OUTLINES: bold, very dark brown, almost black, even thickness, about 14 pixels thick in a 1254 pixel wide picture, around every stone.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1035-lines-1223
+
+```text
+Redraw image 1, a battle sheet of one monster in five poses: a frost stone golem with pale blue crystals and snow on its shoulders. Keep everything exactly: the five poses in one row, their order, places, sizes, shapes, faces, colors, shading and all details.
+
+Change ONLY the line work: the dark outlines in image 1 are much too thick and heavy. Redraw ALL lines clearly THINNER, about HALF as thick as in image 1: the outer silhouette line is a slim, clean, even dark-brown line, the inner lines are slightly thinner still. Image 2 is another monster of the same game with the correct thin lines: match the line thickness of image 2 relative to the size of the figure. Do not copy anything else from image 2. The lines are smooth and unbroken. Eyes, eyebrows and mouths keep their size and stay clearly readable.
+
+Wide empty gaps between the poses, nothing cropped. No glossy highlights, no effects, no white sticker border, no shadow, no text. Background: fully transparent (PNG with a real alpha channel). Aspect ratio 21:9.
+```
+
+### 1035-lines-v2-1223
+
+```text
+Redraw image 1, a battle sheet of one monster in five poses: a frost stone golem with pale blue crystals and snow on its shoulders. Keep everything exactly: the five poses in one row, their order, places, sizes, shapes, faces, colors, shading and all details.
+
+Change ONLY the line work: the dark outlines in image 1 are much too thick and heavy. Redraw ALL lines THINNER, about TWO THIRDS as thick as in image 1, not hairlines: the outer silhouette line is a clean, even, very dark brown, almost black line of medium thickness, the inner lines are the same color and only slightly thinner. Image 2 is another monster of the same game with the correct lines: match the line thickness of image 2 relative to the size of the figure. Do not copy anything else from image 2. The lines are smooth and unbroken. Eyes, eyebrows and mouths keep their size and stay clearly readable.
+
+Wide empty gaps between the poses, nothing cropped. No glossy highlights, no effects, no white sticker border, no shadow, no text. Background: fully transparent (PNG with a real alpha channel). Aspect ratio 21:9.
+```
+
+### 1036-cast-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the third, CAST, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+Keep the pose of the third picture: the little sheet ghost stands on its two brown boots, facing left, and swings the long curled wisp on top of its head forward to the left. Angry eyebrows, solid dark eyes, small open mouth.
+THE SLEEVES, very important: the ghost has two short wide sleeves like a loose sheet, exactly as in the first pose: each sleeve is a short tube that sticks out diagonally from the side of the body and ends in a clearly visible round OPENING, dark gray-green inside, no hand. In the old picture the sleeves are closed ovals pressed against the body and nobody can tell what they are, that is wrong. Here both sleeves are lifted a little and stretched forward toward the left, both openings visible.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
 ### 1036-sheet
 
 ```text
@@ -951,6 +1029,28 @@ Image 1 is a finished row of five battle poses of the same walkway ghost. Image 
 - Pose 4 (knocked back, eyes shut): remove the two little bubbles floating beside its head.
 - Pose 5 (slumped on the ground): move the two fallen brown boots to the right so that they lie directly in front of the ghost and touch the left edge of its body; there is a wide empty gap between the boots and pose 4.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1039-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the living blue crystal has shattered. Only its base is still whole and stands upright and level on the ground exactly as in the first pose: the flat lump of dark gray rock, same size, same angle. On it stand only the broken stump of the big crystal, about a quarter of its former height with a jagged slanted break at the top, and the small crystals beside it, one of them snapped. The rest of the big crystal lies on the ground around the base in about six to eight large simple angular blue chunks, one of them with the pale diamond mark of the first pose. NO FACE anywhere: no eyes, no mouth, no eyebrows. Same blue colors with simple flat facets. No tiny crumbs, no dust. The whole heap is much lower than the crystal in the first pose, but the rock base keeps its size.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1039-lines-1223
+
+```text
+Redraw image 1, a battle sheet of one monster in five poses: a living blue crystal on a dark gray rock base. Keep everything exactly: the five poses in one row, their order, places, sizes, shapes, faces, colors, shading and all details.
+
+Change ONLY the line work: the dark outlines in image 1 are much too thick and heavy. Redraw ALL lines clearly THINNER, about HALF as thick as in image 1: the outer silhouette line is a slim, clean, even dark-brown line, the inner lines are slightly thinner still. Image 2 is another monster of the same game with the correct thin lines: match the line thickness of image 2 relative to the size of the figure. Do not copy anything else from image 2. The lines are smooth and unbroken. Eyes, eyebrows and mouths keep their size and stay clearly readable.
+
+Wide empty gaps between the poses, nothing cropped. No glossy highlights, no effects, no white sticker border, no shadow, no text. Background: fully transparent (PNG with a real alpha channel). Aspect ratio 21:9.
 ```
 
 ### 1039-sheet-v1
@@ -991,12 +1091,35 @@ A wavy mouth BELOW the eyes, no eyebrows.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1041-portrait-1223
+
+```text
+Redraw image 1, the portrait of an ore-eating bug. Keep everything: the pose, the view, the armor plates, the four green crystals, the legs, the antennae, the eyes and eyebrows, the colors, the outline thickness and the matte watercolor-like shading.
+
+Change ONLY the mouth area. In image 1 two big purple pincers sit on the cheeks, separate from the mouth, that looks wrong: remove both pincers and the green drops completely and restore the smooth round tan face there. The mouth and the fangs are ONE thing: a single wide mouth in the lower middle of the round face, and exactly TWO short, thick, slightly curved ivory-colored fangs that grow directly out of the upper lip line of this mouth, one near each corner, pointing down. The base of each fang touches the mouth line. The mouth is a grumpy closed line curving down at both ends.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 3:2.
+```
+
 ### 1041-portrait
 
 ```text
 Image 1 is a finished portrait of an ore-eating bug. Redraw exactly the same picture and correct ONE mistake: it has too many legs. On the near side there are now FOUR big light legs in a row; there must be exactly THREE.
 Remove one of the four near legs and space the remaining three evenly under the body: one behind the head, one in the middle, one near the tail end. On the far side show exactly THREE darker feet peeking out below the belly in the gaps between the near legs. Final count: three near legs plus three far feet, six in total.
 Keep EVERYTHING else exactly as it is in image 1: the same head, face, two pincer jaws with green drops, two antennae, plum-grey armor plates, exactly FOUR green crystals in a row on the back, pose, colors, thin outlines and soft shading. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1041-sheet-1223
+
+```text
+Redraw image 1, a battle sheet of one monster in five poses. Keep everything: the five poses in one row, their order, places and sizes, the armor plates, crystals, legs, antennae, eyes, eyebrows, colors, outline thickness and shading.
+
+Change ONLY the mouth area, in all five poses. In image 1 two big purple pincers sit on the cheeks, separate from the mouth, that looks wrong: remove all pincers completely and restore the smooth round tan face there. The mouth and the fangs are ONE thing: a single wide mouth in the lower middle of the round face, and exactly TWO short, thick, slightly curved ivory-colored fangs that grow directly out of the upper lip line of this mouth, one near each corner, pointing down. The base of each fang touches the mouth line. Image 2 is the new portrait with the correct mouth and fangs: every pose has this mouth, with the two fangs at the same size.
+(1) idle: grumpy closed mouth line curving down, the two fangs under it; (2) attack: a big wide-open biting mouth, dark red inside, the two fangs large and clearly visible at its upper edge; (3) cast: open mouth with the two fangs at its upper edge; (4) hit: wavy mouth line with the two fangs under it, eyes > <; (5) defeated: wavy mouth line with the two fangs under it, each eye is a spiral: one single line winding outward, open at its end, not closed rings.
+
+Wide empty gaps between the poses, nothing cropped. No glossy highlights, no effects, no white sticker border, no shadow, no text. Background: fully transparent (PNG with a real alpha channel). Aspect ratio 21:9.
 ```
 
 ### 1041-sheet-v1
@@ -1016,6 +1139,43 @@ Image 1 is a finished row of five battle poses of the same ore-eating bug. Redra
 2. Pose 4 (knocked back, eyes shut) has SEVEN legs, it must have exactly SIX. REMOVE the small dark foot in the middle of the belly, the one squeezed between the raised front leg and the next light leg; only the belly outline remains there. Final count in pose 4: three light near legs, three far legs.
 Poses 1, 2 and 5 already are correct and stay exactly as they are.
 Keep EVERYTHING else exactly as it is in image 1: the same number of figures in the same order and positions, the same poses, faces, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1043-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+Keep the pose of the fifth picture: the crystal king lies knocked out on his back, feet at the left, head at the right, purple cloak with cream fur collar under him, scepter lying on the ground in front, the golden crown fallen off beside his bald head at the right.
+THE FACE must be symmetrical and correctly built, exactly the face of the first pose, only tilted together with the head: the round nose is in the middle of the face, the two eyes sit side by side at the same distance left and right of the nose, the thick pink moustache is centered directly under the nose, the wavy mouth is centered under the moustache, and the long pointed beard hangs from the chin down onto the middle of the chest. The face is turned toward the viewer. In the old picture the face is shifted to one side and the nose is lost, that is wrong. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Pink crystal skin.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1043-down-v2-1223
+
+```text
+Image 1 is the DEFEATED pose of a crystal king: he lies on his back, feet at the left, head at the right, the scepter in front, the crown beside his head. Image 2 is his battle sheet, for the design.
+
+Redraw image 1 and keep everything: the pose, the lying body, the feet, cloak, fur collar, scepter, crown, their places, the tilt angle of the head, the direction of the face, the colors, the thin outlines.
+
+Change ONLY this: the whole head, together with moustache and beard, sits a little too high. Move the whole head DOWN by about a quarter of its own height, without rotating it, so that the back of the head rests low on the fur collar near the ground and head, chest and belly lie on one straight line. The part of the head that gets in front of the collar covers it. Make the face tidy, at the same angle as in image 1: round nose between the two eyes, moustache directly under the nose, small wavy mouth directly under the moustache, beard running down onto the chest. Each eye is a spiral: one single line winding outward, open at its end, not closed rings.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1043-lines-1223
+
+```text
+Redraw image 1, a battle sheet of one monster in five poses: a pink crystal king with a golden crown, purple cloak and scepter. Keep everything exactly: the five poses in one row, their order, places, sizes, shapes, faces, colors, shading and all details.
+
+Change ONLY the line work: the dark outlines in image 1 are much too thick and heavy. Redraw ALL lines clearly THINNER, about HALF as thick as in image 1: the outer silhouette line is a slim, clean, even dark-brown line, the inner lines are slightly thinner still. Image 2 is another monster of the same game with the correct thin lines: match the line thickness of image 2 relative to the size of the figure. Do not copy anything else from image 2. The lines are smooth and unbroken. Eyes, eyebrows and mouths keep their size and stay clearly readable.
+
+Wide empty gaps between the poses, nothing cropped. No glossy highlights, no effects, no white sticker border, no shadow, no text. Background: fully transparent (PNG with a real alpha channel). Aspect ratio 21:9.
 ```
 
 ### 1043-sheet
