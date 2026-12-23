@@ -274,7 +274,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
         <BattleSpriteFigure
           sprite={heroSprite}
           label="主角"
-          poseAt={(_, now) => heroPose(motions.hero, state, now)}
+          poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now)}
         />
       </div>
       {petName !== null && (

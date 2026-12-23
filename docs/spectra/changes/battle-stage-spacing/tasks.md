@@ -23,11 +23,11 @@
 
 ## 5. 站位與單格夾限（行為）
 
-- [ ] 5.1 [after: 4.1, 4.2] 主角站 104、怪物站 min(304, 386 − 0.5 × max(待機右伸, 施法右伸))、名牌左緣＝站位 − 74：把 `frontend/src/game/battleSprites.test.ts` 的站位例子改成規格 Large and hovering monsters keep clear of the edge and the name plate「Where a monster stands, where its plate sits and where its skill name goes」六列（design「怪物平常站位只看待機與施法兩格」）與 Battle sprites on the stage「Where a frame is drawn」兩列（先失敗），再改 `monsterPlacement` 與站位常數（design「清單欄位 frameReach：每格一組左伸與右伸」的右伸）；`heroSkillNameX` 這一步先改成固定 110（主角站位＋6）。驗證：`pnpm check` exit 0。
+- [x] 5.1 [after: 4.1, 4.2] 主角站 104、怪物站 min(304, 386 − 0.5 × max(待機右伸, 施法右伸))、名牌左緣＝站位 − 74：把 `frontend/src/game/battleSprites.test.ts` 的站位例子改成規格 Large and hovering monsters keep clear of the edge and the name plate「Where a monster stands, where its plate sits and where its skill name goes」六列（design「怪物平常站位只看待機與施法兩格」）與 Battle sprites on the stage「Where a frame is drawn」兩列（先失敗），再改 `monsterPlacement` 與站位常數（design「清單欄位 frameReach：每格一組左伸與右伸」的右伸）；`heroSkillNameX` 這一步先改成固定 110（主角站位＋6）。驗證：`pnpm check` exit 0。
 - [ ] 5.2 [after: 5.1] 怪物每一格的中心不超過 386 − 0.5 × 那一格的右伸、影子中心＝min(站位, 同一個上限)：在 `battleSprites.test.ts` 照規格 Large and hovering monsters keep clear of the edge and the name plate「A frame too wide for the standing place moves left only while it is shown」九列寫失敗測試（design「太寬的格只在那一格往左移，算在 src/game」「影子的位置」）（格中心與影子中心），實作純函式；再在 `monsterPose.test.ts` 加「倒下格太寬時姿勢的 dx 是夾限後的值、待機時是 0」先失敗，讓 `monsterPose` 套用。驗證：`pnpm check` exit 0。
 - [ ] 5.3 [after: 5.2] 舞台上影子用算出來的位置、名牌留在平常站位：`AdventureStage` 把影子位置經 CSS 變數交給樣式（樣式與位置不寫測試）。驗證：`pnpm check` exit 0；畫面在第 8 組實機確認。
-- [ ] 5.4 [after: 5.1] 怪物撲擊的接觸點照新站位：`monsterPose.test.ts` 照規格 Monster poses「Where a lunge meets the hero」三列（−134、−122、−117）先失敗再讓它通過（接觸點公式不變，預期只需更新受站位影響的既有斷言；若既有測試寫死舊位移，一併改成新值）。驗證：`pnpm check` exit 0。
-- [ ] 5.5 [after: 5.1] 主角衝刺距離＝怪物站位 − 主角站位 − 92，偶數下多 8：`heroPose.test.ts` 照規格 Hero poses「How far the hero dashes」三列寫失敗測試，再讓 `heroPose` 收怪物站位（或中心距）並改 `reach`；呼叫端從怪物的格子資料算站位傳入。驗證：`pnpm check` exit 0。
+- [x] 5.4 [after: 5.1] 怪物撲擊的接觸點照新站位：`monsterPose.test.ts` 照規格 Monster poses「Where a lunge meets the hero」三列（−134、−122、−117）先失敗再讓它通過（接觸點公式不變，預期只需更新受站位影響的既有斷言；若既有測試寫死舊位移，一併改成新值）。驗證：`pnpm check` exit 0。
+- [x] 5.5 [after: 5.1] 主角衝刺距離＝怪物站位 − 主角站位 − 92，偶數下多 8：`heroPose.test.ts` 照規格 Hero poses「How far the hero dashes」三列寫失敗測試，再讓 `heroPose` 收怪物站位（或中心距）並改 `reach`；呼叫端從怪物的格子資料算站位傳入。驗證：`pnpm check` exit 0。
 
 ## 6. 技能名、升級字、寵物位置
 

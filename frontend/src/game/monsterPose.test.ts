@@ -5,6 +5,9 @@ import type { SpriteSheet } from "./battleSprites"
 import type { AttackKind } from "./character"
 import { monsterPose, playOnMonster, restingMonster, type MonsterMotion } from "./monsterPose"
 
+// 每格的右伸，左伸用不到
+const reaching = (...rights: number[]) => rights.map((right) => [80, right] as const)
+
 const sheet: SpriteSheet = {
   cellWidth: 300,
   cellHeight: 270,
@@ -13,7 +16,7 @@ const sheet: SpriteSheet = {
   anchorY: 0.92,
   hover: 0,
   idleHeight: 200,
-  rightReach: 140,
+  frameReach: reaching(140, 140, 140, 140, 140),
 }
 const alive = { monsterDefeated: false }
 const defeated = { monsterDefeated: true }
@@ -35,12 +38,12 @@ const poseAt = (motion: MonsterMotion, now: number, state = alive, of = sheet) =
   monsterPose(motion, state, of, now)
 
 describe("怪物出手", () => {
-  // 規格 adventure-screen「A lunge」：接觸點在主角前面 66（124 + 66），怪物站 292
+  // 規格 adventure-screen「A lunge」：接觸點在主角前面 66（104 + 66），怪物站 304
   it("撲擊：0.5 秒的撲擊格，225 毫秒在接觸點，之後回站位待機", () => {
     const motion = played([0, attack({ attacker: "Monster" })])
 
     expect(poseAt(motion, 0).frame).toBe(1)
-    expect(poseAt(motion, 225)).toMatchObject({ frame: 1, dx: -102 })
+    expect(poseAt(motion, 225)).toMatchObject({ frame: 1, dx: -134 })
     expect(poseAt(motion, 499).frame).toBe(1)
     expect(poseAt(motion, 500)).toMatchObject({ frame: 0, dx: 0, dy: 0 })
   })
@@ -53,7 +56,7 @@ describe("怪物出手", () => {
     )
 
     for (const now of [225, 250, 300, 400, 475, 549])
-      expect(poseAt(motion, now)).toMatchObject({ frame: 1, dx: -102, scaleY: 1 })
+      expect(poseAt(motion, now)).toMatchObject({ frame: 1, dx: -134, scaleY: 1 })
     expect(poseAt(motion, 749).frame).toBe(1)
     expect(poseAt(motion, 750)).toMatchObject({ frame: 0, dx: 0, dy: 0 })
   })
@@ -65,14 +68,19 @@ describe("怪物出手", () => {
     )
 
     expect(poseAt(motion, 300)).toMatchObject({ frame: 1, dx: 0 })
-    expect(poseAt(motion, 525)).toMatchObject({ frame: 1, dx: -102 })
+    expect(poseAt(motion, 525)).toMatchObject({ frame: 1, dx: -134 })
   })
 
-  it("撲擊的接觸點照怪物實際站的地方", () => {
+  // 規格 adventure-screen「Where a lunge meets the hero」
+  it.each([
+    [304, 140, -134],
+    [292, 188, -122],
+    [287, 198, -117],
+  ])("怪物站在 %i（待機右伸 %i）：接觸點位移 %i", (_, idleReach, dx) => {
     const motion = played([0, attack({ attacker: "Monster" })])
+    const wide = { ...sheet, frameReach: reaching(idleReach, 140, 140, 140, 140) }
 
-    // rightReach 238 的怪物站 267
-    expect(poseAt(motion, 225, alive, { ...sheet, rightReach: 238 }).dx).toBe(-77)
+    expect(poseAt(motion, 225, alive, wide).dx).toBe(dx)
   })
 })
 
@@ -192,6 +200,6 @@ describe("主角多段攻擊之後", () => {
       expect(poseAt(lunging, now).frame).toBe(1)
       expect(poseAt(casting, now).frame).toBe(2)
     }
-    expect(poseAt(lunging, 725).dx).toBe(-102)
+    expect(poseAt(lunging, 725).dx).toBe(-134)
   })
 })

@@ -17,10 +17,10 @@ const played = (
   )
 
 const frameAt = (motion: HeroMotion, now: number, state = standing) =>
-  heroPose(motion, state, now).frame
+  heroPose(motion, state, 304, now).frame
 
 const atStandingPlace = (motion: HeroMotion, now: number) => {
-  const { dx, dy } = heroPose(motion, standing, now)
+  const { dx, dy } = heroPose(motion, standing, 304, now)
   return dx === 0 && dy === 0
 }
 
@@ -55,6 +55,26 @@ describe("揮擊", () => {
     expect(atStandingPlace(motion, 780)).toBe(true)
   })
 
+  // 規格 adventure-screen「How far the hero dashes」
+  it.each([
+    [304, 108, 116],
+    [292, 96, 104],
+    [287, 91, 99],
+  ])("怪物站在 %i：第 1、3 下衝 %i，第 2 下衝 %i", (monsterX, odd, even) => {
+    const motion = played([
+      [0, attack()],
+      [167, attack()],
+      [333, attack()],
+    ])
+
+    for (const [landed, dx] of [
+      [225, odd],
+      [392, even],
+      [558, odd],
+    ])
+      expect(heroPose(motion, standing, monsterX, landed)).toMatchObject({ frame: 4, dx })
+  })
+
   it("回位途中再出手，重新起手", () => {
     const motion = played([
       [0, attack()],
@@ -62,7 +82,7 @@ describe("揮擊", () => {
     ])
 
     expect(frameAt(motion, 495)).toBe(3)
-    expect(Math.abs(heroPose(motion, standing, 495).dx)).toBeLessThan(6)
+    expect(Math.abs(heroPose(motion, standing, 304, 495).dx)).toBeLessThan(6)
     expect(frameAt(motion, 714)).toBe(3)
     expect(frameAt(motion, 715)).toBe(4)
   })

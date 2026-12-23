@@ -7,6 +7,9 @@ import {
   type SpriteSheet,
 } from "./battleSprites"
 
+// 每格的右伸；站位只用右伸，左伸隨便給
+const reaching = (...rights: number[]) => rights.map((right) => [80, right] as const)
+
 const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
   cellWidth: 400,
   cellHeight: 342,
@@ -15,23 +18,23 @@ const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
   anchorY: 0.9357,
   hover: 0,
   idleHeight: 286,
-  rightReach: 138,
+  frameReach: reaching(90, 120, 100, 110, 130),
   ...overrides,
 })
 
 // 規格 adventure-screen「Where a frame is drawn」：地面線在 y 294
 describe("frameBox", () => {
-  it("格 400×342 站在 124：200×171，左 24、頂 134", () => {
-    const box = frameBox(sheet(), 124, 294)
+  it("格 400×342 站在 104：200×171，左 4、頂 134", () => {
+    const box = frameBox(sheet(), 104, 294)
 
-    expect([box.left, box.width, box.height]).toEqual([24, 200, 171])
+    expect([box.left, box.width, box.height]).toEqual([4, 200, 171])
     expect(box.top).toBeCloseTo(134, 1)
   })
 
-  it("格 295×269 站在 292：147.5×134.5，左 218.25、頂 170.5", () => {
-    const box = frameBox(sheet({ cellWidth: 295, cellHeight: 269, anchorY: 0.9182 }), 292, 294)
+  it("格 295×269 站在 304：147.5×134.5，左 230.25、頂 170.5", () => {
+    const box = frameBox(sheet({ cellWidth: 295, cellHeight: 269, anchorY: 0.9182 }), 304, 294)
 
-    expect([box.left, box.width, box.height]).toEqual([218.25, 147.5, 134.5])
+    expect([box.left, box.width, box.height]).toEqual([230.25, 147.5, 134.5])
     expect(box.top).toBeCloseTo(170.5, 1)
   })
 })
@@ -48,26 +51,21 @@ describe("frameOffset", () => {
   })
 })
 
-// 規格 adventure-screen「Where a monster stands, where its plate sits and where the skill names go」
+// 規格 adventure-screen「Where a monster stands, where its plate sits and where its skill name goes」
 describe("monsterPlacement", () => {
   it.each([
-    [140, 0, 200, 292, 218, 150, 130],
-    [188, 0, 200, 292, 218, 150, 130],
-    [238, 0, 300, 267, 193, 172, 105],
-    [262, 0, 316, 255, 181, 180, 93],
-    [120, 90, 160, 292, 218, 150, 130],
-    [150, 40, 324, 292, 218, 204, 130],
-    [232, 0, 354, 270, 196, 199, 108],
+    [[78, 110, 82, 102, 110], 0, 200, 304, 230, 150],
+    [[156, 192, 188, 110, 262], 0, 316, 292, 218, 180],
+    [[198, 250, 194, 232, 196], 0, 320, 287, 213, 182],
+    [[132, 138, 136, 146, 246], 0, 302, 304, 230, 173],
+    [[120, 120, 120, 120, 120], 90, 160, 304, 230, 150],
+    [[166, 232, 176, 174, 190], 40, 324, 298, 224, 204],
   ])(
-    "rightReach %i、hover %i、idleHeight %i：站在 %i，名牌左緣 %i，怪物技能名高 %i，主角技能名 x %i",
-    (rightReach, hover, idleHeight, x, plateLeft, monsterSkillNameHeight, heroSkillNameX) => {
-      expect(monsterPlacement(sheet({ rightReach, hover, idleHeight }))).toEqual({
-        x,
-        plateLeft,
-        plateTop: 22,
-        monsterSkillNameHeight,
-        heroSkillNameX,
-      })
+    "右伸 %j、hover %i、idleHeight %i：站在 %i，名牌左緣 %i，怪物技能名高 %i",
+    (rights, hover, idleHeight, x, plateLeft, monsterSkillNameHeight) => {
+      expect(
+        monsterPlacement(sheet({ frameReach: reaching(...rights), hover, idleHeight })),
+      ).toMatchObject({ x, plateLeft, plateTop: 22, monsterSkillNameHeight })
     },
   )
 })

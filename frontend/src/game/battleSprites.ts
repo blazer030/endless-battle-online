@@ -11,15 +11,15 @@ export type SpriteSheet = {
   readonly anchorY: number
   readonly hover: number
   readonly idleHeight: number
-  readonly frameReach?: readonly FrameReach[]
-  readonly rightReach: number
+  readonly frameReach: readonly FrameReach[]
+  readonly rightReach?: number
 }
 
 // 站位（舞台寬 390）與縮放：全部同一個縮放，不依格高縮放
 const StageWidth = 390
 export const SpriteScale = 0.5
-export const HeroStandingX = 124
-const MonsterStandingX = 292
+export const HeroStandingX = 104
+const MonsterStandingX = 304
 const StageEdgeGap = 4
 // 名牌在怪物腳邊：左緣在怪物左邊多遠、頂邊在地面線上多高
 const PlateLeftOfMonster = 74
@@ -27,8 +27,10 @@ const PlateTop = 22
 // 技能名中心在地面線上的高度；怪物的頭頂太高就往上讓
 const SkillNameHeight = 150
 const SkillNameHeadGap = 22
-// 怪物站在 292 時主角技能名的中心
-const HeroSkillNameX = 130
+const HeroSkillNameX = HeroStandingX + 6
+
+// 站位只看平常會停著的兩格：待機與施法
+const StandingFrames = [0, 2]
 
 // 一格在舞台上的框：格中線對站位、腳底那一列對地面線
 export const frameBox = (sheet: SpriteSheet, standingX: number, groundLine: number) => {
@@ -47,17 +49,24 @@ export const frameOffset = (sheet: SpriteSheet, frame: number) => ({
   y: 0 - Math.floor(frame / sheet.columns) * sheet.cellHeight * SpriteScale,
 })
 
-// 太大的怪物往左站，任何一格都不超出舞台右緣；名牌跟著怪物，主角的技能名往左讓一樣多。
+// 一格的圖案不超出舞台右緣時，格中線最右能到哪裡
+const rightmostCenter = (sheet: SpriteSheet, frame: number) =>
+  StageWidth - StageEdgeGap - sheet.frameReach[frame][1] * SpriteScale
+
+// 待機或施法格太寬的怪物往左站，名牌跟著站位。
 // 高度都是在地面線上多高，技能名的位置是字的中心
 export const monsterPlacement = (sheet: SpriteSheet) => {
-  const x = Math.min(MonsterStandingX, StageWidth - StageEdgeGap - sheet.rightReach * SpriteScale)
+  const x = Math.min(
+    MonsterStandingX,
+    ...StandingFrames.map((frame) => rightmostCenter(sheet, frame)),
+  )
   const head = (sheet.hover + sheet.idleHeight) * SpriteScale
   return {
     x,
     plateLeft: x - PlateLeftOfMonster,
     plateTop: PlateTop,
     monsterSkillNameHeight: Math.max(SkillNameHeight, head + SkillNameHeadGap),
-    heroSkillNameX: HeroSkillNameX - (MonsterStandingX - x),
+    heroSkillNameX: HeroSkillNameX,
   }
 }
 

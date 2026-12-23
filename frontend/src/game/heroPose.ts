@@ -1,5 +1,6 @@
 import type { BattleEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
+import { HeroStandingX } from "./battleSprites"
 import {
   arc,
   currentAction,
@@ -71,11 +72,16 @@ const strikeEnd = (impacts: readonly number[]) =>
     impacts.length === 1 ? HeroSingleStrikeMilliseconds : HeroMultipleStrikeMilliseconds,
   )
 
-// 往前衝到哪裡：第 2、4…下多衝一點
-const reach = (hit: number) => (hit % 2 === 0 ? 76 : 84)
+// 揮擊時主角停在怪物前面多遠；第 2、4…下多衝一點
+const StrikeGap = 92
+const EvenStrikeExtra = 8
+
+const dashDistance = (monsterX: number, hit: number) =>
+  monsterX - HeroStandingX - StrikeGap + (hit % 2 === 0 ? 0 : EvenStrikeExtra)
 
 // 舉起往後縮、衝刺、命中揮擊；多段時停在前面接著揮；揮完小跳退回站位
-const strikePose = (impacts: readonly number[], elapsed: number): Pose | null => {
+const strikePose = (impacts: readonly number[], elapsed: number, monsterX: number): Pose | null => {
+  const reach = (hit: number) => dashDistance(monsterX, hit)
   const end = strikeEnd(impacts)
   const last = impacts.length - 1
   if (elapsed >= end + HeroStrikeReturnMilliseconds) return null
@@ -150,10 +156,10 @@ const potionPose = (elapsed: number): Pose | null =>
     ? null
     : { ...still, frame: Frame.drinking, dy: smallHop(elapsed) }
 
-const actionPose = (action: HeroAction, elapsed: number): Pose | null => {
+const actionPose = (action: HeroAction, elapsed: number, monsterX: number): Pose | null => {
   switch (action.type) {
     case "strike":
-      return strikePose(action.impacts, elapsed)
+      return strikePose(action.impacts, elapsed, monsterX)
     case "cast":
       return castPose(action.impacts, elapsed)
     case "skill":
@@ -250,17 +256,18 @@ export const playOnHero = (
   }
 }
 
-// 主角此刻的樣子：有動作照動作，沒有就看舞台狀態
+// 主角此刻的樣子：有動作照動作，沒有就看舞台狀態。monsterX 是怪物的站位，揮擊照它算衝多遠
 export const heroPose = (
   motion: HeroMotion,
   state: Pick<StageState, "playerDown" | "playerEscaped">,
+  monsterX: number,
   now: number,
 ): Pose => {
   if (state.playerEscaped) return { ...still, frame: Frame.walking }
   // 沒倒下（例如接回等待的畫面）時不演倒下
   const actions = state.playerDown ? motion : motion.filter((action) => action.type !== "defeated")
   const current = currentAction(actions, now)
-  const acting = current && actionPose(current, now - current.startsAt)
+  const acting = current && actionPose(current, now - current.startsAt, monsterX)
   if (acting !== null) return acting
   // 倒下的那一擊還沒打到之前先站著；時間軸裡沒有那一擊（例如重新進頁面）就直接躺著
   const falling = actions.some((action) => action.type === "defeated")
