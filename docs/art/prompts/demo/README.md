@@ -16,6 +16,7 @@
 | `BattleGeminiToCodex.md` | 戰鬥圖的兩步做法（2026-12-14 起）：使用者用 Gemini 產 11 格動作圖，Codex 分三張 2×2 照著重畫（附同角色 Codex 待機格當畫風錨點），再統一比例；提示詞範本、要另寫文字的格子、新職業的畫風錨點；手寫 |
 | `BattleCodexTier1.md` | 上面那份的一階其餘五組（戰士女、術士女、盜賊男、樂手男女，2026-12-13）：單人圖、10 格姿勢表、喝藥格實際送出的全文，重產與去背的紀錄；由 `.design-work/work/battlemock/codex/make_tier1_doc.py` 產生 |
 | `BattleCodexTier2.md` | 二階十職業（劍士、騎士、魔導師、元素劍士、祈禱師、咒術師、刺客、吟遊詩人、格鬥家、馴獸師，男女，2026-12-13）：單人圖、姿勢表（含重產與法杖施法、空手修正）、喝藥格實際送出的全文；由 `.design-work/work/battlemock/codex/make_tier2_doc.py` 產生。成品逐格放在畫布素材庫「戰鬥圖（審查中）」頁（`AssetsJBattle1`、`AssetsJBattle2`，由 `.design-work/work/assetlib/battle/build.py` 產生），那兩塊板子的提示詞看這三份 Battle 文件 |
+| `BattleGeneric.md` | 通用職業替代圖（還沒有定案戰鬥圖的職業用，2026-12-23）：單人圖與 12 格動作的 Codex 提示詞全文、做法；手寫 |
 | `CodexPortraitTrial.md` | Codex 試產水彩立繪（盜賊男女對照、騎士新產）、職業背景（戰士、魔導師對照）與葛雷換造型兩個方向；呼叫方式與坑、跟 Gemini／grok 的差異；全部未採用；2026-12-11 否決 Codex 立繪（愈修比例與站姿愈怪），留三條教訓；結論：背景圖可以用 Codex，立繪仍用 Gemini（葛雷、騎士另用 Gemini 產一次對照）；手寫 |
 | `GeminiSoftFace.md` | 女性版立繪用 Gemini 局部修改把臉調柔和（附現用立繪、只改臉），盜賊改大腿中段短裙、樂手改裙裝，另產女騎士；2026-12-11 定案並匯入 `portraits/job-6/7/8/9/11-female`；手寫 |
 | `SkillIcons.md` | 一階職業 12 張技能圖示：定稿 Codex 版（滿版方圖厚塗發光，3×4 一次產、白底切開，一職業一色，圓角方框）；grok 第二版備用、第一版水彩物件否決；手寫 |
