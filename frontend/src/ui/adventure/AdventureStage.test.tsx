@@ -129,6 +129,33 @@ describe("AdventureStage", () => {
     expect([frameOf("主角"), frameOf("史萊姆")]).toEqual(["4", "3"])
   })
 
+  // 規格 battle-pacing：多段攻擊的後幾下跨進對方的動作時，對方照演自己的出手，跳字仍各自在命中時出
+  it.each([
+    ["Player", "Monster", "史萊姆", "1"],
+    ["Monster", "Player", "主角", "4"],
+  ] as const)(
+    "AdventureStage_PlaysTheNextAction_AfterAMultiHitStrikeBy%s",
+    (attacker, next, name, frame) => {
+      renderStage()
+      act(() => play([encounter()]))
+      loadSprites()
+      for (const damage of [11, 12, 13, 14, 15]) {
+        act(() => play([attack({ attacker, damage })]))
+        act(() => vi.advanceTimersByTime(100))
+      }
+
+      act(() => play([attack({ attacker: next, damage: 99 })]))
+      act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + 20))
+
+      expect(frameOf(name)).toBe(frame)
+      for (const damage of [11, 12, 13, 14, 15]) {
+        expect(
+          screen.getByText(damage).style.getPropertyValue("--adventure-damage-line-delay"),
+        ).toBe("225ms")
+      }
+    },
+  )
+
   it("AdventureStage_DropsTheHealthBarAndFloatsTheDamage_WhenTheHeroHits", () => {
     renderStage()
     act(() => play([encounter()]))

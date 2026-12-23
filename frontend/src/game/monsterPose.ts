@@ -8,6 +8,7 @@ import {
   idlePose,
   progress,
   schedule,
+  startAction,
   still,
   type Pose,
 } from "./poseTimeline"
@@ -139,10 +140,10 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
             now,
           )
     case "monsterAttack":
-      return schedule(motion, [{ type: cue.motion, startsAt: now }], now)
+      return startAction(motion, { type: cue.motion, startsAt: now }, now)
     case "skill":
       return cue.caster === "monster"
-        ? schedule(motion, [{ type: "cast", startsAt: now }], now)
+        ? startAction(motion, { type: "cast", startsAt: now }, now)
         : motion
     default:
       return motion

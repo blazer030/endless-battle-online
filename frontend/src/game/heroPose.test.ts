@@ -55,6 +55,18 @@ describe("揮擊", () => {
     expect(atStandingPlace(motion, 780)).toBe(true)
   })
 
+  it("回位途中再出手，重新起手", () => {
+    const motion = played([
+      [0, attack()],
+      [490, attack()],
+    ])
+
+    expect(frameAt(motion, 495)).toBe(3)
+    expect(Math.abs(heroPose(motion, standing, 495).dx)).toBeLessThan(6)
+    expect(frameAt(motion, 714)).toBe(3)
+    expect(frameAt(motion, 715)).toBe(4)
+  })
+
   it("前一次揮擊收完後再出手，從頭舉起", () => {
     const motion = played([
       [0, attack()],
@@ -237,6 +249,30 @@ describe("其他", () => {
 
       for (const now of [0, 100, 300]) expect(frameAt(motion, now)).toBe(0)
     }
+  })
+
+  // 規格 battle-pacing「The next action replaces a return still playing」
+  it("三連擊後怪物出手打中：最後一下 558 毫秒命中，725 毫秒起是受擊格", () => {
+    const motion = played([
+      [0, attack()],
+      [167, attack()],
+      [333, attack()],
+      [500, attack({ attacker: "Monster" })],
+    ])
+
+    expect(frameAt(motion, 558)).toBe(4)
+    expect(frameAt(motion, 725)).toBe(6)
+  })
+
+  // 怪物五連擊的第 4、5 下在主角下一個動作開始後才打到，不能蓋掉主角的出手
+  it("自己的下一個動作開始後，前一個動作晚到的受擊不演", () => {
+    const beaten = [0, 100, 200, 300, 400].map(
+      (now) => [now, attack({ attacker: "Monster" })] as const,
+    )
+
+    expect(frameAt(played([...beaten, [500, attack()]]), 625)).toBe(3)
+    expect(frameAt(played([...beaten, [500, attack()]]), 725)).toBe(4)
+    expect(frameAt(played([...beaten, [500, heroSkill()]]), 700)).toBe(5)
   })
 
   it("新的動作蓋掉進行中的", () => {

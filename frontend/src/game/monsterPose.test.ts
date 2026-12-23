@@ -134,3 +134,18 @@ describe("會飛的怪物", () => {
     expect(feet(beaten, 700, defeated)).toBe(294)
   })
 })
+
+describe("主角多段攻擊之後", () => {
+  // 主角五連擊的第 4、5 下在怪物下一個動作開始後才打到，不能蓋掉怪物的出手
+  it("怪物的出手與施法照演，前一個動作晚到的受擊不演", () => {
+    const beaten = [0, 100, 200, 300, 400].map((now) => [now, attack()] as const)
+    const lunging = played(...beaten, [500, attack({ attacker: "Monster" })])
+    const casting = played(...beaten, [500, heroSkill({ caster: "Monster" })])
+
+    for (const now of [500, 525, 625, 725, 999]) {
+      expect(poseAt(lunging, now).frame).toBe(1)
+      expect(poseAt(casting, now).frame).toBe(2)
+    }
+    expect(poseAt(lunging, 725).dx).toBe(-102)
+  })
+})

@@ -8,6 +8,7 @@ import {
   idlePose,
   progress,
   schedule,
+  startAction,
   still,
   type Pose,
 } from "./poseTimeline"
@@ -95,9 +96,12 @@ const strikePose = (impacts: readonly number[], elapsed: number): Pose | null =>
   return { ...still, frame: raising ? Frame.raised : Frame.swing, dx: reach(landed - 1) }
 }
 
+const castEnd = (impacts: readonly number[]) =>
+  impacts[impacts.length - 1] + HeroCastKickMilliseconds
+
 // 站在原地施法，每下命中時往後座一下
 const castPose = (impacts: readonly number[], elapsed: number): Pose | null => {
-  if (elapsed >= impacts[impacts.length - 1] + HeroCastKickMilliseconds) return null
+  if (elapsed >= castEnd(impacts)) return null
   const kick = Math.max(
     ...impacts.map((impact) => 5 * arc(progress(elapsed, impact, HeroCastKickMilliseconds))),
   )
@@ -168,15 +172,19 @@ const actionPose = (action: HeroAction, elapsed: number): Pose | null => {
   }
 }
 
-// 還在揮（或還在施法）時再出手就接成下一下，不重新起手
+// 出手演到什麼時候：揮擊不含之後的回位
+const attackEnd = (type: HeroAttackMotion, impacts: readonly number[]) =>
+  type === "strike" ? strikeEnd(impacts) : castEnd(impacts)
+
+// 還在揮（或還在施法）時再出手就接成下一下，不重新起手；已經在回位就重新起手
 const withAttack = (motion: HeroMotion, type: HeroAttackMotion, now: number): HeroMotion => {
   const current = currentAction(motion, now)
-  if (current?.type === type && actionPose(current, now - current.startsAt) !== null) {
+  if (current?.type === type && now - current.startsAt < attackEnd(type, current.impacts)) {
     const impact = now - current.startsAt + StrikeImpactDelayMilliseconds
     const extended = { ...current, impacts: [...current.impacts, impact] }
     return motion.map((action) => (action === current ? extended : action))
   }
-  return schedule(motion, [{ type, startsAt: now, impacts: [StrikeImpactDelayMilliseconds] }], now)
+  return startAction(motion, { type, startsAt: now, impacts: [StrikeImpactDelayMilliseconds] }, now)
 }
 
 const withCue = (motion: HeroMotion, cue: StageCue, now: number): HeroMotion => {
@@ -198,10 +206,10 @@ const withCue = (motion: HeroMotion, cue: StageCue, now: number): HeroMotion => 
       )
     }
     case "potion":
-      return schedule(motion, [{ type: "potion", startsAt: now }], now)
+      return startAction(motion, { type: "potion", startsAt: now }, now)
     case "skill":
       return cue.caster === "hero"
-        ? schedule(motion, [{ type: "skill", motion: cue.motion, startsAt: now }], now)
+        ? startAction(motion, { type: "skill", motion: cue.motion, startsAt: now }, now)
         : motion
     default:
       return motion
