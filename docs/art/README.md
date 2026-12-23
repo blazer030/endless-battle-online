@@ -4,7 +4,7 @@
 
 | | 是什麼 | 放哪裡 | 怎麼更新 |
 |---|---|---|---|
-| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、戰鬥背景、旅館房型徽章與房間背景 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
+| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、戰鬥背景、旅館房型徽章與房間背景、職業與怪物的多格戰鬥圖 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
 | 設計素材 | UI 元件、場景、NPC、佔位圖 | `frontend/src/assets/<分類>/`，進 git、由 Vite 打包 | `tools/assets` 的 `design` 指令，跟著畫面改版 |
 
 原檔（生圖的 PNG）上傳到私人 bucket `ebo-originals`，不進 git。
@@ -23,12 +23,14 @@
 | `job-scenes` 職業場景 | `<職業 id>` | 734×236 | 等比縮放後置中裁切填滿 | 否 | 75 | 40 KB |
 | `job-backgrounds` 職業詳細背景 | `<職業 id>` | 1008×576 | 等比縮放後置中裁切填滿 | 否 | 75 | 120 KB |
 | `job-seals` 職業浮水印章 | `<職業 id>`（只有沒有 `parentId` 的一階職業；二階沿 `parentId` 用一階的章） | 160×160 | 圖案長邊 88% 置中 | 是 | 85 | 16 KB |
+| `job-battle-sprites` 職業戰鬥圖 | `<職業 id>-male`、`<職業 id>-female` | 6 格寬 × 2 格高（格子大小照來源） | 只排版，見「戰鬥圖」 | 是 | 80 | 400 KB |
+| `monster-battle-sprites` 怪物戰鬥圖 | `<怪物 id>` | 5 格寬 × 1 格高（格子大小照來源） | 只排版，見「戰鬥圖」 | 是 | 80 | 300 KB |
 
 - 鍵只能用小寫英文、數字與連字號，而且要是 `backend/content` 裡有的 id（見「看缺哪些圖」）；新內容要先加進內容檔再匯入圖。R2 鎖定後刪不掉，所以打錯的鍵會在上傳前被擋下，`--dry-run` 只提醒。
 - alpha > 24 的像素算不透明；「圖案」指不透明像素的外框。
 - 超過上限時品質每次降 5 重試，降到 60 還超過就拒絕。
 - 原圖比規格小時照樣輸出、會印出「已放大」的警告；怪物原圖建議至少 600 高。
-- 程式版本在 `tools/assets/src/process.ts`。
+- 程式版本在 `tools/assets/src/process.ts`，戰鬥圖在 `spriteSheet.ts`。
 
 ### 立繪對齊
 
@@ -38,6 +40,34 @@
 - 身體中線＝人物高度 35%～95% 區間內，每一列不透明像素中點的中位數；武器、披風不容易把它拉歪。中線對齊 x=600，左右各留 600，橫拿或斜拿的武器也放得下。
 - 頭頂預設是最上面的不透明列。法杖、帽子比頭高時，用 `--head-y <原圖的 y>` 指定頭頂；這個值會記在清單，重新匯入結果一樣。
 - 任何不透明像素超出畫布就拒絕，並說明是哪一邊。
+
+### 戰鬥圖
+
+冒險頁舞台上的主角與怪物。來源已經切好格、對好腳底、加好白邊，匯入只檢查、排版與壓縮，不裁切也不縮放。
+
+交付的檔案：
+
+- 一排同樣大小的格（橫排圖）：職業 11 格、怪物 5 格。
+- 格子資料 json：`cellW`、`cellH`（格寬高）、`anchorY`（腳底那一列佔格高的比例）、`frames`（橫排圖的格數），會飛的怪物另有 `hover`（飄浮高度）。單位是格內 px。
+- 職業另有一張喝藥格，跟一格一樣大；匯入時接在第 12 格。
+
+格序（由左到右、由上到下）：
+
+| | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 職業 | 待機 | 行走 A（不用） | 行走 | 舉起 | 揮擊 | 集氣 | 受擊 | 閃避 | 倒下 | 勝利 | 施法 | 喝藥 |
+| 怪物 | 待機 | 撲擊 | 施法 | 受擊 | 倒下 | | | | | | | |
+
+```sh
+cd tools/assets
+pnpm cli import job-battle-sprites job-6-male <橫排圖> --frames <json> --drink <喝藥格圖> --dry-run
+pnpm cli import monster-battle-sprites monster-1003 <橫排圖> --frames <json> --dry-run
+```
+
+- 職業排成 6 欄 2 列（一排會超過部分裝置 4096 的貼圖上限），怪物維持一排。上傳的原檔是排好版的 PNG。
+- 格子資料寫進清單那一筆的 `sprite`。工具另外量兩個數字：`idleHeight`（待機格最高的不透明列到腳底線）與 `rightReach`（所有格裡最右的不透明欄到格中線），舞台用它們讓大型怪物不超出右緣、名牌不被蓋住。
+- 圖的寬高跟 json 不符、格數不對、職業少了 `--drink`、怪物給了 `--drink` 都會拒絕。
+- 預覽圖的藍線是格界、紅線是腳底線。
 
 ## 匯入內容圖
 
@@ -60,7 +90,7 @@
 ### 看缺哪些圖
 
 ```sh
-cd tools/assets && pnpm cli missing          # 八類全部
+cd tools/assets && pnpm cli missing          # 全部類別
 cd tools/assets && pnpm cli missing monsters # 只看一類
 ```
 
@@ -72,7 +102,8 @@ cd tools/assets && pnpm cli missing monsters # 只看一類
 - R2 的圖載入失敗時也退回佔位圖（`contentArtCandidates`）。
 - 佔位圖在 `frontend/src/assets/placeholders/<類別>.svg`，是灰階剪影。SVG 是美術檔不是程式碼，裡面的色碼不受「顏色只寫在 `theme.css`」的規則約束。
 - 道具另有各分類的線條佔位圖 `frontend/src/assets/placeholders/items/<分類>.svg`（`weapon`、`head`、`body`、`hand`、`foot`、`accessory`、`consumable`、`stone`、`refine-stone`、`material`、`medal`、`key`，產生器 `.design-work/work/placeholders/build.py`）；畫面用 `ContentImage` 的 `placeholder` 指定，目前勳章所與背包頁用，鐵舖、商店換新設計時再改用。
-- 冒險頁舞台：怪物與寵物用 `monsters/<怪物 id>`；怪物名字在血條上，寵物保留名牌。
+- 戰鬥圖用 `battleSprite(類別, 鍵)` 取，連格子資料一起回傳；清單沒有就回通用戰鬥圖，載入失敗時用 `genericBattleSprite(類別)`。
+- 冒險頁舞台：主角用 `job-battle-sprites/<職業 id>-male|female`、怪物用 `monster-battle-sprites/<怪物 id>`，沒有的顯示通用戰鬥圖，名牌與戰報仍是真實名稱；寵物用共用剪影 `companions/pet-silhouette`。`monsters/<怪物 id>` 是單張立繪，給任務、同伴等其他畫面用。
 
 ## 設計素材
 
@@ -228,6 +259,23 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `ledger-refine`、`ledger-socket`、`ledger-synthesis` | 精鍊、鑲嵌、合成三本帳簿的封面，翻書時也當封面貼圖（原圖 494／466／509，顯示 222×340） | `15b1606f`、`7835fc3c`、`e003a93b` |
 
 以下和既有素材逐位元相同，直接沿用：封面內側 `shop/menu-inside`、皮扣帶 `shop/strap`、道具圖框 `shop/item-frame`、櫃檯木台 `inn/counter-wood`、櫃檯木條 `inn/counter-edge`、翻開整頁的紙 `title/book-page`、對話框 `title/bubble`、紅印章 `title/seal`、錢袋 `town/purse`、× 鈕 `inn/close`、書籤 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`、分類圖示 `bag/icon-*`、空孔與寶石 `bag/socket-empty`、`bag/gem-*`。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
+
+### `adventure/`：冒險頁舞台的通用戰鬥圖
+
+還沒有自己戰鬥圖的職業與怪物、R2 的圖載入失敗時顯示。各有一個同名的 `.json`（格子資料，跟清單的 `sprite` 同一個形狀），兩個檔由 `design` 指令一起產生，不要手改：
+
+```sh
+cd tools/assets
+pnpm cli design adventure generic-job-battle-sprite <11 格橫排圖> --frames <json> --drink <喝藥格圖>
+pnpm cli design adventure generic-monster-battle-sprite <5 格橫排圖> --frames <json>
+```
+
+排版、量測、壓縮跟匯入戰鬥圖同一套，上限 400 KB；`--frames` 不能跟 `--max-width` 一起用。
+
+| 檔名 | 用途 | 來源（`.design-work/work/battlemock/`） |
+| --- | --- | --- |
+| `generic-job-battle-sprite` | 通用職業：兜帽斗篷小人，格 294×326、`anchorY` .9479 | `generic/out/generic-rim.webp`、`drink-generic-rim.webp`、`generic.json` |
+| `generic-monster-battle-sprite` | 通用怪物：黑色史萊姆，格 295×269、`anchorY` .9182 | `sticker/out/codex/extra/monster-generic-rim.webp`（格子資料在同資料夾 `meta.json` 的 `monster`） |
 
 ## 提示詞
 
