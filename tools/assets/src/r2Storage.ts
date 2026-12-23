@@ -1,9 +1,15 @@
-import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  type GetObjectCommandOutput,
+} from "@aws-sdk/client-s3"
 import type { Credentials } from "./credentials.ts"
 import type { Bucket, Storage } from "./storage.ts"
 
 export type CommandSender = {
-  send: (command: HeadObjectCommand | PutObjectCommand) => Promise<unknown>
+  send: (command: GetObjectCommand | HeadObjectCommand | PutObjectCommand) => Promise<unknown>
 }
 
 const BucketNames: Record<Bucket, string> = { content: "ebo-content", originals: "ebo-originals" }
@@ -30,6 +36,18 @@ export class R2Storage implements Storage {
       return true
     } catch (error) {
       if (isNotFound(error)) return false
+      throw error
+    }
+  }
+
+  async get(bucket: Bucket, key: string): Promise<Buffer | null> {
+    try {
+      const { Body } = (await this.client.send(
+        new GetObjectCommand({ Bucket: BucketNames[bucket], Key: key }),
+      )) as GetObjectCommandOutput
+      return Body === undefined ? null : Buffer.from(await Body.transformToByteArray())
+    } catch (error) {
+      if (isNotFound(error)) return null
       throw error
     }
   }

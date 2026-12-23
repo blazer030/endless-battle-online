@@ -72,6 +72,30 @@ describe("R2Storage", () => {
     })
   })
 
+  it("讀回原檔的位元組", async () => {
+    const { client, sent } = clientReturning(() => ({
+      Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3]) },
+    }))
+
+    expect(await new R2Storage(client).get("originals", "a.png")).toEqual(Buffer.from([1, 2, 3]))
+    expect(sent[0]).toMatchObject({
+      name: "GetObjectCommand",
+      input: { Bucket: "ebo-originals", Key: "a.png" },
+    })
+  })
+
+  it("要讀的物件不存在時 get 回傳 null，其他錯誤照樣丟出", async () => {
+    const failing = (name: string, httpStatusCode: number) =>
+      new R2Storage(
+        clientReturning(() => {
+          throw Object.assign(new Error(name), { name, $metadata: { httpStatusCode } })
+        }).client,
+      )
+
+    expect(await failing("NoSuchKey", 404).get("originals", "a.png")).toBeNull()
+    await expect(failing("Forbidden", 403).get("originals", "a.png")).rejects.toThrow("Forbidden")
+  })
+
   it("其他錯誤（例如權限）照樣丟出，不當成不存在", async () => {
     const { client } = clientReturning(() => {
       throw Object.assign(new Error("Forbidden"), {

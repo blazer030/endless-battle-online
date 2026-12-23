@@ -123,7 +123,8 @@ describe("layOutSpriteSheet", () => {
     // 量不出正值的圖前端不會用：每格 100×100、腳底線在 y 50
     it.each([
       ["待機格不透明處都在腳底線以下", { left: 40, top: 60, height: 20 }, "idleHeight"],
-      ["每一格不透明處都在中線左邊", { left: 10, top: 10, height: 40 }, "rightReach"],
+      ["每一格不透明處都在中線左邊", { left: 10, top: 10, height: 40 }, "右伸"],
+      ["每一格不透明處都剛好到中線為止", { left: 30, top: 10, height: 40 }, "右伸"],
     ])("%s", async (_, { left, top, height }, message) => {
       const strip = await syntheticImage(
         500,
@@ -174,6 +175,53 @@ describe("layOutSpriteSheet", () => {
 
     expect(sprite.idleHeight).toBe(70)
     expect(sprite.rightReach).toBe(45)
+  })
+
+  // 規格 content-assets「Measured numbers」
+  it("量出每格的左伸與右伸", async () => {
+    const strip = await syntheticImage(500, 100, [
+      { left: 30, top: 20, width: 40, height: 70 },
+      { left: 110, top: 30, width: 70, height: 60 },
+      { left: 225, top: 30, width: 50, height: 60 },
+      { left: 335, top: 30, width: 25, height: 60 },
+      { left: 405, top: 30, width: 90, height: 60 },
+    ])
+
+    const { sprite } = await layOutSpriteSheet("monster-battle-sprites", {
+      strip,
+      frames: frames(100, 100, 0.9, 5),
+    })
+
+    expect(sprite.idleHeight).toBe(70)
+    expect(sprite.frameReach).toEqual([
+      [20, 20],
+      [40, 30],
+      [25, 25],
+      [15, 10],
+      [45, 45],
+    ])
+  })
+
+  it("整格透明是 [0, 0]，沒跨過中線的那一邊是負數", async () => {
+    const strip = await syntheticImage(500, 100, [
+      { left: 30, top: 20, width: 40, height: 70 },
+      { left: 110, top: 30, width: 20, height: 60 },
+      { left: 270, top: 30, width: 20, height: 60 },
+      { left: 430, top: 30, width: 40, height: 60 },
+    ])
+
+    const { sprite } = await layOutSpriteSheet("monster-battle-sprites", {
+      strip,
+      frames: frames(100, 100, 0.9, 5),
+    })
+
+    expect(sprite.frameReach).toEqual([
+      [20, 20],
+      [40, -20],
+      [-20, 40],
+      [0, 0],
+      [20, 20],
+    ])
   })
 })
 

@@ -10,6 +10,10 @@ export class FakeStorage implements Storage {
     return this.objects.has(`${bucket}:${key}`)
   }
 
+  async get(bucket: Bucket, key: string): Promise<Buffer | null> {
+    return this.objects.get(`${bucket}:${key}`)?.body ?? null
+  }
+
   async put(bucket: Bucket, key: string, body: Buffer, contentType: string): Promise<void> {
     if (this.failingBucket === bucket) throw new Error(`上傳到 ${bucket} 失敗`)
     this.puts.push(`${bucket}:${key}`)

@@ -298,7 +298,7 @@ describe("import 戰鬥圖", () => {
     ]
     expect(entry.file).toMatch(/^monster-battle-sprites\/monster-1003\.[0-9a-f]{12}\.webp$/)
     expect(entry.original).toMatch(/^monster-battle-sprites\/monster-1003\.[0-9a-f]{12}\.png$/)
-    // 每格正中央一塊 10×10：最高的列在 y 115，右緣離中線 5（奇數寬的格差半格）
+    // 每格正中央一塊 10×10：最高的列在 y 115，左右緣離中線 5（奇數寬的格差半格）
     expect(entry.sprite).toEqual({
       cellWidth: 265,
       cellHeight: 241,
@@ -307,10 +307,26 @@ describe("import 戰鬥圖", () => {
       anchorY: 0.9048,
       hover: 90,
       idleHeight: 103,
+      frameReach: [
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+      ],
       rightReach: 4.5,
     })
     const uploaded = await measure(storage.objects.get(`content:${entry.file}`)!.body)
     expect([uploaded.width, uploaded.height, uploaded.hasAlpha]).toEqual([1325, 241, true])
+  })
+
+  // 清單在 frontend 也過 prettier 檢查：一組左右伸寫在同一行
+  it("清單裡每格的左伸與右伸寫成一行", async () => {
+    await run(...["monster-battle-sprites", "monster-1003", "strip.png", "--frames", "frames.json"])
+
+    expect(await readFile(manifestPath(), "utf8")).toContain(
+      '"frameReach": [\n          [5.5, 4.5],\n          [5.5, 4.5],',
+    )
   })
 
   it("職業帶喝藥格，原檔與內容圖都是 6 欄 2 列", async () => {
@@ -324,6 +340,7 @@ describe("import 戰鬥圖", () => {
       "job-battle-sprites/job-6-male"
     ]
     expect(entry.sprite).toMatchObject({ columns: 6, frames: 12 })
+    expect(entry.sprite.frameReach).toHaveLength(12)
     const original = await measure(storage.objects.get(`originals:${entry.original}`)!.body)
     expect([original.width, original.height]).toEqual([600, 160])
   })
@@ -336,7 +353,9 @@ describe("import 戰鬥圖", () => {
 
     expect(exitCode).toBe(0)
     expect(text).toMatch(/輸出 1325×241、品質 80、[\d,]+ bytes/)
-    expect(text).toContain("idleHeight 103、rightReach 4.5")
+    expect(text).toContain(
+      "idleHeight 103、frameReach [5.5, 4.5] [5.5, 4.5] [5.5, 4.5] [5.5, 4.5] [5.5, 4.5]",
+    )
     await access(join(root, ".asset-preview/monster-battle-sprites/monster-1003.png"))
     expect(storageCreated).toBe(false)
     expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)

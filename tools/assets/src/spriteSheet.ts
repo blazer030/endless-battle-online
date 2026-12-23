@@ -17,7 +17,10 @@ export type FrameData = {
   hover?: number
 }
 
-// 寫進清單的格子資料；idleHeight、rightReach 是量出來的（格內 px）
+// 每格中線到圖案最左、最右的距離（格內 px）；沒跨過中線的那一邊是負數
+export type FrameReach = [left: number, right: number]
+
+// 寫進清單的格子資料；idleHeight、frameReach、rightReach 是量出來的（格內 px）
 export type SpriteData = {
   cellWidth: number
   cellHeight: number
@@ -26,6 +29,7 @@ export type SpriteData = {
   anchorY: number
   hover?: number
   idleHeight: number
+  frameReach: FrameReach[]
   rightReach: number
 }
 
@@ -62,17 +66,65 @@ const requireSize = (name: string, raw: Raw, width: number, height: number) => {
     throw new AssetError(`${name}要是 ${width}×${height}，實際是 ${raw.width}×${raw.height}`)
 }
 
-// 一格裡不透明的部分：最高的列與最右欄的右緣（格內座標），整格透明時 null
-const opaqueReach = (raw: Raw, left: number, width: number) => {
+// 圖裡的一格，left、top 是格的左上角
+type Cell = { raw: Raw; left: number; top: number }
+
+// 一格裡不透明的部分：最高的列、最左欄的左緣與最右欄的右緣（格內座標），整格透明時 null
+const opaqueBounds = ({ raw, left, top: cellTop }: Cell, width: number, height: number) => {
   let top = Infinity
-  let right = 0
-  for (let y = 0; y < raw.height; y++)
+  let opaqueLeft = Infinity
+  let opaqueRight = 0
+  for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++)
-      if ((raw.data[(y * raw.width + left + x) * 4 + 3] ?? 0) > OpaqueAlpha) {
+      if ((raw.data[((cellTop + y) * raw.width + left + x) * 4 + 3] ?? 0) > OpaqueAlpha) {
         top = Math.min(top, y)
-        right = Math.max(right, x + 1)
+        opaqueLeft = Math.min(opaqueLeft, x)
+        opaqueRight = Math.max(opaqueRight, x + 1)
       }
-  return right === 0 ? null : { top, right }
+  return opaqueRight === 0 ? null : { top, left: opaqueLeft, right: opaqueRight }
+}
+
+// 量出待機高度與每格的左右伸；量不出正值的圖前端不會用，直接拒絕
+const measureCells = (
+  cells: readonly Cell[],
+  cellWidth: number,
+  cellHeight: number,
+  anchorY: number,
+): Pick<SpriteData, "idleHeight" | "frameReach" | "rightReach"> => {
+  const bounds = cells.map((cell) => opaqueBounds(cell, cellWidth, cellHeight))
+  const idle = bounds[0]
+  if (idle == null) throw new AssetError("待機格（第 0 格）沒有不透明的部分")
+  // anchorY 只有四位小數，收成整數列
+  const idleHeight = Math.round(anchorY * cellHeight - idle.top)
+  const frameReach = bounds.map((bound): FrameReach =>
+    bound === null ? [0, 0] : [cellWidth / 2 - bound.left, bound.right - cellWidth / 2],
+  )
+  if (idleHeight <= 0)
+    throw new AssetError(`待機格不透明的部分要高過腳底線，量到的 idleHeight 是 ${idleHeight}`)
+  if (frameReach.every(([, right]) => right <= 0))
+    throw new AssetError("每一格的右伸都不大於 0：至少一格要有超過中線右邊的部分")
+  return { idleHeight, frameReach, rightReach: Math.max(...frameReach.map(([, right]) => right)) }
+}
+
+// 重量一張排好版的圖，格子的排法照 sprite，其餘欄位不變
+export const remeasureSheet = async (png: Buffer, sprite: SpriteData): Promise<SpriteData> => {
+  const { cellWidth, cellHeight, columns, frames, anchorY, hover } = sprite
+  const raw = await readRaw(png)
+  requireSize("原檔", raw, cellWidth * columns, cellHeight * Math.ceil(frames / columns))
+  const cells = Array.from({ length: frames }, (_, index) => ({
+    raw,
+    left: (index % columns) * cellWidth,
+    top: Math.floor(index / columns) * cellHeight,
+  }))
+  return {
+    cellWidth,
+    cellHeight,
+    columns,
+    frames,
+    anchorY,
+    ...(hover === undefined ? {} : { hover }),
+    ...measureCells(cells, cellWidth, cellHeight, anchorY),
+  }
 }
 
 export const SpriteQuality = 80
@@ -103,11 +155,15 @@ export const layOutSpriteSheet = async (
 
   const strip = await readRaw(source.strip)
   requireSize("橫排圖", strip, cellW * frames, cellH)
-  const cells = Array.from({ length: frames }, (_, index) => ({ raw: strip, left: index * cellW }))
+  const cells = Array.from({ length: frames }, (_, index) => ({
+    raw: strip,
+    left: index * cellW,
+    top: 0,
+  }))
   if (source.drink !== undefined) {
     const drink = await readRaw(source.drink)
     requireSize("喝藥格", drink, cellW, cellH)
-    cells.push({ raw: drink, left: 0 })
+    cells.push({ raw: drink, left: 0, top: 0 })
   }
 
   const rows = Math.ceil(cells.length / layout.columns)
@@ -124,16 +180,6 @@ export const layOutSpriteSheet = async (
     }
   })
 
-  const reaches = cells.map(({ raw, left }) => opaqueReach(raw, left, cellW))
-  const idle = reaches[0]
-  if (idle == null) throw new AssetError("待機格（第 0 格）沒有不透明的部分")
-  // anchorY 只有四位小數，收成整數列
-  const idleHeight = Math.round(anchorY * cellH - idle.top)
-  const rightReach = Math.max(...reaches.map((reach) => (reach?.right ?? 0) - cellW / 2))
-  if (idleHeight <= 0)
-    throw new AssetError(`待機格不透明的部分要高過腳底線，量到的 idleHeight 是 ${idleHeight}`)
-  if (rightReach <= 0)
-    throw new AssetError(`至少一格要有超過中線右邊的部分，量到的 rightReach 是 ${rightReach}`)
   return {
     png: await sharp(data, { raw: { width, height, channels: 4 } })
       .png()
@@ -145,8 +191,7 @@ export const layOutSpriteSheet = async (
       frames: cells.length,
       anchorY,
       ...(hover === undefined ? {} : { hover }),
-      idleHeight,
-      rightReach,
+      ...measureCells(cells, cellW, cellH, anchorY),
     },
   }
 }

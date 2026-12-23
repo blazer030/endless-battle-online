@@ -128,7 +128,7 @@ describe("design 通用戰鬥圖", () => {
       await sharp(output("adventure", "generic-monster-battle-sprite")).toBuffer(),
     )
     expect([measured.width, measured.height]).toEqual([1475, 269])
-    // 每格正中央一塊 10×10：最高的列在 y 129，右緣離中線 4.5
+    // 每格正中央一塊 10×10：最高的列在 y 129，左緣離中線 5.5、右緣 4.5
     expect(await spriteData("generic-monster-battle-sprite")).toEqual({
       cellWidth: 295,
       cellHeight: 269,
@@ -136,6 +136,13 @@ describe("design 通用戰鬥圖", () => {
       frames: 5,
       anchorY: 0.9182,
       idleHeight: 118,
+      frameReach: [
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+        [5.5, 4.5],
+      ],
       rightReach: 4.5,
     })
   })
@@ -162,7 +169,9 @@ describe("design 通用戰鬥圖", () => {
       await sharp(output("adventure", "generic-job-battle-sprite")).toBuffer(),
     )
     expect([measured.width, measured.height]).toEqual([600, 160])
-    expect(await spriteData("generic-job-battle-sprite")).toMatchObject({ columns: 6, frames: 12 })
+    const data = await spriteData("generic-job-battle-sprite")
+    expect(data).toMatchObject({ columns: 6, frames: 12 })
+    expect(data.frameReach).toHaveLength(12)
   })
 
   it.each([

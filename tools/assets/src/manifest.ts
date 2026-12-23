@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises"
+import { formatJson } from "./json.ts"
 import { AssetError } from "./process.ts"
 import type { SpriteData } from "./spriteSheet.ts"
 
@@ -23,7 +24,7 @@ export const serializeManifest = (manifest: Manifest): string => {
       .sort()
       .map((key) => [key, manifest.assets[key]]),
   )
-  return `${JSON.stringify({ baseUrl: manifest.baseUrl, assets }, null, 2)}\n`
+  return formatJson({ baseUrl: manifest.baseUrl, assets })
 }
 
 export const writeManifest = async (path: string, manifest: Manifest): Promise<void> => {

@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, extname, join, resolve } from "node:path"
 import { loadCredentials, type Credentials } from "./credentials.ts"
 import { convertDesignAsset } from "./design.ts"
+import { formatJson } from "./json.ts"
 import { expectedKeys, missingReport } from "./missing.ts"
 import { renderPreview, renderSpritePreview } from "./preview.ts"
 import {
@@ -17,6 +18,7 @@ import {
   type SpriteCategory,
 } from "./process.ts"
 import { publishAsset } from "./publish.ts"
+import { remeasureAssets } from "./remeasure.ts"
 import {
   GenericSpriteMaxBytes,
   SpriteQuality,
@@ -40,9 +42,12 @@ export type CliEnvironment = {
 const DesignUsage =
   "design <分類> <名稱> <來源圖> [--max-width <n> | --frames <json> [--drink <圖>]]"
 
+const RemeasureUsage = "remeasure <類別> [<鍵>] [--dry-run]"
+
 const Usage = [
   "用法：pnpm cli <指令>",
   "  import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json> [--drink <圖>]] [--dry-run]",
+  `  ${RemeasureUsage}`,
   "  missing [<類別>]",
   `  ${DesignUsage}`,
 ]
@@ -67,6 +72,11 @@ const parseArgs = (args: readonly string[], valued: readonly string[]): Parsed =
     else parsed.positional.push(arg)
   }
   return parsed
+}
+
+const requireOnlyDryRun = (flags: ReadonlySet<string>) => {
+  const unknownFlag = [...flags].find((flag) => flag !== "--dry-run")
+  if (unknownFlag !== undefined) throw new AssetError(`不認得的選項：${unknownFlag}`)
 }
 
 export const parseNonNegativeInteger = (
@@ -114,6 +124,9 @@ export const readSpriteSource = async (
   ...(drinkPath === undefined ? {} : { drink: (await readSource(environment, drinkPath)).bytes }),
 })
 
+const measuredNote = ({ idleHeight, frameReach }: SpriteData) =>
+  `idleHeight ${idleHeight}、frameReach ${frameReach.map(([left, right]) => `[${left}, ${right}]`).join(" ")}`
+
 const convertSprite = async (
   category: SpriteCategory,
   sourcePath: string,
@@ -130,7 +143,7 @@ const convertSprite = async (
     quality,
     width: sprite.cellWidth * sprite.columns,
     height: sprite.cellHeight * Math.ceil(sprite.frames / sprite.columns),
-    notes: [`idleHeight ${sprite.idleHeight}、rightReach ${sprite.rightReach}`],
+    notes: [measuredNote(sprite)],
     preview: await renderSpritePreview(bytes, sprite),
     // 職業有兩個來源檔，原檔統一存排版後的那一張
     source: png,
@@ -168,8 +181,7 @@ const runImport = async (
   environment: CliEnvironment,
 ): Promise<number> => {
   const { positional, flags, options } = parseArgs(args, ["--head-y", "--frames", "--drink"])
-  const unknownFlag = [...flags].find((flag) => flag !== "--dry-run")
-  if (unknownFlag !== undefined) throw new AssetError(`不認得的選項：${unknownFlag}`)
+  requireOnlyDryRun(flags)
   const [categoryText, key, sourcePath, ...extra] = positional
   if (
     categoryText === undefined ||
@@ -225,6 +237,35 @@ const runImport = async (
     manifestPath: manifestPathOf(environment.repositoryRoot),
   })
   output.log(`已上傳並寫進清單：${entry.file}`)
+  return 0
+}
+
+const runRemeasure = async (
+  args: readonly string[],
+  output: Output,
+  environment: CliEnvironment,
+): Promise<number> => {
+  const { positional, flags } = parseArgs(args, [])
+  requireOnlyDryRun(flags)
+  const [categoryText, key, ...extra] = positional
+  if (categoryText === undefined || extra.length > 0)
+    throw new AssetError(`用法：${RemeasureUsage}`)
+  const category = parseCategory(categoryText)
+  if (!isSpriteCategory(category))
+    throw new AssetError(`remeasure 只能用在 ${SpriteCategories.join("、")}`)
+  const credentials = await loadCredentials(join(environment.repositoryRoot, ".env.r2"))
+  const dryRun = flags.has("--dry-run")
+  const measured = await remeasureAssets({
+    category,
+    ...(key === undefined ? {} : { key }),
+    dryRun,
+    storage: environment.createStorage(credentials),
+    manifestPath: manifestPathOf(environment.repositoryRoot),
+  })
+  for (const { name, sprite } of measured) output.log(`${name}：${measuredNote(sprite)}`)
+  output.log(
+    dryRun ? `試量 ${measured.length} 筆，清單沒有變更` : `已把 ${measured.length} 筆寫進清單`,
+  )
   return 0
 }
 
@@ -293,7 +334,7 @@ const runDesign = async (
   output.log(`已寫出 ${target}（${converted.webp.length.toLocaleString()} bytes）`)
   if (converted.sprite !== undefined) {
     const dataPath = join(directory, `${name}.json`)
-    await writeFile(dataPath, `${JSON.stringify(converted.sprite, null, 2)}\n`)
+    await writeFile(dataPath, formatJson(converted.sprite))
     output.log(`已寫出 ${dataPath}`)
   }
   return 0
@@ -309,6 +350,8 @@ export const runCli = async (
     switch (command) {
       case "import":
         return await runImport(rest, output, environment)
+      case "remeasure":
+        return await runRemeasure(rest, output, environment)
       case "missing":
         return await runMissing(rest, output, environment)
       case "design":

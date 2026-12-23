@@ -105,6 +105,7 @@ describe("publishAsset", () => {
       anchorY: 0.9048,
       hover: 90,
       idleHeight: 160,
+      frameReach: [[20, 45] as [number, number]],
       rightReach: 120,
     }
     await publishAsset({
