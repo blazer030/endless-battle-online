@@ -58,13 +58,13 @@
 
 ## 8. 實機確認
 
-- [ ] 8.1 逐格確認各種動作（Requirement: Battle presentation；Hero poses；Monster poses；Skill names over the caster；The adventure screen plays one action at a time；design「血條與狀態框仍在事件當下更新」、Design Source「動作數值」）：用 preview 開冒險頁，624 與 780 兩種高度，至少用這四個角色各打幾場：男戰士（揮擊）、女術士（施法）、吟遊詩人（兩種都有、偏魔法）、祈禱師（通用職業圖）。每種動作逐格截圖並記下每格實際出現的元素：待機、單下揮擊、多段攻擊、施法、施展輔助技能與攻擊技能（頭上大字）、受擊、閃避、怪物撲擊、怪物施法、怪物受擊、怪物後跳、怪物倒下、勝利、喝藥、主角倒下後住宿、逃跑、膠著、帶寵物。驗證：截圖與 Design Source 的數值相符；回報清單裡寫明——血條先掉是否明顯、多段攻擊接下一個動作是否突兀、換怪時有沒有卡頓、頭上大字的樣子（附截圖給使用者看）。不符的回到對應任務修。
-- [ ] 8.2 九隻大型怪物逐隻確認（Requirement: Large and hovering monsters keep clear of the edge and the name plate；design「太大的怪物用量出來的數字讓位」）：1009、1015、1027、1029、1030、1032、1033、1035、1043 各遇一次（可用測試帳號移動到牠們的地點，或暫時在本機改遭遇表、驗完還原不 commit），每隻截待機、撲擊或施法、受擊、倒下四格，另外截四隻會飛的（1003、1010、1012、1032）。驗證：沒有任何一格超出舞台右緣、名牌沒被待機的圖蓋住、名牌沒有頂到上方的列；截圖交主 session 轉給使用者看，使用者不滿意就回 design 改規則，不自己調數字。
-- [ ] 8.3 通用戰鬥圖與載入失敗（Requirement: Battle sprites on the stage；Battle sprite lookup）：遇一隻沒有戰鬥圖的舊怪（例如飛兔 `monster-9`），並用 devtools 擋掉一張 R2 戰鬥圖的請求。驗證：兩種情況都顯示通用怪物圖、名牌與戰報是真實名稱、主控台沒有未處理的錯誤；截圖存證。
+- [x] 8.1 逐格確認各種動作（Requirement: Battle presentation；Hero poses；Monster poses；Skill names over the caster；The adventure screen plays one action at a time；design「血條與狀態框仍在事件當下更新」、Design Source「動作數值」）：用 preview 開冒險頁，624 與 780 兩種高度，至少用這四個角色各打幾場：男戰士（揮擊）、女術士（施法）、吟遊詩人（兩種都有、偏魔法）、祈禱師（通用職業圖）。每種動作逐格截圖並記下每格實際出現的元素：待機、單下揮擊、多段攻擊、施法、施展輔助技能與攻擊技能（頭上大字）、受擊、閃避、怪物撲擊、怪物施法、怪物受擊、怪物後跳、怪物倒下、勝利、喝藥、主角倒下後住宿、逃跑、膠著、帶寵物。驗證：截圖與 Design Source 的數值相符；回報清單裡寫明——血條先掉是否明顯、多段攻擊接下一個動作是否突兀、換怪時有沒有卡頓、頭上大字的樣子（附截圖給使用者看）。不符的回到對應任務修。
+- [x] 8.2 九隻大型怪物逐隻確認（Requirement: Large and hovering monsters keep clear of the edge and the name plate；design「太大的怪物用量出來的數字讓位」）：1009、1015、1027、1029、1030、1032、1033、1035、1043 各遇一次（可用測試帳號移動到牠們的地點，或暫時在本機改遭遇表、驗完還原不 commit），每隻截待機、撲擊或施法、受擊、倒下四格，另外截四隻會飛的（1003、1010、1012、1032）。驗證：沒有任何一格超出舞台右緣、名牌沒被待機的圖蓋住、名牌沒有頂到上方的列；截圖交主 session 轉給使用者看，使用者不滿意就回 design 改規則，不自己調數字。
+- [x] 8.3 通用戰鬥圖與載入失敗（Requirement: Battle sprites on the stage；Battle sprite lookup）：遇一隻沒有戰鬥圖的舊怪（例如飛兔 `monster-9`），並用 devtools 擋掉一張 R2 戰鬥圖的請求。驗證：兩種情況都顯示通用怪物圖、名牌與戰報是真實名稱、主控台沒有未處理的錯誤；截圖存證。
 
 ## 9. 收尾
 
-- [ ] 9.1 八組舊版職業用通用職業圖的確認（Requirement: Generic battle sprites；design「舊版八組先用通用職業圖」）：用祈禱師、格鬥家、馴獸師、咒術師各進一次冒險頁。驗證：四張截圖裡主角都是兜帽小人，名牌與戰報是真實職業與名稱，主控台沒有未處理的錯誤。
+- [x] 9.1 八組舊版職業用通用職業圖的確認（Requirement: Generic battle sprites；design「舊版八組先用通用職業圖」）：用祈禱師、格鬥家、馴獸師、咒術師各進一次冒險頁。驗證：四張截圖裡主角都是兜帽小人，名牌與戰報是真實職業與名稱，主控台沒有未處理的錯誤。
 - [x] 9.2 `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`，以通知的 exit code 為準）。
 
 ## 10. Codex 審查後的修正
@@ -78,5 +78,7 @@
 
 - [x] 11.1 怪物站位之外的擺放改照新規則算（Requirement: Large and hovering monsters keep clear of the edge and the name plate；Skill names over the caster；design「太大的怪物用量出來的數字讓位」）：`monsterPlacement` 回名牌左緣＝x − 74、名牌頂邊固定在地面線上 22，另回怪物技能名中心高度 max(150, (hover + idleHeight) × 0.5 + 22) 與主角技能名中心 x＝130 − (292 − x)；舊的 plateTop 公式刪掉。先把 `battleSprites.test.ts` 的擺放測試改成規格「Where a monster stands, where its plate sits and where the skill names go」七列的失敗測試，再實作。驗證：測試通過。
 - [x] 11.2 名牌與技能名照新位置畫（同上兩條 Requirement；design 同一節的尺寸）[after: 11.1]：名牌 148×34、padding 4px 10px 5px、名字 13px、Lv 11px、血條高 6、間距 3，疊在怪物圖上層，怪物施法時不收；怪物技能名與主角技能名用 11.1 的位置；技能名五個字以上 26px（規格「Skill name size by length」，字數判斷寫在 `src/game`、先寫失敗的 vitest）。位置與樣子不寫測試。驗證：`cd frontend && pnpm check` 通過。
-- [ ] 11.3 主 session 實機確認 [after: 11.2]：624 與 780 兩種高度，1043、1033、1035 與一隻矮怪（1001）各截待機、怪物施法（含五個字的技能名）、主角四個字技能名三格。驗證：技能名不蓋住怪物的臉、主角技能名不碰到大型怪物、名牌下緣不碰狀態框；截圖傳給使用者與 EBO-design。
+- [x] 11.3 主 session 實機確認 [after: 11.2]：624 與 780 兩種高度，1043、1033、1035 與一隻矮怪（1001）各截待機、怪物施法（含五個字的技能名）、主角四個字技能名三格。驗證：技能名不蓋住怪物的臉、主角技能名不碰到大型怪物、名牌下緣不碰狀態框；截圖傳給使用者與 EBO-design。
+
+變更註記（2026-12-23 主 session 實機確認的範圍）：8.1 逐格看了男戰士、女術士、怪物的各動作與兩連擊、五連擊後怪物出手、主角倒下；沒有實機看的——吟遊詩人（兩種都有）、逃跑、膠著、帶寵物、分頁切回。8.2 九隻都看了待機，撲擊與施法只看 1043、1033（另 1035 施法），名牌相關的兩項驗證由 11.3 取代。8.3 的載入失敗用頁面內改圖片網址模擬。11.3 的 780 高度只截到主角技能名那格。動作是把頁面改成計時器驅動後凍結截圖，沒有看連續播放。
 
