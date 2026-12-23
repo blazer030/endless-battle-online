@@ -173,3 +173,8 @@ export const MonsterDefeatHitMilliseconds = 165
 export const MonsterDefeatFlashMilliseconds = 165
 export const MonsterDefeatFadeDelayMilliseconds = 715
 export const MonsterDefeatFadeMilliseconds = 330
+
+// 行進（game/march.ts）：等速時每秒走幾 px；起步、停下各多久；打倒怪物後多久起步
+export const MarchSpeedPixelsPerSecond = 64
+export const MarchRampMilliseconds = 500
+export const MarchStartAfterDefeatMilliseconds = 1_300
