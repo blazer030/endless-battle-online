@@ -3,7 +3,7 @@
 每項照 TDD：先寫列出的失敗測試，再寫剛好讓它通過的實作；結構性與行為性變更分開 commit。樣式（位置、字級、顏色、動畫曲線）不寫測試，只做畫面確認。
 視覺數值照 design.md 的 Design Source（「版面」「格序」「動作數值」「素材」）；原稿與兩份筆記在 .spectra/design-cache/battle-sprites-on-stage/。
 階段一（後端）與階段二、三（匯入工具與清單）互不依賴，可以先後任意；階段五之後依賴前面全部。
-9.1 要等 EBO-design 交付通用職業圖；沒到之前其他項目照做，9.1 沒做完不能封存。
+通用職業圖與通用怪物圖都已定案（使用者 2026-12-23「可以先這樣」），3.2 直接用正式圖，不用暫代。
 -->
 
 ## 1. 後端：職業偏哪一邊與技能角色
@@ -25,7 +25,7 @@
 ## 3. 前端：清單與查找
 
 - [ ] 3.1 清單格式檢查與瘦身認得 `sprite`（Requirement: Content manifest）：`ContentCategories` 變十二類；`validateManifest` 要求兩個新類別有完整的 `sprite`、其他類別不能有；`slimContentManifest` 每筆留 `file` 與 `sprite`。先寫失敗的 vitest（`contentAssets.test.ts`：「Battle sprite entries carry their sheet data」；`slimContentManifest.test.ts`：「The built manifest keeps the sheet data」），再實作。驗證：兩個測試檔通過。
-- [ ] 3.2 通用戰鬥圖進 repo（Requirement: Generic battle sprites；design「通用戰鬥圖是 repo 裡的設計素材」、Design Source「素材」）：用 2.6 的指令產生 `frontend/src/assets/adventure/generic-monster-battle-sprite.webp`／`.json`（來源 `S/extra/monster-generic-rim.webp`，格 295×269、anchorY .9182、5 格）與 `generic-job-battle-sprite.webp`／`.json`。通用職業圖還沒交付時，先用男戰士（`S/hero-rim.webp`、`S/extra/drink-warrior-rim.webp`，尺寸取自 `S/meta.json` 的 `hero`）暫代，commit 訊息註明是暫代。驗證：四個檔存在，`.json` 的 `columns`／`frames` 是 5／5 與 6／12；用 Read 看兩張圖確認格子沒有切歪。
+- [ ] 3.2 通用戰鬥圖進 repo（Requirement: Generic battle sprites；design「通用戰鬥圖是 repo 裡的設計素材」、Design Source「素材」）：用 2.6 的指令產生 `frontend/src/assets/adventure/generic-monster-battle-sprite.webp`／`.json`（來源 `S/extra/monster-generic-rim.webp`，格 295×269、anchorY .9182、5 格）與 `generic-job-battle-sprite.webp`／`.json`。通用職業圖已交付：`.design-work/work/battlemock/generic/out/generic-rim.webp`（11 格橫排）、`.design-work/work/battlemock/generic/out/drink-generic-rim.webp`、`.design-work/work/battlemock/generic/out/generic.json`（格 294×326、anchorY .9479）。驗證：四個檔存在，`.json` 的 `columns`／`frames` 是 5／5 與 6／12；用 Read 看兩張圖確認格子沒有切歪。
 - [ ] 3.3 戰鬥圖的查找（Requirement: Battle sprite lookup；Frontend content image lookup）：`contentAssets.ts` 提供「類別＋鍵 → 網址、格子資料、是不是通用圖」，清單沒有就回通用戰鬥圖與它自己的格子資料，`hover` 沒有時是 0；另提供直接取某類通用戰鬥圖的函式。先寫失敗的 vitest（`contentAssets.test.ts`：「Sheet present」「Sheet missing」「Hover defaults to zero」），再實作。驗證：測試通過。
 
 ## 4. 第一批戰鬥圖
@@ -64,5 +64,5 @@
 
 ## 9. 收尾
 
-- [ ] 9.1 換上正式的通用職業圖（Requirement: Generic battle sprites；design「通用戰鬥圖是 repo 裡的設計素材」「舊版八組先用通用職業圖」）：EBO-design 交付兜帽斗篷小人的 11 格橫排、喝藥格與 json 後，用 2.6 的指令重產 `generic-job-battle-sprite.webp`／`.json` 覆蓋暫代檔。驗證：用 Read 看圖確認是兜帽小人、12 格；用祈禱師、格鬥家、馴獸師、咒術師各進一次冒險頁截圖；`git log` 裡暫代檔已被取代。這一項沒完成不能封存。
+- [ ] 9.1 八組舊版職業用通用職業圖的確認（Requirement: Generic battle sprites；design「舊版八組先用通用職業圖」）：用祈禱師、格鬥家、馴獸師、咒術師各進一次冒險頁。驗證：四張截圖裡主角都是兜帽小人，名牌與戰報是真實職業與名稱，主控台沒有未處理的錯誤。
 - [ ] 9.2 `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`，以通知的 exit code 為準）。
