@@ -81,6 +81,12 @@ export const clampMonsterFrame = (
   }
 }
 
+const StandOffStep = 12
+
+// 膠著時怪物往後退多遠：右邊剩多少就退多少，已經貼著右緣就不退
+export const monsterStandOffStep = (sheet: SpriteSheet) =>
+  Math.min(StandOffStep, Math.max(0, rightmostCenter(sheet, 0) - monsterPlacement(sheet).x))
+
 const SkillNameSize = 30
 const LongSkillNameSize = 26
 const LongSkillNameLength = 5

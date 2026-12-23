@@ -4,6 +4,7 @@ import {
   frameBox,
   frameOffset,
   monsterPlacement,
+  monsterStandOffStep,
   skillNameSize,
   skillNameX,
   type SpriteSheet,
@@ -119,6 +120,19 @@ describe("clampMonsterFrame", () => {
       expect([standingX + clamped.dx, clamped.shadowX]).toEqual([center, shadowX])
     },
   )
+})
+
+// 規格 adventure-screen「A stretched pose and a stand-off stay inside the stage」的後退欄
+describe("monsterStandOffStep", () => {
+  it.each([
+    [100, 12],
+    [150, 7],
+    [198.5, 0],
+  ])("待機右伸 %d：膠著時後退 %d", (idle, step) => {
+    const frameReach = reaching(idle, idle, idle, idle, idle)
+
+    expect(monsterStandOffStep(sheet({ frameReach }))).toBe(step)
+  })
 })
 
 // 規格 adventure-screen「Where the skill names are centred」

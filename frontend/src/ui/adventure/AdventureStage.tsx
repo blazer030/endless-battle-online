@@ -29,6 +29,7 @@ import {
   clampMonsterFrame,
   HeroStandingX,
   monsterPlacement,
+  monsterStandOffStep,
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
@@ -234,6 +235,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
   const placement = {
     "--adventure-hero-x": `${HeroStandingX}px`,
     "--adventure-monster-x": `${monsterPlace.x}px`,
+    "--adventure-monster-stand-off-step": `${monsterStandOffStep(monsterSprite.sheet)}px`,
     "--adventure-plate-top": `${monsterPlace.plateTop}px`,
     "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
     "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,

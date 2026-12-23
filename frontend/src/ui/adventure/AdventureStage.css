@@ -1065,7 +1065,7 @@ img.adventure-pet--guarding {
 }
 
 .adventure-stage--stand-off .adventure-monster {
-  transform: translateX(12px);
+  transform: translateX(var(--adventure-monster-stand-off-step));
 }
 
 .adventure-stand-off {
