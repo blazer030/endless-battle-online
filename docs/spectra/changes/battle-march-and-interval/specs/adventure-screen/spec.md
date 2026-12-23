@@ -211,7 +211,7 @@ A newer action of the hero SHALL replace the one in progress.
 
 ### Requirement: The hero's shadow leaves with an escaping hero
 
-When an escape is played the hero's shadow SHALL disappear together with the hero, and SHALL be shown again at the hero's standing place once the hero has come back from the left edge, 2300 milliseconds after the escape event; an encounter, NPC encounter or rest played before that SHALL bring it back at once. While the bed is shown the hero's shadow SHALL NOT be shown. The monster's shadow stays with the monster.
+When an escape is played the hero's shadow SHALL disappear together with the hero, and SHALL be shown again at the hero's standing place once the hero has come back from the left edge, 2300 milliseconds after the escape event; an encounter or NPC encounter played before that SHALL bring it back at once. A rest played before that SHALL NOT bring it back early: the shadow comes back at 2300 milliseconds with the hero and leaves again when the bed takes the hero's place. While the bed is shown the hero's shadow SHALL NOT be shown. The monster's shadow stays with the monster.
 
 #### Scenario: Escape
 
@@ -241,7 +241,7 @@ Between fights the hero SHALL march in place while the background scrolls. The m
 | A defeat event with `loser` `Monster` | 0 until 1300 milliseconds after the event (the victory pose), then rises linearly to full speed over 500 milliseconds and stays there. |
 | A timeout event | 0 until 1400 milliseconds after the event, then rises linearly to full speed over 500 milliseconds and stays there; the monster fades out over 400 milliseconds from 1400 milliseconds, and each side's step back is undone over those 500 milliseconds. |
 | An escape event | As "The view follows an escaping hero" says. |
-| A rest is played, or a rest is shown on a stage that resumed into it | 0 from that moment, and 0 after the rest until the next encounter or NPC encounter; a start that had not begun yet is cancelled. |
+| A rest is played, or a rest is shown on a stage that resumed into it | 0 from that moment, and 0 after the rest until the next encounter or NPC encounter; a start that had not begun yet is cancelled. A rest played while an escape is still being shown does not cut the escape short: the speed follows the escape's timeline to 0 at 2300 milliseconds and stays 0 from then on. |
 | A defeat event with `loser` `Player` | 0. |
 
 The march SHALL NOT end when an interval's seconds run out: the hero keeps marching at full speed until the next encounter, NPC encounter or rest is played, however long that takes to arrive. While the speed is not 0 the hero SHALL show its walking frame; it SHALL bob by at most 4 pixels and lean by at most 0.08 radians, both scaled down with the speed and both 0 when the speed is 0. No plate SHALL count down to the next fight.
@@ -434,6 +434,8 @@ When an escape is played, the hero SHALL run off the left edge, the background S
 | 2300 to 2450 | The hero stands in its idle frame mirrored to face left. |
 | 2450 to 2600 | The hero turns to face right, with a small hop. |
 | from 2600 | The march speed rises linearly from 0 to 64 px/s over 500 and stays there until the next encounter, NPC encounter or rest — unless a rest has been played, in which case the bed takes the hero's place instead (see "A resting hero is shown as a bed"). |
+
+A rest played while the escape is still being shown SHALL NOT cut it short: the hero, its shadow, the background and the monster (moving right with the ground and fading out from 2100) follow the table above to 2600 milliseconds, and only the start at 2600 is replaced by the bed. An encounter or NPC encounter played before 2600 ends the escape at once.
 
 The speed, the distance and the hero's displacement and frame SHALL come from the same functions of time as the rest of the march and of the hero's poses.
 
