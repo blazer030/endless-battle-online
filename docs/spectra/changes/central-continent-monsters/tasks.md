@@ -34,7 +34,7 @@
 
 ## 7. 怪物圖
 
-- [ ] 7.1 [after: 6.2] 43 張怪物圖（central-continent-monsters「Central continent monsters have images」）：依賴 EBO-design 交付來源圖（名單、屬性、特色見 design「名單與各地點的特色」）；拿到後用 `cd tools/assets && pnpm cli import monsters <怪物編號> <來源圖>` 逐張匯入，`pnpm cli missing monsters` 不再列出 monster-1001～1043。圖還沒到就先完成其他任務，這一項留著並在回報註明；圖到之前畫面顯示怪物佔位圖。
+- [x] 7.1 [after: 6.2] 43 張怪物圖（central-continent-monsters「Central continent monsters have images」）：依賴 EBO-design 交付來源圖（名單、屬性、特色見 design「名單與各地點的特色」）；拿到後用 `cd tools/assets && pnpm cli import monsters <怪物編號> <來源圖>` 逐張匯入，`pnpm cli missing monsters` 不再列出 monster-1001～1043。圖還沒到就先完成其他任務，這一項留著並在回報註明；圖到之前畫面顯示怪物佔位圖。
 
 ## 8. 驗收
 

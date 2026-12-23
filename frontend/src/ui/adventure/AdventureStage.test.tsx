@@ -1,8 +1,10 @@
 import { act, render, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import monsterArt from "../../assets/adventure/monster.webp"
 import type { BattleEvent } from "../../game/battleEvents"
 import { applyToStage, initialStageState } from "../../game/stageModel"
+import { contentAsset } from "../../render/contentAssets"
 import { AdventureStage } from "./AdventureStage"
 import {
   AdventureActionMilliseconds,
@@ -88,6 +90,16 @@ describe("AdventureStage", () => {
     expect(firstMonster).toBeTruthy()
     expect(screen.getByRole("img", { name: "主角" })).toHaveAttribute("src", firstHero)
     expect(screen.getByRole("img", { name: "史萊姆" })).toHaveAttribute("src", firstMonster)
+  })
+
+  // 規格 central-continent-monsters：The adventure stage still shows the shared picture
+  it("AdventureStage_KeepsTheSharedPicture_ForAMonsterWithItsOwnImage", () => {
+    expect(contentAsset("monsters", "monster-1001").placeholder).toBe(false)
+    renderStage()
+
+    act(() => play([encounter({ monsterId: "monster-1001", monsterName: "香茅史萊姆" })]))
+
+    expect(screen.getByRole("img", { name: "香茅史萊姆" })).toHaveAttribute("src", monsterArt)
   })
 
   it("AdventureStage_DropsTheHealthBarAndFloatsTheDamage_WhenTheHeroHits", () => {
