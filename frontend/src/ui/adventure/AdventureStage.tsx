@@ -5,7 +5,6 @@ import {
   restPlate,
   type StageCue,
   type StageTarget,
-  type StageNextFight,
   type StageRest,
   type StageState,
 } from "../../game/stageModel"
@@ -19,7 +18,6 @@ import {
   MarchRampMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
-  NextFightFadeInMilliseconds,
   PetRetireMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
@@ -124,36 +122,6 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
   )
 }
 
-// 下一場倒數牌：一場結束後等下一隻怪物，每秒減一、停在 1，下一場遭遇、NPC 或住宿時收起
-// 補播時好幾次間隔可能在同一批，牌子沒收起；換了一次間隔就從頭倒數
-const NextFightPlate = ({ nextFight }: { nextFight: StageNextFight }) => {
-  const [secondsLeft, setSecondsLeft] = useState(nextFight.seconds)
-  const [countedNextFight, setCountedNextFight] = useState(nextFight)
-  if (countedNextFight !== nextFight) {
-    setCountedNextFight(nextFight)
-    setSecondsLeft(nextFight.seconds)
-  }
-  useEffect(() => {
-    const timer = setInterval(
-      () => setSecondsLeft((current) => Math.max(1, current - 1)),
-      RestCountdownTickMilliseconds,
-    )
-    return () => clearInterval(timer)
-    // 換一張牌就重新計時，第一秒才會滿一秒
-  }, [nextFight])
-  return (
-    <div className="adventure-next-fight" role="status" aria-label="下一場">
-      <span className="adventure-next-fight__title">
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
-          <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />
-        </svg>
-        下一場
-      </span>
-      <span className="adventure-next-fight__count">{secondsLeft}</span>
-    </div>
-  )
-}
-
 // 床的圖（原圖 390×255）縮到幾成、圖裡哪一點對在哪裡：橫的是床的中心，直的是床腳
 const BedWidth = 390 * 0.44
 const BedHeight = 255 * 0.44
@@ -193,7 +161,6 @@ const durations = {
   "--adventure-level-up-duration": `${LevelUpMilliseconds}ms`,
   "--adventure-monster-fade-delay": `${StrikeImpactDelayMilliseconds + MonsterDefeatFadeDelayMilliseconds}ms`,
   "--adventure-monster-fade-duration": `${MonsterDefeatFadeMilliseconds}ms`,
-  "--adventure-next-fight-fade-duration": `${NextFightFadeInMilliseconds}ms`,
   "--adventure-stand-off-duration": `${StandOffStepMilliseconds}ms`,
   "--adventure-stand-off-return-duration": `${MarchRampMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
@@ -510,9 +477,6 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
         </div>
       )}
       {state.rest !== null && <RestPlate rest={state.rest} location={location} />}
-      {state.nextFight !== null && state.rest === null && (
-        <NextFightPlate nextFight={state.nextFight} />
-      )}
       {drops.length > 0 && (
         <div className="adventure-drops">
           {drops.map(({ id, cue }) =>

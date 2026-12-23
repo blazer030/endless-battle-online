@@ -41,11 +41,7 @@ export type StageState = {
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
-  // 等下一場的牌子（間隔事件帶來的秒數），下一場遭遇、NPC 或住宿時收起；每次間隔都是新的一張
-  nextFight: StageNextFight | null
 }
-
-export type StageNextFight = { seconds: number }
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
@@ -72,7 +68,6 @@ export const initialStageState: StageState = {
   playerEscaped: false,
   rest: null,
   npc: null,
-  nextFight: null,
 }
 
 const noMonster = {
@@ -159,7 +154,6 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         rest: null,
         npc: null,
-        nextFight: null,
       }
     case "attack": {
       const hit = withHealth(state, event.target, event.targetHealthPointsAfter)
@@ -210,7 +204,6 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerDown: event.defeated,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
-        nextFight: null,
         rest: {
           defeated: event.defeated,
           seconds: event.waitSeconds,
@@ -239,7 +232,6 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         monsterDefeated: false,
         playerEscaped: false,
         rest: null,
-        nextFight: null,
         npc: { name: event.name, message: event.message },
       }
   }
