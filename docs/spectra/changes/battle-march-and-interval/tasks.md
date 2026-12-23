@@ -28,5 +28,5 @@
 ## 6. 收尾（contract）
 
 - [x] 6.1 [after: 5.3] 結構性清理，單獨以結構性變更 commit（design「前端的 FightIntervalMilliseconds 拿掉，後端的 5 秒不動」「expand → migrate → contract」）：刪除已沒有引用的 `NextFightPlate`、`StageNextFight`、`FightIntervalMilliseconds`、`NextFightFadeInMilliseconds`、`.adventure-next-fight*` 與 `--adventure-fight-interval-duration`、舞台上的 `battlefields` 取用；NPC 播出後主角停到下一個事件（design「NPC 維持停著到下一個遭遇」）已由 2.1 的減速規則涵蓋，這裡用 `rg` 確認沒有殘留引用。驗證：刪除前後 `pnpm check` 都 exit 0、`rg "FightIntervalMilliseconds|next-fight|nextFight" frontend/src` 沒有結果、後端沒有任何檔案變動。
-- [ ] 6.2 [after: 6.1] `./scripts/check.sh` exit code 0（前景執行，以 exit code 判斷）。
+- [x] 6.2 [after: 6.1] `./scripts/check.sh` exit code 0（前景執行，以 exit code 判斷）。
 - [ ] 6.3 [after: 6.2] 主 session 實機確認（不是 dev 的工作）：624 與 780 兩種高度，逐格看並截圖——打倒→起步→行進→遭遇減速→怪物滑入→開打、膠著、逃跑（含逃跑後住宿）、倒下→床、自動住宿→住宿結束、NPC、換地點後行進、三層接縫與 624 高時地面層底緣；記錄每格實際出現的元素。驗證：回報裡有各情境的截圖，以及 1001 與 1035 進場時量到的三個時間點（0.5 秒衝過站位約 10px、0.7 秒站定、1.0 秒前靜止）。
