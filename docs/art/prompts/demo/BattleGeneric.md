@@ -1,4 +1,4 @@
-# 通用職業替代圖：給還沒有定案戰鬥圖的職業用（Codex，2026-12-23）
+# 通用替代圖：還沒有專屬戰鬥圖的職業與地點用（Codex，2026-12-23）
 
 使用者原話：「職業和怪物都先出一個還沒產好的替代品」、「可以，產動作圖吧，怪物的也是」、「可以先這樣」。
 
@@ -80,4 +80,48 @@ bottom-left, drinking a potion: standing, one hand tilting a small round glass b
 bottom-right: completely EMPTY.
 
 The figure is the same scale in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear gap to its neighbors. No grid lines, no text, no white sticker border, no shadow under the feet, no smoke, glow, sweat or effect marks. Background: fully transparent (PNG with a real alpha channel).
+```
+
+# 通用三層背景
+
+使用者原話：「新產一個通用的吧」、「通用背景可以」（2026-12-23）。中央平原以外的 20 個地點用，之後有專屬三層圖再逐一換掉。
+
+- 成品：`.design-work/work/battlemock/generic/out/` 的 `bg-far.webp`、`bg-mid.webp`、`bg-ground.webp`，1914×822；站立線 y 742、視差 0.12／0.35／1，同中央平原。素材庫 `AssetsJBattle1` 的「共用」。
+- 每層各附中央平原同一層當畫風與構圖參考，Codex low，三張並行 50～60 秒，都一次就對。
+- 接縫：提示詞要求兩端 8% 留空、輪廓同高；後製 `generic/bg.py` 把右端 260 px 的線條往左端對齊（最多差 6 px）後直接相接。不用中央平原的兩端淡化，那會留下半透明殘影。
+
+## 遠景（全文）
+
+```
+Image 1 is the ART STYLE and COMPOSITION reference: one layer of our 2D game's parallax background for a grassland. Draw the matching layer for an ANONYMOUS place: a neutral stand-in background that fits a cave, a forest, a desert, ruins or a sky castle equally well, so nothing in it may identify a place. No grass, no trees, no flowers, no buildings, no ruins, no water, no snow, no crystals, no creatures.
+
+Same rendering as image 1: thick soft dark-brown cartoon outlines, flat colors with one soft shade tone, a faint paper grain, few details. Palette: muted, low-saturation, warm gray-brown and dusty taupe, clearly calmer than the characters who stand in front of it.
+
+THIS LAYER, the FAR layer, fully opaque: a pale misty sky in warm gray-cream, a little lighter toward the horizon, with two or three soft flat mist clouds; behind them low, rounded, featureless distant ridge silhouettes in pale dusty gray with softer thin outlines, their tops at about 45-50% of the image height. The horizon is at about 60% of the image height; everything below it is one plain flat pale taupe mist color.
+
+It scrolls sideways and repeats: the left edge and the right edge must join. Keep the outermost 8% on both sides plain, with no object there, and the contour at exactly the same height at the left and the right edge, running horizontally. Same wide canvas, aspect ratio 21:9. No text, no border, no characters.
+```
+
+## 中景（全文）
+
+```
+Image 1 is the ART STYLE and COMPOSITION reference: one layer of our 2D game's parallax background for a grassland. Draw the matching layer for an ANONYMOUS place: a neutral stand-in background that fits a cave, a forest, a desert, ruins or a sky castle equally well, so nothing in it may identify a place. No grass, no trees, no flowers, no buildings, no ruins, no water, no snow, no crystals, no creatures.
+
+Same rendering as image 1: thick soft dark-brown cartoon outlines, flat colors with one soft shade tone, a faint paper grain, few details. Palette: muted, low-saturation, warm gray-brown and dusty taupe, clearly calmer than the characters who stand in front of it.
+
+THIS LAYER, the MIDDLE layer: a low, gently rolling bare earth ridge in muted taupe, its contour at about 72-77% of the image height, filled plain down to the bottom edge. On it stand four or five simple rounded boulder groups and a few low, leafless-looking rounded scrub silhouettes of different sizes, none higher than 57% of the image height, spaced irregularly, with calm gaps between. A thin cream-white cut-paper edge runs along the outer contour like in image 1. Everything above the contour is fully transparent (PNG with a real alpha channel).
+
+It scrolls sideways and repeats: the left edge and the right edge must join. Keep the outermost 8% on both sides plain, with no object there, and the contour at exactly the same height at the left and the right edge, running horizontally. Same wide canvas, aspect ratio 21:9. No text, no border, no characters.
+```
+
+## 地面條（全文）
+
+```
+Image 1 is the ART STYLE and COMPOSITION reference: one layer of our 2D game's parallax background for a grassland. Draw the matching layer for an ANONYMOUS place: a neutral stand-in background that fits a cave, a forest, a desert, ruins or a sky castle equally well, so nothing in it may identify a place. No grass, no trees, no flowers, no buildings, no ruins, no water, no snow, no crystals, no creatures.
+
+Same rendering as image 1: thick soft dark-brown cartoon outlines, flat colors with one soft shade tone, a faint paper grain, few details. Palette: muted, low-saturation, warm gray-brown and dusty taupe, clearly calmer than the characters who stand in front of it.
+
+THIS LAYER, the GROUND strip, occupying ONLY the bottom 22% of the image: a plain packed-earth road seen from the side, in light dusty brown, with a low uneven rim of bare earth clods and small pebbles along its top edge and a darker earth rim along the bottom edge. A few short flat dashes and two or three small round stones on the road. No grass at all. A thin cream-white cut-paper edge runs along the top contour like in image 1. Everything above the strip is fully transparent (PNG with a real alpha channel).
+
+It scrolls sideways and repeats: the left edge and the right edge must join. Keep the outermost 8% on both sides plain, with no object there, and the contour at exactly the same height at the left and the right edge, running horizontally. Same wide canvas, aspect ratio 21:9. No text, no border, no characters.
 ```
