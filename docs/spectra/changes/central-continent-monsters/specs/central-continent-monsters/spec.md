@@ -28,7 +28,7 @@ The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043`
 | `monster-1009` | 洞穴棕熊 | 1 (earth) | 1 中央平原 |
 | `monster-1010` | 眠洞幽影 | 0 (none) | 1 中央平原 |
 | `monster-1011` | 謎語貓 | 0 (none) | 1 中央平原 |
-| `monster-1012` | 沼地毒蛇 | 6 (poison) | 3 黑暗沼澤 |
+| `monster-1012` | 沼地毒蝠 | 6 (poison) | 3 黑暗沼澤 |
 | `monster-1013` | 泥沼蛇女 | 2 (water) | 3 黑暗沼澤 |
 | `monster-1014` | 腐藤南瓜 | 4 (wood) | 3 黑暗沼澤 |
 | `monster-1015` | 沼原餓狼 | 1 (earth) | 3 黑暗沼澤 |
@@ -102,7 +102,7 @@ HP = `healthPoints`, SP = `manaPoints`, PD = `physicalDamage`, MD = `magicDamage
 | `monster-1009` | 洞穴棕熊 | 58 | 20 | 17 | 9 | 5 | 3 | 15 | 6 | 6 | 9 | — | — | 0 | 37 | 8 |
 | `monster-1010` | 眠洞幽影 | 24 | 20 | 7 | 13 | 12 | 2 | 10 | 12 | 10 | 8 | — | — | 0 | 28 | 6 |
 | `monster-1011` | 謎語貓 | 41 | 50 | 4 | 7 | 4 | 4 | 10 | 12 | 15 | 12 | 35 | — | 85 | 92 | 20 |
-| `monster-1012` | 沼地毒蛇 | 38 | 50 | 14 | 7 | 4 | 4 | 11 | 10 | 21 | 11 | — | — | 0 | 43 | 11 |
+| `monster-1012` | 沼地毒蝠 | 38 | 50 | 14 | 7 | 4 | 4 | 11 | 10 | 21 | 11 | — | — | 0 | 43 | 11 |
 | `monster-1013` | 泥沼蛇女 | 52 | 50 | 10 | 19 | 4 | 6 | 11 | 18 | 14 | 15 | — | — | 0 | 47 | 12 |
 | `monster-1014` | 腐藤南瓜 | 93 | 50 | 10 | 5 | 6 | 6 | 15 | 11 | 8 | 20 | — | — | 0 | 47 | 12 |
 | `monster-1015` | 沼原餓狼 | 52 | 30 | 16 | 8 | 4 | 4 | 14 | 8 | 20 | 11 | — | 31 | 0 | 49 | 13 |
@@ -158,7 +158,7 @@ Sub-place k (1 to 4) of a central continent place SHALL use the level range from
 | 1 中央平原 | 2 綠風草地 | 2–3 | `monster-1002` 草帽菇, `monster-1003` 綠風蜂, `monster-1005` 草地哥布林, `monster-1006` 泥蟾 |
 | 1 中央平原 | 3 白沙海灣 | 3–4 | `monster-1005` 草地哥布林, `monster-1007` 白沙蟹, `monster-1008` 淺灣水妖, `monster-1011` 謎語貓 |
 | 1 中央平原 | 4 眠獸洞穴 | 4–5 | `monster-1004` 草原飛兔, `monster-1006` 泥蟾, `monster-1009` 洞穴棕熊, `monster-1010` 眠洞幽影, `monster-1011` 謎語貓 |
-| 3 黑暗沼澤 | 1 巨大沼澤 | 6–7 | `monster-1012` 沼地毒蛇, `monster-1013` 泥沼蛇女, `monster-1014` 腐藤南瓜 |
+| 3 黑暗沼澤 | 1 巨大沼澤 | 6–7 | `monster-1012` 沼地毒蝠, `monster-1013` 泥沼蛇女, `monster-1014` 腐藤南瓜 |
 | 3 黑暗沼澤 | 2 腐植草原 | 7–8 | `monster-1013` 泥沼蛇女, `monster-1014` 腐藤南瓜, `monster-1015` 沼原餓狼, `monster-1016` 腐葉甲蟲, `monster-1022` 盜墓者 |
 | 3 黑暗沼澤 | 3 狂火祭壇 | 8–9 | `monster-1017` 祭壇火靈, `monster-1018` 祭火巫徒, `monster-1019` 沼霧精 |
 | 3 黑暗沼澤 | 4 狩者墳場 | 9–10 | `monster-1015` 沼原餓狼, `monster-1019` 沼霧精, `monster-1020` 墳場鏡妖, `monster-1021` 鏽釜骷髏兵, `monster-1022` 盜墓者 |
@@ -259,7 +259,7 @@ The official content SHALL hold the 11 skills `skill-1001` to `skill-1011` of th
 | Monster | Skill | Level | Rate |
 | --- | --- | --- | --- |
 | `monster-1006` 泥蟾 | `skill-1002` 毒沫 | 1 | 15 |
-| `monster-1012` 沼地毒蛇 | `skill-1001` 毒牙 | 1 | 35 |
+| `monster-1012` 沼地毒蝠 | `skill-1001` 毒牙 | 1 | 35 |
 | `monster-1013` 泥沼蛇女 | `skill-1003` 迷霧低語 | 1 | 35 |
 | `monster-1014` 腐藤南瓜 | `skill-1004` 腐藤再生 | 1 | 50 |
 | `monster-1018` 祭火巫徒 | `skill-1005` 祭火之舞 | 1 | 40 |
@@ -277,7 +277,7 @@ The official content SHALL hold the 11 skills `skill-1001` to `skill-1011` of th
 
 | Monster | Met at level | Skill level used |
 | --- | --- | --- |
-| `monster-1012` 沼地毒蛇 | 7 | 1 |
+| `monster-1012` 沼地毒蝠 | 7 | 1 |
 | `monster-1023` 見習劍士 | 11 | 2 |
 | `monster-1043` 水晶王 | 20 | 2 |
 
