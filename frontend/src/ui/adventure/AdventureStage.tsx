@@ -25,7 +25,7 @@ import {
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import petArt from "../../assets/companions/pet-silhouette.webp"
-import { HeroStandingX, monsterPlacement } from "../../game/battleSprites"
+import { HeroStandingX, monsterPlacement, skillNameSize } from "../../game/battleSprites"
 import { heroPose, type HeroMotion } from "../../game/heroPose"
 import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
@@ -213,13 +213,15 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
-  // 怪物站的地方與名牌高度照牠的戰鬥圖算，頭上的跳字與技能名跟著
+  // 怪物站的地方照牠的戰鬥圖算，名牌、跳字與雙方的技能名跟著
   const monsterPlace = monsterPlacement(monsterSprite.sheet)
   const placement = {
     "--adventure-hero-x": `${HeroStandingX}px`,
     "--adventure-monster-x": `${monsterPlace.x}px`,
     "--adventure-plate-top": `${monsterPlace.plateTop}px`,
     "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
+    "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,
+    "--adventure-hero-skill-name-x": `${monsterPlace.heroSkillNameX}px`,
   }
   const petAttack = latest(marks, "petAttack")
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
@@ -308,7 +310,11 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
             )
           case "skill":
             return (
-              <span key={id} className={`adventure-skill-name adventure-skill-name--${cue.caster}`}>
+              <span
+                key={id}
+                className={`adventure-skill-name adventure-skill-name--${cue.caster}`}
+                style={{ fontSize: skillNameSize(cue.name) }}
+              >
                 {cue.name}
               </span>
             )

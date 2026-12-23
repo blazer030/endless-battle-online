@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { frameBox, frameOffset, monsterPlacement, type SpriteSheet } from "./battleSprites"
+import {
+  frameBox,
+  frameOffset,
+  monsterPlacement,
+  skillNameSize,
+  type SpriteSheet,
+} from "./battleSprites"
 
 const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
   cellWidth: 400,
@@ -42,24 +48,37 @@ describe("frameOffset", () => {
   })
 })
 
-// 規格 adventure-screen「Where a monster stands and where its plate sits」
+// 規格 adventure-screen「Where a monster stands, where its plate sits and where the skill names go」
 describe("monsterPlacement", () => {
   it.each([
-    [140, 0, 200, 292, 194, 222],
-    [188, 0, 200, 292, 194, 222],
-    [238, 0, 300, 267, 200, 197],
-    [262, 0, 316, 255, 208, 185],
-    [120, 90, 160, 292, 194, 222],
-    [150, 40, 324, 292, 230, 222],
-    [232, 0, 354, 270, 227, 200],
+    [140, 0, 200, 292, 218, 150, 130],
+    [188, 0, 200, 292, 218, 150, 130],
+    [238, 0, 300, 267, 193, 172, 105],
+    [262, 0, 316, 255, 181, 180, 93],
+    [120, 90, 160, 292, 218, 150, 130],
+    [150, 40, 324, 292, 218, 204, 130],
+    [232, 0, 354, 270, 196, 199, 108],
   ])(
-    "rightReach %i、hover %i、idleHeight %i：站在 %i，名牌頂邊 %i、左緣 %i",
-    (rightReach, hover, idleHeight, x, plateTop, plateLeft) => {
+    "rightReach %i、hover %i、idleHeight %i：站在 %i，名牌左緣 %i，怪物技能名高 %i，主角技能名 x %i",
+    (rightReach, hover, idleHeight, x, plateLeft, monsterSkillNameHeight, heroSkillNameX) => {
       expect(monsterPlacement(sheet({ rightReach, hover, idleHeight }))).toEqual({
         x,
-        plateTop,
         plateLeft,
+        plateTop: 22,
+        monsterSkillNameHeight,
+        heroSkillNameX,
       })
     },
   )
+})
+
+// 規格 adventure-screen「Skill name size by length」
+describe("skillNameSize", () => {
+  it.each([
+    ["爆氣", 30],
+    ["鬥氣解放", 30],
+    ["瘟疫的微笑", 26],
+  ])("%s 是 %ipx", (name, size) => {
+    expect(skillNameSize(name)).toBe(size)
+  })
 })

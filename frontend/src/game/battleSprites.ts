@@ -17,11 +17,14 @@ export const SpriteScale = 0.5
 export const HeroStandingX = 124
 const MonsterStandingX = 292
 const StageEdgeGap = 4
-// 名牌頂邊在地面線上的高度；待機的頭頂太高就往上推，最多推到 230
-const PlateTopMinimum = 194
-const PlateTopMaximum = 230
-const PlateHeadGap = 50
-const PlateLeftOfMonster = 70
+// 名牌在怪物腳邊：左緣在怪物左邊多遠、頂邊在地面線上多高
+const PlateLeftOfMonster = 74
+const PlateTop = 22
+// 技能名中心在地面線上的高度；怪物的頭頂太高就往上讓
+const SkillNameHeight = 150
+const SkillNameHeadGap = 22
+// 怪物站在 292 時主角技能名的中心
+const HeroSkillNameX = 130
 
 // 一格在舞台上的框：格中線對站位、腳底那一列對地面線
 export const frameBox = (sheet: SpriteSheet, standingX: number, groundLine: number) => {
@@ -40,13 +43,24 @@ export const frameOffset = (sheet: SpriteSheet, frame: number) => ({
   y: 0 - Math.floor(frame / sheet.columns) * sheet.cellHeight * SpriteScale,
 })
 
-// 太大的怪物往左站，任何一格都不超出舞台右緣；名牌跟著怪物，plateTop 是在地面線上的高度
+// 太大的怪物往左站，任何一格都不超出舞台右緣；名牌跟著怪物，主角的技能名往左讓一樣多。
+// 高度都是在地面線上多高，技能名的位置是字的中心
 export const monsterPlacement = (sheet: SpriteSheet) => {
   const x = Math.min(MonsterStandingX, StageWidth - StageEdgeGap - sheet.rightReach * SpriteScale)
-  const head = (sheet.hover + sheet.idleHeight) * SpriteScale + PlateHeadGap
+  const head = (sheet.hover + sheet.idleHeight) * SpriteScale
   return {
     x,
-    plateTop: Math.max(PlateTopMinimum, Math.min(PlateTopMaximum, head)),
     plateLeft: x - PlateLeftOfMonster,
+    plateTop: PlateTop,
+    monsterSkillNameHeight: Math.max(SkillNameHeight, head + SkillNameHeadGap),
+    heroSkillNameX: HeroSkillNameX - (MonsterStandingX - x),
   }
 }
+
+const SkillNameSize = 30
+const LongSkillNameSize = 26
+const LongSkillNameLength = 5
+
+// 技能名的字級（px），字多就小一點
+export const skillNameSize = (name: string) =>
+  [...name].length >= LongSkillNameLength ? LongSkillNameSize : SkillNameSize
