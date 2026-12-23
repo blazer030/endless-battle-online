@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react"
 import { frameBox, frameOffset, SpriteScale, type SpriteSheet } from "../../game/battleSprites"
 import type { Pose } from "../../game/poseTimeline"
+import { HitFlashStrength } from "../../motion/timings"
 import type { LoadingSprite } from "./useBattleSprite"
 
 const pixels = (value: number) => `${value}px`
@@ -34,7 +35,7 @@ export const BattleSpriteFigure = ({ sprite, label, poseAt }: Props) => {
         figure.current.style.opacity = String(pose.opacity)
         figure.current.style.transform = `translate(${pixels(pose.dx)}, ${pixels(pose.dy)}) scale(${pose.scaleX}, ${pose.scaleY})`
         whitening.current.style.backgroundPosition = position
-        whitening.current.style.opacity = String(pose.flash * FlashStrength)
+        whitening.current.style.opacity = String(pose.flash * HitFlashStrength)
       }
       request = requestAnimationFrame(draw)
     }
@@ -79,6 +80,3 @@ export const BattleSpriteFigure = ({ sprite, label, poseAt }: Props) => {
     </>
   )
 }
-
-// 受擊白閃最亮時蓋上幾成白
-const FlashStrength = 0.6

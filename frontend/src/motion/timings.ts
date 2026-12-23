@@ -159,6 +159,8 @@ export const HeroDodgeMilliseconds = 250
 export const HeroVictoryDelayMilliseconds = 550
 export const HeroVictoryMilliseconds = 750
 export const HeroVictoryHopMilliseconds = 300
+// 受擊白閃最亮時的不透明度
+export const HitFlashStrength = 0.6
 // 怪物的受擊格；主角沒打中時在命中前這麼久往後跳、歷時多久
 export const MonsterHitMilliseconds = 300
 export const MonsterHopLeadMilliseconds = 60
