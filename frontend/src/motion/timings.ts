@@ -87,7 +87,7 @@ export const DropFloatMilliseconds = 3_000
 export const LevelUpMilliseconds = 3_000
 // 升級期間狀態框的 Lv 一明一暗的週期
 export const LevelGlowPulseMilliseconds = 1_000
-// 怪物被打倒後名牌收起；量條與膠著後退的過渡
+// 怪物被打倒後名牌收起；量條的過渡
 export const PlateFadeMilliseconds = 600
 // 住宿牌與下一場倒數牌的倒數一秒跳一次
 export const RestCountdownTickMilliseconds = 1_000
@@ -180,6 +180,8 @@ export const MarchRampMilliseconds = 500
 export const MarchStartAfterDefeatMilliseconds = 1_300
 // 膠著的墨章留多久；收掉時怪物開始淡出、主角起步
 export const StandOffSealMilliseconds = 1_400
+// 膠著時雙方往後退多久
+export const StandOffStepMilliseconds = 300
 // 逃跑（從逃跑事件起算）：鏡頭從什麼時候開始往回追、什麼時候追到最快、什麼時候開始放慢、什麼時候停下，
 // 主角轉回右邊後什麼時候再起步；最快是等速的幾倍
 export const EscapeViewStartMilliseconds = 700
@@ -211,3 +213,6 @@ export const EscapeDustPuffMilliseconds = 600
 export const BedAfterDefeatMilliseconds = 1_825
 export const BedFadeMilliseconds = 350
 export const ZzzCycleMilliseconds = 1_800
+// 沒打倒的怪物什麼時候開始淡出（膠著是墨章收掉時）、淡多久
+export const EscapeMonsterFadeMilliseconds = 2_100
+export const MonsterLeaveFadeMilliseconds = 400

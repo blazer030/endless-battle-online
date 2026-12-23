@@ -9,6 +9,7 @@ import {
   StageWidth,
   type SpriteSheet,
 } from "./battleSprites"
+import { marchAt, playOnMarch, standingMarch, type March } from "./march"
 import {
   arc,
   currentAction,
@@ -30,6 +31,7 @@ import {
 import {
   AdventureActionMilliseconds,
   DamageNumberDelayMilliseconds,
+  EscapeMonsterFadeMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
   MonsterDefeatFlashMilliseconds,
@@ -44,8 +46,10 @@ import {
   MonsterHitMilliseconds,
   MonsterHopLeadMilliseconds,
   MonsterHopMilliseconds,
+  MonsterLeaveFadeMilliseconds,
   MonsterLungeCrouchMilliseconds,
   MonsterLungeHoldMilliseconds,
+  StandOffSealMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../motion/timings"
 
@@ -58,6 +62,8 @@ type MonsterAction = { readonly startsAt: number } & (
   // lastImpact 是最後一下命中的時刻（從動作開始算）
   | { readonly type: "lunge"; readonly lastImpact: number }
   | { readonly type: "hit"; readonly flash: number }
+  // 主角離開（膠著、逃跑）後留在原地：ground 是從離開那一刻起算的行進，怪物跟著地面移動
+  | { readonly type: "leftBehind"; readonly ground: March; readonly fadesFrom: number }
 )
 
 // 怪物的動作時間軸，時間是播出的毫秒數
@@ -155,20 +161,35 @@ export const monsterEntrance = (standingX: number, idleLeftReach: number, elapse
   }
 }
 
-// 正在進場時的位移與傾斜，其他時候 null
-const entranceAt = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
+// 不是出手也不是挨打、整隻帶著名牌與影子移動：進場，或主角離開後跟著地面退走、淡出。其他時候 null
+const travelAt = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
   const current = currentAction(motion, now)
-  if (current?.type !== "entrance") return null
+  if (current === null) return null
   const elapsed = now - current.startsAt
-  return elapsed >= EntranceMilliseconds
-    ? null
-    : monsterEntrance(monsterPlacement(sheet).x, sheet.frameReach[0][0], elapsed)
+  switch (current.type) {
+    case "entrance":
+      return elapsed >= EntranceMilliseconds
+        ? null
+        : {
+            ...monsterEntrance(monsterPlacement(sheet).x, sheet.frameReach[0][0], elapsed),
+            opacity: 1,
+          }
+    case "leftBehind":
+      return {
+        displacement: 0 - marchAt(current.ground, elapsed).distance,
+        tilt: 0,
+        opacity: 1 - progress(elapsed, current.fadesFrom, MonsterLeaveFadeMilliseconds),
+      }
+    default:
+      return null
+  }
 }
 
 const actionPose = (action: MonsterAction, elapsed: number, contact: number): Pose | null => {
   switch (action.type) {
-    // 進場由 monsterPose 另外算；站定後照常待機
+    // 進場與退走由 travelAt 算，姿勢照常待機
     case "entrance":
+    case "leftBehind":
       return null
     case "lunge":
       return lungePose(elapsed, action.lastImpact, contact)
@@ -236,6 +257,13 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
   }
 }
 
+const leftBehind = (event: BattleEvent, fadesFrom: number, now: number): MonsterAction => ({
+  type: "leftBehind",
+  startsAt: now,
+  ground: playOnMarch(standingMarch(0), event, 0),
+  fadesFrom,
+})
+
 // 播出一筆事件；dominantAttackKind 是主角的職業偏哪一邊
 export const playOnMonster = (
   motion: MonsterMotion,
@@ -246,6 +274,10 @@ export const playOnMonster = (
   switch (event.type) {
     case "encounter":
       return [{ type: "entrance", startsAt: now }]
+    case "escape":
+      return [leftBehind(event, EscapeMonsterFadeMilliseconds, now)]
+    case "timeout":
+      return [leftBehind(event, StandOffSealMilliseconds, now)]
     case "defeat":
       return event.loser === "Monster"
         ? schedule(
@@ -284,15 +316,20 @@ export const monsterPose = (
   sheet: SpriteSheet,
   now: number,
 ): Pose => {
-  const entrance = entranceAt(motion, sheet, now)
+  const travel = travelAt(motion, sheet, now)
   const pose = standingPose(motion, state, sheet, now)
-  // 進場從右緣外開始，站定之前不往左移
-  const dx = entrance === null ? clampMonsterFrame(sheet, pose).dx : entrance.displacement
   const lift = pose.frame === Frame.down ? 0 : sheet.hover * SpriteScale
-  return { ...pose, dx, dy: pose.dy - lift, tilt: entrance?.tilt ?? pose.tilt }
+  const lifted = { ...pose, dy: pose.dy - lift }
+  if (travel === null) return { ...lifted, dx: clampMonsterFrame(sheet, pose).dx }
+  // 從右緣外進來、往右退出去，都不拉回舞台裡
+  const { displacement, tilt, opacity } = travel
+  return { ...lifted, dx: displacement, tilt, opacity }
 }
 
-// 名牌與影子此刻離站位多遠：只跟著進場，不跟出手與挨打
-export const monsterCompanions = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => ({
-  dx: entranceAt(motion, sheet, now)?.displacement ?? 0,
-})
+// 名牌與影子此刻離站位多遠、多透明：只跟著進場與退走，不跟出手與挨打
+export const monsterCompanions = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
+  const travel = travelAt(motion, sheet, now)
+  return travel === null
+    ? { dx: 0, opacity: 1 }
+    : { dx: travel.displacement, opacity: travel.opacity }
+}

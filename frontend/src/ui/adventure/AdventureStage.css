@@ -1006,10 +1006,15 @@ img.adventure-pet--guarding {
   }
 }
 
-/* 膠著：雙方往後退、中間一個墨章 */
+/* 膠著：雙方往後退、中間一個墨章；墨章收掉後主角起步，後退量在加速的時間裡收回 */
 .adventure-hero,
 .adventure-monster {
-  transition: transform var(--adventure-plate-fade-duration);
+  transition: transform var(--adventure-stand-off-return-duration);
+}
+
+.adventure-stage--stand-off .adventure-hero,
+.adventure-stage--stand-off .adventure-monster {
+  transition: transform var(--adventure-stand-off-duration) cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .adventure-stage--stand-off .adventure-hero {

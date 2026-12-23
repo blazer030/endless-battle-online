@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { StageWidth } from "../../game/battleSprites"
 import {
   layerBox,
@@ -10,6 +10,7 @@ import {
   type March,
 } from "../../game/march"
 import { marchLayers } from "../../render/marchLayers"
+import { useEachFrame } from "./useEachFrame"
 
 type ImageSize = { width: number; height: number }
 
@@ -21,20 +22,11 @@ const MarchLayer = ({ layer, url, march, groundLine }: LayerProps) => {
   const strip = useRef<HTMLDivElement>(null)
   const box = size === null ? null : layerBox(layer, size, groundLine)
   const width = box?.width ?? 0
-  useLayoutEffect(() => {
-    if (width === 0) return
-    let request = 0
-    const draw = () => {
-      const { distance } = marchAt(march, performance.now())
-      if (strip.current !== null) {
-        const shift = layerShift(distance, LayerRatio[layer], width)
-        strip.current.style.transform = `translateX(${shift}px)`
-      }
-      request = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => cancelAnimationFrame(request)
-  }, [march, layer, width])
+  useEachFrame((now) => {
+    if (strip.current === null) return
+    const shift = layerShift(marchAt(march, now).distance, LayerRatio[layer], width)
+    strip.current.style.transform = `translateX(${shift}px)`
+  }, width > 0)
   return (
     <>
       <img

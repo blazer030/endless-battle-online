@@ -22,7 +22,7 @@
 ## 5. 舞台畫面（migrate）
 
 - [x] 5.1 [after: 1.1, 2.4, 4.2] 舞台畫三層背景並跟著行進捲動、不再取 `battlefields`（規格 The stage background is three layers that scroll with the march；Battle presentation 第一句；design「冒險頁不再顯示 battlefields 單張背景」）：在 `AdventureScreen.test.tsx` 寫失敗測試「地點 1 的舞台有中央平原三層、沒有要求 battlefields 圖」，再實作三層（同一縮放 地面線 ÷ 742、遠山與中景上抬、位移寫 CSS 變數）。位置與捲動的樣子不寫測試。驗證：`pnpm check` exit 0。
-- [ ] 5.2 [after: 3.1, 3.2, 5.1] 舞台接上行進、怪物進場、膠著與逃跑的新時間（規格 Battle presentation 的 Escape、Timeout、Between fights 三列；Marching between fights）：`useStageMarks`／`AdventureStage` 每播一批事件更新 march 與姿勢，主角起伏與前傾、怪物與名牌和影子的進場位移、怪物的進場傾斜（以腳底為軸，名牌不傾斜）、膠著墨章 1400 毫秒後怪物淡出、逃跑的煙塵三團與怪物隨地面退出。先在 `AdventureStage.test.tsx` 寫失敗測試「膠著事件後 1400 毫秒墨章收掉」再實作，其餘畫面留到實機確認。驗證：`pnpm check` exit 0。
+- [x] 5.2 [after: 3.1, 3.2, 5.1] 舞台接上行進、怪物進場、膠著與逃跑的新時間（規格 Battle presentation 的 Escape、Timeout、Between fights 三列；Marching between fights）：`useStageMarks`／`AdventureStage` 每播一批事件更新 march 與姿勢，主角起伏與前傾、怪物與名牌和影子的進場位移、怪物的進場傾斜（以腳底為軸，名牌不傾斜）、膠著墨章 1400 毫秒後怪物淡出、逃跑的煙塵三團與怪物隨地面退出。先在 `AdventureStage.test.tsx` 寫失敗測試「膠著事件後 1400 毫秒墨章收掉」再實作，其餘畫面留到實機確認。驗證：`pnpm check` exit 0。
 - [ ] 5.3 [after: 4.1, 5.2] 住宿時舞台顯示床與 ZZZ、不顯示主角與影子（規格 A resting hero is shown as a bed；Battle presentation 的兩列住宿）：在 `AdventureStage.test.tsx` 寫失敗測試「住宿中有床、沒有主角圖」再實作；床的位置（縮放 0.44、anchor、x 80）、350 毫秒淡入淡出、ZZZ（left 64、地面線上 96、Cinzel 15／19／23、每輪 1800 毫秒）照 design 的 Design Source，顏色只用 `theme.css` 變數，不寫樣式測試。驗證：`pnpm check` exit 0。
 
 ## 6. 收尾（contract）

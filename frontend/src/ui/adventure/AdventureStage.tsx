@@ -15,6 +15,7 @@ import {
   DropFloatMilliseconds,
   EscapeDustPuffMilliseconds,
   LevelUpMilliseconds,
+  MarchRampMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
   NextFightFadeInMilliseconds,
@@ -22,6 +23,7 @@ import {
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
   RibbonMilliseconds,
+  StandOffStepMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import petArt from "../../assets/companions/pet-silhouette.webp"
@@ -35,8 +37,9 @@ import {
 } from "../../game/battleSprites"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
 import type { March } from "../../game/march"
-import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
+import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
+import { useEachFrame } from "./useEachFrame"
 import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
 import { DamageNumbers } from "./DamageNumbers"
 import "./AdventureStage.css"
@@ -153,6 +156,8 @@ const durations = {
   "--adventure-monster-fade-delay": `${StrikeImpactDelayMilliseconds + MonsterDefeatFadeDelayMilliseconds}ms`,
   "--adventure-monster-fade-duration": `${MonsterDefeatFadeMilliseconds}ms`,
   "--adventure-next-fight-fade-duration": `${NextFightFadeInMilliseconds}ms`,
+  "--adventure-stand-off-duration": `${StandOffStepMilliseconds}ms`,
+  "--adventure-stand-off-return-duration": `${MarchRampMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
@@ -174,6 +179,18 @@ const MonsterFigure = ({
   hit: StageMark | null
 }) => {
   const shadow = useRef<HTMLElement>(null)
+  const plate = useRef<HTMLDivElement>(null)
+  // 名牌與影子跟著進場與退走；影子另外跟著太寬的格往左移
+  useEachFrame((now) => {
+    if (shadow.current === null || plate.current === null) return
+    const { sheet } = sprite
+    const { dx, opacity } = monsterCompanions(motion, sheet, now)
+    const { shadowX } = clampMonsterFrame(sheet, monsterPose(motion, state, sheet, now))
+    shadow.current.style.setProperty("--adventure-monster-shadow-x", `${shadowX + dx}px`)
+    shadow.current.style.opacity = String(opacity)
+    plate.current.style.transform = `translateX(${dx}px)`
+    plate.current.style.opacity = String(opacity)
+  })
   const health = percent(state.monsterHp, state.monsterHpMax)
   // 白色掉血段：這一擊之前的血量到現在的血量
   const chunk =
@@ -194,13 +211,9 @@ const MonsterFigure = ({
           sprite={sprite}
           label={name}
           poseAt={(sheet, now) => monsterPose(motion, state, sheet, now)}
-          onPose={(sheet, pose) => {
-            const { shadowX } = clampMonsterFrame(sheet, pose)
-            shadow.current?.style.setProperty("--adventure-monster-shadow-x", `${shadowX}px`)
-          }}
         />
       </div>
-      <div className={`adventure-plate${defeated}`} role="group" aria-label={name}>
+      <div ref={plate} className={`adventure-plate${defeated}`} role="group" aria-label={name}>
         <div className="adventure-plate__name">
           <b>{name}</b>
           <small>Lv {state.monsterLevel}</small>
@@ -242,6 +255,12 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
     "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,
   }
   const shadow = useRef<HTMLElement>(null)
+  useEachFrame((now) => {
+    if (shadow.current === null) return
+    const { dx, opacity } = heroShadow(motions.hero, now)
+    shadow.current.style.transform = `translateX(${dx}px)`
+    shadow.current.style.opacity = String(opacity)
+  })
   const petAttack = latest(marks, "petAttack")
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
   const monsterHit = landed(latestHitOn(marks, "monster"))
@@ -290,12 +309,6 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
           sprite={heroSprite}
           label="主角"
           poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now, motions.march)}
-          onPose={(_, __, now) => {
-            const { dx, opacity } = heroShadow(motions.hero, now)
-            if (shadow.current === null) return
-            shadow.current.style.transform = `translateX(${dx}px)`
-            shadow.current.style.opacity = String(opacity)
-          }}
         />
       </div>
       {petName !== null && (

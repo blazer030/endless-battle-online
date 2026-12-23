@@ -13,7 +13,7 @@ import {
   LevelUpMilliseconds,
   RibbonMilliseconds,
   SkillSealGlowMilliseconds,
-  FightIntervalMilliseconds,
+  StandOffSealMilliseconds,
 } from "../../motion/timings"
 import type { StageMark, StageMotions } from "./AdventureStage"
 
@@ -33,7 +33,7 @@ const markMilliseconds = (cue: StageCue) => {
     case "skill":
       return SkillSealGlowMilliseconds
     case "timeout":
-      return FightIntervalMilliseconds
+      return StandOffSealMilliseconds
     case "ribbon":
       return RibbonMilliseconds
     default:

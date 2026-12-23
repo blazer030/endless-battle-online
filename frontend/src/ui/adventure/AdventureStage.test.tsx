@@ -12,7 +12,6 @@ import {
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   RibbonMilliseconds,
-  FightIntervalMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import { useStageMarks } from "./useStageMarks"
@@ -826,6 +825,7 @@ describe("AdventureStage", () => {
     expect(container.querySelector(selector)).toBe(before)
   })
 
+  // 規格 After a timeout：墨章 1400 毫秒後收掉
   it("AdventureStage_StampsAStandOff_WhenTheFightTimesOut", () => {
     renderStage()
     act(() => play([encounter()]))
@@ -833,7 +833,9 @@ describe("AdventureStage", () => {
     act(() => play([{ type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }]))
 
     expect(screen.getByText("膠著")).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(FightIntervalMilliseconds))
+    act(() => vi.advanceTimersByTime(1_399))
+    expect(screen.getByText("膠著")).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1))
     expect(screen.queryByText("膠著")).not.toBeInTheDocument()
   })
 

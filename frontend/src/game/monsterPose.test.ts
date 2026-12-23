@@ -305,6 +305,38 @@ describe("怪物進場", () => {
   it("撲擊時名牌與影子留在站位", () => {
     const motion = playOnMonster(entering, attack({ attacker: "Monster" }), "Physical", 1000)
 
-    expect(monsterCompanions(motion, sheet, 1225)).toEqual({ dx: 0 })
+    expect(monsterCompanions(motion, sheet, 1225)).toEqual({ dx: 0, opacity: 1 })
+  })
+})
+
+describe("怪物留在原地、主角離開", () => {
+  // 規格 adventure-screen「Marching between fights」Timeout：1400 毫秒起淡出 400 毫秒，1800 起看不到
+  it("膠著：墨章收掉後淡出，名牌與影子一起", () => {
+    const motion = played([0, { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }])
+
+    for (const [now, opacity] of [
+      [1400, 1],
+      [1600, 0.5],
+      [1800, 0],
+      [5000, 0],
+    ]) {
+      expect(poseAt(motion, now).opacity).toBeCloseTo(opacity, 6)
+      expect(monsterCompanions(motion, sheet, now).opacity).toBeCloseTo(opacity, 6)
+    }
+  })
+
+  // 規格 adventure-screen「The view follows an escaping hero」：跟著地面往右退，2100 起淡出 400 毫秒
+  it.each([
+    [1000, 28.8, 1],
+    [1800, 182.4, 1],
+    [2100, 222.72, 1],
+    [2300, 230.4, 0.5],
+    [2500, 230.4, 0],
+  ])("逃跑後 %i 毫秒：往右退了 %f、不透明度 %f", (now, dx, opacity) => {
+    const motion = played([0, { type: "escape", atSeconds: 1 }])
+
+    expect(poseAt(motion, now).dx).toBeCloseTo(dx, 6)
+    expect(poseAt(motion, now).opacity).toBeCloseTo(opacity, 6)
+    expect(monsterCompanions(motion, sheet, now).dx).toBeCloseTo(dx, 6)
   })
 })
