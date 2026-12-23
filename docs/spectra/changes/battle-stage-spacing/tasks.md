@@ -44,3 +44,14 @@
 - [x] 8.1 [after: 7.1] `docs/art/README.md` 的格子資料說明改成 `frameReach`（每格 `[左伸, 右伸]`、單位、用途）並加上 `remeasure` 指令；CLAUDE.md 的指令清單要加 `remeasure`，由主 session 改，dev 在回報裡提醒。驗證：內容審閱——README 沒有留下 `rightReach`，指令範例能照抄執行。
 - [x] 8.2 [after: 7.2, 8.1, 5.3, 6.2] `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`，以通知的 exit code 為準）。
 - [ ] 8.3 [after: 8.2] 主 session 實機確認（dev 不做）：舞台高 624 與 780；一般怪物、1033、1035、1043、1030 的待機、撲擊、受擊、倒下逐格截圖，確認沒有任何一格超出右緣、名牌不跟單格左移、影子位置自然；主角四字技能名在主角頭上；怪物四字與五字技能名不出右緣；升級字；帶寵物時剪影在主角後面（有寵物的帳號才看）。1035、1033、1030 的撲擊與倒下截圖傳給使用者與 EBO-design。驗證：截圖與逐格紀錄。
+
+## 9. 審查後的修正（2026-12-23）
+
+變更註記：7.2 的驗證「搜尋 `rightReach` 沒有結果」與規格（清單有這個欄位就不合格）矛盾，留在拒絕檢查與其測試、`remeasure` 測試舊資料裡的字樣是必要的；清單與通用圖的 `.json` 已沒有這個欄位。
+
+- [ ] 9.1 夾限算進姿勢的橫向放大（Requirement: Large and hovering monsters keep clear of the edge and the name plate；design「畫出來的格中心」一節 2026-12-23 的修改）：`clampMonsterFrame` 多收 `scaleX`，格中心 ≤ 386 − 0.5 × 右伸 × scaleX；影子照規格不變（只看右伸）。先寫失敗的 vitest（規格「A stretched pose and a stand-off stay inside the stage」三列的蓄力欄），再實作。驗證：測試通過，既有夾限九列仍綠。
+- [ ] 9.2 膠著時怪物的後退量由 `src/game` 算（同一 Requirement 的 stand-off 句）：後退＝min(12, max(0, 386 − 站位 − 0.5 × 待機格右伸))，畫面用算出來的值取代 CSS 固定的 12px；主角的 −10 不變。先寫失敗的 vitest（同一情境三列的後退欄），再實作。驗證：測試通過。
+- [ ] 9.3 通用戰鬥圖的格子資料有測試把關：`contentAssets.test.ts` 用與清單相同的完整性規則（`isCompleteSprite` 那一套）檢查兩張通用圖的 `.json`（含 `frameReach` 組數等於格數），並把 `contentAssets.ts` 裡說「由 validateManifest 檢查」的註解改成符合事實。驗證：把通用圖 `.json` 的 `frameReach` 暫時刪一組時這條測試會紅（驗完還原）。
+- [ ] 9.4 小修：`frontend/vite-plugins/slimContentManifest.test.ts` 的測試資料改用 `frameReach`；`AdventureStage.css` 寵物註解的「x 52」改成 44；`remeasure` 讀取或解圖失敗的訊息帶上是哪一筆（先寫失敗測試：`get` 丟例外時清單不變、訊息含鍵）。驗證：`pnpm check`（frontend、tools/assets）exit 0。
+- [ ] 9.5 [after: 9.1, 9.2, 9.3, 9.4] `./scripts/check.sh` exit code 0。
+

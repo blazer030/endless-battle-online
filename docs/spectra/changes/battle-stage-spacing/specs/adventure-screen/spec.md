@@ -353,7 +353,7 @@ When the hero casts a skill as an action (a skill event with `caster` `Player`, 
 
 ### Requirement: Large and hovering monsters keep clear of the edge and the name plate
 
-The monster's sheet data SHALL give, for each frame, its right reach — the second number of that frame's pair in `frameReach`: how far the frame's artwork reaches to the right of the frame's horizontal centre, in frame pixels. The monster SHALL stand at x = the smaller of 304 and 386 − 0.5 × the larger of the right reach of its idle frame (0) and of its casting frame (2), without rounding; the frames of its other motions SHALL NOT move where it stands. Whenever a frame is drawn, its horizontal centre SHALL be the smaller of the monster's standing x plus the displacement of its current motion, and 386 − 0.5 × that frame's right reach, so no frame passes x 386 of the 390-wide stage; a frame too wide for the standing place is moved left only while it is shown. The monster's shadow SHALL be centred at the smaller of the monster's standing x and 386 − 0.5 × the right reach of the frame being shown, and SHALL NOT follow the displacement of the motion itself. The points where the hero's dash and the monster's lunge meet SHALL be computed from where the monster stands.
+The monster's sheet data SHALL give, for each frame, its right reach — the second number of that frame's pair in `frameReach`: how far the frame's artwork reaches to the right of the frame's horizontal centre, in frame pixels. The monster SHALL stand at x = the smaller of 304 and 386 − 0.5 × the larger of the right reach of its idle frame (0) and of its casting frame (2), without rounding; the frames of its other motions SHALL NOT move where it stands. Whenever a frame is drawn, its horizontal centre SHALL be the smaller of the monster's standing x plus the displacement of its current motion, and 386 − 0.5 × that frame's right reach × the horizontal stretch of the pose at that moment (1 when the pose is not stretched), so no frame passes x 386 of the 390-wide stage even while a pose squashes it wider; a frame too wide for the standing place is moved left only while it is shown. In a stand-off the monster SHALL step back to the right by the smaller of 12 and the room its idle frame has left before x 386 (386 − its standing x − 0.5 × the idle frame's right reach, never less than 0), so a monster already standing against the limit does not step back. The monster's shadow SHALL be centred at the smaller of the monster's standing x and 386 − 0.5 × the right reach of the frame being shown, and SHALL NOT follow the displacement of the motion itself. The points where the hero's dash and the monster's lunge meet SHALL be computed from where the monster stands.
 
 The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name. The name plate SHALL follow the standing x only, not a frame moved left by the limit above.
 
@@ -404,3 +404,16 @@ The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to
 
 - **WHEN** the skill's name is shown over its caster
 - **THEN** the text has that size
+
+#### Scenario: A stretched pose and a stand-off stay inside the stage
+
+##### Example: idle right reach, standing x, and the room left
+
+| Idle frame right reach | Standing x | Lunge frame right reach | Stretch | Latest frame centre while crouching at the standing place | Step back in a stand-off |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 304 | 100 | 1.16 | 304 | 12 |
+| 150 | 304 | 150 | 1.16 | 299 | 7 |
+| 198.5 | 286.75 | 250 | 1.16 | 241 | 0 |
+
+- **WHEN** the monster crouches before a lunge with that stretch, or the battle ends in a stand-off
+- **THEN** the frame's centre is at most the value in the table, and the monster steps back by the value in the table
