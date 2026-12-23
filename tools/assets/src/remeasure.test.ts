@@ -185,4 +185,27 @@ describe("remeasure", () => {
     expect(await readFile(manifestPath(), "utf8")).toBe(before)
     expect(storage.puts).toEqual([])
   })
+
+  it.each([
+    [
+      "讀取時出錯",
+      () => {
+        storage.get = async () => {
+          throw new Error("連線逾時")
+        }
+      },
+      "連線逾時",
+    ],
+    ["原檔不是圖片", () => store(monster, Buffer.from("not an image")), "失敗"],
+  ])("%s時訊息寫出是哪一筆，清單不變", async (_, arrange, reason) => {
+    arrange()
+    const before = await readFile(manifestPath(), "utf8")
+
+    const { exitCode, text } = await run("monster-battle-sprites", "monster-1003")
+
+    expect(exitCode).not.toBe(0)
+    expect(text).toContain(monster)
+    expect(text).toContain(reason)
+    expect(await readFile(manifestPath(), "utf8")).toBe(before)
+  })
 })

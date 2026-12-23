@@ -20,14 +20,15 @@ const remeasureOne = async (
   storage: Storage,
 ): Promise<Remeasured & { entry: ManifestEntry }> => {
   if (entry?.sprite === undefined) throw new AssetError(`清單裡沒有 ${name}`)
-  const original = await storage.get("originals", entry.original)
-  if (original === null) throw new AssetError(`讀不到原檔：${entry.original}`)
   try {
+    const original = await storage.get("originals", entry.original)
+    if (original === null) throw new AssetError(`讀不到原檔 ${entry.original}`)
     const sprite = await remeasureSheet(original, entry.sprite)
     return { name, sprite, entry: { ...entry, sprite } }
   } catch (error) {
-    if (error instanceof AssetError) throw new AssetError(`${name}：${error.message}`)
-    throw error
+    // 整批裡是哪一筆出錯要看得出來
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new AssetError(`${name} 重量失敗：${reason}`)
   }
 }
 
