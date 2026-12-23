@@ -2591,6 +2591,7 @@ export interface components {
             caster: components["schemas"]["CombatSide"];
             skillId: string;
             skillName: string;
+            role: components["schemas"]["SkillRole"];
             /** Format: int32 */
             level: number;
             /** Format: int32 */
@@ -2675,6 +2676,7 @@ export interface components {
             birth: number;
             jobId: string;
             jobName: string;
+            dominantAttackKind: components["schemas"]["AttackKind"];
             stats: components["schemas"]["StatsResponse"];
             baseStats: components["schemas"]["BaseStatsResponse"];
             /** Format: int32 */
@@ -3806,6 +3808,8 @@ export interface components {
             prerequisite: null | components["schemas"]["SkillPrerequisiteCheckResponse"];
             next: null | components["schemas"]["SkillNextLevelResponse"];
         };
+        /** @enum {unknown} */
+        SkillRole: "Attack" | "Support";
         SkillSlotRequest: {
             /** Format: int32 */
             slot: null | number;

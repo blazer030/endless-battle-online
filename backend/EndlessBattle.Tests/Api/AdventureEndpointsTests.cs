@@ -532,16 +532,16 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(("Monster", "Pet", 188),
             (hit.GetProperty("attacker").GetString(), hit.GetProperty("target").GetString(), hit.GetProperty("targetHealthPointsAfter").GetInt32()));
         // 例子「A tick of poison on the pet」「A silence on the pet」
-        var poison = Serialized(new SkillEvent(5, CombatSide.Monster, "poison", "毒", 1, 10, 0, Damage: 25, OpponentHealthPointsAfter: 163, Lasting: true)
+        var poison = Serialized(new SkillEvent(5, CombatSide.Monster, "poison", "毒", SkillRole.Support, 1, 10, 0, Damage: 25, OpponentHealthPointsAfter: 163, Lasting: true)
         {
             Opponent = CombatSide.Pet,
         });
         Assert.Equal(("Monster", true, "Pet", 25, 163, 0),
             (poison.GetProperty("caster").GetString(), poison.GetProperty("lasting").GetBoolean(), poison.GetProperty("opponent").GetString(),
                 poison.GetProperty("damage").GetInt32(), poison.GetProperty("opponentHealthPointsAfter").GetInt32(), poison.GetProperty("silenceRounds").GetInt32()));
-        var silence = Serialized(new SkillEvent(6, CombatSide.Monster, "seal", "封印", 1, 10, 0, Triggered: true) { Opponent = CombatSide.Pet, SilenceRounds = 2 });
+        var silence = Serialized(new SkillEvent(6, CombatSide.Monster, "seal", "封印", SkillRole.Support, 1, 10, 0, Triggered: true) { Opponent = CombatSide.Pet, SilenceRounds = 2 });
         Assert.Equal(("Pet", 2), (silence.GetProperty("opponent").GetString(), silence.GetProperty("silenceRounds").GetInt32()));
-        var buff = Serialized(new SkillEvent(7, CombatSide.Pet, "guard", "守護", 1, 10, 5));
+        var buff = Serialized(new SkillEvent(7, CombatSide.Pet, "guard", "守護", SkillRole.Support, 1, 10, 5));
         Assert.Equal(("Pet", JsonValueKind.Null), (buff.GetProperty("caster").GetString(), buff.GetProperty("opponent").ValueKind));
 
         var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", CancellationToken);

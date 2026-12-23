@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
@@ -71,10 +72,21 @@ public sealed class BattleEventResponsesTests
         Assert.Empty(json.GetProperty("parts").EnumerateArray());
     }
 
+    // 規格 game-api-contract「Skill events carry the skill's role」
+    [Theory]
+    [InlineData(SkillRole.Attack, "Attack")]
+    [InlineData(SkillRole.Support, "Support")]
+    public void SkillEvent_CarriesTheRole(SkillRole role, string expected)
+    {
+        var json = Serialize(new SkillEvent(0, CombatSide.Monster, "burst", "爆氣", role, Level: 1, ManaPointsAfter: 10, Heal: 0));
+
+        Assert.Equal(expected, json.GetProperty("role").GetString());
+    }
+
     [Fact]
     public void SkillEvent_CarriesTrueDamage()
     {
-        var json = Serialize(new SkillEvent(0, CombatSide.Player, "poison", "毒", Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 8, OpponentHealthPointsAfter: 40,
+        var json = Serialize(new SkillEvent(0, CombatSide.Player, "poison", "毒", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 8, OpponentHealthPointsAfter: 40,
             Lasting: true, TrueDamage: true));
 
         Assert.True(json.GetProperty("trueDamage").GetBoolean());
@@ -85,9 +97,9 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void SkillEvent_CarriesCriticalAndLayers()
     {
-        var tick = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 60, Lasting: true, TrueDamage: true)
+        var tick = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 60, Lasting: true, TrueDamage: true)
             { Critical = true, Layers = 2 });
-        var cast = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", Level: 1, ManaPointsAfter: 10, Heal: 0));
+        var cast = Serialize(new SkillEvent(0, CombatSide.Player, "skill-801", "施毒", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0));
 
         Assert.Equal((true, 2), (tick.GetProperty("critical").GetBoolean(), tick.GetProperty("layers").GetInt32()));
         Assert.Equal((false, JsonValueKind.Null), (cast.GetProperty("critical").GetBoolean(), cast.GetProperty("layers").ValueKind));
@@ -99,7 +111,7 @@ public sealed class BattleEventResponsesTests
     [InlineData(false)]
     public void SkillEvent_CarriesTriggered(bool triggered)
     {
-        var json = Serialize(new SkillEvent(0, CombatSide.Player, "strike", "強擊", Level: 1, ManaPointsAfter: 10, Heal: 150, Triggered: triggered));
+        var json = Serialize(new SkillEvent(0, CombatSide.Player, "strike", "強擊", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 150, Triggered: triggered));
 
         Assert.Equal(triggered, json.GetProperty("triggered").GetBoolean());
     }
@@ -108,8 +120,8 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void SkillEvent_CarriesTriggerKind()
     {
-        var followUp = Serialize(new SkillEvent(0, CombatSide.Player, "skill-708", "迴響", Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.FollowUp));
-        var plain = Serialize(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", Level: 1, ManaPointsAfter: 10, Heal: 0));
+        var followUp = Serialize(new SkillEvent(0, CombatSide.Player, "skill-708", "迴響", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.FollowUp));
+        var plain = Serialize(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0));
 
         Assert.Equal("FollowUp", followUp.GetProperty("triggerKind").GetString());
         Assert.Equal(JsonValueKind.Null, plain.GetProperty("triggerKind").ValueKind);
@@ -119,7 +131,7 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void SkillEvent_CarriesEnduredTriggerKind()
     {
-        var endured = Serialize(new SkillEvent(0, CombatSide.Player, "skill-601", "不屈", Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.Endured));
+        var endured = Serialize(new SkillEvent(0, CombatSide.Player, "skill-601", "不屈", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.Endured));
 
         Assert.Equal("Endured", endured.GetProperty("triggerKind").GetString());
     }
@@ -127,7 +139,7 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void SkillEvent_SerializesWithSkillDiscriminator()
     {
-        var json = Serialize(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", Level: 1, ManaPointsAfter: 10, Heal: 0));
+        var json = Serialize(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0));
 
         Assert.Equal("skill", json.GetProperty("type").GetString());
         Assert.Equal("爆氣", json.GetProperty("skillName").GetString());

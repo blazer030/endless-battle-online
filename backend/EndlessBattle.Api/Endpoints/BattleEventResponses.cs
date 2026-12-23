@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Api.Endpoints;
 
@@ -58,6 +59,7 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.Caster,
             skill.SkillId,
             skill.SkillName,
+            skill.Role,
             skill.Level,
             skill.ManaPointsAfter,
             skill.Heal,
@@ -168,6 +170,8 @@ public sealed record SkillEventResponse(
     CombatSide Caster,
     string SkillId,
     string SkillName,
+    // 內容檔的 role：舞台用來選施放的動作
+    SkillRole Role,
     int Level,
     int ManaPointsAfter,
     int Heal,

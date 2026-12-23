@@ -68,6 +68,7 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   caster: "Player",
   skillId: "burst",
   skillName: "爆氣",
+  role: "Support",
   level: 1,
   manaPointsAfter: 3,
   heal: 0,

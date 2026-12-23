@@ -29,6 +29,7 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   birth: 1,
   jobId: "test-warrior",
   jobName: "測試戰士",
+  dominantAttackKind: "Physical",
   stats: {
     strength: 11,
     intelligence: 11,

@@ -171,6 +171,7 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   caster: "Player",
   skillId: "skill-1",
   skillName: "爆氣",
+  role: "Support",
   level: 3,
   manaPointsAfter: 80,
   heal: 0,

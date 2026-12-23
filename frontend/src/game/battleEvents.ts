@@ -67,6 +67,10 @@ export const skillTriggerKinds = [
 ] as const
 export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
 
+// 技能的角色：舞台用來選施放的動作
+export const skillRoles = ["Attack", "Support"] as const
+export type SkillRole = (typeof skillRoles)[number]
+
 // opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續效果（持續傷害、每回合回復）的結算；
 // opponent 是這次被做了事的一方（opponentHealthPointsAfter 是它的 HP），什麼都沒對對手做時 null；
 // silenceRounds 是對它掛上的封鎖回合數；manaPointsAfter、heal 是施放者的
@@ -74,6 +78,7 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly caster: CombatSide
   readonly skillId: string
   readonly skillName: string
+  readonly role: SkillRole
   readonly level: number
   readonly manaPointsAfter: number
   readonly heal: number

@@ -258,6 +258,7 @@ describe("BattlePlayback", () => {
     caster,
     skillId: caster === "Player" ? "skill-773" : "poison",
     skillName: caster === "Player" ? "默禱" : "毒牙",
+    role: "Support",
     level: 1,
     manaPointsAfter: 310,
     heal: 0,

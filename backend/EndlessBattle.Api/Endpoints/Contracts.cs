@@ -99,6 +99,8 @@ public sealed record CharacterResponse(
     int Birth,
     string JobId,
     string JobName,
+    // 職業偏物理還是魔法：同時打出兩種傷害的一下，舞台照它選動作
+    AttackKind DominantAttackKind,
     StatsResponse Stats,
     BaseStatsResponse BaseStats,
     int BaseMaxHealthPoints,

@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 
 namespace EndlessBattle.Domain.Content;
@@ -77,6 +78,12 @@ public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier,
     public NormalAttack NormalAttack { get; init; } = PhysicalMultiplier > 0 && MagicMultiplier > 0
         ? NormalAttack.Both
         : PhysicalMultiplier > 0 ? NormalAttack.Physical : NormalAttack.Magic;
+
+    // 職業偏哪一邊（規格 game-api-contract「The character reports its dominant attack kind」）
+    public AttackKind DominantAttackKind =>
+        NormalAttack == NormalAttack.Magic || (NormalAttack == NormalAttack.Both && MagicMultiplier > PhysicalMultiplier)
+            ? AttackKind.Magic
+            : AttackKind.Physical;
 
     // 內容載入與後台存檔共用：普通攻擊指到的面加乘要大於 0。Field 是 damage 底下的欄位名
     public static JobDamageProblem? FindNormalAttackProblem(NormalAttack normalAttack, double physicalMultiplier, double magicMultiplier)

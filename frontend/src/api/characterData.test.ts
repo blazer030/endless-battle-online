@@ -19,6 +19,7 @@ const characterDto: CharacterDto = {
   birth: 1,
   jobId: "job-6",
   jobName: "戰士",
+  dominantAttackKind: "Physical",
   stats: {
     strength: 15,
     intelligence: 12,
@@ -88,6 +89,16 @@ test("CharacterConverter_ConvertsTheWholeResponse", () => {
   expect([character.baseMaxHealthPoints, character.baseMaxManaPoints]).toEqual([412, 97])
   expect(character.jobProficiency).toEqual([{ jobId: "job-6", proficiency: 40 }])
   expect(character.settings).toEqual(characterDto.settings)
+})
+
+// 規格 game-api-contract「The character reports its dominant attack kind」
+test("CharacterConverter_KeepsTheDominantAttackKind", () => {
+  expect(
+    CharacterConverter.toVo({ ...characterDto, dominantAttackKind: "Magic" }).dominantAttackKind,
+  ).toBe("Magic")
+  expect(() => CharacterConverter.toVo({ ...characterDto, dominantAttackKind: "Both" })).toThrow(
+    ParseError,
+  )
 })
 
 test("CharacterConverter_MissingStrengthNamesThePath", () => {

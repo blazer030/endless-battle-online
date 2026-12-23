@@ -245,7 +245,7 @@ public static class WogBattle
             }
 
             petFighter.HealthPoints += heal;
-            Record(new SkillEvent(atSeconds, CombatSide.Pet, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level, petFighter.ManaPoints, heal, Triggered: true));
+            Record(new SkillEvent(atSeconds, CombatSide.Pet, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Skill.Role, cast.Equipped.Level, petFighter.ManaPoints, heal, Triggered: true));
         }
 
         // 主角的技能讓場外、沒倒下的寵物登場（規格 skill-effects「Bringing the pet onto the field」）：和發動或那一下同一個時間；
@@ -323,7 +323,7 @@ public static class WogBattle
                 if (fighter.Endured is { } skill)
                 {
                     fighter.Endured = null;
-                    events.Add(new SkillEvent(battleEvent.AtSeconds, fighter.Side, skill.Skill.Id, skill.Skill.Name, skill.Level, fighter.ManaPoints, Heal: 0,
+                    events.Add(new SkillEvent(battleEvent.AtSeconds, fighter.Side, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, fighter.ManaPoints, Heal: 0,
                         Triggered: true, TriggerKind: SkillTriggerKind.Endured));
                 }
             }
@@ -365,7 +365,7 @@ public static class WogBattle
             petFallen = false;
             petOnField = true;
             petActs = false;
-            events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Level, playerFighter.ManaPoints, Heal: 0,
+            events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, playerFighter.ManaPoints, Heal: 0,
                 Triggered: true, TriggerKind: SkillTriggerKind.PetRevived));
             events.Add(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
             ApplyModifiers();
@@ -413,7 +413,7 @@ public static class WogBattle
                 }
 
                 fighter.HealthPoints += heal;
-                Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                Record(new SkillEvent(atSeconds, fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level, fighter.ManaPoints, heal,
                     Triggered: true, TriggerKind: SkillTriggerKind.Rescued));
             }
         }
@@ -774,7 +774,7 @@ public static class WogBattle
             ApplyModifiers();
             var equipped = pending.Skill;
             var landingSeconds = Act();
-            Record(new SkillEvent(landingSeconds, attacker.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, attacker.ManaPoints, Heal: 0,
+            Record(new SkillEvent(landingSeconds, attacker.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level, attacker.ManaPoints, Heal: 0,
                 Triggered: true, TriggerKind: SkillTriggerKind.Delayed));
             var strikeHits = HitsOf(equipped.Skill.LevelAt(equipped.Level).Strikes);
             var progress = new StrikeProgress();
@@ -1019,7 +1019,7 @@ public static class WogBattle
                 Damage(attacker, damage);
                 var heal = Math.Clamp(restore, 0, holder.Initial.MaxHealthPoints - holder.HealthPoints);
                 holder.HealthPoints += heal;
-                Record(new SkillEvent(atSeconds, holder.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, holder.ManaPoints, heal, damage, attacker.HealthPoints,
+                Record(new SkillEvent(atSeconds, holder.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level, holder.ManaPoints, heal, damage, attacker.HealthPoints,
                     OpponentManaPointsLoss: skillPointsLoss, TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected) { Opponent = attacker.Side });
                 RescueReflected(attacker, atSeconds);
             }
@@ -1049,7 +1049,7 @@ public static class WogBattle
                 damageDealt += healthPoints - defender.HealthPoints;
             }
 
-            Record(new SkillEvent(atSeconds, attacker.Side, skill.Skill.Id, skill.Skill.Name, skill.Level, attacker.ManaPoints, Heal: 0, healthPoints - defender.HealthPoints, defender.HealthPoints,
+            Record(new SkillEvent(atSeconds, attacker.Side, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, attacker.ManaPoints, Heal: 0, healthPoints - defender.HealthPoints, defender.HealthPoints,
                 TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed) { Opponent = defender.Side });
         }
 
@@ -1091,7 +1091,7 @@ public static class WogBattle
         {
             foreach (var holder in cast.AmplifiedBy)
             {
-                Record(new SkillEvent(atSeconds, caster.Side, holder.Skill.Id, holder.Skill.Name, holder.Level, caster.ManaPoints, Heal: 0,
+                Record(new SkillEvent(atSeconds, caster.Side, holder.Skill.Id, holder.Skill.Name, holder.Skill.Role, holder.Level, caster.ManaPoints, Heal: 0,
                     Triggered: true, TriggerKind: SkillTriggerKind.Amplified));
             }
         }
@@ -1221,7 +1221,7 @@ public static class WogBattle
                     var damage = tick - skillPointsLoss;
                     Damage(target, damage);
                     var tickSeconds = Act();
-                    Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
+                    Record(new SkillEvent(tickSeconds, caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level,
                         caster.ManaPoints, Heal: 0, damage, target.HealthPoints, OpponentManaPointsLoss: skillPointsLoss, Lasting: true, TrueDamage: true) { Opponent = target.Side, Layers = layers, Critical = criticalDamage is not null });
                     Rescue(tickSeconds);
                     if (FellSince(target, fallsBefore))
@@ -1262,7 +1262,7 @@ public static class WogBattle
                     {
                         fighter.HealthPoints += heal;
                         fighter.ManaPoints += gain;
-                        Record(new SkillEvent(TickSeconds(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, fighter.ManaPoints, heal,
+                        Record(new SkillEvent(TickSeconds(), fighter.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level, fighter.ManaPoints, heal,
                             ManaPointsGain: gain, Lasting: true));
                     }
 
@@ -1271,7 +1271,7 @@ public static class WogBattle
                     if (petHeal > 0)
                     {
                         petFighter!.HealthPoints += petHeal;
-                        Record(new SkillEvent(TickSeconds(), CombatSide.Pet, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, petFighter.ManaPoints, petHeal, Lasting: true));
+                        Record(new SkillEvent(TickSeconds(), CombatSide.Pet, equipped.Skill.Id, equipped.Skill.Name, equipped.Skill.Role, equipped.Level, petFighter.ManaPoints, petHeal, Lasting: true));
                     }
                 }
             }
@@ -1289,7 +1289,7 @@ public static class WogBattle
 
     // 發動當下對對手的傷害只有削減目前 HP 的百分比，是真實傷害；對對手做了任何事（傷害、削減 SP、封鎖、持續效果）時記下對手是哪一方
     private static SkillEvent SkillEventOf(SkillCast cast, CombatSide side, Fighter opponent, double atSeconds) =>
-        new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
+        new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Skill.Role, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponent.HealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0)
         {

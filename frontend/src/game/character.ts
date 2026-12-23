@@ -68,6 +68,7 @@ type CharacterVoParams = {
   birth: number
   jobId: string
   jobName: string
+  dominantAttackKind: AttackKind
   stats: CharacterStats
   baseStats: BaseStats
   baseMaxHealthPoints: number
@@ -93,6 +94,8 @@ export class CharacterVo {
   readonly birth: number
   readonly jobId: string
   readonly jobName: string
+  // 職業偏物理還是魔法：同時打出兩種傷害的一下照它選動作
+  readonly dominantAttackKind: AttackKind
   readonly stats: CharacterStats
   // 裸點；畫面顯示「裸點（+裝備）」
   readonly baseStats: BaseStats
@@ -120,6 +123,7 @@ export class CharacterVo {
     this.birth = params.birth
     this.jobId = params.jobId
     this.jobName = params.jobName
+    this.dominantAttackKind = params.dominantAttackKind
     this.stats = params.stats
     this.baseStats = params.baseStats
     this.baseMaxHealthPoints = params.baseMaxHealthPoints

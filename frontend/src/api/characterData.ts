@@ -1,4 +1,5 @@
 import {
+  attackKinds,
   CharacterVo,
   type AdventureSettings,
   type BaseStats,
@@ -95,6 +96,11 @@ export const CharacterConverter = {
       birth: parseNumber(dto.birth, `${path}.birth`),
       jobId: parseString(dto.jobId, `${path}.jobId`),
       jobName: parseString(dto.jobName, `${path}.jobName`),
+      dominantAttackKind: parseOneOf(
+        dto.dominantAttackKind,
+        attackKinds,
+        `${path}.dominantAttackKind`,
+      ),
       stats: toStats(dto.stats, `${path}.stats`),
       baseStats: toBaseStats(dto.baseStats, `${path}.baseStats`),
       baseMaxHealthPoints: parseNumber(dto.baseMaxHealthPoints, `${path}.baseMaxHealthPoints`),

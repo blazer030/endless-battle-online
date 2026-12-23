@@ -94,6 +94,7 @@ public static class CharacterEndpoints
             character.Birth,
             character.JobId,
             job.Name,
+            job.Damage.DominantAttackKind,
             new StatsResponse(
                 derived.Stats.Strength, derived.Stats.Intelligence, derived.Stats.Agility, derived.Stats.Spirit,
                 derived.PhysicalDamage?.Maximum ?? 0, derived.MagicDamage?.Maximum ?? 0, derived.PhysicalArmor, derived.MagicArmor,

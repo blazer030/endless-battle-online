@@ -59,6 +59,7 @@ const eventDtos = [
     caster: "Player",
     skillId: "skill-1",
     skillName: "爆氣",
+    role: "Support",
     level: 1,
     manaPointsAfter: 75,
     heal: 0,
@@ -291,6 +292,15 @@ test("SkillEvent_ConvertsCriticalAndLayers", () => {
     layers: 3,
   })
   expect(attackOf(skillDto)).toMatchObject({ critical: false, layers: null })
+})
+
+// 規格 game-api-contract「Skill events carry the skill's role」
+test("AdvanceConverter_KeepsTheSkillRole", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+
+  expect(attackOf({ ...skillDto, role: "Attack" })).toMatchObject({ role: "Attack" })
+  expect(attackOf({ ...skillDto, role: "Support" })).toMatchObject({ role: "Support" })
+  expect(() => attackOf({ ...skillDto, role: "Heal" as never })).toThrow()
 })
 
 // 規格 adventure-screen：技能事件帶 triggerKind（null、FollowUp、Endured、Reflected、Executed、Rescued），其他值拒絕

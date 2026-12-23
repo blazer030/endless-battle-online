@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Battle;
 
@@ -62,12 +63,13 @@ public sealed record AttackEvent(
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
 }
 
+// Role 是這個技能的角色（內容檔的 role），持續效果與觸發的事件也帶
 // Heal、ManaPointsGain 是實際回復的 HP 與 MP，沒有回復時為 0
 // Damage 是對對手造成的傷害（削減 HP、持續傷害），OpponentHealthPointsAfter 是對手剩下的 HP（沒有傷害時為 null）；OpponentManaPointsLoss 是削減對手的 MP；
 // HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗；Lasting 表示這是已發動技能的持續傷害結算，不是新的發動
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷
 public sealed record SkillEvent(
-    double AtSeconds, CombatSide Caster, string SkillId, string SkillName, int Level, int ManaPointsAfter, int Heal, int Damage = 0, int? OpponentHealthPointsAfter = null,
+    double AtSeconds, CombatSide Caster, string SkillId, string SkillName, SkillRole Role, int Level, int ManaPointsAfter, int Heal, int Damage = 0, int? OpponentHealthPointsAfter = null,
     int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false, bool Triggered = false,
     SkillTriggerKind? TriggerKind = null)
     : BattleEvent(AtSeconds)

@@ -2654,6 +2654,7 @@
           "caster",
           "skillId",
           "skillName",
+          "role",
           "level",
           "manaPointsAfter",
           "heal",
@@ -2689,6 +2690,9 @@
           },
           "skillName": {
             "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SkillRole"
           },
           "level": {
             "type": "integer",
@@ -2908,6 +2912,7 @@
           "birth",
           "jobId",
           "jobName",
+          "dominantAttackKind",
           "stats",
           "baseStats",
           "baseMaxHealthPoints",
@@ -2962,6 +2967,9 @@
           },
           "jobName": {
             "type": "string"
+          },
+          "dominantAttackKind": {
+            "$ref": "#/components/schemas/AttackKind"
           },
           "stats": {
             "$ref": "#/components/schemas/StatsResponse"
@@ -7256,6 +7264,12 @@
             ]
           }
         }
+      },
+      "SkillRole": {
+        "enum": [
+          "Attack",
+          "Support"
+        ]
       },
       "SkillSlotRequest": {
         "required": [
