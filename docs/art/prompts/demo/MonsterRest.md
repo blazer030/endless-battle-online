@@ -41,6 +41,7 @@
 | monster-1024 石道衛兵 | 使用者：鬍子還是怪怪的（變成兩片各自描邊的葉子，鼻子下空一塊），兩格重產 | 分兩步：先把待機的頭貼到兩格、請 Codex 只收邊（`down/clean-m1024.png`），再用它當圖 1、提示詞只准改眼睛（`prompts/fix/1024-eyes.txt`），不畫嘴；併回時色調對回原圖。提示詞不要寫「two-lobed mustache with its own outline」 |
 | monster-1012 沼地毒蛛 | 使用者 12/23：腳應該一邊四隻（原本遠側 3、近側 5，受擊 3＋6） | 程式改立繪與五格（`legs/spider.py`）：近側拿掉一隻、照身體外框的圓弧補回來，再把一隻腳翻到遠側墊在後面；沒有重產。使用者看過：「蜘蛛的腳看起來還是有點怪」，改成使用者用 Gemini 產動作圖、再由 Codex 重畫（提示詞在 `.design-work/out/prompt-pack-monster-1012/prompt.txt`，純文字、不附圖；附參考圖的版本使用者說「會變的很怪」） |
 | monster-1014、1016、1019、1022 | 12/23 立繪和五格並排查出來的：南瓜受擊兩條藤在同一邊、甲蟲觸角與角的顏色跟立繪不同、沼霧精偏灰且施法的嘴像字母 c、盜墓者每格補丁數量不同 | 都用程式改（`legs/swamp.py`），其他格沒動；改完一樣跑 `post.py`、`eyes.py`。沼原餓狼施法的遠側眼睛也改過，使用者：「原本就還行」，已換回 |
+| monster-1012 沼地毒蛛 | 12/23 試了 Gemini 動作圖→Codex 重畫（low、high 各一次），再試不附動作圖；使用者：不附動作圖的「整體變型的狀況好很多」，立繪重繪「沒什麼差」維持原本 | 五格用 `prompts/fix/1012-no-pose.txt`（只附立繪與已定案的怪當畫風）；施法肚子彎太多，單格重畫兩次（`1012-cast-high.txt`、`1012-cast-high2.txt`），再用 `legs/cast_final.py` 拿掉左上那段後腳、把紫色與綠色調到跟待機格一致。提示詞不要寫「像蠍子尾巴捲過來」，肚子會變形；腳被身體遮住是正常的，不必要求每隻都露出來 |
 
 學到的：
 
@@ -596,6 +597,35 @@ hands: SCEPTER RULE, for every cell: exactly ONE straight scepter, always held i
 
 ## 修圖提示詞
 
+### 1012-cast-high
+
+```text
+Image 1 is a finished battle sheet of a swamp spider: idle, attack, cast, hit, defeated. Draw ONE new picture: a replacement for the third pose, the CAST pose, of exactly the same spider. Copy its design, colors, outline thickness, shading and proportions from the first pose of image 1.
+
+THE CAST POSE: the spider crouches with its head low at the lower left, and lifts its big abdomen up high, so it rises above and behind the head and leans a little forward to the left. The abdomen keeps exactly the shape it has in the first pose: one simple round ball, the same size, only raised and tilted. It is NOT bent, NOT curled, NOT a hook, NOT stretched, and it has no pointed tip. Its bottom sits on the body behind the head. The three drop-shaped markings and the two-leaf sprout tilt with it.
+Angry eyebrows, small open mouth with exactly two short white fangs, simple solid dark eyes.
+
+LEGS: eight, four on each side of the body, all standing on the ground, spread like a fan and braced. Legs on the far side may be partly hidden by the head or the body, as in real perspective.
+
+Do not copy the third pose of image 1: its abdomen is bent wrongly. Draw only this one spider, facing left, full body, nothing cropped, centered, about 85% of the image height or as wide as fits. Matte surfaces, no glossy highlights.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1012-cast-high2
+
+```text
+Image 1 is a swamp spider in its casting pose. Redraw the same picture and correct only the legs on the RIGHT side of the image. Keep everything else as it is in image 1: the head, hair and face, the big round raised abdomen with its three markings and leaf sprout, the two legs on the left side, the outline thickness, the matte shading, the view and the size. Use the slightly cooler, grayer purple of image 2.
+
+What is wrong in image 1: only three legs are visible on the right side, and the front one grows straight out of the side of the head, next to the cheek.
+
+RIGHT SIDE, correct: exactly FOUR legs, all visible, with four separate feet on the ground, spread like a fan from front to back. All four grow from the small furry body BEHIND the head and under the abdomen, one behind the other, never from the head, the cheek or the hair. There is a clear gap between the cheek and the front leg, and the head fur overlaps in front of the leg roots. Each leg arches up in one soft bend and comes down to the ground; all have the same length, thickness and purple and moss-green stripes. Image 2 shows the same spider in other poses: in its first pose the four legs on the right side are attached correctly, one after the other behind the head; follow that arrangement.
+
+Ignore the bent abdomen in the third pose of image 2. Draw only the one spider of image 1, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
+```
+
 ### 1012-down
 
 ```text
@@ -612,6 +642,70 @@ Image 1 is a finished row of five battle poses of the same swamp spider; image 2
 Add exactly TWO more limp striped legs, in the same style and size, lying flat on the ground behind the body: one more at the LEFT, coming out from behind the head above the two that are already there, its foot pointing up-left; and one more at the far RIGHT, coming out from behind the purple abdomen above the last one, its foot pointing right. Final count in pose 5: three at the left, five at the right, every foot visible and separate.
 Everything else in pose 5 stays: the sagging abdomen, the head, the face with two fangs, the other six legs.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1012-from-gemini
+
+```text
+Redraw the spider battle sheet of image 1 in the exact art style and character design of image 2. 
+
+Image 1 is the POSE sheet: five poses in one row, in this order: idle, attack, cast, hit, defeated. For every cell copy from image 1: the pose, the body angle, the position of the head and the abdomen, and every leg — how many there are, where each one starts, how it bends and where its foot stands.
+Image 2 is the CHARACTER: the same swamp spider as it already looks in the game. Copy from image 2: the face, the two eyes, the two short white fangs, the fluffy moss-green head, the dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout, the striped purple and moss-green legs with small rounded green feet, and all colors. Do NOT copy the leg arrangement of image 2, it is wrong; the legs come only from image 1.
+Image 3 only shows the finish of a battle sheet in this game: thick dark-brown outlines, flat matte colors with one soft shade tone. Do not copy its monster.
+
+Image 1 is a rough paste-up: clean up its cut edges, flat patches and seams. The pale, washed-out leg on the left side in some cells is a normal leg farther back; draw it with the same solid stripes and outline as the others.
+CAST cell: the spider crouches with its head low and curls its big abdomen up and forward over its head like a scorpion, aiming it at the hero on the left. The abdomen is clearly the thing it attacks with. All eight feet stay on the ground.
+
+LEG RULE, for every cell: exactly eight legs, FOUR on the left side of the body and FOUR on the right side, raised legs included. All eight are separate and can be counted. No leg grows out of the hair, the face or the abdomen.
+
+FACE RULE: the eyes are simple solid dark ovals. Exceptions: in the hit cell the eyes are squeezed shut like > <; in the defeated cell each eye is a spiral, one single line winding outward and open at its end, not closed rings. Exactly two fangs in every cell.
+
+LAYOUT: one row of 5 cells of equal size, the spider at the same scale in every cell, on the same ground line, with wide empty gaps between the cells; nothing cropped. All poses face left. Aspect ratio 21:9.
+
+Do NOT draw a white sticker border, a shadow, effects, text, numbers, frames or grid lines. Background: fully transparent (PNG with a real alpha channel), nothing behind the spider.
+```
+
+### 1012-no-pose
+
+```text
+Draw a battle sheet of the swamp spider of image 1: the same spider in five poses, in one row, in this order: idle, attack, cast, hit, defeated.
+
+Image 1 is the CHARACTER. Copy from it: the face, the two eyes, the two short white fangs, the fluffy moss-green head with tousled fur, the big round dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout on top of the abdomen, the short chubby legs striped purple and moss green with small rounded green feet, all colors, and the matte watercolor-like shading. Do not copy its leg arrangement; the legs are described below.
+Image 2 only shows the finish of a battle sheet in this game: thick dark-brown outlines, matte colors with one soft shade tone. Do not copy its monster.
+
+LEGS, in every pose: exactly eight, FOUR on the left side of the body and FOUR on the right side, raised legs included. They grow from the body just behind the head, close to the ground, and spread out like a fan on each side. Each leg arches up in one soft bend and comes down to the ground. All eight are the same length and thickness, all eight feet can be seen, with a little space between them. No leg grows out of the hair, the face or the abdomen.
+
+VIEW: seen from the front and slightly from the side. The face looks toward the lower left; the abdomen sits behind the head, higher and a little to the right. Both groups of four legs are clearly visible.
+
+THE FIVE POSES
+1. Idle: standing on all eight legs, body low, a sly little smile showing the two fangs.
+2. Attack: lunging to the left to bite, head pushed forward, mouth wide open with only the two upper fangs, angry eyebrows. The front leg on each side is raised next to the head; the other six stand on the ground, three on each side.
+3. Cast: crouching with the head low, all eight feet on the ground, the big abdomen curled up and forward over the head like a scorpion's tail, aimed at the hero on the left. Angry eyebrows, small open mouth.
+4. Hit: knocked back, leaning to the right, eyes squeezed shut like > <, wavy mouth with the two fangs. The front leg on each side is flung up; the other six stand on the ground, three on each side.
+5. Defeated: collapsed flat on its belly, not turned over, head resting on the ground. All eight legs are limp and lie flat, four spread out to the left and four to the right. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth with the two fangs.
+
+FACE RULE: apart from poses 4 and 5 the eyes are simple solid dark ovals. Exactly two fangs in every pose, never any lower teeth. Matte surfaces, no glossy highlights.
+
+LAYOUT: one row of 5 cells of equal size, the spider at the same scale in every cell, on the same ground line, with wide empty gaps between the cells; nothing cropped. Aspect ratio 21:9.
+
+Do NOT draw a white sticker border, a shadow, effects, text, numbers, frames or grid lines. Background: fully transparent (PNG with a real alpha channel), nothing behind the spider.
+```
+
+### 1012-portrait-high
+
+```text
+Redraw the portrait of the swamp spider of image 1 as one clean, freshly drawn picture. Image 1 has been patched together and its legs look stiff; draw the whole creature again from scratch.
+
+Keep from image 1: the character and its charm: the cheeky grin with exactly two short white fangs, the small dark eyes and thin eyebrows, the fluffy moss-green head with tousled fur, the big ROUND dusky-purple abdomen with three moss-green drop-shaped markings, the tiny two-leaf sprout on top, the chubby legs striped purple and moss green with small rounded green feet, and all colors.
+Image 2 is another approved monster from the same set: match its rendering, line weight, level of detail and matte finish, but not its design.
+
+LEGS: a spider has eight legs, four on each side of the body. They grow from the body just behind the head, close to the ground, and spread out like a fan. They look relaxed and natural: each arches up in one soft bend and comes down to the ground, with slightly different angles, and they overlap the way they would in real perspective. Legs on the far side may be partly hidden by the head or the body. No leg grows out of the hair, the face or the abdomen.
+
+STYLE: clean, confident dark ink linework, soft light watercolor-like shading, muted natural colors, matte: no glossy shine, no highlights. Simple clean shapes, no fine fur strands, no hatching.
+
+VIEW: full body, nothing cropped, standing, body turned to the left in a three-quarter view, face toward the lower left, abdomen behind the head, higher and to the right. Horizontally centered, feet about 2% above the bottom edge, the creature about 85% of the image height or as wide as fits.
+
+Background: fully transparent (PNG with a real alpha channel). Nothing behind the creature: no backdrop color, no shadow, no ground, no effects, no white sticker border, no text. Aspect ratio 1:1.
 ```
 
 ### 1012-portrait
