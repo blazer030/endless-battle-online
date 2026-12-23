@@ -1,6 +1,12 @@
 import type { BattleEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
-import { HeroStandingX, monsterPlacement, SpriteScale, type SpriteSheet } from "./battleSprites"
+import {
+  clampMonsterFrame,
+  HeroStandingX,
+  monsterPlacement,
+  SpriteScale,
+  type SpriteSheet,
+} from "./battleSprites"
 import {
   arc,
   currentAction,
@@ -225,7 +231,7 @@ const standingPose = (
   return state.monsterDefeated && !falling ? { ...still, opacity: 0 } : idlePose(now)
 }
 
-// 怪物此刻的樣子；會飛的除了倒下格都浮在地面線上方
+// 怪物此刻的樣子，太寬的格已經往左移進舞台；會飛的除了倒下格都浮在地面線上方
 export const monsterPose = (
   motion: MonsterMotion,
   state: Pick<StageState, "monsterDefeated">,
@@ -233,5 +239,7 @@ export const monsterPose = (
   now: number,
 ): Pose => {
   const pose = standingPose(motion, state, sheet, now)
-  return pose.frame === Frame.down ? pose : { ...pose, dy: pose.dy - sheet.hover * SpriteScale }
+  const { dx } = clampMonsterFrame(sheet, pose.frame, pose.dx)
+  const lift = pose.frame === Frame.down ? 0 : sheet.hover * SpriteScale
+  return { ...pose, dx, dy: pose.dy - lift }
 }

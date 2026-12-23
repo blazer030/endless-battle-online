@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  clampMonsterFrame,
   frameBox,
   frameOffset,
   monsterPlacement,
@@ -66,6 +67,33 @@ describe("monsterPlacement", () => {
       expect(
         monsterPlacement(sheet({ frameReach: reaching(...rights), hover, idleHeight })),
       ).toMatchObject({ x, plateLeft, plateTop: 22, monsterSkillNameHeight })
+    },
+  )
+})
+
+// 規格 adventure-screen「A frame too wide for the standing place moves left only while it is shown」
+describe("clampMonsterFrame", () => {
+  const usual = [78, 110, 82, 102, 110]
+  const wideDown = [156, 192, 188, 110, 262]
+  const wideDownOnly = [132, 138, 136, 146, 246]
+  const wide = [198, 250, 194, 232, 196]
+
+  it.each([
+    [usual, 304, 4, 0, 304, 304],
+    [wideDown, 292, 4, 0, 255, 255],
+    [wideDownOnly, 304, 4, 0, 263, 263],
+    [wide, 287, 3, 0, 270, 270],
+    [wide, 287, 3, 12, 270, 270],
+    [wide, 287, 1, -117, 170, 261],
+    [wide, 287, 1, 0, 261, 261],
+    [wide, 287, 0, 22, 287, 287],
+    [usual, 304, 0, 22, 326, 304],
+  ])(
+    "右伸 %j 站在 %i，第 %i 格位移 %i：格中心 %i、影子 %i",
+    (rights, standingX, frame, dx, center, shadowX) => {
+      const clamped = clampMonsterFrame(sheet({ frameReach: reaching(...rights) }), frame, dx)
+
+      expect([standingX + clamped.dx, clamped.shadowX]).toEqual([center, shadowX])
     },
   )
 })

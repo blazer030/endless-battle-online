@@ -11,22 +11,27 @@ type Props = {
   label: string
   // 這一刻的樣子，time 是 performance.now()
   poseAt: (sheet: SpriteSheet, time: number) => Pose
+  // 每畫一幀通知一次，讓圖外面的東西（影子）跟著
+  onPose?: (sheet: SpriteSheet, pose: Pose) => void
 }
 
 // 一張戰鬥圖的一格，外層把腳底中線放在站位；每一幀問姿勢，直接寫行內樣式。圖載入完才畫
-export const BattleSpriteFigure = ({ sprite, label, poseAt }: Props) => {
+export const BattleSpriteFigure = ({ sprite, label, poseAt, onPose }: Props) => {
   const { sheet, loaded, onLoad, onError } = sprite
   const figure = useRef<HTMLDivElement>(null)
   const whitening = useRef<HTMLDivElement>(null)
   const latestPoseAt = useRef(poseAt)
+  const latestOnPose = useRef(onPose)
   useLayoutEffect(() => {
     latestPoseAt.current = poseAt
+    latestOnPose.current = onPose
   })
   useLayoutEffect(() => {
     if (!loaded) return
     let request = 0
     const draw = () => {
       const pose = latestPoseAt.current(sheet, performance.now())
+      latestOnPose.current?.(sheet, pose)
       const offset = frameOffset(sheet, pose.frame)
       const position = `${pixels(offset.x)} ${pixels(offset.y)}`
       if (figure.current !== null && whitening.current !== null) {

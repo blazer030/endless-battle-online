@@ -70,6 +70,14 @@ export const monsterPlacement = (sheet: SpriteSheet) => {
   }
 }
 
+// 太寬的格只在顯示的那一刻往左移，圖案不超出舞台右緣；dx 是動作的位移。
+// 影子只跟著這個左移，不跟動作的位移
+export const clampMonsterFrame = (sheet: SpriteSheet, frame: number, dx: number) => {
+  const { x } = monsterPlacement(sheet)
+  const rightmost = rightmostCenter(sheet, frame)
+  return { dx: Math.min(dx, rightmost - x), shadowX: Math.min(x, rightmost) }
+}
+
 const SkillNameSize = 30
 const LongSkillNameSize = 26
 const LongSkillNameLength = 5

@@ -18,8 +18,9 @@
   width: 100px;
 }
 
+/* 影子的位置每一幀由怪物的格算；圖還沒載入時在站位 */
 .adventure-shadow--monster {
-  left: calc(var(--adventure-monster-x) - 54px);
+  left: calc(var(--adventure-monster-shadow-x, var(--adventure-monster-x)) - 54px);
   width: 108px;
 }
 

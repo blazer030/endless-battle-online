@@ -16,7 +16,7 @@ const sheet: SpriteSheet = {
   anchorY: 0.92,
   hover: 0,
   idleHeight: 200,
-  frameReach: reaching(140, 140, 140, 140, 140),
+  frameReach: reaching(110, 110, 110, 110, 110),
 }
 const alive = { monsterDefeated: false }
 const defeated = { monsterDefeated: true }
@@ -73,12 +73,12 @@ describe("怪物出手", () => {
 
   // 規格 adventure-screen「Where a lunge meets the hero」
   it.each([
-    [304, 140, -134],
+    [304, 110, -134],
     [292, 188, -122],
     [287, 198, -117],
   ])("怪物站在 %i（待機右伸 %i）：接觸點位移 %i", (_, idleReach, dx) => {
     const motion = played([0, attack({ attacker: "Monster" })])
-    const wide = { ...sheet, frameReach: reaching(idleReach, 140, 140, 140, 140) }
+    const wide = { ...sheet, frameReach: reaching(idleReach, 110, 110, 110, 110) }
 
     expect(poseAt(motion, 225, alive, wide).dx).toBe(dx)
   })
@@ -151,6 +151,15 @@ describe("怪物挨打", () => {
     expect(poseAt(motion, 700, defeated)).toMatchObject({ frame: 4, opacity: 1 })
     expect(poseAt(motion, 1325, defeated).opacity).toBe(0)
     expect(poseAt(motion, 9000, defeated).opacity).toBe(0)
+  })
+
+  it("倒下格太寬時只在倒下時往左移，待機時在站位", () => {
+    const motion = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
+    // 站在 304，倒下格最右只能到 386 − 246 × 0.5 = 263
+    const wideDown = { ...sheet, frameReach: reaching(132, 138, 136, 146, 246) }
+
+    expect(poseAt(motion, 0, defeated, wideDown)).toMatchObject({ frame: 0, dx: 0 })
+    expect(poseAt(motion, 700, defeated, wideDown)).toMatchObject({ frame: 4, dx: -41 })
   })
 
   it("下一場遭遇的怪物不接著上一隻的動作", () => {

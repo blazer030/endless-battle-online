@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { LevelUpText, potionTexts, StandOffText, StunnedText } from "../../game/adventureScreen"
 import {
   dropLabel,
@@ -25,7 +25,12 @@ import {
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import petArt from "../../assets/companions/pet-silhouette.webp"
-import { HeroStandingX, monsterPlacement, skillNameSize } from "../../game/battleSprites"
+import {
+  clampMonsterFrame,
+  HeroStandingX,
+  monsterPlacement,
+  skillNameSize,
+} from "../../game/battleSprites"
 import { heroPose, type HeroMotion } from "../../game/heroPose"
 import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
@@ -165,6 +170,7 @@ const MonsterFigure = ({
   motion: MonsterMotion
   hit: StageMark | null
 }) => {
+  const shadow = useRef<HTMLElement>(null)
   const health = percent(state.monsterHp, state.monsterHpMax)
   // 白色掉血段：這一擊之前的血量到現在的血量
   const chunk =
@@ -174,12 +180,21 @@ const MonsterFigure = ({
   const defeated = state.monsterDefeated ? " adventure-defeated" : ""
   return (
     <>
-      <i className={`adventure-shadow adventure-shadow--monster${defeated}`} />
+      {/* 換一隻怪物就換一個影子，不留著上一隻的位置 */}
+      <i
+        key={sprite.sheet.url}
+        ref={shadow}
+        className={`adventure-shadow adventure-shadow--monster${defeated}`}
+      />
       <div className="adventure-monster">
         <BattleSpriteFigure
           sprite={sprite}
           label={name}
           poseAt={(sheet, now) => monsterPose(motion, state, sheet, now)}
+          onPose={(sheet, { frame, dx }) => {
+            const { shadowX } = clampMonsterFrame(sheet, frame, dx)
+            shadow.current?.style.setProperty("--adventure-monster-shadow-x", `${shadowX}px`)
+          }}
         />
       </div>
       <div className={`adventure-plate${defeated}`} role="group" aria-label={name}>
