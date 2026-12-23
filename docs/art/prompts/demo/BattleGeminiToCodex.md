@@ -540,3 +540,37 @@ C 張加：
 ```text
 The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls, the staff lies flat on the ground and both hands are empty. In the top-right cell (victory) the staff stands perfectly upright in his raised left fist. In the bottom-left cell (drinking a potion) his eyes are closed happily like ^ ^ and the bottle has NO cork.
 ```
+
+### 女祈禱師（2026-12-23，照男祈禱師）
+
+使用者：「可以，換上」。三張各產一次，執行 `run-prf.sh`（Codex low，80～90 秒）。
+
+- 動作模板：男祈禱師定案切格（`make.py priest-m-codexfromgem prftpl`）；圖 2：她現用的 Codex 待機格（`prfstyle-codex-idle.png`）。
+- 跟男生不同、要寫明的：杖頭是實心銀球（男生是空心環）、長袍正面沒開襟、長髮每格一樣長、繩穗只在身前。
+- 後製：`prf-fix.py`（倒下的眼睛從同心圓改成螺旋；膚色 B (251,211,173)、C (249,207,172) 校到 A (248,201,164)）→ `run-post.sh prfs priest-m-codexfromgem priest-f`（355×337，anchor 0.9199）。對照圖 `codexview.py`。
+- 倒下、勝利、喝藥三格的杖身環節比其他格多幾圈；已告訴使用者，照樣定案。
+- 上線（素材庫 v676）：舊現用 a5fbda84… 移到備用（`patch-priest-f-old-spare.py`）；備份 `heroes-before-codex-priest-f/`、`extra-before-codex-priest-f/`。
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: four poses in a 2-column × 2-row grid, acted out by a DIFFERENT character of our game (a short-haired male priest). It is ONLY for the poses: do NOT take his short hair, his face, his boyish build, his robe with the open front border, or the open ring on top of his staff. Image 2 shows WHO to draw: our game's own drawing of our young female priest. Redraw image 1 as ONE new 2×2 sprite sheet. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and the staff: where it is, which way its top end points and which hand or hands grip it. Do not invent new poses. But draw her exactly the way image 2 draws her: image 2's big round face and small solid black oval dot eyes (no eye whites, no lashes), its long, soft, wavy hair with soft bangs, falling behind the shoulders to the waist (the SAME hair shape and length in all four cells; it only sways a little with the pose), no hat, the hood always down, its big head on a short slim body — about 3 heads tall, the same proportions as image 2 — its soft warm-brown hand-drawn lines and its muted colors (dark desaturated grey-teal hair; a warm cream-white linen dress-robe, closed at the front, flaring softly down to the ankles with one pale-ochre border at the hem and at the cuffs; a short cream-white hooded capelet ending at the elbows; a dusty blue stole with an ochre edge and small ochre sun motifs; a cream rope belt with two hanging rope ends in front, a small brown prayer book with a tiny silver sun on its cover and a tiny silver crescent charm; brown strappy sandals on bare feet). The blue stole is one narrow band around her neck whose two flat ends hang down the FRONT of the robe to the knees; it is NOT a cape or a coat, nothing long except her hair hangs or flies behind her back, and the ends only sway a little with the pose. Expressions use the short eyebrows, a small simple mouth and the blush; the eye dots never change except where a cell says so; in calm cells the eyebrows are relaxed, not frowning. She has exactly ONE long staff, the one from image 2: a slender soft silver-grey metal shaft with a small pointed tip at the bottom and, at the top, one SOLID round silver ball with short pointed rays all around it — never an open ring, no hole — the same length, the same ball size and the same rays in every cell, no second staff. The staff is ONE perfectly STRAIGHT rigid rod: wherever a fist grips it, the part above the fist and the part below the fist line up exactly on the same straight line, as if drawn with a ruler — never kinked or offset at the hand. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear margin on every side; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks, no magic glow.
+```
+
+A 張加：
+
+```text
+In the bottom-left cell (casting) the right hand grips the middle of the staff with the sun ball pointing forward and up, and the left hand is open and empty, exactly as image 1 shows.
+```
+
+B 張加：
+
+```text
+In the top-left cell (strike) the whole staff is drawn ON TOP of her body and clothes, fully visible from end to end: it never passes through or disappears into the robe, the sleeve, the hair, the stole or the capelet; its back end sticks out clearly past her shoulder on the left, exactly as image 1 shows. In the bottom-left cell (hit) her eyes are squeezed shut, drawn as > <. In the bottom-right cell (dodge) BOTH hands hold the staff across the front of her body, exactly as image 1 shows.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls, the staff lies flat on the ground and both hands are empty; the rope belt ends and the book hang only at her front, nothing dangles at her back. In the top-right cell (victory) the staff stands perfectly upright in her raised left fist. In the bottom-left cell (drinking a potion) her eyes are closed happily like ^ ^ and the bottle has NO cork.
+```
