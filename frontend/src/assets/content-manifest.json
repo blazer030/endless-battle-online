@@ -533,6 +533,32 @@
         ]
       }
     },
+    "job-battle-sprites/job-17-female": {
+      "file": "job-battle-sprites/job-17-female.ab06eb473def.webp",
+      "original": "job-battle-sprites/job-17-female.2d3f19a124f1.png",
+      "sprite": {
+        "cellWidth": 423,
+        "cellHeight": 330,
+        "columns": 6,
+        "frames": 12,
+        "anchorY": 0.9333,
+        "idleHeight": 286,
+        "frameReach": [
+          [100.5, 99.5],
+          [101.5, 78.5],
+          [101.5, 78.5],
+          [166.5, 139.5],
+          [85.5, 199.5],
+          [110.5, 137.5],
+          [150.5, 92.5],
+          [149.5, 87.5],
+          [126.5, 125.5],
+          [77.5, 173.5],
+          [110.5, 157.5],
+          [85.5, 114.5]
+        ]
+      }
+    },
     "job-battle-sprites/job-17-male": {
       "file": "job-battle-sprites/job-17-male.6ebbc6a34de8.webp",
       "original": "job-battle-sprites/job-17-male.a237e09a7135.png",
