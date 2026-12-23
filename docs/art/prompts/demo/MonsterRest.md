@@ -3,7 +3,7 @@
 使用者原話：「其他地點的怪物圖可以接著產」。畫風、規格、流程跟中央平原定案的 11 隻一樣，見 [MonsterCentral.md](MonsterCentral.md)。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster2`～`4`；產生器 `.design-work/work/assetlib/monster/build.py <swamp|road|crystal>`）。
-- 狀態：黑暗沼澤 11 隻 2026-12-23 使用者定案；王者之路 11 隻、水晶之間 10 隻產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁等使用者看。都還沒匯入 R2，也沒動內容清單。
+- 狀態：黑暗沼澤 11 隻、王者之路 11 隻 2026-12-23 使用者定案；水晶之間 10 隻產完、Claude 逐格自檢過，放在素材庫畫布「怪物」頁等使用者看。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -44,6 +44,8 @@
 | monster-1012 沼地毒蛛（改名前） | 12/23 試了 Gemini 動作圖→Codex 重畫（low、high 各一次），再試不附動作圖；使用者：不附動作圖的「整體變型的狀況好很多」，立繪重繪「沒什麼差」維持原本 | 五格用 `prompts/fix/1012-no-pose.txt`（只附立繪與已定案的怪當畫風）；施法肚子彎太多，單格重畫兩次（`1012-cast-high.txt`、`1012-cast-high2.txt`），再用 `legs/cast_final.py` 拿掉左上那段後腳、把紫色與綠色調到跟待機格一致。提示詞不要寫「像蠍子尾巴捲過來」，肚子會變形；腳被身體遮住是正常的，不必要求每隻都露出來 |
 | monster-1012 沼地毒蛛 → 沼地毒蛇 → 沼地毒蝠 | 使用者 12/23：蜘蛛腳太多一直畫不順，換成毒蛇；蛇的五格每格都要整條身體變形，直接產、盤著只動頭、照 Gemini 動作圖重畫都不行（「總覺得哪裡還是怪怪的」、雜點多），再換成毒蝠 | 編號與能力不變。毒蝠立繪 `prompts/bat-1012-portrait.txt`，使用者嫌胖，用 `1012-bat-smaller` 縮小一圈（`1012-bat-slim` 瘦過頭，沒用）；五格 `prompts/bat-1012-sheet.txt`（圖 1 立繪、圖 2 謎語貓的無邊版）；倒下翅膀從身體下面長出來，用 `1012-bat-down` 重畫；撲擊與待機的牙用 `legs/bat_final.py` 畫。思考程度 low、high 沒差別，之後用 low。蜘蛛與蛇的提示詞不收在這裡，留在 `.design-work/work/monsters-rest/prompts/` |
 | monster-1014 腐藤南瓜 | 使用者 12/23：受擊右邊的手太高 | `legs/swamp.py` 往下移 40 px，跟待機的手同高；使用者說可以 |
+| 王者之路 1025、1027、1028、1030、1031、1032、1033 | 使用者 12/23：幼火蜥倒下臉全紅；貴族撲擊與施法都用撲擊、倒下面朝左；鬥士受擊與倒下的頭偏了；石像倒下改成只剩底座、上面碎掉；熔岩蟲立繪和待機少一節；灰翼撲擊的手和翅膀穿模；幼龍倒下要往前趴 | 8 張單張重產（提示詞 `prompts/fix/*-1223.txt`，由 `legs/road_prompts.py` 產生），`legs/road_final.py` 縮到同倍率併回整排；貴族直接複製與翻轉；幼龍身體水平縮短 |
+| 上面 8 格，加 1024 受擊與倒下、1012 五格 | 使用者：「有新產的線條好像都沒有這麼粗」 | 單張放大產再縮回去，外框線只剩其他格的五到八成；`legs/linew.py` 量線寬、`legs/thick.py` 補粗到跟同一隻其他格一樣 |
 
 學到的：
 
@@ -60,6 +62,7 @@
 - 腳多的怪物，數腳要分左右兩側數，只數總數會漏（毒蛛總數 8 隻，左右卻是 3 和 5）。
 - 立繪和五格並排看，逐項比：零件顏色、補丁這類小配件的數量、成對的部件有沒有跑到同一邊。
 - 身體本身要大幅變形的怪（蛇）、腳多的怪（蜘蛛）都很難五格一致；選身體是一整塊、靠翅膀和表情做動作的造型最穩。
+- 單格重產併回整排前，一定要量外框線粗細，補到跟同一隻其他格一樣。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -805,6 +808,19 @@ Pose 4: both eyes squeezed shut like > <, no eyebrows. Pose 5: each eye is ONE s
 Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1025-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+Keep the pose of the fifth picture: the little fire lizard lies flat on its belly, facing left, chin on the ground, all legs limp, tail lying behind it to the right with a small weak flame.
+THE FACE must have the same two colors as in the first pose: the upper head is orange-red with dark spots, but the whole lower face, that is the muzzle under the mouth line, the chin and the cheeks' lower part, is pale cream, joined to the cream belly. In the old picture the face is completely red, that is wrong. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth with two small white fangs in the upper jaw. The flame crest on its head hangs down a little.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
 ### 1025-down
 
 ```text
@@ -813,6 +829,31 @@ New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT 
 Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
 A wavy mouth BELOW the eyes, with the same two small fangs pointing down.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1028-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the stone lion statue has crumbled. Only its rectangular stone PEDESTAL is still whole: it stands upright and level on the ground exactly as in the first pose, same size, same angle, same moss, with a few new cracks. On top of the pedestal there is only what is left of the lion: the broken stumps of its front paws and a low heap of gray stone rubble. More pieces lie on the ground around the pedestal, among them a few recognizable ones: two curls of the mane, the curled tail, and one large piece with the lion's face, lying in front of the pedestal at the left and tilted, upright enough to read: Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Its mouth is a wavy line with the two blunt square teeth. All pieces have the same gray stone color and moss as the statue, simple rounded broken edges, about eight to ten pieces in all, not tiny crumbs, no dust. The whole heap is much lower than the statue in the first pose, but the pedestal keeps its size.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1030-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the bald bearded brawler lies knocked out on his back on the ground, feet at the left, head at the right, seen from the side; both big bronze gauntlets rest limply on the ground beside him.
+THE HEAD sits correctly on the neck: neck, chest and belly form one straight line along the ground, the head lies at the end of this line, between the two shoulders, the back of the head on the ground. In the old picture the head is shifted and twisted, that is wrong. Same head as in the first pose, same size: red headband with the knot at the back, round nose, full red-brown beard with the moustache under the nose, ear. The face is turned to the viewer and clearly readable. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth inside the beard. Bare chest, dark open vest, round gold belt buckle, dark trousers, sandals, red flame tattoo on the shoulder.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
 ```
 
 ### 1030-down
@@ -826,6 +867,19 @@ Bodies, arms, legs and gear stay as they are. Clean up all cut edges and gaps ar
 Poses 1, 2 and 3 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
 ```
 
+### 1030-hit-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fourth, HIT, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE HIT POSE: the bald bearded brawler is struck from the left and staggers backward to the right: the whole body leans back, one foot lifted at the left, the other foot on the ground, both big bronze gauntlets thrown up at the sides.
+THE HEAD sits correctly on the neck: exactly in the middle between the two shoulders, the neck and beard directly above the chest, following the lean of the body. In the old picture the head is shifted too far to the right, that is wrong. Same head as in the first pose: same size, same three-quarter view to the left, red headband with the knot at the back, round nose, full red-brown beard with the moustache under the nose, ear. Eyes squeezed shut like > <, wavy mouth inside the beard. Bare chest, dark open vest, round gold belt buckle, dark trousers, sandals, red flame tattoo on the shoulder at the right.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
 ### 1031-down
 
 ```text
@@ -834,6 +888,59 @@ New pose 5: it is NOT turned over any more. It is the right way up, facing LEFT 
 Face, the right way up, where pose 1's face is: The dizzy eyes: in the place of each of pose 1's eyes, ONE spiral line winding outward from the center with an open end, like a snail shell; NOT closed rings, NOT a target of circles.
 A wavy mouth BELOW the eyes, no eyebrows.
 Poses 1, 2, 3 and 4 stay exactly as they are. Keep the number of figures, their order and positions, colors, sizes, thick dark outlines, soft matte shading and wide empty gaps. Pose 5 keeps the same scale as pose 1 (same head size, same body size). Background: fully transparent (PNG with a real alpha channel), no backdrop color, no checkerboard, no shadow, no text. Same aspect ratio as image 1.
+```
+
+### 1031-idle-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the first, IDLE, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+Keep the first pose: the lava caterpillar rests on the ground facing left, head slightly raised, small grumpy mouth curved down, angry eyebrows, simple solid dark eyes.
+CHANGE: the number of body segments. Behind the head there must be exactly FOUR separate round segments, as in the second and fifth pose: segment 1 the largest, segments 2, 3 and 4 each smaller than the one before, the fourth is the small round tail end. In the old picture there are only three. Each segment is its own ball with its own dark rock plate on top, orange below, and a glowing yellow-orange gap between it and the next one. Count them: head, 1, 2, 3, 4.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1031-portrait-1223
+
+```text
+Redraw image 1, the portrait of a lava caterpillar. Keep everything: the head, the face, the two stone horns, the rock plates, the glowing orange body, the pose, the view, the colors, the outline thickness and the matte watercolor-like shading.
+
+Change ONE thing: the number of body segments. Behind the head there must be exactly FOUR separate round segments: segment 1 the largest, segments 2, 3 and 4 each smaller than the one before, the fourth is the small round tail end. In image 1 there are only three, and the last one has a double bump: turn it into two separate segments. Each segment is its own ball with its own dark rock plate on top, orange below, and a glowing yellow-orange gap between it and the next one. Count them: head, 1, 2, 3, 4. Image 2 shows the same monster in battle; its second and fifth pose have the right number of segments.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1032-attack-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the second, ATTACK, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE ATTACK POSE: the gray-winged fallen angel swoops to the left and strikes with her wing. Her body leans forward to the left in the air, bare feet trailing behind to the right, long hair and torn robe streaming back.
+ANATOMY, very important: both wings grow from her BACK, behind the shoulders, and stay behind her arms and body in the drawing order. The wing at the left side of the picture is stretched forward to the left and swings downward like a blade, it starts behind her shoulder and is partly covered by her shoulder, sleeve and hair. The wing at the right is raised high behind her. Both wings have the same size and the same layered gray feathers as in the first pose.
+ARMS: two normal arms of normal length with sleeves. The arm at the left reaches forward in front of the wing, open hand with a clear thumb and four short fingers. The other arm is bent back at her side, the hand a simple small fist. No arm passes through a wing, no wing passes through an arm or the chest.
+Angry eyebrows, solid dark eyes, small open mouth, broken golden halo above the head.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
+```
+
+### 1033-down-1223
+
+```text
+Image 1 is a finished battle sheet of one monster in five poses, from left to right: idle, attack, cast, hit, defeated. Image 2 is its portrait. Draw ONE new picture of exactly the same character: a replacement for the fifth, DEFEATED, pose. Copy the design, proportions, colors, outline thickness and soft matte shading from the first pose of image 1, at the same level of simplicity.
+
+THE DEFEATED POSE: the young lava dragon has fallen FORWARD and lies flat on its belly, not on its back. It faces left: the head rests with its chin on the ground at the left, both arms lie limply stretched forward on the ground beside the head, the back is up, both small wings hang down limply over its sides, the hind legs lie flat behind, the tail with the cracked lava rock at its tip lies on the ground at the right. The orange belly is hidden or only a thin strip near the ground. The row of dark lava rocks runs along the top of its back. Two dark curved horns.
+The head is upright, not upside down. Each eye is a spiral: one single line winding outward, open at its end, not closed rings. Wavy mouth with two small white fangs. Dark red scales.
+
+Matte surfaces, no glossy highlights, no specks. Only this one character, full body, nothing cropped, centered.
+
+Background: fully transparent (PNG with a real alpha channel). No backdrop color, no shadow, no ground, no effects, no motion lines, no white sticker border, no text. Aspect ratio 1:1.
 ```
 
 ### 1036-sheet
