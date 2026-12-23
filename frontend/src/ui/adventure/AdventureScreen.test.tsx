@@ -1,3 +1,6 @@
+import centralPlainFar from "../../assets/adventure/march-central-plain-far.webp"
+import centralPlainGround from "../../assets/adventure/march-central-plain-ground.webp"
+import centralPlainMid from "../../assets/adventure/march-central-plain-mid.webp"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
@@ -879,4 +882,17 @@ test("shows no plate after moving with no wait left", async () => {
   await moveAway()
 
   expectNoPlate()
+})
+
+// 規格 adventure-screen「Which layers a place uses」
+test("shows the place's own three layers and no battlefields picture", async () => {
+  await renderAdventure()
+
+  const layers = [...document.querySelectorAll<HTMLImageElement>(".adventure-march img")]
+  expect(layers.map((layer) => layer.getAttribute("src"))).toEqual([
+    centralPlainFar,
+    centralPlainMid,
+    centralPlainGround,
+  ])
+  expect(document.body.innerHTML).not.toContain("battlefields")
 })

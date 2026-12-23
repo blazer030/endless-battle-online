@@ -30,7 +30,6 @@ import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
-import { useContentArtUrl } from "../useContentArtUrl"
 import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
@@ -39,6 +38,7 @@ import { OfflineSummaryPopup } from "./OfflineSummaryPopup"
 import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
+import { MarchBackground } from "./MarchBackground"
 import { useBattleLog } from "./useBattleLog"
 import { useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
@@ -263,7 +263,6 @@ export const AdventureScreen = ({
   }
 
   const layout = adventureLayout(useStage().height)
-  const background = useContentArtUrl("battlefields", String(shown.placeId))
   // 版位由舞台高決定：戰報、狀態框、舞台圖與地面線
   const frame = {
     "--adventure-log-height": `${layout.logHeight}px`,
@@ -276,10 +275,13 @@ export const AdventureScreen = ({
 
   return (
     <div className="adventure-screen" style={frame}>
-      <div
-        className="adventure-picture"
-        style={{ backgroundImage: `url("${background}")` } as CSSProperties}
-      />
+      <div className="adventure-picture">
+        <MarchBackground
+          placeId={shown.placeId}
+          march={motions.march}
+          groundLine={layout.groundLine}
+        />
+      </div>
       <div className="adventure-lower" />
       {/* 讀取中舞台只有背景 */}
       {loaded ? (

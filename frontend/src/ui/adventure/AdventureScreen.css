@@ -1,4 +1,4 @@
-/* 冒險頁（AdventureFit）：舞台 390×H；舞台圖畫到狀態框上緣下 24，地面線在舞台圖底上 40，舞台變高只多出天空 */
+/* 冒險頁（AdventureFit）：舞台 390×H；舞台圖（三層背景）畫到狀態框上緣下 24，地面線在舞台圖底上 40，舞台變高只多出天空 */
 .adventure-screen {
   position: absolute;
   inset: 0;
@@ -15,9 +15,19 @@
   top: 0;
   height: var(--adventure-picture-height);
   overflow: hidden;
-  background-position: 50% 100%;
-  background-size: cover;
-  background-repeat: no-repeat;
+}
+
+/* 行進的三層背景：左右重複，大小與位移由 MarchBackground 寫 */
+.adventure-march__layer {
+  position: absolute;
+  left: 0;
+  background-repeat: repeat-x;
+  will-change: transform;
+}
+
+/* 只用來得知原圖多大 */
+.adventure-march__probe {
+  display: none;
 }
 
 .adventure-picture::after {

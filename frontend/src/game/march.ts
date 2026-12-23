@@ -123,8 +123,25 @@ export const playOnMarch = (march: March, event: BattleEvent, now: number): Marc
   }
 }
 
-// 每一層跟著走多少：越遠越慢
+// 三層背景由後到前；每一層跟著走多少，越遠越慢
+export const layerNames = ["far", "mid", "ground"] as const
+export type LayerName = (typeof layerNames)[number]
 export const LayerRatio = { far: 0.12, mid: 0.35, ground: 1 } as const
+
+// 地面層原圖裡腳站的那一列；遠山與中景往上抬原圖高的幾成
+const StandingRow = 742
+const LayerLift = { far: 0.09, mid: 0.05, ground: 0 } as const
+
+// 一層畫多大、頂邊在哪裡：三層同一個縮放，地面層的站立線落在地面線上。size 是原圖尺寸
+export const layerBox = (
+  layer: LayerName,
+  size: { width: number; height: number },
+  groundLine: number,
+) => {
+  const scale = groundLine / StandingRow
+  const height = size.height * scale
+  return { width: size.width * scale, height, top: 0 - LayerLift[layer] * height }
+}
 
 // 一層背景往左移多少，折回在一張圖的寬度裡；往回走（距離是負的）也不露出左緣
 export const layerShift = (distance: number, ratio: number, width: number) =>
