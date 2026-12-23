@@ -17,9 +17,9 @@
 
 ## 4. 補量既有的圖（migrate）
 
-- [ ] 4.1 [after: 2.4, 3.1] 清單 69 筆戰鬥圖都有 `frameReach`：跑 `pnpm cli remeasure monster-battle-sprites` 與 `pnpm cli remeasure job-battle-sprites`（需要 `.env.r2`；金鑰檔不印內容）。驗證：寫一次性的檢查（不 commit）確認每筆 `max(右伸)` 等於原本的 `rightReach`、`idleHeight` 不變，`git diff` 裡 `file` 與 `original` 沒有任何一筆改變；任何不一致就停下回報，不手改清單。
-- [ ] 4.2 [after: 1.2] 兩張通用戰鬥圖的 `.json` 有 `frameReach`（規格 Generic battle sprites）：用 `design adventure generic-monster-battle-sprite … --frames …` 與 `generic-job-battle-sprite … --frames … --drink …` 重新產生（來源條在 `.design-work/`）。驗證：`.json` 有 5 組與 12 組、其餘欄位不變，`.webp` 的 `git diff` 沒有變動或只有位元組相同的重寫；來源條找不到就停下回報，不手寫數字。
-- [ ] 4.3 [after: 4.1] 用清單實際數字核對設計：算出 43 隻怪物的站位 min(304, 386 − 0.5 × max(待機右伸, 施法右伸)) 與每格的左移量，確認只有 1033、1035、1043 不是 304，並把三隻的實際站位、1030 與 1033 倒下的左移量回報主 session（design.md 的 Open Questions）。驗證：回報裡有這五個數字與它們和 292／287／298／41／37 的差。
+- [x] 4.1 [after: 2.4, 3.1] 清單 69 筆戰鬥圖都有 `frameReach`：跑 `pnpm cli remeasure monster-battle-sprites` 與 `pnpm cli remeasure job-battle-sprites`（需要 `.env.r2`；金鑰檔不印內容）。驗證：寫一次性的檢查（不 commit）確認每筆 `max(右伸)` 等於原本的 `rightReach`、`idleHeight` 不變，`git diff` 裡 `file` 與 `original` 沒有任何一筆改變；任何不一致就停下回報，不手改清單。
+- [x] 4.2 [after: 1.2] 兩張通用戰鬥圖的 `.json` 有 `frameReach`（規格 Generic battle sprites）：用 `design adventure generic-monster-battle-sprite … --frames …` 與 `generic-job-battle-sprite … --frames … --drink …` 重新產生（來源條在 `.design-work/`）。驗證：`.json` 有 5 組與 12 組、其餘欄位不變，`.webp` 的 `git diff` 沒有變動或只有位元組相同的重寫；來源條找不到就停下回報，不手寫數字。
+- [x] 4.3 [after: 4.1] 用清單實際數字核對設計：算出 43 隻怪物的站位 min(304, 386 − 0.5 × max(待機右伸, 施法右伸)) 與每格的左移量，確認只有 1033、1035、1043 不是 304，並把三隻的實際站位、1030 與 1033 倒下的左移量回報主 session（design.md 的 Open Questions）。驗證：回報裡有這五個數字與它們和 292／287／298／41／37 的差。
 
 ## 5. 站位與單格夾限（行為）
 

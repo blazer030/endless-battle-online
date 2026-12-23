@@ -351,7 +351,7 @@ describe("validateManifest", () => {
   })
 
   it("正式清單格式正確", () => {
-    expect(validateManifest(manifestJson)).toEqual([])
+    expect(validateManifest(manifestJson as unknown as ContentManifestFile)).toEqual([])
   })
 })
 

@@ -198,14 +198,23 @@ const placeholders: Record<ContentImageCategory, string> = {
   "job-seals": jobSealsPlaceholder,
 }
 
-export const contentAsset = createContentAssets(manifestJson as ContentManifest, placeholders)
+// JSON 匯入的型別分不出成對的數字；內容由 contentAssets.test.ts 用 validateManifest 檢查
+const manifest = manifestJson as unknown as ContentManifest
+
+export const contentAsset = createContentAssets(manifest, placeholders)
 
 const genericSprites: GenericSprites = {
-  "job-battle-sprites": { url: genericJobArt, sprite: genericJobSheet },
-  "monster-battle-sprites": { url: genericMonsterArt, sprite: genericMonsterSheet },
+  "job-battle-sprites": {
+    url: genericJobArt,
+    sprite: genericJobSheet as unknown as ManifestSprite,
+  },
+  "monster-battle-sprites": {
+    url: genericMonsterArt,
+    sprite: genericMonsterSheet as unknown as ManifestSprite,
+  },
 }
 
-export const battleSprite = createBattleSprites(manifestJson as ContentManifest, genericSprites)
+export const battleSprite = createBattleSprites(manifest, genericSprites)
 
 // 戰鬥圖載入失敗時用的通用戰鬥圖
 export const genericBattleSprite = (category: BattleSpriteCategory): BattleSprite =>
@@ -230,6 +239,6 @@ export const hasContentArt = (category: ContentImageCategory, key: string): bool
 
 // 清單裡某類已有圖的鍵（預先載入畫面會用到的內容圖時用）
 export const contentArtKeys = (category: ContentImageCategory): string[] =>
-  Object.keys((manifestJson as ContentManifest).assets)
+  Object.keys(manifest.assets)
     .filter((name) => name.startsWith(`${category}/`))
     .map((name) => name.slice(category.length + 1))
