@@ -429,7 +429,7 @@ A saved pet whose species is no longer in the content SHALL stay in the database
 
 ### Requirement: Central continent monsters have images
 
-Each of the 43 monsters SHALL have an image in the content image manifest under the `monsters` category with the monster's id as the key, imported with the `tools/assets` import command to the existing monster image specification. Until a monster's image is imported, the game SHALL show the monster placeholder image for it, as it does for any monster without an image.
+Each of the 43 monsters SHALL have an image in the content image manifest under the `monsters` category with the monster's id as the key, imported with the `tools/assets` import command to the existing monster image specification. The content image lookup SHALL return the monster placeholder image for a monster whose image is not in the manifest, as it does for any monster without an image. This change does not put the images on any screen: the adventure stage keeps the one shared monster picture of the `adventure-screen` spec, and the map's monster list shows no pictures.
 
 #### Scenario: Images are in the manifest
 
@@ -438,6 +438,12 @@ Each of the 43 monsters SHALL have an image in the content image manifest under 
 
 #### Scenario: A monster without an image
 
-- **GIVEN** the manifest has no image for `monster-1001`
-- **WHEN** the player meets 香茅史萊姆
-- **THEN** the monster placeholder image is shown
+- **GIVEN** the manifest has no image for a monster id
+- **WHEN** the content image lookup is asked for that monster's image
+- **THEN** it returns the monster placeholder image
+
+#### Scenario: The adventure stage still shows the shared picture
+
+- **GIVEN** the images of `monster-1001` to `monster-1043` are in the manifest
+- **WHEN** the player meets 香茅史萊姆 on the adventure stage
+- **THEN** the stage shows the one shared monster picture, as the `adventure-screen` spec requires
