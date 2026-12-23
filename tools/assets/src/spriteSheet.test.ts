@@ -174,7 +174,8 @@ describe("layOutSpriteSheet", () => {
     })
 
     expect(sprite.idleHeight).toBe(70)
-    expect(sprite.rightReach).toBe(45)
+    expect(sprite.frameReach[0]).toEqual([10, 10])
+    expect(sprite.frameReach[4]).toEqual([0, 45])
   })
 
   // 規格 content-assets「Measured numbers」

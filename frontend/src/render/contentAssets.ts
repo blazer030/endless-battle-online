@@ -138,17 +138,7 @@ const isCompleteReach = (frameReach: unknown, frames: number) =>
 
 const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite | undefined) => {
   if (sprite === undefined) return false
-  const {
-    cellWidth,
-    cellHeight,
-    columns,
-    frames,
-    anchorY,
-    hover,
-    idleHeight,
-    frameReach,
-    rightReach,
-  } = sprite
+  const { cellWidth, cellHeight, columns, frames, anchorY, hover, idleHeight, frameReach } = sprite
   const layout = spriteLayouts[category]
   return (
     isPositiveInteger(cellWidth) &&
@@ -159,7 +149,9 @@ const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite
     anchorY <= 1 &&
     (hover === undefined || (typeof hover === "number" && hover >= 0)) &&
     isPositiveNumber(idleHeight) &&
-    (isPositiveNumber(rightReach) || isCompleteReach(frameReach, frames))
+    isCompleteReach(frameReach, frames) &&
+    // 換成 frameReach 前的舊欄位，不該再出現
+    !("rightReach" in sprite)
   )
 }
 

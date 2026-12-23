@@ -36,8 +36,8 @@
 
 ## 7. 拿掉 rightReach（contract）
 
-- [ ] 7.1 [after: 5.5, 6.1] 工具不再寫 `rightReach`、`remeasure` 會移除它：先改 `spriteSheet.test.ts`、`cli.test.ts`、補量測試成「寫出的 `sprite` 沒有 `rightReach`」（先失敗），再實作；重跑兩個類別的 `remeasure` 與通用圖 `.json`，清單與 `.json` 不再有 `rightReach`。驗證：`grep -c rightReach frontend/src/assets/content-manifest.json frontend/src/assets/adventure/*.json` 都是 0。
-- [ ] 7.2 [after: 7.1] 前端的完整性檢查要求 `frameReach`、拒絕 `rightReach`：`contentAssets.test.ts` 照規格 Content manifest「A sprite without per-frame reach is incomplete」六列（先失敗），再改 `isCompleteSprite`；`SpriteSheet` 型別與查找拿掉 `rightReach`。驗證：`grep -rn rightReach frontend/src tools/assets/src` 沒有結果；`pnpm check`（frontend 與 tools/assets）exit 0。
+- [x] 7.1 [after: 5.5, 6.1] 工具不再寫 `rightReach`、`remeasure` 會移除它：先改 `spriteSheet.test.ts`、`cli.test.ts`、補量測試成「寫出的 `sprite` 沒有 `rightReach`」（先失敗），再實作；重跑兩個類別的 `remeasure` 與通用圖 `.json`，清單與 `.json` 不再有 `rightReach`。驗證：`grep -c rightReach frontend/src/assets/content-manifest.json frontend/src/assets/adventure/*.json` 都是 0。
+- [x] 7.2 [after: 7.1] 前端的完整性檢查要求 `frameReach`、拒絕 `rightReach`：`contentAssets.test.ts` 照規格 Content manifest「A sprite without per-frame reach is incomplete」六列（先失敗），再改 `isCompleteSprite`；`SpriteSheet` 型別與查找拿掉 `rightReach`。驗證：`grep -rn rightReach frontend/src tools/assets/src` 沒有結果；`pnpm check`（frontend 與 tools/assets）exit 0。
 
 ## 8. 文件與驗收
 

@@ -314,7 +314,6 @@ describe("import 戰鬥圖", () => {
         [5.5, 4.5],
         [5.5, 4.5],
       ],
-      rightReach: 4.5,
     })
     const uploaded = await measure(storage.objects.get(`content:${entry.file}`)!.body)
     expect([uploaded.width, uploaded.height, uploaded.hasAlpha]).toEqual([1325, 241, true])

@@ -102,7 +102,7 @@ describe("remeasure", () => {
     expect(after[monster]).toEqual({
       file: assets[monster]?.file,
       original: assets[monster]?.original,
-      sprite: { ...geometry, hover: 90, idleHeight: 70, frameReach: fiveReaches, rightReach: 45 },
+      sprite: { ...geometry, hover: 90, idleHeight: 70, frameReach: fiveReaches },
     })
     expect(after[otherMonster]).toEqual(assets[otherMonster])
     expect(storage.puts).toEqual([])

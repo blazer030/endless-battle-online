@@ -20,7 +20,7 @@ export type FrameData = {
 // 每格中線到圖案最左、最右的距離（格內 px）；沒跨過中線的那一邊是負數
 export type FrameReach = [left: number, right: number]
 
-// 寫進清單的格子資料；idleHeight、frameReach、rightReach 是量出來的（格內 px）
+// 寫進清單的格子資料；idleHeight、frameReach 是量出來的（格內 px）
 export type SpriteData = {
   cellWidth: number
   cellHeight: number
@@ -30,7 +30,6 @@ export type SpriteData = {
   hover?: number
   idleHeight: number
   frameReach: FrameReach[]
-  rightReach: number
 }
 
 type Layout = { stripFrames: number; drink: boolean; columns: number }
@@ -90,7 +89,7 @@ const measureCells = (
   cellWidth: number,
   cellHeight: number,
   anchorY: number,
-): Pick<SpriteData, "idleHeight" | "frameReach" | "rightReach"> => {
+): Pick<SpriteData, "idleHeight" | "frameReach"> => {
   const bounds = cells.map((cell) => opaqueBounds(cell, cellWidth, cellHeight))
   const idle = bounds[0]
   if (idle == null) throw new AssetError("待機格（第 0 格）沒有不透明的部分")
@@ -103,7 +102,7 @@ const measureCells = (
     throw new AssetError(`待機格不透明的部分要高過腳底線，量到的 idleHeight 是 ${idleHeight}`)
   if (frameReach.every(([, right]) => right <= 0))
     throw new AssetError("每一格的右伸都不大於 0：至少一格要有超過中線右邊的部分")
-  return { idleHeight, frameReach, rightReach: Math.max(...frameReach.map(([, right]) => right)) }
+  return { idleHeight, frameReach }
 }
 
 // 重量一張排好版的圖，格子的排法照 sprite，其餘欄位不變

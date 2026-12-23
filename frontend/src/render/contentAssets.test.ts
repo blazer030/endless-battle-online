@@ -102,7 +102,6 @@ describe("battleSprite", () => {
       [90, 98],
       [110, 118],
     ] as const,
-    rightReach: 120,
   }
   const generic = {
     "job-battle-sprites": {
@@ -224,7 +223,13 @@ describe("validateManifest", () => {
       anchorY: 0.9048,
       hover: 90,
       idleHeight: 160,
-      rightReach: 120,
+      frameReach: [
+        [92, 96],
+        [130, 120],
+        [88, 104],
+        [90, 98],
+        [110, 118],
+      ],
     }
     const errorsOf = (name: string, spriteValue: unknown) =>
       validateManifest({
@@ -241,33 +246,21 @@ describe("validateManifest", () => {
       expect(errorsOf("monster-battle-sprites/monster-1003", withoutHover)).toEqual([])
     })
 
-    // 規格「A sprite without per-frame reach is incomplete」
-    it("每格的左右伸齊全時通過", () => {
-      const measured = {
-        ...sprite,
-        rightReach: undefined,
-        frameReach: [
-          [92, 96],
-          [130, 120],
-          [88, 104],
-          [90, 98],
-          [110, 118],
-        ],
-      }
-
-      expect(errorsOf("monster-battle-sprites/monster-1003", measured)).toEqual([])
-    })
-
     it.each([
       ["沒有 sprite", undefined],
-      ["rightReach 與 frameReach 都沒有", { ...sprite, rightReach: undefined }],
       ["格寬不是正整數", { ...sprite, cellWidth: 0 }],
       ["anchorY 超過 1", { ...sprite, anchorY: 90 }],
       ["怪物不是 5 格", { ...sprite, frames: 6 }],
       ["hover 是文字", { ...sprite, hover: "90" }],
       ["anchorY 是文字", { ...sprite, anchorY: "0.5" }],
       ["idleHeight 是文字", { ...sprite, idleHeight: "5" }],
-      ["rightReach 是文字", { ...sprite, rightReach: "5" }],
+      // 規格「A sprite without per-frame reach is incomplete」
+      ["沒有 frameReach", { ...sprite, frameReach: undefined }],
+      ["frameReach 只有 4 組", { ...sprite, frameReach: sprite.frameReach.slice(1) }],
+      ["有一組只有一個數字", { ...sprite, frameReach: [[92], ...sprite.frameReach.slice(1)] }],
+      ["有一組是文字", { ...sprite, frameReach: [["92", "96"], ...sprite.frameReach.slice(1)] }],
+      ["每一格的右伸都不大於 0", { ...sprite, frameReach: sprite.frameReach.map(() => [90, 0]) }],
+      ["還留著 rightReach", { ...sprite, rightReach: 120 }],
     ])("%s時列出錯誤", (_, value) => {
       expect(errorsOf("monster-battle-sprites/monster-1003", value).join("")).toContain(
         "monster-battle-sprites/monster-1003",
@@ -277,7 +270,12 @@ describe("validateManifest", () => {
     it("職業要是 6 欄 12 格", () => {
       expect(errorsOf("job-battle-sprites/job-6-male", sprite)).toHaveLength(1)
       expect(
-        errorsOf("job-battle-sprites/job-6-male", { ...sprite, columns: 6, frames: 12 }),
+        errorsOf("job-battle-sprites/job-6-male", {
+          ...sprite,
+          columns: 6,
+          frames: 12,
+          frameReach: Array.from({ length: 12 }, () => [92, 96]),
+        }),
       ).toEqual([])
     })
 
