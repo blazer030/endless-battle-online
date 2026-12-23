@@ -124,6 +124,8 @@ const spriteLayouts: Record<BattleSpriteCategory, { columns: number; frames: num
 const isSpriteCategory = (category: ContentCategory): category is BattleSpriteCategory =>
   category in spriteLayouts
 
+const isPositiveNumber = (value: unknown) => typeof value === "number" && value > 0
+
 const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite | undefined) => {
   if (sprite === undefined) return false
   const { cellWidth, cellHeight, columns, frames, anchorY, hover, idleHeight, rightReach } = sprite
@@ -133,11 +135,11 @@ const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite
     isPositiveInteger(cellHeight) &&
     columns === layout.columns &&
     frames === layout.frames &&
-    anchorY > 0 &&
+    isPositiveNumber(anchorY) &&
     anchorY <= 1 &&
     (hover === undefined || (typeof hover === "number" && hover >= 0)) &&
-    idleHeight > 0 &&
-    rightReach > 0
+    isPositiveNumber(idleHeight) &&
+    isPositiveNumber(rightReach)
   )
 }
 

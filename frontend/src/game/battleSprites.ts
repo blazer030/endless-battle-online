@@ -12,7 +12,7 @@ export type SpriteSheet = {
 }
 
 // 站位（舞台寬 390）與縮放：全部同一個縮放，不依格高縮放
-export const StageWidth = 390
+const StageWidth = 390
 export const SpriteScale = 0.5
 export const HeroStandingX = 124
 const MonsterStandingX = 292

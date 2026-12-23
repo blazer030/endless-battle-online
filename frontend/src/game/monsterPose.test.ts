@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { attack, encounter, heroSkill } from "../ui/adventure/testing"
 import type { BattleEvent } from "./battleEvents"
 import type { SpriteSheet } from "./battleSprites"
+import type { AttackKind } from "./character"
 import { monsterPose, playOnMonster, restingMonster, type MonsterMotion } from "./monsterPose"
 
 const sheet: SpriteSheet = {
@@ -18,11 +19,17 @@ const alive = { monsterDefeated: false }
 const defeated = { monsterDefeated: true }
 
 // 在各個時刻（毫秒）播事件
-const played = (...events: readonly (readonly [number, BattleEvent])[]) =>
+const playedBy = (
+  dominantAttackKind: AttackKind,
+  ...events: readonly (readonly [number, BattleEvent])[]
+) =>
   events.reduce<MonsterMotion>(
-    (motion, [now, event]) => playOnMonster(motion, event, now),
+    (motion, [now, event]) => playOnMonster(motion, event, dominantAttackKind, now),
     restingMonster,
   )
+
+const played = (...events: readonly (readonly [number, BattleEvent])[]) =>
+  playedBy("Physical", ...events)
 
 const poseAt = (motion: MonsterMotion, now: number, state = alive, of = sheet) =>
   monsterPose(motion, state, of, now)
@@ -79,6 +86,22 @@ describe("怪物挨打", () => {
     expect(poseAt(motion, 225)).toMatchObject({ frame: 3, flash: 1 })
     expect(poseAt(motion, 524).frame).toBe(3)
     expect(poseAt(motion, 525)).toMatchObject({ frame: 0, flash: 0 })
+  })
+
+  // 白閃跟著主角的動作：偏魔法的職業兩種都打出時是施法
+  it.each([
+    ["Physical", 1],
+    ["Magic", 0.4],
+  ] as const)("物理加魔法的一下，職業偏 %s 時白閃強度 %s", (dominantAttackKind, flash) => {
+    const part = { hit: true, critical: false, resisted: false, damage: 37 }
+    const mixed = attack({
+      parts: [
+        { ...part, kind: "Physical", damageType: "Physical" },
+        { ...part, kind: "Magic", damageType: "Magic" },
+      ],
+    })
+
+    expect(poseAt(playedBy(dominantAttackKind, [0, mixed]), 225).flash).toBe(flash)
   })
 
   it("沒中：165～465 毫秒往後跳一下，還是待機格", () => {

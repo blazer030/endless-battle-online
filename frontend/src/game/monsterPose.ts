@@ -1,4 +1,5 @@
 import type { BattleEvent } from "./battleEvents"
+import type { AttackKind } from "./character"
 import { HeroStandingX, monsterPlacement, SpriteScale, type SpriteSheet } from "./battleSprites"
 import {
   arc,
@@ -150,10 +151,11 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
   }
 }
 
-// 播出一筆事件
+// 播出一筆事件；dominantAttackKind 是主角的職業偏哪一邊
 export const playOnMonster = (
   motion: MonsterMotion,
   event: BattleEvent,
+  dominantAttackKind: AttackKind,
   now: number,
 ): MonsterMotion => {
   switch (event.type) {
@@ -168,7 +170,7 @@ export const playOnMonster = (
           )
         : motion
     default:
-      return stageCuesFor(event, "Physical").reduce(
+      return stageCuesFor(event, dominantAttackKind).reduce(
         (played, cue) => withCue(played, cue, now),
         motion,
       )

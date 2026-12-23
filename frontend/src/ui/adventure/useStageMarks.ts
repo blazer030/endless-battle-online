@@ -16,7 +16,7 @@ import {
 } from "../../motion/timings"
 import type { StageMark, StageMotions } from "./AdventureStage"
 
-// 出手、技能牌留一回合；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
+// 出手與技能名留一個動作；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
   switch (cue.type) {
     case "damage":
@@ -78,7 +78,7 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
       events.reduce<StageMotions>(
         ({ hero, monster }, event) => ({
           hero: playOnHero(hero, event, dominantAttackKind, now),
-          monster: playOnMonster(monster, event, now),
+          monster: playOnMonster(monster, event, dominantAttackKind, now),
         }),
         current,
       ),

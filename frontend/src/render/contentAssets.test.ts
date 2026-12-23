@@ -241,6 +241,9 @@ describe("validateManifest", () => {
       ["anchorY 超過 1", { ...sprite, anchorY: 90 }],
       ["怪物不是 5 格", { ...sprite, frames: 6 }],
       ["hover 是文字", { ...sprite, hover: "90" }],
+      ["anchorY 是文字", { ...sprite, anchorY: "0.5" }],
+      ["idleHeight 是文字", { ...sprite, idleHeight: "5" }],
+      ["rightReach 是文字", { ...sprite, rightReach: "5" }],
     ])("%s時列出錯誤", (_, value) => {
       expect(errorsOf("monster-battle-sprites/monster-1003", value).join("")).toContain(
         "monster-battle-sprites/monster-1003",
