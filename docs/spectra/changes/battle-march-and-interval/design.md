@@ -17,7 +17,7 @@
 | 床的圖 | 12/23 18:58（在 EBO-design）「可以，定案」 |
 | 通用三層背景 | 12/23 18:18（在 EBO-design）「新產一個通用的吧」；18:52「通用背景可以」 |
 | 先做完戰鬥畫面 | 12/23 23:50「先把戰鬥畫面做完再處理後面好了，我以為好了」 |
-| 下一隻怪物的進場 | 12/24 00:08「快速滑進來」（不改後端） |
+| 下一隻怪物的進場 | 12/24 00:08「快速滑進來」（不改後端）；12/24 在 EBO-design 看過三案小樣後「丙好了」（主 session 讀過紀錄後轉述） |
 
 現況（已讀程式確認）：
 
@@ -30,7 +30,7 @@
 
 ## Design Source
 
-- 來源：成品「EBO 設計」（Y1nSuzweihhZm9NQEbZSts）「戰鬥演出」頁，板 `AdventureSticker`。行進、各狀態是 v203（定案表 `design-adventure-sticker-final-2026-12-13.md`）加上 2026-12-23 交接 `design-battle-segments-2-5-2026-12-23.md` 的改動；怪物進場小樣在 v244（版本 1798042385-ab6e，2026-12-24 由 EBO-design 回報）。
+- 來源：成品「EBO 設計」（Y1nSuzweihhZm9NQEbZSts）「戰鬥演出」頁，板 `AdventureSticker`。行進、各狀態是 v203（定案表 `design-adventure-sticker-final-2026-12-13.md`）加上 2026-12-23 交接 `design-battle-segments-2-5-2026-12-23.md` 的改動；怪物進場定案在 v246（版本 1798043231-7c1e，2026-12-24 由 EBO-design 回報）。
 - 快取：`.spectra/design-cache/battle-march-and-interval/AdventureSticker.dc.html`（2026-12-24 從 `.design-work/fit/project/` 複製；`.spectra/` 被 git 忽略，不進 commit）。板上主角與怪物是舊小樣圖，圖以清單現用的為準。
 - 座標：舞台寬 390；地面線 624 高時 y 294、780 高時 y 390；主角 x 104。下表除了標〔使用者〕的以外都是〔設計判〕。板上的時間以每個情境開頭算，下表已換成「從該事件播出起算」。
 
@@ -44,8 +44,10 @@
 | 行走格 | 只用行走格（程式的格 2）；相位＝走過的距離 ÷ 30；起伏 dy＝−4 × \|sin(相位·π)\| × k；前傾＝(0.02 ＋ 0.06 × sin(2·相位·π)) × k；k＝min(1, 1.4 × 速度 ÷ 64) |
 | 打倒後 | 1.3 秒起步、加速 0.5 秒、等速走到收到遭遇為止 |
 | 收到遭遇 | 背景與走路 0.5 秒線性減速到停（多走 16px） |
-| 怪物進場（v244 三案共通） | 起點 x＝390 ＋ 4 ＋ 待機格左伸 × 0.5，終點＝平常站位；用待機格、名牌跟著滑、浮空高度不變；0.7 秒內滑完，遭遇後 1 秒第一個動作前靜止 |
-| 怪物進場的時長與曲線 | **使用者還沒選**。甲 0.5 秒 ease-out cubic（EBO-design 推薦）；乙 0.7 秒同曲線；丙 0.5 秒衝過 10px 再 0.2 秒退回並前傾後仰 |
+| 怪物進場（v246 丙案，使用者選定；公式為設計判） | t＝遭遇播出後的秒數。起點 x＝390 ＋ 4 ＋ 待機格左伸 × 0.5，終點＝平常站位，距離 D＝起點 − 終點；v＝clamp(t ÷ 0.5)、w＝clamp((t − 0.5) ÷ 0.2)、E＝easeInOutCubic；x＝終點 ＋ D × (1 − v)² − 10 × E(v) × (1 − E(w)) |
+| 怪物進場的時間點 | 0～0.5 衝進來（背景與走路同時減速到停）；0.5 衝過站位 10px（往主角方向）；0.5～0.7 退回站位；0.7～1.0 靜止；1.0 第一個動作 |
+| 怪物進場的傾斜 | 弧度、以腳底為軸、負＝往主角那邊倒：−0.09 × sin(π × clamp(t ÷ 0.42)) ＋ 0.07 × sin(π × clamp((t − 0.42) ÷ 0.28)) |
+| 怪物進場的其他 | 用待機格；名牌跟著 x 滑、不跟著傾斜；浮空高度不變；沒有塵土 |
 | 膠著 | 事件時雙方後退（easeOut 0.3 秒，後退量照 `battle-stage-spacing`，不用板上的 22）、墨章約 1.4 秒；1.4 秒怪物淡出 0.4 秒、主角起步，後退量 0.5 秒內收回 |
 | 逃跑：主角 | 0～0.12 轉身（待機格朝左、小跳 6px）；0.12～1.02 行走格朝左 easeIn 跑出（位移 −(主角 x ＋ 80)＝−184、前傾 −0.08）；煙塵 0.12／0.34／0.56 各一團、每團 0.6 秒；1.4～2.3 從左邊 easeOut 滑回、起伏 4px；2.3 待機格朝左；2.45 轉右（小跳 6px、0.12 秒）；2.6 起步 |
 | 逃跑：背景速度關鍵格（速度比 × 64） | (0.7, 0) (1.0, −3) (1.8, −3) (2.3, 0) (2.6, 0) (3.1, 1)；往回共 230.4px、最快 192 px／秒；怪物跟著地面往右退，2.1 起 0.4 秒淡出 |
@@ -120,13 +122,19 @@
 
 〔使用者〕`NextFightPlate`、`stageModel` 的 `nextFight`、`NextFightFadeInMilliseconds` 與相關樣式都刪掉。移動後或回到冒險頁時還有剩餘秒數：是住宿就顯示住宿牌與床，是場間（或不知道是哪一種）就不顯示牌子、主角行進。「等待結束立刻要求下一批」的規則不變，仍靠 `battlePlayback` 的剩餘秒數，不靠牌子。
 
-### 下一隻怪物收到遭遇才進場，時長與曲線是 timings.ts 的常數
+### 下一隻怪物收到遭遇才進場：衝過頭再退回（丙案）
 
-〔使用者：快速滑進來〕〔設計判：共通部分〕遭遇播出時怪物從 x＝394 ＋ 0.5 × 待機格左伸滑到平常站位，名牌與影子跟著。位移算在 `monsterPose.ts`（跟撲擊同一個位移管道），時長 `MonsterEntranceMilliseconds`、曲線 `MonsterEntranceEase` 放 `timings.ts`。**數值等使用者在小樣三案裡選定，之後用 ingest 補**；在那之前實作先用甲案（0.5 秒 ease-out cubic，EBO-design 推薦）當暫定值，規格只要求不超過 700 毫秒。若使用者選丙案（衝過頭再退回並前傾後仰），要加一段位移與傾斜，屆時 ingest 一併補規格。
+〔使用者：「快速滑進來」「丙好了」〕〔設計判：公式〕遭遇播出時怪物從 x＝394 ＋ 0.5 × 待機格左伸衝進來，0.5 秒時衝過站位 10px，0.7 秒退回站定，一前一後傾斜；名牌與影子跟著位移，名牌不傾斜。位移與傾斜算在 `monsterPose.ts`（位移跟撲擊同一個管道，傾斜是新的輸出），常數放 `timings.ts`。要保住的是三個時間點（0.5 衝過 10px、0.7 站定、1.0 前靜止）與一前一後的傾斜。
+
+甲案（0.5 秒 ease-out cubic）與乙案（0.7 秒）使用者沒選，不做。
+
+### 進場期間不套「各格不超出 386」的夾限
+
+〔Claude〕`battle-stage-spacing` 的夾限（每格中心 ≤ 386 − 0.5 × 右伸）是給站定之後的格用的；進場從右緣外開始，本來就在夾限之外，煞車時往後仰也會讓圖的上半略往右。規格寫明進場的 0.7 秒內不套夾限，0.7 秒起照舊。衝過頭的 10px 是往主角方向（x 變小），不會碰右緣；最窄的中心距是 1035 的 183（`battle-stage-spacing` 的數字），衝過 10 後仍有 173，不會碰到主角。
 
 ### 每一個播出的遭遇都演進場
 
-〔Claude〕小樣沒涵蓋遭遇晚到與一次補播多場。定為：進場從「那個遭遇播出的那一刻」起算，每個播出的遭遇都演——晚到時主角一直走到它播出；一個回應帶多場時，各場照自己的時間播、各演一次。沒有播出的戰鬥（只在戰報寫摘要）不演。理由：進場只有 0.5～0.7 秒，落在遭遇後 1 秒的空檔裡，不會拖慢補播；規則單一也好測。
+〔Claude〕小樣沒涵蓋遭遇晚到與一次補播多場。定為：進場從「那個遭遇播出的那一刻」起算，每個播出的遭遇都演——晚到時主角一直走到它播出；一個回應帶多場時，各場照自己的時間播、各演一次。沒有播出的戰鬥（只在戰報寫摘要）不演。理由：進場只有 0.7 秒，落在遭遇後 1 秒的空檔裡，不會拖慢補播；規則單一也好測。
 
 ### 床取代主角與影子，何時換由 src/game 決定
 
@@ -157,7 +165,7 @@
 **行為**（規格是準則，這裡是摘要）：
 
 - 兩場之間沒有倒數牌；主角用行走格原地踏步，三層背景照 0.12／0.35／1 的倍率往左捲，直到下一個遭遇、NPC 或住宿播出。
-- 遭遇播出：背景 0.5 秒減速停下，怪物從右緣外滑到站位，最晚 0.7 秒到位，1 秒時開打。
+- 遭遇播出：背景 0.5 秒減速停下，怪物從右緣外衝進來，0.5 秒衝過站位 10px、0.7 秒退回站定，1 秒時開打。
 - 住宿：主角與影子換成床加 ZZZ；倒下的先倒下格、1.825 秒後換床。
 - 逃跑：跑出左邊 → 背景往回 230.4px → 主角滑回、轉身 → 起步（或上床）。
 - 膠著：墨章 1.4 秒 → 怪物淡出、主角起步。
@@ -165,10 +173,10 @@
 **介面**（名稱可在實作時微調，但職責不變）：
 
 - `frontend/src/game/march.ts`：`restingMarch`（剛進舞台＝等速走）、`playOnMarch(march, event, nowMilliseconds)`、`marchAt(march, nowMilliseconds) → { speed, distance }`、`layerShift(distance, ratio, width)`、`walkPose(distance, speed) → { bob, lean }`。不得 import React、Pixi、GSAP、DOM。
-- `frontend/src/game/monsterPose.ts`：遭遇事件起的進場位移 `entranceDisplacement(standingX, idleLeftReach, elapsedMilliseconds)`，併入既有的怪物位移。
+- `frontend/src/game/monsterPose.ts`：遭遇事件起的進場 `monsterEntrance(standingX, idleLeftReach, elapsedMilliseconds) → { displacement, tilt }`，位移併入既有的怪物位移，傾斜是怪物姿勢的新欄位；進場期間略過單格夾限。
 - `frontend/src/game/stageModel.ts`：拿掉 `nextFight`；加床的狀態；`stageAfterMove` 在不是住宿時回 `initialStageState`。
 - `frontend/src/render/`：`marchLayers(placeId) → { far, mid, ground }`（圖的網址）。
-- `frontend/src/motion/timings.ts`：`MarchSpeedPixelsPerSecond` 64、`MarchRampMilliseconds` 500、`MarchStartAfterDefeatMilliseconds` 1 300、`StandOffSealMilliseconds` 1 400、`MonsterEntranceMilliseconds`（暫定 500，≤ 700）、`MonsterEntranceEase`、`BedFadeMilliseconds` 350、`BedAfterDefeatMilliseconds` 1 825、`ZzzCycleMilliseconds` 1 800，以及逃跑各段的時間；刪 `FightIntervalMilliseconds`、`NextFightFadeInMilliseconds`。視差倍率與縮放基準 742 放 `frontend/src/game/stageLayout.ts` 或 `march.ts`。
+- `frontend/src/motion/timings.ts`：`MarchSpeedPixelsPerSecond` 64、`MarchRampMilliseconds` 500、`MarchStartAfterDefeatMilliseconds` 1 300、`StandOffSealMilliseconds` 1 400、`MonsterEntranceRushMilliseconds` 500、`MonsterEntranceSettleMilliseconds` 200、`MonsterEntranceOvershootPixels` 10、`MonsterEntranceLeanRadians` 0.09 與 `MonsterEntranceLeanMilliseconds` 420、`MonsterEntranceRecoilRadians` 0.07 與 `MonsterEntranceRecoilMilliseconds` 280、`BedFadeMilliseconds` 350、`BedAfterDefeatMilliseconds` 1 825、`ZzzCycleMilliseconds` 1 800，以及逃跑各段的時間；刪 `FightIntervalMilliseconds`、`NextFightFadeInMilliseconds`。視差倍率與縮放基準 742 放 `frontend/src/game/stageLayout.ts` 或 `march.ts`。
 
 **失敗情況**：三層與床是打包進前端的設計素材，沒有載入失敗的替代圖；圖還沒解碼完時舞台露出既有的底色。遭遇一直沒來（斷線）時主角持續行進，連線狀態照現行的「Loading and connection states」顯示，這次不改。
 
@@ -185,14 +193,13 @@
 
 - [每幀由 React 更新三層位移與主角起伏，低階手機可能掉幀] → 位移只寫 CSS 變數（`transform`），不重排版；實機確認時看 624 高的手機尺寸，卡頓就改成 `requestAnimationFrame` 直接寫 style、不經 React state。
 - [624 高時三層縮放後的圖高約 325（估計值：822 × 294 ÷ 742），比舞台圖高 334 少幾 px] → 底部那段在狀態框後面；實機確認時量地面層底緣是否露出底色，露出就讓地面層多延伸或鋪地面色。
-- [怪物進場的時長與曲線還沒定] → 先用甲案當暫定值，集中在兩個常數；使用者選定後 ingest，只改常數（丙案才要加位移段）。
+- [怪物進場的公式只在設計稿上看過，沒進過遊戲；大型怪（1035）距離長、衝得更快] → 實機確認時逐格看 1001 與 1035 的進場。
 - [正常場間走 268.8px 而不是板上的 224px] → 設計已改成「走到收到事件為止」，距離本來就不固定。
 - [逃跑接住宿、NPC 不再起步是我定的，板上沒有] → 列在 Open Questions，實機確認時請使用者看。
 - [三層背景捲動的樣子使用者只看過靜態疊圖] → 實機確認後請使用者看一次。
 
 ## Open Questions
 
-- 怪物進場選甲、乙、丙哪一案（等使用者；之後 ingest 補 `MonsterEntranceMilliseconds`、`MonsterEntranceEase` 與規格）。
 - 原本 21 張水彩背景之後用在哪裡（沒討論過；這次只是舞台不取用）。
-- 逃跑後接住宿、NPC 那 5 秒不走路、每個播出的遭遇都演進場、三層當設計素材——這四項是 Claude 的決定，待使用者確認。
+- 逃跑後接住宿、NPC 那 5 秒不走路、每個播出的遭遇都演進場、進場期間不套 386 夾限、三層當設計素材——這五項是 Claude 的決定，待使用者確認。
 - ZZZ 的顏色對應哪個 `theme.css` 變數：板上是「深褐色加白色外光」，實作時取最接近的既有變數（預期 `--umber-deep` 與 `--white`），不新增色碼；若沒有夠接近的，回報主 session 請 EBO-design 指定。

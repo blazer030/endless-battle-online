@@ -335,32 +335,52 @@ The place with id 1 (中央平原) SHALL use its own three layers; every other p
 
 ### Requirement: The next monster slides in from the right
 
-When an encounter is played the monster SHALL enter from beyond the right edge of the stage and come to its standing place, showing its idle frame at its usual height (a hovering monster keeps its hover), with its shadow and its name plate moving with it. Until the encounter is played the monster SHALL NOT be shown: the monster to show is taken from the encounter event, and the screen SHALL NOT ask for the next monster earlier. The entrance SHALL last `MonsterEntranceMilliseconds`, a constant of `src/motion/timings.ts` that SHALL NOT be greater than 700, so the monster stands still before the first round, which begins 1000 milliseconds after the encounter. The displacement SHALL be a function of the time since the encounter, computed without React, Pixi or the DOM: at the moment of the encounter it SHALL equal 394 − the monster's standing x + 0.5 × the left reach of its idle frame (the first number of that frame's pair in `frameReach`), which puts the whole frame 4 beyond the right edge, and it SHALL be 0 from the end of the entrance on.
+When an encounter is played the monster SHALL rush in from beyond the right edge of the stage, overshoot its standing place toward the hero, and settle back on it, showing its idle frame at its usual height (a hovering monster keeps its hover), without dust. Until the encounter is played the monster SHALL NOT be shown: the monster to show is taken from the encounter event, and the screen SHALL NOT ask for the next monster earlier.
+
+The monster's displacement from its standing place and its tilt SHALL be functions of the time t since the encounter, in seconds, computed without React, Pixi or the DOM, with their constants in `src/motion/timings.ts`. With clamp(u) = u limited to 0…1, E(u) = 4u³ for u < 0.5 and 1 − (2 − 2u)³ ÷ 2 otherwise, v = clamp(t ÷ 0.5), w = clamp((t − 0.5) ÷ 0.2), and D = 394 − the monster's standing x + 0.5 × the left reach of its idle frame (the first number of that frame's pair in `frameReach`):
+
+- displacement = D × (1 − v)² − 10 × E(v) × (1 − E(w)), positive to the right. At t = 0 it is D, which puts the whole frame 4 beyond the right edge; at 0.5 seconds it is −10, that is 10 past the standing place toward the hero; from 0.7 seconds on it is 0.
+- tilt, in radians about the monster's feet, negative leaning toward the hero = −0.09 × sin(π × clamp(t ÷ 0.42)) + 0.07 × sin(π × clamp((t − 0.42) ÷ 0.28)): forward while rushing, back while braking, 0 from 0.7 seconds on.
+
+The monster SHALL stand still from 0.7 seconds until the first round, which begins 1 second after the encounter. Its shadow and its name plate SHALL move with the displacement; the name plate SHALL NOT tilt. While the entrance is playing (the first 0.7 seconds), the limit of "Large and hovering monsters keep clear of the edge and the name plate" that keeps every frame's centre at or left of 386 − 0.5 × its right reach SHALL NOT apply; it applies again from 0.7 seconds on.
 
 Every encounter that is played SHALL get this entrance, measured from the moment that encounter is played — also when it arrives late and when several fights received in one response are played one after another. A fight that is not played (it is only summarised in the log) SHALL show no entrance.
 
 #### Scenario: Where the monster is during its entrance
 
-##### Example: a monster standing at x 304 whose idle frame reaches 80 to the left
+##### Example: a monster standing at x 304 whose idle frame reaches 80 to the left (D = 130)
 
-| Time since the encounter | Displacement |
-| --- | --- |
-| 0 | 130 |
-| `MonsterEntranceMilliseconds` | 0 |
-| 1000 ms | 0 |
+| Time since the encounter (ms) | Displacement | Tilt (rad) |
+| --- | --- | --- |
+| 0 | 130 | 0 |
+| 100 | 82.88 | −0.0612 |
+| 250 | 27.5 | −0.086 |
+| 400 | −4.48 | −0.0134 |
+| 500 | −10 | 0.0547 |
+| 600 | −5 | 0.0631 |
+| 700 | 0 | 0 |
+| 1000 | 0 | 0 |
 
 - **WHEN** the encounter is played
-- **THEN** the monster, its shadow and its name plate are displaced to the right by the value in the table
+- **THEN** the monster and its shadow have the displacement and the monster the tilt of the table (to within 0.01 and 0.0001), and the name plate has the same displacement and no tilt
 
-#### Scenario: The entrance ends before the first round
+#### Scenario: Another standing place and reach
 
-- **WHEN** the timing constants are loaded
-- **THEN** `MonsterEntranceMilliseconds` is greater than 0 and not greater than 700
+##### Example: a monster standing at x 286.8 whose idle frame reaches 189.5 to the left (D = 201.95)
+
+| Time since the encounter (ms) | Displacement |
+| --- | --- |
+| 0 | 201.95 |
+| 500 | −10 |
+| 700 | 0 |
+
+- **WHEN** the encounter is played
+- **THEN** the monster has the displacement of the table
 
 #### Scenario: Two fights from one response
 
 - **WHEN** one response carries two fights and their encounters are played at 0 and at 12000 milliseconds
-- **THEN** each monster starts beyond the right edge at the moment its own encounter is played and is at its standing place `MonsterEntranceMilliseconds` later
+- **THEN** each monster starts beyond the right edge at the moment its own encounter is played and stands at its standing place 700 milliseconds later
 
 ### Requirement: A resting hero is shown as a bed
 

@@ -12,7 +12,7 @@
 ## 3. 主角與怪物的姿勢
 
 - [ ] 3.1 [after: 2.3] 主角行進時顯示行走格、逃跑照新的時間軸（規格 Hero poses 的 Marching 與 Escape 兩列；The view follows an escaping hero「Where the hero is during an escape」；The hero's shadow leaves with an escaping hero）：在 `heroPose.test.ts` 照「Where the hero is during an escape」六列寫失敗測試（位移、格、朝向），再一條「速度不為 0 時是行走格」，再一條影子「1500 毫秒不顯示、2300 毫秒回到站位」；實作後移除逃跑對 `--adventure-fight-interval-duration` 的依賴。驗證：`pnpm check` exit 0。
-- [ ] 3.2 [after: 2.1] 怪物收到遭遇後從右緣外滑到站位（規格 The next monster slides in from the right；design「下一隻怪物收到遭遇才進場，時長與曲線是 timings.ts 的常數」「每一個播出的遭遇都演進場」）：在 `monsterPose.test.ts` 寫失敗測試「站位 304、待機左伸 80：遭遇時位移 130、`MonsterEntranceMilliseconds` 後為 0」，再一條「常數大於 0 且不超過 700」，再一條「同一回應的兩場各自從自己的遭遇起算」；`MonsterEntranceMilliseconds` 先用暫定 500、`MonsterEntranceEase` 用 ease-out cubic（等使用者選定後 ingest）。驗證：`pnpm check` exit 0。
+- [ ] 3.2 [after: 2.1] 怪物收到遭遇後從右緣外衝進來、衝過站位 10px 再退回（規格 The next monster slides in from the right；design「下一隻怪物收到遭遇才進場：衝過頭再退回（丙案）」「進場期間不套「各格不超出 386」的夾限」「每一個播出的遭遇都演進場」）：在 `monsterPose.test.ts` 照「Where the monster is during its entrance」八列寫失敗測試（位移誤差 0.01、傾斜誤差 0.0001），先只做位移讓位移欄通過，再一條測試做傾斜；再照「Another standing place and reach」三列、「Two fights from one response」各一條；再一條「進場的 0.7 秒內位移不被單格夾限改掉、0.7 秒起照舊夾限」。常數放 `timings.ts`（名稱見 design 的 Implementation Contract）。驗證：`pnpm check` exit 0。
 
 ## 4. 舞台狀態：床與倒數牌
 
@@ -22,11 +22,11 @@
 ## 5. 舞台畫面（migrate）
 
 - [ ] 5.1 [after: 1.1, 2.4, 4.2] 舞台畫三層背景並跟著行進捲動、不再取 `battlefields`（規格 The stage background is three layers that scroll with the march；Battle presentation 第一句；design「冒險頁不再顯示 battlefields 單張背景」）：在 `AdventureScreen.test.tsx` 寫失敗測試「地點 1 的舞台有中央平原三層、沒有要求 battlefields 圖」，再實作三層（同一縮放 地面線 ÷ 742、遠山與中景上抬、位移寫 CSS 變數）。位置與捲動的樣子不寫測試。驗證：`pnpm check` exit 0。
-- [ ] 5.2 [after: 3.1, 3.2, 5.1] 舞台接上行進、怪物進場、膠著與逃跑的新時間（規格 Battle presentation 的 Escape、Timeout、Between fights 三列；Marching between fights）：`useStageMarks`／`AdventureStage` 每播一批事件更新 march 與姿勢，主角起伏與前傾、怪物與名牌和影子的進場位移、膠著墨章 1400 毫秒後怪物淡出、逃跑的煙塵三團與怪物隨地面退出。先在 `AdventureStage.test.tsx` 寫失敗測試「膠著事件後 1400 毫秒墨章收掉」再實作，其餘畫面留到實機確認。驗證：`pnpm check` exit 0。
+- [ ] 5.2 [after: 3.1, 3.2, 5.1] 舞台接上行進、怪物進場、膠著與逃跑的新時間（規格 Battle presentation 的 Escape、Timeout、Between fights 三列；Marching between fights）：`useStageMarks`／`AdventureStage` 每播一批事件更新 march 與姿勢，主角起伏與前傾、怪物與名牌和影子的進場位移、怪物的進場傾斜（以腳底為軸，名牌不傾斜）、膠著墨章 1400 毫秒後怪物淡出、逃跑的煙塵三團與怪物隨地面退出。先在 `AdventureStage.test.tsx` 寫失敗測試「膠著事件後 1400 毫秒墨章收掉」再實作，其餘畫面留到實機確認。驗證：`pnpm check` exit 0。
 - [ ] 5.3 [after: 4.1, 5.2] 住宿時舞台顯示床與 ZZZ、不顯示主角與影子（規格 A resting hero is shown as a bed；Battle presentation 的兩列住宿）：在 `AdventureStage.test.tsx` 寫失敗測試「住宿中有床、沒有主角圖」再實作；床的位置（縮放 0.44、anchor、x 80）、350 毫秒淡入淡出、ZZZ（left 64、地面線上 96、Cinzel 15／19／23、每輪 1800 毫秒）照 design 的 Design Source，顏色只用 `theme.css` 變數，不寫樣式測試。驗證：`pnpm check` exit 0。
 
 ## 6. 收尾（contract）
 
 - [ ] 6.1 [after: 5.3] 結構性清理，單獨以結構性變更 commit（design「前端的 FightIntervalMilliseconds 拿掉，後端的 5 秒不動」「expand → migrate → contract」）：刪除已沒有引用的 `NextFightPlate`、`StageNextFight`、`FightIntervalMilliseconds`、`NextFightFadeInMilliseconds`、`.adventure-next-fight*` 與 `--adventure-fight-interval-duration`、舞台上的 `battlefields` 取用；NPC 播出後主角停到下一個事件（design「NPC 維持停著到下一個遭遇」）已由 2.1 的減速規則涵蓋，這裡用 `rg` 確認沒有殘留引用。驗證：刪除前後 `pnpm check` 都 exit 0、`rg "FightIntervalMilliseconds|next-fight|nextFight" frontend/src` 沒有結果、後端沒有任何檔案變動。
 - [ ] 6.2 [after: 6.1] `./scripts/check.sh` exit code 0（前景執行，以 exit code 判斷）。
-- [ ] 6.3 [after: 6.2] 主 session 實機確認（不是 dev 的工作）：624 與 780 兩種高度，逐格看並截圖——打倒→起步→行進→遭遇減速→怪物滑入→開打、膠著、逃跑（含逃跑後住宿）、倒下→床、自動住宿→住宿結束、NPC、換地點後行進、三層接縫與 624 高時地面層底緣；記錄每格實際出現的元素。驗證：回報裡有各情境的截圖與量到的怪物進場時間（≤ 700 毫秒）。
+- [ ] 6.3 [after: 6.2] 主 session 實機確認（不是 dev 的工作）：624 與 780 兩種高度，逐格看並截圖——打倒→起步→行進→遭遇減速→怪物滑入→開打、膠著、逃跑（含逃跑後住宿）、倒下→床、自動住宿→住宿結束、NPC、換地點後行進、三層接縫與 624 高時地面層底緣；記錄每格實際出現的元素。驗證：回報裡有各情境的截圖，以及 1001 與 1035 進場時量到的三個時間點（0.5 秒衝過站位約 10px、0.7 秒站定、1.0 秒前靜止）。
