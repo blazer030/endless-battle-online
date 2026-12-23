@@ -1,20 +1,19 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import monsterArt from "../../assets/adventure/monster.webp"
 import type { BattleEvent } from "../../game/battleEvents"
 import { applyToStage, initialStageState } from "../../game/stageModel"
-import { contentAsset } from "../../render/contentAssets"
+import { battleSprite, genericBattleSprite } from "../../render/contentAssets"
 import { AdventureStage } from "./AdventureStage"
 import {
   AdventureActionMilliseconds,
-  DamageNumberDelayMilliseconds,
   DamageNumberMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   RibbonMilliseconds,
   FightIntervalMilliseconds,
+  StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import { useStageMarks } from "./useStageMarks"
 import { attack, encounter, heroSkill, levelUp, reward } from "./testing"
@@ -32,9 +31,9 @@ const dropLabels = () =>
 const afterIntervals = (count: number) => `${count * DropFloatIntervalMilliseconds}ms`
 
 // 照冒險頁的接法：事件改舞台狀態，再排出一次性的提示
-const Harness = () => {
+const Harness = ({ heroKey }: { heroKey: string }) => {
   const [state, setState] = useState(initialStageState)
-  const { marks, show } = useStageMarks()
+  const { marks, motions, show } = useStageMarks("Physical")
   useEffect(() => {
     stage.play = (events) => {
       setState((current) => events.reduce(applyToStage, current))
@@ -45,16 +44,23 @@ const Harness = () => {
     <AdventureStage
       state={state}
       marks={marks}
+      motions={motions}
+      heroKey={heroKey}
       location={{ place: "中央平原", subPlace: "香茅綠地" }}
     />
   )
 }
 
-const renderStage = () => render(<Harness />)
+const renderStage = (heroKey = "job-6-male") => render(<Harness heroKey={heroKey} />)
+
+const probes = () => [...document.querySelectorAll<HTMLImageElement>(".adventure-sprite__probe")]
+// 戰鬥圖都載入好了
+const loadSprites = () => probes().forEach((probe) => fireEvent.load(probe))
+const picture = (name: string) => screen.getByRole("img", { name })
+const frameOf = (name: string) => picture(name).dataset.frame
 
 // 舞台上只剩主角：沒有怪物圖也沒有名牌
-const monsterShown = () =>
-  screen.queryByRole("group") !== null || screen.queryAllByRole("img").length > 1
+const monsterShown = () => screen.queryByRole("group") !== null || probes().length > 1
 
 describe("AdventureStage", () => {
   beforeEach(() => {
@@ -77,29 +83,50 @@ describe("AdventureStage", () => {
     expect(health).toHaveAttribute("aria-valuemax", "40")
   })
 
-  // 舞台不看職業與怪物編號：法師遇飛兔、戰士遇史萊姆都是同兩張圖
-  it("AdventureStage_UsesTheSamePictures_ForEveryJobAndMonster", () => {
-    renderStage()
+  // 規格「Each job and monster shows its own sprite」
+  it.each([
+    ["job-7-female", "monster-1001"],
+    ["job-6-male", "monster-1002"],
+  ])("AdventureStage_ShowsTheirOwnSprites_For%sAgainst%s", (heroKey, monsterId) => {
+    renderStage(heroKey)
+    act(() => play([encounter({ monsterId, monsterName: "香茅史萊姆" })]))
+    loadSprites()
 
-    act(() => play([encounter({ monsterId: "monster-9", monsterName: "飛兔" })]))
-    const firstHero = screen.getByRole("img", { name: "主角" }).getAttribute("src")
-    const firstMonster = screen.getByRole("img", { name: "飛兔" }).getAttribute("src")
-    act(() => play([encounter({ monsterId: "monster-1", monsterName: "史萊姆" })]))
-
-    expect(firstHero).toBeTruthy()
-    expect(firstMonster).toBeTruthy()
-    expect(screen.getByRole("img", { name: "主角" })).toHaveAttribute("src", firstHero)
-    expect(screen.getByRole("img", { name: "史萊姆" })).toHaveAttribute("src", firstMonster)
+    expect(picture("主角").style.backgroundImage).toContain(
+      battleSprite("job-battle-sprites", heroKey).url,
+    )
+    expect(picture("香茅史萊姆").style.backgroundImage).toContain(
+      battleSprite("monster-battle-sprites", monsterId).url,
+    )
+    expect(probes().every(({ src }) => src.startsWith("https://"))).toBe(true)
   })
 
-  // 規格 central-continent-monsters：The adventure stage still shows the shared picture
-  it("AdventureStage_KeepsTheSharedPicture_ForAMonsterWithItsOwnImage", () => {
-    expect(contentAsset("monsters", "monster-1001").placeholder).toBe(false)
+  // 規格「A job without a sheet…」「A monster without a sheet keeps its name」
+  it("AdventureStage_ShowsTheGenericSprites_WithoutTheirOwnSheets", () => {
+    renderStage("job-13-male")
+    act(() => play([encounter({ monsterId: "monster-9", monsterName: "飛兔" })]))
+    loadSprites()
+
+    expect(picture("主角").style.backgroundImage).toContain(
+      genericBattleSprite("job-battle-sprites").url,
+    )
+    expect(picture("飛兔").style.backgroundImage).toContain(
+      genericBattleSprite("monster-battle-sprites").url,
+    )
+    expect(screen.getByRole("group", { name: "飛兔" })).toHaveTextContent("飛兔")
+  })
+
+  // 規格「A single physical strike」「Hit, miss and defeat」：同一次出手，主角揮擊時怪物受擊
+  it("AdventureStage_PlaysTheStrikeAndTheReaction_WhenItLands", () => {
     renderStage()
+    act(() => play([encounter()]))
+    loadSprites()
 
-    act(() => play([encounter({ monsterId: "monster-1001", monsterName: "香茅史萊姆" })]))
-
-    expect(screen.getByRole("img", { name: "香茅史萊姆" })).toHaveAttribute("src", monsterArt)
+    act(() => play([attack()]))
+    act(() => vi.advanceTimersByTime(100))
+    expect([frameOf("主角"), frameOf("史萊姆")]).toEqual(["3", "0"])
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds - 60))
+    expect([frameOf("主角"), frameOf("史萊姆")]).toEqual(["4", "3"])
   })
 
   it("AdventureStage_DropsTheHealthBarAndFloatsTheDamage_WhenTheHeroHits", () => {
@@ -111,7 +138,7 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("meter", { name: "史萊姆 HP" })).toHaveAttribute("aria-valuenow", "46")
     expect(screen.getByText("74")).toBeInTheDocument()
     // 數字留到淡完：受擊那一刻跳出、飄完才收掉
-    act(() => vi.advanceTimersByTime(DamageNumberDelayMilliseconds + DamageNumberMilliseconds - 1))
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + DamageNumberMilliseconds - 1))
     expect(screen.getByText("74")).toBeInTheDocument()
     act(() => vi.advanceTimersByTime(1))
     expect(screen.queryByText("74")).not.toBeInTheDocument()
@@ -128,16 +155,19 @@ describe("AdventureStage", () => {
     )
   })
 
-  // 物理沒中寫 MISS；全部沒中時目標不閃
-  it("AdventureStage_ShowsMissWithoutAFlash_WhenAPhysicalAttackMisses", () => {
-    const { container } = renderStage()
+  // 物理沒中寫 MISS；全部沒中時目標不擺受擊格
+  it("AdventureStage_ShowsMissWithoutAHitFrame_WhenAPhysicalAttackMisses", () => {
+    renderStage()
     act(() => play([encounter()]))
+    loadSprites()
 
     act(() => play([attack({ hit: false, damage: 0, targetHealthPointsAfter: 120 })]))
     act(() => play([attack({ attacker: "Monster", hit: false, damage: 0 })]))
 
     expect(screen.getAllByText("MISS")).toHaveLength(2)
-    expect(container.querySelector(".adventure-monster--hit, .adventure-hero--hit")).toBeNull()
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + 60))
+    expect(frameOf("主角")).toBe("7")
+    expect(frameOf("史萊姆")).not.toBe("3")
   })
 
   // 規格「A missed physical part beside a resisted magic part」：MISS 在上、被抵抗的魔法在下，
@@ -180,13 +210,38 @@ describe("AdventureStage", () => {
     expect(container.querySelector(".adventure-stage")).not.toHaveTextContent(/暴擊|抵抗/)
   })
 
-  it("AdventureStage_ShowsTheSkillName_WhenTheHeroCastsASkill", () => {
+  // 規格「Skill names over the caster」：施放者頭上的大字，沒有技能牌
+  it.each([
+    ["Player", "hero"],
+    ["Monster", "monster"],
+  ] as const)("AdventureStage_WritesTheSkillNameOverTheCaster_%s", (caster, place) => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+
+    act(() => play([heroSkill({ caster, skillName: "爆氣" })]))
+
+    expect(screen.getByText("爆氣")).toHaveClass(`adventure-skill-name--${place}`)
+    expect(container.querySelector(".adventure-skill-plate")).toBeNull()
+    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
+    expect(screen.queryByText("爆氣")).toBeNull()
+  })
+
+  // 規格「The adventure screen plays one action at a time」：主角與怪物的跳字等到命中，寵物的照現行
+  it("AdventureStage_FloatsTheNumbersWhenTheStrikeLands", () => {
     renderStage()
     act(() => play([encounter()]))
 
-    act(() => play([heroSkill({ skillName: "爆氣" })]))
+    act(() =>
+      play([
+        attack({ damage: 74 }),
+        attack({ attacker: "Monster", damage: 12 }),
+        attack({ attacker: "Pet", target: "Monster", damage: 30 }),
+      ]),
+    )
 
-    expect(screen.getByText("爆氣")).toBeInTheDocument()
+    const delayOf = (text: string) =>
+      screen.getByText(text).style.getPropertyValue("--adventure-damage-line-delay")
+    expect(["74", "12", "30"].map(delayOf)).toEqual(["225ms", "225ms", "90ms"])
   })
 
   it("AdventureStage_FloatsTheDropsOneAfterAnother", () => {
@@ -299,7 +354,8 @@ describe("AdventureStage", () => {
   it("AdventureStage_ShowsNoMonster_BeforeTheFirstEncounter", () => {
     renderStage()
 
-    expect(screen.getByRole("img", { name: "主角" })).toBeInTheDocument()
+    loadSprites()
+    expect(picture("主角")).toBeInTheDocument()
     expect(monsterShown()).toBe(false)
   })
 
@@ -450,6 +506,7 @@ describe("AdventureStage", () => {
   // 住宿與 NPC 前面沒有遭遇：主角不能停在上一場倒下或逃跑的樣子
   it("AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter", () => {
     const { container } = renderStage()
+    loadSprites()
     const hero = () => container.querySelector(".adventure-hero")
     const rest = {
       type: "rest",
@@ -474,7 +531,8 @@ describe("AdventureStage", () => {
         npc,
       ]),
     )
-    expect(hero()).not.toHaveClass("adventure-hero--down")
+    act(() => vi.advanceTimersByTime(20))
+    expect(frameOf("主角")).toBe("0")
     expect(screen.queryByText("倒下了")).not.toBeInTheDocument()
     expect(screen.getByRole("group", { name: "旅行商人" })).toBeInTheDocument()
 
@@ -557,6 +615,19 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
     expect(petHealth()).toHaveAttribute("aria-valuenow", "228")
     expect(petHealth()).toHaveAttribute("aria-valuemax", "228")
+  })
+
+  // 規格「The pet does not move the hero」
+  it("AdventureStage_DoesNotMoveTheHero_WhenThePetEnters", () => {
+    const { container } = renderStage()
+    const stageClass = () => container.querySelector(".adventure-stage")!.className
+    act(() => play([encounter(withPet)]))
+    const before = stageClass()
+
+    act(() => play([petEnter]))
+
+    expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
+    expect(stageClass()).toBe(before)
   })
 
   // 例子「Pet HP bar」：怪物打寵物，數字浮在寵物位置、不在主角頭上，量條降到 188
@@ -712,7 +783,7 @@ describe("AdventureStage", () => {
   it.each<[string, string, BattleEvent[]]>([
     [
       "the monster's defeat",
-      ".adventure-monster.adventure-defeated",
+      ".adventure-shadow--monster.adventure-defeated",
       [attack({ attacker: "Monster" }), { type: "defeat", atSeconds: 1, loser: "Monster" }],
     ],
     [

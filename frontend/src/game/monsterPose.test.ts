@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest"
+import { attack, encounter, heroSkill } from "../ui/adventure/testing"
+import type { BattleEvent } from "./battleEvents"
+import type { SpriteSheet } from "./battleSprites"
+import { monsterPose, playOnMonster, restingMonster, type MonsterMotion } from "./monsterPose"
+
+const sheet: SpriteSheet = {
+  cellWidth: 300,
+  cellHeight: 270,
+  columns: 5,
+  frames: 5,
+  anchorY: 0.92,
+  hover: 0,
+  idleHeight: 200,
+  rightReach: 140,
+}
+const alive = { monsterDefeated: false }
+const defeated = { monsterDefeated: true }
+
+// 在各個時刻（毫秒）播事件
+const played = (...events: readonly (readonly [number, BattleEvent])[]) =>
+  events.reduce<MonsterMotion>(
+    (motion, [now, event]) => playOnMonster(motion, event, now),
+    restingMonster,
+  )
+
+const poseAt = (motion: MonsterMotion, now: number, state = alive, of = sheet) =>
+  monsterPose(motion, state, of, now)
+
+describe("怪物出手", () => {
+  // 規格 adventure-screen「A lunge」：接觸點在主角前面 66（124 + 66），怪物站 292
+  it("撲擊：0.5 秒的撲擊格，225 毫秒在接觸點，之後回站位待機", () => {
+    const motion = played([0, attack({ attacker: "Monster" })])
+
+    expect(poseAt(motion, 0).frame).toBe(1)
+    expect(poseAt(motion, 225)).toMatchObject({ frame: 1, dx: -102 })
+    expect(poseAt(motion, 499).frame).toBe(1)
+    expect(poseAt(motion, 500)).toMatchObject({ frame: 0, dx: 0, dy: 0 })
+  })
+
+  it("撲擊的接觸點照怪物實際站的地方", () => {
+    const motion = played([0, attack({ attacker: "Monster" })])
+
+    // rightReach 238 的怪物站 267
+    expect(poseAt(motion, 225, alive, { ...sheet, rightReach: 238 }).dx).toBe(-77)
+  })
+})
+
+describe("怪物施法", () => {
+  // 規格 adventure-screen「A monster's skill」；整下都是魔法的出手一樣
+  it.each([
+    ["施展技能", heroSkill({ caster: "Monster" })],
+    ["魔法出手", attack({ attacker: "Monster", kind: "Magic" })],
+  ] as const)("%s：在原地擺施法格 0.5 秒", (_, event) => {
+    const motion = played([0, event])
+
+    expect(poseAt(motion, 0)).toMatchObject({ frame: 2, dx: 0, dy: 0 })
+    expect(poseAt(motion, 499).frame).toBe(2)
+    expect(poseAt(motion, 500).frame).toBe(0)
+  })
+
+  it("主角的技能、怪物的持續效果與觸發不換格", () => {
+    for (const event of [
+      heroSkill(),
+      heroSkill({ caster: "Monster", lasting: true }),
+      heroSkill({ caster: "Monster", triggered: true }),
+    ]) {
+      expect(poseAt(played([0, event]), 100).frame).toBe(0)
+    }
+  })
+})
+
+describe("怪物挨打", () => {
+  // 規格 adventure-screen「Hit, miss and defeat」
+  it("打中：225～525 毫秒是受擊格、帶白閃", () => {
+    const motion = played([0, attack()])
+
+    expect(poseAt(motion, 224).frame).toBe(0)
+    expect(poseAt(motion, 225)).toMatchObject({ frame: 3, flash: 1 })
+    expect(poseAt(motion, 524).frame).toBe(3)
+    expect(poseAt(motion, 525)).toMatchObject({ frame: 0, flash: 0 })
+  })
+
+  it("沒中：165～465 毫秒往後跳一下，還是待機格", () => {
+    const motion = played([0, attack({ hit: false })])
+
+    expect(poseAt(motion, 164)).toMatchObject({ frame: 0, dx: 0 })
+    expect(poseAt(motion, 315)).toMatchObject({ frame: 0, dx: 22, dy: -18 })
+    expect(poseAt(motion, 465)).toMatchObject({ frame: 0, dx: 0 })
+  })
+
+  it("打倒：命中後受擊、換倒下格淡出，1325 毫秒時不見", () => {
+    const motion = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
+
+    expect(poseAt(motion, 224, defeated)).toMatchObject({ frame: 0, opacity: 1 })
+    expect(poseAt(motion, 225, defeated).frame).toBe(3)
+    expect(poseAt(motion, 700, defeated)).toMatchObject({ frame: 4, opacity: 1 })
+    expect(poseAt(motion, 1325, defeated).opacity).toBe(0)
+    expect(poseAt(motion, 9000, defeated).opacity).toBe(0)
+  })
+
+  it("下一場遭遇的怪物不接著上一隻的動作", () => {
+    const motion = played(
+      [0, attack()],
+      [0, { type: "defeat", atSeconds: 1, loser: "Monster" }],
+      [300, encounter()],
+    )
+
+    expect(poseAt(motion, 400)).toMatchObject({ frame: 0, opacity: 1 })
+  })
+
+  // 寵物的出手照現行時間：90 毫秒打到，沒中不後跳
+  it("寵物打中時 90 毫秒換受擊格，沒中時不動", () => {
+    const pet = { attacker: "Pet", target: "Monster" } as const
+
+    expect(poseAt(played([0, attack(pet)]), 89).frame).toBe(0)
+    expect(poseAt(played([0, attack(pet)]), 90).frame).toBe(3)
+    expect(poseAt(played([0, attack({ ...pet, hit: false })]), 315).dx).toBe(0)
+  })
+})
+
+describe("會飛的怪物", () => {
+  // 規格 adventure-screen「A hovering monster」：hover 90、地面線 294
+  it("倒下以外都浮在地面線上方", () => {
+    const flying = { ...sheet, hover: 90 }
+    const feet = (motion: MonsterMotion, now: number, state = alive) =>
+      294 + poseAt(motion, now, state, flying).dy
+    const lunge = played([0, attack({ attacker: "Monster" })])
+    const beaten = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
+
+    expect(feet(restingMonster, 0)).toBe(249)
+    expect(feet(lunge, 0)).toBe(249)
+    expect(feet(beaten, 225, defeated)).toBe(249)
+    expect(feet(beaten, 700, defeated)).toBe(294)
+  })
+})

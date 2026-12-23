@@ -153,7 +153,11 @@ test("ForgeImages_IncludeTheWorkshopSmithAndLedgers", () => {
 test("AdventureImages_IncludeTheFiguresAndTheMap", () => {
   const urls = adventureImages()
 
-  for (const name of ["adventure/hero", "adventure/monster", "adventure/world-map"]) {
+  for (const name of [
+    "generic-job-battle-sprite",
+    "generic-monster-battle-sprite",
+    "adventure/world-map",
+  ]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
 })

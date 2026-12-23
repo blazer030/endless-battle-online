@@ -69,7 +69,8 @@ export const AdventureActionMilliseconds = 500
 // 傷害數字：動畫照稿以 2.4 秒一圈的百分比寫，數字在 28%（約 0.67 秒）淡完，提示留到淡完
 export const DamageCycleMilliseconds = 2_400
 export const DamageNumberMilliseconds = 680
-// 受擊那一刻（出手動作的 18%）才跳出；同一次出手每多一行晚 0.1 秒
+// 寵物的出手與技能的真實傷害過這麼久才跳出（主角與怪物的出手見 StrikeImpactDelayMilliseconds）；
+// 同一次出手每多一行晚 0.1 秒
 export const DamageNumberDelayMilliseconds = 90
 export const DamageLineStaggerMilliseconds = 100
 // 魔法抵抗：受擊方身上的光點散開、淡掉
@@ -133,3 +134,34 @@ export const ThresholdGaugeMilliseconds = 200
 
 // 能力明細：一列展開／收起（帳目框長高、⌄ 轉向）
 export const StatDetailRowSeconds = 0.25
+
+// 冒險頁舞台的戰鬥圖（game/heroPose.ts、monsterPose.ts）：主角與怪物的出手在事件後這麼久命中
+export const StrikeImpactDelayMilliseconds = 225
+// 揮擊：命中前衝刺多久；多段的下一下命中前多久換回舉起格；最後一下之後停多久才回位，
+// 整個動作至少多長（單下、多段）；回位多久
+export const HeroStrikeDashMilliseconds = 100
+export const HeroStrikeRaiseMilliseconds = 25
+export const HeroStrikeHoldMilliseconds = 80
+export const HeroSingleStrikeMilliseconds = 360
+export const HeroMultipleStrikeMilliseconds = 430
+export const HeroStrikeReturnMilliseconds = 140
+// 待機呼吸的週期
+export const IdleBreathMilliseconds = 1_600
+// 施法：起手往後仰多久、每下命中時後座多久
+export const HeroCastLeanMilliseconds = 100
+export const HeroCastKickMilliseconds = 90
+// 集氣、喝藥起手小跳多久
+export const HeroSmallHopMilliseconds = 150
+// 主角挨打的受擊格；閃避在命中前這麼久開始、歷時多久
+export const HeroHitMilliseconds = 340
+export const HeroDodgeLeadMilliseconds = 75
+export const HeroDodgeMilliseconds = 250
+// 怪物倒下事件後多久換勝利格、維持多久、換上時跳一下多久
+export const HeroVictoryDelayMilliseconds = 550
+export const HeroVictoryMilliseconds = 750
+export const HeroVictoryHopMilliseconds = 300
+// 怪物的受擊格；主角沒打中時在命中前這麼久往後跳、歷時多久；倒下到淡完
+export const MonsterHitMilliseconds = 300
+export const MonsterHopLeadMilliseconds = 60
+export const MonsterHopMilliseconds = 300
+export const MonsterDefeatMilliseconds = 1_100

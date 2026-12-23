@@ -746,11 +746,11 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
   const onMonster = resisted("Player", 321)
   const onHero = resisted("Monster", 58)
 
-  expect(stageCuesFor(onMonster)[1]).toMatchObject({
+  expect(stageCuesFor(onMonster, "Physical")[1]).toMatchObject({
     target: "monster",
     lines: [{ kind: "Magic", damage: 321, resisted: true }],
   })
-  expect(stageCuesFor(onHero)[1]).toMatchObject({
+  expect(stageCuesFor(onHero, "Physical")[1]).toMatchObject({
     target: "hero",
     lines: [{ kind: "Magic", damage: 58, resisted: true }],
   })

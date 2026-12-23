@@ -18,6 +18,7 @@ import {
   stageAfterMove,
   type StageState,
 } from "../../game/stageModel"
+import { portraitKey } from "../../game/portrait"
 import { locationTitle, readyDescription, type CurrentAreaStars } from "../../game/world"
 import {
   LiberationReadyPulseMilliseconds,
@@ -188,8 +189,8 @@ export const AdventureScreen = ({
       isCurrent = false
     }
   }, [api, skillsReads])
-  // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
-  const { marks, show, clear: clearMarks } = useStageMarks()
+  // 舞台的一次性提示；主角施展的技能那一格印章跟著技能名發光
+  const { marks, motions, show, clear: clearMarks } = useStageMarks(shown.dominantAttackKind)
   const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // 「已前往 …」膠囊
@@ -200,7 +201,8 @@ export const AdventureScreen = ({
     return () => clearTimeout(timer)
   }, [toast])
   const castSkillId = marks.reduce<string | null>(
-    (latest, mark) => (mark.cue.type === "skill" ? mark.cue.skillId : latest),
+    (latest, mark) =>
+      mark.cue.type === "skill" && mark.cue.caster === "hero" ? mark.cue.skillId : latest,
     null,
   )
   // 同時只開一張：地圖、設定或技能欄位
@@ -284,6 +286,8 @@ export const AdventureScreen = ({
         <AdventureStage
           state={stage}
           marks={marks}
+          motions={motions}
+          heroKey={portraitKey(shown.jobId, shown.sex)}
           location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
         />
       ) : (

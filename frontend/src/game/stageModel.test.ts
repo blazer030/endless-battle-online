@@ -5,8 +5,8 @@ import {
   initialStageState,
   restPlate,
   stageAfterMove,
-  stageCuesFor,
-  stageCuesForBatch,
+  stageCuesFor as cuesFor,
+  stageCuesForBatch as cuesForBatch,
 } from "./stageModel"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
 import type { DamageLine, StageState } from "./stageModel"
@@ -19,6 +19,10 @@ import type {
   SkillEvent,
   StrikePart,
 } from "./battleEvents"
+
+// 沒特別說明時是偏物理的職業
+const stageCuesFor = (event: BattleEvent) => cuesFor(event, "Physical")
+const stageCuesForBatch = (events: readonly BattleEvent[]) => cuesForBatch(events, "Physical")
 
 const encounter: EncounterEvent = {
   type: "encounter",
@@ -574,9 +578,10 @@ describe("damage lines", () => {
     ])
 
     expect(stageCuesFor(mixed)).toEqual([
-      { type: "heroAttack", target: "monster", damage: 110 },
+      { type: "heroAttack", target: "monster", motion: "strike", damage: 110 },
       {
         type: "damage",
+        delayMilliseconds: 225,
         target: "monster",
         lines: [line({ damage: 20 }), line({ kind: "Magic", damage: 90, critical: true })],
       },
@@ -591,6 +596,7 @@ describe("damage lines", () => {
       stageCuesForBatch([skill({ skillId: "two-sided-blade", skillName: "雙面斬" }), twoSided]),
     ).toContainEqual({
       type: "damage",
+      delayMilliseconds: 225,
       target: "monster",
       lines: [line({ damage: 90 }), line({ kind: "Magic", damage: 60 })],
     })
@@ -602,6 +608,7 @@ describe("damage lines", () => {
 
     expect(stageCuesFor(trueStrike)).toContainEqual({
       type: "damage",
+      delayMilliseconds: 225,
       target: "monster",
       lines: [line({ kind: "True", damage: 300 })],
     })
@@ -616,16 +623,17 @@ describe("damage lines", () => {
     const missed = strike("Monster", [part({ hit: false })])
 
     expect(stageCuesFor(missedThenMagic)).toEqual([
-      { type: "heroAttack", target: "monster", damage: 321 },
+      { type: "heroAttack", target: "monster", motion: "strike", damage: 321 },
       {
         type: "damage",
+        delayMilliseconds: 225,
         target: "monster",
         lines: [line({ missed: true }), line({ kind: "Magic", damage: 321, resisted: true })],
       },
     ])
     expect(stageCuesFor(missed)).toEqual([
-      { type: "monsterAttack", target: "hero", damage: null },
-      { type: "damage", target: "hero", lines: [line({ missed: true })] },
+      { type: "monsterAttack", target: "hero", motion: "lunge", damage: null },
+      { type: "damage", delayMilliseconds: 225, target: "hero", lines: [line({ missed: true })] },
     ])
   })
 
@@ -637,6 +645,7 @@ describe("damage lines", () => {
     expect(stageCuesFor(tick)).toEqual([
       {
         type: "damage",
+        delayMilliseconds: 90,
         target: "monster",
         lines: [line({ kind: "True", damage: 60, critical: true })],
       },
@@ -649,10 +658,21 @@ describe("damage lines", () => {
     const drain = skill({ caster: "Monster", trueDamage: true, damage: 70 })
 
     expect(stageCuesFor(poison)).toEqual([
-      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 50 })] },
+      {
+        type: "damage",
+        delayMilliseconds: 90,
+        target: "monster",
+        lines: [line({ kind: "True", damage: 50 })],
+      },
     ])
-    expect(stageCuesFor(drain)).toEqual([
-      { type: "damage", target: "hero", lines: [line({ kind: "True", damage: 70 })] },
+    // 怪物施展的技能另有技能名（見「Whose skills show a name」），這裡只看數字
+    expect(stageCuesFor(drain).filter((cue) => cue.type !== "skill")).toEqual([
+      {
+        type: "damage",
+        delayMilliseconds: 90,
+        target: "hero",
+        lines: [line({ kind: "True", damage: 70 })],
+      },
     ])
   })
 })
@@ -660,26 +680,70 @@ describe("damage lines", () => {
 describe("stageCuesFor", () => {
   it("stageCuesFor_HeroAttack_LungesWithDamageOrMiss", () => {
     expect(stageCuesFor(attack({ damage: 74 }))).toEqual([
-      { type: "heroAttack", target: "monster", damage: 74 },
-      { type: "damage", target: "monster", lines: [line({ damage: 74 })] },
+      { type: "heroAttack", target: "monster", motion: "strike", damage: 74 },
+      { type: "damage", delayMilliseconds: 225, target: "monster", lines: [line({ damage: 74 })] },
     ])
     expect(stageCuesFor(attack({ hit: false, damage: 0 }))[0]).toEqual({
       type: "heroAttack",
       target: "monster",
+      motion: "strike",
       damage: null,
     })
   })
 
   it("stageCuesFor_MonsterAttack_LungesAtTheHero", () => {
     expect(stageCuesFor(attack({ attacker: "Monster", damage: 12, critical: true }))).toEqual([
-      { type: "monsterAttack", target: "hero", damage: 12 },
-      { type: "damage", target: "hero", lines: [line({ damage: 12, critical: true })] },
+      { type: "monsterAttack", target: "hero", motion: "lunge", damage: 12 },
+      {
+        type: "damage",
+        delayMilliseconds: 225,
+        target: "hero",
+        lines: [line({ damage: 12, critical: true })],
+      },
     ])
     expect(stageCuesFor(attack({ attacker: "Monster", hit: false, damage: 0 }))[0]).toEqual({
       type: "monsterAttack",
       target: "hero",
+      motion: "lunge",
       damage: null,
     })
+  })
+
+  // 規格 adventure-screen「The hero's motion by parts and job」；暈眩的出手只有暈眩牌（見下一個測試）
+  it.each([
+    [["Physical"], "Physical", "strike"],
+    [["Physical"], "Magic", "strike"],
+    [["Magic"], "Magic", "cast"],
+    [["Magic"], "Physical", "cast"],
+    [["Physical", "Magic"], "Physical", "strike"],
+    [["Physical", "Magic"], "Magic", "cast"],
+  ] as const)("主角打出 %j、偏 %s 時播 %s", (kinds, dominant, motion) => {
+    const event = strike(
+      "Player",
+      kinds.map((kind) => part({ kind, damage: 5 })),
+    )
+
+    expect(cuesFor(event, dominant)[0]).toMatchObject({ type: "heroAttack", motion })
+  })
+
+  it("主角的物理出手沒中也播揮擊", () => {
+    expect(stageCuesFor(strike("Player", [part({ hit: false })]))[0]).toMatchObject({
+      motion: "strike",
+    })
+  })
+
+  // 規格 adventure-screen「The monster's motion by parts」：不看主角偏哪一邊
+  it.each([
+    [["Physical"], "lunge"],
+    [["Magic"], "cast"],
+    [["Physical", "Magic"], "lunge"],
+  ] as const)("怪物打出 %j 時播 %s", (kinds, motion) => {
+    const event = strike(
+      "Monster",
+      kinds.map((kind) => part({ kind, damage: 5 })),
+    )
+
+    expect(cuesFor(event, "Magic")[0]).toMatchObject({ type: "monsterAttack", motion })
   })
 
   // 規格 adventure-screen「A stunned attacker shows the 暈眩 plate at its own place」
@@ -696,16 +760,49 @@ describe("stageCuesFor", () => {
     },
   )
 
-  it("stageCuesFor_HeroSkill_ShowsThePlateOnlyWhenCast", () => {
-    expect(stageCuesFor(skill())).toEqual([{ type: "skill", skillId: "burst", name: "爆氣" }])
-    expect(stageCuesFor(skill({ lasting: true, damage: 5 }))).toEqual([])
-    expect(stageCuesFor(skill({ caster: "Monster" }))).toEqual([])
+  // 規格 adventure-screen「Whose skills show a name」、monster-skills「Stage effects of a monster's cast」
+  it.each([
+    ["Player", false, false, ["hero"]],
+    ["Monster", false, false, ["monster"]],
+    ["Pet", false, false, []],
+    ["Player", true, false, []],
+    ["Monster", false, true, []],
+  ] as const)(
+    "%s 的技能（持續 %s、觸發 %s）寫在 %j 頭上",
+    (caster, lasting, triggered, casters) => {
+      const cues = stageCuesFor(skill({ caster, lasting, triggered }))
+
+      expect(cues).toMatchObject(
+        casters.map((each) => ({ type: "skill", caster: each, skillId: "burst", name: "爆氣" })),
+      )
+    },
+  )
+
+  // 規格 adventure-screen「Frames for a skill cast」
+  it.each([
+    ["Support", "Physical", "charge"],
+    ["Support", "Magic", "charge"],
+    ["Attack", "Physical", "charge"],
+    ["Attack", "Magic", "cast"],
+  ] as const)("主角的 %s 技能、偏 %s 時擺 %s 的姿勢", (role, dominant, motion) => {
+    expect(cuesFor(skill({ role }), dominant)).toMatchObject([{ type: "skill", motion }])
+  })
+
+  it("怪物的技能一律擺施法的姿勢", () => {
+    expect(stageCuesFor(skill({ caster: "Monster", role: "Support" }))).toMatchObject([
+      { type: "skill", motion: "cast" },
+    ])
   })
 
   // 規格 adventure-screen：觸發的事件不演施展技能，數字照樣出現
   it("stageCuesFor_TriggeredSkill_ShowsOnlyItsNumbers", () => {
     expect(stageCuesFor(skill({ triggered: true, trueDamage: true, damage: 40 }))).toEqual([
-      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 40 })] },
+      {
+        type: "damage",
+        delayMilliseconds: 90,
+        target: "monster",
+        lines: [line({ kind: "True", damage: 40 })],
+      },
     ])
   })
 
@@ -820,7 +917,12 @@ describe("stageCuesFor", () => {
     })
 
     expect(stageCuesFor(executed)).toEqual([
-      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 140 })] },
+      {
+        type: "damage",
+        delayMilliseconds: 90,
+        target: "monster",
+        lines: [line({ kind: "True", damage: 140 })],
+      },
     ])
     const after = applyToStage(midFight, executed)
     expect(after).toMatchObject({ monsterHp: 0 })
@@ -871,12 +973,12 @@ describe("stageCuesFor", () => {
     // 寵物打怪物：怪物頭上的數字照各份上色，跟主角出手一樣
     expect(stageCuesFor(attack({ attacker: "Pet", target: "Monster", damage: 20 }))).toEqual([
       { type: "petAttack", target: "monster", damage: 20 },
-      { type: "damage", target: "monster", lines: [line({ damage: 20 })] },
+      { type: "damage", delayMilliseconds: 90, target: "monster", lines: [line({ damage: 20 })] },
     ])
     // 怪物打寵物：數字浮在寵物位置
     expect(stageCuesFor(attack({ attacker: "Monster", target: "Pet", damage: 40 }))).toEqual([
-      { type: "monsterAttack", target: "pet", damage: 40 },
-      { type: "damage", target: "pet", lines: [line({ damage: 40 })] },
+      { type: "monsterAttack", target: "pet", motion: "lunge", damage: 40 },
+      { type: "damage", delayMilliseconds: 225, target: "pet", lines: [line({ damage: 40 })] },
     ])
     // 寵物身上的持續傷害是白字；寵物自己回的 HP 是綠字
     expect(
@@ -890,7 +992,14 @@ describe("stageCuesFor", () => {
           opponentHealthPointsAfter: 163,
         }),
       ),
-    ).toEqual([{ type: "damage", target: "pet", lines: [line({ kind: "True", damage: 25 })] }])
+    ).toEqual([
+      {
+        type: "damage",
+        delayMilliseconds: 90,
+        target: "pet",
+        lines: [line({ kind: "True", damage: 25 })],
+      },
+    ])
     expect(stageCuesFor(skill({ caster: "Pet", heal: 30 }))).toEqual([
       { type: "petHeal", healthPoints: 30 },
     ])

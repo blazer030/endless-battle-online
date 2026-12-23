@@ -14,26 +14,35 @@ import {
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
-  MonsterFadeMilliseconds,
+  MonsterDefeatMilliseconds,
   NextFightFadeInMilliseconds,
   PetRetireMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
   RibbonMilliseconds,
   FightIntervalMilliseconds,
+  StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
-import heroArt from "../../assets/adventure/hero.webp"
-import monsterArt from "../../assets/adventure/monster.webp"
 import petArt from "../../assets/companions/pet-silhouette.webp"
+import { HeroStandingX, monsterPlacement } from "../../game/battleSprites"
+import { heroPose, type HeroMotion } from "../../game/heroPose"
+import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
+import { BattleSpriteFigure } from "./BattleSpriteFigure"
+import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
 import { DamageNumbers } from "./DamageNumbers"
 import "./AdventureStage.css"
 
 export type StageMark = { id: number; cue: StageCue }
 
-// location 給住宿牌寫回到哪裡
+// 主角與怪物的動作時間軸
+export type StageMotions = { hero: HeroMotion; monster: MonsterMotion }
+
+// heroKey 是主角的戰鬥圖鍵（跟立繪同一套）；location 給住宿牌寫回到哪裡
 type Props = {
   state: StageState
   marks: readonly StageMark[]
+  motions: StageMotions
+  heroKey: string
   location: Location
 }
 
@@ -132,7 +141,8 @@ const durations = {
   // 掉落飄完一趟經過幾個間隔：每個間隔升過一個字高（加一點空隙），下一筆出現時前一筆已讓開
   "--adventure-drop-intervals": DropFloatMilliseconds / DropFloatIntervalMilliseconds,
   "--adventure-level-up-duration": `${LevelUpMilliseconds}ms`,
-  "--adventure-monster-fade-duration": `${MonsterFadeMilliseconds}ms`,
+  "--adventure-monster-defeat-delay": `${StrikeImpactDelayMilliseconds}ms`,
+  "--adventure-monster-defeat-duration": `${MonsterDefeatMilliseconds}ms`,
   "--adventure-next-fight-fade-duration": `${NextFightFadeInMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
@@ -140,30 +150,83 @@ const durations = {
   "--adventure-fight-interval-duration": `${FightIntervalMilliseconds}ms`,
 } as CSSProperties
 
+// 怪物、影子與名牌
+const MonsterFigure = ({
+  sprite,
+  name,
+  state,
+  motion,
+  hit,
+}: {
+  sprite: LoadingSprite
+  name: string
+  state: StageState
+  motion: MonsterMotion
+  hit: StageMark | null
+}) => {
+  const health = percent(state.monsterHp, state.monsterHpMax)
+  // 白色掉血段：這一擊之前的血量到現在的血量
+  const chunk =
+    hit !== null && "damage" in hit.cue && hit.cue.damage !== null
+      ? percent(state.monsterHp + hit.cue.damage, state.monsterHpMax) - health
+      : 0
+  const defeated = state.monsterDefeated ? " adventure-defeated" : ""
+  return (
+    <>
+      <i className={`adventure-shadow adventure-shadow--monster${defeated}`} />
+      <div className="adventure-monster">
+        <BattleSpriteFigure
+          sprite={sprite}
+          label={name}
+          poseAt={(sheet, now) => monsterPose(motion, state, sheet, now)}
+        />
+      </div>
+      <div className={`adventure-plate${defeated}`} role="group" aria-label={name}>
+        <div className="adventure-plate__name">
+          <b>{name}</b>
+          <small>Lv {state.monsterLevel}</small>
+        </div>
+        <div
+          className="adventure-plate__bar"
+          role="meter"
+          aria-label={`${name} HP`}
+          aria-valuemin={0}
+          aria-valuemax={state.monsterHpMax}
+          aria-valuenow={state.monsterHp}
+        >
+          <i style={{ width: `${health}%` } as CSSProperties} />
+          {chunk > 0 && (
+            <em key={hit?.id} style={{ left: `${health}%`, width: `${chunk}%` } as CSSProperties} />
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 // 舞台：背景由外層畫；這裡排主角、怪物與名牌，腳底貼地面線。
-// 各職業、各怪物還沒有自己的圖，主角與怪物都用同一張示意圖。
-// 出手時內層前衝、被打時圖片抖動閃色；換一次出手就換內層的 key 重播動畫，
-// 倒下、逃跑、退場放在不換 key 的外層，出手提示過期時不會重播
-export const AdventureStage = ({ state, marks, location }: Props) => {
-  const { monsterName, npc } = state
-  const heroAttack = latest(marks, "heroAttack")
-  const monsterAttack = latest(marks, "monsterAttack")
+// 主角與怪物的格與位移由姿勢模型算（game/heroPose、monsterPose）；
+// 寵物出手時內層前衝、被打時圖片閃色：換一次出手就換內層的 key 重播動畫，
+// 退場放在不換 key 的外層，出手提示過期時不會重播
+export const AdventureStage = ({ state, marks, motions, heroKey, location }: Props) => {
+  const { monsterId, monsterName, npc } = state
+  const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
+  const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
+  // 怪物站的地方與名牌高度照牠的戰鬥圖算，頭上的跳字與技能名跟著
+  const monsterPlace = monsterPlacement(monsterSprite.sheet)
+  const placement = {
+    "--adventure-hero-x": `${HeroStandingX}px`,
+    "--adventure-monster-x": `${monsterPlace.x}px`,
+    "--adventure-plate-top": `${monsterPlace.plateTop}px`,
+    "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
+  }
   const petAttack = latest(marks, "petAttack")
-  const heroHit = landed(latestHitOn(marks, "hero"))
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
   const monsterHit = landed(latestHitOn(marks, "monster"))
   const petHit = landed(latestHitOn(marks, "pet"))
   const leveledUp = latest(marks, "levelUp") !== null
-  // 膠著時雙方往後退；喝藥時主角發綠光
+  // 膠著時雙方往後退
   const standingOff = latest(marks, "timeout") !== null
-  const healing = latest(marks, "potion") !== null
-  const monsterHealth = percent(state.monsterHp, state.monsterHpMax)
-  // 白色掉血段：這一擊之前的血量到現在的血量
-  const chunk =
-    monsterHit !== null && "damage" in monsterHit.cue && monsterHit.cue.damage !== null
-      ? percent(state.monsterHp + monsterHit.cue.damage, state.monsterHpMax) - monsterHealth
-      : 0
-  const defeated = state.monsterDefeated ? " adventure-defeated" : ""
   const drops = marks.filter((mark) => mark.cue.type === "drop")
   // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示
   const petName = state.petOnField || state.petDefeated ? state.petName : null
@@ -172,96 +235,59 @@ export const AdventureStage = ({ state, marks, location }: Props) => {
   const petIdle = state.petIdle && !state.petDefeated ? " adventure-pet--idle" : ""
   return (
     <div
-      className={`adventure-stage${petName === null ? "" : " adventure-stage--pet"}${standingOff ? " adventure-stage--stand-off" : ""}`}
-      style={durations}
+      className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}`}
+      style={{ ...durations, ...placement }}
     >
+      {monsterName !== null && (
+        <MonsterFigure
+          sprite={monsterSprite}
+          name={monsterName}
+          state={state}
+          motion={motions.monster}
+          hit={monsterHit}
+        />
+      )}
       <i
         className={`adventure-shadow adventure-shadow--hero${state.playerEscaped ? " adventure-shadow--escaping" : ""}`}
       />
-      <div
-        className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}${state.playerDown ? " adventure-hero--down" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}${healing ? " adventure-hero--healing" : ""}`}
-      >
-        <div
-          key={`hero-${heroAttack?.id ?? 0}`}
-          className={`adventure-figure${heroAttack === null ? "" : " adventure-hero--lunging"}`}
-        >
-          <img
-            key={`hero-hit-${heroHit?.id ?? 0}`}
-            className={heroHit === null ? undefined : "adventure-hero--hit"}
-            src={heroArt}
-            alt="主角"
-          />
+      {petName !== null && (
+        <div className={`adventure-pet${petRetired}${petIdle}`}>
+          <div
+            key={`pet-${petAttack?.id ?? 0}`}
+            className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
+          >
+            <img
+              key={`pet-hit-${petHit?.id ?? 0}`}
+              className={petHit === null ? undefined : "adventure-pet--guarding"}
+              src={petArt}
+              alt={petName}
+            />
+          </div>
         </div>
+      )}
+      <div
+        className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}`}
+      >
+        <BattleSpriteFigure
+          sprite={heroSprite}
+          label="主角"
+          poseAt={(_, now) => heroPose(motions.hero, state, now)}
+        />
       </div>
       {petName !== null && (
-        <>
-          <div className={`adventure-pet${petRetired}${petIdle}`}>
-            <div
-              key={`pet-${petAttack?.id ?? 0}`}
-              className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
-            >
-              <img
-                key={`pet-hit-${petHit?.id ?? 0}`}
-                className={petHit === null ? undefined : "adventure-pet--guarding"}
-                src={petArt}
-                alt={petName}
-              />
-            </div>
+        <div className={`adventure-pet-plate${petRetired}`} role="group" aria-label={petName}>
+          <b>{petName}</b>
+          <div
+            className="adventure-pet-plate__bar"
+            role="meter"
+            aria-label={`${petName} HP`}
+            aria-valuemin={0}
+            aria-valuemax={state.petHpMax}
+            aria-valuenow={state.petHp}
+          >
+            <i style={{ width: `${percent(state.petHp, state.petHpMax)}%` } as CSSProperties} />
           </div>
-          <div className={`adventure-pet-plate${petRetired}`} role="group" aria-label={petName}>
-            <b>{petName}</b>
-            <div
-              className="adventure-pet-plate__bar"
-              role="meter"
-              aria-label={`${petName} HP`}
-              aria-valuemin={0}
-              aria-valuemax={state.petHpMax}
-              aria-valuenow={state.petHp}
-            >
-              <i style={{ width: `${percent(state.petHp, state.petHpMax)}%` } as CSSProperties} />
-            </div>
-          </div>
-        </>
-      )}
-      {monsterName !== null && (
-        <>
-          <i className={`adventure-shadow adventure-shadow--monster${defeated}`} />
-          <div className={`adventure-monster${defeated}`}>
-            <div
-              key={`monster-${monsterAttack?.id ?? 0}`}
-              className={`adventure-figure${monsterAttack === null ? "" : " adventure-monster--lunging"}`}
-            >
-              <img
-                key={`monster-hit-${monsterHit?.id ?? 0}`}
-                className={monsterHit === null ? undefined : "adventure-monster--hit"}
-                src={monsterArt}
-                alt={monsterName}
-              />
-            </div>
-          </div>
-          <div className={`adventure-plate${defeated}`} role="group" aria-label={monsterName}>
-            <div className="adventure-plate__name">
-              <b>{monsterName}</b>
-              <small>Lv {state.monsterLevel}</small>
-            </div>
-            <div
-              className="adventure-plate__bar"
-              role="meter"
-              aria-label={`${monsterName} HP`}
-              aria-valuemin={0}
-              aria-valuemax={state.monsterHpMax}
-              aria-valuenow={state.monsterHp}
-            >
-              <i style={{ width: `${monsterHealth}%` } as CSSProperties} />
-              {chunk > 0 && (
-                <em
-                  key={monsterHit?.id}
-                  style={{ left: `${monsterHealth}%`, width: `${chunk}%` } as CSSProperties}
-                />
-              )}
-            </div>
-          </div>
-        </>
+        </div>
       )}
       {marks.map(({ id, cue }) => {
         switch (cue.type) {
@@ -271,20 +297,24 @@ export const AdventureStage = ({ state, marks, location }: Props) => {
           case "petAttack":
             return null
           case "damage":
-            return <DamageNumbers key={id} target={cue.target} lines={cue.lines} />
+            return (
+              <DamageNumbers
+                key={id}
+                target={cue.target}
+                delay={cue.delayMilliseconds}
+                lines={cue.lines}
+              />
+            )
           case "skill":
             return (
-              <span key={id} className="adventure-skill-plate">
+              <span key={id} className={`adventure-skill-name adventure-skill-name--${cue.caster}`}>
                 {cue.name}
               </span>
             )
           // 出手被暈掉：暈眩牌在被暈的那一方的位置
           case "stunned":
             return (
-              <span
-                key={id}
-                className={`adventure-skill-plate adventure-skill-plate--${cue.target}`}
-              >
+              <span key={id} className={`adventure-stun-plate adventure-stun-plate--${cue.target}`}>
                 {StunnedText}
               </span>
             )
@@ -302,26 +332,10 @@ export const AdventureStage = ({ state, marks, location }: Props) => {
                 ))}
               </div>
             )
-          // 喝藥：瓶子在主角頭上、綠色回復量
+          // 喝藥：主角頭上綠色的回復量，瓶子畫在喝藥格裡
           case "potion":
             return (
               <div key={id} className="adventure-potion">
-                <svg
-                  aria-hidden="true"
-                  className="adventure-potion__flask"
-                  width="26"
-                  height="30"
-                  viewBox="0 0 26 30"
-                >
-                  <path
-                    className="adventure-potion__glass"
-                    d="M9 2h8M10 2v8L3.5 22a4 4 0 0 0 3.5 6h12a4 4 0 0 0 3.5-6L16 10V2"
-                  />
-                  <path
-                    className="adventure-potion__liquid"
-                    d="M5.6 19h14.8l1.4 3a2.6 2.6 0 0 1-2.4 3.6H6.6A2.6 2.6 0 0 1 4.2 22z"
-                  />
-                </svg>
                 {potionTexts(cue.healthPoints, cue.manaPoints).map((text) => (
                   <span key={text} className="adventure-potion__amount">
                     {text}

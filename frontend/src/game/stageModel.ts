@@ -8,7 +8,11 @@ import {
 } from "./battleEvents"
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
-import { DropFloatIntervalMilliseconds } from "../motion/timings"
+import {
+  DamageNumberDelayMilliseconds,
+  DropFloatIntervalMilliseconds,
+  StrikeImpactDelayMilliseconds,
+} from "../motion/timings"
 
 export type StageState = {
   monsterId: string | null
@@ -279,17 +283,31 @@ export type StageTarget = "hero" | "monster" | "pet"
 export const stageTarget = (side: CombatSide): StageTarget =>
   side === "Player" ? "hero" : side === "Monster" ? "monster" : "pet"
 
+export type HeroAttackMotion = "strike" | "cast"
+export type SkillMotion = "charge" | "cast"
+export type MonsterAttackMotion = "lunge" | "cast"
+
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
 // 出手的 target 是被打的位置，damage 是各份合計，null 表示全部沒中（目標不閃）；
 // 出手被暈掉時不播出手動作，暈眩牌出在被暈的那一方的位置
-// 傷害數字疊在受擊方頭上，由上到下物理、魔法；怪物與寵物的技能沒有舞台動作，只有真實傷害的數字與寵物自己回的 HP
+// 傷害數字疊在受擊方頭上，由上到下物理、魔法；寵物的技能沒有舞台動作，只有真實傷害的數字與自己回的 HP
 export type StageCue =
+  // motion 是出手的人播哪一組動作：主角揮擊或施法、怪物撲擊或施法
   | {
-      type: "heroAttack" | "monsterAttack" | "petAttack"
+      type: "heroAttack"
       target: StageTarget
+      motion: HeroAttackMotion
       damage: number | null
     }
-  | { type: "damage"; target: StageTarget; lines: DamageLine[] }
+  | {
+      type: "monsterAttack"
+      target: StageTarget
+      motion: MonsterAttackMotion
+      damage: number | null
+    }
+  | { type: "petAttack"; target: StageTarget; damage: number | null }
+  // delayMilliseconds 是交給舞台後過多久才跳出：主角與怪物的出手等到命中的那一刻
+  | { type: "damage"; target: StageTarget; delayMilliseconds: number; lines: DamageLine[] }
   // 喝藥的實際回復量（0 的那項不顯示）
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petHeal"; healthPoints: number }
@@ -298,7 +316,14 @@ export type StageCue =
   // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成
   | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
   | { type: "ribbon"; title: "任務達成"; detail: string }
-  | { type: "skill"; skillId: string; name: string }
+  // 施展技能：名字寫在施放者頭上，motion 是集氣或施法的姿勢
+  | {
+      type: "skill"
+      caster: "hero" | "monster"
+      motion: SkillMotion
+      skillId: string
+      name: string
+    }
   | { type: "levelUp" | "escape" | "timeout" }
 
 // 同一次獎勵裡同種道具合併、數量相加，照第一次出現的順序
@@ -319,7 +344,11 @@ export const dropLabel = ({ name, quantity }: { name: string; quantity: number }
 
 // 一批同時交給舞台的事件（一場獎勵，或分頁從背景回來時同一幀交出的好幾場）：
 // 掉落照整批的順序一筆接一筆，每筆比前一筆晚一個間隔
-export const stageCuesForBatch = (events: readonly BattleEvent[]): StageCue[] => {
+// dominantAttackKind 是角色的職業偏哪一邊：出手兩種都有時決定播揮擊還是施法
+export const stageCuesForBatch = (
+  events: readonly BattleEvent[],
+  dominantAttackKind: AttackKind,
+): StageCue[] => {
   const cues: StageCue[] = []
   let drops = 0
   for (const event of events) {
@@ -332,12 +361,13 @@ export const stageCuesForBatch = (events: readonly BattleEvent[]): StageCue[] =>
         })
         drops += 1
       }
-    } else cues.push(...eventCues(event))
+    } else cues.push(...eventCues(event, dominantAttackKind))
   }
   return cues
 }
 
-export const stageCuesFor = (event: BattleEvent): StageCue[] => stageCuesForBatch([event])
+export const stageCuesFor = (event: BattleEvent, dominantAttackKind: AttackKind): StageCue[] =>
+  stageCuesForBatch([event], dominantAttackKind)
 
 const kindOrder: Record<AttackKind, number> = { Physical: 0, Magic: 1 }
 
@@ -360,6 +390,7 @@ const trueDamageCue = (event: SkillEvent): StageCue[] =>
         {
           type: "damage",
           target: stageTarget(skillOpponent(event)),
+          delayMilliseconds: DamageNumberDelayMilliseconds,
           lines: [
             {
               kind: "True",
@@ -373,32 +404,69 @@ const trueDamageCue = (event: SkillEvent): StageCue[] =>
       ]
     : []
 
-const attackCueOf = {
-  Player: "heroAttack",
-  Monster: "monsterAttack",
-  Pet: "petAttack",
-} as const satisfies Record<CombatSide, StageCue["type"]>
+const hasKind = (event: AttackEvent, kind: AttackKind) =>
+  event.parts.some((part) => part.kind === kind)
 
-const eventCues = (event: BattleEvent): StageCue[] => {
+// 只有一種時照那一種；兩種都有時看職業
+const heroAttackMotion = (event: AttackEvent, dominantAttackKind: AttackKind): HeroAttackMotion => {
+  if (!hasKind(event, "Magic")) return "strike"
+  if (!hasKind(event, "Physical")) return "cast"
+  return dominantAttackKind === "Magic" ? "cast" : "strike"
+}
+
+// 整下都是魔法才施法，其他撲上去
+const monsterAttackMotion = (event: AttackEvent): MonsterAttackMotion =>
+  hasKind(event, "Magic") && !hasKind(event, "Physical") ? "cast" : "lunge"
+
+const attackCue = (event: AttackEvent, dominantAttackKind: AttackKind): StageCue => {
+  const target = stageTarget(event.target)
+  const damage = strikeHit(event) ? event.damage : null
+  switch (event.attacker) {
+    case "Player":
+      return {
+        type: "heroAttack",
+        target,
+        motion: heroAttackMotion(event, dominantAttackKind),
+        damage,
+      }
+    case "Monster":
+      return { type: "monsterAttack", target, motion: monsterAttackMotion(event), damage }
+    case "Pet":
+      return { type: "petAttack", target, damage }
+  }
+}
+
+// 持續傷害與觸發的效果不算施展，不演技能；寵物的技能舞台上不寫名字
+const skillCue = (event: SkillEvent, dominantAttackKind: AttackKind): StageCue[] => {
+  if (event.caster === "Pet" || event.lasting || event.triggered) return []
+  const { skillId, skillName: name } = event
+  if (event.caster === "Monster") {
+    return [{ type: "skill", caster: "monster", motion: "cast", skillId, name }]
+  }
+  const casts = event.role === "Attack" && dominantAttackKind === "Magic"
+  return [{ type: "skill", caster: "hero", motion: casts ? "cast" : "charge", skillId, name }]
+}
+
+const eventCues = (event: BattleEvent, dominantAttackKind: AttackKind): StageCue[] => {
   switch (event.type) {
     case "attack": {
       if (event.stunned) return [{ type: "stunned", target: stageTarget(event.attacker) }]
-      const target = stageTarget(event.target)
       return [
+        attackCue(event, dominantAttackKind),
         {
-          type: attackCueOf[event.attacker],
-          target,
-          damage: strikeHit(event) ? event.damage : null,
+          type: "damage",
+          target: stageTarget(event.target),
+          delayMilliseconds:
+            event.attacker === "Pet"
+              ? DamageNumberDelayMilliseconds
+              : StrikeImpactDelayMilliseconds,
+          lines: attackLines(event),
         },
-        { type: "damage", target, lines: attackLines(event) },
       ]
     }
     case "skill":
       return [
-        // 持續傷害與觸發的效果不算施展，不演技能
-        ...(event.caster === "Player" && !event.lasting && !event.triggered
-          ? [{ type: "skill" as const, skillId: event.skillId, name: event.skillName }]
-          : []),
+        ...skillCue(event, dominantAttackKind),
         ...trueDamageCue(event),
         ...(event.caster === "Pet" && event.heal > 0
           ? [{ type: "petHeal" as const, healthPoints: event.heal }]

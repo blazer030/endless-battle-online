@@ -3,14 +3,12 @@ import type { DamageLine, StageTarget } from "../../game/stageModel"
 import {
   DamageCycleMilliseconds,
   DamageLineStaggerMilliseconds,
-  DamageNumberDelayMilliseconds,
   MagicResistMotesMilliseconds,
 } from "../../motion/timings"
 
 type Target = StageTarget
 
-const lineDelay = (index: number) =>
-  DamageNumberDelayMilliseconds + DamageLineStaggerMilliseconds * index
+const lineDelay = (delay: number, index: number) => delay + DamageLineStaggerMilliseconds * index
 
 const lineClass = (line: DamageLine) =>
   [
@@ -77,9 +75,12 @@ const Motes = ({ target, dense, delay }: { target: Target; dense: boolean; delay
 // 受擊方頭上的傷害數字：由上到下物理、魔法，每行晚一點；沒中的物理寫 MISS，數字不加千分位、旁邊不加任何字
 export const DamageNumbers = ({
   target,
+  delay,
   lines,
 }: {
   target: Target
+  // 第一行過多久跳出
+  delay: number
   lines: readonly DamageLine[]
 }) => {
   const resistedIndex = lines.findIndex((line) => line.resisted)
@@ -93,7 +94,9 @@ export const DamageNumbers = ({
           <span
             key={index}
             className={lineClass(line)}
-            style={{ "--adventure-damage-line-delay": `${lineDelay(index)}ms` } as CSSProperties}
+            style={
+              { "--adventure-damage-line-delay": `${lineDelay(delay, index)}ms` } as CSSProperties
+            }
           >
             {line.missed ? "MISS" : line.damage}
           </span>
@@ -103,7 +106,7 @@ export const DamageNumbers = ({
         <Motes
           target={target}
           dense={lines[resistedIndex].critical}
-          delay={lineDelay(resistedIndex)}
+          delay={lineDelay(delay, resistedIndex)}
         />
       )}
     </>

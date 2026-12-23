@@ -378,6 +378,21 @@ test("AdventureSkillRail_TheCastSkillsSealGlows", async () => {
   expect(seal(2)).not.toHaveClass("adventure-seal--glowing")
 })
 
+// 怪物施展同一個技能時，主角的印章不發光
+test("AdventureSkillRail_StaysDark_WhenTheMonsterCasts", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      advance: fightOnEntry({
+        events: [encounter(), heroSkill({ caster: "Monster", skillId: "skill-2" })],
+      }),
+    }),
+  })
+
+  await advanceTime(1_100)
+
+  expect(seal(2)).not.toHaveClass("adventure-seal--glowing")
+})
+
 // 規格 Tooltip shows the condition
 test("AdventureSkillRail_HoverShowsTheTooltip", async () => {
   await renderAdventure()
@@ -574,7 +589,12 @@ const moveAway = async () => {
 
 const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?? null
 const nextFightPlate = () => screen.queryByRole("status", { name: "下一場" })?.textContent ?? null
-const hero = () => document.querySelector(".adventure-hero")
+// 主角的戰鬥圖載入好之後顯示第幾格
+const DownFrame = "8"
+const heroFrame = () => {
+  fireEvent.load(document.querySelector(".adventure-hero img")!)
+  return screen.getByRole("img", { name: "主角" }).dataset.frame
+}
 
 const fallenRest = {
   type: "rest",
@@ -610,7 +630,7 @@ const enteringWith = (waitSecondsLeft: number, waitEvent: WaitEvent | null) =>
 test("resumes the rest after a defeat on entering", async () => {
   const { api } = await renderAdventure({ api: enteringWith(12, { ...fallenRest, atSeconds: 0 }) })
 
-  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(heroFrame()).toBe(DownFrame)
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("12")
   await advanceTime(1_000)
@@ -795,7 +815,7 @@ test("keeps the rest countdown after moving while fallen", async () => {
 
   expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("中央平原・綠風草地")
   expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
-  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(heroFrame()).toBe(DownFrame)
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("12")
   await advanceTime(1_000)
@@ -831,7 +851,7 @@ test("shows the rest reported by the move itself", async () => {
 
   await moveAway()
 
-  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(heroFrame()).toBe(DownFrame)
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("22")
   expect(nextFightPlate()).toBeNull()

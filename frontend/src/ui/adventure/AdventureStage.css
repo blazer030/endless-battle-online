@@ -14,41 +14,50 @@
 }
 
 .adventure-shadow--hero {
-  left: 34px;
+  left: calc(var(--adventure-hero-x) - 50px);
   width: 100px;
 }
 
 .adventure-shadow--monster {
-  left: 256px;
+  left: calc(var(--adventure-monster-x) - 54px);
   width: 108px;
 }
 
+/* 主角與怪物：一個點，放在腳底中線；戰鬥圖由 BattleSpriteFigure 對著它畫 */
 .adventure-hero,
 .adventure-monster {
   position: absolute;
-}
-
-.adventure-hero img,
-.adventure-monster img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
+  top: var(--adventure-ground-line);
+  width: 0;
+  height: 0;
 }
 
 .adventure-hero {
-  left: 14px;
-  top: calc(var(--adventure-ground-line) - 132px);
-  width: 132px;
-  height: 132px;
+  left: var(--adventure-hero-x);
 }
 
 .adventure-monster {
-  left: 246px;
-  top: calc(var(--adventure-ground-line) - 118px);
-  width: 124px;
-  height: 118px;
+  left: var(--adventure-monster-x);
+}
+
+/* 戰鬥圖的一格：換格、位移、縮放、透明度每一幀由元件寫 */
+.adventure-sprite {
+  position: absolute;
+  background-repeat: no-repeat;
+}
+
+/* 受擊白閃：同一格塗白疊上去 */
+.adventure-sprite__flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-repeat: no-repeat;
+  filter: brightness(0) invert(1);
+}
+
+/* 只用來得知圖載入好了沒 */
+.adventure-sprite__probe {
+  display: none;
 }
 
 /* 出手的那一層，填滿外框 */
@@ -57,105 +66,15 @@
   height: 100%;
 }
 
-/* 主角前衝 34、怪物往左撲 26 */
-.adventure-hero--lunging {
-  animation: adventure-hero-lunge var(--adventure-action-duration) ease-out;
-}
-
-@keyframes adventure-hero-lunge {
-  0% {
-    transform: translateX(0);
-  }
-  20%,
-  35% {
-    transform: translateX(34px);
-  }
-  60%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.adventure-monster--lunging {
-  animation: adventure-monster-lunge var(--adventure-action-duration) ease-out;
-}
-
-@keyframes adventure-monster-lunge {
-  0% {
-    transform: translateX(0);
-  }
-  25%,
-  40% {
-    transform: translateX(-26px);
-  }
-  60%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-/* 怪物被打：閃白、往右後退 9；主角被打：抖、閃紅 */
-img.adventure-monster--hit {
-  animation: adventure-monster-hit var(--adventure-action-duration);
-}
-
-@keyframes adventure-monster-hit {
-  0%,
-  18% {
-    transform: translateX(0);
-    filter: none;
-  }
-  24% {
-    transform: translateX(9px);
-    filter: brightness(2.4) saturate(0.2);
-  }
-  34% {
-    transform: translateX(-4px);
-    filter: brightness(1.4);
-  }
-  48%,
-  100% {
-    transform: translateX(0);
-    filter: none;
-  }
-}
-
-img.adventure-hero--hit {
-  animation: adventure-hero-hit var(--adventure-action-duration);
-}
-
-@keyframes adventure-hero-hit {
-  0%,
-  26% {
-    transform: translateX(0);
-    filter: none;
-  }
-  32% {
-    transform: translateX(-6px);
-    filter: brightness(1.4) sepia(0.6) hue-rotate(-30deg) saturate(3);
-  }
-  40% {
-    transform: translateX(4px);
-  }
-  54%,
-  100% {
-    transform: translateX(0);
-    filter: none;
-  }
-}
-
-/* 打倒後怪物灰掉往下淡出、名牌收起 */
-/* 怪物、影子與名牌共用 */
+/* 打倒後影子跟著怪物淡掉、名牌收起 */
 .adventure-defeated {
-  animation: adventure-monster-down var(--adventure-monster-fade-duration) forwards;
+  animation: adventure-monster-down var(--adventure-plate-fade-duration) forwards;
 }
 
-.adventure-plate.adventure-defeated {
-  animation-duration: var(--adventure-plate-fade-duration);
-}
-
+/* 怪物倒下演到 65%～95% 淡出，影子同步 */
 .adventure-shadow.adventure-defeated {
-  animation-duration: var(--adventure-monster-fade-duration);
+  animation: adventure-shadow-down var(--adventure-monster-defeat-duration)
+    var(--adventure-monster-defeat-delay) forwards;
 }
 
 @keyframes adventure-monster-down {
@@ -166,10 +85,21 @@ img.adventure-hero--hit {
   }
 }
 
+@keyframes adventure-shadow-down {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  95%,
+  100% {
+    opacity: 0;
+  }
+}
+
 .adventure-plate {
   position: absolute;
-  left: 222px;
-  top: calc(var(--adventure-ground-line) - 172px);
+  left: var(--adventure-plate-left);
+  top: calc(var(--adventure-ground-line) - var(--adventure-plate-top));
   width: 148px;
   box-sizing: border-box;
   padding: 6px 11px 8px;
@@ -259,7 +189,9 @@ img.adventure-hero--hit {
 
 /* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
    動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
+/* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌 */
 .adventure-damage-stack {
+  --damage-rise: 32px;
   position: absolute;
   z-index: 30;
   display: flex;
@@ -270,19 +202,20 @@ img.adventure-hero--hit {
 }
 
 .adventure-damage-stack--monster {
-  left: 308px;
-  top: calc(var(--adventure-ground-line) - 106px);
+  --damage-rise: 22px;
+  left: var(--adventure-monster-x);
+  top: calc(var(--adventure-ground-line) - 92px);
 }
 
 .adventure-damage-stack--hero {
-  left: 80px;
+  left: var(--adventure-hero-x);
   top: calc(var(--adventure-ground-line) - 150px);
 }
 
 /* 寵物受擊：數字浮在寵物位置（原本「擋 N」的位置），大小照主角受擊 */
 .adventure-damage-stack--pet {
-  left: 189px;
-  top: calc(var(--adventure-ground-line) - 92px);
+  left: 52px;
+  top: calc(var(--adventure-ground-line) - 102px);
 }
 
 .adventure-damage-line {
@@ -451,12 +384,12 @@ img.adventure-hero--hit {
   }
   22% {
     opacity: 1;
-    transform: translateY(-26px);
+    transform: translateY(calc(var(--damage-rise) * -0.8));
   }
   28%,
   100% {
     opacity: 0;
-    transform: translateY(-32px);
+    transform: translateY(calc(var(--damage-rise) * -1));
   }
 }
 
@@ -481,12 +414,12 @@ img.adventure-hero--hit {
   }
   22% {
     opacity: 1;
-    transform: translateY(-26px);
+    transform: translateY(calc(var(--damage-rise) * -0.8));
   }
   28%,
   100% {
     opacity: 0;
-    transform: translateY(-32px);
+    transform: translateY(calc(var(--damage-rise) * -1));
   }
 }
 
@@ -539,14 +472,14 @@ img.adventure-hero--hit {
 }
 
 .adventure-motes--monster {
-  left: 256px;
+  left: calc(var(--adventure-monster-x) - 52px);
   top: calc(var(--adventure-ground-line) - 107px);
   width: 104px;
   height: 96px;
 }
 
 .adventure-motes--hero {
-  left: 32px;
+  left: calc(var(--adventure-hero-x) - 48px);
   top: calc(var(--adventure-ground-line) - 122px);
   width: 96px;
   height: 112px;
@@ -554,8 +487,8 @@ img.adventure-hero--hit {
 
 /* 寵物身上：照寵物圖的框 */
 .adventure-motes--pet {
-  left: 158px;
-  top: calc(var(--adventure-ground-line) - 58px);
+  left: 21px;
+  top: calc(var(--adventure-ground-line) - 68px);
   width: 62px;
   height: 62px;
 }
@@ -617,11 +550,71 @@ img.adventure-hero--hit {
   }
 }
 
-/* 主角的技能牌：頭上的小深色牌 */
-.adventure-skill-plate {
+/* 施展技能：施放者頭上的大字，彈一下出來 */
+.adventure-skill-name {
   position: absolute;
-  left: 30px;
-  top: calc(var(--adventure-ground-line) - 160px);
+  z-index: 31;
+  translate: -50% -50%;
+  font-family: var(--font-serif);
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-indent: 4px;
+  white-space: nowrap;
+  color: var(--adventure-skill-plate-text);
+  /* 深色描邊：一圈 3px 的影子，轉角是圓的（text-stroke 會有尖刺） */
+  text-shadow:
+    3px 0 0 var(--adventure-damage-physical-edge),
+    2.6px 1.5px 0 var(--adventure-damage-physical-edge),
+    1.5px 2.6px 0 var(--adventure-damage-physical-edge),
+    0 3px 0 var(--adventure-damage-physical-edge),
+    -1.5px 2.6px 0 var(--adventure-damage-physical-edge),
+    -2.6px 1.5px 0 var(--adventure-damage-physical-edge),
+    -3px 0 0 var(--adventure-damage-physical-edge),
+    -2.6px -1.5px 0 var(--adventure-damage-physical-edge),
+    -1.5px -2.6px 0 var(--adventure-damage-physical-edge),
+    0 -3px 0 var(--adventure-damage-physical-edge),
+    1.5px -2.6px 0 var(--adventure-damage-physical-edge),
+    2.6px -1.5px 0 var(--adventure-damage-physical-edge),
+    0 4px 5px rgb(var(--adventure-skill-plate-rgb) / 0.6);
+  animation: adventure-skill-name var(--adventure-action-duration) forwards;
+}
+
+.adventure-skill-name--hero {
+  left: calc(var(--adventure-hero-x) + 6px);
+  top: calc(var(--adventure-ground-line) - 150px);
+}
+
+/* 名牌下緣（名牌高 44）再往下一點，不蓋住名牌 */
+.adventure-skill-name--monster {
+  left: var(--adventure-monster-x);
+  top: calc(var(--adventure-ground-line) - var(--adventure-plate-top) + 62px);
+}
+
+@keyframes adventure-skill-name {
+  0% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  8% {
+    transform: scale(1.25);
+  }
+  18% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 出手被暈掉：深色小牌，在被暈的那一方身上 */
+.adventure-stun-plate {
+  position: absolute;
   padding: 2px 9px;
   border-radius: 4px;
   font-family: var(--font-serif);
@@ -632,21 +625,26 @@ img.adventure-hero--hit {
   color: var(--adventure-skill-plate-text);
   background: rgb(var(--adventure-skill-plate-rgb) / 0.82);
   box-shadow: inset 0 0 0 1px var(--adventure-skill-plate-rim);
-  animation: adventure-skill-plate var(--adventure-action-duration) forwards;
+  animation: adventure-stun-plate var(--adventure-action-duration) forwards;
 }
 
-/* 出手被暈掉：同一種牌子；主角用技能牌的位置，怪物疊在怪物圖上、名牌下方，寵物疊在寵物圖上 */
-.adventure-skill-plate--monster {
-  left: 284px;
+.adventure-stun-plate--hero {
+  left: calc(var(--adventure-hero-x) - 24px);
+  top: calc(var(--adventure-ground-line) - 160px);
+}
+
+/* 疊在怪物圖上、名牌下方 */
+.adventure-stun-plate--monster {
+  left: calc(var(--adventure-monster-x) - 24px);
   top: calc(var(--adventure-ground-line) - 84px);
 }
 
-.adventure-skill-plate--pet {
-  left: 160px;
-  top: calc(var(--adventure-ground-line) - 50px);
+.adventure-stun-plate--pet {
+  left: 28px;
+  top: calc(var(--adventure-ground-line) - 60px);
 }
 
-@keyframes adventure-skill-plate {
+@keyframes adventure-stun-plate {
   0% {
     opacity: 0;
     transform: translateY(4px);
@@ -661,11 +659,11 @@ img.adventure-hero--hit {
   }
 }
 
-/* 升級：主角頭上「升級！」、主角發金光 */
+/* 升級：主角頭上「升級！」（中心 x 96）、主角發金光 */
 .adventure-level-up {
   position: absolute;
-  left: 18px;
-  top: calc(var(--adventure-ground-line) - 172px);
+  left: 30px;
+  top: calc(var(--adventure-ground-line) - 200px);
   width: 132px;
   text-align: center;
   animation: adventure-level-up var(--adventure-level-up-duration) forwards;
@@ -706,14 +704,14 @@ img.adventure-hero--hit {
   }
 }
 
-.adventure-hero--leveled img {
+.adventure-hero--leveled {
   filter: drop-shadow(0 0 10px rgb(var(--adventure-hero-glow-rgb) / 0.95));
 }
 
 /* 掉落：道具名從怪物身上同一處一個一個飄起 */
 .adventure-drops {
   position: absolute;
-  left: 236px;
+  left: calc(var(--adventure-monster-x) - 75px);
   top: calc(var(--adventure-ground-line) - 44px);
   width: 150px;
   display: flex;
@@ -757,15 +755,11 @@ img.adventure-hero--hit {
   }
 }
 
-/* 帶寵物時主角左移 12，寵物站在主角前面 */
-.adventure-stage--pet .adventure-hero {
-  left: 2px;
-}
-
+/* 寵物站在主角後方，腳底中心 x 52、地面線上 6 */
 .adventure-pet {
   position: absolute;
-  left: 158px;
-  top: calc(var(--adventure-ground-line) - 58px);
+  left: 21px;
+  top: calc(var(--adventure-ground-line) - 68px);
   width: 62px;
   height: 62px;
 }
@@ -820,8 +814,8 @@ img.adventure-pet--guarding {
 
 .adventure-pet-plate {
   position: absolute;
-  left: 140px;
-  top: calc(var(--adventure-ground-line) - 92px);
+  left: 3px;
+  top: calc(var(--adventure-ground-line) - 102px);
   width: 98px;
   box-sizing: border-box;
   padding: 3px 8px 5px;
@@ -885,13 +879,6 @@ img.adventure-pet--guarding {
     transform: translateY(10px) scale(0.85);
     filter: grayscale(1);
   }
-}
-
-/* 倒下：主角灰階，以腳底為軸躺平 */
-.adventure-hero--down img {
-  filter: grayscale(1) brightness(0.8);
-  transform-origin: 50% 100%;
-  transform: translate(58px, -40px) rotate(-90deg);
 }
 
 /* 住宿牌：深色牌、月亮、大數字倒數 */
@@ -1051,7 +1038,7 @@ img.adventure-pet--guarding {
 
 .adventure-dust {
   position: absolute;
-  left: 40px;
+  left: calc(var(--adventure-hero-x) - 44px);
   top: calc(var(--adventure-ground-line) - 22px);
   width: 22px;
   height: 14px;
@@ -1062,7 +1049,7 @@ img.adventure-pet--guarding {
 }
 
 .adventure-dust--later {
-  left: 70px;
+  left: calc(var(--adventure-hero-x) - 14px);
   animation-delay: calc(var(--adventure-fight-interval-duration) * 0.1);
 }
 
@@ -1122,45 +1109,11 @@ img.adventure-pet--guarding {
   }
 }
 
-/* 喝恢復道具：瓶子在主角頭上、綠色回復量、主角發綠光 */
-.adventure-potion__flask {
-  position: absolute;
-  left: 66px;
-  top: calc(var(--adventure-ground-line) - 172px);
-  animation: adventure-flask var(--adventure-action-duration) forwards;
-}
-
-.adventure-potion__glass {
-  fill: var(--adventure-flask-glass);
-  stroke: var(--adventure-flask-rim);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
-
-.adventure-potion__liquid {
-  fill: var(--adventure-flask-liquid);
-}
-
-@keyframes adventure-flask {
-  0% {
-    opacity: 0;
-    transform: translateY(6px) rotate(0);
-  }
-  12%,
-  60% {
-    opacity: 1;
-    transform: translateY(0) rotate(-24deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-8px) rotate(-24deg);
-  }
-}
-
+/* 喝恢復道具：主角頭上綠色的回復量（瓶子畫在喝藥格裡） */
 .adventure-potion__amount {
   position: absolute;
-  left: 52px;
-  top: calc(var(--adventure-ground-line) - 156px);
+  left: calc(var(--adventure-hero-x) - 32px);
+  top: calc(var(--adventure-ground-line) - 164px);
   opacity: 0;
   font-family: var(--font-number);
   font-size: 20px;
@@ -1178,29 +1131,12 @@ img.adventure-pet--guarding {
 /* HP、SP 都回復時 SP 排在 HP 下面 */
 /* 寵物自己回的 HP：寵物位置 */
 .adventure-potion__amount--pet {
-  left: 166px;
-  top: calc(var(--adventure-ground-line) - 92px);
+  left: 29px;
+  top: calc(var(--adventure-ground-line) - 102px);
 }
 
 .adventure-potion__amount + .adventure-potion__amount {
-  top: calc(var(--adventure-ground-line) - 132px);
-}
-
-.adventure-hero--healing img {
-  animation: adventure-heal-glow var(--adventure-action-duration);
-}
-
-@keyframes adventure-heal-glow {
-  0%,
-  20%,
-  80%,
-  100% {
-    filter: none;
-  }
-  35%,
-  60% {
-    filter: drop-shadow(0 0 10px rgb(var(--adventure-heal-glow-rgb) / 0.95)) brightness(1.08);
-  }
+  top: calc(var(--adventure-ground-line) - 140px);
 }
 
 /* NPC：沒有血條的名牌＋台詞泡泡 */

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
+import type { AttackKind } from "../../game/character"
+import { playOnHero, restingHero } from "../../game/heroPose"
+import { playOnMonster, restingMonster } from "../../game/monsterPose"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
   DamageLineStaggerMilliseconds,
-  DamageNumberDelayMilliseconds,
   DamageNumberMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
@@ -12,14 +14,14 @@ import {
   SkillSealGlowMilliseconds,
   FightIntervalMilliseconds,
 } from "../../motion/timings"
-import type { StageMark } from "./AdventureStage"
+import type { StageMark, StageMotions } from "./AdventureStage"
 
 // 出手、技能牌留一回合；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
   switch (cue.type) {
     case "damage":
       return (
-        DamageNumberDelayMilliseconds +
+        cue.delayMilliseconds +
         DamageLineStaggerMilliseconds * (cue.lines.length - 1) +
         DamageNumberMilliseconds
       )
@@ -38,8 +40,12 @@ const markMilliseconds = (cue: StageCue) => {
   }
 }
 
-// 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉
-export const useStageMarks = () => {
+const resting: StageMotions = { hero: restingHero, monster: restingMonster }
+
+// 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉；
+// 主角與怪物的動作另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
+export const useStageMarks = (dominantAttackKind: AttackKind) => {
+  const [motions, setMotions] = useState(resting)
   const [marks, setMarks] = useState<readonly StageMark[]>([])
   const nextId = useRef(0)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
@@ -66,13 +72,24 @@ export const useStageMarks = () => {
   }
   // 一批的提示一起放上舞台；掉落的先後由 CSS 延後，計時器擠在一起時也不會同時飄起
   const show = (events: readonly BattleEvent[]) => {
-    for (const cue of stageCuesForBatch(events)) add(cue)
+    for (const cue of stageCuesForBatch(events, dominantAttackKind)) add(cue)
+    const now = performance.now()
+    setMotions((current) =>
+      events.reduce<StageMotions>(
+        ({ hero, monster }, event) => ({
+          hero: playOnHero(hero, event, dominantAttackKind, now),
+          monster: playOnMonster(monster, event, now),
+        }),
+        current,
+      ),
+    )
   }
-  // 移動後舊地區的提示全部收掉
+  // 移動後舊地區的提示與動作全部收掉
   const clear = () => {
     for (const timer of timers.current) clearTimeout(timer)
     timers.current.clear()
     setMarks([])
+    setMotions(resting)
   }
-  return { marks, show, clear }
+  return { marks, motions, show, clear }
 }
