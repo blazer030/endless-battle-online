@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { readManifest, writeManifest, type ManifestEntry } from "./manifest.ts"
 import type { Category } from "./process.ts"
+import type { SpriteData } from "./spriteSheet.ts"
 import type { Bucket, Storage } from "./storage.ts"
 
 export type PublishRequest = {
@@ -10,6 +11,7 @@ export type PublishRequest = {
   source: Buffer
   sourceExtension: string
   headY?: number
+  sprite?: SpriteData
   storage: Storage
   manifestPath: string
 }
@@ -43,6 +45,7 @@ export const publishAsset = async (request: PublishRequest): Promise<ManifestEnt
     file: `${prefix}.${shortHash(request.webp)}.webp`,
     original: `${prefix}.${shortHash(request.source)}.${extension}`,
     ...(request.headY === undefined ? {} : { headY: request.headY }),
+    ...(request.sprite === undefined ? {} : { sprite: request.sprite }),
   }
   const manifest = await readManifest(request.manifestPath)
 

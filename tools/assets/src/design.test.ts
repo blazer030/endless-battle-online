@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto"
-import { access, mkdtemp, writeFile } from "node:fs/promises"
+import { access, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
 import { beforeEach, describe, expect, it } from "vitest"
 import { runCli, type CliEnvironment } from "./cli.ts"
 import { FakeStorage } from "./testing/fakeStorage.ts"
-import { measure, syntheticImage } from "./testing/images.ts"
+import { frameStrip, measure, syntheticImage } from "./testing/images.ts"
 
 let root: string
 let environment: CliEnvironment
@@ -91,5 +91,88 @@ describe("design", () => {
     )
 
     expect(await run(["design", "UI", "a", "a.png"])).not.toBe(0)
+  })
+
+  // 規格 content-assets「A design asset without frames is unchanged」
+  it("不帶 --frames 時只寫出 webp", async () => {
+    await writeFile(
+      join(root, "strip.png"),
+      await syntheticImage(100, 50, [{ left: 0, top: 0, width: 100, height: 50 }]),
+    )
+
+    await run(["design", "ui", "paper-strip", "strip.png", "--max-width", "600"])
+
+    expect(await readdir(join(root, "frontend/src/assets/ui"))).toEqual(["paper-strip.webp"])
+  })
+})
+
+// 規格 content-assets「Generic battle sprites」
+describe("design 通用戰鬥圖", () => {
+  const writeFrames = (value: unknown) =>
+    writeFile(join(root, "frames.json"), JSON.stringify(value))
+
+  const spriteData = async (name: string) =>
+    JSON.parse(await readFile(join(root, "frontend/src/assets/adventure", `${name}.json`), "utf8"))
+
+  it("5 格的橫排圖維持一排，旁邊寫出格子資料", async () => {
+    await writeFile(join(root, "strip.png"), await frameStrip(295, 269, [0, 0, 0, 0, 0]))
+    await writeFrames({ cellW: 295, cellH: 269, anchorY: 0.9182, frames: 5 })
+
+    const exitCode = await run([
+      ...["design", "adventure", "generic-monster-battle-sprite", "strip.png"],
+      ...["--frames", "frames.json"],
+    ])
+
+    expect(exitCode).toBe(0)
+    const measured = await measure(
+      await sharp(output("adventure", "generic-monster-battle-sprite")).toBuffer(),
+    )
+    expect([measured.width, measured.height]).toEqual([1475, 269])
+    // 每格正中央一塊 10×10：最高的列在 y 129，右緣離中線 4.5
+    expect(await spriteData("generic-monster-battle-sprite")).toEqual({
+      cellWidth: 295,
+      cellHeight: 269,
+      columns: 5,
+      frames: 5,
+      anchorY: 0.9182,
+      idleHeight: 118,
+      rightReach: 4.5,
+    })
+  })
+
+  it("11 格加 --drink 排成 6 欄 2 列", async () => {
+    await writeFile(
+      join(root, "strip.png"),
+      await frameStrip(
+        100,
+        80,
+        Array.from({ length: 11 }, () => 0),
+      ),
+    )
+    await writeFile(join(root, "drink.png"), await frameStrip(100, 80, [0]))
+    await writeFrames({ cellW: 100, cellH: 80, anchorY: 0.9, frames: 11 })
+
+    const exitCode = await run([
+      ...["design", "adventure", "generic-job-battle-sprite", "strip.png"],
+      ...["--frames", "frames.json", "--drink", "drink.png"],
+    ])
+
+    expect(exitCode).toBe(0)
+    const measured = await measure(
+      await sharp(output("adventure", "generic-job-battle-sprite")).toBuffer(),
+    )
+    expect([measured.width, measured.height]).toEqual([600, 160])
+    expect(await spriteData("generic-job-battle-sprite")).toMatchObject({ columns: 6, frames: 12 })
+  })
+
+  it.each([
+    ["--drink 沒有搭配 --frames", ["--drink", "strip.png"]],
+    ["--frames 跟 --max-width 一起用", ["--frames", "frames.json", "--max-width", "600"]],
+  ])("%s時拒絕", async (_, options) => {
+    await writeFile(join(root, "strip.png"), await frameStrip(100, 80, [0, 0, 0, 0, 0]))
+    await writeFrames({ cellW: 100, cellH: 80, anchorY: 0.9, frames: 5 })
+
+    expect(await run(["design", "adventure", "generic", "strip.png", ...options])).not.toBe(0)
+    await expect(access(output("adventure", "generic"))).rejects.toThrow()
   })
 })

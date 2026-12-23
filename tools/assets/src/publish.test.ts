@@ -95,6 +95,34 @@ describe("publishAsset", () => {
     ])
   })
 
+  // 規格 content-assets「Content manifest」
+  it("戰鬥圖的格子資料記進清單", async () => {
+    const sprite = {
+      cellWidth: 265,
+      cellHeight: 241,
+      columns: 5,
+      frames: 5,
+      anchorY: 0.9048,
+      hover: 90,
+      idleHeight: 160,
+      rightReach: 120,
+    }
+    await publishAsset({
+      category: "monster-battle-sprites",
+      key: "monster-1003",
+      webp: Buffer.from("webp-s"),
+      source: Buffer.from("source-s"),
+      sourceExtension: "png",
+      sprite,
+      storage,
+      manifestPath,
+    })
+
+    expect((await manifestOf()).assets["monster-battle-sprites/monster-1003"].sprite).toEqual(
+      sprite,
+    )
+  })
+
   it("立繪的 headY 記進清單", async () => {
     await publishAsset({
       category: "portraits",

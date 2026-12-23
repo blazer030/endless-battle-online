@@ -3,9 +3,29 @@ import { dirname, extname, join, resolve } from "node:path"
 import { loadCredentials, type Credentials } from "./credentials.ts"
 import { convertDesignAsset } from "./design.ts"
 import { expectedKeys, missingReport } from "./missing.ts"
-import { renderPreview } from "./preview.ts"
-import { AssetError, Specs, parseCategory, processImage, validateKey } from "./process.ts"
+import { renderPreview, renderSpritePreview } from "./preview.ts"
+import {
+  AssetError,
+  SpriteCategories,
+  Specs,
+  encodeWebp,
+  isSpriteCategory,
+  parseCategory,
+  processImage,
+  validateKey,
+  type ImageCategory,
+  type SpriteCategory,
+} from "./process.ts"
 import { publishAsset } from "./publish.ts"
+import {
+  GenericSpriteMaxBytes,
+  SpriteQuality,
+  encodeSpriteSheet,
+  layOutSpriteSheet,
+  parseFrameData,
+  type SpriteData,
+  type SpriteSource,
+} from "./spriteSheet.ts"
 import type { Storage } from "./storage.ts"
 
 export type Output = { log: (line: string) => void; error: (line: string) => void }
@@ -17,11 +37,14 @@ export type CliEnvironment = {
   createStorage: (credentials: Credentials) => Storage
 }
 
+const DesignUsage =
+  "design <分類> <名稱> <來源圖> [--max-width <n> | --frames <json> [--drink <圖>]]"
+
 const Usage = [
   "用法：pnpm cli <指令>",
-  "  import <類別> <鍵> <來源圖> [--head-y <n>] [--dry-run]",
+  "  import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json> [--drink <圖>]] [--dry-run]",
   "  missing [<類別>]",
-  "  design <分類> <名稱> <來源圖> [--max-width <n>]",
+  `  ${DesignUsage}`,
 ]
 
 export const manifestPathOf = (root: string) =>
@@ -60,7 +83,82 @@ export const readSource = async (environment: CliEnvironment, path: string) => {
   try {
     return { bytes: await readFile(full), extension: extname(full).slice(1) }
   } catch {
-    throw new AssetError(`讀不到來源圖：${path}`)
+    throw new AssetError(`讀不到檔案：${path}`)
+  }
+}
+
+const ImportUsage =
+  "用法：import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json> [--drink <圖>]] [--dry-run]"
+
+type Converted = {
+  webp: Buffer
+  quality: number
+  width: number
+  height: number
+  notes: string[]
+  preview: Buffer
+  source: Buffer
+  sourceExtension: string
+  headY?: number
+  sprite?: SpriteData
+}
+
+export const readSpriteSource = async (
+  environment: CliEnvironment,
+  sourcePath: string,
+  framesPath: string,
+  drinkPath: string | undefined,
+): Promise<SpriteSource> => ({
+  strip: (await readSource(environment, sourcePath)).bytes,
+  frames: parseFrameData((await readSource(environment, framesPath)).bytes.toString("utf8")),
+  ...(drinkPath === undefined ? {} : { drink: (await readSource(environment, drinkPath)).bytes }),
+})
+
+const convertSprite = async (
+  category: SpriteCategory,
+  sourcePath: string,
+  options: ReadonlyMap<string, string>,
+  environment: CliEnvironment,
+): Promise<Converted> => {
+  const framesPath = options.get("--frames")
+  if (framesPath === undefined) throw new AssetError(`${category} 要用 --frames 給格子資料`)
+  const source = await readSpriteSource(environment, sourcePath, framesPath, options.get("--drink"))
+  const { png, sprite } = await layOutSpriteSheet(category, source)
+  const { bytes, quality } = await encodeSpriteSheet(category, png)
+  return {
+    webp: bytes,
+    quality,
+    width: sprite.cellWidth * sprite.columns,
+    height: sprite.cellHeight * Math.ceil(sprite.frames / sprite.columns),
+    notes: [`idleHeight ${sprite.idleHeight}、rightReach ${sprite.rightReach}`],
+    preview: await renderSpritePreview(bytes, sprite),
+    // 職業有兩個來源檔，原檔統一存排版後的那一張
+    source: png,
+    sourceExtension: "png",
+    sprite,
+  }
+}
+
+const convertImage = async (
+  category: ImageCategory,
+  sourcePath: string,
+  headY: number | undefined,
+  environment: CliEnvironment,
+): Promise<Converted> => {
+  const source = await readSource(environment, sourcePath)
+  const headOption = headY === undefined ? {} : { headY }
+  const { webp, quality, warnings } = await processImage(category, source.bytes, headOption)
+  const { width, height } = Specs[category]
+  return {
+    webp,
+    quality,
+    width,
+    height,
+    notes: warnings.map((warning) => `注意：${warning}`),
+    preview: await renderPreview(category, webp),
+    source: source.bytes,
+    sourceExtension: source.extension,
+    ...headOption,
   }
 }
 
@@ -69,23 +167,26 @@ const runImport = async (
   output: Output,
   environment: CliEnvironment,
 ): Promise<number> => {
-  const parsed = parseArgs(args, ["--head-y"])
-  const unknownFlag = [...parsed.flags].find((flag) => flag !== "--dry-run")
+  const { positional, flags, options } = parseArgs(args, ["--head-y", "--frames", "--drink"])
+  const unknownFlag = [...flags].find((flag) => flag !== "--dry-run")
   if (unknownFlag !== undefined) throw new AssetError(`不認得的選項：${unknownFlag}`)
-  const [categoryText, key, sourcePath, ...extra] = parsed.positional
+  const [categoryText, key, sourcePath, ...extra] = positional
   if (
     categoryText === undefined ||
     key === undefined ||
     sourcePath === undefined ||
     extra.length > 0
   )
-    throw new AssetError("用法：import <類別> <鍵> <來源圖> [--head-y <n>] [--dry-run]")
+    throw new AssetError(ImportUsage)
   const category = parseCategory(categoryText)
   validateKey(key)
-  const headY = parseNonNegativeInteger("--head-y", parsed.options.get("--head-y"))
+  const headY = parseNonNegativeInteger("--head-y", options.get("--head-y"))
   if (headY !== undefined && category !== "portraits")
     throw new AssetError("--head-y 只能用在 portraits")
-  const dryRun = parsed.flags.has("--dry-run")
+  const spriteOption = ["--frames", "--drink"].find((option) => options.has(option))
+  if (spriteOption !== undefined && !isSpriteCategory(category))
+    throw new AssetError(`${spriteOption} 只能用在 ${SpriteCategories.join("、")}`)
+  const dryRun = flags.has("--dry-run")
   // R2 鎖定後刪不掉，打錯的鍵要在上傳前擋下；試轉時只提醒
   const known = (await expectedKeys(contentDirectoryOf(environment.repositoryRoot)))[category]
   if (!known.includes(key)) {
@@ -94,17 +195,17 @@ const runImport = async (
     output.log(`注意：${message}`)
   }
 
-  const source = await readSource(environment, sourcePath)
-  const processed = await processImage(category, source.bytes, headY === undefined ? {} : { headY })
-  const spec = Specs[category]
+  const converted = isSpriteCategory(category)
+    ? await convertSprite(category, sourcePath, options, environment)
+    : await convertImage(category, sourcePath, headY, environment)
   output.log(
-    `輸出 ${spec.width}×${spec.height}、品質 ${processed.quality}、${processed.webp.length.toLocaleString()} bytes`,
+    `輸出 ${converted.width}×${converted.height}、品質 ${converted.quality}、${converted.webp.length.toLocaleString()} bytes`,
   )
-  for (const warning of processed.warnings) output.log(`注意：${warning}`)
+  for (const note of converted.notes) output.log(note)
 
   const previewPath = join(environment.repositoryRoot, ".asset-preview", category, `${key}.png`)
   await mkdir(dirname(previewPath), { recursive: true })
-  await writeFile(previewPath, await renderPreview(category, processed.webp))
+  await writeFile(previewPath, converted.preview)
   output.log(`預覽圖：${previewPath}`)
 
   if (dryRun) {
@@ -115,10 +216,11 @@ const runImport = async (
   const entry = await publishAsset({
     category,
     key,
-    webp: processed.webp,
-    source: source.bytes,
-    sourceExtension: source.extension,
-    ...(headY === undefined ? {} : { headY }),
+    webp: converted.webp,
+    source: converted.source,
+    sourceExtension: converted.sourceExtension,
+    ...(converted.headY === undefined ? {} : { headY: converted.headY }),
+    ...(converted.sprite === undefined ? {} : { sprite: converted.sprite }),
     storage: environment.createStorage(credentials),
     manifestPath: manifestPathOf(environment.repositoryRoot),
   })
@@ -142,26 +244,58 @@ const runMissing = async (
   return 0
 }
 
+// 通用戰鬥圖：排版、量測、壓縮跟匯入同一套，格子資料寫在旁邊的同名 json。
+// 有沒有喝藥格決定是職業還是怪物的排法
+const convertGenericSprite = async (source: SpriteSource) => {
+  const category = source.drink === undefined ? "monster-battle-sprites" : "job-battle-sprites"
+  const { png, sprite } = await layOutSpriteSheet(category, source)
+  const { bytes } = await encodeWebp(png, SpriteQuality, GenericSpriteMaxBytes)
+  return { webp: bytes, sprite }
+}
+
 const runDesign = async (
   args: readonly string[],
   output: Output,
   environment: CliEnvironment,
 ): Promise<number> => {
-  const parsed = parseArgs(args, ["--max-width"])
-  if (parsed.flags.size > 0) throw new AssetError(`不認得的選項：${[...parsed.flags].join("、")}`)
-  const [group, name, sourcePath, ...extra] = parsed.positional
+  const { positional, flags, options } = parseArgs(args, ["--max-width", "--frames", "--drink"])
+  if (flags.size > 0) throw new AssetError(`不認得的選項：${[...flags].join("、")}`)
+  const [group, name, sourcePath, ...extra] = positional
   if (group === undefined || name === undefined || sourcePath === undefined || extra.length > 0)
-    throw new AssetError("用法：design <分類> <名稱> <來源圖> [--max-width <n>]")
+    throw new AssetError(`用法：${DesignUsage}`)
   validateKey(group)
   validateKey(name)
-  const maxWidth = parseNonNegativeInteger("--max-width", parsed.options.get("--max-width"))
+  const maxWidth = parseNonNegativeInteger("--max-width", options.get("--max-width"))
   if (maxWidth === 0) throw new AssetError("--max-width 要是 1 以上的整數：0")
-  const source = await readSource(environment, sourcePath)
-  const webp = await convertDesignAsset(source.bytes, maxWidth)
-  const target = join(environment.repositoryRoot, "frontend/src/assets", group, `${name}.webp`)
-  await mkdir(dirname(target), { recursive: true })
-  await writeFile(target, webp)
-  output.log(`已寫出 ${target}（${webp.length.toLocaleString()} bytes）`)
+  const framesPath = options.get("--frames")
+  const drinkPath = options.get("--drink")
+  if (framesPath === undefined && drinkPath !== undefined)
+    throw new AssetError("--drink 要跟 --frames 一起用")
+  if (framesPath !== undefined && maxWidth !== undefined)
+    throw new AssetError("--max-width 不能跟 --frames 一起用")
+
+  const directory = join(environment.repositoryRoot, "frontend/src/assets", group)
+  const target = join(directory, `${name}.webp`)
+  const converted =
+    framesPath === undefined
+      ? {
+          webp: await convertDesignAsset(
+            (await readSource(environment, sourcePath)).bytes,
+            maxWidth,
+          ),
+          sprite: undefined,
+        }
+      : await convertGenericSprite(
+          await readSpriteSource(environment, sourcePath, framesPath, drinkPath),
+        )
+  await mkdir(directory, { recursive: true })
+  await writeFile(target, converted.webp)
+  output.log(`已寫出 ${target}（${converted.webp.length.toLocaleString()} bytes）`)
+  if (converted.sprite !== undefined) {
+    const dataPath = join(directory, `${name}.json`)
+    await writeFile(dataPath, `${JSON.stringify(converted.sprite, null, 2)}\n`)
+    output.log(`已寫出 ${dataPath}`)
+  }
   return 0
 }
 

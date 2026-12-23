@@ -91,7 +91,7 @@ describe("missing", () => {
   })
 
   // 規格 content-assets：The report has no job icon line
-  it("沒有指定類別時十類都列出，沒有 job-icons", async () => {
+  it("沒有指定類別時十二類都列出，沒有 job-icons", async () => {
     const { exitCode, text } = await run(["missing"])
 
     expect(exitCode).toBe(0)
@@ -106,9 +106,37 @@ describe("missing", () => {
       "job-scenes：有圖 0／應有 12",
       "job-backgrounds：有圖 0／應有 12",
       "job-seals：有圖 0／應有 12",
+      "job-battle-sprites：有圖 0／應有 24",
+      "monster-battle-sprites：有圖 0／應有 2",
     ])
       expect(text).toContain(line)
     expect(text).not.toContain("job-icons")
+  })
+
+  // 規格 content-assets「Battle sprite lines」
+  it("戰鬥圖兩類的鍵是每個職業的男女與每隻怪物", async () => {
+    const jobIds = Array.from({ length: 14 }, (_, index) => `job-${index + 6}`)
+    const monsterIds = Array.from({ length: 402 }, (_, index) => `monster-${index + 1}`)
+    await writeJson("backend/content/jobs.json", { jobs: jobIds.map((id) => ({ id })) })
+    await writeJson("backend/content/monsters.json", { monsters: monsterIds.map((id) => ({ id })) })
+    const present = [
+      ...jobIds
+        .slice(0, 10)
+        .flatMap((id) => [`job-battle-sprites/${id}-male`, `job-battle-sprites/${id}-female`]),
+      ...monsterIds.slice(0, 43).map((id) => `monster-battle-sprites/${id}`),
+    ]
+    await writeJson("frontend/src/assets/content-manifest.json", {
+      baseUrl: "https://x",
+      assets: Object.fromEntries(present.map((name) => [name, { file: "f", original: "o" }])),
+    })
+
+    const jobs = (await run(["missing", "job-battle-sprites"])).text
+    const monsters = (await run(["missing", "monster-battle-sprites"])).text
+
+    expect(jobs).toContain("job-battle-sprites：有圖 20／應有 28")
+    expect(jobs).toContain("缺：job-16-male、job-16-female、job-17-male")
+    expect(monsters).toContain("monster-battle-sprites：有圖 43／應有 402")
+    expect(monsters).toContain("缺：monster-44、")
   })
 
   it("只列出還沒有圖的怪物", async () => {

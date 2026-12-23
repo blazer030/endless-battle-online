@@ -1,7 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises"
 import { AssetError } from "./process.ts"
+import type { SpriteData } from "./spriteSheet.ts"
 
-export type ManifestEntry = { file: string; original: string; headY?: number }
+export type ManifestEntry = { file: string; original: string; headY?: number; sprite?: SpriteData }
 
 export type Manifest = { baseUrl: string; assets: Record<string, ManifestEntry> }
 

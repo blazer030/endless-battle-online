@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { beforeEach, describe, expect, it } from "vitest"
 import { runCli, type CliEnvironment } from "./cli.ts"
 import { FakeStorage } from "./testing/fakeStorage.ts"
-import { syntheticImage } from "./testing/images.ts"
+import { frameStrip, measure, syntheticImage } from "./testing/images.ts"
 
 const EmptyManifest = '{\n  "baseUrl": "https://ebo-assets.blazer030.dev",\n  "assets": {}\n}\n'
 
@@ -34,7 +34,7 @@ beforeEach(async () => {
     "jobs.json": { jobs: [{ id: "job-6" }] },
     "skills.json": { skills: [] },
     "items.json": { items: [] },
-    "monsters.json": { monsters: [{ id: "monster-1" }] },
+    "monsters.json": { monsters: [{ id: "monster-1" }, { id: "monster-1003" }] },
     "world.json": { places: [{ id: 1 }] },
     "inn.json": { rooms: [{ id: "apprentice-loft" }] },
   }
@@ -176,13 +176,13 @@ describe("import", () => {
       expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
     })
 
-    it("類別不認得時列出可用的十類", async () => {
+    it("類別不認得時列出可用的十二類", async () => {
       const { output, lines } = capture()
 
       await runCli(["import", "weapons", "sword-1", "monster.png"], output, environment)
 
       expect(lines.join("\n")).toContain(
-        "（可用：portraits、skills、items、monsters、battlefields、room-badges、room-backgrounds、job-scenes、job-backgrounds、job-seals）",
+        "（可用：portraits、skills、items、monsters、battlefields、room-badges、room-backgrounds、job-scenes、job-backgrounds、job-seals、job-battle-sprites、monster-battle-sprites）",
       )
     })
 
@@ -252,5 +252,192 @@ describe("import", () => {
 
     expect(exitCode).not.toBe(0)
     expect(lines.join("\n")).toContain("nope.png")
+  })
+})
+
+// 規格 content-assets「Battle sprite sheets」
+describe("import 戰鬥圖", () => {
+  const monsterFrames = { cellW: 265, cellH: 241, anchorY: 0.9048, frames: 5, hover: 90 }
+
+  beforeEach(async () => {
+    await writeFile(
+      join(root, ".env.r2"),
+      "R2_ENDPOINT=https://e\nR2_ACCESS_KEY_ID=id\nR2_SECRET_ACCESS_KEY=secret\n",
+    )
+    await writeFile(join(root, "strip.png"), await frameStrip(265, 241, [0, 10, 20, 30, 40]))
+    await writeFile(join(root, "frames.json"), JSON.stringify(monsterFrames))
+    await writeFile(
+      join(root, "job-strip.png"),
+      await frameStrip(
+        100,
+        80,
+        Array.from({ length: 11 }, () => 0),
+      ),
+    )
+    await writeFile(
+      join(root, "job-frames.json"),
+      JSON.stringify({ cellW: 100, cellH: 80, anchorY: 0.9, frames: 11 }),
+    )
+    await writeFile(join(root, "drink.png"), await frameStrip(100, 80, [0]))
+  })
+
+  const run = async (...args: string[]) => {
+    const { lines, output } = capture()
+    const exitCode = await runCli(["import", ...args], output, environment)
+    return { exitCode, text: lines.join("\n") }
+  }
+
+  it("怪物的格子資料寫進清單，原檔是排版後的 PNG", async () => {
+    const { exitCode } = await run(
+      ...["monster-battle-sprites", "monster-1003", "strip.png", "--frames", "frames.json"],
+    )
+
+    expect(exitCode).toBe(0)
+    const entry = JSON.parse(await readFile(manifestPath(), "utf8")).assets[
+      "monster-battle-sprites/monster-1003"
+    ]
+    expect(entry.file).toMatch(/^monster-battle-sprites\/monster-1003\.[0-9a-f]{12}\.webp$/)
+    expect(entry.original).toMatch(/^monster-battle-sprites\/monster-1003\.[0-9a-f]{12}\.png$/)
+    // 每格正中央一塊 10×10：最高的列在 y 115，右緣離中線 5（奇數寬的格差半格）
+    expect(entry.sprite).toEqual({
+      cellWidth: 265,
+      cellHeight: 241,
+      columns: 5,
+      frames: 5,
+      anchorY: 0.9048,
+      hover: 90,
+      idleHeight: 103,
+      rightReach: 4.5,
+    })
+    const uploaded = await measure(storage.objects.get(`content:${entry.file}`)!.body)
+    expect([uploaded.width, uploaded.height, uploaded.hasAlpha]).toEqual([1325, 241, true])
+  })
+
+  it("職業帶喝藥格，原檔與內容圖都是 6 欄 2 列", async () => {
+    const { exitCode } = await run(
+      ...["job-battle-sprites", "job-6-male", "job-strip.png"],
+      ...["--frames", "job-frames.json", "--drink", "drink.png"],
+    )
+
+    expect(exitCode).toBe(0)
+    const entry = JSON.parse(await readFile(manifestPath(), "utf8")).assets[
+      "job-battle-sprites/job-6-male"
+    ]
+    expect(entry.sprite).toMatchObject({ columns: 6, frames: 12 })
+    const original = await measure(storage.objects.get(`originals:${entry.original}`)!.body)
+    expect([original.width, original.height]).toEqual([600, 160])
+  })
+
+  it("--dry-run 印出尺寸、品質、bytes 與量到的數字，寫預覽圖、不上傳", async () => {
+    const { exitCode, text } = await run(
+      ...["monster-battle-sprites", "monster-1003", "strip.png"],
+      ...["--frames", "frames.json", "--dry-run"],
+    )
+
+    expect(exitCode).toBe(0)
+    expect(text).toMatch(/輸出 1325×241、品質 80、[\d,]+ bytes/)
+    expect(text).toContain("idleHeight 103、rightReach 4.5")
+    await access(join(root, ".asset-preview/monster-battle-sprites/monster-1003.png"))
+    expect(storageCreated).toBe(false)
+    expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
+  })
+
+  // 規格 content-assets「Rejected imports」
+  it.each([
+    ["沒有 --frames", ["monster-battle-sprites", "monster-1003", "strip.png"], "--frames"],
+    [
+      "職業沒有 --drink",
+      ["job-battle-sprites", "job-6-male", "job-strip.png", "--frames", "job-frames.json"],
+      "--drink",
+    ],
+    [
+      "怪物帶了 --drink",
+      [
+        "monster-battle-sprites",
+        "monster-1003",
+        "strip.png",
+        "--frames",
+        "frames.json",
+        "--drink",
+        "drink.png",
+      ],
+      "--drink",
+    ],
+    [
+      "橫排圖跟格子資料不符",
+      ["monster-battle-sprites", "monster-1003", "drink.png", "--frames", "frames.json"],
+      "1325×241",
+    ],
+    [
+      "--frames 用在其他類別",
+      ["monsters", "monster-1", "monster.png", "--frames", "frames.json"],
+      "--frames",
+    ],
+    [
+      "--drink 用在其他類別",
+      ["monsters", "monster-1", "monster.png", "--drink", "drink.png"],
+      "--drink",
+    ],
+    [
+      "--head-y 用在戰鬥圖",
+      [
+        "monster-battle-sprites",
+        "monster-1003",
+        "strip.png",
+        "--frames",
+        "frames.json",
+        "--head-y",
+        "3",
+      ],
+      "--head-y",
+    ],
+    [
+      "鍵不在內容裡",
+      ["monster-battle-sprites", "monster-9999", "strip.png", "--frames", "frames.json"],
+      "monster-battle-sprites/monster-9999",
+    ],
+    [
+      "職業的鍵漏了性別",
+      [
+        "job-battle-sprites",
+        "job-6",
+        "job-strip.png",
+        "--frames",
+        "job-frames.json",
+        "--drink",
+        "drink.png",
+      ],
+      "job-battle-sprites/job-6",
+    ],
+  ])("%s時拒絕", async (_, args, reason) => {
+    const { exitCode, text } = await run(...args)
+
+    expect(exitCode).not.toBe(0)
+    expect(text).toContain(reason)
+    expect(storage.puts).toEqual([])
+    expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
+  })
+
+  it("品質降到 60 仍超過 307,200 bytes 時拒絕", async () => {
+    const noise = randomBytes(1000 * 900 * 3)
+    await writeFile(
+      join(root, "noise-strip.png"),
+      await sharp(noise, { raw: { width: 1000, height: 900, channels: 3 } })
+        .png()
+        .toBuffer(),
+    )
+    await writeFile(
+      join(root, "noise-frames.json"),
+      JSON.stringify({ cellW: 200, cellH: 900, anchorY: 0.9, frames: 5 }),
+    )
+
+    const { exitCode, text } = await run(
+      ...["monster-battle-sprites", "monster-1003", "noise-strip.png"],
+      ...["--frames", "noise-frames.json"],
+    )
+
+    expect(exitCode).not.toBe(0)
+    expect(text).toContain("307200")
+    expect(storage.puts).toEqual([])
   })
 })

@@ -1,7 +1,8 @@
 import sharp from "sharp"
 
 // 測試用的合成圖：透明畫布上放一塊（或多塊）實心不透明矩形
-export type Block = { left: number; top: number; width: number; height: number }
+// alpha 沒給時完全不透明
+export type Block = { left: number; top: number; width: number; height: number; alpha?: number }
 
 export const syntheticImage = async (
   width: number,
@@ -15,7 +16,7 @@ export const syntheticImage = async (
           width: block.width,
           height: block.height,
           channels: 4,
-          background: { r: 120, g: 80, b: 40, alpha: 1 },
+          background: { r: 120, g: 80, b: 40, alpha: block.alpha ?? 1 },
         },
       })
         .png()
@@ -30,6 +31,54 @@ export const syntheticImage = async (
     .composite(layers)
     .png()
     .toBuffer()
+}
+
+// 一排同樣大小的格，每格正中央一塊 10×10，紅色值照 reds（用來認出是哪一格）
+export const frameStrip = async (
+  cellWidth: number,
+  cellHeight: number,
+  reds: readonly number[],
+): Promise<Buffer> => {
+  const layers = await Promise.all(
+    reds.map(async (red, index) => ({
+      input: await sharp({
+        create: {
+          width: 10,
+          height: 10,
+          channels: 4,
+          background: { r: red, g: 80, b: 40, alpha: 1 },
+        },
+      })
+        .png()
+        .toBuffer(),
+      left: index * cellWidth + Math.floor(cellWidth / 2) - 5,
+      top: Math.floor(cellHeight / 2) - 5,
+    })),
+  )
+  return sharp({
+    create: {
+      width: cellWidth * reds.length,
+      height: cellHeight,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite(layers)
+    .png()
+    .toBuffer()
+}
+
+export const pixelAt = async (
+  image: Buffer,
+  x: number,
+  y: number,
+): Promise<{ red: number; alpha: number }> => {
+  const { data, info } = await sharp(image)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const offset = (y * info.width + x) * 4
+  return { red: data[offset] ?? 0, alpha: data[offset + 3] ?? 0 }
 }
 
 export type Measured = {

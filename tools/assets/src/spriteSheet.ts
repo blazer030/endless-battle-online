@@ -1,0 +1,146 @@
+import sharp from "sharp"
+import {
+  AssetError,
+  encodeWebp,
+  OpaqueAlpha,
+  readRaw,
+  type Raw,
+  type SpriteCategory,
+} from "./process.ts"
+
+// 設計端交付的格子資料檔（格內 px），欄位名照設計端
+export type FrameData = {
+  cellW: number
+  cellH: number
+  anchorY: number
+  frames: number
+  hover?: number
+}
+
+// 寫進清單的格子資料；idleHeight、rightReach 是量出來的（格內 px）
+export type SpriteData = {
+  cellWidth: number
+  cellHeight: number
+  columns: number
+  frames: number
+  anchorY: number
+  hover?: number
+  idleHeight: number
+  rightReach: number
+}
+
+type Layout = { stripFrames: number; drink: boolean; columns: number }
+
+// 職業：11 格＋喝藥格排成 6 欄 2 列（一排會超過部分裝置 4096 的貼圖上限）；怪物：5 格一排
+const Layouts: Record<SpriteCategory, Layout> = {
+  "job-battle-sprites": { stripFrames: 11, drink: true, columns: 6 },
+  "monster-battle-sprites": { stripFrames: 5, drink: false, columns: 5 },
+}
+
+const isPositiveInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value > 0
+
+export const parseFrameData = (text: string): FrameData => {
+  let value: Record<string, unknown> | null
+  try {
+    value = JSON.parse(text) as Record<string, unknown> | null
+  } catch {
+    throw new AssetError("--frames 的檔案不是 JSON")
+  }
+  const { cellW, cellH, anchorY, frames, hover } = value ?? {}
+  if (!isPositiveInteger(cellW) || !isPositiveInteger(cellH) || !isPositiveInteger(frames))
+    throw new AssetError("--frames 的 cellW、cellH、frames 要是正整數")
+  if (typeof anchorY !== "number" || anchorY <= 0 || anchorY > 1)
+    throw new AssetError("--frames 的 anchorY 要大於 0、不超過 1")
+  if (hover !== undefined && (typeof hover !== "number" || hover < 0))
+    throw new AssetError("--frames 的 hover 要是 0 以上的數字")
+  return { cellW, cellH, anchorY, frames, ...(hover === undefined ? {} : { hover }) }
+}
+
+const requireSize = (name: string, raw: Raw, width: number, height: number) => {
+  if (raw.width !== width || raw.height !== height)
+    throw new AssetError(`${name}要是 ${width}×${height}，實際是 ${raw.width}×${raw.height}`)
+}
+
+// 一格裡不透明的部分：最高的列與最右欄的右緣（格內座標），整格透明時 null
+const opaqueReach = (raw: Raw, left: number, width: number) => {
+  let top = Infinity
+  let right = 0
+  for (let y = 0; y < raw.height; y++)
+    for (let x = 0; x < width; x++)
+      if ((raw.data[(y * raw.width + left + x) * 4 + 3] ?? 0) > OpaqueAlpha) {
+        top = Math.min(top, y)
+        right = Math.max(right, x + 1)
+      }
+  return right === 0 ? null : { top, right }
+}
+
+export const SpriteQuality = 80
+export const GenericSpriteMaxBytes = 409_600
+const SpriteMaxBytes: Record<SpriteCategory, number> = {
+  "job-battle-sprites": 409_600,
+  "monster-battle-sprites": 307_200,
+}
+
+export const encodeSpriteSheet = (category: SpriteCategory, png: Buffer) =>
+  encodeWebp(png, SpriteQuality, SpriteMaxBytes[category])
+
+export type SpriteSource = { strip: Buffer; frames: FrameData; drink?: Buffer }
+
+// 戰鬥圖已經切好格、對好腳底：只檢查、排版與量數字，不裁切也不縮放
+export const layOutSpriteSheet = async (
+  category: SpriteCategory,
+  source: SpriteSource,
+): Promise<{ png: Buffer; sprite: SpriteData }> => {
+  const { cellW, cellH, anchorY, frames, hover } = source.frames
+  const layout = Layouts[category]
+  if (frames !== layout.stripFrames)
+    throw new AssetError(`${category} 的橫排圖要是 ${layout.stripFrames} 格，實際是 ${frames} 格`)
+  if (layout.drink && source.drink === undefined)
+    throw new AssetError(`${category} 要用 --drink 給喝藥格`)
+  if (!layout.drink && source.drink !== undefined)
+    throw new AssetError(`${category} 不能給 --drink`)
+
+  const strip = await readRaw(source.strip)
+  requireSize("橫排圖", strip, cellW * frames, cellH)
+  const cells = Array.from({ length: frames }, (_, index) => ({ raw: strip, left: index * cellW }))
+  if (source.drink !== undefined) {
+    const drink = await readRaw(source.drink)
+    requireSize("喝藥格", drink, cellW, cellH)
+    cells.push({ raw: drink, left: 0 })
+  }
+
+  const rows = Math.ceil(cells.length / layout.columns)
+  const width = cellW * layout.columns
+  const height = cellH * rows
+  // 逐列照抄像素，不經過合成，半透明的白邊才不會有誤差
+  const data = Buffer.alloc(width * height * 4)
+  cells.forEach(({ raw, left }, index) => {
+    const targetLeft = (index % layout.columns) * cellW
+    const targetTop = Math.floor(index / layout.columns) * cellH
+    for (let y = 0; y < cellH; y++) {
+      const from = (y * raw.width + left) * 4
+      raw.data.copy(data, ((targetTop + y) * width + targetLeft) * 4, from, from + cellW * 4)
+    }
+  })
+
+  const reaches = cells.map(({ raw, left }) => opaqueReach(raw, left, cellW))
+  const idle = reaches[0]
+  if (idle == null) throw new AssetError("待機格（第 0 格）沒有不透明的部分")
+  return {
+    png: await sharp(data, { raw: { width, height, channels: 4 } })
+      .png()
+      .toBuffer(),
+    sprite: {
+      cellWidth: cellW,
+      cellHeight: cellH,
+      columns: layout.columns,
+      frames: cells.length,
+      anchorY,
+      ...(hover === undefined ? {} : { hover }),
+      // anchorY 只有四位小數，收成整數列
+      idleHeight: Math.round(anchorY * cellH - idle.top),
+      rightReach: Math.max(...reaches.map((reach) => (reach?.right ?? 0) - cellW / 2)),
+    },
+  }
+}

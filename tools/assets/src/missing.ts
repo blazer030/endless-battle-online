@@ -30,11 +30,13 @@ export const expectedKeys = async (
   const jobEntries = await readEntries(contentDirectory, "jobs.json", "jobs")
   const jobs = jobEntries.map((entry) => String(entry.id))
   const rooms = await readList(contentDirectory, "inn.json", "rooms")
+  const jobsBySex = jobs.flatMap((id) => [`${id}-male`, `${id}-female`])
+  const monsters = await readList(contentDirectory, "monsters.json", "monsters")
   return {
-    portraits: jobs.flatMap((id) => [`${id}-male`, `${id}-female`]),
+    portraits: jobsBySex,
     skills: await readList(contentDirectory, "skills.json", "skills"),
     items: await readList(contentDirectory, "items.json", "items"),
-    monsters: await readList(contentDirectory, "monsters.json", "monsters"),
+    monsters,
     battlefields: await readList(contentDirectory, "world.json", "places"),
     "room-badges": rooms,
     "room-backgrounds": rooms,
@@ -44,6 +46,8 @@ export const expectedKeys = async (
     "job-seals": jobEntries
       .filter((entry) => entry.parentId == null)
       .map((entry) => String(entry.id)),
+    "job-battle-sprites": jobsBySex,
+    "monster-battle-sprites": monsters,
   }
 }
 

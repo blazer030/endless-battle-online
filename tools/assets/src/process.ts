@@ -18,7 +18,12 @@ export const ImageCategories = [
 
 export type ImageCategory = (typeof ImageCategories)[number]
 
-export const Categories = [...ImageCategories] as const
+// 已切好格的多格戰鬥圖，畫布大小跟著格子走，見 spriteSheet.ts
+export const SpriteCategories = ["job-battle-sprites", "monster-battle-sprites"] as const
+
+export type SpriteCategory = (typeof SpriteCategories)[number]
+
+export const Categories = [...ImageCategories, ...SpriteCategories] as const
 
 export type Category = (typeof Categories)[number]
 
@@ -50,9 +55,12 @@ const PortraitFeetY = 1180
 const PortraitAxisX = 600
 const AxisFromRatio = 0.35
 const AxisToRatio = 0.95
-const OpaqueAlpha = 24
+export const OpaqueAlpha = 24
 const LowestQuality = 60
 const QualityStep = 5
+
+export const isSpriteCategory = (category: Category): category is SpriteCategory =>
+  SpriteCategories.some((name) => name === category)
 
 export const parseCategory = (text: string): Category => {
   const category = Categories.find((name) => name === text)
@@ -76,6 +84,14 @@ export const encodeWithinLimit = async (
   }
   throw new AssetError(`品質降到 ${LowestQuality} 仍超過上限 ${maxBytes} bytes`)
 }
+
+// composite 要先落成像素，才能用不同品質重複編碼
+export const encodeWebp = (pixels: Buffer, quality: number, maxBytes: number) =>
+  encodeWithinLimit(
+    (current) => sharp(pixels).webp({ quality: current, alphaQuality: 100, effort: 6 }).toBuffer(),
+    quality,
+    maxBytes,
+  )
 
 export type Raw = { data: Buffer; width: number; height: number }
 
@@ -255,14 +271,8 @@ export const processImage = async (
   const spec = Specs[category]
   const raw = await readRaw(source)
   const composed = await compose(category, raw, spec, options)
-  // composite 要先落成像素，才能用不同品質重複編碼
   // 不透明的類別把透明區填黑，輸出才不會帶 alpha
   const flattened = await (spec.alpha ? composed.image : composed.image.flatten()).png().toBuffer()
-  const { bytes, quality } = await encodeWithinLimit(
-    (current) =>
-      sharp(flattened).webp({ quality: current, alphaQuality: 100, effort: 6 }).toBuffer(),
-    spec.quality,
-    spec.maxBytes,
-  )
+  const { bytes, quality } = await encodeWebp(flattened, spec.quality, spec.maxBytes)
   return { webp: bytes, quality, warnings: composed.warnings }
 }
