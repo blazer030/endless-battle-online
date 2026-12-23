@@ -1,0 +1,17 @@
+import { expect, it } from "vitest"
+import centralPlainFar from "../assets/adventure/march-central-plain-far.webp"
+import centralPlainGround from "../assets/adventure/march-central-plain-ground.webp"
+import centralPlainMid from "../assets/adventure/march-central-plain-mid.webp"
+import genericFar from "../assets/adventure/march-generic-far.webp"
+import genericGround from "../assets/adventure/march-generic-ground.webp"
+import genericMid from "../assets/adventure/march-generic-mid.webp"
+import { marchLayers } from "./marchLayers"
+
+// 規格 adventure-screen「Which layers a place uses」
+it.each([
+  [1, { far: centralPlainFar, mid: centralPlainMid, ground: centralPlainGround }],
+  [2, { far: genericFar, mid: genericMid, ground: genericGround }],
+  [21, { far: genericFar, mid: genericMid, ground: genericGround }],
+])("地點 %i 的三層背景", (placeId, layers) => {
+  expect(marchLayers(placeId)).toEqual(layers)
+})

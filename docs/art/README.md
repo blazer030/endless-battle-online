@@ -273,7 +273,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 以下和既有素材逐位元相同，直接沿用：封面內側 `shop/menu-inside`、皮扣帶 `shop/strap`、道具圖框 `shop/item-frame`、櫃檯木台 `inn/counter-wood`、櫃檯木條 `inn/counter-edge`、翻開整頁的紙 `title/book-page`、對話框 `title/bubble`、紅印章 `title/seal`、錢袋 `town/purse`、× 鈕 `inn/close`、書籤 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`、分類圖示 `bag/icon-*`、空孔與寶石 `bag/socket-empty`、`bag/gem-*`。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 
-### `adventure/`：冒險頁舞台的通用戰鬥圖
+### `adventure/`：冒險頁舞台的通用戰鬥圖、行進背景與床
 
 還沒有自己戰鬥圖的職業與怪物、R2 的圖載入失敗時顯示。各有一個同名的 `.json`（格子資料，跟清單的 `sprite` 同一個形狀），兩個檔由 `design` 指令一起產生，不要手改：
 
@@ -289,6 +289,18 @@ pnpm cli design adventure generic-monster-battle-sprite <5 格橫排圖> --frame
 | --- | --- | --- |
 | `generic-job-battle-sprite` | 通用職業：兜帽斗篷小人，格 294×326、`anchorY` .9479 | `generic/out/generic-rim.webp`、`drink-generic-rim.webp`、`generic.json` |
 | `generic-monster-battle-sprite` | 通用怪物：黑色史萊姆，格 295×269、`anchorY` .9182 | `sticker/out/codex/extra/monster-generic-rim.webp`（格子資料在同資料夾 `meta.json` 的 `monster`） |
+
+同一個資料夾還有行進的三層背景與住宿的床，用不帶 `--frames` 的 `design` 指令產生。三層都左右無縫、地面層的站立線在原圖 y 742；地點 1（中央平原）用自己的三層，其餘地點用通用的。
+
+| 檔名 | 用途 | 來源（`.design-work/work/battlemock/`） |
+| --- | --- | --- |
+| `march-generic-far` | 通用背景的遠山（1914×822） | `generic/out/bg-far.webp` |
+| `march-generic-mid` | 通用背景的中景（1914×822） | `generic/out/bg-mid.webp` |
+| `march-generic-ground` | 通用背景的地面（1914×822） | `generic/out/bg-ground.webp` |
+| `march-central-plain-far` | 中央平原的遠山（1825×821） | `sticker/out/codex/far.webp` |
+| `march-central-plain-mid` | 中央平原的中景（1824×822） | `sticker/out/codex/mid.webp` |
+| `march-central-plain-ground` | 中央平原的地面（1825×821） | `sticker/out/codex/ground.webp` |
+| `rest-bed` | 住宿時取代主角的床，全職業共用（390×255，含白邊） | `sticker/out/codex/extra/bed-rim.webp` |
 
 ## 提示詞
 

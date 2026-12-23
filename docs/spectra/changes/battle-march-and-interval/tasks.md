@@ -1,6 +1,6 @@
 ## 1. 素材與查找（expand）
 
-- [ ] 1.1 七張設計素材進 `frontend/src/assets/adventure/`（design「三層背景是設計素材，放 frontend/src/assets/adventure」）：載入 `ebo-assets` skill，用 `pnpm cli design adventure <名稱> <來源圖>` 轉出 `march-generic-far|mid|ground`、`march-central-plain-far|mid|ground`、`rest-bed`（來源檔見 design 的 Design Source 素材表），並在 `docs/art/README.md` 的 `adventure/` 表補上七列。驗證：七個 `.webp` 存在、每張不超過 `design` 指令的上限（指令 exit 0）、`content-manifest.json` 的 `git diff` 為空。 同一項接著做查找：先在 `frontend/src/render/` 寫失敗測試「地點 1 用中央平原三層、地點 2 與 21 用通用三層」（規格 The stage background is three layers that scroll with the march「Which layers a place uses」），再實作 `marchLayers(placeId)`；驗證：`cd frontend && pnpm check` exit 0。
+- [x] 1.1 七張設計素材進 `frontend/src/assets/adventure/`（design「三層背景是設計素材，放 frontend/src/assets/adventure」）：載入 `ebo-assets` skill，用 `pnpm cli design adventure <名稱> <來源圖>` 轉出 `march-generic-far|mid|ground`、`march-central-plain-far|mid|ground`、`rest-bed`（來源檔見 design 的 Design Source 素材表），並在 `docs/art/README.md` 的 `adventure/` 表補上七列。驗證：七個 `.webp` 存在、每張不超過 `design` 指令的上限（指令 exit 0）、`content-manifest.json` 的 `git diff` 為空。 同一項接著做查找：先在 `frontend/src/render/` 寫失敗測試「地點 1 用中央平原三層、地點 2 與 21 用通用三層」（規格 The stage background is three layers that scroll with the march「Which layers a place uses」），再實作 `marchLayers(placeId)`；驗證：`cd frontend && pnpm check` exit 0。
 
 ## 2. 行進的純計算（expand）
 
