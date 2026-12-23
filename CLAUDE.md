@@ -92,7 +92,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 5. 遊戲狀態只存在 `src/game/` 的純 TS 物件；React state 與 Pixi 物件都不持有權威狀態。`src/game/` 不得 import React、Pixi、GSAP 或 `src/api/` 以外的瀏覽器 API。
 6. 同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`。
 7. 動畫時長、輪詢間隔等常數集中在 `src/motion/timings.ts`。
-8. 內容圖只透過 `src/render/contentAssets.ts` 的查找函式取得，缺圖或載入失敗時顯示該類佔位圖（`src/assets/placeholders/`）；設計素材（UI、場景、NPC）放 `src/assets/<分類>/`。規格、匯入流程與提示詞見 `docs/art/README.md`。
+8. 內容圖只透過 `src/render/contentAssets.ts` 的查找函式取得，缺圖或載入失敗時顯示該類佔位圖（`src/assets/placeholders/`），戰鬥圖兩類（`job-battle-sprites`、`monster-battle-sprites`）則顯示通用戰鬥圖（`src/assets/adventure/generic-*-battle-sprite`）；設計素材（UI、場景、NPC）放 `src/assets/<分類>/`。規格、匯入流程與提示詞見 `docs/art/README.md`。
 9. `src/api/schema.ts` 是產生檔，不得手改。
 
 ### admin
@@ -114,9 +114,9 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - `./scripts/deploy-nas.sh` — 把目前的 commit 部署到 NAS（`blazer@192.168.2.216:/volume1/docker/ebo`，`http://192.168.2.216:8080`）；第一次會在 NAS 上產生 `.env`，存檔不受重新部署影響；要在自己的終端機執行，中途會問 NAS 的 sudo 密碼。只上傳、改用 Container Manager 重新建置專案 `ebo`（路徑 `/docker/ebo/app`）時，執行時加 `< /dev/null`，上傳完會停下並以 exit 1 結束；改了 compose 要按「建置」，重新啟動不會套用。本機 `.env.nas.local`（範本 `.env.nas.local.example`，git 忽略）可設 `NAS_HOST`、`NAS_DIR`（留空用上面的預設；`NAS_HOST` 可列好幾個位置、空白隔開，例如區網再 Tailscale，腳本用第一個能以 SSH 金鑰登入的），有 `NAS_TUNNEL_TOKEN` 時，腳本會把它寫進 NAS `.env` 的 `TUNNEL_TOKEN` 並一起啟動 Cloudflare Tunnel（`https://ebo-test.blazer030.dev`，Dashboard 管理、路由 `http://web:80`），nginx 對所有回應加 `X-Robots-Tag: noindex`。
 - `./scripts/scaffold-db.sh` — 從資料庫重新產生 EF Core model。
 - `./scripts/clean-test-containers.sh` — 刪除測試殘留的 MySQL 容器（只刪 label `ebo.tests=true` 的）。
-- `cd tools/assets && pnpm cli import <類別> <鍵> <來源圖> [--head-y <n>] [--dry-run]` — 內容圖轉成規格 WebP、產生預覽圖（`.asset-preview/`）、上傳 R2 並更新清單；上傳需要 repo 根目錄的 `.env.r2`（範本 `.env.r2.example`），`--dry-run` 不需要。
+- `cd tools/assets && pnpm cli import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json>] [--drink <圖>] [--dry-run]` — 內容圖轉成規格 WebP、產生預覽圖（`.asset-preview/`）、上傳 R2 並更新清單；戰鬥圖兩類必須給 `--frames`（格子資料），職業另給 `--drink`（喝藥格）；上傳需要 repo 根目錄的 `.env.r2`（範本 `.env.r2.example`），`--dry-run` 不需要。
 - `cd tools/assets && pnpm cli missing [<類別>]` — 列出每類有幾張圖、缺哪些。
-- `cd tools/assets && pnpm cli design <分類> <名稱> <來源圖> [--max-width <n>]` — 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp`。
+- `cd tools/assets && pnpm cli design <分類> <名稱> <來源圖> [--max-width <n> | --frames <json> [--drink <圖>]]` — 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp`；給 `--frames` 時產生通用戰鬥圖與同名的 `.json`。
 - `cd tools/assets && pnpm check` — 匯入工具的 eslint、prettier 檢查、`tsc -b`、vitest。
 - `cd tools/content-sheet && pnpm cli export [<輸出.xlsx>]` — 13 個內容檔匯出成一份試算表（預設 `content.xlsx`）：每類一張工作表，巢狀清單拆成子表（`$parent` 指向上一層），編號旁附「（名稱）」對照欄；`_files`、`_tables`、`_columns` 記錄怎麼還原，不要改。
 - `cd tools/content-sheet && pnpm cli import <試算表.xlsx> [--force]` — 試算表寫回 `backend/content/*.json`，沒改的紀錄逐字保留；「（名稱）」欄會被略過。匯出後內容檔又被改過時拒絕寫入，重新匯出再改，或確定要蓋掉才加 `--force`。寫回後跑 `check.sh` 確認內容能載入。
