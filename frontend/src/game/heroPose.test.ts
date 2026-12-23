@@ -175,7 +175,7 @@ describe("分出勝負", () => {
   })
 
   // 規格 adventure-screen「Defeat then rest」
-  it("主角倒下：挨打的受擊格之後是倒下格，住宿時仍躺著，下一場遭遇站起來", () => {
+  it("主角倒下：挨打的受擊格之後是倒下格，躺到床出現為止，下一場遭遇站起來", () => {
     const down = { ...standing, playerDown: true }
     const beaten = played([
       [0, attack({ attacker: "Monster" })],
@@ -200,7 +200,8 @@ describe("分出勝負", () => {
       "Physical",
       500,
     )
-    expect(frameAt(resting, 9000, down)).toBe(8)
+    expect(frameAt(resting, 1000, down)).toBe(8)
+    expect(frameAt(resting, 1824, down)).toBe(8)
     expect(frameAt(playOnHero(resting, encounter(), "Physical", 15_000), 15_000)).toBe(0)
   })
 
@@ -339,5 +340,26 @@ describe("逃跑", () => {
       dx: 0,
       opacity: 1,
     })
+  })
+
+  // 規格 adventure-screen「A rest after an escape waits for the hero to come back」
+  it("演到一半播出住宿：照樣跑出去再跑回來", () => {
+    const rested = playOnHero(
+      escaping,
+      {
+        type: "rest",
+        atSeconds: 1.5,
+        cost: 0,
+        experiencePenalty: false,
+        waitSeconds: 15,
+        defeated: false,
+      },
+      "Physical",
+      500,
+    )
+
+    expect(heroPose(rested, standing, 304, 570, stopped).dx).toBeCloseTo(-46, 6)
+    expect(heroPose(rested, standing, 304, 1400, stopped)).toMatchObject({ frame: 2, dx: -184 })
+    expect(heroPose(rested, standing, 304, 2600, stopped)).toMatchObject({ frame: 0, dx: 0 })
   })
 })

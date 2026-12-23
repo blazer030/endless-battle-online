@@ -299,9 +299,9 @@ export const playOnHero = (
       return restingHero
     case "escape":
       return [{ type: "escape", startsAt: now }]
-    // 戰敗後的住宿仍躺著
+    // 戰敗後躺到床出現；逃跑演到主角跑回來
     case "rest":
-      return event.defeated ? motion : restingHero
+      return event.defeated ? motion : motion.filter((action) => action.type === "escape")
     case "defeat":
       return schedule(
         motion,

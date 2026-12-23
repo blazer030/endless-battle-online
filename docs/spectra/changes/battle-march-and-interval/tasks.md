@@ -16,7 +16,7 @@
 
 ## 4. 舞台狀態：床與倒數牌
 
-- [ ] 4.1 `stageModel` 有床的狀態（規格 A resting hero is shown as a bed；design「床取代主角與影子，何時換由 src/game 決定」）：在 `stageModel.test.ts`／`heroPose.test.ts` 照五個 scenario 各寫一條失敗測試（自動住宿從事件起、倒下後 1825 毫秒、逃跑後 2600 毫秒、回到住宿中的舞台立刻、遭遇後收掉），一次一條實作；Hero poses「Defeat then rest」的既有斷言改成「倒下格到床出現為止」。驗證：`pnpm check` exit 0。
+- [x] 4.1 `stageModel` 有床的狀態（規格 A resting hero is shown as a bed；design「床取代主角與影子，何時換由 src/game 決定」）：在 `stageModel.test.ts`／`heroPose.test.ts` 照五個 scenario 各寫一條失敗測試（自動住宿從事件起、倒下後 1825 毫秒、逃跑後 2600 毫秒、回到住宿中的舞台立刻、遭遇後收掉），一次一條實作；Hero poses「Defeat then rest」的既有斷言改成「倒下格到床出現為止」。驗證：`pnpm check` exit 0。
 - [ ] 4.2 [after: 4.1] 場間、移動後與回到冒險頁時不再有「下一場」的狀態（規格 The next fight is requested when the wait ends, without a countdown plate；A move keeps the wait in view；The adventure screen resumes a wait it did not see begin；design「倒數牌整個拿掉，等待只剩住宿牌」）：把 `stageModel.test.ts`、`battlePlayback.test.ts`、`AdventureStage.test.tsx`、`AdventureScreen.test.tsx` 裡斷言「下一場」牌的測試改成斷言沒有牌子、住宿時有住宿牌與床（先改測試看它失敗），再讓 `interval` 事件與 `stageAfterMove` 不再設 `nextFight`；「等待結束立刻要求下一批」的既有測試不得改斷言、必須照舊通過。驗證：`pnpm check` exit 0。
 
 ## 5. 舞台畫面（migrate）
