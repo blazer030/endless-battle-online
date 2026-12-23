@@ -65,7 +65,7 @@ pnpm cli import monster-battle-sprites monster-1003 <橫排圖> --frames <json> 
 ```
 
 - 職業排成 6 欄 2 列（一排會超過部分裝置 4096 的貼圖上限），怪物維持一排。上傳的原檔是排好版的 PNG。
-- 格子資料寫進清單那一筆的 `sprite`。工具另外量兩個數字：`idleHeight`（待機格最高的不透明列到腳底線）與 `rightReach`（所有格裡最右的不透明欄到格中線），舞台用 `rightReach` 讓大型怪物不超出右緣（名牌與主角技能名跟著站位），用 `idleHeight` 決定怪物技能名在頭頂上方的高度。
+- 格子資料寫進清單那一筆的 `sprite`。工具另外量兩項：`idleHeight`（待機格最高的不透明列到腳底線）與 `frameReach`（每格一組 `[左伸, 右伸]`：格中線到最左、最右不透明欄的距離，單位是格子像素；沒跨過中線的那一邊是負數，整格透明是 `[0, 0]`）。舞台用待機與施法格的右伸決定怪物站哪裡（名牌跟著），其他格太寬時只在顯示那一格時往左移，都不超出右緣；左伸目前只存不用。`idleHeight` 決定怪物技能名在頭頂上方的高度。
 - 圖的寬高跟 json 不符、格數不對、職業少了 `--drink`、怪物給了 `--drink` 都會拒絕。
 - 預覽圖的藍線是格界、紅線是腳底線。
 
@@ -86,6 +86,19 @@ pnpm cli import monster-battle-sprites monster-1003 <橫排圖> --frames <json> 
 ### 換圖
 
 再匯入一次同一個鍵就好。內容圖的檔名是 `<類別>/<鍵>.<內容雜湊>.webp`，換圖＝上傳新檔＋清單改指向新檔；舊檔留在 R2（bucket 設了永久鎖定，不能覆寫或刪除），所以舊版本永遠指得到當時的圖，換錯了把清單改回去即可。
+
+### 重量戰鬥圖
+
+量測的規則改了時，不用重新匯入：`remeasure` 從 R2 讀回排好版的原檔重量，只改清單的 `sprite`，不上傳、不動圖檔。
+
+```sh
+cd tools/assets
+pnpm cli remeasure monster-battle-sprites --dry-run    # 整類，只印數字
+pnpm cli remeasure monster-battle-sprites              # 整類，寫進清單
+pnpm cli remeasure monster-battle-sprites monster-1003 # 只重量一筆
+```
+
+要有 `.env.r2`（試量也要）。任何一筆讀不到、尺寸不符或量不出來，整批都不寫。通用戰鬥圖不在清單裡，要用 `design` 指令重新產生。
 
 ### 看缺哪些圖
 
