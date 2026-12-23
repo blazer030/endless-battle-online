@@ -75,7 +75,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
    - migration 要用 `DROP TABLE`、`DROP VIEW`、`DROP DATABASE`、`TRUNCATE` 時，每次都要先問使用者這次可不可以用，同意才能用；同意只算當次。
 4. `EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs` 與 `Persistence/Models/*.cs` 由 `scripts/scaffold-db.sh` 產生，**不得手改**；擴充寫在 `*.Partial.cs`。
 5. scaffold 產生的 model 只在 Infrastructure 使用，Application 與 Domain 只看見 Domain 型別。
-6. 遊戲內容只放 `backend/content/*.json`，資料庫只存玩家狀態；測試用 `EndlessBattle.Tests/TestContent/`。內容圖（道具、怪物、技能、職業立繪、戰鬥背景）放 Cloudflare R2，清單在 `frontend/src/assets/content-manifest.json`，只用 `tools/assets` 的 `import` 指令更新。
+6. 遊戲內容只放 `backend/content/*.json`，資料庫只存玩家狀態；測試用 `EndlessBattle.Tests/TestContent/`。內容圖（道具、怪物、技能、職業立繪、戰鬥背景）放 Cloudflare R2，清單在 `frontend/src/assets/content-manifest.json`，只用 `tools/assets` 的指令（`import`、`remeasure`）更新。
 7. 時間一律 UTC；資料庫時間欄位用 `DATETIME(6)`。
 
 ### 遊戲前端（`frontend`）
@@ -109,18 +109,8 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - `./scripts/check.sh` — SQL 檢查、compose 設定驗證（需要 `jq`）、API 文件與型別是否最新、後端 build（警告視為錯誤）與測試、前端、admin、`tools/assets` 與 `tools/content-sheet` 的 `pnpm check`。提交前必須通過，以 exit code 判斷。
 - `./scripts/check-api-types-test.sh` — 測試 API 文件與型別的檢查本身；會重複建置，`check.sh` 只在那兩支腳本有改動時才跑。
 - `docker compose up -d` — 啟動 MySQL 8.4 並用 Flyway 套用 migration（開發用，只有這兩個服務）。第一次先 `cp .env.example .env`：compose 沒有 `EBO_JWT_SIGNING_KEY` 會拒絕啟動，不會退回公開的預設值。
-- `docker compose --profile app up -d --build` — 再加上 `api` 與 `web`（nginx，`http://localhost:8080`），一鍵執行整個遊戲；設定見 `.env.example`。
-- `./scripts/smoke-compose.sh` — 用獨立專案名與埠起完整 stack，經 nginx 打 `/api/health`、`/`、`/api/public/settings`，結束一律拆掉；不在 `check.sh` 裡，改 Dockerfile、nginx 或 compose 時手動跑。
-- `./scripts/deploy-nas.sh` — 把目前的 commit 部署到 NAS（`blazer@192.168.2.216:/volume1/docker/ebo`，`http://192.168.2.216:8080`）；第一次會在 NAS 上產生 `.env`，存檔不受重新部署影響；要在自己的終端機執行，中途會問 NAS 的 sudo 密碼。只上傳、改用 Container Manager 重新建置專案 `ebo`（路徑 `/docker/ebo/app`）時，執行時加 `< /dev/null`，上傳完會停下並以 exit 1 結束；改了 compose 要按「建置」，重新啟動不會套用。本機 `.env.nas.local`（範本 `.env.nas.local.example`，git 忽略）可設 `NAS_HOST`、`NAS_DIR`（留空用上面的預設；`NAS_HOST` 可列好幾個位置、空白隔開，例如區網再 Tailscale，腳本用第一個能以 SSH 金鑰登入的），有 `NAS_TUNNEL_TOKEN` 時，腳本會把它寫進 NAS `.env` 的 `TUNNEL_TOKEN` 並一起啟動 Cloudflare Tunnel（`https://ebo-test.blazer030.dev`，Dashboard 管理、路由 `http://web:80`），nginx 對所有回應加 `X-Robots-Tag: noindex`。
 - `./scripts/scaffold-db.sh` — 從資料庫重新產生 EF Core model。
 - `./scripts/clean-test-containers.sh` — 刪除測試殘留的 MySQL 容器（只刪 label `ebo.tests=true` 的）。
-- `cd tools/assets && pnpm cli import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json>] [--drink <圖>] [--dry-run]` — 內容圖轉成規格 WebP、產生預覽圖（`.asset-preview/`）、上傳 R2 並更新清單；戰鬥圖兩類必須給 `--frames`（格子資料），職業另給 `--drink`（喝藥格）；上傳需要 repo 根目錄的 `.env.r2`（範本 `.env.r2.example`），`--dry-run` 不需要。
-- `cd tools/assets && pnpm cli missing [<類別>]` — 列出每類有幾張圖、缺哪些。
-- `cd tools/assets && pnpm cli design <分類> <名稱> <來源圖> [--max-width <n> | --frames <json> [--drink <圖>]]` — 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp`；給 `--frames` 時產生通用戰鬥圖與同名的 `.json`。
-- `cd tools/assets && pnpm check` — 匯入工具的 eslint、prettier 檢查、`tsc -b`、vitest。
-- `cd tools/content-sheet && pnpm cli export [<輸出.xlsx>]` — 13 個內容檔匯出成一份試算表（預設 `content.xlsx`）：每類一張工作表，巢狀清單拆成子表（`$parent` 指向上一層），編號旁附「（名稱）」對照欄；`_files`、`_tables`、`_columns` 記錄怎麼還原，不要改。
-- `cd tools/content-sheet && pnpm cli import <試算表.xlsx> [--force]` — 試算表寫回 `backend/content/*.json`，沒改的紀錄逐字保留；「（名稱）」欄會被略過。匯出後內容檔又被改過時拒絕寫入，重新匯出再改，或確定要蓋掉才加 `--force`。寫回後跑 `check.sh` 確認內容能載入。
-- `cd tools/content-sheet && pnpm check` — 試算表工具的 eslint、prettier 檢查、`tsc -b`、vitest。
 - `cd backend && dotnet run --project EndlessBattle.Api` — 啟動 API。
 - `cd backend && dotnet test --filter-class "*SeededRandomTests"` — 只跑特定測試類別（xUnit v3 on Microsoft.Testing.Platform）。
 - `cd frontend && pnpm dev` — 啟動前端（`/api`、`/openapi` proxy 到 `http://localhost:5062`；`host: true`，同一個 Wi-Fi 的手機可連）。
@@ -132,21 +122,17 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 
 需要資料庫的測試依賴 Docker 執行中；卡在 MySQL 啟動時先跑 `scripts/clean-test-containers.sh`。
 
-## 資料庫變更流程
+## 用到才載入的做法
 
-1. 在 `backend/db/ddl`（或 `dml`）新增下一個版本的 migration。
-2. `docker compose up -d`（flyway 服務會套用新 migration）。
-3. `./scripts/scaffold-db.sh` 重新產生 model。
-4. 寫用到它的測試與程式。
+下面這些不常用，細節放在 skill（`.claude/skills/`），做到時先載入：
 
-## 發版
+- 匯入、重量、列出圖片（`tools/assets` 的 `import`、`remeasure`、`missing`、`design`）→ `ebo-assets`
+- 遊戲內容與試算表互轉（`tools/content-sheet`）→ `ebo-content-sheet`
+- 用 Docker 跑整個遊戲、`smoke-compose.sh`、部署到 NAS → `ebo-deploy`
+- 新增 migration、重新產生 EF Core model → `ebo-db-change`
+- 發版（git flow）→ `ebo-release`
 
-用 git flow：平常在 `develop` 開發，發版時開 `release/<版本>`。
-
-1. `git flow release start <版本>`（版本不加 `v`，例如 `0.2.0`）。
-2. 在 release 分支把 `frontend/package.json` 與 `admin/package.json` 的 `version` 改成同一個版本，`check.sh` 通過後 commit。
-3. `GIT_MERGE_AUTOEDIT=no git flow release finish -m "<版本>" <版本>`（併進 `main`、打 tag、併回 `develop`）。
-4. `git push origin develop main <版本>`。
+硬規則另有 hook 把關（`.claude/hooks/`）：手改產生檔、改已 commit 的 migration、手改內容圖清單、印出金鑰檔內容、背景跑 `check.sh` 又接會蓋掉 exit code 的指令，都會被擋下；migration 出現 `DROP`／`TRUNCATE` 會先問使用者。
 
 ## 開發流程
 
