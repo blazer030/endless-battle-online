@@ -79,6 +79,24 @@ describe("clampMonsterFrame", () => {
   const wideDownOnly = [132, 138, 136, 146, 246]
   const wide = [198, 250, 194, 232, 196]
 
+  // 規格「A stretched pose and a stand-off stay inside the stage」的蓄力欄
+  it.each([
+    [100, 304, 100, 304, 304],
+    [150, 304, 150, 299, 304],
+    [198.5, 286.75, 250, 241, 261],
+  ])(
+    "待機右伸 %d 站在 %d，撲擊格右伸 %d 壓寬 1.16 倍：格中心 %d，影子 %d 不受壓寬影響",
+    (idle, standingX, lunge, center, shadowX) => {
+      const clamped = clampMonsterFrame(
+        sheet({ frameReach: reaching(idle, lunge, idle, idle, idle) }),
+        { frame: 1, dx: 0, scaleX: 1.16 },
+      )
+
+      expect(standingX + clamped.dx).toBeCloseTo(center, 6)
+      expect(clamped.shadowX).toBe(shadowX)
+    },
+  )
+
   it.each([
     [usual, 304, 4, 0, 304, 304],
     [wideDown, 292, 4, 0, 255, 255],
@@ -92,7 +110,11 @@ describe("clampMonsterFrame", () => {
   ])(
     "右伸 %j 站在 %i，第 %i 格位移 %i：格中心 %i、影子 %i",
     (rights, standingX, frame, dx, center, shadowX) => {
-      const clamped = clampMonsterFrame(sheet({ frameReach: reaching(...rights) }), frame, dx)
+      const clamped = clampMonsterFrame(sheet({ frameReach: reaching(...rights) }), {
+        frame,
+        dx,
+        scaleX: 1,
+      })
 
       expect([standingX + clamped.dx, clamped.shadowX]).toEqual([center, shadowX])
     },

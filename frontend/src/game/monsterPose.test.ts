@@ -153,6 +153,16 @@ describe("怪物挨打", () => {
     expect(poseAt(motion, 9000, defeated).opacity).toBe(0)
   })
 
+  it("蓄力壓寬時往左讓，不超出舞台右緣", () => {
+    const motion = played([0, attack({ attacker: "Monster" })])
+    const wide = { ...sheet, frameReach: reaching(150, 150, 150, 150, 150) }
+
+    // 站在 304，壓寬 scaleX 倍時圖案右緣最多到 386
+    const { scaleX, dx } = poseAt(motion, 100, alive, wide)
+    expect(scaleX).toBeGreaterThan(1.1)
+    expect(304 + dx + 75 * scaleX).toBeCloseTo(386, 6)
+  })
+
   it("倒下格太寬時只在倒下時往左移，待機時在站位", () => {
     const motion = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
     // 站在 304，倒下格最右只能到 386 − 246 × 0.5 = 263

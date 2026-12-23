@@ -192,8 +192,8 @@ const MonsterFigure = ({
           sprite={sprite}
           label={name}
           poseAt={(sheet, now) => monsterPose(motion, state, sheet, now)}
-          onPose={(sheet, { frame, dx }) => {
-            const { shadowX } = clampMonsterFrame(sheet, frame, dx)
+          onPose={(sheet, pose) => {
+            const { shadowX } = clampMonsterFrame(sheet, pose)
             shadow.current?.style.setProperty("--adventure-monster-shadow-x", `${shadowX}px`)
           }}
         />

@@ -239,7 +239,7 @@ export const monsterPose = (
   now: number,
 ): Pose => {
   const pose = standingPose(motion, state, sheet, now)
-  const { dx } = clampMonsterFrame(sheet, pose.frame, pose.dx)
+  const { dx } = clampMonsterFrame(sheet, pose)
   const lift = pose.frame === Frame.down ? 0 : sheet.hover * SpriteScale
   return { ...pose, dx, dy: pose.dy - lift }
 }

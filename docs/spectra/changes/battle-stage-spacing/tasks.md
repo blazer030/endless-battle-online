@@ -49,7 +49,7 @@
 
 變更註記：7.2 的驗證「搜尋 `rightReach` 沒有結果」與規格（清單有這個欄位就不合格）矛盾，留在拒絕檢查與其測試、`remeasure` 測試舊資料裡的字樣是必要的；清單與通用圖的 `.json` 已沒有這個欄位。
 
-- [ ] 9.1 夾限算進姿勢的橫向放大（Requirement: Large and hovering monsters keep clear of the edge and the name plate；design「畫出來的格中心」一節 2026-12-23 的修改）：`clampMonsterFrame` 多收 `scaleX`，格中心 ≤ 386 − 0.5 × 右伸 × scaleX；影子照規格不變（只看右伸）。先寫失敗的 vitest（規格「A stretched pose and a stand-off stay inside the stage」三列的蓄力欄），再實作。驗證：測試通過，既有夾限九列仍綠。
+- [x] 9.1 夾限算進姿勢的橫向放大（Requirement: Large and hovering monsters keep clear of the edge and the name plate；design「畫出來的格中心」一節 2026-12-23 的修改）：`clampMonsterFrame` 多收 `scaleX`，格中心 ≤ 386 − 0.5 × 右伸 × scaleX；影子照規格不變（只看右伸）。先寫失敗的 vitest（規格「A stretched pose and a stand-off stay inside the stage」三列的蓄力欄），再實作。驗證：測試通過，既有夾限九列仍綠。
 - [ ] 9.2 膠著時怪物的後退量由 `src/game` 算（同一 Requirement 的 stand-off 句）：後退＝min(12, max(0, 386 − 站位 − 0.5 × 待機格右伸))，畫面用算出來的值取代 CSS 固定的 12px；主角的 −10 不變。先寫失敗的 vitest（同一情境三列的後退欄），再實作。驗證：測試通過。
 - [ ] 9.3 通用戰鬥圖的格子資料有測試把關：`contentAssets.test.ts` 用與清單相同的完整性規則（`isCompleteSprite` 那一套）檢查兩張通用圖的 `.json`（含 `frameReach` 組數等於格數），並把 `contentAssets.ts` 裡說「由 validateManifest 檢查」的註解改成符合事實。驗證：把通用圖 `.json` 的 `frameReach` 暫時刪一組時這條測試會紅（驗完還原）。
 - [ ] 9.4 小修：`frontend/vite-plugins/slimContentManifest.test.ts` 的測試資料改用 `frameReach`；`AdventureStage.css` 寵物註解的「x 52」改成 44；`remeasure` 讀取或解圖失敗的訊息帶上是哪一筆（先寫失敗測試：`get` 丟例外時清單不變、訊息含鍵）。驗證：`pnpm check`（frontend、tools/assets）exit 0。
