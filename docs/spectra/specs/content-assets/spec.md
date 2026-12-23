@@ -341,7 +341,7 @@ The manifest `frontend/src/assets/content-manifest.json` SHALL contain `baseUrl`
 
 #### Scenario: Battle sprite entries carry their sheet data
 
-- **WHEN** the manifest contains `monster-battle-sprites/monster-1003` with file `monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp` and `sprite` `{ "cellWidth": 265, "cellHeight": 241, "columns": 5, "frames": 5, "anchorY": 0.9048, "hover": 90, "idleHeight": 160, "rightReach": 120 }`
+- **WHEN** the manifest contains `monster-battle-sprites/monster-1003` with file `monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp` and `sprite` `{ "cellWidth": 265, "cellHeight": 241, "columns": 5, "frames": 5, "anchorY": 0.9048, "hover": 90, "idleHeight": 160, "frameReach": [[92, 96], [130, 120], [88, 104], [90, 98], [110, 118]] }`
 - **THEN** the format check accepts it, and rejects the same entry without `sprite`
 
 #### Scenario: The built manifest keeps the sheet data
@@ -353,6 +353,22 @@ The manifest `frontend/src/assets/content-manifest.json` SHALL contain `baseUrl`
 
 - **WHEN** the manifest contains `job-icons/job-6` with file `job-icons/job-6.0a1b2c3d4e5f.webp`
 - **THEN** the format check fails because `job-icons` is not a category
+
+#### Scenario: A sprite without per-frame reach is incomplete
+
+##### Example: `sprite` of a `monster-battle-sprites` entry with `frames` 5
+
+| `frameReach` | Format check |
+| --- | --- |
+| absent | fails |
+| 4 pairs | fails |
+| 5 pairs, one of them holding one number | fails |
+| 5 pairs, every right reach 0 or less | fails |
+| 5 pairs of numbers, at least one right reach greater than 0 | passes |
+| 5 pairs as in the row above, and also `rightReach` 120 | fails |
+
+- **WHEN** the frontend tests run against a manifest holding that entry
+- **THEN** the format check gives that result
 
 ---
 ### Requirement: Frontend content image lookup
@@ -482,7 +498,7 @@ For the categories `job-battle-sprites` and `monster-battle-sprites` the import 
 
 The tool SHALL reject the import, upload nothing and leave the manifest unchanged when `--frames` is missing; when the strip is not `cellW` × `frames` wide and `cellH` tall; when `frames` is not 11 for a job or not 5 for a monster; when a job has no `--drink` or the drinking frame is not `cellW` by `cellH`; when a monster is given `--drink`; and when `--frames` or `--drink` is given for any other category.
 
-The tool SHALL measure, with a pixel counted as opaque when its alpha is greater than 24: `idleHeight`, the distance in frame pixels from the highest opaque row of frame 0 to the row at `anchorY` × `cellH`; and `rightReach`, the largest distance over all frames from the frame's horizontal centre to the right edge of its rightmost opaque column. It SHALL write to the manifest entry `sprite` with `cellWidth`, `cellHeight`, `columns`, `frames`, `anchorY`, `hover` when the file has it, `idleHeight` and `rightReach`, and SHALL store the laid-out sheet as a PNG as the entry's original. When the measured `idleHeight` or `rightReach` is not greater than 0, the tool SHALL refuse the sheet with a reason, upload nothing and leave the manifest unchanged. The quality and byte limit rules of "Content image categories and output specifications" apply to the encoded sheet.
+The tool SHALL measure, with a pixel counted as opaque when its alpha is greater than 24: `idleHeight`, the distance in frame pixels from the highest opaque row of frame 0 to the row at `anchorY` × `cellH`; and `frameReach`, one pair `[left, right]` for each frame of the laid-out sheet in frame order, in frame pixels: `left` is the distance from the frame's horizontal centre to the left edge of its leftmost opaque column and `right` the distance from the centre to the right edge of its rightmost opaque column, either one negative when the artwork does not cross the centre, and `[0, 0]` for a frame with no opaque pixel. It SHALL write to the manifest entry `sprite` with `cellWidth`, `cellHeight`, `columns`, `frames`, `anchorY`, `hover` when the file has it, `idleHeight` and `frameReach`, SHALL NOT write a `rightReach`, and SHALL store the laid-out sheet as a PNG as the entry's original. When the measured `idleHeight` is not greater than 0, or no frame's `right` is greater than 0, the tool SHALL refuse the sheet with a reason, upload nothing and leave the manifest unchanged. The quality and byte limit rules of "Content image categories and output specifications" apply to the encoded sheet.
 
 #### Scenario: A job sheet is laid out in two rows
 
@@ -496,9 +512,9 @@ The tool SHALL measure, with a pixel counted as opaque when its alpha is greater
 
 #### Scenario: Measured numbers
 
-- **GIVEN** a 5-frame strip with cells 100×100 and `anchorY` 0.9, whose frame 0 has its highest opaque row at y 20 and whose frame 4 has its rightmost opaque column at x 94 within that frame (right edge at 95)
+- **GIVEN** a 5-frame strip with cells 100×100 and `anchorY` 0.9, whose frame 0 has its highest opaque row at y 20, and whose opaque columns within frames 0 to 4 run from x 30 to 69, 10 to 79, 25 to 74, 35 to 59 and 5 to 94
 - **WHEN** it is imported with `--dry-run`
-- **THEN** the tool reports `idleHeight` 70 and `rightReach` 45
+- **THEN** the tool reports `idleHeight` 70 and `frameReach` [20, 20], [40, 30], [25, 25], [15, 10], [45, 45]
 
 #### Scenario: Rejected imports
 
@@ -519,7 +535,7 @@ The tool SHALL measure, with a pixel counted as opaque when its alpha is greater
 #### Scenario: Dry run
 
 - **WHEN** a valid battle sprite import is run with `--dry-run`
-- **THEN** the tool prints the output size, quality, byte count, `idleHeight` and `rightReach`, writes a preview image, uploads nothing, leaves the manifest unchanged and exits with code 0
+- **THEN** the tool prints the output size, quality, byte count, `idleHeight` and `frameReach`, writes a preview image, uploads nothing, leaves the manifest unchanged and exits with code 0
 
 ---
 ### Requirement: Generic battle sprites
@@ -529,12 +545,12 @@ The repository SHALL hold one generic battle sprite sheet for jobs and one for m
 #### Scenario: The generic monster sheet
 
 - **WHEN** `design adventure generic-monster-battle-sprite <strip> --frames <json>` is run with a 1475×269 strip and `cellW` 295, `cellH` 269, `anchorY` 0.9182, `frames` 5
-- **THEN** it writes `frontend/src/assets/adventure/generic-monster-battle-sprite.webp` of 1475×269 and `generic-monster-battle-sprite.json` with `cellWidth` 295, `cellHeight` 269, `columns` 5, `frames` 5, `anchorY` 0.9182 and the measured `idleHeight` and `rightReach`
+- **THEN** it writes `frontend/src/assets/adventure/generic-monster-battle-sprite.webp` of 1475×269 and `generic-monster-battle-sprite.json` with `cellWidth` 295, `cellHeight` 269, `columns` 5, `frames` 5, `anchorY` 0.9182 and the measured `idleHeight` and a `frameReach` of 5 pairs
 
 #### Scenario: The generic job sheet has twelve frames
 
 - **WHEN** `design adventure generic-job-battle-sprite <strip> --frames <json> --drink <image>` is run with an 11-frame strip
-- **THEN** the written sheet has 6 columns and 2 rows and the JSON file has `columns` 6 and `frames` 12
+- **THEN** the written sheet has 6 columns and 2 rows and the JSON file has `columns` 6, `frames` 12 and a `frameReach` of 12 pairs
 
 #### Scenario: A design asset without frames is unchanged
 
@@ -544,7 +560,7 @@ The repository SHALL hold one generic battle sprite sheet for jobs and one for m
 ---
 ### Requirement: Battle sprite lookup
 
-The game frontend SHALL obtain every battle sprite sheet through one lookup that takes one of the two battle sprite categories and a key and returns the sheet's URL, its sheet data (`cellWidth`, `cellHeight`, `columns`, `frames`, `anchorY`, `hover` as 0 when absent, `idleHeight`, `rightReach`) and whether it is the generic sheet. When the manifest has the entry, the URL SHALL be `baseUrl + "/" + file` and the data the entry's `sprite`. When the manifest lacks the entry, the lookup SHALL return the bundled generic sheet of that category with the generic sheet's own data. The frontend SHALL provide the generic sheet of a category on its own as well, for a sheet that fails to load.
+The game frontend SHALL obtain every battle sprite sheet through one lookup that takes one of the two battle sprite categories and a key and returns the sheet's URL, its sheet data (`cellWidth`, `cellHeight`, `columns`, `frames`, `anchorY`, `hover` as 0 when absent, `idleHeight`, `frameReach`) and whether it is the generic sheet. When the manifest has the entry, the URL SHALL be `baseUrl + "/" + file` and the data the entry's `sprite`. When the manifest lacks the entry, the lookup SHALL return the bundled generic sheet of that category with the generic sheet's own data. The frontend SHALL provide the generic sheet of a category on its own as well, for a sheet that fails to load.
 
 #### Scenario: Sheet present
 
@@ -560,3 +576,38 @@ The game frontend SHALL obtain every battle sprite sheet through one lookup that
 
 - **WHEN** the manifest entry's `sprite` has no `hover`
 - **THEN** the lookup returns `hover` 0
+
+---
+### Requirement: Re-measuring uploaded battle sprite sheets
+
+The tool SHALL provide `remeasure <category> [<key>] [--dry-run]` for the two battle sprite categories. For the named entry, or for every entry of the category when no key is given, it SHALL read the laid-out sheet stored as the entry's `original` from the originals storage with the upload credentials, measure `idleHeight` and `frameReach` by the rules of "Battle sprite sheets" using the entry's own `cellWidth`, `cellHeight`, `columns`, `frames` and `anchorY`, and rewrite the entry's `sprite` with the measured numbers and without `rightReach`. It SHALL NOT upload anything and SHALL NOT change the entry's `file`, `original`, `cellWidth`, `cellHeight`, `columns`, `frames`, `anchorY` or `hover`. With `--dry-run` it SHALL print the numbers and leave the manifest unchanged. It SHALL exit with a non-zero code, print the reason and leave the manifest unchanged — for every entry, also those already measured in the same run — when the category is not a battle sprite category, when the key is not in the manifest, when an original cannot be read, when an original's size is not `cellWidth` × `columns` wide and `cellHeight` × its number of rows high, or when a measured sheet would be refused by "Battle sprite sheets".
+
+#### Scenario: One entry is re-measured
+
+- **GIVEN** the manifest has `monster-battle-sprites/monster-1003` with file `monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp`, `sprite` with `cellWidth` 100, `cellHeight` 100, `columns` 5, `frames` 5, `anchorY` 0.9, `hover` 90, `idleHeight` 70 and `rightReach` 45, and its stored original has opaque columns within frames 0 to 4 running from x 30 to 69, 10 to 79, 25 to 74, 35 to 59 and 5 to 94
+- **WHEN** `remeasure monster-battle-sprites monster-1003` is run
+- **THEN** the entry's `sprite` has `frameReach` [20, 20], [40, 30], [25, 25], [15, 10], [45, 45], keeps `hover` 90 and `idleHeight` 70, has no `rightReach`, the entry's `file` and `original` are unchanged, and nothing is uploaded
+
+#### Scenario: A whole category
+
+- **WHEN** `remeasure job-battle-sprites` is run
+- **THEN** every `job-battle-sprites` entry's `sprite` has a `frameReach` of 12 pairs and no `rightReach`, and entries of other categories are unchanged
+
+#### Scenario: Refused re-measures
+
+##### Example: what is refused
+
+| Command or state | Reason |
+| --- | --- |
+| `remeasure monsters monster-1003` | `monsters` is not a battle sprite category |
+| `remeasure monster-battle-sprites monster-9999` | the key is not in the manifest |
+| the stored original of one entry of the category cannot be read | the original cannot be read |
+| an original of 1300×241 for `cellWidth` 265, `columns` 5 | the original is not 1325 wide |
+
+- **WHEN** the command is run
+- **THEN** the tool exits with a non-zero code, prints the reason and leaves the manifest unchanged
+
+#### Scenario: Dry run
+
+- **WHEN** `remeasure monster-battle-sprites --dry-run` is run
+- **THEN** the tool prints each key with its `idleHeight` and `frameReach`, leaves the manifest unchanged and exits with code 0

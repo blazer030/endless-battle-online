@@ -524,14 +524,14 @@ The stage SHALL show the battle background of the current place, the hero's batt
 | A physical part that misses | Its line reads "MISS" in a lighter red, smaller than a damage number, drifting up and aside without a burst. When no part of the strike hits, the target plays no hit reaction: the hero dodges and the monster hops back, as the pose requirements say. Magic parts never show "MISS". |
 | The hero's skill | The skill's name above the hero's head as "Skill names over the caster" says, the pose of "Hero poses", and the seal glow of the skill rail. |
 | Reward with drops | The monster plays its defeat and each dropped item's name floats up from where it stood, one after another; a dropped region egg is shown the same way as any other drop. |
-| Level up | "升級！" above the hero and the level in the status box glows; the HP and SP bars are full. |
+| Level up | "升級！" above the hero, centred at x 76 (the hero's standing x − 28), and the level in the status box glows; the HP and SP bars are full. |
 | The hero is defeated, then rests | The monster is gone and the hero shows its down frame; a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
 | A rest without defeat | A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
 | Escape | The hero turns, showing its walking frame mirrored to face left, and runs off the left edge. |
 | Timeout | Both step back and a red seal reads "膠著". |
 | Potion | The hero shows its drinking frame for one action, with no separate flask picture, and a green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
 | Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
-| Pet enters | The shared pet silhouette appears behind the hero, its feet centred at x 52 and 6 above the ground line and drawn under the hero's sprite, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
+| Pet enters | The shared pet silhouette appears behind the hero, its feet centred at x 44 and 6 above the ground line and drawn under the hero's sprite, which it is allowed to overlap, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
 | The pet's hit | The pet plays the existing pet-attack motion; the monster reacts and the damage numbers show as for the hero's hit. |
 | The monster's hit on the pet | The pet plays the existing flash it used for a guard and stays in its place; the damage numbers of the strike float up at the pet's place with the same colours, sizes and "MISS" rules as over the hero, nothing shows over the hero, and the pet's bar drops to `targetHealthPointsAfter`. |
 | The pet's skill | No plate on the stage (the battle log names the skill); HP it restores to itself shows as a green "+N HP" at the pet's place, in the style of the potion text. |
@@ -584,7 +584,7 @@ Before the first encounter is played, the stage SHALL show no monster and no nam
 #### Scenario: The pet does not move the hero
 
 - **WHEN** a pet-enter event is played
-- **THEN** the hero stays with its feet centred at x 124 and the pet silhouette is shown with its feet centred at x 52
+- **THEN** the hero stays with its feet centred at x 104 and the pet silhouette is shown with its feet centred at x 44
 
 #### Scenario: Defeat then rest
 
@@ -5423,7 +5423,7 @@ tests:
 
 The stage SHALL draw the hero from the battle sprite sheet of the `job-battle-sprites` category with the key `<jobId>-male` or `<jobId>-female` by the character's sex (the key the portraits use), and the monster from the sheet of the `monster-battle-sprites` category with the encounter's `monsterId` as the key, both obtained only through the battle sprite lookup of the `content-assets` capability. A job or a monster without a sheet in the manifest, and a sheet that fails to load, SHALL be drawn with the generic sheet of its category; the name plate and the battle log SHALL keep the real name. A combatant SHALL NOT be drawn before its sheet has loaded.
 
-Every sprite SHALL be drawn at half the size of its cell, showing one frame at a time, with the frame's horizontal centre on the combatant's standing x and the row at `anchorY` of the cell height on the ground line. The hero SHALL stand at x 124 of the 390-wide stage and the monster at x 292 unless "Large and hovering monsters keep clear of the edge and the name plate" moves it. The frames SHALL be numbered left to right, top to bottom: for a job 0 idle, 1 unused, 2 walking, 3 raised, 4 swing, 5 charging, 6 hit, 7 dodge, 8 down, 9 victory, 10 casting, 11 drinking; for a monster 0 idle, 1 lunge, 2 casting, 3 hit, 4 down.
+Every sprite SHALL be drawn at half the size of its cell, showing one frame at a time, with the frame's horizontal centre on the combatant's standing x and the row at `anchorY` of the cell height on the ground line. The hero SHALL stand at x 104 of the 390-wide stage and the monster at x 304 unless "Large and hovering monsters keep clear of the edge and the name plate" moves it. The frames SHALL be numbered left to right, top to bottom: for a job 0 idle, 1 unused, 2 walking, 3 raised, 4 swing, 5 charging, 6 hit, 7 dodge, 8 down, 9 victory, 10 casting, 11 drinking; for a monster 0 idle, 1 lunge, 2 casting, 3 hit, 4 down.
 
 #### Scenario: A job without a sheet shows the generic job sprite
 
@@ -5449,8 +5449,8 @@ Every sprite SHALL be drawn at half the size of its cell, showing one frame at a
 
 | Sheet | Standing x | Drawn width × height | Left edge | Top edge |
 | --- | --- | --- | --- | --- |
-| cell 400×342, `anchorY` 0.9357 | 124 | 200×171 | 24 | 294 − 342 × 0.9357 × 0.5 = 134 (rounded) |
-| cell 295×269, `anchorY` 0.9182 | 292 | 147.5×134.5 | 218.25 | 294 − 269 × 0.9182 × 0.5 = 170.5 (rounded to 0.5) |
+| cell 400×342, `anchorY` 0.9357 | 104 | 200×171 | 4 | 294 − 342 × 0.9357 × 0.5 = 134 (rounded) |
+| cell 295×269, `anchorY` 0.9182 | 304 | 147.5×134.5 | 230.25 | 294 − 269 × 0.9182 × 0.5 = 170.5 (rounded to 0.5) |
 
 - **WHEN** the idle frame of the sheet is placed for a combatant standing at that x
 - **THEN** the frame's box is as in the table
@@ -5495,7 +5495,7 @@ For an attack event that is not `stunned`, the stage SHALL choose the attacker's
 ---
 ### Requirement: Hero poses
 
-The hero's frame and displacement SHALL be a function of the hero's current action and the time since that action began, computed without React, Pixi or the DOM. A strike SHALL land 225 milliseconds after its attack event. The hero SHALL show:
+The hero's frame and displacement SHALL be a function of the hero's current action and the time since that action began, computed without React, Pixi or the DOM. A strike SHALL land 225 milliseconds after its attack event. In a physical strike the hero SHALL dash forward from its standing place by the distance between the monster's standing x and the hero's standing x minus 92, and by 8 more on the second, fourth and every further even-numbered swing of the same strike. The hero SHALL show:
 
 | Situation | Frames |
 | --- | --- |
@@ -5566,10 +5566,23 @@ A newer action of the hero SHALL replace the one in progress.
 - **WHEN** the hero is defeated and the rest event with `defeated` true is played
 - **THEN** the hero shows the down frame through the rest, and the idle frame when the next encounter is played
 
+#### Scenario: How far the hero dashes
+
+##### Example: the hero stands at x 104
+
+| Monster's standing x | Dash on the 1st and 3rd swing | Dash on the 2nd swing |
+| --- | --- | --- |
+| 304 | 108 | 116 |
+| 292 | 96 | 104 |
+| 287 | 91 | 99 |
+
+- **WHEN** a physical strike of three swings is played against a monster standing at that x
+- **THEN** the hero is displaced to the right by that distance while each swing frame is shown
+
 ---
 ### Requirement: Monster poses
 
-The monster's frame and displacement SHALL be a function of its current action and the time since that action began, computed without React, Pixi or the DOM. A monster's strike SHALL land 225 milliseconds after its attack event. The monster SHALL show:
+The monster's frame and displacement SHALL be a function of its current action and the time since that action began, computed without React, Pixi or the DOM. A monster's strike SHALL land 225 milliseconds after its attack event. The contact point of a lunge SHALL be 66 to the right of the hero's standing x, so a monster standing at x is displaced by 104 + 66 − x at the moment its strike lands. The monster SHALL show:
 
 | Situation | Frames |
 | --- | --- |
@@ -5625,10 +5638,23 @@ A monster with `hover` in its sheet data SHALL be drawn `hover` × 0.5 above the
 - **WHEN** the monster shows that frame at its standing place
 - **THEN** the row at `anchorY` is drawn at that y
 
+#### Scenario: Where a lunge meets the hero
+
+##### Example: the hero stands at x 104
+
+| Monster's standing x | Displacement at the contact point |
+| --- | --- |
+| 304 | −134 |
+| 292 | −122 |
+| 287 | −117 |
+
+- **WHEN** an attack event with `attacker` `Monster` and one physical part is played at time 0 for a monster standing at that x
+- **THEN** at 225 milliseconds the monster's displacement is as in the table, before "Large and hovering monsters keep clear of the edge and the name plate" is applied
+
 ---
 ### Requirement: Skill names over the caster
 
-When the hero casts a skill as an action (a skill event with `caster` `Player`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in large text above the hero's head for one action (0.5 seconds) and SHALL NOT show the dark skill plate. When the monster casts a skill as an action (a skill event with `caster` `Monster`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in the same way above the monster's head, and the monster's name plate SHALL stay visible. The hero's skill name SHALL be centred at x = 130 − (292 − the monster's standing x) and 150 above the ground line, so it moves left by as much as a large monster stands left of 292. The monster's skill name SHALL be centred on the monster's standing x, at a height above the ground line of the larger of 150 and (`hover` + `idleHeight`) × 0.5 + 22. A skill name SHALL be 30px, and 26px when it has five or more characters. A pet's skill, a lasting event and a triggered event SHALL show no name on the stage.
+When the hero casts a skill as an action (a skill event with `caster` `Player`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in large text above the hero's head for one action (0.5 seconds) and SHALL NOT show the dark skill plate. When the monster casts a skill as an action (a skill event with `caster` `Monster`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in the same way above the monster's head, and the monster's name plate SHALL stay visible. The hero's skill name SHALL be centred at x 110 (the hero's standing x + 6) and 150 above the ground line, whatever monster it faces. The monster's skill name SHALL be centred at the smaller of the monster's standing x and a limit set by the name's length — no limit for a name of up to three characters, 301 for four characters, 292 for five or more — so the text stays inside the right edge of the stage while it pops; its height above the ground line SHALL be the larger of 150 and (`hover` + `idleHeight`) × 0.5 + 22. A skill name SHALL be 30px, and 26px when it has five or more characters. A pet's skill, a lasting event and a triggered event SHALL show no name on the stage.
 
 #### Scenario: Whose skills show a name
 
@@ -5645,27 +5671,65 @@ When the hero casts a skill as an action (a skill event with `caster` `Player`, 
 - **WHEN** the skill event is played
 - **THEN** the stage shows the name as in the table, for 0.5 seconds
 
+#### Scenario: Where the skill names are centred
+
+##### Example: names by length and the monster's standing x
+
+| Caster | Name | Monster's standing x | Centre x |
+| --- | --- | --- | --- |
+| Monster | 爆氣 | 304 | 304 |
+| Monster | 鬥氣解放 | 304 | 301 |
+| Monster | 瘟疫的微笑 | 304 | 292 |
+| Monster | 鬥氣解放 | 298 | 298 |
+| Monster | 瘟疫的微笑 | 298 | 292 |
+| Monster | 瘟疫的微笑 | 287 | 287 |
+| Player | 鬥氣解放 | 304 | 110 |
+| Player | 鬥氣解放 | 287 | 110 |
+
+- **WHEN** the skill event is played against a monster standing at that x
+- **THEN** the name is centred at that x
+
 ---
 ### Requirement: Large and hovering monsters keep clear of the edge and the name plate
 
-The monster SHALL stand at x = the smaller of 292 and 390 − 4 − `rightReach` × 0.5, where `rightReach` comes from its sheet data, so no frame of its sprite passes the right edge of the stage; the point where its lunge meets the hero SHALL be computed from where it actually stands. The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name.
+The monster's sheet data SHALL give, for each frame, its right reach — the second number of that frame's pair in `frameReach`: how far the frame's artwork reaches to the right of the frame's horizontal centre, in frame pixels. The monster SHALL stand at x = the smaller of 304 and 386 − 0.5 × the larger of the right reach of its idle frame (0) and of its casting frame (2), without rounding; the frames of its other motions SHALL NOT move where it stands. Whenever a frame is drawn, its horizontal centre SHALL be the smaller of the monster's standing x plus the displacement of its current motion, and 386 − 0.5 × that frame's right reach × the horizontal stretch of the pose at that moment (1 when the pose is not stretched), so no frame passes x 386 of the 390-wide stage even while a pose squashes it wider; a frame too wide for the standing place is moved left only while it is shown. In a stand-off the monster SHALL step back to the right by the smaller of 12 and the room its idle frame has left before x 386 (386 − its standing x − 0.5 × the idle frame's right reach, never less than 0), so a monster already standing against the limit does not step back. The monster's shadow SHALL be centred at the smaller of the monster's standing x and 386 − 0.5 × the right reach of the frame being shown, and SHALL NOT follow the displacement of the motion itself. The points where the hero's dash and the monster's lunge meet SHALL be computed from where the monster stands.
 
-#### Scenario: Where a monster stands, where its plate sits and where the skill names go
+The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name. The name plate SHALL follow the standing x only, not a frame moved left by the limit above.
+
+#### Scenario: Where a monster stands, where its plate sits and where its skill name goes
 
 ##### Example: sheet data to placement
 
-| `rightReach` | `hover` | `idleHeight` | Standing x | Plate left edge | Plate top above the ground line | Monster skill name centre above the ground line | Hero skill name centre x |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 140 | none | 200 | 292 | 218 | 22 | 150 | 130 |
-| 188 | none | 200 | 292 | 218 | 22 | 150 | 130 |
-| 238 | none | 300 | 267 | 193 | 22 | 172 | 105 |
-| 262 | none | 316 | 255 | 181 | 22 | 180 | 93 |
-| 120 | 90 | 160 | 292 | 218 | 22 | 150 | 130 |
-| 150 | 40 | 324 | 292 | 218 | 22 | 204 | 130 |
-| 232 | none | 354 | 270 | 196 | 22 | 199 | 108 |
+| Right reach of frames 0 to 4 (idle, lunge, casting, hit, down) | `hover` | `idleHeight` | Standing x | Plate left edge | Plate top above the ground line | Monster skill name centre above the ground line |
+| --- | --- | --- | --- | --- | --- | --- |
+| 78, 110, 82, 102, 110 | none | 200 | 304 | 230 | 22 | 150 |
+| 156, 192, 188, 110, 262 | none | 316 | 292 | 218 | 22 | 180 |
+| 198, 250, 194, 232, 196 | none | 320 | 287 | 213 | 22 | 182 |
+| 132, 138, 136, 146, 246 | none | 302 | 304 | 230 | 22 | 173 |
+| 120, 120, 120, 120, 120 | 90 | 160 | 304 | 230 | 22 | 150 |
+| 166, 232, 176, 174, 190 | 40 | 324 | 298 | 224 | 22 | 204 |
 
-- **WHEN** an encounter with a monster whose sheet has that data is played and each side casts a skill
-- **THEN** the monster stands at that x, its name plate is placed as in the table, and the two skill names are centred as in the table
+- **WHEN** an encounter with a monster whose sheet has that data is played and the monster casts a skill
+- **THEN** the monster stands at that x, its name plate is placed as in the table, and its skill name is at that height
+
+#### Scenario: A frame too wide for the standing place moves left only while it is shown
+
+##### Example: frame centres
+
+| Right reach of frames 0 to 4 (idle, lunge, casting, hit, down) | Standing x | Frame | Displacement of the motion | Frame centre x | Shadow centre x |
+| --- | --- | --- | --- | --- | --- |
+| 78, 110, 82, 102, 110 | 304 | down (4) | 0 | 304 | 304 |
+| 156, 192, 188, 110, 262 | 292 | down (4) | 0 | 255 | 255 |
+| 132, 138, 136, 146, 246 | 304 | down (4) | 0 | 263 | 263 |
+| 198, 250, 194, 232, 196 | 287 | hit (3) | 0 | 270 | 270 |
+| 198, 250, 194, 232, 196 | 287 | hit (3) | 12 | 270 | 270 |
+| 198, 250, 194, 232, 196 | 287 | lunge (1) | −117 | 170 | 261 |
+| 198, 250, 194, 232, 196 | 287 | lunge (1) | 0 | 261 | 261 |
+| 198, 250, 194, 232, 196 | 287 | idle (0), hopping back | 22 | 287 | 287 |
+| 78, 110, 82, 102, 110 | 304 | idle (0), hopping back | 22 | 326 | 304 |
+
+- **WHEN** the monster shows that frame with that displacement
+- **THEN** the frame's horizontal centre is drawn at that x, the shadow is centred at that x, and the name plate stays at the standing x − 74
 
 #### Scenario: Skill name size by length
 
@@ -5679,3 +5743,16 @@ The monster SHALL stand at x = the smaller of 292 and 390 − 4 − `rightReach`
 
 - **WHEN** the skill's name is shown over its caster
 - **THEN** the text has that size
+
+#### Scenario: A stretched pose and a stand-off stay inside the stage
+
+##### Example: idle right reach, standing x, and the room left
+
+| Idle frame right reach | Standing x | Lunge frame right reach | Stretch | Latest frame centre while crouching at the standing place | Step back in a stand-off |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 304 | 100 | 1.16 | 304 | 12 |
+| 150 | 304 | 150 | 1.16 | 299 | 7 |
+| 198.5 | 286.75 | 250 | 1.16 | 241 | 0 |
+
+- **WHEN** the monster crouches before a lunge with that stretch, or the battle ends in a stand-off
+- **THEN** the frame's centre is at most the value in the table, and the monster steps back by the value in the table
