@@ -72,7 +72,8 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.NotEmpty(body.GetProperty("report").GetProperty("matchups").EnumerateArray());
     }
 
-    // 存基準要算 2 種技能等級 × 5 種分配方式共 10 份報告（單跑約 45 秒、機器忙時 70 秒以上），HttpClient 預設 100 秒太緊
+    // 規格 balance-report「Save then read the baseline」；初級技能、偏力量那一份也要等於現算的，確認每一種組合都存對。
+    // 只有這一條真的存基準。存基準要算 2 種技能等級 × 5 種分配方式共 10 份報告（單跑約 45 秒、機器忙時 70 秒以上），HttpClient 預設 100 秒太緊
     [Fact]
     public async Task Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime()
     {
@@ -84,7 +85,10 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         var saved = await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken);
         var max = await client.GetAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
         var first = await client.GetAsync("/admin/reports/baseline?skillLevel=First", CancellationToken);
+        var firstStrength = await client.GetAsync("/admin/reports/baseline?skillLevel=First&statProfile=strength", CancellationToken);
         var official = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
+        var officialFirstStrength = await client.PostAsJsonAsync(
+            "/admin/reports", new { source = "official", skillLevel = "first", statProfile = "strength" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal(HttpStatusCode.OK, max.StatusCode);
@@ -97,6 +101,9 @@ public class AdminReportTests(MySqlDatabaseFixture database)
             maxBody.GetProperty("report").GetRawText());
         var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("First", firstBody.GetProperty("report").GetProperty("assumptions").GetProperty("skillLevel").GetString());
+        Assert.Equal(
+            (await officialFirstStrength.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetRawText(),
+            (await firstStrength.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("report").GetRawText());
         Assert.True(File.Exists(directories.BaselineFile));
     }
 
@@ -158,22 +165,25 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.NotEqual(balancedReport.GetProperty("matchups").GetRawText(), strengthReport.GetProperty("matchups").GetRawText());
     }
 
-    [Fact]
-    public async Task Baseline_GetReturnsTheReportOfTheRequestedStatProfile()
+    // 規格 balance-report「Baseline per stat profile」：從存好的基準挑出要的那一份；存的內容對不對由 PutThenGet 那一條驗
+    [Theory]
+    [InlineData("?skillLevel=First&statProfile=strength", "First", "strength")]
+    [InlineData("?skillLevel=Max&statProfile=strength", "Max", "strength")]
+    [InlineData("?statProfile=agility", "Max", "agility")]
+    [InlineData("?skillLevel=First", "First", "balanced")]
+    public async Task Baseline_GetReturnsTheReportOfTheRequestedStatProfile(string query, string skillLevel, string statProfile)
     {
         using var directories = new AdminContentDirectories();
+        UseSavedBaseline(directories);
         await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
 
-        var baseline = await client.GetAsync("/admin/reports/baseline?skillLevel=First&statProfile=strength", CancellationToken);
-        var official = await client.PostAsJsonAsync(
-            "/admin/reports", new { source = "official", skillLevel = "first", statProfile = "strength" }, CancellationToken);
+        var response = await directories.CreateClient(factory).GetAsync($"/admin/reports/baseline{query}", CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, baseline.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var assumptions = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("report").GetProperty("assumptions");
         Assert.Equal(
-            (await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetRawText(),
-            (await baseline.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("report").GetRawText());
+            (skillLevel, statProfile),
+            (assumptions.GetProperty("skillLevel").GetString(), assumptions.GetProperty("statProfile").GetString()));
     }
 
     // 規格的情境：能力項目改了以後，舊基準裡沒有新清單的某一種分配方式；這裡直接從基準檔拿掉偏力量的報告
@@ -181,9 +191,9 @@ public class AdminReportTests(MySqlDatabaseFixture database)
     public async Task Baseline_GetForAProfileTheBaselineDoesNotHoldReturnsNotFound()
     {
         using var directories = new AdminContentDirectories();
+        UseSavedBaseline(directories);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
         var root = JsonNode.Parse(File.ReadAllText(directories.BaselineFile))!.AsObject();
         var reports = root["reports"]!.AsArray();
         foreach (var report in reports.Where(report => report!["assumptions"]!["statProfile"]!.GetValue<string>() == "strength").ToList())
