@@ -2,6 +2,7 @@ import {
   MarchRampMilliseconds,
   MarchSpeedPixelsPerSecond,
   MarchStartAfterDefeatMilliseconds,
+  StandOffSealMilliseconds,
 } from "../motion/timings"
 import type { BattleEvent } from "./battleEvents"
 
@@ -15,6 +16,12 @@ export type March = { readonly distance: number; readonly keys: readonly SpeedKe
 export const standingMarch = (now: number): March => ({
   distance: 0,
   keys: [{ at: now, speed: 0 }],
+})
+
+// 剛進舞台或剛換地點
+export const freshMarch = (now: number): March => ({
+  distance: 0,
+  keys: [{ at: now, speed: MarchSpeedPixelsPerSecond }],
 })
 
 // 此刻的速度與走過的距離
@@ -43,6 +50,8 @@ const replaceKeys = (march: March, now: number, ...keys: readonly SpeedKey[]): M
   keys,
 })
 
+const stop = (march: March, now: number) => replaceKeys(march, now, { at: now, speed: 0 })
+
 // 站到 startsAt 才起步
 const startMarching = (march: March, now: number, startsAt: number) =>
   replaceKeys(
@@ -62,13 +71,26 @@ const slowDown = (march: March, now: number) =>
     { at: now + MarchRampMilliseconds, speed: 0 },
   )
 
+// 接回沒看到開頭的等待：住宿站著，其他等速走
+export const resumeMarch = (march: March, now: number, resting: boolean): March =>
+  resting
+    ? stop(march, now)
+    : replaceKeys(march, now, { at: now, speed: MarchSpeedPixelsPerSecond })
+
 // 播出一筆事件
 export const playOnMarch = (march: March, event: BattleEvent, now: number): March => {
   switch (event.type) {
     case "encounter":
+    case "npc":
       return slowDown(march, now)
     case "defeat":
-      return startMarching(march, now, now + MarchStartAfterDefeatMilliseconds)
+      return event.loser === "Monster"
+        ? startMarching(march, now, now + MarchStartAfterDefeatMilliseconds)
+        : stop(march, now)
+    case "timeout":
+      return startMarching(march, now, now + StandOffSealMilliseconds)
+    case "rest":
+      return stop(march, now)
     default:
       return march
   }

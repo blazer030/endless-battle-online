@@ -178,3 +178,5 @@ export const MonsterDefeatFadeMilliseconds = 330
 export const MarchSpeedPixelsPerSecond = 64
 export const MarchRampMilliseconds = 500
 export const MarchStartAfterDefeatMilliseconds = 1_300
+// 膠著的墨章留多久；收掉時怪物開始淡出、主角起步
+export const StandOffSealMilliseconds = 1_400

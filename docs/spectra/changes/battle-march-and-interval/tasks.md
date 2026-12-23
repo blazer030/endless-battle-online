@@ -5,7 +5,7 @@
 ## 2. 行進的純計算（expand）
 
 - [x] 2.1 `frontend/src/game/march.ts` 算出打倒後到遭遇的速度與距離（規格 Marching between fights「From a defeated monster to the next encounter」；design「行進的速度與距離是事件與時間的純函式，放 src/game」）：先寫失敗測試「打倒後 1300 毫秒起步、500 毫秒加速到 64」（表的前五列），讓它通過；再一條「遭遇播出後 500 毫秒減速到停」（後四列）。常數放 `frontend/src/motion/timings.ts`。驗證：`pnpm check` exit 0。
-- [ ] 2.2 [after: 2.1] 行進走到實際收到遭遇為止、剛進舞台就等速走、住宿取消起步、膠著後 1400 毫秒起步（design「走到實際收到遭遇為止，不照場間秒數排」「住宿結束與剛進頁面」）：照規格 Marching between fights 的「The next encounter arrives late」「A stage with nothing played yet」「A rest cancels the start」「After a timeout」「The hero stands still after a rest」各寫一條失敗測試再實作，一次一條。驗證：`pnpm check` exit 0。
+- [x] 2.2 [after: 2.1] 行進走到實際收到遭遇為止、剛進舞台就等速走、住宿取消起步、膠著後 1400 毫秒起步（design「走到實際收到遭遇為止，不照場間秒數排」「住宿結束與剛進頁面」）：照規格 Marching between fights 的「The next encounter arrives late」「A stage with nothing played yet」「A rest cancels the start」「After a timeout」「The hero stands still after a rest」各寫一條失敗測試再實作，一次一條。驗證：`pnpm check` exit 0。
 - [ ] 2.3 [after: 2.2] 逃跑時速度為負、往回 230.4px 再起步（規格 The view follows an escaping hero「The background during an escape」）：照表寫失敗測試（九列）再實作逃跑的關鍵格；逃跑後已播 `rest` 時不起步（design「逃跑後接住宿時，先演完跑回來再上床」）另寫一條。驗證：`pnpm check` exit 0。
 - [ ] 2.4 [after: 2.1] 三層位移與行走起伏的純函式：`layerShift` 照規格 The stage background is three layers that scroll with the march「How far each layer has shifted」四列寫失敗測試（含距離為負的一列）再實作；`walkPose` 一條測試「速度 0 時起伏與前傾都是 0、等速時起伏不超過 4、前傾不超過 0.08」。驗證：`pnpm check` exit 0。
 
