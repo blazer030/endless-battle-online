@@ -1,8 +1,8 @@
 import { useState } from "react"
-import { contentArtCandidates, type ContentCategory } from "../render/contentAssets"
+import { contentArtCandidates, type ContentImageCategory } from "../render/contentAssets"
 
 type Props = {
-  category: ContentCategory
+  category: ContentImageCategory
   assetKey: string
   alt: string
   className?: string

@@ -1,3 +1,7 @@
+import genericJobSheet from "../assets/adventure/generic-job-battle-sprite.json"
+import genericJobArt from "../assets/adventure/generic-job-battle-sprite.webp"
+import genericMonsterSheet from "../assets/adventure/generic-monster-battle-sprite.json"
+import genericMonsterArt from "../assets/adventure/generic-monster-battle-sprite.webp"
 import manifestJson from "../assets/content-manifest.json"
 import battlefieldsPlaceholder from "../assets/placeholders/battlefields.svg"
 import itemsPlaceholder from "../assets/placeholders/items.svg"
@@ -9,8 +13,9 @@ import portraitsPlaceholder from "../assets/placeholders/portraits.svg"
 import roomBackgroundsPlaceholder from "../assets/placeholders/room-backgrounds.svg"
 import roomBadgesPlaceholder from "../assets/placeholders/room-badges.svg"
 import skillsPlaceholder from "../assets/placeholders/skills.svg"
+import type { SpriteSheet } from "../game/battleSprites"
 
-// 內容圖（道具、怪物、技能、職業立繪、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章）放在 R2，清單由 tools/assets 的 import 指令維護
+// 內容圖（道具、怪物、技能、職業立繪、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章、職業與怪物的多格戰鬥圖）放在 R2，清單由 tools/assets 的 import 指令維護
 export const ContentCategories = [
   "portraits",
   "skills",
@@ -22,31 +27,68 @@ export const ContentCategories = [
   "job-scenes",
   "job-backgrounds",
   "job-seals",
+  "job-battle-sprites",
+  "monster-battle-sprites",
 ] as const
 
 export type ContentCategory = (typeof ContentCategories)[number]
 
+// 多格戰鬥圖有格子資料，從 battleSprite 取；其他類別是單張圖，從 contentAsset 取
+export type BattleSpriteCategory = "job-battle-sprites" | "monster-battle-sprites"
+export type ContentImageCategory = Exclude<ContentCategory, BattleSpriteCategory>
+
 export type ContentAsset = { url: string; placeholder: boolean }
 
-// 執行時用的清單：build 時 vite-plugins/slimContentManifest.ts 只留 file
+// 清單裡的格子資料：不會飄的沒有 hover
+export type ManifestSprite = Omit<SpriteSheet, "hover"> & { readonly hover?: number }
+
+// 執行時用的清單：build 時 vite-plugins/slimContentManifest.ts 只留 file 與 sprite
 export type ContentManifest = {
   baseUrl: string
-  assets: Record<string, { file: string }>
+  assets: Record<string, { file: string; sprite?: ManifestSprite }>
 }
 
 // tools/assets 寫出的原檔格式（validateManifest 檢查用）
 export type ContentManifestFile = {
   baseUrl: string
-  assets: Record<string, { file: string; original: string; headY?: number }>
+  assets: Record<
+    string,
+    { file: string; original: string; headY?: number; sprite?: ManifestSprite }
+  >
 }
 
 export const createContentAssets =
-  (manifest: ContentManifest, placeholders: Record<ContentCategory, string>) =>
-  (category: ContentCategory, key: string): ContentAsset => {
+  (manifest: ContentManifest, placeholders: Record<ContentImageCategory, string>) =>
+  (category: ContentImageCategory, key: string): ContentAsset => {
     const entry = manifest.assets[`${category}/${key}`]
     return entry === undefined
       ? { url: placeholders[category], placeholder: true }
       : { url: `${manifest.baseUrl}/${entry.file}`, placeholder: false }
+  }
+
+export type BattleSprite = SpriteSheet & { readonly url: string; readonly generic: boolean }
+
+type GenericSprites = Record<BattleSpriteCategory, { url: string; sprite: ManifestSprite }>
+
+const toGeneric = ({ url, sprite }: GenericSprites[BattleSpriteCategory]): BattleSprite => ({
+  hover: 0,
+  ...sprite,
+  url,
+  generic: true,
+})
+
+export const createBattleSprites =
+  (manifest: ContentManifest, generics: GenericSprites) =>
+  (category: BattleSpriteCategory, key: string): BattleSprite => {
+    const entry = manifest.assets[`${category}/${key}`]
+    return entry?.sprite === undefined
+      ? toGeneric(generics[category])
+      : {
+          hover: 0,
+          ...entry.sprite,
+          url: `${manifest.baseUrl}/${entry.file}`,
+          generic: false,
+        }
   }
 
 // 依序嘗試載入的網址：R2 的圖載入失敗時退回佔位圖
@@ -71,6 +113,34 @@ export const loadFirst = async <T>(
 const isCategory = (text: string): text is ContentCategory =>
   (ContentCategories as readonly string[]).includes(text)
 
+const isPositiveInteger = (value: unknown) => Number.isInteger(value) && Number(value) > 0
+
+// 職業 12 格排 6 欄，怪物 5 格一排
+const spriteLayouts: Record<BattleSpriteCategory, { columns: number; frames: number }> = {
+  "job-battle-sprites": { columns: 6, frames: 12 },
+  "monster-battle-sprites": { columns: 5, frames: 5 },
+}
+
+const isSpriteCategory = (category: ContentCategory): category is BattleSpriteCategory =>
+  category in spriteLayouts
+
+const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite | undefined) => {
+  if (sprite === undefined) return false
+  const { cellWidth, cellHeight, columns, frames, anchorY, hover, idleHeight, rightReach } = sprite
+  const layout = spriteLayouts[category]
+  return (
+    isPositiveInteger(cellWidth) &&
+    isPositiveInteger(cellHeight) &&
+    columns === layout.columns &&
+    frames === layout.frames &&
+    anchorY > 0 &&
+    anchorY <= 1 &&
+    (hover === undefined || (typeof hover === "number" && hover >= 0)) &&
+    idleHeight > 0 &&
+    rightReach > 0
+  )
+}
+
 export const validateManifest = (manifest: ContentManifestFile): string[] => {
   const errors: string[] = []
   if (!/^https:\/\/[^/]+(\/.*[^/])?$/.test(manifest.baseUrl))
@@ -83,12 +153,17 @@ export const validateManifest = (manifest: ContentManifestFile): string[] => {
     else if (!/^[a-z0-9-]+$/.test(key)) errors.push(`${name}：鍵只能用小寫英文、數字與連字號`)
     else if (!new RegExp(`^${name}\\.[0-9a-f]{12}\\.webp$`).test(entry.file))
       errors.push(`${name}：file 應為 ${name}.<12 位十六進位>.webp，實際是 ${entry.file}`)
+    if (isCategory(category)) {
+      if (isSpriteCategory(category)) {
+        if (!isCompleteSprite(category, entry.sprite)) errors.push(`${name}：sprite 不完整`)
+      } else if (entry.sprite !== undefined) errors.push(`${name}：這個類別不能有 sprite`)
+    }
     if (typeof entry.original !== "string") errors.push(`${name}：缺少 original`)
   }
   return errors
 }
 
-const placeholders: Record<ContentCategory, string> = {
+const placeholders: Record<ContentImageCategory, string> = {
   portraits: portraitsPlaceholder,
   skills: skillsPlaceholder,
   items: itemsPlaceholder,
@@ -103,9 +178,20 @@ const placeholders: Record<ContentCategory, string> = {
 
 export const contentAsset = createContentAssets(manifestJson as ContentManifest, placeholders)
 
+const genericSprites: GenericSprites = {
+  "job-battle-sprites": { url: genericJobArt, sprite: genericJobSheet },
+  "monster-battle-sprites": { url: genericMonsterArt, sprite: genericMonsterSheet },
+}
+
+export const battleSprite = createBattleSprites(manifestJson as ContentManifest, genericSprites)
+
+// 戰鬥圖載入失敗時用的通用戰鬥圖
+export const genericBattleSprite = (category: BattleSpriteCategory): BattleSprite =>
+  toGeneric(genericSprites[category])
+
 // placeholder 可換成畫面自己的佔位圖（例如寵物用通用剪影），沒給時用該類的佔位圖
 export const contentArtCandidates = (
-  category: ContentCategory,
+  category: ContentImageCategory,
   key: string,
   placeholder: string = placeholders[category],
 ): string[] => {
@@ -117,11 +203,11 @@ export const contentArtCandidates = (
 }
 
 // 清單裡有沒有這張圖；每次查清單，不先存起來
-export const hasContentArt = (category: ContentCategory, key: string): boolean =>
+export const hasContentArt = (category: ContentImageCategory, key: string): boolean =>
   !contentAsset(category, key).placeholder
 
 // 清單裡某類已有圖的鍵（預先載入畫面會用到的內容圖時用）
-export const contentArtKeys = (category: ContentCategory): string[] =>
+export const contentArtKeys = (category: ContentImageCategory): string[] =>
   Object.keys((manifestJson as ContentManifest).assets)
     .filter((name) => name.startsWith(`${category}/`))
     .map((name) => name.slice(category.length + 1))

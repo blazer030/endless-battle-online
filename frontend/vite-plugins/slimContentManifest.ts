@@ -1,14 +1,17 @@
 import type { Plugin } from "vite"
 
-type ManifestEntry = { file: string }
+type ManifestEntry = { file: string; original?: string; headY?: number; sprite?: object }
 
 type Manifest = { baseUrl: string; assets: Record<string, ManifestEntry> }
 
-// 內容圖清單只留執行時要用的 baseUrl 與每筆的 file（original、headY 是 tools/assets 用的）
+// 內容圖清單只留執行時要用的 baseUrl 與每筆的 file、戰鬥圖的 sprite（original、headY 是 tools/assets 用的）
 export const slimContentManifest = (manifest: Manifest): Manifest => ({
   baseUrl: manifest.baseUrl,
   assets: Object.fromEntries(
-    Object.entries(manifest.assets).map(([name, entry]) => [name, { file: entry.file }]),
+    Object.entries(manifest.assets).map(([name, entry]) => [
+      name,
+      { file: entry.file, ...(entry.sprite === undefined ? {} : { sprite: entry.sprite }) },
+    ]),
   ),
 })
 

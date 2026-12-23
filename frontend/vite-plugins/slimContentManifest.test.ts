@@ -26,4 +26,26 @@ describe("slimContentManifest", () => {
       },
     })
   })
+
+  // 規格 content-assets「The built manifest keeps the sheet data」
+  it("戰鬥圖保留執行時要用的格子資料", () => {
+    const sprite = {
+      cellWidth: 265,
+      cellHeight: 241,
+      columns: 5,
+      frames: 5,
+      anchorY: 0.9048,
+      hover: 90,
+      idleHeight: 160,
+      rightReach: 120,
+    }
+    const file = "monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp"
+
+    expect(
+      slimContentManifest({
+        baseUrl: "https://x",
+        assets: { "monster-battle-sprites/monster-1003": { file, original: "o", sprite } },
+      }).assets,
+    ).toEqual({ "monster-battle-sprites/monster-1003": { file, sprite } })
+  })
 })

@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest"
 import manifestJson from "../assets/content-manifest.json"
 import {
   artCandidates,
+  battleSprite,
   ContentCategories,
+  createBattleSprites,
   createContentAssets,
+  genericBattleSprite,
   loadFirst,
   validateManifest,
   type ContentCategory,
@@ -83,6 +86,77 @@ describe("contentAsset", () => {
   })
 })
 
+// 規格 content-assets「Battle sprite lookup」
+describe("battleSprite", () => {
+  const sheet = {
+    cellWidth: 265,
+    cellHeight: 241,
+    columns: 5,
+    frames: 5,
+    anchorY: 0.9048,
+    idleHeight: 160,
+    rightReach: 120,
+  }
+  const generic = {
+    "job-battle-sprites": {
+      url: "/generic-job.webp",
+      sprite: { ...sheet, columns: 6, frames: 12 },
+    },
+    "monster-battle-sprites": { url: "/generic-monster.webp", sprite: sheet },
+  }
+  const lookup = createBattleSprites(
+    {
+      baseUrl: "https://ebo-assets.blazer030.dev",
+      assets: {
+        "monster-battle-sprites/monster-1003": {
+          file: "monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp",
+          sprite: { ...sheet, hover: 90 },
+        },
+        "monster-battle-sprites/monster-1001": {
+          file: "monster-battle-sprites/monster-1001.0a1b2c3d4e5f.webp",
+          sprite: sheet,
+        },
+      },
+    },
+    generic,
+  )
+
+  it("清單有時回傳網址與那一筆的格子資料", () => {
+    expect(lookup("monster-battle-sprites", "monster-1003")).toEqual({
+      ...sheet,
+      url: "https://ebo-assets.blazer030.dev/monster-battle-sprites/monster-1003.0a1b2c3d4e5f.webp",
+      hover: 90,
+      generic: false,
+    })
+  })
+
+  it("清單沒有時回傳通用戰鬥圖與它自己的格子資料", () => {
+    expect(lookup("job-battle-sprites", "job-13-male")).toEqual({
+      ...sheet,
+      url: "/generic-job.webp",
+      columns: 6,
+      frames: 12,
+      hover: 0,
+      generic: true,
+    })
+  })
+
+  it("沒有 hover 時是 0", () => {
+    expect(lookup("monster-battle-sprites", "monster-1001").hover).toBe(0)
+  })
+
+  it("正式的兩張通用戰鬥圖：職業 12 格、怪物 5 格", () => {
+    expect(genericBattleSprite("job-battle-sprites")).toMatchObject({ frames: 12, generic: true })
+    expect(genericBattleSprite("monster-battle-sprites")).toMatchObject({
+      frames: 5,
+      generic: true,
+    })
+    expect(battleSprite("monster-battle-sprites", "monster-none")).toEqual(
+      genericBattleSprite("monster-battle-sprites"),
+    )
+  })
+})
+
 describe("validateManifest", () => {
   it("格式正確時沒有錯誤", () => {
     expect(validateManifest(manifest)).toEqual([])
@@ -131,6 +205,58 @@ describe("validateManifest", () => {
     })
 
     expect(errors.join("")).toContain("weapons/sword")
+  })
+
+  // 規格 content-assets「Battle sprite entries carry their sheet data」
+  describe("戰鬥圖的格子資料", () => {
+    const sprite = {
+      cellWidth: 265,
+      cellHeight: 241,
+      columns: 5,
+      frames: 5,
+      anchorY: 0.9048,
+      hover: 90,
+      idleHeight: 160,
+      rightReach: 120,
+    }
+    const errorsOf = (name: string, spriteValue: unknown) =>
+      validateManifest({
+        baseUrl: "https://x",
+        assets: {
+          [name]: { file: `${name}.0a1b2c3d4e5f.webp`, original: "o", sprite: spriteValue },
+        },
+      } as unknown as ContentManifestFile)
+
+    it("完整時通過，hover 可以沒有", () => {
+      const withoutHover = { ...sprite, hover: undefined }
+
+      expect(errorsOf("monster-battle-sprites/monster-1003", sprite)).toEqual([])
+      expect(errorsOf("monster-battle-sprites/monster-1003", withoutHover)).toEqual([])
+    })
+
+    it.each([
+      ["沒有 sprite", undefined],
+      ["缺 rightReach", { ...sprite, rightReach: undefined }],
+      ["格寬不是正整數", { ...sprite, cellWidth: 0 }],
+      ["anchorY 超過 1", { ...sprite, anchorY: 90 }],
+      ["怪物不是 5 格", { ...sprite, frames: 6 }],
+      ["hover 是文字", { ...sprite, hover: "90" }],
+    ])("%s時列出錯誤", (_, value) => {
+      expect(errorsOf("monster-battle-sprites/monster-1003", value).join("")).toContain(
+        "monster-battle-sprites/monster-1003",
+      )
+    })
+
+    it("職業要是 6 欄 12 格", () => {
+      expect(errorsOf("job-battle-sprites/job-6-male", sprite)).toHaveLength(1)
+      expect(
+        errorsOf("job-battle-sprites/job-6-male", { ...sprite, columns: 6, frames: 12 }),
+      ).toEqual([])
+    })
+
+    it("其他類別不能有 sprite", () => {
+      expect(errorsOf("monsters/monster-1003", sprite)).toHaveLength(1)
+    })
   })
 
   // 規格 content-assets：A job icon entry is rejected
