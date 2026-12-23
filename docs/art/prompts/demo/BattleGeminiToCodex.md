@@ -574,3 +574,38 @@ C 張加：
 ```text
 The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls, the staff lies flat on the ground and both hands are empty; the rope belt ends and the book hang only at her front, nothing dangles at her back. In the top-right cell (victory) the staff stands perfectly upright in her raised left fist. In the bottom-left cell (drinking a potion) her eyes are closed happily like ^ ^ and the bottle has NO cork.
 ```
+
+### 男咒術師（2026-12-23，動作混用三個職業）
+
+使用者：「可以，換上」。沒有單一職業能整組照用，從定案切格挑動作拼成一套模板；三張各產一次，執行 `run-hxm.sh`（Codex low，90 秒）。
+
+- 動作模板 `gemini/hexer-m-posemix/`：待機＝男劍士，施法、舉起＝男術士，其餘 8 格＝男盜賊（同樣單手拿短武器）。各職業的切格本來就是同一個比例，直接複製成 cell0～10 即可；`make.py hexer-m-posemix hxmtpl`。
+- 圖 2：他現用的 Codex 待機格（`hxmstyle-codex-idle.png`）。
+- 提示詞重點：短杖每格一樣長、握在尾端、骷髏在遠端；借長杖的格子要寫「拳頭後面那段杖不存在」；破披肩不是披風。
+- 後製：`run-post.sh hxmcfg hexer-m-posemix hexer-m`（335×317，anchor 0.9306）；膚色三張一致，不用校正。C 張右下空格有一塊白底，切格時自動去掉。
+- 倒下左眼最外圈是閉合的圓、腰上的小玻璃瓶沒畫；已告訴使用者，照樣定案。
+- 上線（素材庫 v678）：換檔改用 `assetlib/swap-hero.py`；舊現用 c15d9da8… 移到備用（`patch-hexer-m-old-spare.py`）；備份 `heroes-before-codex-hexer-m/`、`extra-before-codex-hexer-m/`。
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: poses in a 2-column × 2-row grid, acted out by OTHER characters of our game (a rogue, a swordsman or a mage). It is ONLY for the poses: take NOTHING of their looks — no cape, no armor, no gloves, no boots, no trousers, no belt pouches, no dagger, no sword, no long staff, no crystal. Image 2 shows WHO to draw: our game's own drawing of our young male hexer. Redraw image 1 as ONE new 2×2 sprite sheet, every cell showing this same hexer. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and the weapon: where it is, which way it points and which hand grips it. Do not invent new poses. But draw him exactly the way image 2 draws him: image 2's big round face and small solid black oval dot eyes (no eye whites, no lashes), its short tousled hair, no hat, the hood always down around the neck, its big head on a short slim body — about 3 heads tall, the same proportions as image 2 — its soft warm-brown hand-drawn lines and its muted colors (dark desaturated grey-teal hair; a dusty plum-purple hooded robe with a ragged, torn hem ending at the shins; moss-green lining showing at the front opening and at the wide torn cuffs; a short, ragged dark-brown shawl lying around the shoulders and ending at the elbows; a tan rope belt with one hanging rope end, two tiny bone charms and two small glass vials at his front; grey bandage wraps around the shins; tan rope sandals on bare toes; bare hands). The shawl is short and lies close on his shoulders: it is NOT a cape or a cloak, nothing long hangs or flies behind his back; the robe hem only sways a little with the pose. Expressions use the short eyebrows, a small simple mouth and the blush; the eye dots never change except where a cell says so; in calm cells the eyebrows are relaxed, not frowning. His only weapon is the one from image 2, which replaces the weapon of image 1: ONE SHORT wand, a thin, slightly crooked dark-brown wooden stick with one small bone-white skull on its far end. The wand is short — in every cell the same length as in image 2, about as long as his arm, never a long staff — and the skull has the same small size in every cell. His fist always grips it close to the plain end, so only a tiny bit of plain wood sticks out behind the fist, and the skull is at the far end, where the blade tip or the crystal is in image 1. No second wand; the other hand is empty. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear margin on every side; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks, no magic glow.
+```
+
+A 張加：
+
+```text
+In the top-left cell (idle) he stands relaxed, and the hand low at his front holds the wand pointing diagonally up to the right, as the sword does in image 1. In the top-right cell (walking) the wand hangs low in the same hand, pointing forward and down. In the bottom-left cell (casting) the arm is stretched forward and the short wand points diagonally up to the right with the skull at the top; the staff part BEHIND the fist in image 1 does not exist here; the other hand is open and empty at waist height. In the bottom-right cell (wind-up) the fist is raised above and behind the head and the short wand points up; the staff part below the fist in image 1 does not exist here.
+```
+
+B 張加：
+
+```text
+In the top-left cell (strike) the arm is stretched straight forward and the wand points straight forward, skull at the front. In the bottom-left cell (hit) his eyes are squeezed shut, drawn as > <. In the bottom-right cell (dodge) the wand is held in front of the chest, as the dagger is in image 1.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical spiral swirls (one continuous line winding inwards, not closed rings), the wand lies flat on the ground in front of him and both hands are empty. In the top-right cell (victory) the wand points straight up in his raised fist, skull at the top. In the bottom-left cell (drinking a potion) his eyes are closed happily like ^ ^, the round bottle of red potion has NO cork, and the wand hangs low in his other hand.
+```
