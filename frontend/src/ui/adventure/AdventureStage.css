@@ -1069,24 +1069,39 @@ img.adventure-pet--guarding {
 /* 逃跑：主角跑出去時腳邊揚起的一團塵土，跑的位移與影子由元件每一幀寫 */
 .adventure-dust {
   position: absolute;
-  left: calc(var(--adventure-hero-x) + var(--adventure-dust-shift) + 14px);
-  top: calc(var(--adventure-ground-line) - 14px);
-  width: 22px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgb(var(--adventure-dust-rgb) / 0.7);
-  opacity: 0;
-  animation: adventure-dust var(--adventure-dust-duration) ease-out;
+  left: calc(var(--adventure-hero-x) + var(--adventure-dust-shift) + 34px);
+  top: calc(var(--adventure-ground-line) - 6px);
 }
 
-@keyframes adventure-dust {
+.adventure-dust i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid rgb(var(--adventure-dust-rgb));
+  border-radius: 50%;
+  background: var(--adventure-bubble);
+  opacity: 0;
+  animation:
+    adventure-dust-spread var(--adventure-dust-duration) var(--adventure-dust-delay)
+      cubic-bezier(0.215, 0.61, 0.355, 1),
+    adventure-dust-fade var(--adventure-dust-duration) var(--adventure-dust-delay)
+      cubic-bezier(0.55, 0.085, 0.68, 0.53);
+}
+
+@keyframes adventure-dust-spread {
   from {
-    opacity: 0.8;
-    transform: scale(0.6);
+    transform: scale(0.5);
+  }
+  to {
+    transform: translate(var(--adventure-dust-drift));
+  }
+}
+
+@keyframes adventure-dust-fade {
+  from {
+    opacity: 0.9;
   }
   to {
     opacity: 0;
-    transform: scale(1.6) translateX(12px);
   }
 }
 

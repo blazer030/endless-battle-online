@@ -160,6 +160,31 @@ const BedHeight = 255 * 0.44
 const BedCenter = { x: 0.4128, y: 0.9294 }
 const BedCenterX = HeroStandingX - 24
 
+// 逃跑的三團煙塵，每團五個圓：從腳邊飄到哪裡（往右、往下為正）、散開後的半徑
+const DustPuffs = [
+  [
+    [0.4, -9.2, 10.6],
+    [4.3, -9.6, 11.8],
+    [11.2, -9.7, 11.8],
+    [16.5, -7.3, 9.6],
+    [15.1, -6.2, 8.5],
+  ],
+  [
+    [7, -9.8, 10.8],
+    [-5.1, -12.4, 11],
+    [20.3, -6.3, 7.7],
+    [12.4, -7.4, 10],
+    [7.9, -6.7, 6.5],
+  ],
+  [
+    [-0.1, -14.7, 7.2],
+    [7.7, -6.9, 10.2],
+    [13.9, -12.2, 11.5],
+    [1.2, -11.9, 9.2],
+    [-1.4, -9.6, 10.3],
+  ],
+] as const
+
 const durations = {
   "--adventure-action-duration": `${AdventureActionMilliseconds}ms`,
   "--adventure-drop-duration": `${DropFloatMilliseconds}ms`,
@@ -449,14 +474,31 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
       )}
       {state.playerEscaped && (
         <>
-          {escapeDust.map(({ at, dx }) => (
-            <i
+          {escapeDust.map(({ at, dx }, puff) => (
+            <div
               key={at}
               className="adventure-dust"
               style={
-                { "--adventure-dust-shift": `${dx}px`, animationDelay: `${at}ms` } as CSSProperties
+                {
+                  "--adventure-dust-shift": `${dx}px`,
+                  "--adventure-dust-delay": `${at}ms`,
+                } as CSSProperties
               }
-            />
+            >
+              {DustPuffs[puff].map(([x, y, radius]) => (
+                <i
+                  key={`${x} ${y}`}
+                  style={
+                    {
+                      width: radius * 2,
+                      height: radius * 2,
+                      margin: -radius,
+                      "--adventure-dust-drift": `${x}px, ${y}px`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
           ))}
         </>
       )}
