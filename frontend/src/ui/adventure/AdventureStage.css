@@ -176,17 +176,6 @@
   }
 }
 
-/* 掉落、喝藥、擋 N 共用的飄字 */
-.adventure-damage {
-  position: absolute;
-  opacity: 0;
-  font-family: var(--font-number);
-  font-size: 26px;
-  font-weight: 700;
-  white-space: nowrap;
-  animation: adventure-damage var(--adventure-action-duration) forwards;
-}
-
 /* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
    動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
 /* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌 */

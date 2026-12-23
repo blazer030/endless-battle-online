@@ -87,8 +87,7 @@ export const DropFloatMilliseconds = 3_000
 export const LevelUpMilliseconds = 3_000
 // 升級期間狀態框的 Lv 一明一暗的週期
 export const LevelGlowPulseMilliseconds = 1_000
-// 怪物被打倒後淡出、名牌收起
-export const MonsterFadeMilliseconds = 1_000
+// 怪物被打倒後名牌收起；量條與膠著後退的過渡
 export const PlateFadeMilliseconds = 600
 // 住宿牌與下一場倒數牌的倒數一秒跳一次
 export const RestCountdownTickMilliseconds = 1_000

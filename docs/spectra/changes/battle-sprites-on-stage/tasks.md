@@ -54,7 +54,7 @@
 
 ## 7. 規格與程式對齊的收尾
 
-- [ ] 7.1 〔結構性〕清掉被取代的常數與樣式（design「舞台維持 React DOM，姿勢算在 src/game」）：`timings.ts` 與 `AdventureStage.css` 裡沒有人用的動畫常數、keyframes、CSS 變數刪掉，`theme.css` 沒有留下沒人用的變數；行為不變。驗證：`pnpm check` 前後都綠（含 `theme.test.ts`）；單獨以結構性變更 commit。
+- [x] 7.1 〔結構性〕清掉被取代的常數與樣式（design「舞台維持 React DOM，姿勢算在 src/game」）：`timings.ts` 與 `AdventureStage.css` 裡沒有人用的動畫常數、keyframes、CSS 變數刪掉，`theme.css` 沒有留下沒人用的變數；行為不變。驗證：`pnpm check` 前後都綠（含 `theme.test.ts`）；單獨以結構性變更 commit。
 
 ## 8. 實機確認
 
@@ -65,4 +65,4 @@
 ## 9. 收尾
 
 - [ ] 9.1 八組舊版職業用通用職業圖的確認（Requirement: Generic battle sprites；design「舊版八組先用通用職業圖」）：用祈禱師、格鬥家、馴獸師、咒術師各進一次冒險頁。驗證：四張截圖裡主角都是兜帽小人，名牌與戰報是真實職業與名稱，主控台沒有未處理的錯誤。
-- [ ] 9.2 `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`，以通知的 exit code 為準）。
+- [x] 9.2 `./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`，以通知的 exit code 為準）。
