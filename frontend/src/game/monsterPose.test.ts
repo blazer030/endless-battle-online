@@ -45,6 +45,29 @@ describe("怪物出手", () => {
     expect(poseAt(motion, 500)).toMatchObject({ frame: 0, dx: 0, dy: 0 })
   })
 
+  // 規格 adventure-screen「A two-strike lunge continues」
+  it("相隔 250 毫秒的兩下接成一次撲擊：停在接觸點打第二下才回去", () => {
+    const motion = played(
+      [0, attack({ attacker: "Monster" })],
+      [250, attack({ attacker: "Monster" })],
+    )
+
+    for (const now of [225, 250, 300, 400, 475, 549])
+      expect(poseAt(motion, now)).toMatchObject({ frame: 1, dx: -102, scaleY: 1 })
+    expect(poseAt(motion, 749).frame).toBe(1)
+    expect(poseAt(motion, 750)).toMatchObject({ frame: 0, dx: 0, dy: 0 })
+  })
+
+  it("回位途中再出手，重新蓄力", () => {
+    const motion = played(
+      [0, attack({ attacker: "Monster" })],
+      [300, attack({ attacker: "Monster" })],
+    )
+
+    expect(poseAt(motion, 300)).toMatchObject({ frame: 1, dx: 0 })
+    expect(poseAt(motion, 525)).toMatchObject({ frame: 1, dx: -102 })
+  })
+
   it("撲擊的接觸點照怪物實際站的地方", () => {
     const motion = played([0, attack({ attacker: "Monster" })])
 

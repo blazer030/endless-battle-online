@@ -39,7 +39,9 @@ const Frame = { lunge: 1, casting: 2, hit: 3, down: 4 } as const
 
 // flash 是受擊白閃的強度
 type MonsterAction = { readonly startsAt: number } & (
-  | { readonly type: MonsterAttackMotion | "hop" | "defeated" }
+  | { readonly type: "cast" | "hop" | "defeated" }
+  // lastImpact 是最後一下命中的時刻（從動作開始算）
+  | { readonly type: "lunge"; readonly lastImpact: number }
   | { readonly type: "hit"; readonly flash: number }
 )
 
@@ -53,9 +55,17 @@ const ContactGap = 66
 
 // 魔法命中的白閃減弱，之後的特效才看得到
 const MagicFlash = 0.4
-// 蓄力壓扁、跳到接觸點命中、停一下、跳回
-const lungePose = (elapsed: number, contact: number): Pose | null => {
-  if (elapsed >= AdventureActionMilliseconds) return null
+
+// 撲擊從接觸點跳回站位要多久
+const LungeReturnMilliseconds =
+  AdventureActionMilliseconds - StrikeImpactDelayMilliseconds - MonsterLungeHoldMilliseconds
+
+const lungeLeaves = (lastImpact: number) => lastImpact + MonsterLungeHoldMilliseconds
+
+// 蓄力壓扁、跳到接觸點命中、停到最後一下打完、跳回
+const lungePose = (elapsed: number, lastImpact: number, contact: number): Pose | null => {
+  const leaves = lungeLeaves(lastImpact)
+  if (elapsed >= leaves + LungeReturnMilliseconds) return null
   const lunging = { ...still, frame: Frame.lunge }
   if (elapsed < MonsterLungeCrouchMilliseconds) {
     const crouch = elapsed / MonsterLungeCrouchMilliseconds
@@ -69,9 +79,8 @@ const lungePose = (elapsed: number, contact: number): Pose | null => {
     )
     return { ...lunging, dx: contact * easeInOut(leap), dy: -42 * arc(leap) }
   }
-  const leaves = StrikeImpactDelayMilliseconds + MonsterLungeHoldMilliseconds
   if (elapsed < leaves) return { ...lunging, dx: contact }
-  const back = progress(elapsed, leaves, AdventureActionMilliseconds - leaves)
+  const back = progress(elapsed, leaves, LungeReturnMilliseconds)
   return { ...lunging, dx: contact * (1 - easeInOut(back)), dy: -26 * arc(back) }
 }
 
@@ -110,7 +119,7 @@ const defeatedPose = (elapsed: number): Pose =>
 const actionPose = (action: MonsterAction, elapsed: number, contact: number): Pose | null => {
   switch (action.type) {
     case "lunge":
-      return lungePose(elapsed, contact)
+      return lungePose(elapsed, action.lastImpact, contact)
     case "cast":
       return elapsed >= AdventureActionMilliseconds ? null : { ...still, frame: Frame.casting }
     case "hit":
@@ -120,6 +129,25 @@ const actionPose = (action: MonsterAction, elapsed: number, contact: number): Po
     case "defeated":
       return defeatedPose(elapsed)
   }
+}
+
+// 還在前往或停在接觸點時再出手就接成下一下，不重新蓄力；已經在回位就重新起手
+const withAttack = (
+  motion: MonsterMotion,
+  type: MonsterAttackMotion,
+  now: number,
+): MonsterMotion => {
+  if (type === "cast") return startAction(motion, { type, startsAt: now }, now)
+  const current = currentAction(motion, now)
+  if (current?.type === "lunge" && now - current.startsAt < lungeLeaves(current.lastImpact)) {
+    const lastImpact = now - current.startsAt + StrikeImpactDelayMilliseconds
+    return motion.map((action) => (action === current ? { ...current, lastImpact } : action))
+  }
+  return startAction(
+    motion,
+    { type, startsAt: now, lastImpact: StrikeImpactDelayMilliseconds },
+    now,
+  )
 }
 
 const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMotion => {
@@ -146,7 +174,7 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
             now,
           )
     case "monsterAttack":
-      return startAction(motion, { type: cue.motion, startsAt: now }, now)
+      return withAttack(motion, cue.motion, now)
     case "skill":
       return cue.caster === "monster"
         ? startAction(motion, { type: "cast", startsAt: now }, now)

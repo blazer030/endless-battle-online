@@ -156,6 +156,27 @@ describe("AdventureStage", () => {
     },
   )
 
+  // 怪物的兩下接成一次撲擊，主角仍各挨一下、各跳一個數字
+  it("AdventureStage_HitsTheHeroTwice_WhenAMonsterLungeContinues", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    loadSprites()
+    act(() => play([attack({ attacker: "Monster", damage: 21 })]))
+    act(() => vi.advanceTimersByTime(250))
+    expect(frameOf("主角")).toBe("6")
+    act(() => play([attack({ attacker: "Monster", damage: 22 })]))
+
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + 150))
+
+    // 第一下的受擊格在 565 毫秒就結束，625 毫秒還是受擊格表示第二下也打到了
+    expect(frameOf("主角")).toBe("6")
+    expect(frameOf("史萊姆")).toBe("1")
+    for (const damage of [21, 22])
+      expect(screen.getByText(damage).style.getPropertyValue("--adventure-damage-line-delay")).toBe(
+        "225ms",
+      )
+  })
+
   it("AdventureStage_DropsTheHealthBarAndFloatsTheDamage_WhenTheHeroHits", () => {
     renderStage()
     act(() => play([encounter()]))
