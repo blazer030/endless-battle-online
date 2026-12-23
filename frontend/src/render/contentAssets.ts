@@ -190,7 +190,8 @@ const placeholders: Record<ContentImageCategory, string> = {
   "job-seals": jobSealsPlaceholder,
 }
 
-// JSON 匯入的型別分不出成對的數字；內容由 contentAssets.test.ts 用 validateManifest 檢查
+// JSON 匯入的型別分不出成對的數字，清單與下面兩張通用圖都要轉型；
+// 內容由 contentAssets.test.ts 用 validateManifest 的同一套規則檢查
 const manifest = manifestJson as unknown as ContentManifest
 
 export const contentAsset = createContentAssets(manifest, placeholders)

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import genericJobSheet from "../assets/adventure/generic-job-battle-sprite.json"
+import genericMonsterSheet from "../assets/adventure/generic-monster-battle-sprite.json"
 import manifestJson from "../assets/content-manifest.json"
 import {
   artCandidates,
@@ -350,6 +352,24 @@ describe("validateManifest", () => {
 
   it("正式清單格式正確", () => {
     expect(validateManifest(manifestJson as unknown as ContentManifestFile)).toEqual([])
+  })
+
+  // 通用戰鬥圖不在清單裡，格子資料用同一套規則檢查
+  it.each([
+    ["job-battle-sprites", genericJobSheet],
+    ["monster-battle-sprites", genericMonsterSheet],
+  ])("%s 的通用戰鬥圖格子資料完整", (category, sprite) => {
+    const assets = {
+      [`${category}/generic`]: {
+        file: `${category}/generic.0a1b2c3d4e5f.webp`,
+        original: "o",
+        sprite,
+      },
+    }
+
+    expect(
+      validateManifest({ baseUrl: "https://x", assets } as unknown as ContentManifestFile),
+    ).toEqual([])
   })
 })
 
