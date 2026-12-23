@@ -1,5 +1,8 @@
+// 一格的中線到圖案最左、最右的距離（格內 px）；沒跨過中線的那一邊是負數
+export type FrameReach = readonly [left: number, right: number]
+
 // 戰鬥圖的格子資料（格內 px）。idleHeight 是待機格最高的不透明列到腳底線的距離，
-// rightReach 是所有格裡最右的不透明欄到格中線的距離，hover 是飄浮的高度
+// frameReach 是每格的左伸與右伸，rightReach 是所有格裡最右的不透明欄到格中線的距離，hover 是飄浮的高度
 export type SpriteSheet = {
   readonly cellWidth: number
   readonly cellHeight: number
@@ -8,6 +11,7 @@ export type SpriteSheet = {
   readonly anchorY: number
   readonly hover: number
   readonly idleHeight: number
+  readonly frameReach?: readonly FrameReach[]
   readonly rightReach: number
 }
 

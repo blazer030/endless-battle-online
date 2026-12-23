@@ -95,6 +95,13 @@ describe("battleSprite", () => {
     frames: 5,
     anchorY: 0.9048,
     idleHeight: 160,
+    frameReach: [
+      [92, 96],
+      [130, 120],
+      [88, 104],
+      [90, 98],
+      [110, 118],
+    ] as const,
     rightReach: 120,
   }
   const generic = {
@@ -234,9 +241,26 @@ describe("validateManifest", () => {
       expect(errorsOf("monster-battle-sprites/monster-1003", withoutHover)).toEqual([])
     })
 
+    // 規格「A sprite without per-frame reach is incomplete」
+    it("每格的左右伸齊全時通過", () => {
+      const measured = {
+        ...sprite,
+        rightReach: undefined,
+        frameReach: [
+          [92, 96],
+          [130, 120],
+          [88, 104],
+          [90, 98],
+          [110, 118],
+        ],
+      }
+
+      expect(errorsOf("monster-battle-sprites/monster-1003", measured)).toEqual([])
+    })
+
     it.each([
       ["沒有 sprite", undefined],
-      ["缺 rightReach", { ...sprite, rightReach: undefined }],
+      ["rightReach 與 frameReach 都沒有", { ...sprite, rightReach: undefined }],
       ["格寬不是正整數", { ...sprite, cellWidth: 0 }],
       ["anchorY 超過 1", { ...sprite, anchorY: 90 }],
       ["怪物不是 5 格", { ...sprite, frames: 6 }],

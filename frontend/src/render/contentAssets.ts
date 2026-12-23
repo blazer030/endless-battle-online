@@ -126,9 +126,29 @@ const isSpriteCategory = (category: ContentCategory): category is BattleSpriteCa
 
 const isPositiveNumber = (value: unknown) => typeof value === "number" && value > 0
 
+// 每格一組左伸與右伸，至少一格跨過中線右邊
+const isCompleteReach = (frameReach: unknown, frames: number) =>
+  Array.isArray(frameReach) &&
+  frameReach.length === frames &&
+  frameReach.every(
+    (pair) =>
+      Array.isArray(pair) && pair.length === 2 && pair.every((value) => typeof value === "number"),
+  ) &&
+  frameReach.some(([, right]) => right > 0)
+
 const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite | undefined) => {
   if (sprite === undefined) return false
-  const { cellWidth, cellHeight, columns, frames, anchorY, hover, idleHeight, rightReach } = sprite
+  const {
+    cellWidth,
+    cellHeight,
+    columns,
+    frames,
+    anchorY,
+    hover,
+    idleHeight,
+    frameReach,
+    rightReach,
+  } = sprite
   const layout = spriteLayouts[category]
   return (
     isPositiveInteger(cellWidth) &&
@@ -139,7 +159,7 @@ const isCompleteSprite = (category: BattleSpriteCategory, sprite: ManifestSprite
     anchorY <= 1 &&
     (hover === undefined || (typeof hover === "number" && hover >= 0)) &&
     isPositiveNumber(idleHeight) &&
-    isPositiveNumber(rightReach)
+    (isPositiveNumber(rightReach) || isCompleteReach(frameReach, frames))
   )
 }
 
