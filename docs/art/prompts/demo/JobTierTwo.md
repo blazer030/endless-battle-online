@@ -246,7 +246,13 @@ FABRIC a fitted, high-collared midnight-indigo long coat that opens below the wa
 FABRIC ragged, layered plum-purple and moss-green linen robes with frayed, uneven hems, the hood down, a tattered dark shawl; ARMOR none; FEET bare feet wrapped in grey linen bandages, in simple rope-soled sandals (no boots); BELT a knotted rope cord hung with bone charms, wooden beads and small corked glass vials (no leather belt, no satchel); WEAPON a short crooked black wooden wand tipped with a small carved skull in his right hand (no glow, no smoke, no light effects around it), a small stoppered green glass vial in his left hand
 ```
 
-**刺客・男**（`m-assassin`）job：assassin
+**刺客・男**（`m-assassin`）2026-12-24 定案：大衣單劍版（完整提示詞在 [JobTierTwoManual.md](JobTierTwoManual.md)）
+
+```text
+FABRIC a tailored matte black long coat with a tall open standing collar, dusky purple lapels and dusky purple lining, worn open in front, fitted at the waist, its skirts reaching just below the knee and hanging quietly; under it a fitted dusky plum waistcoat with a row of small dark buttons over a pale off-white linen shirt with a small soft cravat, close-fitting dark charcoal breeches, thin black gloves; ARMOR none; FEET tall, soft, plain matte black leather boots reaching just below the knee, no laces, no buckles, no brown anywhere; BELT one narrow plain black belt; WEAPON exactly one sword and nothing else: a short, slender, straight thrusting sword held in his right hand, its narrow plain steel blade about as long as his forearm and only about one finger wide, a tiny simple steel crossguard, a short black-wrapped grip, no scabbard, no second blade, no gems, no glow.
+```
+
+**刺客・男・第三版**（`m-assassin-v3`，已換掉）job：assassin
 
 ```text
 FABRIC a close-fitting matte black and charcoal cloth wrap top that ends at the hips (no coat, no tabard, no coat tails or skirt panels, nothing hanging below the hips except the sash ends), over fitted black trousers, wrapped tight with cloth bindings, a dusky purple cloth face mask pulled up over his nose and mouth so only his eyes and brows show, the hood down; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so he stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
@@ -342,6 +348,16 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 - 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
 - 女刺客第二版（`raw2/f-assassin.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
 - 女騎士重產（使用者：「她還是用皮靴」）：沿用現用女騎士的設計（藍色罩袍、白盾紋、半披風、藍白鳶盾、長劍劍尖朝下），腿腳改成全身鋼甲靴、不要皮靴，皮腰帶改白布劍帶（跟男騎士一致），雙肩護肩。
-- 男刺客第三版（`raw2/m-assassin.png`）沒有下擺，取代第二版。
+- 男刺客第三版（`raw2/m-assassin-v3.png`）沒有下擺，取代第二版。
 - 騎士的半披風只垂在一側，使用者覺得怪、「二階先不要披風」：男女騎士的提示詞都拿掉半披風，明寫不要披風（罩袍是唯一的布層）。使用者決定只有騎士不要披風，其他職業的披風、披肩照舊。
 - 男女騎士沒有披風的版本（`raw2/m-knight.png`、`raw2/f-knight.png`）取代前一版。2026-12-12 二階男女 20 張都有了（`raw2/`），素材庫「職業」頁成對排好；都還沒匯入遊戲。
+
+### 男刺客第四版（2026-12-24 定案）
+
+- 起因：畫戰鬥圖時使用者想把面罩拿掉、換另一種武器，立繪先重做，戰鬥圖之後照新造型重出。
+- 試過而沒採用：露臉輕裝＋袖劍（「沒有刺客的感覺」）、兜帽、長圍巾、高領短外套、大衣雙劍張開站（「好像沒有暗殺者的感覺」，問題在姿勢）。安靜站著、劍垂在身側的姿勢才對。
+- 雙劍改單劍：第二把在圖裡沒有手拿著；使用者說單手拿劍也可以。
+- 提示詞要求「更瘦、窄肩」的那版頭顯得大，使用者說身形不應該變太多；用程式把身體拉寬會變胖。最後照其他職業的做法，只附 `ref-warrior.png` 當畫風、臉、身形的基準，造型全用文字寫，比例就對了。**之後的職業立繪都照這個做法，不附別版的刺客圖。**
+- Gemini 的劍還是畫成長劍、眼睛偏橘紅，產完用程式修：劍長 ×0.60、寬 ×0.52，舊劍的影子一起清掉，虹膜調回金黃（`.design-work/work/tier2-portraits/hb/` 的 `thin4.py` → `eye3.py` → `fix3.py`，原圖 `hb/user-v3.webp`）。
+- 定稿：`raw2/m-assassin.png`（1036×1036）與 `out/tier2-lib/m-assassin.png`（1000×1000），真透明；第三版留 `-v3`。
+- 女刺客還是蒙面雙刀的舊造型，之後照這個方向另外設計。
