@@ -515,7 +515,7 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
 - 執行 `run-prm.sh`：Codex low、三張並行 80～120 秒，直接出透明底。
 - **後製**：`post.py prmcfg src=archmage-m-codexfromgem` → `post11.py … trial-prmcfg-priest-m`（375×340，anchor 0.9206）。`post.py` 這次加了三件事：透明底直接用它的 alpha；杖環中間被填白的挖空（倒下、勝利、喝藥三格）；依整塊人物切格，杖尖超出格線也不會被切平。
 - 膚色中位數 A (251,203,163)、B (251,206,167)、C (251,203,161)，三張一致，不用校正。
-- **男祈禱師上線**（素材庫 v673）：舊現用 b74002b2… 移到備用（`patch-priest-m-old-spare.py`）；備份 `heroes-before-codex-priest-m/`、`extra-before-codex-priest-m/`。先前出的 Gemini 包（`out/prompt-pack-11-priest-m/`）沒有用到。
+- **男祈禱師上線**（素材庫 v675）：舊現用 b74002b2… 移到備用（`patch-priest-m-old-spare.py`）；備份 `heroes-before-codex-priest-m/`、`extra-before-codex-priest-m/`。先前出的 Gemini 包（`out/prompt-pack-11-priest-m/`）沒有用到。
 
 三張共用：
 
