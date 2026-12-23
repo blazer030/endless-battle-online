@@ -71,3 +71,12 @@
 
 - [x] 10.1 怪物多段攻擊接續撲擊（Requirement: Monster poses）：撲擊還在前往或停在接觸點時再來一筆怪物出手，就接成下一下、不重新蓄力；回位途中再來才重新起手（同主角 withAttack 的規則）。先寫失敗的 vitest（規格「A two-strike lunge continues」，`monsterPose.test.ts`），再實作。驗證：測試通過；現有「A lunge」等情境仍綠。
 - [x] 10.2 匯入拒絕量不出正值的戰鬥圖（Requirement: Battle sprite sheets）：`idleHeight` 或 `rightReach` 不大於 0 時丟 `AssetError`、不上傳、不改清單。先寫失敗的 vitest（`spriteSheet.test.ts`：待機格不透明處都在腳底線以下；所有格不透明處都在中線左邊），再實作。驗證：測試通過，`cd tools/assets && pnpm check` 綠。
+
+## 11. 實機確認後的調整（2026-12-23）
+
+變更註記：8.2 原本要驗「名牌沒被待機的圖蓋住、名牌沒有頂到上方的列」，名牌改放腳邊後這兩項不再適用，改驗 11.3 的項目；5.2、6.4 已完成的名牌位置（頂邊 194～230、左緣 x − 70）由 11.1、11.2 取代。
+
+- [ ] 11.1 怪物站位之外的擺放改照新規則算（Requirement: Large and hovering monsters keep clear of the edge and the name plate；Skill names over the caster；design「太大的怪物用量出來的數字讓位」）：`monsterPlacement` 回名牌左緣＝x − 74、名牌頂邊固定在地面線上 22，另回怪物技能名中心高度 max(150, (hover + idleHeight) × 0.5 + 22) 與主角技能名中心 x＝130 − (292 − x)；舊的 plateTop 公式刪掉。先把 `battleSprites.test.ts` 的擺放測試改成規格「Where a monster stands, where its plate sits and where the skill names go」七列的失敗測試，再實作。驗證：測試通過。
+- [ ] 11.2 名牌與技能名照新位置畫（同上兩條 Requirement；design 同一節的尺寸）[after: 11.1]：名牌 148×34、padding 4px 10px 5px、名字 13px、Lv 11px、血條高 6、間距 3，疊在怪物圖上層，怪物施法時不收；怪物技能名與主角技能名用 11.1 的位置；技能名五個字以上 26px（規格「Skill name size by length」，字數判斷寫在 `src/game`、先寫失敗的 vitest）。位置與樣子不寫測試。驗證：`cd frontend && pnpm check` 通過。
+- [ ] 11.3 主 session 實機確認 [after: 11.2]：624 與 780 兩種高度，1043、1033、1035 與一隻矮怪（1001）各截待機、怪物施法（含五個字的技能名）、主角四個字技能名三格。驗證：技能名不蓋住怪物的臉、主角技能名不碰到大型怪物、名牌下緣不碰狀態框；截圖傳給使用者與 EBO-design。
+

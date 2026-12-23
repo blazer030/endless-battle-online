@@ -2,7 +2,7 @@
 
 ### Requirement: Battle presentation
 
-The stage SHALL show the battle background of the current place, the hero's battle sprite on the left facing right and the monster's battle sprite on the right facing left (see "Battle sprites on the stage"), with a name plate above the monster showing its name, "Lv" with `monsterLevel`, and an HP bar. The stage SHALL present each played event as follows:
+The stage SHALL show the battle background of the current place, the hero's battle sprite on the left facing right and the monster's battle sprite on the right facing left (see "Battle sprites on the stage"), with a name plate at the monster's feet, drawn over its sprite, showing its name, "Lv" with `monsterLevel`, and an HP bar. The stage SHALL present each played event as follows:
 
 | Event | Presentation |
 | --- | --- |
@@ -328,7 +328,7 @@ A monster with `hover` in its sheet data SHALL be drawn `hover` × 0.5 above the
 
 ### Requirement: Skill names over the caster
 
-When the hero casts a skill as an action (a skill event with `caster` `Player`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in large text above the hero's head for one action (0.5 seconds) and SHALL NOT show the dark skill plate. When the monster casts a skill as an action (a skill event with `caster` `Monster`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in the same way above the monster's head. A pet's skill, a lasting event and a triggered event SHALL show no name on the stage.
+When the hero casts a skill as an action (a skill event with `caster` `Player`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in large text above the hero's head for one action (0.5 seconds) and SHALL NOT show the dark skill plate. When the monster casts a skill as an action (a skill event with `caster` `Monster`, not `lasting` and not `triggered`), the stage SHALL show the skill's name in the same way above the monster's head, and the monster's name plate SHALL stay visible. The hero's skill name SHALL be centred at x = 130 − (292 − the monster's standing x) and 150 above the ground line, so it moves left by as much as a large monster stands left of 292. The monster's skill name SHALL be centred on the monster's standing x, at a height above the ground line of the larger of 150 and (`hover` + `idleHeight`) × 0.5 + 22. A skill name SHALL be 30px, and 26px when it has five or more characters. A pet's skill, a lasting event and a triggered event SHALL show no name on the stage.
 
 #### Scenario: Whose skills show a name
 
@@ -347,21 +347,34 @@ When the hero casts a skill as an action (a skill event with `caster` `Player`, 
 
 ### Requirement: Large and hovering monsters keep clear of the edge and the name plate
 
-The monster SHALL stand at x = the smaller of 292 and 390 − 4 − `rightReach` × 0.5, where `rightReach` comes from its sheet data, so no frame of its sprite passes the right edge of the stage; the point where its lunge meets the hero SHALL be computed from where it actually stands. The top of the monster's name plate SHALL be above the ground line by the larger of 194 and (`hover` + `idleHeight`) × 0.5 + 50, and never more than 230; the name plate's left edge SHALL be 70 to the left of the monster's standing x.
+The monster SHALL stand at x = the smaller of 292 and 390 − 4 − `rightReach` × 0.5, where `rightReach` comes from its sheet data, so no frame of its sprite passes the right edge of the stage; the point where its lunge meets the hero SHALL be computed from where it actually stands. The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name.
 
-#### Scenario: Where a monster stands and where its plate sits
+#### Scenario: Where a monster stands, where its plate sits and where the skill names go
 
 ##### Example: sheet data to placement
 
-| `rightReach` | `hover` | `idleHeight` | Standing x | Plate top above the ground line | Plate left edge |
-| --- | --- | --- | --- | --- | --- |
-| 140 | none | 200 | 292 | 194 | 222 |
-| 188 | none | 200 | 292 | 194 | 222 |
-| 238 | none | 300 | 267 | 200 | 197 |
-| 262 | none | 316 | 255 | 208 | 185 |
-| 120 | 90 | 160 | 292 | 194 | 222 |
-| 150 | 40 | 324 | 292 | 230 | 222 |
-| 232 | none | 354 | 270 | 227 | 200 |
+| `rightReach` | `hover` | `idleHeight` | Standing x | Plate left edge | Plate top above the ground line | Monster skill name centre above the ground line | Hero skill name centre x |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 140 | none | 200 | 292 | 218 | 22 | 150 | 130 |
+| 188 | none | 200 | 292 | 218 | 22 | 150 | 130 |
+| 238 | none | 300 | 267 | 193 | 22 | 172 | 105 |
+| 262 | none | 316 | 255 | 181 | 22 | 180 | 93 |
+| 120 | 90 | 160 | 292 | 218 | 22 | 150 | 130 |
+| 150 | 40 | 324 | 292 | 218 | 22 | 204 | 130 |
+| 232 | none | 354 | 270 | 196 | 22 | 199 | 108 |
 
-- **WHEN** an encounter with a monster whose sheet has that data is played
-- **THEN** the monster stands at that x and its name plate is placed as in the table
+- **WHEN** an encounter with a monster whose sheet has that data is played and each side casts a skill
+- **THEN** the monster stands at that x, its name plate is placed as in the table, and the two skill names are centred as in the table
+
+#### Scenario: Skill name size by length
+
+##### Example: names
+
+| Name | Size |
+| --- | --- |
+| 爆氣 | 30px |
+| 鬥氣解放 | 30px |
+| 瘟疫的微笑 | 26px |
+
+- **WHEN** the skill's name is shown over its caster
+- **THEN** the text has that size
