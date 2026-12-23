@@ -12,7 +12,7 @@
 ## 3. 主角與怪物的姿勢
 
 - [ ] 3.1 [after: 2.3] 主角行進時顯示行走格、逃跑照新的時間軸（規格 Hero poses 的 Marching 與 Escape 兩列；The view follows an escaping hero「Where the hero is during an escape」；The hero's shadow leaves with an escaping hero）：在 `heroPose.test.ts` 照「Where the hero is during an escape」六列寫失敗測試（位移、格、朝向），再一條「速度不為 0 時是行走格」，再一條影子「1500 毫秒不顯示、2300 毫秒回到站位」；實作後移除逃跑對 `--adventure-fight-interval-duration` 的依賴。驗證：`pnpm check` exit 0。
-- [ ] 3.2 [after: 2.1] 怪物收到遭遇後從右緣外衝進來、衝過站位 10px 再退回（規格 The next monster slides in from the right；design「下一隻怪物收到遭遇才進場：衝過頭再退回（丙案）」「進場期間不套「各格不超出 386」的夾限」「每一個播出的遭遇都演進場」）：在 `monsterPose.test.ts` 照「Where the monster is during its entrance」八列寫失敗測試（位移誤差 0.01、傾斜誤差 0.0001），先只做位移讓位移欄通過，再一條測試做傾斜；再照「Another standing place and reach」三列、「Two fights from one response」各一條；再一條「進場的 0.7 秒內位移不被單格夾限改掉、0.7 秒起照舊夾限」。常數放 `timings.ts`（名稱見 design 的 Implementation Contract）。驗證：`pnpm check` exit 0。
+- [x] 3.2 [after: 2.1] 怪物收到遭遇後從右緣外衝進來、衝過站位 10px 再退回（規格 The next monster slides in from the right；design「下一隻怪物收到遭遇才進場：衝過頭再退回（丙案）」「進場期間不套「各格不超出 386」的夾限」「每一個播出的遭遇都演進場」）：在 `monsterPose.test.ts` 照「Where the monster is during its entrance」八列寫失敗測試（位移誤差 0.01、傾斜誤差 0.0001），先只做位移讓位移欄通過，再一條測試做傾斜；再照「Another standing place and reach」三列、「Two fights from one response」各一條；再一條「進場的 0.7 秒內位移不被單格夾限改掉、0.7 秒起照舊夾限」。常數放 `timings.ts`（名稱見 design 的 Implementation Contract）。驗證：`pnpm check` exit 0。
 
 ## 4. 舞台狀態：床與倒數牌
 

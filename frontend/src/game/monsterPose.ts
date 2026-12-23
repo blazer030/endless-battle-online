@@ -5,6 +5,8 @@ import {
   HeroStandingX,
   monsterPlacement,
   SpriteScale,
+  StageEdgeGap,
+  StageWidth,
   type SpriteSheet,
 } from "./battleSprites"
 import {
@@ -32,6 +34,13 @@ import {
   MonsterDefeatFadeMilliseconds,
   MonsterDefeatFlashMilliseconds,
   MonsterDefeatHitMilliseconds,
+  MonsterEntranceLeanMilliseconds,
+  MonsterEntranceLeanRadians,
+  MonsterEntranceOvershootPixels,
+  MonsterEntranceRecoilMilliseconds,
+  MonsterEntranceRecoilRadians,
+  MonsterEntranceRushMilliseconds,
+  MonsterEntranceSettleMilliseconds,
   MonsterHitMilliseconds,
   MonsterHopLeadMilliseconds,
   MonsterHopMilliseconds,
@@ -45,7 +54,7 @@ const Frame = { lunge: 1, casting: 2, hit: 3, down: 4 } as const
 
 // flash 是受擊白閃的強度
 type MonsterAction = { readonly startsAt: number } & (
-  | { readonly type: "cast" | "hop" | "defeated" }
+  | { readonly type: "entrance" | "cast" | "hop" | "defeated" }
   // lastImpact 是最後一下命中的時刻（從動作開始算）
   | { readonly type: "lunge"; readonly lastImpact: number }
   | { readonly type: "hit"; readonly flash: number }
@@ -122,8 +131,45 @@ const defeatedPose = (elapsed: number): Pose =>
           1 - progress(elapsed, MonsterDefeatFadeDelayMilliseconds, MonsterDefeatFadeMilliseconds),
       }
 
+const EntranceMilliseconds = MonsterEntranceRushMilliseconds + MonsterEntranceSettleMilliseconds
+
+// 遭遇後從舞台右緣外衝進來、衝過站位再退回：離站位多遠（往右為正）、
+// 傾斜多少（弧度，負的往主角那邊倒）。
+// standingX 是站位，idleLeftReach 是待機格的左伸（格內 px）
+export const monsterEntrance = (standingX: number, idleLeftReach: number, elapsed: number) => {
+  const distance = StageWidth + StageEdgeGap - standingX + idleLeftReach * SpriteScale
+  const rush = progress(elapsed, 0, MonsterEntranceRushMilliseconds)
+  const settle = progress(
+    elapsed,
+    MonsterEntranceRushMilliseconds,
+    MonsterEntranceSettleMilliseconds,
+  )
+  return {
+    displacement:
+      distance * (1 - rush) ** 2 -
+      MonsterEntranceOvershootPixels * easeInOut(rush) * (1 - easeInOut(settle)),
+    tilt:
+      MonsterEntranceRecoilRadians *
+        arc(progress(elapsed, MonsterEntranceLeanMilliseconds, MonsterEntranceRecoilMilliseconds)) -
+      MonsterEntranceLeanRadians * arc(progress(elapsed, 0, MonsterEntranceLeanMilliseconds)),
+  }
+}
+
+// 正在進場時的位移與傾斜，其他時候 null
+const entranceAt = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
+  const current = currentAction(motion, now)
+  if (current?.type !== "entrance") return null
+  const elapsed = now - current.startsAt
+  return elapsed >= EntranceMilliseconds
+    ? null
+    : monsterEntrance(monsterPlacement(sheet).x, sheet.frameReach[0][0], elapsed)
+}
+
 const actionPose = (action: MonsterAction, elapsed: number, contact: number): Pose | null => {
   switch (action.type) {
+    // 進場由 monsterPose 另外算；站定後照常待機
+    case "entrance":
+      return null
     case "lunge":
       return lungePose(elapsed, action.lastImpact, contact)
     case "cast":
@@ -199,7 +245,7 @@ export const playOnMonster = (
 ): MonsterMotion => {
   switch (event.type) {
     case "encounter":
-      return restingMonster
+      return [{ type: "entrance", startsAt: now }]
     case "defeat":
       return event.loser === "Monster"
         ? schedule(
@@ -238,8 +284,15 @@ export const monsterPose = (
   sheet: SpriteSheet,
   now: number,
 ): Pose => {
+  const entrance = entranceAt(motion, sheet, now)
   const pose = standingPose(motion, state, sheet, now)
-  const { dx } = clampMonsterFrame(sheet, pose)
+  // 進場從右緣外開始，站定之前不往左移
+  const dx = entrance === null ? clampMonsterFrame(sheet, pose).dx : entrance.displacement
   const lift = pose.frame === Frame.down ? 0 : sheet.hover * SpriteScale
-  return { ...pose, dx, dy: pose.dy - lift }
+  return { ...pose, dx, dy: pose.dy - lift, tilt: entrance?.tilt ?? pose.tilt }
 }
+
+// 名牌與影子此刻離站位多遠：只跟著進場，不跟出手與挨打
+export const monsterCompanions = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => ({
+  dx: entranceAt(motion, sheet, now)?.displacement ?? 0,
+})

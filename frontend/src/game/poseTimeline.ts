@@ -1,11 +1,13 @@
 import { IdleBreathMilliseconds } from "../motion/timings"
 
-// 舞台上一個人此刻的樣子：第幾格、離站位多遠（往右、往下為正）、縮放（以腳底為準）、
+// 舞台上一個人此刻的樣子：第幾格、離站位多遠（往右、往下為正）、傾斜、縮放（以腳底為準）、
 // 透明度與白閃的強度
 export type Pose = {
   readonly frame: number
   readonly dx: number
   readonly dy: number
+  // 往右倒為正（弧度，以腳底為準）
+  readonly tilt: number
   readonly scaleX: number
   readonly scaleY: number
   readonly opacity: number
@@ -16,6 +18,7 @@ export const still: Pose = {
   frame: 0,
   dx: 0,
   dy: 0,
+  tilt: 0,
   scaleX: 1,
   scaleY: 1,
   opacity: 1,

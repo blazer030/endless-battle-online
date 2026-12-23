@@ -17,11 +17,11 @@ export type SpriteSheet = {
 }
 
 // 站位（舞台寬 390）與縮放：全部同一個縮放，不依格高縮放
-const StageWidth = 390
+export const StageWidth = 390
 export const SpriteScale = 0.5
 export const HeroStandingX = 104
 const MonsterStandingX = 304
-const StageEdgeGap = 4
+export const StageEdgeGap = 4
 // 名牌在怪物腳邊：左緣在怪物左邊多遠、頂邊在地面線上多高
 const PlateLeftOfMonster = 74
 const PlateTop = 22

@@ -188,3 +188,13 @@ export const EscapeViewSlowdownMilliseconds = 1_800
 export const EscapeReturnedMilliseconds = 2_300
 export const EscapeMarchStartMilliseconds = 2_600
 export const EscapeViewSpeedRatio = 3
+
+// 怪物進場（從遭遇事件起算）：衝進來多久、衝過站位幾 px、退回站位多久；
+// 傾斜（弧度，以腳底為軸）：衝的時候往前倒多少、多久，接著煞車往後仰多少、多久
+export const MonsterEntranceRushMilliseconds = 500
+export const MonsterEntranceOvershootPixels = 10
+export const MonsterEntranceSettleMilliseconds = 200
+export const MonsterEntranceLeanRadians = 0.09
+export const MonsterEntranceLeanMilliseconds = 420
+export const MonsterEntranceRecoilRadians = 0.07
+export const MonsterEntranceRecoilMilliseconds = 280
