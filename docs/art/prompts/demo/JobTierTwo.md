@@ -300,7 +300,13 @@ FABRIC a fitted midnight-indigo riding coat with a flared knee-length skirt that
 FABRIC an ankle-length ragged, layered plum-purple and moss-green linen robe dress with a laced bodice and frayed, uneven hems, a tattered dark shawl draped over her shoulders, the hood down, her long hair loosely braided at one side with small bone beads; ARMOR none; FEET bare feet wrapped in grey linen bandages, in simple rope-soled sandals (no boots); BELT a knotted rope cord hung with bone charms, beads and small corked glass vials (no satchel); WEAPON a short crooked black wooden wand tipped with a small carved skull in her right hand (no glow, no smoke, no light effects around it), a small stoppered green glass vial held up in her left hand, a faint knowing smile
 ```
 
-**刺客・女**（`f-assassin`）job：assassin
+**刺客・女**（`f-assassin`）2026-12-24 定案：大衣短裙單劍版（完整提示詞在 [JobTierTwoManual.md](JobTierTwoManual.md)；內裙另請 Gemini 改短）
+
+```text
+FABRIC a matte black coat-dress: a fitted long-sleeved black coat bodice, close at the waist, with a tall open standing collar and dusky purple lapels, flowing without a break into a full, softly gathered black skirt; the skirt has a high-low hem, reaching the knees in front and falling lower at the sides to the middle of the calves behind her, and it is open down the center front, so that a second, plain dusky plum underskirt of the same knee length shows between the two black front edges and the dusky purple lining shows inside the longer back part; narrow sleeves slightly gathered at the shoulders with turned-back cuffs; at the chest a fitted dusky plum bodice front with a row of small dark buttons, over a pale off-white blouse with a high collar and a small soft ruffle at the throat; thin black gloves; ARMOR none; FEET tall, soft, plain matte black leather boots that reach above the knee and disappear under the skirt hem, so no bare skin shows between boot and skirt, with a low heel, no laces, no buckles, no brown anywhere; BELT one narrow plain black belt at the waist; WEAPON exactly one weapon and nothing else: a SHORT slender thrusting blade held in her right hand, like a long needle-thin dagger: the whole blade is no longer than her own forearm and only one finger wide, plain steel, with a tiny simple crossguard and a short black-wrapped grip; no scabbard, no second blade, no gems, no glow.
+```
+
+**刺客・女・第二版**（`f-assassin-v2`，已換掉）job：assassin
 
 ```text
 FABRIC a close-fitting black cloth wrap top that ends at the hips (no tabard, no skirt panels, no coat tails, nothing hanging below the hips except the sash ends), fitted to her waist, over fitted black trousers, wrapped with cloth bindings, a dusky purple cloth face mask pulled up over her nose and mouth so only her eyes and brows show, the hood down, her long hair tied back in a high ponytail with a purple cord; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so she stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash tied at the side with long trailing ends (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand, a light, agile crouching stance
@@ -346,7 +352,7 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
   - 女性範本改附現用女戰士立繪 `ref-warrior-f.png`（取自 `portrait-gemini/soft/jobf-warrior-soft-gemini-k.png`），明寫「畫同一個女生、同一張臉，不照抄服裝、盔甲、姿勢」；加「女性專屬設計：收腰、裙片、較柔和的剪裁與小細節，不是把男裝縮小」；髮型允許服裝欄寫的綁髮或辮子。
   - 女性服裝重寫：劍士（收腰夾克展開成及小腿的紅米色分片裙、兩肩圓護肩、單手持劍劍尖朝地、紅緞帶側辮）、元素劍士（前開及膝裙擺騎裝、領口小荷葉邊、半紮髮）、咒術師（綁帶上身、骨珠側辮）、刺客（及膝分片長擺、高馬尾）、格鬥家（及膝開衩長擺、單根粗辮、推掌架勢）、馴獸師（綁帶鹿皮洋裝、流蘇喇叭下擺、羽毛編髮）；吟遊詩人、祈禱師原本就是裙裝，不改。
 - 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
-- 女刺客第二版（`raw2/f-assassin.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
+- 女刺客第二版（`raw2/f-assassin-v2.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
 - 女騎士重產（使用者：「她還是用皮靴」）：沿用現用女騎士的設計（藍色罩袍、白盾紋、半披風、藍白鳶盾、長劍劍尖朝下），腿腳改成全身鋼甲靴、不要皮靴，皮腰帶改白布劍帶（跟男騎士一致），雙肩護肩。
 - 男刺客第三版（`raw2/m-assassin-v3.png`）沒有下擺，取代第二版。
 - 騎士的半披風只垂在一側，使用者覺得怪、「二階先不要披風」：男女騎士的提示詞都拿掉半披風，明寫不要披風（罩袍是唯一的布層）。使用者決定只有騎士不要披風，其他職業的披風、披肩照舊。
@@ -360,4 +366,11 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 - 提示詞要求「更瘦、窄肩」的那版頭顯得大，使用者說身形不應該變太多；用程式把身體拉寬會變胖。最後照其他職業的做法，只附 `ref-warrior.png` 當畫風、臉、身形的基準，造型全用文字寫，比例就對了。**之後的職業立繪都照這個做法，不附別版的刺客圖。**
 - Gemini 的劍還是畫成長劍、眼睛偏橘紅，產完用程式修：劍長 ×0.60、寬 ×0.52，舊劍的影子一起清掉，虹膜調回金黃（`.design-work/work/tier2-portraits/hb/` 的 `thin4.py` → `eye3.py` → `fix3.py`，原圖 `hb/user-v3.webp`）。
 - 定稿：`raw2/m-assassin.png`（1036×1036）與 `out/tier2-lib/m-assassin.png`（1000×1000），真透明；第三版留 `-v3`。
-- 女刺客還是蒙面雙刀的舊造型，之後照這個方向另外設計。
+
+### 女刺客第三版（2026-12-24 定案）
+
+- 跟男刺客一對：同樣的黑大衣、紫領、紫紅馬甲、白領口、單把細短劍；高馬尾、過膝靴、側身回頭的姿勢是她自己的。
+- 第一份提示詞是前短後長的燕尾大衣配長褲，使用者：「我想要裙裝」；改成大衣裙加及膝內裙，使用者：「長裙感覺有點不夠利落」，保留外層大衣裙、請 Gemini 把內裙改成短裙。另外寫的膝上短大衣裙版沒有用到。
+- 劍比男刺客長約三成，產完用程式縮成 0.79 倍（`hb/fshort.py`，原圖 `hb/user-f1.webp`）。劍擺在身體外側、不擋衣服，縮短就不會留影子；之後拿武器的立繪可以照這樣寫。
+- 定稿：`raw2/f-assassin.png`（1036×1036）與 `out/tier2-lib/f-assassin.png`（1000×1000）；第二版留 `-v2`。
+- 男女刺客的戰鬥圖還是蒙面雙刀，要照新造型重出。
