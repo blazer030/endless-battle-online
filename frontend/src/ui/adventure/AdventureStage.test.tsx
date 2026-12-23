@@ -436,8 +436,8 @@ describe("AdventureStage", () => {
     expect(plate).toHaveTextContent("14")
   })
 
-  // 規格 Counting down after a monster is defeated
-  it("counts down to the next fight", () => {
+  // 規格 battle-pacing「No plate after a monster is defeated」
+  it("shows no plate between fights", () => {
     renderStage()
     act(() => play([encounter()]))
 
@@ -448,47 +448,15 @@ describe("AdventureStage", () => {
       ]),
     )
 
-    const plate = screen.getByRole("status", { name: "下一場" })
-    expect(plate).toHaveTextContent("下一場5")
-    act(() => vi.advanceTimersByTime(1_000))
-    expect(plate).toHaveTextContent("下一場4")
-    act(() => play([encounter()]))
-    expect(screen.queryByRole("status", { name: "下一場" })).toBeNull()
+    for (let second = 0; second <= 6; second += 1) {
+      expect(screen.queryByRole("status")).toBeNull()
+      act(() => vi.advanceTimersByTime(1_000))
+    }
   })
 
-  // 補播時好幾場在同一批：每次間隔都從該事件的秒數重新倒數
-  it("restarts the countdown for each interval", () => {
-    renderStage()
-    const fightThenWait = (atSeconds: number): BattleEvent[] => [
-      encounter(),
-      { type: "defeat", atSeconds: atSeconds + 1, loser: "Monster" },
-      { type: "interval", atSeconds: atSeconds + 1.5, waitSeconds: 5 },
-    ]
-    act(() => play(fightThenWait(0)))
-    act(() => vi.advanceTimersByTime(2_000))
-    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場3")
-
-    act(() => play([...fightThenWait(6.5), ...fightThenWait(13)]))
-
-    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場5")
-  })
-
-  // 換了一張牌（移動後放回的等待、同一批的下一次等待）時，第一秒也要滿一秒
+  // 換了一張住宿牌（移動後放回的、同一批的下一次）時，第一秒也要滿一秒
   it("counts a full first second after a plate restarts", () => {
     renderStage()
-    const interval = (atSeconds: number): BattleEvent => ({
-      type: "interval",
-      atSeconds,
-      waitSeconds: 5,
-    })
-    act(() => play([encounter(), interval(1)]))
-    act(() => vi.advanceTimersByTime(1_600))
-    act(() => play([interval(0)]))
-    act(() => vi.advanceTimersByTime(500))
-    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場5")
-    act(() => vi.advanceTimersByTime(500))
-    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場4")
-
     const rest = {
       type: "rest",
       atSeconds: 0,
@@ -549,7 +517,6 @@ describe("AdventureStage", () => {
     const plate = screen.getByRole("status")
     expect(plate).toHaveTextContent("倒下了")
     expect(plate).toHaveTextContent("20")
-    expect(screen.queryByText("下一場")).toBeNull()
   })
 
   // 住宿與 NPC 前面沒有遭遇：主角不能停在上一場倒下或逃跑的樣子

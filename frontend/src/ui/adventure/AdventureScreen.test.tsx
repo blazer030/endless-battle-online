@@ -588,7 +588,9 @@ const moveAway = async () => {
 }
 
 const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?? null
-const nextFightPlate = () => screen.queryByRole("status", { name: "下一場" })?.textContent ?? null
+// 舞台上沒有牌子（住宿牌或倒數）
+const expectNoPlate = () =>
+  expect(document.querySelector(".adventure-stage [role=status]")).toBeNull()
 // 主角的戰鬥圖載入好之後顯示第幾格
 const DownFrame = "8"
 const heroFrame = () => {
@@ -673,23 +675,26 @@ test("resumes the rest at once when the response also carries a mercenary report
 })
 
 // 規格 Returning while waiting for the next fight
-test("resumes the next-fight countdown on entering", async () => {
-  await renderAdventure({
+test("shows no plate while waiting for the next fight on entering", async () => {
+  const { api } = await renderAdventure({
     api: enteringWith(3, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
   })
 
-  expect(nextFightPlate()).toContain("3")
-  expect(restPlate()).toBeNull()
+  expectNoPlate()
+  await advanceTime(2_900)
+  expect(api.advance).not.toHaveBeenCalled()
+  await advanceTime(200)
+  expect(api.advance).toHaveBeenCalledTimes(1)
 })
 
 // 規格 battle-pacing「Entering while an idle battle is under way」：沒在看的最後一場還有 3 秒才打完、之後間隔 5 秒：
-// 那一場不播，「下一場」從 8 開始倒數，走完才送 advance
-test("counts down from 8 when entering during an idle battle", async () => {
+// 那一場不播、不擺牌子，8 秒走完才送 advance
+test("waits 8 seconds without a plate when entering during an idle battle", async () => {
   const { api } = await renderAdventure({
     api: enteringWith(8, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
   })
 
-  expect(nextFightPlate()).toContain("8")
+  expectNoPlate()
   expect(logLines()).toEqual([])
   await advanceTime(7_900)
   expect(api.advance).not.toHaveBeenCalled()
@@ -719,7 +724,7 @@ test("sends no extra advance while a long fight is still playing", async () => {
 })
 
 // 規格 adventure-screen「A second window shows the state without the fight」：另一個視窗開了那一場，advance 回沒有事件、還要等 4 秒：
-// 狀態照回應更新、倒數 4 秒，戰報不寫那一場
+// 狀態照回應更新、不擺牌子，戰報不寫那一場
 test("shows the state without the fight when another window opened it", async () => {
   const afterTheOtherWindow = { ...hunter, money: 12_515, healthPoints: 280 }
   await renderAdventure({
@@ -736,12 +741,12 @@ test("shows the state without the fight when another window opened it", async ()
   await advanceTime(0)
 
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
-  expect(nextFightPlate()).toContain("4")
+  expectNoPlate()
   expect(logLines()).toEqual([])
 })
 
-// 倒數中另一個請求（回到前景的進場結算）回來的等待秒數不蓋掉正在走的倒數，怪物也留著；倒數中第 10 秒的輪詢不送
-test("keeps the countdown in progress when another response reports the wait", async () => {
+// 等待中另一個請求（回到前景的進場結算）回來的等待秒數不蓋掉正在走的等待，怪物也留著；等待中第 10 秒的輪詢不送
+test("keeps the wait in progress when another response reports a shorter one", async () => {
   const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
   const api = createAdventureApi({
     enterAdventure: vi
@@ -757,11 +762,7 @@ test("keeps the countdown in progress when another response reports the wait", a
     }),
   })
   await renderAdventure({ api })
-  // 一秒一秒走，倒數牌的計時器才跟得上
-  for (let second = 0; second < 9; second++) await advanceTime(1_000)
-  expect(nextFightPlate()).toContain("13")
-
-  await advanceTime(1_000)
+  await advanceTime(10_000)
   await act(async () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
     document.dispatchEvent(new Event("visibilitychange"))
@@ -773,8 +774,13 @@ test("keeps the countdown in progress when another response reports the wait", a
 
   expect(api.enterAdventure).toHaveBeenCalledTimes(2)
   expect(api.advance).toHaveBeenCalledTimes(1)
-  expect(nextFightPlate()).toContain("12")
+  expectNoPlate()
   expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
+  // 間隔在 1.5 秒播出、等 20 秒：21.5 秒才要下一場
+  await advanceTime(10_800)
+  expect(api.advance).toHaveBeenCalledTimes(1)
+  await advanceTime(400)
+  expect(api.advance).toHaveBeenCalledTimes(2)
 })
 
 // 規格 A response with events ignores the reported wait
@@ -793,12 +799,11 @@ test("plays the events of a response that also reports a wait", async () => {
     }),
   })
   // 遭遇還沒播出前也不先擺牌子
-  expect(nextFightPlate()).toBeNull()
+  expectNoPlate()
   await advanceTime(100)
 
   expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
-  expect(nextFightPlate()).toBeNull()
-  expect(restPlate()).toBeNull()
+  expectNoPlate()
 })
 
 // 規格 Moving while resting after a defeat
@@ -823,7 +828,7 @@ test("keeps the rest countdown after moving while fallen", async () => {
 })
 
 // 規格 Moving while waiting for the next fight
-test("keeps the next-fight countdown after moving", async () => {
+test("shows no plate and fetches the next fight on time after moving while waiting", async () => {
   const api = adventureWith(
     [
       encounter({ atSeconds: 0 }),
@@ -834,14 +839,16 @@ test("keeps the next-fight countdown after moving", async () => {
   )
   await renderAdventure({ api })
   await advanceTime(2_000)
-  expect(nextFightPlate()).toContain("5")
+  expectNoPlate()
 
   await moveAway()
 
-  expect(nextFightPlate()).toContain("3")
-  expect(restPlate()).toBeNull()
-  await advanceTime(1_000)
-  expect(nextFightPlate()).toContain("2")
+  expectNoPlate()
+  const sent = vi.mocked(api.advance).mock.calls.length
+  await advanceTime(2_900)
+  expect(api.advance).toHaveBeenCalledTimes(sent)
+  await advanceTime(200)
+  expect(api.advance).toHaveBeenCalledTimes(sent + 1)
 })
 
 // 規格 The move itself settles a lost fight
@@ -854,7 +861,6 @@ test("shows the rest reported by the move itself", async () => {
   expect(heroFrame()).toBe(DownFrame)
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("22")
-  expect(nextFightPlate()).toBeNull()
 })
 
 // 規格 Moving with no wait left
@@ -872,6 +878,5 @@ test("shows no plate after moving with no wait left", async () => {
 
   await moveAway()
 
-  expect(nextFightPlate()).toBeNull()
-  expect(restPlate()).toBeNull()
+  expectNoPlate()
 })

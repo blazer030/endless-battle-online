@@ -330,16 +330,17 @@ describe("stageModel", () => {
   })
 
   // 規格 Moving while resting after a defeat、Moving while waiting for the next fight、Moving with no wait left
-  it("a wait restored after a move keeps its plate and the seconds left", () => {
+  it("a wait restored after a move: a rest keeps its plate, anything else is a stage with nothing on it", () => {
     const fallen = stageAfterMove(rest({ defeated: true, waitSeconds: 20 }), 12)
-    expect(fallen).toMatchObject({ monsterId: null, playerDown: true, nextFight: null })
+    expect(fallen).toMatchObject({ monsterId: null, playerDown: true })
     expect(fallen.rest).toEqual({ defeated: true, seconds: 12, payment: null })
 
-    const waiting = stageAfterMove({ type: "interval", atSeconds: 2, waitSeconds: 5 }, 3)
-    expect(waiting).toMatchObject({ rest: null, nextFight: { seconds: 3 }, playerDown: false })
+    expect(stageAfterMove(rest(), 2.3).rest?.seconds).toBe(3)
 
-    expect(stageAfterMove(null, 4).nextFight).toEqual({ seconds: 4 })
-    expect(stageAfterMove(null, 2.3).nextFight).toEqual({ seconds: 3 })
+    expect(stageAfterMove({ type: "interval", atSeconds: 2, waitSeconds: 5 }, 3)).toEqual(
+      initialStageState,
+    )
+    expect(stageAfterMove(null, 4)).toEqual(initialStageState)
     expect(stageAfterMove(rest(), 0)).toEqual(initialStageState)
   })
 
@@ -414,21 +415,11 @@ describe("stageModel", () => {
     expect(rested.rest?.defeated).toBe(false)
   })
 
-  it("an interval shows the next-fight wait until the next encounter, npc or rest", () => {
+  // 規格 battle-pacing「No plate after a monster is defeated」：間隔不擺牌子，舞台維持打倒後的樣子
+  it("applyToStage_Interval_LeavesTheStageUnchanged", () => {
     const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
-    const waiting = applyToStage(beaten, { type: "interval", waitSeconds: 5, atSeconds: 2.5 })
-    const npc: BattleEvent = {
-      type: "npc",
-      monsterId: "npc-1",
-      name: "旅行商人",
-      message: null,
-      atSeconds: 7,
-    }
 
-    expect(waiting).toMatchObject({ nextFight: { seconds: 5 }, monsterDefeated: true })
-    expect(applyToStage(waiting, encounter).nextFight).toBeNull()
-    expect(applyToStage(waiting, npc).nextFight).toBeNull()
-    expect(applyToStage(waiting, rest()).nextFight).toBeNull()
+    expect(applyToStage(beaten, { type: "interval", waitSeconds: 5, atSeconds: 2.5 })).toBe(beaten)
   })
 
   it("applyToStage_LevelUp_FillsHealthAndMana", () => {
