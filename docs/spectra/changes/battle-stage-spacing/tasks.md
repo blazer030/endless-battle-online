@@ -31,8 +31,8 @@
 
 ## 6. 技能名、升級字、寵物位置
 
-- [ ] 6.1 [after: 5.1] 主角技能名中心 x 110；怪物技能名中心 x＝min(站位, 301〔四字〕／292〔五字以上〕)：`battleSprites.test.ts` 照規格 Skill names over the caster「Where the skill names are centred」八列寫失敗測試，再實作（字數用 `[...name].length`）；`monsterPlacement` 不再回傳跟怪物讓位的主角技能名位置，`AdventureStage` 改用新的值。驗證：`pnpm check` exit 0。
-- [ ] 6.2 [after: 5.1] 升級字中心在主角站位 − 28（x 76）、寵物剪影腳底中心 x 44、寵物名牌不動；喝藥綠字、施法光圈、床維持跟主角的相對位置（確認它們都用 `--adventure-hero-x`，寫死的才改）。樣式位置不寫測試；`AdventureStage.test.tsx` 若有斷言 x 52／124 的既有測試，改成規格 Battle presentation 的新數字。驗證：`pnpm check` exit 0；畫面在第 8 組實機確認。
+- [x] 6.1 [after: 5.1] 主角技能名中心 x 110；怪物技能名中心 x＝min(站位, 301〔四字〕／292〔五字以上〕)：`battleSprites.test.ts` 照規格 Skill names over the caster「Where the skill names are centred」八列寫失敗測試，再實作（字數用 `[...name].length`）；`monsterPlacement` 不再回傳跟怪物讓位的主角技能名位置，`AdventureStage` 改用新的值。驗證：`pnpm check` exit 0。
+- [x] 6.2 [after: 5.1] 升級字中心在主角站位 − 28（x 76）、寵物剪影腳底中心 x 44、寵物名牌不動；喝藥綠字、施法光圈、床維持跟主角的相對位置（確認它們都用 `--adventure-hero-x`，寫死的才改）。樣式位置不寫測試；`AdventureStage.test.tsx` 若有斷言 x 52／124 的既有測試，改成規格 Battle presentation 的新數字。驗證：`pnpm check` exit 0；畫面在第 8 組實機確認。
 
 ## 7. 拿掉 rightReach（contract）
 

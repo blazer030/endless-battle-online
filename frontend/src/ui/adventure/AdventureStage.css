@@ -3,6 +3,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* 寵物剪影腳底的中心；受擊數字、光點、暈眩牌、回復量跟著，名牌貼著左緣不跟 */
+  --adventure-pet-x: 44px;
 }
 
 .adventure-shadow {
@@ -201,7 +203,7 @@
 
 /* 寵物受擊：數字浮在寵物位置（原本「擋 N」的位置），大小照主角受擊 */
 .adventure-damage-stack--pet {
-  left: 52px;
+  left: var(--adventure-pet-x);
   top: calc(var(--adventure-ground-line) - 102px);
 }
 
@@ -474,7 +476,7 @@
 
 /* 寵物身上：照寵物圖的框 */
 .adventure-motes--pet {
-  left: 21px;
+  left: calc(var(--adventure-pet-x) - 31px);
   top: calc(var(--adventure-ground-line) - 68px);
   width: 62px;
   height: 62px;
@@ -568,12 +570,10 @@
 }
 
 .adventure-skill-name--hero {
-  left: var(--adventure-hero-skill-name-x);
   top: calc(var(--adventure-ground-line) - 150px);
 }
 
 .adventure-skill-name--monster {
-  left: var(--adventure-monster-x);
   top: calc(var(--adventure-ground-line) - var(--adventure-monster-skill-name-height));
 }
 
@@ -625,7 +625,7 @@
 }
 
 .adventure-stun-plate--pet {
-  left: 28px;
+  left: calc(var(--adventure-pet-x) - 24px);
   top: calc(var(--adventure-ground-line) - 60px);
 }
 
@@ -644,10 +644,10 @@
   }
 }
 
-/* 升級：主角頭上「升級！」（中心 x 96）、主角發金光 */
+/* 升級：主角頭上「升級！」（中心在主角站位左邊 28）、主角發金光 */
 .adventure-level-up {
   position: absolute;
-  left: 30px;
+  left: calc(var(--adventure-hero-x) - 94px);
   top: calc(var(--adventure-ground-line) - 200px);
   width: 132px;
   text-align: center;
@@ -743,7 +743,7 @@
 /* 寵物站在主角後方，腳底中心 x 52、地面線上 6 */
 .adventure-pet {
   position: absolute;
-  left: 21px;
+  left: calc(var(--adventure-pet-x) - 31px);
   top: calc(var(--adventure-ground-line) - 68px);
   width: 62px;
   height: 62px;
@@ -1116,7 +1116,7 @@ img.adventure-pet--guarding {
 /* HP、SP 都回復時 SP 排在 HP 下面 */
 /* 寵物自己回的 HP：寵物位置 */
 .adventure-potion__amount--pet {
-  left: 29px;
+  left: calc(var(--adventure-pet-x) - 23px);
   top: calc(var(--adventure-ground-line) - 102px);
 }
 

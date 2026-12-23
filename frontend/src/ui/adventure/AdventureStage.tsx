@@ -30,6 +30,7 @@ import {
   HeroStandingX,
   monsterPlacement,
   skillNameSize,
+  skillNameX,
 } from "../../game/battleSprites"
 import { heroPose, type HeroMotion } from "../../game/heroPose"
 import { monsterPose, type MonsterMotion } from "../../game/monsterPose"
@@ -228,7 +229,7 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
-  // 怪物站的地方照牠的戰鬥圖算，名牌、跳字與雙方的技能名跟著
+  // 怪物站的地方照牠的戰鬥圖算，名牌、跳字與牠的技能名跟著
   const monsterPlace = monsterPlacement(monsterSprite.sheet)
   const placement = {
     "--adventure-hero-x": `${HeroStandingX}px`,
@@ -236,7 +237,6 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
     "--adventure-plate-top": `${monsterPlace.plateTop}px`,
     "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
     "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,
-    "--adventure-hero-skill-name-x": `${monsterPlace.heroSkillNameX}px`,
   }
   const petAttack = latest(marks, "petAttack")
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
@@ -328,7 +328,10 @@ export const AdventureStage = ({ state, marks, motions, heroKey, location }: Pro
               <span
                 key={id}
                 className={`adventure-skill-name adventure-skill-name--${cue.caster}`}
-                style={{ fontSize: skillNameSize(cue.name) }}
+                style={{
+                  left: skillNameX(cue.caster, cue.name, monsterPlace.x),
+                  fontSize: skillNameSize(cue.name),
+                }}
               >
                 {cue.name}
               </span>

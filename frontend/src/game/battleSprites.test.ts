@@ -5,6 +5,7 @@ import {
   frameOffset,
   monsterPlacement,
   skillNameSize,
+  skillNameX,
   type SpriteSheet,
 } from "./battleSprites"
 
@@ -96,6 +97,22 @@ describe("clampMonsterFrame", () => {
       expect([standingX + clamped.dx, clamped.shadowX]).toEqual([center, shadowX])
     },
   )
+})
+
+// 規格 adventure-screen「Where the skill names are centred」
+describe("skillNameX", () => {
+  it.each([
+    ["monster", "爆氣", 304, 304],
+    ["monster", "鬥氣解放", 304, 301],
+    ["monster", "瘟疫的微笑", 304, 292],
+    ["monster", "鬥氣解放", 298, 298],
+    ["monster", "瘟疫的微笑", 298, 292],
+    ["monster", "瘟疫的微笑", 287, 287],
+    ["hero", "鬥氣解放", 304, 110],
+    ["hero", "鬥氣解放", 287, 110],
+  ] as const)("%s 施展「%s」，怪物站在 %i：中心 x %i", (caster, name, monsterX, x) => {
+    expect(skillNameX(caster, name, monsterX)).toBe(x)
+  })
 })
 
 // 規格 adventure-screen「Skill name size by length」

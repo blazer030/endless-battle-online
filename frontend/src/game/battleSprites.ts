@@ -27,8 +27,6 @@ const PlateTop = 22
 // 技能名中心在地面線上的高度；怪物的頭頂太高就往上讓
 const SkillNameHeight = 150
 const SkillNameHeadGap = 22
-const HeroSkillNameX = HeroStandingX + 6
-
 // 站位只看平常會停著的兩格：待機與施法
 const StandingFrames = [0, 2]
 
@@ -66,7 +64,6 @@ export const monsterPlacement = (sheet: SpriteSheet) => {
     plateLeft: x - PlateLeftOfMonster,
     plateTop: PlateTop,
     monsterSkillNameHeight: Math.max(SkillNameHeight, head + SkillNameHeadGap),
-    heroSkillNameX: HeroSkillNameX,
   }
 }
 
@@ -82,6 +79,20 @@ const SkillNameSize = 30
 const LongSkillNameSize = 26
 const LongSkillNameLength = 5
 
+const isLongSkillName = (name: string) => [...name].length >= LongSkillNameLength
+
 // 技能名的字級（px），字多就小一點
 export const skillNameSize = (name: string) =>
-  [...name].length >= LongSkillNameLength ? LongSkillNameSize : SkillNameSize
+  isLongSkillName(name) ? LongSkillNameSize : SkillNameSize
+
+const HeroSkillNameX = HeroStandingX + 6
+// 怪物的技能名彈出來放大時不超出舞台右緣，中心最右能到哪裡；三個字以內不會超出
+const FourCharacterNameRightmost = 301
+const LongNameRightmost = 292
+
+// 技能名中心的 x：主角的固定在頭上，怪物的跟著站位、字多就往左讓
+export const skillNameX = (caster: "hero" | "monster", name: string, monsterX: number) => {
+  if (caster === "hero") return HeroSkillNameX
+  if (isLongSkillName(name)) return Math.min(monsterX, LongNameRightmost)
+  return [...name].length === 4 ? Math.min(monsterX, FourCharacterNameRightmost) : monsterX
+}
