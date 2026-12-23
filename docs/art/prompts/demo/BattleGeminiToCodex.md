@@ -872,3 +872,59 @@ C 張加：
 ```text
 The bottom-right cell stays completely EMPTY and transparent. In the top-left cell (knocked down) she kneels on one knee with the bare hand on the ground still holding the coiled whip and the gloved hand resting on the raised knee; BOTH eyes are two identical spiral swirls of the same size, each ONE thin dark-brown line winding inwards with an open outer end, directly on the plain skin — no ring around them, no fill, no closed circles; a wavy mouth; the hawk stands on the ground in front of her on the right with folded wings, looking up at her. In the top-right cell (victory) the gloved fist is raised to head height with the hawk on it, both wings spread wide; the bare hand rests on her hip holding the whip handle, and the lash hangs down beside her leg in one simple curve. In the bottom-left cell (drinking a potion) her eyes are closed happily like ^ ^, the gloved hand tips a round glass bottle of red potion to her lips, the bottle has NO cork, the bare hand holds the coiled whip low, and the hawk sits with folded wings on her far shoulder, behind the bottle and fully separate from it.
 ```
+
+## 男刺客大衣細劍版、元素劍士待機改右手（2026-12-24）
+
+男刺客立繪改成黑長大衣＋單手細劍後重畫。使用者：「沿用再微調」→「劍好像太長了，比起立繪，另外發現待機應該要用右手拿才對，元素的也有這個問題」→「顆粒感很重」→「長短粗細也都比較一下，要維持」→「黑邊可以再粗一點點」→「先這樣換進去就好」。素材庫 v692。
+
+- 動作：沿用男元素劍士定案的 11 格，待機改照男劍士（右手握，畫面左側那隻手）。
+- 順序：先產一格待機（圖 1＝男劍士定案待機、圖 2＝刺客第一輪的待機，`as18idle.py`），再拿那格當圖 2，圖 1 用動作模板（`as18prep.py` 先把模板上的劍縮短），分 A／B／C 三張。Codex low。
+- 頭髮偏灰，用 `as18hair.py` 調回藍綠。
+- 劍的大小要跟**立繪**比，不能只跟動作模板比：立繪劍身約是身高的 21%。
+- 各格的劍 Codex 畫得不一樣（切格後長 77～97、根寬 8.9～12.7、護手 31～44），所以 `sworduni.py` 擦掉每格的劍身與護手，貼上揮擊格那一把：長約 95、護手 37，黑邊外加 1.7（量起來約 2.3 → 4，頭髮外框約 4.8）。黑邊要放大算再縮回，直接在原尺寸算會有鋸齒。量測：`swordmeas.py`（長、寬）、`linew.py`（黑邊）。
+- 切格用 `SOFT=1`（`post11.py` 新增的選項，預設關）：保留平滑邊。原本把 alpha 切成硬邊，細劍看起來有顆粒。其他職業還是硬邊切的，沒有重切。
+- 重跑：`sworduni.py` → `SOFT=1 post-as7.sh as18m assassin-m-s17 assassin-m-s18 x9=1.03` → `swap-hero.py assassin-m as18m`（366×317，anchor 0.9274）。
+- 元素劍士男女只換待機一格（圖 1＝男劍士待機、圖 2＝本人的定案格）：`idle-swap.py`，格子大小、anchor、其他 10 格逐像素不變。他們各格的劍長也不一致（男約 135～183、女約 136～213），使用者決定先不改。
+- 備份：`heroes-before-codex-assassin-m/`、`extra-before-codex-assassin-m/`、`heroes-before-idler/`；舊圖三條移到備用（`patch-assassin-m-coat-spare.py`）。
+
+刺客待機：
+
+```text
+Image 1 is a POSE TEMPLATE: the standing battle pose of another character of our game, a swordsman. Use it ONLY for the pose; take nothing of its looks, colors, clothes, armor or sword. Image 2 shows WHO to draw: our game's own drawing of our young male assassin, in a different pose. Draw ONE new sprite: the character of image 2 standing in exactly the pose of image 1 — the body turned to the right, the feet apart, the knees slightly bent, the hand on the LEFT side of the picture (the character's own right hand) closed around the sword grip in front of the hip, the blade crossing in front of the body and pointing to the right and slightly up; the hand on the RIGHT side of the picture is EMPTY, open and held low. Draw the character exactly the way image 2 does: the same face with small solid black oval dot eyes, the same hair, the same head size and body proportions, the same clothes and colors, the same soft warm-brown hand-drawn lines of the same thickness. His sword is the slim SHORT one of image 2, with exactly the same short length and thinness as in image 2: from the crossguard to the tip it is shorter than his forearm and hand together, like a long dagger. A calm, cold face: relaxed short eyebrows, a small straight closed mouth, not smiling. Exactly ONE sword, straight. One single figure, whole body visible with a wide clear margin; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks.
+```
+
+三張共用：
+
+```text
+Image 1 is a POSE TEMPLATE: poses of our young male assassin in a 2-column × 2-row grid. Image 2 shows how he must LOOK: our game's own drawing of the same assassin. Redraw image 1 as ONE new 2×2 sprite sheet. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and the sword: where it is, which way it points and which hand holds it. Where image 1 is smudged around the sword, draw the clothes cleanly. Draw him exactly the way image 2 draws him: the same face and small solid black oval dot eyes, the same short messy hair with pointed tufts, the same head size and body, the same clothes and muted colors, the same soft warm-brown hand-drawn lines of the same thickness. He has exactly ONE sword: the slim SHORT one of image 2 with its small straight crossguard, like a long dagger. The blade has the same short length in all cells, as in image 2 — never longer; straight, never bent; no second blade, no scabbard. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a wide clear margin; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks, no magic glow.
+```
+
+A 張加：
+
+```text
+His mouth is closed and calm except in the bottom-left cell (casting), where it is open.
+```
+
+B 張加：
+
+```text
+In the top-right cell (gathering strength) his face is cold and focused: eyebrows lowered, a small straight closed mouth, NOT smiling. In the bottom-left cell (hit) his eyes are squeezed shut, drawn as > <.
+```
+
+C 張加：
+
+```text
+The bottom-right cell stays completely EMPTY. In the top-left cell (defeated, kneeling) BOTH eyes are identical spiral swirls and the sword lies on the ground. In the bottom-left cell he happily drinks from one small round potion bottle.
+```
+
+男元素劍士待機（第一版頭偏小、頭髮偏尖，最後的 IMPORTANT 是補的）：
+
+```text
+Image 1 is a POSE TEMPLATE: the standing battle pose of another character of our game, a swordsman. Use it ONLY for the pose; take nothing of its looks, colors, clothes, armor or sword. Image 2 shows WHO to draw: our game's own drawing of our young male spellblade, in a different pose. Draw ONE new sprite: the character of image 2 standing in exactly the pose of image 1 — the body turned to the right, the feet apart, the knees slightly bent, the hand on the LEFT side of the picture (the character's own right hand) closed around the sword grip in front of the hip, the blade crossing in front of the body and pointing to the right and slightly up; the hand on the RIGHT side of the picture is EMPTY, open and held low. Draw the character exactly the way image 2 does: the same face with small solid black oval dot eyes, the same hair, the same head size and body proportions, the same clothes and colors, the same soft warm-brown hand-drawn lines of the same thickness. His sword is the slender rapier of image 2 with its round silver guard and violet gem, the same length as in image 2. A calm face with a small closed smile. No cape. Exactly ONE sword, straight. One single figure, whole body visible with a wide clear margin; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks. IMPORTANT: his head is as BIG as in image 2, not as small as the swordsman's in image 1, and his hair keeps the soft, full, rounded shape of image 2, not spiky.
+```
+
+女元素劍士待機：
+
+```text
+Image 1 is a POSE TEMPLATE: the standing battle pose of another character of our game, a swordsman. Use it ONLY for the pose; take nothing of its looks, colors, clothes, armor or sword. Image 2 shows WHO to draw: our game's own drawing of our young female spellblade, in a different pose. Draw ONE new sprite: the character of image 2 standing in exactly the pose of image 1 — the body turned to the right, the feet apart, the knees slightly bent, the hand on the LEFT side of the picture (the character's own right hand) closed around the sword grip in front of the hip, the blade crossing in front of the body and pointing to the right and slightly up; the hand on the RIGHT side of the picture is EMPTY, open and held low. Draw the character exactly the way image 2 does: the same face with small solid black oval dot eyes, the same hair, the same head size and body proportions, the same clothes and colors, the same soft warm-brown hand-drawn lines of the same thickness. Her sword is the slender rapier of image 2 with its silver guard and violet gem, the same length as in image 2. A calm face with a small closed smile. She keeps her short shoulder cape, hair ribbon and long hair exactly as in image 2. Exactly ONE sword, straight. One single figure, whole body visible with a wide clear margin; fully transparent background (PNG with a real alpha channel), no text, no white sticker border, no shadow, no effect marks.
+```
