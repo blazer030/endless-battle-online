@@ -25,6 +25,7 @@ import {
   StandOffStepMilliseconds,
   StrikeImpactDelayMilliseconds,
   ZzzCycleMilliseconds,
+  ZzzStartMilliseconds,
 } from "../../motion/timings"
 import bedArt from "../../assets/adventure/rest-bed.webp"
 import petArt from "../../assets/companions/pet-silhouette.webp"
@@ -167,6 +168,7 @@ const durations = {
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
   "--adventure-bed-fade-duration": `${BedFadeMilliseconds}ms`,
+  "--adventure-snore-delay": `${ZzzStartMilliseconds}ms`,
   "--adventure-snore-duration": `${ZzzCycleMilliseconds}ms`,
   "--adventure-dust-duration": `${EscapeDustPuffMilliseconds}ms`,
 } as CSSProperties

@@ -973,21 +973,22 @@ img.adventure-pet--guarding {
     0 0 2px var(--adventure-bubble),
     0 0 2px var(--adventure-bubble),
     0 0 3px var(--adventure-bubble);
-  animation: adventure-snore var(--adventure-snore-duration) 0.4s linear infinite;
+  animation: adventure-snore var(--adventure-snore-duration) var(--adventure-snore-delay) linear
+    infinite;
 }
 
 .adventure-snore b:nth-child(2) {
   --snore-x: 4px;
   left: 6px;
   font-size: 19px;
-  animation-delay: calc(0.4s + var(--adventure-snore-duration) / 3);
+  animation-delay: calc(var(--adventure-snore-delay) + var(--adventure-snore-duration) / 3);
 }
 
 .adventure-snore b:nth-child(3) {
   --snore-x: 8px;
   left: 12px;
   font-size: 23px;
-  animation-delay: calc(0.4s + var(--adventure-snore-duration) * 2 / 3);
+  animation-delay: calc(var(--adventure-snore-delay) + var(--adventure-snore-duration) * 2 / 3);
 }
 
 @keyframes adventure-snore {

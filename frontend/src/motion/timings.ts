@@ -205,9 +205,11 @@ export const EscapeTurnBackMilliseconds = 2_450
 // 逃跑時腳邊揚起的三團煙塵：各在什麼時候、每團多久
 export const EscapeDustMilliseconds = [120, 340, 560]
 export const EscapeDustPuffMilliseconds = 600
-// 住宿的床：主角倒下（事件）多久後換成床；床與主角交替淡入淡出多久；三個 Z 各飄一輪多久
+// 住宿的床：主角倒下（事件）多久後換成床；床與主角交替淡入淡出多久；
+// 床出現多久後開始飄 Z、三個 Z 各飄一輪多久
 export const BedAfterDefeatMilliseconds = 1_825
 export const BedFadeMilliseconds = 350
+export const ZzzStartMilliseconds = 400
 export const ZzzCycleMilliseconds = 1_800
 // 沒打倒的怪物什麼時候開始淡出（膠著是墨章收掉時）、淡多久
 export const EscapeMonsterFadeMilliseconds = 2_100
