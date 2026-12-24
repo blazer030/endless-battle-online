@@ -921,6 +921,32 @@ describe("AdventureStage", () => {
     expect(container.querySelector(selector)).toBe(before)
   })
 
+  // 規格 The next monster slides in from the right：名牌與影子跟著牠從右緣外進來
+  it("AdventureStage_BringsThePlateAndTheShadowInWithTheMonster", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    loadSprites()
+    const shiftOf = (transform: string) => Number(/translate\w*\((-?[\d.]+)px/.exec(transform)?.[1])
+    const shifts = () => ({
+      monster: shiftOf(picture("史萊姆").style.transform),
+      plate: shiftOf(screen.getByRole("group", { name: "史萊姆" }).style.transform),
+      shadow: Number.parseFloat(
+        container
+          .querySelector<HTMLElement>(".adventure-shadow--monster")!
+          .style.getPropertyValue("--adventure-monster-shadow-x"),
+      ),
+    })
+
+    act(() => vi.advanceTimersByTime(100))
+    const entering = shifts()
+    expect(entering.monster).toBeGreaterThan(20)
+    expect(entering.plate).toBeCloseTo(entering.monster, 6)
+    act(() => vi.advanceTimersByTime(900))
+    const standing = shifts()
+    expect(standing.plate).toBe(0)
+    expect(entering.shadow - standing.shadow).toBeCloseTo(entering.plate, 6)
+  })
+
   // 逃跑、膠著後淡出完的怪物：畫面上看不到，輔助技術也不該讀到
   it.each<[string, BattleEvent, number]>([
     ["escape", { type: "escape", atSeconds: 1 }, 2_500],

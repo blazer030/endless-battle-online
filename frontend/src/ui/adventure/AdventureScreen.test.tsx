@@ -599,6 +599,12 @@ const expectHeroInBed = () => {
   expect(screen.getByRole("img", { name: "床" })).toBeInTheDocument()
   expect(screen.queryByRole("img", { name: "主角" })).toBeNull()
 }
+// 主角的戰鬥圖載入好、畫了下一幀之後是行走格
+const expectHeroWalking = async () => {
+  fireEvent.load(document.querySelector(".adventure-hero img")!)
+  await advanceTime(20)
+  expect(screen.getByRole("img", { name: "主角" }).dataset.frame).toBe("2")
+}
 
 const fallenRest = {
   type: "rest",
@@ -683,10 +689,41 @@ test("shows no plate while waiting for the next fight on entering", async () => 
   })
 
   expectNoPlate()
-  await advanceTime(2_900)
+  await expectHeroWalking()
+  await advanceTime(2_880)
   expect(api.advance).not.toHaveBeenCalled()
   await advanceTime(200)
   expect(api.advance).toHaveBeenCalledTimes(1)
+})
+
+// 規格 battle-pacing「The adventure screen resumes a wait it did not see begin」：
+// 住宿到一半離開畫面，回來時已經在等下一場，主角又走起來
+test("marches again when the page comes back to a wait after a rest", async () => {
+  const enterAdventure = vi
+    .fn()
+    .mockResolvedValueOnce(offlineResponse({ waitSecondsLeft: 12, waitEvent: fallenRest }))
+    .mockResolvedValue(
+      offlineResponse({
+        waitSecondsLeft: 5,
+        waitEvent: { type: "interval", atSeconds: 0, waitSeconds: 5 },
+      }),
+    )
+  await renderAdventure({
+    api: createAdventureApi({ enterAdventure, advance: vi.fn().mockImplementation(never) }),
+  })
+  expectHeroInBed()
+
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
+  document.dispatchEvent(new Event("visibilitychange"))
+  await advanceTime(60_000)
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" })
+  document.dispatchEvent(new Event("visibilitychange"))
+  await advanceTime(100)
+  Reflect.deleteProperty(document, "visibilityState")
+
+  expectNoPlate()
+  expect(screen.queryByRole("img", { name: "床" })).toBeNull()
+  await expectHeroWalking()
 })
 
 // 規格 battle-pacing「Entering while an idle battle is under way」：沒在看的最後一場還有 3 秒才打完、之後間隔 5 秒：
@@ -846,8 +883,9 @@ test("shows no plate and fetches the next fight on time after moving while waiti
   await moveAway()
 
   expectNoPlate()
+  await expectHeroWalking()
   const sent = vi.mocked(api.advance).mock.calls.length
-  await advanceTime(2_900)
+  await advanceTime(2_880)
   expect(api.advance).toHaveBeenCalledTimes(sent)
   await advanceTime(200)
   expect(api.advance).toHaveBeenCalledTimes(sent + 1)
