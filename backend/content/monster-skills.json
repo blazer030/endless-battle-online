@@ -341,6 +341,10 @@
     {"monsterId": "monster-1069", "skillId": "skill-1022", "level": 1, "rate": 50},
     {"monsterId": "monster-1070", "skillId": "skill-1026", "level": 1, "rate": 35},
     {"monsterId": "monster-1071", "skillId": "skill-1007", "level": 1, "rate": 40},
-    {"monsterId": "monster-1073", "skillId": "skill-1027", "level": 1, "rate": 35}
+    {"monsterId": "monster-1073", "skillId": "skill-1027", "level": 1, "rate": 35},
+    {"monsterId": "monster-1077", "skillId": "skill-1028", "level": 1, "rate": 35},
+    {"monsterId": "monster-1079", "skillId": "skill-1029", "level": 1, "rate": 35},
+    {"monsterId": "monster-1080", "skillId": "skill-1030", "level": 1, "rate": 30},
+    {"monsterId": "monster-1083", "skillId": "skill-1025", "level": 1, "rate": 30}
   ]
 }

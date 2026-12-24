@@ -616,7 +616,7 @@ public class JsonGameContentTests
         Assert.Contains("rarity", exception.Message);
     }
 
-    // 規格「Only the four rare monsters of the central continent state a rarity」：沒有怪寫 hatchable；
+    // 規格「Only the eight rare monsters of the redesigned areas state a rarity」：沒有怪寫 hatchable；
     // 一般怪都可孵，其中不死小白只在全域清單；除了寫 Rare 的，可孵的都是 Common 或 Uncommon
     [Fact]
     public void Official_rare_monsters_state_their_rarity_and_ordinary_monsters_hatch()
@@ -624,12 +624,12 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(ShippedContentDirectory);
         var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
 
-        Assert.Equal(["monster-1011", "monster-1022", "monster-1033", "monster-1043", "monster-1053", "monster-1063", "monster-1073"], rare.Select(monster => monster.Id));
+        Assert.Equal(["monster-1011", "monster-1022", "monster-1033", "monster-1043", "monster-1053", "monster-1063", "monster-1073", "monster-1083"], rare.Select(monster => monster.Id));
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸怪物重做：加了 43 隻、移除 84 隻
-        Assert.Equal(355 + 43 - 84 + 30 - 46, hatchable.Count);
+        // 中央大陸與魔法王國怪物重做的增減
+        Assert.Equal(355 + 43 - 84 + 40 - 46, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }

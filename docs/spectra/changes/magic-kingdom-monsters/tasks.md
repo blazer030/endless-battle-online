@@ -35,7 +35,7 @@
 
 ## 7. 最果之島（地點 15）
 
-- [ ] 7.1 [after: 6.2] 最果之島的 10 隻新怪可以遇到：照 4.1，加地點 15 的資料（monster-1074～1083、14 列遭遇列、4 列技能列、島龜王的 6 項掉落、建議等級 36～40；巡林人馬也直接填 `hit`）。地區蛋測試這時正好是規格列的八隻怪寫 `rarity`。總數的差：＋10、遭遇列 ＋14、怪物技能列 ＋4。驗證同 5.1。
+- [x] 7.1 [after: 6.2] 最果之島的 10 隻新怪可以遇到：照 4.1，加地點 15 的資料（monster-1074～1083、14 列遭遇列、4 列技能列、島龜王的 6 項掉落、建議等級 36～40；巡林人馬也直接填 `hit`）。地區蛋測試這時正好是規格列的八隻怪寫 `rarity`。總數的差：＋10、遭遇列 ＋14、怪物技能列 ＋4。驗證同 5.1。
 - [ ] 7.2 [after: 7.1] 最果之島只剩新怪，66 隻舊怪全部不在內容裡（bag-capacity「No depot or bank」；region-eggs「A place drops only its own egg」）：照 4.2 處理地點 15——掉落表 31 項，最後一項是背包擴充券（`dropRarity` 7030）；移除 20 隻舊怪、42 列遭遇列、34 列技能列。`ItemTableTests` 讀 monster-409 掉背包擴充券的那一列改成讀最果之島的地點掉落；地區蛋測試 `Official_places_drop_only_their_own_egg` 照規格改過的情境改。寫 `OldOrdinaryMonsters_AreGoneEverywhere`（66 個編號不在怪物、遭遇列、技能列、掉落、解放任務）與 `RedesignedMonsters_AreMetOnlyInTheirPlace`。驗證：`*MagicKingdomMonstersTests` 綠、後端全部測試綠，回報掉落表的核對結果。
 
 ## 8. 全域怪
