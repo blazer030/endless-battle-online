@@ -33,6 +33,7 @@
 - `bag-capacity`: 背包擴充券的掉落來源之一 monster-409 被移除，改成最果之島的地點掉落表；會給背包擴充券的 mission-138、mission-208 隨一般任務移出，正式內容沒有任務給背包擴充券。
 - `tier-two-bard-skills`: 「怪物仍保有舊技能」的例子 monster-471 被移除，改寫情境。
 - `tier-two-hexer-skills`: monster-470 被移除，正式內容沒有怪物帶 skill-801。
+- `tier-two-mage-skills`: monster-471 被移除，正式內容沒有怪物帶 skill-404；情境不再列怪物技能表裡有哪些舊技能。
 - `skill-strikes`: 有出手的技能名單加上 11 招新的怪物攻擊技能。
 - `battle-turn-flow`: 不套用暫定角色與冷卻規則的技能名單加上 skill-1012～1030。
 
