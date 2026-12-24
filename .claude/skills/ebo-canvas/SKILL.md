@@ -92,7 +92,7 @@ zsh $S/gen.sh bg-place-03 1:1 stage "a gloomy swamp with murky green water pools
 - 每張圖實際送出的提示詞存在 `raw/名稱.prompt.txt`。素材庫每張素材的提示詞整理在 `docs/art/prompts/demo/`；新增素材後依序跑 `.design-work/work/prompts/` 的 `collect.py`（從 grok／Gemini 本機紀錄抓提示詞）→ `thumbs.py 原圖… grok 原圖…`（比對用縮圖，要帶檔名）→ `match.py` → 在 `names.json` 補新素材的「名稱、現用／備用、板子」→ `build-docs.py` 更新，對不到的要人工比對（見那裡的 keyed.py、cropped.py、byname.py）。
 - item 會自動跑 `keyclean.py`（preparing-ai-generated-ui-assets skill），並產生 `out/名稱.check.png`（疊在淺、深兩種底上）。**一定要看 check 圖**，看邊緣有沒有紫紅色。
 - `--all`：主體把洋紅包在裡面時用（印章框、戒指圈），而且主體本身沒有粉紫色。
-- 立繪不用 grok，用 Gemini（見 `ebo-design-rules` 的產圖表）。
+- 立繪不用 grok，用 Gemini（見 `ebo-character-art`）。
 - grok 不太聽「很細很長」：長條素材取一段左右鏡射後橫向重複鋪，不要壓扁。
 
 ## 上傳與記錄

@@ -1,83 +1,85 @@
 ---
 name: ebo-design-rules
-description: Use when designing or reviewing an EBO screen or canvas board — writing UI copy, NPC lines or error text, laying out for the 390×624～780 stage, adding buttons or disabled states, picking fonts, or deciding how a new portrait, item, UI piece or background should be generated
+description: Use when designing or reviewing an EBO screen or canvas board — choosing the look of a page, popup, tab, button or disabled state, writing UI copy, NPC lines or error text, laying out for the 390×624～780 stage, placing NPC portraits, picking fonts, or deciding how a new item, UI piece or background should be generated
 ---
 
 # EBO 設計規則
 
-使用者在看畫布時定下的規則。違反這些規則的地方，使用者都退回過。畫布工具見 `ebo-canvas`。
+使用者在看畫布時定下的規則。違反這些規則的地方，使用者都退回過。畫布工具見 `ebo-canvas`，角色與怪物的圖見 `ebo-character-art`。
+
+已寫進主規格的以規格為準，這裡只指路，不重抄：
+
+| 要查什麼 | 規格 |
+|---|---|
+| 舞台大小與縮放、舞台外背景、不得整頁捲動 | `docs/spectra/specs/screen-layout/spec.md` |
+| 彈窗用哪種紙、按鈕紅或淺色、停用的樣子、失敗與讀取失敗彈窗、等待的墨點 | `docs/spectra/specs/action-feedback/spec.md` |
+| 各頁的版面、台詞、狀態 | `docs/spectra/specs/<頁>-screen/spec.md`；標題與建角是 `title-and-character-creation` |
 
 ## 動手前
 
-- 先對照現有功能：`backend/EndlessBattle.Domain/` 的規則（格數、分類、限制）、`frontend/src/ui/*Screen.tsx` 的分頁、動作與狀態、`docs/research/*-table.md`。畫面上的數字、分類、按鈕都要對得上程式。列出要畫的狀態（空、選中、鎖定、滿、錯誤）再畫。
+- 先對照現有功能：`backend/EndlessBattle.Domain/` 的規則（格數、分類、限制）、`frontend/src/ui/<頁>/*Screen.tsx` 的分頁、動作與狀態、`docs/research/*-table.md`。畫面上的數字、分類、按鈕都要對得上程式。列出要畫的狀態（空、選中、鎖定、滿、錯誤）再畫。
 - 技能、職業的名稱和描述直接讀 `backend/content/*.json`，不要自己編。
+
+## 畫風
+
+日系手繪：墨線加透明水彩，有紙紋，清爽的淡彩。介面是**世界裡的物件**，不是面板：商店＝菜單書、鐵舖＝帳簿、背包＝手帳、任務＝軟木佈告欄、旅館＝門牌。新頁先想「玩家在這裡面前擺著什麼」，那個物件要有看得出來的外輪廓。
+
+- 質感用產的圖，不用 CSS 模擬紙、木、石。
+- 戰鬥舞台是 Q 版貼紙風（粗墨線、白貼紙邊），只用在戰鬥舞台。
+- 退過的方向：石磚鐵件加琥珀邊光、CSS 面板、菱形水晶加左欄選單（像別的遊戲）、材質拼貼、即時 3D 櫃檯。
 
 ## 文字
 
 - **不寫操作說明**：不寫「點…」「滑…」「選…」開頭的句子，也不寫功能介紹句。只留名稱、數值（成功率、花費、持有數）和必要的規則數字。看不出能怎麼操作，就改版面（露出一半、狀態變化），不要補文字。
+- **不寫計算說明**：權重、公式、機率怎麼算不放進遊戲，只給結果數值；覺得需要放，先問使用者。
 - **台詞用角色口吻**，不寫成系統說明；畫面被彈層或整頁內容蓋住時，台詞泡泡要藏起來。
-- **錯誤訊息**：放在出錯的那張卡或欄位旁，跟原本的錯誤同位置、同樣式；要在那個寬度內一行放得下，放不下就縮短字句，不要讓最後一兩個字折到下一行。
+- **錯誤訊息**放哪裡：
+  - 送出動作後失敗 → 新頁用共用失敗彈窗，NPC 不另外說。旅館、同伴、任務、勳章所已經是 NPC 說原因，維持不變。
+  - 讀取資料失敗 → 共用讀取失敗彈窗，NPC 不說話。
+  - 表單欄位填錯（標題、建角）→ 欄位旁。
+  - 一律一行放得下；放不下就縮短字句，不要讓最後一兩個字折到下一行。
 - 遊戲名「無盡戰記」（思源宋體 900），副標 Great Vibes「Endless Battle Online」；不用縮寫 EBO 當大標。
 
 ## 版面
 
-- 舞台寬 390、高 624～780，縮放規則見 repo `CLAUDE.md` 遊戲前端第 2 條。每個畫面標出「貼上緣／伸縮／貼下緣」各是哪一區。
+- 全螢幕頁面不放頁面標題；彈窗和從底部彈出的面板才有標題。
+- 主圖全版，控制項疊在上面，用深色漸層襯字，不要留一條空的標題帶。
+- 返回鈕：左上，手繪箭頭加地名，沒有外框；顏色照底圖挑看得清楚的。
+- 分得出能不能點：可點的用紙條、名牌、按鈕這類物件，按下有回饋；資訊用淡色小牌，沒有回饋；標題不要長得像按鈕。
+- 分頁籤是產的圖。選中看得出高低與明暗（旅館門牌：選中往上、原色，未選往下、壓暗），不用底線或透明度。
+- NPC 立繪不照身高縮放：設定上矮的角色也用該頁同一個顯示高，只調左右位置與泡泡。覺得比例怪就換圖，不縮放。
+- 舞台寬 390、高 624～780。每個畫面標出「貼上緣／伸縮／貼下緣」各是哪一區。
 - 要檢查最矮 624 和最高 780 兩種高度；有捲動清單的，還要看捲到最底的樣子。
 - 字級在基準尺寸下內文 ≥ 13px、小標籤 ≥ 11px。句子、描述算內文；數字標籤（含「剩 3 點」這種數字加單位的短語）、角標、欄位名稱算小標籤。元素會縮放的話，用最小倍率回推（例：登記證最小 1.13 倍，證上的小標籤寫 10px，放大後約 11.3px）。
 - 舞台外不畫東西，只露共用背景（`--stage-backdrop`，目前是 #2A1A0C）。
 - 固定在角落的按鈕（印章等）不能蓋到可捲動的內容。
 
-## 按鈕（2026-12-04 畫面統一性盤點時定）
+## 按鈕
 
-**紅色只給「會改變遊戲狀態」的按鈕。**
+顏色、寬度、左右順序、停用的樣子都在 `action-feedback` 規格（Popup button colours、Disabled controls look）。畫板子時常漏的三件事：
 
-- 紅底：`--seal-red` 底、`--paper` 字。例：再精鍊、登出、購買、轉職。
-- 淺色：`--paper` 底、`--ink` 字、`--umber` 細框。例：確定、取消、關閉。
-- 只是關掉、回去、表示知道了的按鈕，一律淺色。
-
-| 彈窗 | 一顆鈕 | 兩顆鈕 |
-|---|---|---|
-| 失敗（紅蠟封「！」＋紅字） | 「確定」淺色、寬 150 | — |
-| 結果（學會技能、轉職、鐵舖結果等） | 「確定」淺色、寬 150 | 左「確定」淺色、右動作鈕紅底（再精鍊／再合成），等寬 |
-| 確認（登出、賣出等，按了才真的做） | — | 左「取消」淺色、右動作鈕紅底，等寬 |
-
-- 有兩顆鈕時，紅底的那顆永遠在右邊，而且只有一顆。沒有紅底鈕的彈窗，就表示按了不會改變任何東西。
-- 失敗彈窗靠蠟封與紅字強調，按鈕不用紅色。
-
-**停用分兩級，不透明度都是 0.45**（停用元素本身的文字、圖示一起變淡）：
-
-| 級 | 用在 | 樣子 |
-|---|---|---|
-| 一級：有顏色的 | 紅印章（`.seal`、帳簿的印章、小印章）、紅底鈕、彩色圖示的格子或卡片（獸欄果實等） | `filter: grayscale(.85)` ＋ `opacity: .45` |
-| 二級：其他 | 淺色鈕、文字鈕、返回鈕、× 關閉鈕、數量 ±／最多、選項鈕、切換分頁（同類／異類）、清單列、勾選列 | `opacity: .45`，不加灰階 |
-
-- 不另外換底色或字色表示停用：職業詳情的「轉職」（紅底）歸一級，鐵舖的同類／異類切換歸二級。
-- 停用原因的小字（例「Lv 2 起」「已是最高級」）不跟著變淡，顏色維持 `--umber-faded` 或更深，才讀得到。
-- 停用的按鈕沒有按下回饋：`:active` 的縮放、位移寫成 `:not(:disabled):active`；游標用 `default`。
-- 藏起來還是停用：
-  - 這個狀態下根本沒有這個功能 → 藏起來。例：空的分類沒有東西可排序。
-  - 現在不能按、之後會能按（錢不夠、材料不夠、已達上限、處理中）→ 停用，讓玩家看得到它在那裡。
+- 只是關掉、回去、表示知道了的按鈕一律淺色；紅底只給按了會改變遊戲狀態的，一個彈窗最多一顆。
+- 停用的按鈕沒有按下回饋：`:active` 寫成 `:not(:disabled):active`。
+- 藏起來還是停用：這個狀態下根本沒有這個功能（空的分類沒東西可排序）→ 藏起來；之後會能按（錢不夠、材料不夠、已達上限）→ 停用；原因看不出來時旁邊寫一句短的（「Lv 2 起」），顏色用 `--umber-faded` 或更深。
 
 ## 字型
 
-思源黑體（Noto Sans TC）內文、Cinzel 數字與拉丁字、思源宋體 900 標題與按鈕、印章字、Great Vibes 英文副標。不要用自託管的子集字型（古馬路口缺字太多，已停用）。
+思源黑體（Noto Sans TC）內文、Cinzel 數字與拉丁字、思源宋體 900 標題、按鈕與印章上的字、Great Vibes 英文副標。不要用自託管的子集字型（古馬路口缺字太多，已停用）。
 
 ## 產圖：用哪個工具
 
+職業、NPC、怪物的立繪與戰鬥圖 → **REQUIRED SUB-SKILL:** `ebo-character-art`。其他：
+
 | 素材 | 工具 | 備註 |
 |---|---|---|
-| 職業立繪 | Gemini（`agy`，附戰士參考圖） | `.design-work/work/create-jobs/gen-job.sh`、`gen-job-f.sh`（模型換 `gemini-4-hydrogen-low`）；不要用 grok；Codex 試過，水彩偏深、顆粒重，跟現有的不一致 |
-| NPC 立繪 | Gemini | 參考 `docs/art/prompts/demo/` 裡相近 NPC 的提示詞，用 `.design-work/work/portrait-gemini/gen.sh 名稱 提示詞檔` 附戰士參考圖產；或請使用者用 Gemini 網頁版產 |
-| 戰鬥角色、怪物（貼紙風姿勢表） | Codex（`codex exec`） | `.design-work/work/battlemock/codex/gen.sh`；流程與範本見 `docs/art/prompts/demo/BattleCodex.md`；職業從立繪兩步產 |
-| 道具、介面物件 | grok `gen.sh … item` | 要看 check 圖的邊緣 |
-| 場景、背景 | grok `gen.sh … scene`／`stage`，或 Codex | Codex 可用（2026-12-11 使用者定）；一定要在空資料夾跑，否則會照描資料夾裡的現有圖。戰鬥背景要拿掉的細節逐項寫明、不能太鮮豔，會搶角色焦點 |
-| 同一張背景的不同時段 | Gemini 附原圖，只換時間與光線 | 構圖要完全相同，熱點座標才能共用 |
+| 新素材（道具、介面物件、場景、戰鬥背景） | 預設 Codex | 在空資料夾跑，否則會照描現有圖 |
+| 單件物件、場景也可以用 grok | `.claude/skills/ebo-canvas/scripts/gen.sh`（用法見 `ebo-canvas`） | 去背後看 `out/<名稱>.check.png` 的邊緣；grok 不能附參考圖 |
+| 同一張背景的不同時段 | Gemini（`agy`，不加 `--dangerously-skip-permissions`）附原圖，只換時間與光線 | 構圖完全相同，熱點座標才能共用 |
 
-- 畫風範本、每張素材的提示詞：`docs/art/prompts/demo/README.md`。
-- `agy` 不加 `--dangerously-skip-permissions`。
-- 女性版立繪是另外設計的角色：服裝、身形、姿勢都重新設計，只共用畫風與髮色、瞳色。世界觀是中世紀奇幻，不要現代剪裁（短褶裙＋褲襪被退過）。
-- 使用者在 Gemini 網頁版產的圖，請使用者把提示詞貼過來，一起存檔。
+- 背景要簡化時逐項寫明拿掉什麼（草葉、山的層數），抽象的「簡化一點」沒有用；不要太鮮豔，會搶角色焦點。
+- 行進用的三層背景左右要能接：線條對齊後直接相接，不要兩端淡化（`docs/art/prompts/demo/BattleMock.md`）。
+- 畫風範本、每張素材的提示詞：`docs/art/prompts/demo/README.md`。使用者在網頁版產的圖，請使用者把提示詞貼過來一起存檔。
 
 ## 素材庫
 
-每次上傳素材後都要整理進素材庫：DEMO 用到的放對應的 `AssetsJ*` 板子，標「現用」；試產但沒用、被否決的放 `AssetsJSpare`，標「備用」，寫一句為什麼不用和日期。收尾前比對 HomeJ 用到的 `/_blob/` id 都在 `AssetsJ*` 裡。
+每次上傳素材、每個功能定稿後都要整理進素材庫：畫面用到的放對應的 `AssetsJ*` 板子，標「現用」；試產但沒用、被否決的放 `AssetsJSpare`，標「備用」，寫一句為什麼不用和日期。收尾前跑 `.design-work/work/assetlib/audit-fit.py`：依檔案內容比對，列出素材庫沒收的、板子在用卻標備用的（舊畫布和「EBO 設計」的 blob id 不同，只比 id 會誤報）。
