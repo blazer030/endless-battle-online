@@ -46,6 +46,16 @@ describe("住宿的床", () => {
     )
   })
 
+  // 規格 adventure-screen「A resting hero is shown as a bed」膠著的墨章還在時播出住宿
+  it("膠著後住宿：墨章收掉（1400 毫秒）後才換成床，晚播出就從播出起", () => {
+    const timeout: BattleEvent = { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }
+    const bed = played([0, timeout], [500, rest(false)])
+
+    expect(bedShown(bed, 1399)).toBe(false)
+    expect(bedShown(bed, 1400)).toBe(true)
+    expect(played([0, timeout], [3000, rest(false)]).shownFrom).toBe(3000)
+  })
+
   // 規格 adventure-screen「The rest ends」；NPC 也一樣
   it.each<[string, BattleEvent]>([
     ["遭遇", encounter()],

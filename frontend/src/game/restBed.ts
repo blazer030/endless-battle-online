@@ -1,8 +1,12 @@
-import { BedAfterDefeatMilliseconds, EscapeMarchStartMilliseconds } from "../motion/timings"
+import {
+  BedAfterDefeatMilliseconds,
+  EscapeMarchStartMilliseconds,
+  StandOffSealMilliseconds,
+} from "../motion/timings"
 import type { BattleEvent } from "./battleEvents"
 
 // 住宿時取代主角的床：shownFrom 是從什麼時候起顯示，null 表示沒有要顯示；
-// heroBusyUntil 是主角倒下或逃跑演到什麼時候，住宿早一點播出也等它演完
+// heroBusyUntil 是主角倒下、逃跑或膠著演到什麼時候，住宿早一點播出也等它演完
 export type RestBed = {
   readonly heroBusyUntil: number
   readonly shownFrom: number | null
@@ -26,6 +30,8 @@ export const playOnBed = (bed: RestBed, event: BattleEvent, now: number): RestBe
         : bed
     case "escape":
       return { ...noBed, heroBusyUntil: now + EscapeMarchStartMilliseconds }
+    case "timeout":
+      return { ...noBed, heroBusyUntil: now + StandOffSealMilliseconds }
     case "rest":
       return { ...bed, shownFrom: Math.max(now, bed.heroBusyUntil) }
     default:

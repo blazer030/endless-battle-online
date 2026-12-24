@@ -589,6 +589,24 @@ describe("AdventureStage", () => {
       expect(hero()).toBeInTheDocument()
     })
 
+    // 規格 Battle presentation「Timeout」：墨章演滿、怪物照常淡出，之後才換床
+    it("AdventureStage_FinishesTheStandOff_BeforeTheBedTakesOver", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      loadSprites()
+
+      act(() => play([{ type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }]))
+      act(() => vi.advanceTimersByTime(500))
+      act(() => play([rest(false)]))
+      act(() => vi.advanceTimersByTime(899))
+      expect(screen.getByText("膠著")).toBeInTheDocument()
+      expect(picture("史萊姆").style.opacity).toBe("1")
+      expect(bed()).toBeNull()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.queryByText("膠著")).toBeNull()
+      expect(bed()).toBeInTheDocument()
+    })
+
     // 規格 A rest after an escape waits for the hero to come back
     it("AdventureStage_FinishesTheEscape_BeforeTheBedTakesOver", () => {
       renderStage()

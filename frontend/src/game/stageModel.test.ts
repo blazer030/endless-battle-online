@@ -420,6 +420,15 @@ describe("stageModel", () => {
     expect(applyToStage(rested, encounter)).toMatchObject({ playerEscaped: false, rest: null })
   })
 
+  // 規格 adventure-screen Battle presentation「Timeout」：住宿不讓怪物突然消失；打倒的怪物照舊收掉
+  it("applyToStage_RestAfterTimeout_LetsTheMonsterFadeOut", () => {
+    const timeout: BattleEvent = { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }
+    const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
+
+    expect(applyToStage(applyToStage(midFight, timeout), rest()).monsterId).toBe(midFight.monsterId)
+    expect(applyToStage(beaten, rest()).monsterId).toBeNull()
+  })
+
   // 規格 battle-pacing「No plate after a monster is defeated」：間隔不擺牌子，舞台維持打倒後的樣子
   it("applyToStage_Interval_LeavesTheStageUnchanged", () => {
     const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })

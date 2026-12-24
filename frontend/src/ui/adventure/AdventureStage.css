@@ -1065,6 +1065,11 @@ img.adventure-pet--guarding {
   transform: translateX(var(--adventure-monster-stand-off-step));
 }
 
+/* 膠著後緊接住宿：住宿牌等墨章收掉才出現，倒數照走 */
+.adventure-stage--stand-off .adventure-rest {
+  visibility: hidden;
+}
+
 .adventure-stand-off {
   position: absolute;
   left: 50%;
