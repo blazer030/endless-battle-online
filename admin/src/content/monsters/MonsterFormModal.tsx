@@ -4,8 +4,8 @@ import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { contentElements, elementLabels } from "../shared/elements"
 import { DropList } from "../shared/DropList"
-import { NumberField } from "../shared/fields"
-import { requiredText, skillLevelRule } from "../shared/rules"
+import { DecimalField, NumberField } from "../shared/fields"
+import { oneDecimalPlace, requiredText, skillLevelRule } from "../shared/rules"
 import { itemRepository } from "../items/itemRepository"
 import { missionRepository } from "../missions/missionRepository"
 import { skillRepository } from "../skills/skillRepository"
@@ -58,6 +58,10 @@ const optionalCombatFields: readonly (readonly [
   ["magicResistance", "魔法抵抗", 0],
   ["statusResistance", "異常狀態抵抗", 0],
 ]
+
+// 穩定度與穿甲不隨等級放大，只收整數；其他可以寫一位小數
+const isWhole = (name: keyof MonsterFormValues) =>
+  name === "stability" || name === "armorPenetration"
 
 function SkillRow({
   rowName,
@@ -252,19 +256,28 @@ function MonsterFields({ mode }: { mode: "edit" | "create" }) {
             </Col>
             {combatFields.map(([name, label]) => (
               <Col key={name} span={6}>
-                <NumberField name={name} label={label} />
+                <DecimalField name={name} label={label} />
               </Col>
             ))}
             <Col span={6}>
-              <NumberField name="experience" label="經驗" min={0} />
+              <DecimalField name="experience" label="經驗" min={0} />
             </Col>
             <Col span={6}>
-              <NumberField name="money" label="金錢" min={0} />
+              <DecimalField name="money" label="金錢" min={0} />
             </Col>
             {optionalCombatFields.map(([name, label, min, max]) => (
               <Col key={name} span={6}>
-                <Form.Item name={name} label={label}>
-                  <InputNumber precision={0} min={min} max={max} style={{ width: "100%" }} />
+                <Form.Item
+                  name={name}
+                  label={label}
+                  rules={isWhole(name) ? [] : [oneDecimalPlace(label)]}
+                >
+                  <InputNumber
+                    precision={isWhole(name) ? 0 : undefined}
+                    min={min}
+                    max={max}
+                    style={{ width: "100%" }}
+                  />
                 </Form.Item>
               </Col>
             ))}

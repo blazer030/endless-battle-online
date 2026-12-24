@@ -1,3 +1,4 @@
+using System.Globalization;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Skills;
@@ -28,6 +29,26 @@ public class MonsterLevelTests
 
         Assert.Equal((healthPoints, physicalDamage, agility), (scaled.HealthPoints, scaled.Attack, scaled.Agility));
     }
+
+    // 規格 monster-levels「Values with one decimal place」：小數留到乘完等級倍率才四捨五入，Lv 1 也四捨五入；經驗欄由 RewardFormulasTests 驗
+    [Theory]
+    [InlineData(1, 14, 4, 2, 3)]
+    [InlineData(2, 15, 4, 2, 3)]
+    [InlineData(61, 260, 65, 39, 50)]
+    [InlineData(83, 760, 191, 115, 148)]
+    public void One_decimal_values_are_rounded_after_scaling(int level, int healthPoints, int physicalDamage, int physicalArmor, int agility)
+    {
+        var scaled = (Monster() with { HealthPoints = 13.9m, Attack = 3.5m, Defense = 2.1m, Agility = 2.7m }).AtLevel(level);
+
+        Assert.Equal((healthPoints, physicalDamage, physicalArmor, agility), (scaled.HealthPoints, scaled.Attack, scaled.Defense, scaled.Agility));
+    }
+
+    // 規格 monster-levels「The decimal is kept until the level is applied」：先進位再放大會讓 3.5 與 4 分不出來
+    [Theory]
+    [InlineData("3.5", 191)]
+    [InlineData("4", 219)]
+    public void The_decimal_is_kept_until_the_level_is_applied(string physicalDamage, int expected) =>
+        Assert.Equal(expected, (Monster() with { Attack = decimal.Parse(physicalDamage, CultureInfo.InvariantCulture) }).AtLevel(83).Attack);
 
     // 規格 monster-levels「Skill level by monster level」：設定 Lv 2、共 5 級的技能，每 10 級加 1、不超過最高等級
     [Theory]
@@ -88,12 +109,17 @@ public class MonsterLevelTests
         Assert.Equal((13, 40), (scaled.Experience, scaled.Money));
     }
 
-    // Lv 1 回傳的就是內容的那一筆
+    // 寵物可以升到比遭遇列更高的等級，載入檢查擋不到：超過整數上限時停在上限
     [Fact]
-    public void Level_one_is_the_content_itself()
-    {
-        var monster = Monster();
+    public void Values_beyond_the_integer_limit_stop_at_the_limit() =>
+        Assert.Equal(int.MaxValue, MonsterLevel.Scale(200_000, MonsterLevel.MaximumLevel));
 
-        Assert.Same(monster, monster.AtLevel(1));
+    // 規格 monster-levels「a content value that is a whole number SHALL be met unchanged at level 1」
+    [Fact]
+    public void Whole_numbers_are_unchanged_at_level_one()
+    {
+        var monster = Monster() with { Hit = 10 };
+
+        Assert.Equal(monster, monster.AtLevel(1) with { Skills = monster.Skills });
     }
 }

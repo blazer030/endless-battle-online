@@ -56,6 +56,27 @@ test("Import_UnchangedWorkbookLeavesFilesAsTheyWere", async () => {
   expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
 
+// 規格 content-draft「The content sheet keeps the decimal」：沒改時逐字不變；同一筆改了別的欄位要重新排版，小數也不能變
+test("ExportImport_KeepsOneDecimalPlace", async () => {
+  const decimal =
+    '{\n  "monsters": [\n    {"id": "monster-1", "name": "史萊姆", "healthPoints": 32, "agility": 2.7}\n  ]\n}\n'
+  await writeFile(join(root, "backend/content/monsters.json"), decimal)
+  await run("export", "out.xlsx")
+
+  expect(await run("import", "out.xlsx")).toBe(0)
+  expect(await content("monsters.json")).toBe(decimal)
+
+  const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
+  const sheet = tables.find((table) => table.name === "monsters")!
+  sheet.rows[0]![sheet.headers.indexOf("healthPoints")] = 13.9
+  await writeFile(join(root, "out.xlsx"), await writeWorkbook(tables))
+
+  expect(await run("import", "out.xlsx")).toBe(0)
+  expect(await content("monsters.json")).toBe(
+    decimal.replace('"healthPoints": 32', '"healthPoints": 13.9'),
+  )
+})
+
 // 正式內容的 13 個檔（含 encounters.json）經過試算表檔案匯出再匯入，逐字不變
 test("ExportImport_RealContentRoundTripsThroughTheWorkbook", { timeout: 120_000 }, async () => {
   const names = (await readdir(contentDirectory)).filter((name) => name.endsWith(".json")).sort()

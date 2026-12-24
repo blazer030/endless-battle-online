@@ -390,6 +390,34 @@ describe("MonsterFormModal", () => {
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(0)
   })
 
+  // 規格 content-draft「Monster level-1 values accept one decimal place」的表單部分
+  it("saves values with one decimal place", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await setNumber(dialog, "物理傷害", "3.5")
+    await setNumber(dialog, "經驗", "7.6")
+    await setNumber(dialog, "命中", "2.1")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT")).toMatchObject({ physicalDamage: 3.5, experience: 7.6, hit: 2.1 })
+  })
+
+  it.each(["物理傷害", "經驗", "金錢", "命中"])(
+    "does not save %s with two decimal places",
+    async (label) => {
+      const calls = renderMonsters()
+      const dialog = await openEdit()
+
+      await setNumber(dialog, label, "3.25")
+      await save(dialog)
+
+      expect(await within(dialog).findByText(`${label}最多寫到小數一位`)).toBeInTheDocument()
+      expect(calls.some((call) => call.method === "PUT")).toBe(false)
+    },
+  )
+
   it("does not let the id change while editing", async () => {
     renderMonsters()
     const dialog = await openEdit()

@@ -59,6 +59,9 @@ public sealed record MonsterDefinition(
 
     public int? ArmorPenetration { get; init; }
 
+    // 會隨等級放大的數值最多寫到小數一位；內容載入與後台存檔前的檢查共用
+    public static bool HasAllowedDecimals(decimal value) => decimal.Round(value, 1) == value;
+
     // 內容寫的稀有度與可否孵化，沒寫時為 null（規格 region-eggs「Monsters carry a rarity and a hatchable flag」）
     public MonsterRarity? StatedRarity { get; init; }
 

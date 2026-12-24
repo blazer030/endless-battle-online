@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterSkillCheck>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterRatingCheck>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterExperienceCheck>();
+        services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterDecimalCheck>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterHatchCheck>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterDropLevelCheck>();
         services.AddScoped<IContentRecordCheck<PlaceRecord>, PlaceDropLevelCheck>();

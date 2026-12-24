@@ -1995,52 +1995,52 @@ export interface components {
         MonsterRecord: {
             id: string;
             name: string;
-            /** Format: int32 */
+            /** Format: double */
             hitPoints: number;
-            /** Format: int32 */
+            /** Format: double */
             skillPoints: number;
-            /** Format: int32 */
+            /** Format: double */
             physicalDamage: number;
-            /** Format: int32 */
+            /** Format: double */
             magicDamage: number;
-            /** Format: int32 */
+            /** Format: double */
             physicalArmor: number;
-            /** Format: int32 */
+            /** Format: double */
             magicArmor: number;
-            /** Format: int32 */
+            /** Format: double */
             hit?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             evasion?: null | number;
             /** Format: int32 */
             stability?: null | number;
             /** Format: int32 */
             armorPenetration?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             physicalCritical?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             magicCritical?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             physicalCriticalResistance?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             magicCriticalResistance?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             magicResistance?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             statusResistance?: null | number;
-            /** Format: int32 */
+            /** Format: double */
             strength: number;
-            /** Format: int32 */
+            /** Format: double */
             intelligence: number;
-            /** Format: int32 */
+            /** Format: double */
             agility: number;
-            /** Format: int32 */
+            /** Format: double */
             spirit: number;
             element: components["schemas"]["ContentElement"];
             /** Format: int32 */
             encounterRate: number;
-            /** Format: int32 */
+            /** Format: double */
             experience: number;
-            /** Format: int32 */
+            /** Format: double */
             money: number;
             drops: components["schemas"]["MonsterDropRecord"][];
             skills: components["schemas"]["MonsterSkillRecord"][];

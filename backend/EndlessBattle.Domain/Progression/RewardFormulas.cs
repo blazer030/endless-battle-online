@@ -11,7 +11,7 @@ public static class RewardFormulas
 
     // 打倒的基本經驗：內容的經驗 × 等級倍率 × 大區倍率（含所選星數的），最後四捨五入一次；不看角色等級
     public static long Experience(MonsterDefinition monster, int level, double areaMultiplier = 1) =>
-        (long)Math.Round((double)monster.Experience * MonsterLevel.Multiplier(level) * areaMultiplier, MidpointRounding.AwayFromZero);
+        (long)Math.Round(monster.Experience * (decimal)MonsterLevel.Multiplier(level) * (decimal)areaMultiplier, MidpointRounding.AwayFromZero);
 
     // 超限的部分經驗：round(基本經驗 × 0.36 × (傷害值 ÷ 怪物 HP)²)，傷害值＝round(min(造成的傷害, 怪物 HP) ÷ 1.5)；
     // 基本經驗與 HP 都是放大後的

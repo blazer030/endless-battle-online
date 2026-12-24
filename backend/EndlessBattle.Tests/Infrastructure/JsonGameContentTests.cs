@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using EndlessBattle.Domain.Battle;
@@ -707,6 +708,61 @@ public class JsonGameContentTests
     {
         var monster = ValidMonster.Replace("\"money\": 5", $"\"money\": 5, {field}");
         AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", ValidJobs, "sprite");
+    }
+
+    // 規格 monster-levels「A monster is defined at level 1 and scaled by its level」：會隨等級放大的 20 個欄位可以寫一位小數
+    [Fact]
+    public void Load_KeepsOneDecimalPlaceOfMonsterValues()
+    {
+        const string monster =
+            """{ "id": "sprite", "name": "雪精", "healthPoints": 13.9, "manaPoints": 1.1, "physicalDamage": 3.5, "magicDamage": 1.2, "physicalArmor": 2.1, "magicArmor": 1.3, "agility": 2.7, "spirit": 1.4, "strength": 1.5, "intelligence": 1.6, "element": 2, "encounterRate": 0, "experience": 7.6, "money": 1.7, "hit": 2.1, "evasion": 2.2, "physicalCritical": 2.3, "magicCritical": 2.4, "physicalCriticalResistance": 2.5, "magicCriticalResistance": 2.6, "magicResistance": 2.8, "statusResistance": 2.9 }""";
+
+        var sprite = LoadMonsters($$"""{ "monsters": [{{monster}}] }""").GetMonster("sprite");
+
+        Assert.Equal<decimal?>(
+            [13.9m, 1.1m, 3.5m, 1.2m, 2.1m, 1.3m, 2.7m, 1.4m, 1.5m, 1.6m, 7.6m, 1.7m, 2.1m, 2.2m, 2.3m, 2.4m, 2.5m, 2.6m, 2.8m, 2.9m],
+            [sprite.HealthPoints, sprite.ManaPoints, sprite.Attack, sprite.MagicAttack, sprite.Defense, sprite.MagicDefense, sprite.Agility, sprite.Spirit,
+                sprite.Strength, sprite.Intelligence, sprite.Experience, sprite.Money, sprite.Hit, sprite.Evasion, sprite.PhysicalCritical, sprite.MagicCritical,
+                sprite.PhysicalCriticalResistance, sprite.MagicCriticalResistance, sprite.MagicResistance, sprite.StatusResistance]);
+    }
+
+    // 規格 monster-levels「More than one decimal place is rejected」：訊息指出怪物與欄位
+    [Theory]
+    [InlineData("\"physicalDamage\": 14", "\"physicalDamage\": 3.25", "physicalDamage")]
+    [InlineData("\"money\": 5", "\"money\": 1.25", "money")]
+    [InlineData("\"money\": 5", "\"money\": 5, \"hit\": 0.05", "hit")]
+    public void Load_RejectsMoreThanOneDecimalPlace(string validField, string invalidField, string named)
+    {
+        Assert.Contains(validField, ValidMonster);
+
+        var exception = Assert.Throws<GameContentException>(
+            () => LoadMonsters($$"""{ "monsters": [{{ValidMonster.Replace(validField, invalidField)}}] }"""));
+
+        Assert.Contains("sprite", exception.Message);
+        Assert.Contains(named, exception.Message);
+    }
+
+    // 不隨等級放大的欄位維持整數
+    [Theory]
+    [InlineData("\"element\": 2", "\"element\": 2.5")]
+    [InlineData("\"encounterRate\": 0", "\"encounterRate\": 0.5")]
+    [InlineData("\"money\": 5", "\"money\": 5, \"stability\": 70.5")]
+    [InlineData("\"money\": 5", "\"money\": 5, \"armorPenetration\": 1.5")]
+    public void Load_RejectsDecimalsInFieldsThatAreNotScaled(string validField, string invalidField)
+    {
+        Assert.Contains(validField, ValidMonster);
+
+        Assert.Throws<JsonException>(() => LoadMonsters($$"""{ "monsters": [{{ValidMonster.Replace(validField, invalidField)}}] }"""));
+    }
+
+    // 敏捷是命中公式的分母、HP 0 不能打：Lv 1 四捨五入後是 0 的也不行
+    [Theory]
+    [InlineData("\"healthPoints\": 60", "\"healthPoints\": 0.4")]
+    [InlineData("\"agility\": 9", "\"agility\": 0.4")]
+    public void Load_RejectsHealthOrAgilityThatRoundsToZero(string validField, string invalidField)
+    {
+        Assert.Contains(validField, ValidMonster);
+        AssertLoadRejects($$"""{ "monsters": [{{ValidMonster.Replace(validField, invalidField)}}] }""", ValidJobs, "必須大於 0");
     }
 
     private static JsonGameContent LoadMonsters(string monsters)

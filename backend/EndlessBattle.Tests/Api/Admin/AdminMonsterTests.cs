@@ -405,6 +405,75 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal((80, 150), ((int)entry["physicalCriticalResistance"]!, (int)entry["statusResistance"]!));
     }
 
+    // 規格 content-draft「A decimal value survives reading and saving」：讀出再原樣存回，草稿檔逐位元組不變
+    [Fact]
+    public async Task AdminMonster_KeepsOneDecimalPlace()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var path = Path.Combine(directories.Official, "monsters.json");
+        var official = (await File.ReadAllTextAsync(path, CancellationToken))
+            .Replace("\"physicalDamage\": 20, \"magicDamage\": 6, \"physicalArmor\": 9", "\"physicalDamage\": 3.5, \"magicDamage\": 6, \"physicalArmor\": 2.1");
+        Assert.Contains("\"physicalDamage\": 3.5", official);
+        await File.WriteAllTextAsync(path, official, CancellationToken);
+        var monster = await GetMonsterAsync(client, "test-wolf");
+        Assert.Equal(3.5m, monster["physicalDamage"]!.GetValue<decimal>());
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, ReadDraft(directories, "monsters.json"));
+    }
+
+    // 規格 content-draft「A whole number is written as before」：送來的寫法是 100.0 也寫成 100
+    [Theory]
+    [InlineData("100")]
+    [InlineData("100.0")]
+    public async Task AdminMonster_WritesWholeNumbersWithoutADecimalPoint(string sent)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-wolf");
+        monster["hitPoints"] = JsonNode.Parse(sent);
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Contains("\"id\": \"test-wolf\", \"name\": \"測試寒狼\", \"healthPoints\": 100, ", ReadDraft(directories, "monsters.json"));
+    }
+
+    // 規格 content-draft「Two decimal places are rejected」：20 個欄位都擋，錯誤指出那個欄位（HP、SP 在紀錄裡叫 hitPoints、skillPoints），草稿不變
+    [Fact]
+    public async Task AdminMonster_RejectsTwoDecimalPlaces()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        string[] fields =
+        [
+            "physicalArmor", "hitPoints", "skillPoints", "physicalDamage", "magicDamage", "magicArmor", "strength", "intelligence", "agility", "spirit",
+            "experience", "money", "hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance",
+            "magicResistance", "statusResistance",
+        ];
+
+        foreach (var field in fields)
+        {
+            var monster = await GetMonsterAsync(client, "test-wolf");
+            monster[field] = 2.15m;
+
+            var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(field, error.GetProperty("field").GetString());
+            Assert.Contains("小數一位", error.GetProperty("message").GetString());
+        }
+
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格 content-draft「Reading and saving a monster keeps its experience」
     [Fact]
     public async Task 怪物紀錄讀寫保留experience()

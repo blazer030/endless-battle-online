@@ -3,7 +3,7 @@ namespace EndlessBattle.Application.Admin.Content;
 // 戰鬥值不可為負，規則與內容載入相同；存檔前就拒絕，不寫草稿
 internal static class RatingFields
 {
-    public static IEnumerable<(string Field, int? Value)> Of(ItemStatsRecord stats) =>
+    public static IEnumerable<(string Field, decimal? Value)> Of(ItemStatsRecord stats) =>
     [
         ("hit", stats.Hit),
         ("evasion", stats.Evasion),
@@ -15,7 +15,7 @@ internal static class RatingFields
         ("statusResistance", stats.StatusResistance),
     ];
 
-    public static IEnumerable<(string Field, int? Value)> Of(ItemRefineRecord refine) =>
+    public static IEnumerable<(string Field, decimal? Value)> Of(ItemRefineRecord refine) =>
     [
         ("hit", refine.Hit?.Minimum),
         ("evasion", refine.Evasion?.Minimum),
@@ -27,7 +27,7 @@ internal static class RatingFields
         ("statusResistance", refine.StatusResistance?.Minimum),
     ];
 
-    public static IEnumerable<(string Field, int? Value)> Of(MonsterRecord monster) =>
+    public static IEnumerable<(string Field, decimal? Value)> Of(MonsterRecord monster) =>
     [
         ("hit", monster.Hit),
         ("evasion", monster.Evasion),
@@ -39,7 +39,7 @@ internal static class RatingFields
         ("statusResistance", monster.StatusResistance),
     ];
 
-    public static ContentFieldError? FirstNegative(string prefix, IEnumerable<(string Field, int? Value)> fields) =>
+    public static ContentFieldError? FirstNegative(string prefix, IEnumerable<(string Field, decimal? Value)> fields) =>
         fields.FirstOrDefault(field => field.Value < 0) is { Field: not null } negative
             ? new ContentFieldError($"{prefix}{negative.Field}", "戰鬥值不可為負")
             : null;
@@ -49,7 +49,7 @@ public sealed class ItemRatingCheck : IContentRecordCheck<ItemRecord>
 {
     public Task<ContentFieldError?> FindErrorAsync(ItemRecord record, CancellationToken cancellationToken)
     {
-        IEnumerable<(string Prefix, IEnumerable<(string Field, int? Value)> Fields)> sections =
+        IEnumerable<(string Prefix, IEnumerable<(string Field, decimal? Value)> Fields)> sections =
         [
             ("bonus.", record.Bonus is { } bonus ? RatingFields.Of(bonus) : []),
             ("stone.fixed.", record.Stone?.Fixed is { } stoneFixed ? RatingFields.Of(stoneFixed) : []),

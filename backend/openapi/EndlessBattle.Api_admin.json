@@ -3128,42 +3128,42 @@
             "type": "string"
           },
           "hitPoints": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "skillPoints": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "physicalDamage": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "magicDamage": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "physicalArmor": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "magicArmor": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "hit": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "evasion": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "stability": {
             "type": [
@@ -3182,60 +3182,60 @@
           "physicalCritical": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "magicCritical": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "physicalCriticalResistance": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "magicCriticalResistance": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "magicResistance": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "statusResistance": {
             "type": [
               "null",
-              "integer"
+              "number"
             ],
-            "format": "int32"
+            "format": "double"
           },
           "strength": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "intelligence": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "agility": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "element": {
             "$ref": "#/components/schemas/ContentElement"
@@ -3245,12 +3245,12 @@
             "format": "int32"
           },
           "experience": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "money": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "drops": {
             "type": "array",

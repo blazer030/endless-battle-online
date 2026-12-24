@@ -82,37 +82,42 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
     {
         Id = record.Id,
         Name = record.Name,
-        HealthPoints = record.HitPoints,
-        ManaPoints = record.SkillPoints,
-        PhysicalDamage = record.PhysicalDamage,
-        MagicDamage = record.MagicDamage,
-        PhysicalArmor = record.PhysicalArmor,
-        MagicArmor = record.MagicArmor,
-        Hit = record.Hit,
-        Evasion = record.Evasion,
+        HealthPoints = Plain(record.HitPoints),
+        ManaPoints = Plain(record.SkillPoints),
+        PhysicalDamage = Plain(record.PhysicalDamage),
+        MagicDamage = Plain(record.MagicDamage),
+        PhysicalArmor = Plain(record.PhysicalArmor),
+        MagicArmor = Plain(record.MagicArmor),
+        Hit = Plain(record.Hit),
+        Evasion = Plain(record.Evasion),
         Stability = record.Stability,
         ArmorPenetration = record.ArmorPenetration,
-        PhysicalCritical = record.PhysicalCritical,
-        MagicCritical = record.MagicCritical,
-        PhysicalCriticalResistance = record.PhysicalCriticalResistance,
-        MagicCriticalResistance = record.MagicCriticalResistance,
-        MagicResistance = record.MagicResistance,
-        StatusResistance = record.StatusResistance,
-        Agility = record.Agility,
-        Spirit = record.Spirit,
+        PhysicalCritical = Plain(record.PhysicalCritical),
+        MagicCritical = Plain(record.MagicCritical),
+        PhysicalCriticalResistance = Plain(record.PhysicalCriticalResistance),
+        MagicCriticalResistance = Plain(record.MagicCriticalResistance),
+        MagicResistance = Plain(record.MagicResistance),
+        StatusResistance = Plain(record.StatusResistance),
+        Agility = Plain(record.Agility),
+        Spirit = Plain(record.Spirit),
         Element = (int)record.Element,
         EncounterRate = record.EncounterRate,
-        Experience = record.Experience,
-        Money = record.Money,
+        Experience = Plain(record.Experience),
+        Money = Plain(record.Money),
         Drops = record.Drops.Select(DropFileEntry.From).ToList(),
-        Strength = record.Strength,
-        Intelligence = record.Intelligence,
+        Strength = Plain(record.Strength),
+        Intelligence = Plain(record.Intelligence),
         MissionId = record.ExclusiveMissionId,
         Npc = record.IsNpc ? true : null,
         NpcMessage = record.NpcMessage,
         Rarity = record.Rarity?.ToString(),
         Hatchable = record.Hatchable,
     };
+
+    // 去掉結尾的 0（100.0 寫成 100）：除以小數位很多的 1 會得到最短的寫法，值不變
+    private static decimal Plain(decimal value) => value / 1.0000000000000000000000000000m;
+
+    private static decimal? Plain(decimal? value) => value is { } given ? Plain(given) : null;
 
     // 屬性的宣告順序就是檔案的欄位順序
     private sealed record MonsterEntry
@@ -121,41 +126,41 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         public required string Name { get; init; }
 
-        public required int HealthPoints { get; init; }
+        public required decimal HealthPoints { get; init; }
 
-        public required int ManaPoints { get; init; }
+        public required decimal ManaPoints { get; init; }
 
-        public required int PhysicalDamage { get; init; }
+        public required decimal PhysicalDamage { get; init; }
 
-        public required int MagicDamage { get; init; }
+        public required decimal MagicDamage { get; init; }
 
-        public required int PhysicalArmor { get; init; }
+        public required decimal PhysicalArmor { get; init; }
 
-        public required int MagicArmor { get; init; }
+        public required decimal MagicArmor { get; init; }
 
-        public required int Agility { get; init; }
+        public required decimal Agility { get; init; }
 
-        public required int Spirit { get; init; }
+        public required decimal Spirit { get; init; }
 
         public required int Element { get; init; }
 
         public required int EncounterRate { get; init; }
 
-        public required int Experience { get; init; }
+        public required decimal Experience { get; init; }
 
-        public required int Money { get; init; }
+        public required decimal Money { get; init; }
 
         public required IReadOnlyList<DropFileEntry> Drops { get; init; }
 
-        public required int Strength { get; init; }
+        public required decimal Strength { get; init; }
 
-        public required int Intelligence { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Hit { get; init; }
+        public required decimal Intelligence { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Evasion { get; init; }
+        public decimal? Hit { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public decimal? Evasion { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Stability { get; init; }
@@ -164,22 +169,22 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public int? ArmorPenetration { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? PhysicalCritical { get; init; }
+        public decimal? PhysicalCritical { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? MagicCritical { get; init; }
+        public decimal? MagicCritical { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? PhysicalCriticalResistance { get; init; }
+        public decimal? PhysicalCriticalResistance { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? MagicCriticalResistance { get; init; }
+        public decimal? MagicCriticalResistance { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? MagicResistance { get; init; }
+        public decimal? MagicResistance { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? StatusResistance { get; init; }
+        public decimal? StatusResistance { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MissionId { get; init; }

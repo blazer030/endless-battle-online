@@ -31,6 +31,27 @@ public class RewardFormulasTests
     public void 經驗照等級放大(int level, long expected) =>
         Assert.Equal(expected, RewardFormulas.Experience(SnowSprite with { Experience = 13 }, level));
 
+    // 規格 monster-levels「Values with one decimal place」的經驗欄
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(2, 8)]
+    [InlineData(61, 142)]
+    [InlineData(83, 415)]
+    public void One_decimal_experience_is_rounded_after_scaling(int level, long expected) =>
+        Assert.Equal(expected, RewardFormulas.Experience(SnowSprite with { Experience = 7.6m }, level));
+
+    // 22.5 × 1.4 剛好是 31.5，要進位；用 double 相乘會是 31.4999… 而捨去
+    [Fact]
+    public void One_decimal_experience_rounds_an_exact_half_up() =>
+        Assert.Equal(32, RewardFormulas.Experience(SnowSprite with { Experience = 22.5m }, level: 1, areaMultiplier: 1.4));
+
+    // 規格 monster-levels「Money is the monster's base money times its level multiplier」：一位小數的金錢也是乘完才四捨五入
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(83, 415)]
+    public void One_decimal_money_is_rounded_after_scaling(int level, long expected) =>
+        Assert.Equal(expected, RewardFormulas.Money(SnowSprite with { Money = 7.6m }, level));
+
     // 只在最後四捨五入一次：11 × 1.05 × 1.3 = 15.015 → 15；先把 11.55 進成 12 再乘會是 15.6 → 16
     [Fact]
     public void 經驗只四捨五入一次() =>

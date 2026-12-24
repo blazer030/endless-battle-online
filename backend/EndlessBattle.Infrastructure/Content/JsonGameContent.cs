@@ -793,8 +793,13 @@ public sealed class JsonGameContent : IGameContent
 
     private static void ValidateMonster(MonsterDefinition monster)
     {
-        // 敏捷是命中公式的分母；NPC 不會進入戰鬥
-        if (!monster.Npc && (monster.HealthPoints <= 0 || monster.Agility <= 0))
+        if (ScaledValues(monster).FirstOrDefault(entry => !MonsterDefinition.HasAllowedDecimals(entry.Value)) is { Field: { } field })
+        {
+            throw new GameContentException($"怪物 {monster.Id} 的 {field} 最多寫到小數一位");
+        }
+
+        // 敏捷是命中公式的分母；NPC 不會進入戰鬥。小數在 Lv 1 四捨五入成 0 也不行
+        if (!monster.Npc && (MonsterLevel.Scale(monster.HealthPoints, MonsterLevel.MinimumLevel) <= 0 || MonsterLevel.Scale(monster.Agility, MonsterLevel.MinimumLevel) <= 0))
         {
             throw new GameContentException($"怪物 {monster.Id} 的 healthPoints 與 agility 必須大於 0");
         }
@@ -2142,34 +2147,34 @@ public sealed class JsonGameContent : IGameContent
     private sealed record MonsterEntry(
         string Id,
         string Name,
-        int HealthPoints,
-        int ManaPoints,
-        int PhysicalDamage,
-        int MagicDamage,
-        int PhysicalArmor,
-        int MagicArmor,
-        int Agility,
-        int Spirit,
+        decimal HealthPoints,
+        decimal ManaPoints,
+        decimal PhysicalDamage,
+        decimal MagicDamage,
+        decimal PhysicalArmor,
+        decimal MagicArmor,
+        decimal Agility,
+        decimal Spirit,
         int Element,
         int EncounterRate,
-        int? Experience,
-        int? Money,
+        decimal? Experience,
+        decimal? Money,
         IReadOnlyList<DropContentEntry>? Drops,
         string? MissionId,
-        int Strength,
-        int Intelligence,
+        decimal Strength,
+        decimal Intelligence,
         bool Npc,
         string? NpcMessage,
-        int? Hit,
-        int? Evasion,
+        decimal? Hit,
+        decimal? Evasion,
         int? Stability,
         int? ArmorPenetration,
-        int? PhysicalCritical,
-        int? MagicCritical,
-        int? PhysicalCriticalResistance,
-        int? MagicCriticalResistance,
-        int? MagicResistance,
-        int? StatusResistance,
+        decimal? PhysicalCritical,
+        decimal? MagicCritical,
+        decimal? PhysicalCriticalResistance,
+        decimal? MagicCriticalResistance,
+        decimal? MagicResistance,
+        decimal? StatusResistance,
         string? Rarity,
         bool? Hatchable) : StatKeysEntry;
 

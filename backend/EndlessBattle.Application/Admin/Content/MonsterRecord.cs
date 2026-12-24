@@ -9,26 +9,26 @@ public sealed record MonsterRecord : IContentRecord
 
     public required string Name { get; init; }
 
-    // 數值都是 Lv 1 的樣子；在哪裡、幾級遇到寫在遭遇清單
-    public required int HitPoints { get; init; }
+    // 會隨等級放大的數值可以有一位小數；數值都是 Lv 1 的樣子；在哪裡、幾級遇到寫在遭遇清單
+    public required decimal HitPoints { get; init; }
 
-    public required int SkillPoints { get; init; }
+    public required decimal SkillPoints { get; init; }
 
     // 兩份傷害是上限
-    public required int PhysicalDamage { get; init; }
+    public required decimal PhysicalDamage { get; init; }
 
-    public required int MagicDamage { get; init; }
+    public required decimal MagicDamage { get; init; }
 
-    public required int PhysicalArmor { get; init; }
+    public required decimal PhysicalArmor { get; init; }
 
-    public required int MagicArmor { get; init; }
+    public required decimal MagicArmor { get; init; }
 
     // 穩定度、穿甲與八個戰鬥值是可選的：內容沒寫時是 null，戰鬥用預設值
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Hit { get; init; }
+    public decimal? Hit { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Evasion { get; init; }
+    public decimal? Evasion { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Stability { get; init; }
@@ -37,40 +37,40 @@ public sealed record MonsterRecord : IContentRecord
     public int? ArmorPenetration { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? PhysicalCritical { get; init; }
+    public decimal? PhysicalCritical { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? MagicCritical { get; init; }
+    public decimal? MagicCritical { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? PhysicalCriticalResistance { get; init; }
+    public decimal? PhysicalCriticalResistance { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? MagicCriticalResistance { get; init; }
+    public decimal? MagicCriticalResistance { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? MagicResistance { get; init; }
+    public decimal? MagicResistance { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? StatusResistance { get; init; }
+    public decimal? StatusResistance { get; init; }
 
-    public required int Strength { get; init; }
+    public required decimal Strength { get; init; }
 
-    public required int Intelligence { get; init; }
+    public required decimal Intelligence { get; init; }
 
-    public required int Agility { get; init; }
+    public required decimal Agility { get; init; }
 
-    public required int Spirit { get; init; }
+    public required decimal Spirit { get; init; }
 
     public required ContentElement Element { get; init; }
 
     public required int EncounterRate { get; init; }
 
     // 打倒的基礎經驗，不可為負
-    public required int Experience { get; init; }
+    public required decimal Experience { get; init; }
 
     // 打贏的基本金錢（Lv 1 的值），不可為負
-    public required int Money { get; init; }
+    public required decimal Money { get; init; }
 
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 

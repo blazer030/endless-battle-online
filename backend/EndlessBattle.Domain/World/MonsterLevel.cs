@@ -18,16 +18,13 @@ public static class MonsterLevel
     // 每高一級是前一級的 1.05 倍
     public static double Multiplier(int level) => Math.Pow(GrowthPerLevel, level - MinimumLevel);
 
+    // 內容的值可以有一位小數，乘完才四捨五入；Lv 1 也一樣，所以遇到時一律是整數。
+    // 用 decimal 乘，剛好 .5 的才不會因 double 的誤差少進位；超過整數上限時停在上限
     public static int Scale(decimal value, int level) =>
-        level == MinimumLevel ? (int)value : (int)Math.Round((double)value * Multiplier(level), MidpointRounding.AwayFromZero);
+        (int)Math.Min(Math.Round(value * (decimal)Multiplier(level), MidpointRounding.AwayFromZero), int.MaxValue);
 
     public static MonsterDefinition AtLevel(this MonsterDefinition monster, int level)
     {
-        if (level == MinimumLevel)
-        {
-            return monster;
-        }
-
         int Scaled(decimal value) => Scale(value, level);
         int? ScaledOptional(decimal? value) => value is { } given ? Scaled(given) : null;
         return monster with

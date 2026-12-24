@@ -35,6 +35,33 @@ public class PetAbilitiesTests
         Assert.Equal(healthPoints, pet.HealthPoints);
     }
 
+    // 規格 monster-levels「so a value met in a fight, a reward or a pet is always a whole number」：
+    // 物種先照等級放大並四捨五入（Lv 1 是 14、4），再乘親密度比例與加成；
+    // 積極的物理傷害多 10%：Lv 61 是 65 × 1.1 ＝ 71.5 → 72
+    [Theory]
+    [InlineData(1, 100, 14, 4)]
+    [InlineData(1, 0, 7, 2)]
+    [InlineData(61, 100, 260, 72)]
+    public void One_decimal_species_gives_whole_numbers(int level, int intimacy, int healthPoints, int physicalDamage)
+    {
+        var species = Species() with
+        {
+            HealthPoints = 13.9m, ManaPoints = 1.5m, Attack = 3.5m, MagicAttack = 1.5m, Defense = 2.1m, MagicDefense = 2.1m,
+            Strength = 1.5m, Intelligence = 1.5m, Agility = 2.7m, Spirit = 2.7m,
+            Hit = 1.5m, Evasion = 1.5m, PhysicalCritical = 1.5m, MagicCritical = 1.5m, PhysicalCriticalResistance = 1.5m,
+            MagicCriticalResistance = 1.5m, MagicResistance = 1.5m, StatusResistance = 1.5m,
+        };
+
+        var pet = PetAbilities.Of(TestPets.Create("小雪", "monster-x", intimacy: intimacy) with { Level = level }, species);
+
+        Assert.Equal((healthPoints, physicalDamage), (pet.HealthPoints, pet.Attack));
+        Assert.All(
+            [pet.HealthPoints, pet.ManaPoints, pet.Attack, pet.MagicAttack, pet.Defense, pet.MagicDefense, pet.Strength, pet.Intelligence,
+                pet.Agility, pet.Spirit, pet.Hit!.Value, pet.Evasion!.Value, pet.PhysicalCritical!.Value, pet.MagicCritical!.Value,
+                pet.PhysicalCriticalResistance!.Value, pet.MagicCriticalResistance!.Value, pet.MagicResistance!.Value, pet.StatusResistance!.Value],
+            value => Assert.True(decimal.IsInteger(value), $"{value} 不是整數"));
+    }
+
     // 量的欄位都乘比例：SP、魔法傷害、兩種護甲、四項能力（Lv 1、親密度 0 → 一半）
     [Fact]
     public void Every_amount_is_multiplied()
