@@ -294,12 +294,12 @@ pnpm cli design adventure generic-monster-battle-sprite <5 格橫排圖> --frame
 
 | 檔名 | 用途 | 來源（`.design-work/work/battlemock/`） |
 | --- | --- | --- |
-| `march-generic-far` | 通用背景的遠山（1914×822） | `generic/out/bg-far.webp` |
+| `march-generic-far` | 通用背景的遠山（1914×822，`--quality 95`） | `generic/out/bg-far.webp` |
 | `march-generic-mid` | 通用背景的中景（1914×822） | `generic/out/bg-mid.webp` |
 | `march-generic-ground` | 通用背景的地面（1914×822） | `generic/out/bg-ground.webp` |
-| `march-central-plain-far` | 中央平原的遠山（1825×821） | `sticker/out/codex/far.webp` |
-| `march-central-plain-mid` | 中央平原的中景（1824×822） | `sticker/out/codex/mid.webp` |
-| `march-central-plain-ground` | 中央平原的地面（1825×821） | `sticker/out/codex/ground.webp` |
+| `march-central-plain-far` | 中央平原的遠山（1915×821，`--quality 95`） | `sticker/out/codex/far.webp` |
+| `march-central-plain-mid` | 中央平原的中景（1914×822） | `sticker/out/codex/mid.webp` |
+| `march-central-plain-ground` | 中央平原的地面（1915×821） | `sticker/out/codex/ground.webp` |
 | `rest-bed` | 住宿時取代主角的床，全職業共用（390×255，含白邊） | `sticker/out/codex/extra/bed-rim.webp` |
 
 ## 提示詞
