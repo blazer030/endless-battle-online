@@ -17,6 +17,7 @@ import {
   type ImageCategory,
   type SpriteCategory,
 } from "./process.ts"
+import { deleteObjects, listUnreferenced } from "./prune.ts"
 import { publishAsset } from "./publish.ts"
 import { remeasureAssets } from "./remeasure.ts"
 import {
@@ -44,12 +45,15 @@ const DesignUsage =
 
 const RemeasureUsage = "remeasure <類別> [<鍵>] [--dry-run]"
 
+const PruneUsage = "prune [<類別>] [--delete]"
+
 const Usage = [
   "用法：pnpm cli <指令>",
   "  import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json> [--drink <圖>]] [--dry-run]",
   `  ${RemeasureUsage}`,
   "  missing [<類別>]",
   `  ${DesignUsage}`,
+  `  ${PruneUsage}`,
 ]
 
 export const manifestPathOf = (root: string) =>
@@ -285,6 +289,36 @@ const runMissing = async (
   return 0
 }
 
+const runPrune = async (
+  args: readonly string[],
+  output: Output,
+  environment: CliEnvironment,
+): Promise<number> => {
+  const { positional, flags } = parseArgs(args, [])
+  const unknownFlag = [...flags].find((flag) => flag !== "--delete")
+  if (unknownFlag !== undefined) throw new AssetError(`不認得的選項：${unknownFlag}`)
+  if (positional.length > 1) throw new AssetError(`用法：${PruneUsage}`)
+  const category = positional[0] === undefined ? undefined : parseCategory(positional[0])
+  const credentials = await loadCredentials(join(environment.repositoryRoot, ".env.r2"))
+  const storage = environment.createStorage(credentials)
+  const objects = await listUnreferenced(
+    storage,
+    manifestPathOf(environment.repositoryRoot),
+    category,
+  )
+  for (const { key, bytes, lastModified } of objects)
+    output.log(`${key}  ${bytes.toLocaleString()} bytes  ${lastModified.toISOString()}`)
+  const totalBytes = objects.reduce((total, { bytes }) => total + bytes, 0)
+  output.log(`清單沒指到的內容圖共 ${objects.length} 個、${totalBytes.toLocaleString()} bytes`)
+  if (!flags.has("--delete")) {
+    output.log("只列出，沒有刪除；要刪除加 --delete（刪了收不回來）")
+    return 0
+  }
+  await deleteObjects(storage, objects)
+  output.log(`已刪除 ${objects.length} 個`)
+  return 0
+}
+
 // 通用戰鬥圖：排版、量測、壓縮跟匯入同一套，格子資料寫在旁邊的同名 json。
 // 有沒有喝藥格決定是職業還是怪物的排法
 const convertGenericSprite = async (source: SpriteSource) => {
@@ -365,6 +399,8 @@ export const runCli = async (
         return await runRemeasure(rest, output, environment)
       case "missing":
         return await runMissing(rest, output, environment)
+      case "prune":
+        return await runPrune(rest, output, environment)
       case "design":
         return await runDesign(rest, output, environment)
       default:

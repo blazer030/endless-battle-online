@@ -106,4 +106,51 @@ describe("R2Storage", () => {
 
     await expect(new R2Storage(client).exists("content", "x")).rejects.toThrow("Forbidden")
   })
+
+  it("列出前綴底下的物件，分頁讀到最後一頁", async () => {
+    const lastModified = new Date("2026-12-01T00:00:00Z")
+    const { client, sent } = clientReturning(({ input }) =>
+      input.ContinuationToken === undefined
+        ? {
+            Contents: [{ Key: "items/a.webp", Size: 10, LastModified: lastModified }],
+            IsTruncated: true,
+            NextContinuationToken: "第二頁",
+          }
+        : {
+            Contents: [{ Key: "items/b.webp", Size: 20, LastModified: lastModified }],
+            IsTruncated: false,
+          },
+    )
+
+    expect(await new R2Storage(client).list("content", "items/")).toEqual([
+      { key: "items/a.webp", bytes: 10, lastModified },
+      { key: "items/b.webp", bytes: 20, lastModified },
+    ])
+    expect(sent.map(({ name }) => name)).toEqual(["ListObjectsV2Command", "ListObjectsV2Command"])
+    expect(sent[0]?.input).toMatchObject({ Bucket: "ebo-content", Prefix: "items/" })
+    expect(sent[1]?.input).toMatchObject({ Prefix: "items/", ContinuationToken: "第二頁" })
+  })
+
+  it.each([
+    ["還有下一頁卻沒給接續的位置", { Contents: [], IsTruncated: true }],
+    ["物件缺欄位", { Contents: [{ Key: "items/a.webp" }], IsTruncated: false }],
+    ["沒說有沒有下一頁", {}],
+  ])("列表不完整時丟出錯誤，不回傳一部分：%s", async (_, response) => {
+    const { client } = clientReturning(() => response)
+
+    await expect(new R2Storage(client).list("content", "items/")).rejects.toThrow("沒有讀完整")
+  })
+
+  it("刪除指定的物件", async () => {
+    const { client, sent } = clientReturning(() => ({}))
+
+    await new R2Storage(client).delete("content", "items/a.webp")
+
+    expect(sent).toEqual([
+      {
+        name: "DeleteObjectCommand",
+        input: { Bucket: "ebo-content", Key: "items/a.webp" },
+      },
+    ])
+  })
 })
