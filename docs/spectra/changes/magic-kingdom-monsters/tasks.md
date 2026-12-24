@@ -45,5 +45,5 @@
 ## 9. 驗收
 
 - [x] 9.1 [after: 8.1] 文件、工具與平衡報告收尾（design「移出的紀錄怎麼記」「數值怎麼估的（暫定值，可改）」「分段做，中間的狀態都載得起來」；magic-kingdom-monsters「Magic kingdom monsters show the placeholder images until their images are imported」）：`gaps.md` 的三處（保留的自訂內容、魔法王國怪物重做移出的紀錄、技能）和內容一致，`WogImportTests` 讀 `gaps.md` 的測試綠；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status` 顯示 `backend/content` 沒有變動，匯出的試算表不留在 repo；`git status` 顯示 `frontend/src/assets/content-manifest.json` 沒有因這個變更而改動（動工前就有的未提交修改不算，不要碰它）。以 Development 啟動 API，對正式內容跑平衡報告，回報魔法王國四個地點、四個一階職業的勝率、每秒傷害、能撐幾回合、每小時經驗，並對照 design 估的每小時經驗（9.9 萬、11.7 萬、14.3 萬、17.6 萬）；數字只回報、不設門檻、不自行調數值。重存基準（`PUT /admin/reports/baseline`），回報其他地點的列和前一份基準的差異（預期只差在少了不死小白）。用 PID 停掉自己啟動的 API。
-- [ ] 9.2 [after: 9.1] `./scripts/check.sh` 以 exit code 0 通過（前景執行或背景執行後直接讀 exit code，不接 `;`、`|`）；失敗就修到通過，回報最後一次的 exit code。
+- [x] 9.2 [after: 9.1] `./scripts/check.sh` 以 exit code 0 通過（前景執行或背景執行後直接讀 exit code，不接 `;`、`|`）；失敗就修到通過，回報最後一次的 exit code。
 - [ ] 9.3 [after: 9.2] 實機確認，由主 session 做、不改程式（一格一格看畫面並截圖）：地圖上試鍊洞窟、幻獸森林、天空之城、最果之島的建議等級顯示 21～25、26～30、31～35、36～40；Lv 21 以上的角色在試鍊洞窟燈影隧道冒險，遇到的是燈影蝙蝠、提燈侏儒、書頁怪（名牌等級 21 或 22），顯示怪物佔位圖與通用怪物戰鬥圖、沒有破圖，沒有不死小白；戰報出現技能名稱「連咬」；到狹窄地道遇到擬態寶箱，「蓄力重咬」發動的下一回合才出傷害；連打數十場的掉落沒有任何裝備；任務板的每日委託頁與一般委託頁都沒有委託、只有圖釘，也沒有「Lv 50」的小紙；存檔裡原本有進行中任務的角色打開任務板不出錯、手邊沒有那張委託，冒險也照常結算；勳章所打得開、清單照舊，沒有勳章時換不了；鐵舖配方清單沒有需要完成任務才能做的配方；回到中央平原香茅綠地連打數十場沒有遇到不死小白。
