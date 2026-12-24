@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `magic-kingdom-monsters` 的 `design.md`。畫風、規格沿用中央大陸，見 [MonsterCentral.md](MonsterCentral.md) 與 [MonsterRest.md](MonsterRest.md)。分四批：試鍊洞窟、幻獸森林、天空之城、最果之島；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster5` 起；產生器 `.design-work/work/assetlib/monster/build.py cave`）。
-- 狀態：試鍊洞窟 10 隻，2026-12-24 使用者定案（燈影蝙蝠之後又把翅膀統一成兩片，待使用者看過）。幻獸森林、天空之城、最果之島還沒產完。都還沒匯入 R2，也沒動內容清單。
+- 狀態：試鍊洞窟 10 隻，2026-12-24 使用者定案（含燈影蝙蝠翅膀統一成兩片）。幻獸森林立繪同日定案、五格進行中；天空之城、最果之島還沒開始。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
