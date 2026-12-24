@@ -107,13 +107,13 @@ The skill parts SHALL allow the three combinations the wild frontier skills use,
 
 #### Scenario: A draining strike heals the monster
 
-- **GIVEN** content built by the test with a monster whose skill has one strike of source `MagicDamage`, 120%, with `onHit` `Restore` of `HitPoints` at `percentOfDamage` 30, and the monster has lost hit points
+- **GIVEN** content built by the test with a monster whose skill has one strike of source `PhysicalDamage`, 120%, damage type `Physical`, with `onHit` `Restore` of `HitPoints` at `percentOfDamage` 30, and the monster has lost hit points
 - **WHEN** the monster casts the skill and the strike hits for 200 damage
 - **THEN** the monster recovers 60 hit points, not above its maximum
 
 #### Scenario: A draining strike that misses heals nothing
 
-- **GIVEN** content built by the test with a monster whose skill has one strike of source `PhysicalDamage`, damage type `Physical`, with the same `onHit` `Restore`, and the monster has lost hit points (a magic part always hits, capability `combat-formulas`, so only a physical strike can miss)
+- **GIVEN** the same content
 - **WHEN** the monster casts the skill and the strike misses
 - **THEN** the monster recovers nothing
 
