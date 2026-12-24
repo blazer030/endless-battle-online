@@ -30,7 +30,7 @@
 
 ## 6. 天空之城（地點 12）
 
-- [ ] 6.1 [after: 5.2] 天空之城的 10 隻新怪可以遇到：照 4.1，加地點 12 的資料（monster-1064～1073、14 列遭遇列、6 列技能列、六翼使者的 2 項掉落、建議等級 31～35），另在 `MonsterSkillLevel_FollowsTheMonsterLevel` 加兩列：Lv 35 的六翼使者用第 4 級的光羽、Lv 32 的巡城武者用第 3 級的雙連斬（那一招只有 3 級）。持槍天使是第一隻直接填 `hit` 的怪：`Monsters_HaveTheSpecValues` 要比到這一欄，`tools/content-sheet` 來回後內容不變。總數的差：＋10、遭遇列 ＋14、怪物技能列 ＋6。驗證同 5.1。
+- [x] 6.1 [after: 5.2] 天空之城的 10 隻新怪可以遇到：照 4.1，加地點 12 的資料（monster-1064～1073、14 列遭遇列、6 列技能列、六翼使者的 2 項掉落、建議等級 31～35），另在 `MonsterSkillLevel_FollowsTheMonsterLevel` 加兩列：Lv 35 的六翼使者用第 4 級的光羽、Lv 32 的巡城武者用第 3 級的雙連斬（那一招只有 3 級）。持槍天使是第一隻直接填 `hit` 的怪：`Monsters_HaveTheSpecValues` 要比到這一欄，`tools/content-sheet` 來回後內容不變。總數的差：＋10、遭遇列 ＋14、怪物技能列 ＋6。驗證同 5.1。
 - [ ] 6.2 [after: 6.1] 天空之城只剩新怪（tier-two-bard-skills「job-16 is 吟遊詩人 and teaches three skills」；tier-two-hexer-skills「job-19 teaches three skills」；wog-content-import「Missions, monsters and recipes use the extended rules」）：照 4.2 處理地點 12——掉落表 11 項；移除 16 隻舊怪、47 列遭遇列、42 列技能列。`MinstrelSkillsTests` 讀 monster-471 帶 skill-384、`HexerSkillsTests` 讀 monster-470 帶 skill-801 的斷言照規格改過的情境改（skill-384 還在內容、沒有怪帶 skill-801）；`WogImportTests` 裡「留下 monster-482、183、484、163、194」的斷言改成這幾隻已不在內容。驗證：`*MagicKingdomMonstersTests` 綠、後端全部測試綠，回報掉落表的核對結果。
 
 ## 7. 最果之島（地點 15）

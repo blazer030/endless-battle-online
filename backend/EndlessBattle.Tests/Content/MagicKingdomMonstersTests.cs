@@ -168,6 +168,8 @@ public class MagicKingdomMonstersTests
     // 規格「levels used」：內容寫第 1 級，怪物每 10 級用高一級，到技能的最高級為止
     [Theory]
     [InlineData("monster-1044", 21, "skill-1012", 3)]
+    [InlineData("monster-1073", 35, "skill-1027", 4)]
+    [InlineData("monster-1067", 32, "skill-1006", 3)]
     public void MonsterSkillLevel_FollowsTheMonsterLevel(string monsterId, int monsterLevel, string skillId, int skillLevel)
     {
         Assert.Contains(Content.AllEncounters, row => row.MonsterId == monsterId && row.MinimumLevel <= monsterLevel && monsterLevel <= row.MaximumLevel);
@@ -289,7 +291,7 @@ public class MagicKingdomMonstersTests
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88 + 20 - 30, 706 - 140 + 30 - 58, 532 - 132 + 14 - 36, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 30 - 30, 706 - 140 + 44 - 58, 532 - 132 + 20 - 36, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }

@@ -21,7 +21,7 @@ public class OfficialContentSnapshotTests
             // 魔法王國怪物重做移出全部任務、88 隻任務怪與 23 個帶任務前置的配方（規格 magic-kingdom-monsters）；
             // 職業 14：原版 12 個加上元素劍士（規格 tier-two-elemental-swordsman）與咒術師（規格 tier-two-hexer-skills）；
             // 原版匯入的技能 75：舊的施毒（skill-434）在 tier-two-hexer 移除
-            (451 - 8 + 43 - 84 - 88 + 20 - 30, 14, 75, 3112, 193 - 23, 0, 5, 142, 5, 21, 6),
+            (451 - 8 + 43 - 84 - 88 + 30 - 30, 14, 75, 3112, 193 - 23, 0, 5, 142, 5, 21, 6),
             (Content.AllMonsters.Count, Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllItems.Count, Content.AllRecipes.Count,
                 Content.AllMissions.Count, Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
                 Content.Inn.Rooms.Count));
