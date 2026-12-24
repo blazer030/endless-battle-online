@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `wild-frontier-monsters` 的 `design.md`。畫風、規格沿用前兩個大區，見 [MonsterCentral.md](MonsterCentral.md)、[MonsterRest.md](MonsterRest.md) 與 [MonsterMagic.md](MonsterMagic.md)。分四批：迷霧森林、無淵洞窟、冷峰寒地、星落河谷；每批先給使用者看立繪，認可才產五格。使用者的方向：「到這個地區後感覺可以讓出現的生物是比較高等的感覺」。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster9` 起；產生器 `.design-work/work/assetlib/monster/build.py mist`）。
-- 狀態：迷霧森林、無淵洞窟、冷峰寒地各 10 隻 2026-12-25 定案（使用者：「可以，定案」）。星落河谷還沒做。
+- 狀態：四個地點 40 隻都定案（使用者 2026-12-25；星落河谷立繪「用這組」、五格「可以」）。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -12,7 +12,7 @@
 
 1. 造型寫在 `specs.py`、五格動作寫在 `poses_<地點>.py`，`make.py` 套進中央大陸的範本，產生 `prompts/`。下面的動作文字是照定案的樣子更新過的。
 2. `portraits.sh <編號…>` 產立繪，`sheets.sh <編號…>` 產五格；四條線並行，已有的檔案不會覆蓋。
-3. 換格與統一大小、線條：`swap1.py`（迷霧森林）、`swap2.py`（無淵洞窟）、`swap3.py`～`swap5.py`（冷峰寒地）；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092，1088 用 `eyes88.py`；無淵洞窟是 1094、1096、1100；冷峰寒地是 1104、1106、1108、1110，1106、1113 再跑 `ghosteyes.py`）。
+3. 換格與統一大小、線條：`swap1.py`（迷霧森林）、`swap2.py`（無淵洞窟）、`swap3.py`～`swap5.py`（冷峰寒地）、`swap6.py`～`swap7.py`（星落河谷）；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092，1088 用 `eyes88.py`；無淵洞窟是 1094、1096、1100；冷峰寒地是 1104、1106、1108、1110，1106、1113 再跑 `ghosteyes.py`；星落河谷是 1114、1117、1119，1120、1122 用 `goldeyes.py`）。
 
 ## 修過的地方
 
@@ -50,6 +50,18 @@
 | monster-1112 冰峰飛龍 | 使用者：「冰霜巨龍想要有手的」→ 選「丙」 | 立繪重畫三版，用坐著、最厚重的那版（`1112-portrait`；`1112-portrait-v1-unused` 沒用） |
 | monster-1112 冰峰飛龍 | 受擊、倒下的嘴很亂；使用者：「我覺得巨龍閉嘴時沒有牙齒就好」 | 兩格重畫（`1112-hit`、`1112-down`），再用程式擦掉閉嘴時的尖牙（`swap4.py`）；立繪閉嘴有露尖牙，照現狀定案 |
 | 1104、1108、1110、1113 | 倒下的眼睛是圈圈 | `eyes.py`；1113 用 `ghosteyes.py` |
+| monster-1115 觀星賢者 | 立繪產出來面向右 | 用程式左右翻 |
+| monster-1116 隕火亞龍、1118 銀砂蟹將、1122 星晶獸王 | 使用者：「隕火亞龍背上有點像腫榴／星晶獸王想要再華麗一點／蟹將整體看起來小怪，可以換一個版本」 | 各重產甲、乙兩版立繪（`alt/`），使用者選亞龍甲、蟹將甲、獸王乙：「用這組」 |
+| monster-1118 銀砂蟹將 | 受擊的眼睛是張開的 | 重畫成 > <（`1118-hita`） |
+| monster-1119 蘆澤水母后 | 倒下的臉歪掉、觸手只看得到 3 條 | 倒下重畫（`1119-downa`） |
+| monster-1119 蘆澤水母后 | 使用者：「水母撲擊的動作有點怪，好像不應該用腳」 | 撲擊改成用手掌打、觸手往後飄（`1119-atka`；`1119-atkb` 沒用） |
+| monster-1120 吞河巨鯰 | 施法多一片鰭、嘟嘴；受擊身體變圓 | 以待機為底重畫（`1120-casta`、`1120-hita`），線條用程式加粗 |
+| 1114、1120、1121、1122 | 立繪是金色眼睛、戰鬥圖是黑色，在深色臉上看不清楚；使用者同意改，並指定加上水靈 | 程式改成金色（`goldeyes.py`） |
+| monster-1117 銀鱗河妖 | 使用者：「河妖施法動作武器變形」→「河妖施法的武器還是變形的」 | 第一次改成舉前臂，刀變成細長鐮刀（`1117-casta`、`1117-castb`，沒用）；第二次以待機為底、只換手勢，刀照抄（`1117-castc`；`1117-castd` 沒用） |
+| monster-1122 星晶獸王 | 使用者：「獸王撲擊右邊的前肢沒有連著身體，施法多了一隻腳」 | 撲擊重畫（`1122-atka`）；施法重畫（`1122-casta`，後來換掉） |
+| monster-1122 星晶獸王 | 使用者：「獸王施法想換個動作，咆哮可能會好點」→「嘴和牙都變的有點太大，毛色是不是有點不一樣」 | 施法改成四腳站穩咆哮（`1122-roarb`；`1122-roara` 脖子太長沒用），再把嘴和牙縮小（`1122-roarc`），顏色用程式校到待機格（`swap7.py`） |
+| monster-1123 墜星河神 | 倒下旁邊的星星被切到受擊那格 | 程式重排五格間距 |
+| 1114、1117、1119、1120、1122 | 倒下的眼睛是圈圈 | `eyes.py`；1120、1122 用 `goldeyes.py` |
 
 學到的：
 
@@ -64,6 +76,9 @@
 - 參考圖對大小的影響很大；要借別隻的動作，寫明只取姿勢。
 - 躺著的人旁邊放武器，要跟身體在同一條地面線上，不然身體會像浮著。
 - 武器寫「握在中間，下半截在同一條直線上繼續」，不然柄會變短或歪掉。
+- 武器形狀跑掉時，拿形狀正確的那格（通常是待機）當要改的底圖，只換手勢，刀就會照抄；拿錯的那格當底圖會一直錯。
+- 重畫單格後要量毛色：Codex 常畫得更藍、更鮮豔；各部位的顏色中位數校到待機格就一致。
+- 請它「張大嘴」會誇張過頭，寫清楚跟哪一格的嘴、牙一樣大。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -99,6 +114,16 @@
 | monster-1111 | 霜衣巫女 | 330 |  |
 | monster-1112 | 冰峰飛龍 | 390 |  |
 | monster-1113 | 冰峰雷獸 | 380 |  |
+| monster-1114 | 隕星魔像 | 345 |  |
+| monster-1115 | 觀星賢者 | 315 |  |
+| monster-1116 | 隕火亞龍 | 280 |  |
+| monster-1117 | 銀鱗河妖 | 315 |  |
+| monster-1118 | 銀砂蟹將 | 310 |  |
+| monster-1119 | 蘆澤水母后 | 330 | 35 |
+| monster-1120 | 吞河巨鯰 | 280 |  |
+| monster-1121 | 星輝水靈 | 310 | 45 |
+| monster-1122 | 星晶獸王 | 325 |  |
+| monster-1123 | 墜星河神 | 400 |  |
 
 ## 範本
 
@@ -568,6 +593,148 @@ hands: FACE RULE: the head keeps the same shape, size and the same nose as in ce
 (3) cast: reared up on the two hind legs, front hooves lifted, roaring upward, the mane blown up big, horns and lightning marks glowing bright yellow, exactly two short simple yellow lightning bolts beside the horns; eyebrows slanted down, mouth wide open;
 (4) hit: pushed back to the right on bent legs, front legs lifted from the ground, head turned away; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
 (5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, all four legs limp on the ground, both horns visible, the mane spread flat around the head, the tail limp on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+## 星落河谷（`AssetsJMonster12`）
+
+### 隕星魔像（monster-1114）
+
+```text
+name: FALLEN-STAR GOLEM
+design: a powerful golem that rose from a fallen meteorite, top-heavy, standing upright on two short solid legs, facing left. The body is made of a few big, smooth, rounded plates of dark midnight-blue star IRON with a soft metallic sheen and a few simple gold seams. The head is ONE round cratered meteor ball with three simple craters, set directly on the shoulders, and behind it streams ONE thick, simple comet tail of golden-orange fire to the right. On the front of the head a clear face: two glowing golden eyes with small dark pupils, heavy slanted brow ridges, a clearly visible small blocky nose, a straight mouth line. Its main feature: two enormous round meteorite FISTS, both the same size, cratered, with red-hot glowing knuckles, on two strong arms. On the chest ONE simple gold four-pointed star. Heavy, cosmic, dangerous. No volcano openings, no lava cracks all over, no crystals, no moss, no ice, no weapon, no silver rings, no stars in the air.
+short: a top-heavy golem of smooth dark midnight-blue star iron plates with thin gold seams, a round cratered meteor ball as its head with golden eyes, heavy brow ridges and a small blocky nose, ONE thick comet tail of golden-orange fire streaming from the back of the head to the right, two equally enormous round cratered meteorite fists with red-hot knuckles, ONE gold four-pointed star on the chest and two short solid legs
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. STAR GOLEM RULE, for every cell: exactly two arms of the same normal length, both ending in a big round cratered fist of the SAME size with red-hot knuckles; two legs; the head is a rigid ball; the gold star on the chest; one fire tail behind the head in cells 1 to 4. No weapon. 
+(1) idle: standing upright, both fists hanging at the sides; stern look, mouth a straight line;
+(2) attack: a big step to the left, one fist punched straight forward to the left toward the hero, the other fist pulled back, the fire tail streaming to the right; eyebrows slanted down, mouth open;
+(3) cast: standing firmly with both feet on the ground, both fists raised up at the left and right of the head, the knuckles and the gold star on the chest glowing very bright, the fire tail burning bigger; eyebrows slanted down, mouth open;
+(4) hit: knocked back to the right on one leg, body leaning backward, both arms flung up, two small iron splinters breaking off; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: broken apart into a low heap of the same dark-blue iron plates lying on the ground, the two round fists lying at the left and right with dark cooled knuckles, the plate with the gold star in front; exactly the same round head as in cell 1 lies whole on top in the middle of the heap, right side up, looking at the viewer, its brow ridges and nose visible, only a small wisp of smoke instead of the fire; two eyes, each ONE single open golden-yellow spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 觀星賢者（monster-1115）
+
+```text
+name: STARGAZER SAGE
+design: a wise, dignified old astronomer, an adult human man, slender and upright with a big head, standing, facing left. Dark brown skin, a noble face with a clearly visible long straight nose, small dark eyes, thick slanted white eyebrows, a short, neat, rounded white beard, a closed mouth. On his head a big, round, smooth, wrapped deep-blue TURBAN with ONE gold crescent-shaped brooch in front. A long floor-length midnight-blue robe with a broad gold border and only a few big simple gold four-pointed stars on the lower part, over it a wide sand-colored sleeveless coat, a broad gold sash. In the hand nearer to the left edge of the image he holds up ONE golden ARMILLARY SPHERE: two simple crossed gold rings around one small blue ball on a short handle. In the other arm he holds ONE big thick closed dark-red BOOK with gold corners against his side. Calm, learned, powerful. No pointed wizard hat, no staff, no crystal ball, no wings, no telescope, no glasses, no letters or text.
+short: a dignified old astronomer with dark brown skin, a long straight nose, thick white eyebrows and a short rounded white beard, a big round wrapped deep-blue turban with a gold crescent brooch, a wide sand-colored coat over a floor-length midnight-blue robe with gold border and a few gold four-pointed stars, a broad gold sash, ONE golden armillary sphere on a short handle and ONE thick dark-red book with gold corners
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. SAGE RULE, for every cell: exactly two arms of normal length; the hand on the LEFT side of the picture ALWAYS holds the armillary sphere (two crossed gold rings around one blue ball, always the same size), the arm on the RIGHT side of the picture ALWAYS holds the one red book; turban with crescent in every cell; no staff, no wizard hat. 
+(1) idle: standing upright, the armillary sphere held up at the left, the closed book under the other arm; calm stern look, eyebrows slanted down, mouth closed;
+(2) attack: a big step to the left, the arm with the armillary sphere thrust straight forward to the left toward the hero, the book held back at the right, coat flying to the right; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the book open in the hand at the right with its blank pages facing up and glowing softly gold, the armillary sphere raised high at the left and shining; eyebrows slanted down, mouth open chanting;
+(4) hit: knocked back to the right, body leaning backward, the sphere arm flung out to the left, the other arm pressing the closed book to his side, coat flying; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the turban still on, the armillary sphere and the closed book lie free on the same ground line beside the feet at the left, nobody holds them; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 隕火亞龍（monster-1116）
+
+```text
+name: METEOR-FIRE DRAKE
+design: a proud, long, muscular wingless drake, a lesser dragon that walks low on FOUR strong legs like a giant monitor lizard, standing, facing left. Smooth dark plum-purple scales drawn as simple flat color, a pale golden-cream throat and belly with a few broad plates. A long, strong, angular head with two clearly visible nostrils, two golden eyes with small dark pupils, heavy slanted brows, a closed mouth, EXACTLY TWO straight golden horns pointing backward. A strong neck of medium length held raised in a curve. Its main feature: along the spine from the neck to the tail ONE row of exactly SIX tall, flat, smooth, pointed back PLATES like sails or blades of star iron, dark charcoal at the base and glowing golden-orange toward their tips, the biggest in the middle of the back. The back itself is smooth. On the forehead ONE small golden four-pointed star mark. One long thick tail to the right ending in ONE simple golden-orange flame. Four thick legs, each with three golden claws. Fierce, ancient, burning. In all: four legs, one tail, two horns, NO wings. Not standing upright, not a baby, not chubby, not red, no round stones, no lumps, no bumps, no warts, no lava cracks on the body, no fire around the body.
+short: a long muscular wingless drake on four strong legs with smooth dark plum-purple scales, a cream-golden throat and belly, a long angular head with two nostrils, golden eyes, two straight golden horns pointing backward, ONE small golden four-pointed star on the forehead, one row of exactly six tall pointed back plates, dark at the base and glowing golden-orange at the tips, golden claws and one long tail ending in ONE golden-orange flame
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. DRAKE RULE, for every cell: exactly four legs of normal length, one tail with one flame, two horns, NO wings, exactly SIX back plates in one row along the spine with the biggest in the middle; the same long head with two nostrils in every cell; it never stands upright. 
+(1) idle: standing on four legs, neck raised in a curve, tail raised at the right; proud look, eyebrows slanted down, mouth closed without teeth;
+(2) attack: lunging forward to the left, neck stretched out, both front legs reaching forward with claws, hind legs pushing off from the ground, tail streaming to the right; eyebrows slanted down, mouth open with fangs, biting;
+(3) cast: standing firmly on all four legs, neck stretched forward, breathing out of the wide open mouth ONE big smooth stream of golden-orange fire to the left, the back plates glowing brighter; eyebrows slanted down;
+(4) hit: staying on all four legs and shoved back to the right: both front legs braced stiffly forward to the left, the body pulled back and low, the neck pulled back; eyes squeezed shut drawn as > <, mouth a short wavy line, both nostrils visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, both horns and the forehead star visible, all four legs limp on the ground, the six back plates upright along the back but dark without glow, the tail limp on the ground at the right with a tiny flame; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 銀鱗河妖（monster-1117）
+
+```text
+name: SILVER-SCALED RIVER WARRIOR
+design: a fast, elegant fish-woman warrior of the river, an adult, slim and athletic with a big head, standing lightly on two legs with bent knees, ready to dash, facing left. Smooth pale silver-blue skin, a sharp, clever face with a clearly visible small straight nose, two violet eyes with small dark pupils, slanted eyebrows, a small closed mouth. EXACTLY TWO big fan-shaped fin ears in coral-pink, short, smooth, swept-back silver-white hair with one coral-pink fin crest from the forehead to the neck. She wears a high-necked sleeveless armor dress to the knees made of big, smooth, rounded, shining SILVER fish scales in only a few rows, a dark-navy sash, dark-navy leggings. Her main feature: on the outside of each forearm ONE big curved silver FIN BLADE like a sickle pointing backward, two in all, both the same size. Two hands with five fingers, bare finned feet. Quick, proud, dangerous. She has two legs, NO fish tail. No weapon in the hands, no trident, no shell, no seaweed, no starfish, no water splashes, no bare belly.
+short: a slim athletic fish-woman warrior with pale silver-blue skin, violet eyes, a small nose, two big fan-shaped coral-pink fin ears, short swept-back silver-white hair with one coral-pink fin crest, a high-necked sleeveless knee-length dress of big shining silver fish scales, a dark-navy sash, dark-navy leggings, bare feet and on the outside of each forearm ONE big curved silver fin blade like a sickle
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. FISH WARRIOR RULE, for every cell: exactly two arms and two legs of normal length and thickness; exactly TWO fin blades, one fixed on the outside of each forearm pointing backward, both the same size, never held in the hands; two fin ears and one fin crest in every cell; NO fish tail. 
+(1) idle: standing lightly with bent knees, arms a little spread, blades visible; sharp look, eyebrows slanted down, mouth closed;
+(2) attack: a fast lunge to the left, one forearm slashing forward toward the hero with its fin blade in front, the other arm pulled back, sash flying to the right; eyebrows slanted down, mouth open;
+(3) cast: standing upright on both feet, arms low and spread to the sides, both open palms turned up at hip height as if lifting water, both blades exactly as in cell 1, eyebrows slanted down, eyes open, mouth open;
+(4) hit: knocked back to the right on one leg, body bent backward, both arms flung out, sash flying; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; dressed exactly as in cell 1, fin ears and crest visible, the two blades still fixed on the forearms and lying flat; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 銀砂蟹將（monster-1118）
+
+```text
+name: SILVER-SAND CRAB GENERAL
+design: a mighty crab general, clearly a real CRAB at first sight, standing high and proud on its legs, facing left. One very WIDE, low, smooth, oval, polished SILVER carapace with a wavy front edge and two short blunt points at its left and right ends, a pale sand-colored underside. EXACTLY TWO dark eyes with heavy slanted brow ridges on two short thick eye stalks at the front edge of the carapace, and between and below them a clear stern face with a small wedge-shaped nose and a straight mouth. EXACTLY TWO thick jointed arms with ONE enormous rounded silver PINCER each, both the same size, raised in front like two shields, clearly open pincers with two fingers, the finger tips dark blue. EXACTLY FOUR strong, jointed, pointed walking legs, two at the left and two at the right, silver with dark-blue tips. General's decoration: on top of the carapace a gold crest ornament like a crescent moon with ONE tall crimson plume, a broad gold rim along the edge of the carapace, and a short crimson cape hanging down behind. Loyal, immovable, commanding. In all: two pincers, four legs, two eyes. Not a turtle, not a golem, no human body, no fur, no shell on the head, no seaweed, no sword, no orange or brown color.
+short: a crab general: a real crab with one very wide, low, oval, polished silver-gray carapace with a wavy gold rim, a cream face and belly, two dark eyes with slanted brow ridges on two short thick stalks, a small wedge nose, two thick arms with gold rings and ONE enormous rounded silver pincer each with dark-blue finger tips, exactly four jointed silver legs with dark-blue tips, on top a gold crescent-moon crest with ONE tall crimson plume, a gold chain with a small crimson banner with a crescent on the belly and a short crimson cape behind
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. CRAB RULE, for every cell: exactly TWO pincers of the same size, one at the left and one at the right, on two arms of normal length; exactly FOUR walking legs, two at each side; two eye stalks; crescent crest with one plume; the body is hard and never bends. 
+(1) idle: standing high on the four legs, both open pincers raised at the left and right; stern look, brow ridges slanted down, mouth a straight line;
+(2) attack: leaning forward to the left, the pincer at the left thrust straight forward toward the hero, wide open, the other pincer pulled back at the right, cape flying to the right; eyebrows slanted down, mouth open;
+(3) cast: a guarding stance: standing firmly on the four legs, both closed pincers held close together in front of the lower body like two big shields, the eyes and face visible above them, the gold rim and crescent shining bright; brow ridges slanted down, mouth closed grimly;
+(4) hit: shoved back to the right, the whole crab tilted backward, the two legs at the left lifted from the ground, both pincers flung up, the plume flying; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: sunk flat on its belly on the ground, right side up and not turned over, the four legs limp and bent out to the sides, both pincers lying limp on the ground at the left and right, the eye stalks hanging a little to the sides, the crescent crest still on with the plume drooping, the cape flat on the ground behind; same size of carapace and eyes as in cell 1; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 蘆澤水母后（monster-1119）
+
+```text
+name: JELLYFISH QUEEN OF THE REED MARSH
+design: an elegant, cold, dangerous jellyfish QUEEN, an adult lady floating in the air, facing left. Her main feature: her hair and hat are ONE huge, smooth, domed jellyfish BELL in coral-pink fading to cream at the wavy edge, sitting on her head like a wide royal bonnet, with exactly five big round yellow-green poison spots and a small natural crown of three short points on top. Below it a pale rose face with a clearly visible small nose, two yellow-green eyes with small dark pupils, slanted thin eyebrows, a small closed mouth. A slim upper body in a high-necked smooth dark-magenta bodice with long narrow sleeves, one gold brooch, two slim hands with five fingers, one hand raised with the palm up toward the left. From the waist down no legs but ONE wide, layered, frilly cream-and-pink jellyfish skirt, and below it EXACTLY FOUR long, thick, smooth, ribbon-like coral-pink TENTACLES, clearly separated, their yellow-green tips curling to the right. Regal, graceful, poisonous. No legs, no feet, no wings, no fish tail, no snakes, no long hair, no purple toad, no weapon, no bubbles, no reeds in the air.
+short: a jellyfish queen floating in the air: on her head like a wide royal bonnet ONE huge smooth coral-pink domed jellyfish bell with a wavy cream edge, five round yellow-green spots and a small gold three-pointed crown on top; a pale rose face with a small nose and yellow-green eyes, a slim upper body in a high-necked dark-magenta bodice with long sleeves and a gold-green brooch, a wide layered frilly cream-and-pink jellyfish skirt and below it exactly four long ribbon-like coral-pink tentacles with yellow-green tips
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. JELLYFISH QUEEN RULE, for every cell: exactly two slim arms with hands, EXACTLY FOUR tentacles, all growing from under the skirt, clearly separated, all of the same thickness; the big bell with crown always on the head; no legs. In cells 1 to 4 she floats in the air. 
+(1) idle: floating upright, one hand at the left raised with the palm up, the other hand at her side, the four tentacles hanging down; cold look, eyebrows slanted down, mouth closed;
+(2) attack: gliding forward to the left with the upper body leaning forward, one arm stretched straight to the left in a palm strike with the open hand, the other arm swung back, all four tentacles streaming backward to the lower right; eyebrows slanted down, mouth open;
+(3) cast: floating upright, both arms raised to the left and right with open palms, all four tentacles spread out like a fan and curling upward at their ends, the yellow-green spots glowing bright; eyebrows slanted down, mouth open;
+(4) hit: knocked back to the right, body bent backward, both arms thrown up, bell and tentacles swinging to the left; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the big bell still on her head flat at the RIGHT end, the skirt flat, the four limp tentacles stretched out on the ground at the LEFT end; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 吞河巨鯰（monster-1120）
+
+```text
+name: RIVER-SWALLOWING GIANT CATFISH
+design: a colossal, ancient catfish, the old lord of the river, immensely fat and heavy, resting on its belly with the front part of the body raised, facing left. A gigantic broad flat head that is half of the whole body, an enormously WIDE closed mouth from one side to the other with thick pale lips, two small wise golden eyes with small dark pupils far apart, heavy slanted brow ridges, two clearly visible round nostrils above the mouth. EXACTLY TWO long, thin, smooth whiskers that taper to a point, one on each side of the mouth, bending outward and down, each with one simple gold ring in the middle. Smooth wet skin in dark slate-green with a few big round lighter spots on the back, a huge round swollen cream-colored belly. Two big thick rounded front fins on which it props itself up, one low rounded back fin, one short thick tail with a big rounded tail fin raised at the right. Slow, greedy, immense. In all: two whiskers, two front fins, one tail. No legs, no arms, no hands, no teeth, no beard, no crown, no moss, no scales, no water.
+short: a colossal fat catfish with dark slate-green skin and a few lighter round spots, a gigantic broad flat head with an enormously wide mouth with thick pale lips, two golden eyes far apart with heavy slanted brow ridges, two round nostrils, exactly two long thin tapering whiskers with one gold ring each, a huge cream belly, two big thick rounded front fins, one low back fin and one short thick tail with a big rounded tail fin raised at the right
+hands: CATFISH RULE, for every cell: the same gigantic wide head and the same body size as in cell 1; exactly TWO thin tapering whiskers, one growing from each side of the mouth, each with one gold ring, they are never arms or hands; exactly TWO front fins; one tail; both nostrils visible in every cell; no teeth, no legs, no water drops. 
+(1) idle: resting on its belly, propped up on both front fins, tail raised at the right; grim look, mouth closed in one wide line;
+(2) attack: throwing the whole heavy body forward to the left, front part low, the gigantic mouth wide open like a cave to swallow the hero, dark-red inside with a big pale tongue, whiskers and tail streaming to the right; brow ridges slanted down;
+(3) cast: the same low long body as in cell 1, propped up on both front fins, the head raised a little, both whiskers raised in the air with shining gold rings; brow ridges slanted down, the wide mouth half open in a deep roar;
+(4) hit: shoved back to the right, the same low long body as in cell 1, both front fins braced stiffly forward to the left on the ground, whiskers flying up; eyes squeezed shut drawn as > <, one long wavy mouth, both nostrils visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, not turned over, the body flat and slack, both front fins limp on the ground, both whiskers limp on the ground, the tail fin limp on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 星輝水靈（monster-1121）
+
+```text
+name: STARLIGHT WATER SPIRIT
+design: a graceful, mysterious spirit made of clear river water that has caught the night sky, floating in the air, facing left. One smooth, slender body shaped like a tall upside-down water DROP: a big round head flows without a neck into a narrower body that ends below in ONE pointed curled tip toward the right. The outside is a thin rim of clear pale-aqua water; the inside is a soft deep-violet to rose-pink night-sky gradient with only six small simple golden dots like stars. On the head ONE long smooth water ribbon flows back to the right like hair. A clear, simple face: two glowing pale-gold eyes with small dark pupils, slanted thin eyebrows, a clearly visible tiny nose, a small closed mouth. In the chest ONE bright golden four-pointed STAR core. EXACTLY TWO slim smooth water arms with simple hands with four fingers, and ONE thin golden ring floating level around the waist. Silent, wise, beautiful. No legs, no hair strands, no seaweed, no lily pad, no stones, no cloud, no wings, no fish tail, no splashes, no stars in the air.
+short: a floating spirit of clear water shaped like a tall upside-down drop: a big round head flowing without a neck into a narrower body that ends in ONE pointed tip curling to the right, a thin rim of clear pale-aqua water around a deep-violet to rose-pink night-sky inside with six small golden dots, one long pale-aqua water ribbon flowing back from the head to the right, two big pale-gold eyes, a tiny nose, ONE golden four-pointed star in the chest, two slim pale-aqua water arms with four-fingered hands and ONE thin golden ring around the waist
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. WATER SPIRIT RULE, for every cell: exactly two slim arms of normal length; ONE body with ONE pointed tip, no legs; one head ribbon; one golden star in the chest; ONE golden ring around the waist. In cells 1 to 4 it floats in the air. 
+(1) idle: floating upright, one hand at the left held out with the palm up, the other arm at the side; calm look, eyebrows slanted down, mouth closed;
+(2) attack: shooting forward to the left, both arms stretched out toward the hero with spread fingers, head ribbon and body tip streaming to the right; eyebrows slanted down, mouth open;
+(3) cast: floating upright, both hands held in front of the chest with the palms facing each other around one bright small ball of golden starlight, the star in the chest shining very bright; eyebrows slanted down, mouth open;
+(4) hit: knocked back to the right, body bent backward, both arms thrown up, the ribbon flying to the left; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: sunk to the ground and lying on its back, slack and a little flattened but still in the same drop shape: the big round head at the RIGHT end, the pointed tip at the LEFT end, the face turned toward the viewer, one arm limp on the ground, the other on the body, the star in the chest dim, the golden ring lying around the waist, the ribbon flat on the ground; each eye is ONE single open pale-gold spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 星晶獸王（monster-1122）
+
+```text
+name: KING OF THE STAR-CRYSTAL BEASTS
+design: a kingly, powerful SABER-TOOTHED giant cat, big and muscular with a deep chest and strong high shoulders, standing on four strong legs with the head held high, facing left. Smooth, short, dark midnight-teal fur with a pale silver-gray muzzle, chest and belly, NO mane. A broad cat head with two rounded ears, a clearly visible broad rose-colored nose, two bright yellow eyes with small dark pupils, heavy slanted eyebrows, a closed mouth with EXACTLY TWO long, curved, white saber fangs pointing down. Its main feature: royal regalia grown from STAR CRYSTAL and gold: a golden diadem on the forehead with exactly THREE tall pale-gold crystals and one round violet gem in the middle; a broad golden breast collar with one big violet star-shaped gem and three hanging gold points; on each front shoulder ONE big pauldron of layered faceted pale-gold crystals; golden rings above all four paws and big golden crystal CLAWS, four on each paw. Behind the shoulders a long, smooth, flowing royal MANTLE of deep violet night-sky fur with a golden edge and only a few small golden stars lies over the back. One long tail to the right with one golden ring and ONE big golden crystal star at its end. Richer and more precious than an ordinary enemy, a royal beast, but still with big, clear, simple shapes.  In all: four legs, one tail. No mane, no stripes, no spots, no horns, no wings, no rider, no saddle, no lightning, no fire, no stars in the air.
+short: a kingly saber-toothed giant cat with dark midnight-teal fur, pale silver-gray muzzle, chest and belly, a broad rose-colored nose, yellow eyes, two long white saber fangs, a golden diadem with exactly three tall pale-gold crystals and one round violet gem, a broad golden breast band with ONE big violet star gem and small gold pendants, one layered pale-gold crystal pauldron on each front shoulder, a deep-violet mantle with golden edge and a few golden stars over the back, golden rings above the paws, golden crystal claws and one tail with one gold ring and ONE golden crystal star at its end
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. BEAST KING RULE, for every cell: exactly four legs of the same normal length and thickness, one tail with the golden star, two saber fangs, diadem with THREE crystals, breast band with the violet star gem, pauldrons and the violet mantle in every cell; the broad rose nose in the middle of the face in every cell. 
+(1) idle: standing proudly on four legs, head held high, tail raised at the right; stern look, eyebrows slanted down, mouth closed with two saber fangs;
+(2) attack: pouncing forward to the left, both front paws stretched out toward the hero with spread golden crystal claws, hind legs pushing off, mantle and tail streaming to the right; eyebrows slanted down, mouth open with both fangs;
+(3) cast: roaring, standing firmly on all four legs exactly as in cell 1, head pushed a little forward, the crystals of the diadem shining; eyebrows slanted down, mouth open only a little wider than in cell 2, both fangs as short as in cell 1;
+(4) hit: staying on all four legs and shoved back to the right: both front legs braced stiffly forward to the left, the body pulled back and low, the ears flat, the mantle flying up; eyes squeezed shut drawn as > <, mouth a short wavy line with both saber fangs, nose visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, both saber fangs visible, the diadem still on, all four legs limp on the ground stretched forward and to the sides, the mantle flat over the back, the tail limp on the ground at the right with its star; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 墜星河神（monster-1123）
+
+```text
+name: RIVER GOD OF THE FALLEN STAR
+design: a rare, divine boss, much richer and more majestic than any ordinary enemy: the ancient GOD of the river of stars, a tall, broad-shouldered, powerful adult man with a big head, standing upright, facing left. Smooth deep-bronze skin, a noble, stern, ageless face with a clearly visible strong straight nose, two glowing pale-blue eyes with small dark pupils, heavy slanted eyebrows, a closed mouth. His main feature: his enormous HAIR and long full BEARD are a flowing RIVER: thick, smooth, simple waves of deep indigo-blue water with a few small golden star dots and pale-aqua wave edges, streaming far to the right behind him like a royal cloak down to the ground. On his head a golden CROWN: one broad ring with exactly FIVE upright star-shaped points, the middle one the biggest with one round sapphire. A long, heavy, layered white-and-gold robe over one shoulder, the strong other shoulder and arm bare, a broad gold belt with one big round sapphire, broad gold bracelets; the hem of the robe ends in simple curling waves on the ground that hide the feet. The hand nearer to the left edge of the image is raised with the palm up, and just above it glows ONE big golden FALLEN STAR, a simple five-pointed star with one short tail of light. The other hand is a fist at his side. Divine, overwhelming, eternal. No trident, no staff, no weapon, no fish tail, no wings, no horns, no shells, no seaweed, no turtle, no letters or text.
+short: a majestic river god: a tall broad-shouldered man with deep-bronze skin, a strong straight nose, pale-blue eyes, dark slanted eyebrows, enormous hair and a long full beard of flowing deep-blue river water with pale-aqua wave edges and tiny golden stars streaming to the right behind him like a cloak down to the ground, a golden crown with exactly five star points and one sapphire, a white-and-gold robe over one shoulder, one bare shoulder, a broad gold belt with ONE big round sapphire, gold bracelets, the hem ending in curling waves that hide the feet, and ONE big golden five-pointed star floating above one hand
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. RIVER GOD RULE, for every cell: exactly two strong arms of normal length; ONE golden star, always near the hand on the LEFT side of the picture; crown with five stars, beard and long water hair in every cell; feet never visible; no weapon. 
+(1) idle: standing upright, the hand at the left raised with the palm up and the star floating just above it, the other hand a fist at his side; stern look, eyebrows slanted down, mouth closed in the beard;
+(2) attack: a powerful lunge to the left, the arm at the left thrust straight forward toward the hero, the golden star flying in front of the open palm, the other fist pulled back, hair streaming to the right; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the arm at the left raised straight up, high above the hand the golden star grown to twice its size and shining very bright, the other arm spread out to the right with the open palm, the water hair rising in big waves; eyebrows slanted down, mouth wide open;
+(4) hit: knocked back to the right, body leaning backward, both arms thrown up, the star knocked away to the upper left, hair and beard flying; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the crown still on, the beard on his chest, the water hair spread flat on the ground under his head and back, the wave hem at the LEFT end, the golden star lies dim on the same ground line beside the hem; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
 ```
 
 ## 修圖提示詞
@@ -1158,6 +1325,111 @@ In all: two arms, two legs, two wings, one tail. Big head, clear simple shapes.
 Same drawing style as both images: thin dark ink outlines, soft matte watercolor shading. Square picture, fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow.
 ```
 
+### 1117-casta
+
+```text
+Image 1 is the finished idle battle sprite of a slim fish-woman warrior. Image 2 is an older drawing of her casting pose: take from it only the angry face with the open mouth and the upright stance on both feet. Draw the warrior of image 1 casting a spell. Pose: standing upright on both feet, both elbows bent, both forearms raised upright in front of the body at the left and right of the chest, fists closed at shoulder height, like a fighter calling up power; both blades stand out to the outer left and the outer right of the forearms and shine. WEAPON RULE: each forearm wears one silver bracer near the wrist exactly as in image 1, and from the OUTER side of that bracer grows ONE curved silver blade with exactly the same sickle shape, size and width as in image 1, its broad root fixed on the bracer and its sharp tip pointing back toward the elbow side and outward. The blades never grow from the shoulders, the back or the hands and do not look like wings. Exactly two blades, both bracers visible.
+Keep the same head size, body proportions, face, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1117-castb
+
+```text
+Image 1 is the finished idle battle sprite of a slim fish-woman warrior. Image 2 is an older drawing of her casting pose: take from it only the angry face with the open mouth and the upright stance on both feet. Draw the warrior of image 1 casting a spell. Pose: standing upright on both feet, one arm stretched forward to the left at shoulder height with the open palm toward the enemy, its blade on top of the forearm, the other arm bent with the fist at the hip and its blade pointing back to the right. WEAPON RULE: each forearm wears one silver bracer near the wrist exactly as in image 1, and from the OUTER side of that bracer grows ONE curved silver blade with exactly the same sickle shape, size and width as in image 1, its broad root fixed on the bracer and its sharp tip pointing back toward the elbow side and outward. The blades never grow from the shoulders, the back or the hands and do not look like wings. Exactly two blades, both bracers visible.
+Keep the same head size, body proportions, face, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1117-castc
+
+```text
+Image 1 is the finished idle battle sprite of a slim fish-woman warrior. Image 2 is the same warrior attacking: take from it only the angry face with the open mouth. Draw image 1 again as her casting pose. THE WEAPONS MUST STAY EXACTLY AS IN IMAGE 1: on the outer side of each forearm one wide, flat, silver crescent fin blade; it is widest in the middle where it touches the bracer, one sharp point reaches up beside the upper arm and the longer sharp point sweeps down and outward past the wrist. Copy this broad crescent shape, the size, the width, the two-tone gray shading and the way it sits on the bracer from image 1. It is not a thin hook, not a sickle on a stick, and does not start from a narrow root. CHANGE ONLY: the mouth is open and calling, she stands upright on both feet with the legs a little apart, and both forearms are turned so that the open palms point up at hip height at the left and the right, fingers spread, as if lifting water. The arms stay low and spread to the sides nearly as in image 1, so both blades are seen from the same side as in image 1.
+Keep the same head size, body proportions, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1117-castd
+
+```text
+Image 1 is the finished idle battle sprite of a slim fish-woman warrior. Image 2 is the same warrior attacking: take from it only the angry face with the open mouth. Draw image 1 again as her casting pose. THE WEAPONS MUST STAY EXACTLY AS IN IMAGE 1: on the outer side of each forearm one wide, flat, silver crescent fin blade; it is widest in the middle where it touches the bracer, one sharp point reaches up beside the upper arm and the longer sharp point sweeps down and outward past the wrist. Copy this broad crescent shape, the size, the width, the two-tone gray shading and the way it sits on the bracer from image 1. It is not a thin hook, not a sickle on a stick, and does not start from a narrow root. CHANGE ONLY: the mouth is open and calling, and both arms are lifted sideways, stretched out to the left and to the right at shoulder height with open hands. Each whole arm is simply rotated up at the shoulder together with its bracer and its blade, so each blade now lies along the upper side of the forearm with the same broad crescent shape.
+Keep the same head size, body proportions, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1118-hita
+
+```text
+Image 1 is a finished battle sprite of a crab general, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the eyes. It is being hit, so both eyes are squeezed tightly SHUT: on each cream eye stalk, where the open black eye is now, there is only one bold dark chevron line, > on the left eye and < on the right eye, both the same size and thickness. No black pupils. The slanted silver brow ridges stay.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1119-atka
+
+```text
+Image 1 is the finished idle battle sprite of a jellyfish queen floating in the air. Image 2 is an older attack drawing of the same character: take from it only the angry face with the open mouth. Draw the queen of image 1 attacking the enemy at the left WITH HER HAND, not with her tentacles. Pose: the upper body leans forward to the left in a fast gliding lunge, the arm nearer to the enemy is stretched straight forward to the left in a palm strike with the open hand, the other arm is swung back to the right. All FOUR tentacles hang from under the skirt and stream backward to the lower right behind her, side by side, clearly separated, all the same thickness, with curled yellow-green tips; NO tentacle points to the left. Exactly two arms of normal length with small hands.
+Keep the same head size, body proportions, face, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1119-atkb
+
+```text
+Image 1 is the finished idle battle sprite of a jellyfish queen floating in the air. Image 2 is an older attack drawing of the same character: take from it only the angry face with the open mouth. Draw the queen of image 1 attacking the enemy at the left WITH HER HAND, not with her tentacles. Pose: the whole body glides forward to the left, slanted, the head in front at the upper left; both arms are stretched forward to the left at chest height, both open palms pushing at the enemy. All FOUR tentacles hang from under the skirt and stream backward to the lower right behind her, side by side, clearly separated, all the same thickness, with curled yellow-green tips; NO tentacle points to the left. Exactly two arms of normal length with small hands.
+Keep the same head size, body proportions, face, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1119-downa
+
+```text
+Image 1 is a finished battle sprite of a jellyfish queen lying knocked out on her back, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the face and the tentacles. The face is messy. Draw the same pretty round face as in image 2, only turned with the lying head, the top of the head and the crown pointing to the right, the chin pointing to the left toward the body: two thin eyebrows, two eyes of the same size side by side, each ONE single open dark spiral line winding outward like a snail shell, below them exactly in the middle one tiny small nose, and below the nose, nearer to the chin, one short wavy mouth, all in one straight line of the face. And show all FOUR tentacles, clearly separated, lying side by side on the ground at the left, each with a curled yellow-green tip.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1120-casta
+
+```text
+Image 1 is the finished idle battle sprite of a colossal fat catfish. Image 2 is an older drawing of the same catfish casting a spell; its body shape is wrong, use it only as a hint. Draw the catfish of image 1 casting a spell. It is exactly the same animal as in image 1: the same low, long, heavy body lying on its belly, the same gigantic broad flat head as wide as in image 1, the same enormously WIDE mouth with thick pale lips from one side of the head to the other, the same two round nostrils, the same heavy brow ridges, the same back fin and the same raised tail fin at the right. It has EXACTLY TWO big front fins, one at the left and one at the right, and no other fin at the bottom. EXACTLY TWO thin tapering whiskers with one gold ring each, growing from the two corners of the mouth. The body never becomes a round ball. Pose: propped up on both front fins, the front part of the body and the head raised a little higher than in image 1, both whiskers lifted up in the air in wide elegant curves, their gold rings shining bright; the wide mouth half open in a deep rumbling roar, dark-red inside, no teeth; brow ridges slanted down, eyes open.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1120-hita
+
+```text
+Image 1 is the finished idle battle sprite of a colossal fat catfish. Image 2 is an older drawing of the same catfish being hit; its body shape is wrong, use it only as a hint. Draw the catfish of image 1 being hit. It is exactly the same animal as in image 1: the same low, long, heavy body lying on its belly, the same gigantic broad flat head as wide as in image 1, the same enormously WIDE mouth with thick pale lips from one side of the head to the other, the same two round nostrils, the same heavy brow ridges, the same back fin and the same raised tail fin at the right. It has EXACTLY TWO big front fins, one at the left and one at the right, and no other fin at the bottom. EXACTLY TWO thin tapering whiskers with one gold ring each, growing from the two corners of the mouth. The body never becomes a round ball. Pose: shoved back to the right, the head tilted up and back a little, both front fins braced stiffly forward to the left on the ground, both whiskers flung up into the air; eyes squeezed shut drawn as > <, the wide mouth one long closed wavy line with thick lips.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1122-atka
+
+```text
+Image 1 is a finished battle sprite of a kingly saber-toothed giant cat pouncing to the left, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the front leg nearer to the viewer (the lower one). Now it is a loose piece that ends in front of the golden breast band. Draw it as one real, strong, complete front leg: the upper leg comes out from directly under the big golden crystal pauldron on the shoulder, continues without any gap in dark-teal fur forward to the left, in front of the breast band, bends slightly at the elbow, has one golden ring above the paw and ends in the paw with its golden claws stretched toward the enemy. The far front leg behind it also has one golden ring above its paw and comes out from the chest behind the breast band. Both front legs have the same thickness and length.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1122-casta
+
+```text
+Image 1 is a finished battle sprite of a kingly saber-toothed giant cat casting a spell, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the legs. The animal now has five legs, one too many. It must have EXACTLY FOUR: ONE front leg, the one at the left, is raised high with the glowing golden claws, growing from the left shoulder; so there is NO standing leg below it: remove the standing leg at the far left with its golden ring and paw completely, and draw the pale silver-gray chest and belly and the empty transparent background there. The animal stands on only three legs: the other front leg in the middle under the golden pauldron, and the two hind legs further back at the right. The raised leg has one golden ring above the paw.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1122-roara
+
+```text
+Image 1 is the finished idle battle sprite of a kingly saber-toothed giant cat. Image 2 shows the same animal with its mouth open: take from it only how the open mouth, the tongue and the two fangs are drawn. Draw the animal of image 1 letting out a mighty ROAR as its magic. It stands firmly on ALL FOUR legs, exactly the same four legs, golden rings and paws on the ground as in image 1, no paw raised. The head is lifted and stretched up and forward to the upper left, the throat visible, roaring into the sky; the chest is pushed out. The mouth is torn open as wide as possible, much wider than in image 2, dark-red inside with a pink tongue, both long white saber fangs growing down from the upper jaw at the left and right of the mouth, two small lower fangs. The rose nose stays above the mouth, the golden eyes are open and angry with slanted dark brows. The fur of the cheeks and neck bristles. The three crystals of the diadem, the violet star gem and both crystal pauldrons shine a little brighter. Tail raised with its golden star. No sound waves, no light rays, no extra effects.
+Keep the same head size, body proportions, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1122-roarb
+
+```text
+Image 1 is the finished idle battle sprite of a kingly saber-toothed giant cat. Image 2 shows the same animal with its mouth open: take from it only how the open mouth, the tongue and the two fangs are drawn. Draw the animal of image 1 letting out a mighty ROAR as its magic. It stands firmly on ALL FOUR legs, exactly the same four legs, golden rings and paws on the ground as in image 1, no paw raised. The head is pushed forward to the left toward the enemy and a little lower than in image 1, the shoulders are raised, the ears are laid back. The mouth is torn open as wide as possible, much wider than in image 2, dark-red inside with a pink tongue, both long white saber fangs growing down from the upper jaw at the left and right of the mouth, two small lower fangs. The rose nose stays above the mouth, the golden eyes are open and angry with slanted dark brows. The fur of the cheeks and neck bristles. The three crystals of the diadem, the violet star gem and both crystal pauldrons shine a little brighter. Tail raised with its golden star. No sound waves, no light rays, no extra effects.
+Keep the same head size, body proportions, clothes, details, drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1122-roarc
+
+```text
+Image 1 is a battle sprite of a kingly saber-toothed giant cat roaring, image 2 is the same animal in the standing pose. Draw image 1 again and change ONLY the head: the mouth and the fangs are far too big. The mouth is open in a roar but only about HALF as tall as in image 1: the lower jaw sits higher, the chin ends clearly above the golden breast band, and the pale silver-gray chest fur is visible below it. The two saber fangs are exactly as short and as slim as in image 2, not longer and not thicker. The muzzle, the rose nose, the eyes and the round head have the same size and shape as in image 2, the cheek and neck fur is smooth and short as in image 2 with only a few small bristling tufts. The whole fur has exactly the same dark midnight-teal color as in image 2, not grayer and not bluer.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
 ### jobs-r2
 
 ```text
@@ -1215,4 +1487,39 @@ Same drawing style as both images: thin dark ink outlines, soft matte watercolor
 
 ```text
 1109-hite fix/1109-hitd.png fix/1109-c0.png
+```
+
+### jobs-s1
+
+```text
+1118-hita fix/1118-c3.png fix/1118-c0.png
+1119-downa fix/1119-c4.png fix/1119-c0.png
+1120-casta fix/1120-c0.png fix/1120-c2.png
+1120-hita fix/1120-c0.png fix/1120-c3.png
+```
+
+### jobs-s2
+
+```text
+1119-atka fix/1119-c0.png fix/1119-c1.png
+1119-atkb fix/1119-c0.png fix/1119-c1.png
+1122-atka fix/1122-c1.png fix/1122-c0.png
+1122-casta fix/1122-c2.png fix/1122-c0.png
+1117-casta fix/1117-c0.png fix/1117-c2.png
+1117-castb fix/1117-c0.png fix/1117-c2.png
+```
+
+### jobs-s3
+
+```text
+1122-roara fix/1122-c0.png fix/1122-c1.png
+1122-roarb fix/1122-c0.png fix/1122-c1.png
+1117-castc fix/1117-c0.png fix/1117-c1.png
+1117-castd fix/1117-c0.png fix/1117-c1.png
+```
+
+### jobs-s4
+
+```text
+1122-roarc fix/1122-roarb1.png fix/1122-c0.png
 ```
