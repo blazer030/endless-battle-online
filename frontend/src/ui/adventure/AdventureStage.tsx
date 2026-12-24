@@ -186,6 +186,7 @@ const MonsterFigure = ({
   hit: StageMark | null
 }) => {
   const shadow = useRef<HTMLElement>(null)
+  const figure = useRef<HTMLDivElement>(null)
   const plate = useRef<HTMLDivElement>(null)
   // 名牌與影子跟著進場與退走；影子另外跟著太寬的格往左移
   useEachFrame((now) => {
@@ -197,6 +198,9 @@ const MonsterFigure = ({
     shadow.current.style.opacity = String(opacity)
     plate.current.style.transform = `translateX(${dx}px)`
     plate.current.style.opacity = String(opacity)
+    // 淡出完就看不到了，輔助技術也不讀；下一隻進場時恢復
+    for (const element of [figure.current, plate.current])
+      element?.setAttribute("aria-hidden", String(opacity === 0))
   })
   const health = percent(state.monsterHp, state.monsterHpMax)
   // 白色掉血段：這一擊之前的血量到現在的血量
@@ -213,7 +217,7 @@ const MonsterFigure = ({
         ref={shadow}
         className={`adventure-shadow adventure-shadow--monster${defeated}`}
       />
-      <div className="adventure-monster">
+      <div ref={figure} className="adventure-monster">
         <BattleSpriteFigure
           sprite={sprite}
           label={name}

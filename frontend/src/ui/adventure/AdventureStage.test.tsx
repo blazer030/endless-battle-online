@@ -921,6 +921,30 @@ describe("AdventureStage", () => {
     expect(container.querySelector(selector)).toBe(before)
   })
 
+  // 逃跑、膠著後淡出完的怪物：畫面上看不到，輔助技術也不該讀到
+  it.each<[string, BattleEvent, number]>([
+    ["escape", { type: "escape", atSeconds: 1 }, 2_500],
+    ["timeout", { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }, 1_800],
+  ])("AdventureStage_HidesTheFadedMonsterFromAssistiveTechnology after an %s", (_, event, gone) => {
+    renderStage()
+    act(() => play([encounter()]))
+    loadSprites()
+    const monster = () => [
+      screen.queryByRole("img", { name: "史萊姆" }),
+      screen.queryByRole("group", { name: "史萊姆" }),
+      screen.queryByRole("meter", { name: "史萊姆 HP" }),
+    ]
+
+    act(() => play([event]))
+    act(() => vi.advanceTimersByTime(gone - 100))
+    expect(monster()).not.toContain(null)
+    act(() => vi.advanceTimersByTime(120))
+    expect(monster()).toEqual([null, null, null])
+
+    act(() => play([encounter()]))
+    expect(monster()).not.toContain(null)
+  })
+
   // 規格 After a timeout：墨章 1400 毫秒後收掉
   it("AdventureStage_StampsAStandOff_WhenTheFightTimesOut", () => {
     renderStage()
