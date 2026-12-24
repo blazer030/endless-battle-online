@@ -1332,14 +1332,14 @@ public class JsonGameContentTests
         AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, strikes: null, effects: "[]")), "pierce 第 1 級至少要有一個效果");
 
     // 規格 skill-strikes「Only the new skills have strikes」：每一級都有出手設定的就是這幾招，其他技能沒有
-    // （隕星、重斬、魔力過載、連擊、迴響、十字斬、盾擊、要害狙擊、魔法連擊、葬心、流星拳、聖光、夾擊、元素斬、施毒，以及怪物專用的毒牙、毒沫、雙連斬、灼熱黏液、熔岩吐息、晶刺）
+    // （隕星、重斬、魔力過載、連擊、迴響、十字斬、盾擊、要害狙擊、魔法連擊、葬心、流星拳、聖光、夾擊、元素斬、施毒，以及怪物專用的毒牙、毒沫、雙連斬、灼熱黏液、熔岩吐息、晶刺、連咬、蓄力重咬、腐毒、火球、灼咬、連撲、破甲槍、光羽、連射、落火、放電）
     [Fact]
     public void Only_the_new_skills_have_strikes()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
         var withStrikes = content.AllSkills.Where(skill => skill.Levels.Any(level => level.Strikes.Count > 0)).ToList();
-        Assert.Equal(["skill-1001", "skill-1002", "skill-1006", "skill-1008", "skill-1009", "skill-1011", "skill-607", "skill-701", "skill-703", "skill-705", "skill-708", "skill-711", "skill-721", "skill-731", "skill-741", "skill-751", "skill-761", "skill-771", "skill-781", "skill-791", "skill-801"],
+        Assert.Equal(["skill-1001", "skill-1002", "skill-1006", "skill-1008", "skill-1009", "skill-1011", "skill-1012", "skill-1015", "skill-1016", "skill-1017", "skill-1019", "skill-1021", "skill-1026", "skill-1027", "skill-1028", "skill-1029", "skill-1030", "skill-607", "skill-701", "skill-703", "skill-705", "skill-708", "skill-711", "skill-721", "skill-731", "skill-741", "skill-751", "skill-761", "skill-771", "skill-781", "skill-791", "skill-801"],
             withStrikes.Select(skill => skill.Id).Order());
         Assert.All(withStrikes, skill => Assert.All(skill.Levels, level => Assert.NotEmpty(level.Strikes)));
     }

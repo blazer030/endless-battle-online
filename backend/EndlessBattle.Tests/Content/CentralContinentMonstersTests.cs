@@ -360,7 +360,7 @@ public class CentralContinentMonstersTests
 
         // 任務、任務怪、怪物、一般怪、遭遇列、怪物技能列、技能
         Assert.Equal(
-            (317 - 42, 96 - 8, 451 - 49, 355 - 41, 820 - 114, 638 - 106, 127 + 11),
+            (317 - 42, 96 - 8, 451 - 49, 355 - 41, 820 - 114, 638 - 106, 127 + 11 + 19),
             (Content.AllMissions.Count, missionMonsters, Content.AllMonsters.Count, Content.AllMonsters.Count - missionMonsters,
                 Content.AllEncounters.Count, Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllSkills.Count));
     }
