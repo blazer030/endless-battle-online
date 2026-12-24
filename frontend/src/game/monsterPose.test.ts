@@ -355,4 +355,22 @@ describe("怪物留在原地、主角離開", () => {
     expect(poseAt(motion, 1800).dx).toBeCloseTo(182.4, 6)
     expect(poseAt(motion, 2500).opacity).toBe(0)
   })
+
+  // 規格 adventure-screen Battle presentation「Timeout」：跟著地面走；住宿取消起步時地面沒動，怪物也不動
+  it("膠著後淡出：起步就隨地面往左，接著住宿就留在原地", () => {
+    const timeout: BattleEvent = { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }
+    const rest: BattleEvent = {
+      type: "rest",
+      atSeconds: 16.5,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 15,
+      defeated: false,
+    }
+
+    expect(poseAt(played([0, timeout]), 1700).dx).toBeCloseTo(-5.76, 6)
+    const rested = played([0, timeout], [500, rest])
+    expect(poseAt(rested, 1700).dx).toBeCloseTo(0, 6)
+    expect(poseAt(rested, 1600).opacity).toBeCloseTo(0.5, 6)
+  })
 })

@@ -278,6 +278,13 @@ export const playOnMonster = (
       return [leftBehind(event, EscapeMonsterFadeMilliseconds, now)]
     case "timeout":
       return [leftBehind(event, StandOffSealMilliseconds, now)]
+    // 住宿取消了起步，留在原地的怪物腳下的地面也跟著停
+    case "rest":
+      return motion.map((action) =>
+        action.type === "leftBehind"
+          ? { ...action, ground: playOnMarch(action.ground, event, now - action.startsAt) }
+          : action,
+      )
     case "defeat":
       return event.loser === "Monster"
         ? schedule(
