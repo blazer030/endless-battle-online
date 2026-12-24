@@ -25,5 +25,5 @@ export const playOnFightEnd = (end: FightEnd, event: BattleEvent, now: number): 
   }
 }
 
-// 此刻還沒收場：在場的寵物還看得到
+// 此刻還沒收場：在場的寵物、打倒主角的怪物還看得到
 export const fightShown = ({ endsAt }: FightEnd, now: number) => endsAt === null || now < endsAt

@@ -344,11 +344,18 @@ describe("stageModel", () => {
     expect(stageAfterMove(rest(), 0)).toEqual(initialStageState)
   })
 
-  it("applyToStage_RestAfterDefeat_ShowsTheDownPlateAndNoMonster", () => {
+  // 規格 adventure-screen Battle presentation「The hero is defeated, then rests」：戰敗跟致命一擊同一批，怪物留著演完
+  it("applyToStage_HeroDefeated_KeepsTheMonsterForItsLastStrike", () => {
+    const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
+
+    expect(down).toMatchObject({ monsterId: midFight.monsterId, playerDown: true })
+  })
+
+  it("applyToStage_RestAfterDefeat_ShowsTheDownPlate", () => {
     const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
     const rested = applyToStage(down, rest({ waitSeconds: 15, defeated: true }))
 
-    expect(rested).toMatchObject({ monsterId: null, playerDown: true })
+    expect(rested.playerDown).toBe(true)
     expect(rested.rest).toEqual({ defeated: true, seconds: 15, payment: null })
     expect(restPlate(rested.rest!, { place: "中央平原", subPlace: "香茅綠地" })).toEqual({
       title: "倒下了",

@@ -26,7 +26,7 @@ export type StageState = {
   playerMpMax: number
   // 帶著的寵物：每場從場外開始，登場後 petOnField；petIdle 是這回合不動、到下一回合；
   // petDefeated 是這一場倒下（淡出），下一回合起不顯示；倒下後再登場（回場）時清掉；
-  // 戰鬥結束後什麼時候收掉由 fightEnd 算
+  // 戰鬥結束後什麼時候收掉由 fightEnd 算，打倒主角的怪物也是
   petName: string | null
   petMonsterId: string | null
   petOnField: boolean
@@ -198,10 +198,11 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerMp: Math.min(state.playerMpMax, state.playerMp + event.manaPoints),
       }
     case "rest":
-      // 逃跑、膠著演完才躺到床上，沒打倒的怪物留著淡出；倒下後的住宿先躺著（看事件自己的 defeated，不看前面的事件）
+      // 沒打倒的怪物留著演完：逃跑、膠著後淡出，打倒主角後由 fightEnd 收掉；
+      // 主角躺不躺看事件自己的 defeated，不看前面的事件
       return {
         ...state,
-        ...(event.defeated || state.monsterDefeated ? noMonster : {}),
+        ...(state.monsterDefeated ? noMonster : {}),
         playerDown: event.defeated,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
@@ -215,7 +216,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
       return { ...state, playerHp: state.playerHpMax, playerMp: state.playerMpMax }
     case "defeat":
       return event.loser === "Player"
-        ? { ...state, ...noMonster, playerDown: true }
+        ? { ...state, playerDown: true }
         : { ...state, monsterDefeated: true }
     case "escape":
       return { ...state, playerEscaped: true }

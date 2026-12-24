@@ -408,6 +408,31 @@ describe("AdventureStage", () => {
     expect(monsterShown()).toBe(false)
   })
 
+  // 規格 Battle presentation「The hero is defeated, then rests」：打倒主角跟致命一擊同一批播出，怪物撲完 500 毫秒才消失
+  it("AdventureStage_PlaysTheMonstersLunge_WhenItDefeatsTheHero", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    loadSprites()
+    act(() => vi.advanceTimersByTime(1_000))
+    const left = () => Number(/translate\w*\((-?[\d.]+)px/.exec(monster().style.transform)?.[1])
+    const monster = () => picture("史萊姆")
+    const standing = left()
+
+    act(() =>
+      play([
+        attack({ attacker: "Monster", target: "Player", targetHealthPointsAfter: 0 }),
+        { type: "defeat", atSeconds: 1, loser: "Player" },
+      ]),
+    )
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds))
+    expect(left()).toBeLessThan(standing - 50)
+    act(() => vi.advanceTimersByTime(499 - StrikeImpactDelayMilliseconds))
+    expect(monsterShown()).toBe(true)
+
+    act(() => vi.advanceTimersByTime(20))
+    expect(monsterShown()).toBe(false)
+  })
+
   // 規格 Defeat then rest
   it("AdventureStage_ShowsTheDownPlateCountingDown_WhenTheHeroRestsAfterADefeat", () => {
     renderStage()

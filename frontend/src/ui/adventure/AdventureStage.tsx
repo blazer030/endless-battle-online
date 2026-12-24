@@ -302,7 +302,8 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
       className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}${bed.shown ? " adventure-stage--in-bed" : ""}${bed.fadesIn ? "" : " adventure-stage--bed-at-once"}`}
       style={{ ...durations, ...placement }}
     >
-      {monsterName !== null && (
+      {/* 打倒主角的怪物演完最後一擊就消失 */}
+      {monsterName !== null && (fightStays || !state.playerDown) && (
         <MonsterFigure
           sprite={monsterSprite}
           name={monsterName}
