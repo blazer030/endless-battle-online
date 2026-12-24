@@ -23,13 +23,15 @@ public class OfficialLiberationContentTests
             [(0, 1), (12, 1.2), (26, 1.4), (43, 1.7), (63, 2)],
             Content.GetArea(areaId).Stars.Select(star => (star.LevelBonus, star.ExperienceMultiplier)));
 
-    // 目標是第一個地點在 1 星時怪物清單的第一隻；第 3～5 星的最低等級是在前一星遇到牠時的最低等級
+    // 目標是第一個地點在 1 星時怪物清單裡的一隻常見怪，每顆星同一隻；第 3～5 星的最低等級是在前一星遇到牠時的最低等級
     [Theory]
     [MemberData(nameof(Areas))]
-    public void Every_star_after_the_first_asks_for_30_of_the_first_common_monster(string areaId)
+    public void Every_star_after_the_first_asks_for_30_of_one_common_monster_of_the_first_place(string areaId)
     {
         var area = Content.GetArea(areaId);
-        var target = PlaceMonsters.For(Content.EncountersOf(area.PlaceIds[0]), area.PlaceIds[0], subPlace: null)[0];
+        var targetId = Assert.Single(area.Stars.Skip(1).SelectMany(star => star.Liberation!.Kills).Select(kill => kill.MonsterId).Distinct());
+        var target = Assert.Single(
+            PlaceMonsters.For(Content.EncountersOf(area.PlaceIds[0]), area.PlaceIds[0], subPlace: null), entry => entry.Monster.Id == targetId);
         Assert.Equal(MonsterFrequency.Common, target.Frequency);
         Assert.Null(area.Stars[0].Liberation);
         foreach (var number in Enumerable.Range(2, 4))
