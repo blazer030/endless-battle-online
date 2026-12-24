@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
 import { LongPressMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
@@ -15,7 +15,9 @@ type Props = {
 // 技能列：五顆印章，1～3 主動、4～5 被動，中間一條分隔線；
 // 滑鼠滑過或手指長按出提示泡泡，長按放開後的那一下點擊不開面板
 export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props) => {
-  const [tipSlot, setTipSlot] = useState<SlotNumber | null>(null)
+  // center 是那一格中心離技能列左緣多遠，說明框照它擺
+  const [tip, setTip] = useState<{ slot: SlotNumber; center: number } | null>(null)
+  const tooltip = seals.find((seal) => seal.slot === tip?.slot)?.tooltip ?? null
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const heldSlot = useRef<SlotNumber | null>(null)
 
@@ -24,6 +26,8 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
     pressTimer.current = null
   }
   useEffect(() => cancelPress, [])
+  const showTip = (slot: SlotNumber, seal: HTMLElement) =>
+    setTip({ slot, center: seal.offsetLeft + seal.offsetWidth / 2 })
 
   return (
     <div className="adventure-rail" role="group" aria-label="戰鬥技能欄位">
@@ -45,11 +49,11 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
             .join(" ")}
           aria-label={seal.label === "" ? "讀取中" : seal.label}
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") setTipSlot(seal.slot)
+            if (event.pointerType === "mouse") showTip(seal.slot, event.currentTarget)
           }}
           onPointerLeave={(event) => {
             if (event.pointerType !== "mouse") cancelPress()
-            setTipSlot(null)
+            setTip(null)
           }}
           onPointerDown={(event) => {
             if (event.pointerType === "mouse") return
@@ -57,19 +61,20 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
             event.currentTarget.releasePointerCapture?.(event.pointerId)
             heldSlot.current = null
             cancelPress()
+            const pressed = event.currentTarget
             pressTimer.current = setTimeout(() => {
               heldSlot.current = seal.slot
-              setTipSlot(seal.slot)
+              showTip(seal.slot, pressed)
             }, LongPressMilliseconds)
           }}
           onPointerUp={(event) => {
             if (event.pointerType === "mouse") return
             cancelPress()
-            setTipSlot(null)
+            setTip(null)
           }}
           onPointerCancel={() => {
             cancelPress()
-            setTipSlot(null)
+            setTip(null)
           }}
           onContextMenu={(event) => event.preventDefault()}
           onClick={() => {
@@ -77,7 +82,7 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
               heldSlot.current = null
               return
             }
-            setTipSlot(null)
+            setTip(null)
             onPick(seal.slot)
           }}
         >
@@ -90,14 +95,18 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
                 <ContentImage category="skills" assetKey={seal.iconKey} alt="" />
               ))}
           </span>
-          {tipSlot === seal.slot && seal.tooltip !== null && (
-            <span className="adventure-seal__tip" role="tooltip">
-              {`${seal.tooltip.name}  ${seal.tooltip.level}`}
-              <small>{seal.tooltip.condition}</small>
-            </span>
-          )}
         </button>,
       ])}
+      {tip !== null && tooltip !== null && (
+        <span
+          className="adventure-seal__tip"
+          role="tooltip"
+          style={{ "--tip-center": `${tip.center}px` } as CSSProperties}
+        >
+          {`${tooltip.name}  ${tooltip.level}`}
+          <small>{tooltip.condition}</small>
+        </span>
+      )}
     </div>
   )
 }

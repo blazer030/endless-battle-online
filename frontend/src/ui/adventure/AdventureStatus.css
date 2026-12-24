@@ -170,10 +170,13 @@
 
 /* 技能列：5 顆 48 的印章（主動 1～3、被動 4～5），中間一條分隔線 */
 .adventure-rail {
+  --rail-inset: 4px;
+  position: relative;
+  container-type: inline-size;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 4px;
+  padding: 0 var(--rail-inset);
 }
 
 .adventure-seal {
@@ -262,17 +265,22 @@
   }
 }
 
+/* 說明框以按著的那格為中心，靠邊時往內推、不超出技能列；--tip-center 是那格中心離技能列左緣多遠 */
 .adventure-seal__tip {
+  --tip-shift: clamp(var(--rail-inset), var(--tip-center) - 50%, 100cqw + var(--rail-inset) - 100%);
   position: absolute;
   z-index: 5;
   bottom: calc(100% + 9px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  transform: translateX(var(--tip-shift));
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(260px, 100%);
   padding: 5px 10px;
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.4;
-  white-space: pre;
+  white-space: pre-wrap;
   text-align: center;
   pointer-events: none;
   color: var(--adventure-tip-text);
@@ -280,41 +288,22 @@
   box-shadow: 0 2px 6px rgb(var(--adventure-tip-shadow-rgb) / 0.3);
 }
 
+/* 條件：太長就換行 */
 .adventure-seal__tip small {
   display: block;
   font-size: 11px;
-  white-space: nowrap;
+  text-wrap: balance;
   color: var(--bonus-title);
 }
 
 .adventure-seal__tip::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: calc(var(--tip-center) - var(--tip-shift));
   top: 100%;
   margin-left: -5px;
   border: 5px solid transparent;
   border-top-color: rgb(var(--adventure-tip-rgb) / 0.94);
-}
-
-.adventure-seal:first-child .adventure-seal__tip {
-  left: 0;
-  transform: none;
-}
-
-.adventure-seal:first-child .adventure-seal__tip::after {
-  left: 24px;
-}
-
-.adventure-seal:last-child .adventure-seal__tip {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-.adventure-seal:last-child .adventure-seal__tip::after {
-  left: auto;
-  right: 19px;
 }
 
 @media (prefers-reduced-motion: reduce) {
