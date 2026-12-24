@@ -37,7 +37,7 @@ public class OfficialContentSnapshotTests
             ("腐蝕龍", 1647, 850, 293, 258, 180, 190, 130, 224, 2, 0, 128, 160, 79),
             (dragon.Name, dragon.HealthPoints, dragon.ManaPoints, dragon.Attack, dragon.MagicAttack, dragon.Defense, dragon.MagicDefense,
                 dragon.Agility, dragon.Spirit, dragon.Element, dragon.Meet, dragon.Strength, dragon.Intelligence, dragon.Money));
-        Assert.Equal(new DropEntry("item-475", 621), dragon.Drops[0]);
+        Assert.Equal([new DropEntry("item-475", 621)], dragon.Drops);
 
         var hammer = Content.GetItem("item-18");
         Assert.Equal(new StatBonus(5, 15, 0, 13, 165, 0, 39, 0), hammer.Bonus);

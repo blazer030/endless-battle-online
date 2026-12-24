@@ -50,14 +50,6 @@ internal static class CentralContinentTables
             "monster-1011",
             """
             item-289:917
-            item-799:140
-            item-1067:330
-            item-780:140
-            item-1048:330
-            item-700:140
-            item-968:330
-            item-745:140
-            item-1013:330
             """),
         // 黑暗沼澤
         [3] = new(
@@ -102,18 +94,6 @@ internal static class CentralContinentTables
             "monster-1022",
             """
             item-284:1078
-            item-894:320
-            item-1162:700
-            item-675:320
-            item-943:700
-            item-688:320
-            item-956:700
-            item-789:320
-            item-1057:700
-            item-708:320
-            item-976:700
-            item-707:320
-            item-975:700
             """),
         // 王者之路
         [7] = new(
@@ -154,14 +134,8 @@ internal static class CentralContinentTables
             """,
             "monster-1033",
             """
-            item-231:1101
-            item-864:240
-            item-1132:500
-            item-862:240
-            item-1130:600
             item-1211:150
             item-1215:150
-            item-1261:100
             """),
         // 水晶之間
         [13] = new(
@@ -203,11 +177,8 @@ internal static class CentralContinentTables
             """,
             "monster-1043",
             """
-            item-305:945
             item-488:580
             item-406:620
-            item-676:80
-            item-944:240
             item-288:250
             """),
     };

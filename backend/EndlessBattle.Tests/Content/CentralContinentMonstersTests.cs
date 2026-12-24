@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Text.Json;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
@@ -270,28 +269,12 @@ public class CentralContinentMonstersTests
         Assert.Equal([new EncounterRow(0, null, "monster-192", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-192"));
     }
 
-    // 移除前的舊一般怪與掉落 [道具, dropRarity]，照 7116dc33 的 monsters.json 順序凍結；MovedToRare 是掉落改由新稀有怪帶的那一隻
-    private sealed record OldMonster(string Id, JsonElement[][] Drops);
+    // 移除前（7116dc33）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那一隻
+    private static readonly Dictionary<int, OldPlace> OldPlaces = OldPlace.Load("CentralContinentOldDrops.json");
 
-    private sealed record OldPlace(OldMonster[] Merged, OldMonster MovedToRare);
+    private static bool IsNotEquipment(string itemId) => !EquipmentDropsTests.IsEquipment(itemId);
 
-    private static readonly Dictionary<int, OldPlace> OldPlaces = JsonSerializer.Deserialize<Dictionary<int, OldPlace>>(
-        File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests/Content/CentralContinentOldDrops.json")),
-        JsonSerializerOptions.Web)!;
-
-    private static IEnumerable<(string ItemId, int Rarity)> DropsOf(OldMonster monster) =>
-        monster.Drops.Select(drop => (drop[0].GetString()!, drop[1].GetInt32()));
-
-    // N ÷ Σ(1 ÷ dropRarity)，四捨五入（.5 進位）；用整數分數算，不受浮點誤差影響
-    private static int MergedRarity(int monsterCount, IReadOnlyCollection<int> rarities)
-    {
-        var product = rarities.Aggregate(BigInteger.One, (total, rarity) => total * rarity);
-        var numerator = monsterCount * product;
-        var denominator = rarities.Aggregate(BigInteger.Zero, (total, rarity) => total + (product / rarity));
-        return (int)(((2 * numerator) + denominator) / (2 * denominator));
-    }
-
-    // 規格「Place drop tables carry the old drops」：地區蛋之後整串和公式算出的相同（道具照首次出現的順序，稀有怪帶走的那隻不算）
+    // 規格「Place drop tables carry the old drops」：地區蛋之後整串和公式算出的相同（只算非裝備；道具照首次出現的順序，稀有怪帶走的那隻不算）
     [Theory]
     [InlineData(1, 16)]
     [InlineData(3, 17)]
@@ -299,20 +282,16 @@ public class CentralContinentMonstersTests
     [InlineData(13, 21)]
     public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
     {
-        var merged = OldPlaces[placeId].Merged;
-        var expected = merged.SelectMany(DropsOf).GroupBy(drop => drop.ItemId)
-            .Select(group => new DropEntry(group.Key, MergedRarity(merged.Length, [.. group.Select(drop => drop.Rarity)])));
-
-        Assert.Equal(monsterCount, merged.Length);
-        Assert.Equal(expected, Content.GetPlace(placeId).Drops.Skip(1));
+        Assert.Equal(monsterCount, OldPlaces[placeId].Merged.Length);
+        Assert.Equal(OldPlaces[placeId].MergedDrops(IsNotEquipment), Content.GetPlace(placeId).Drops.Skip(1));
     }
 
     // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
     [Theory]
-    [InlineData(1, 75, "item-204:1440", "item-660:2240", "item-1883:6720", 0.02359)]
-    [InlineData(3, 107, "item-478:10625", "item-671:5440", "item-942:11900", 0.01570)]
-    [InlineData(7, 100, "item-562:12740", "item-827:11700", "item-1298:5980", 0.00970)]
-    [InlineData(13, 68, "item-332:9513", "item-964:5250", "item-1855:17850", 0.00812)]
+    [InlineData(1, 19, "item-204:1440", "item-1893:6720", "item-1883:6720", 0.00569)]
+    [InlineData(3, 18, "item-478:10625", "item-468:10251", "item-1863:7140", 0.00373)]
+    [InlineData(7, 24, "item-562:12740", "item-1863:3640", "item-1298:5980", 0.00314)]
+    [InlineData(13, 34, "item-332:9513", "item-394:18900", "item-1855:17850", 0.00381)]
     public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
     {
         var drops = Content.GetPlace(placeId).Drops;
@@ -390,16 +369,16 @@ public class CentralContinentMonstersTests
         Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
     }
 
-    // 規格「Every old drop still has a source in its place」：移除的怪在各地點掉過的道具（OldPlaces，含掉落改由稀有怪帶的那一隻）
+    // 規格「Every old drop that is not equipment still has a source in its place」：移除的怪在各地點掉過的非裝備道具（OldPlaces，含掉落改由稀有怪帶的那一隻）
     [Fact]
     public void EveryOldDrop_StillHasASourceInItsPlace()
     {
-        var oldMonsters = OldPlaces.ToDictionary(entry => entry.Key, entry => entry.Value.Merged.Append(entry.Value.MovedToRare).ToList());
-        var oldDrops = oldMonsters.ToDictionary(entry => entry.Key, entry => entry.Value.SelectMany(DropsOf).Select(drop => drop.ItemId).ToHashSet());
+        var oldMonsters = OldPlaces.ToDictionary(entry => entry.Key, entry => entry.Value.All.ToList());
+        var oldDrops = oldMonsters.ToDictionary(entry => entry.Key, entry => entry.Value.SelectMany(monster => monster.DropsWhere(IsNotEquipment)).Select(drop => drop.ItemId).ToHashSet());
 
         Assert.Equal([1, 3, 7, 13], oldDrops.Keys.Order());
         Assert.Equal(RemovedOrdinaryMonsterIds.Order(), oldMonsters.Values.SelectMany(monsters => monsters).Select(monster => monster.Id).Order());
-        Assert.Equal(348, oldDrops.Values.SelectMany(items => items).Distinct().Count());
+        Assert.Equal(82, oldDrops.Values.SelectMany(items => items).Distinct().Count());
         Assert.All(oldDrops, entry =>
         {
             var rare = Content.GetMonster(CentralContinentTables.Places[entry.Key].RareMonster);

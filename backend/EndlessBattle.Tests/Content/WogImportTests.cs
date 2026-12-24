@@ -299,7 +299,7 @@ public class WogImportTests
         var dragon = Content.GetMonster("monster-10");
 
         Assert.Equal(("腐蝕龍", 1647, 2), (dragon.Name, dragon.HealthPoints, dragon.Element));
-        Assert.Equal(new DropEntry("item-475", 621), dragon.Drops[0]);
+        Assert.Equal([new DropEntry("item-475", 621)], dragon.Drops);
         Assert.Equal(
             [new EncounterRow(4, 2, "monster-10", 1, 1)],
             Content.AllEncounters.Where(row => row.MonsterId == "monster-10"));
