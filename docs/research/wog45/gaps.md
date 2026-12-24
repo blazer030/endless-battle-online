@@ -335,6 +335,15 @@
 - 最果之島（地點 15）的舊一般怪（連同遭遇列與技能列；非裝備的掉落併進地點的掉落表或稀有怪）：`monster-237`、`monster-238`、`monster-239`、`monster-240`、`monster-241`、`monster-242`、`monster-243`、`monster-244`、`monster-245`、`monster-246`、`monster-247`、`monster-248`、`monster-249`、`monster-250`、`monster-251`、`monster-269`、`monster-294`、`monster-333`、`monster-407`、`monster-409`
 - 全域怪不死小白（連同唯一一列地點 0 的遭遇列與技能列；只掉商店有賣的 50HP回復劑，不併掉落）：`monster-192`
 
+## 蠻荒邊境怪物重做移出的紀錄
+
+匯入過、後來因為第三大區四個地點的怪物重做（wild-frontier-monsters）而移出正式內容的紀錄。這些紀錄不列進上面「怪物」一節「沒有匯入的紀錄」的表。同一次也改了名：大區「熱帶雨林」改成「蠻荒邊境」，地點 9「星河異界」改成「星落河谷」（分區依序是流星之丘、銀砂河灘、三角洲、河源裂谷），編號都不變。
+
+- 迷霧森林（地點 4）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-10`、`monster-28`、`monster-29`、`monster-33`、`monster-34`、`monster-35`、`monster-36`、`monster-37`、`monster-38`、`monster-39`、`monster-56`、`monster-57`、`monster-58`、`monster-59`、`monster-106`、`monster-107`、`monster-189`、`monster-236`
+- 無淵洞窟（地點 11）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-149`、`monster-150`、`monster-151`、`monster-152`、`monster-153`、`monster-154`、`monster-155`、`monster-156`、`monster-157`、`monster-158`、`monster-187`、`monster-188`、`monster-335`、`monster-337`
+- 冷峰寒地（地點 16）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-299`、`monster-300`、`monster-301`、`monster-302`、`monster-303`、`monster-304`、`monster-305`、`monster-306`、`monster-307`、`monster-308`、`monster-309`、`monster-310`、`monster-311`、`monster-312`
+- 星落河谷（地點 9）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-123`、`monster-129`、`monster-131`、`monster-132`、`monster-133`、`monster-134`、`monster-135`、`monster-136`、`monster-137`、`monster-184`、`monster-185`、`monster-186`、`monster-340`
+
 ## 保留的自訂內容
 
 - `stone-box` 魔石寶箱：原版寶石箱的分級對不上本作寶箱（只開 boxClass 1），沒有匯入
@@ -350,5 +359,7 @@
 - `world.json` 的 `areas`、`recommended`、`startingPlaceId`、`startingSubPlace`：`wog_area_lv` 與地點 id 不同，只當參考
 - 怪物專用技能 `skill-1001`、`skill-1002`、`skill-1003`、`skill-1004`、`skill-1005`、`skill-1006`、`skill-1007`、`skill-1008`、`skill-1009`、`skill-1010`、`skill-1011`：中央大陸重做的怪物用，沒有職業教（central-continent-monsters）
 - 怪物專用技能 `skill-1012`、`skill-1013`、`skill-1014`、`skill-1015`、`skill-1016`、`skill-1017`、`skill-1018`、`skill-1019`、`skill-1020`、`skill-1021`、`skill-1022`、`skill-1023`、`skill-1024`、`skill-1025`、`skill-1026`、`skill-1027`、`skill-1028`、`skill-1029`、`skill-1030`：魔法王國重做的怪物用，沒有職業教（magic-kingdom-monsters）
+- 怪物專用技能 `skill-1031`、`skill-1032`、`skill-1033`、`skill-1034`、`skill-1035`、`skill-1036`、`skill-1037`、`skill-1038`、`skill-1039`、`skill-1040`、`skill-1041`、`skill-1042`、`skill-1043`、`skill-1044`、`skill-1045`：蠻荒邊境重做的怪物用，沒有職業教（wild-frontier-monsters）
 - 中央大陸重做的怪物 `monster-1001`、`monster-1002`、`monster-1003`、`monster-1004`、`monster-1005`、`monster-1006`、`monster-1007`、`monster-1008`、`monster-1009`、`monster-1010`、`monster-1011`、`monster-1012`、`monster-1013`、`monster-1014`、`monster-1015`、`monster-1016`、`monster-1017`、`monster-1018`、`monster-1019`、`monster-1020`、`monster-1021`、`monster-1022`、`monster-1023`、`monster-1024`、`monster-1025`、`monster-1026`、`monster-1027`、`monster-1028`、`monster-1029`、`monster-1030`、`monster-1031`、`monster-1032`、`monster-1033`、`monster-1034`、`monster-1035`、`monster-1036`、`monster-1037`、`monster-1038`、`monster-1039`、`monster-1040`、`monster-1041`、`monster-1042`、`monster-1043`：取代四個地點原本的一般怪，原版沒有對應的紀錄（central-continent-monsters）
 - 魔法王國重做的怪物 `monster-1044`、`monster-1045`、`monster-1046`、`monster-1047`、`monster-1048`、`monster-1049`、`monster-1050`、`monster-1051`、`monster-1052`、`monster-1053`、`monster-1054`、`monster-1055`、`monster-1056`、`monster-1057`、`monster-1058`、`monster-1059`、`monster-1060`、`monster-1061`、`monster-1062`、`monster-1063`、`monster-1064`、`monster-1065`、`monster-1066`、`monster-1067`、`monster-1068`、`monster-1069`、`monster-1070`、`monster-1071`、`monster-1072`、`monster-1073`、`monster-1074`、`monster-1075`、`monster-1076`、`monster-1077`、`monster-1078`、`monster-1079`、`monster-1080`、`monster-1081`、`monster-1082`、`monster-1083`：取代四個地點原本的一般怪與全域怪，原版沒有對應的紀錄（magic-kingdom-monsters）
+- 蠻荒邊境重做的怪物 `monster-1084`、`monster-1085`、`monster-1086`、`monster-1087`、`monster-1088`、`monster-1089`、`monster-1090`、`monster-1091`、`monster-1092`、`monster-1093`、`monster-1094`、`monster-1095`、`monster-1096`、`monster-1097`、`monster-1098`、`monster-1099`、`monster-1100`、`monster-1101`、`monster-1102`、`monster-1103`、`monster-1104`、`monster-1105`、`monster-1106`、`monster-1107`、`monster-1108`、`monster-1109`、`monster-1110`、`monster-1111`、`monster-1112`、`monster-1113`、`monster-1114`、`monster-1115`、`monster-1116`、`monster-1117`、`monster-1118`、`monster-1119`、`monster-1120`、`monster-1121`、`monster-1122`、`monster-1123`：取代四個地點原本的一般怪，原版沒有對應的紀錄（wild-frontier-monsters）
