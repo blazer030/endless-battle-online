@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `wild-frontier-monsters` 的 `design.md`。畫風、規格沿用前兩個大區，見 [MonsterCentral.md](MonsterCentral.md)、[MonsterRest.md](MonsterRest.md) 與 [MonsterMagic.md](MonsterMagic.md)。分四批：迷霧森林、無淵洞窟、冷峰寒地、星落河谷；每批先給使用者看立繪，認可才產五格。使用者的方向：「到這個地區後感覺可以讓出現的生物是比較高等的感覺」。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster9` 起；產生器 `.design-work/work/assetlib/monster/build.py mist`）。
-- 狀態：迷霧森林、無淵洞窟各 10 隻 2026-12-25 定案（使用者：「可以，定案」）。冷峰寒地、星落河谷還沒做完。
+- 狀態：迷霧森林、無淵洞窟、冷峰寒地各 10 隻 2026-12-25 定案（使用者：「可以，定案」）。星落河谷還沒做。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -12,7 +12,7 @@
 
 1. 造型寫在 `specs.py`、五格動作寫在 `poses_<地點>.py`，`make.py` 套進中央大陸的範本，產生 `prompts/`。下面的動作文字是照定案的樣子更新過的。
 2. `portraits.sh <編號…>` 產立繪，`sheets.sh <編號…>` 產五格；四條線並行，已有的檔案不會覆蓋。
-3. 換格與統一大小、線條：`swap1.py`（迷霧森林）、`swap2.py`（無淵洞窟）；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092，1088 用 `eyes88.py`；無淵洞窟是 1094、1096、1100）。
+3. 換格與統一大小、線條：`swap1.py`（迷霧森林）、`swap2.py`（無淵洞窟）、`swap3.py`～`swap5.py`（冷峰寒地）；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092，1088 用 `eyes88.py`；無淵洞窟是 1094、1096、1100；冷峰寒地是 1104、1106、1108、1110，1106、1113 再跑 `ghosteyes.py`）。
 
 ## 修過的地方
 
@@ -36,6 +36,20 @@
 | monster-1103 無淵伯爵 | 受擊、倒下沒有鼻子，其他三格很淡 | 程式照立繪補鼻線（`swap2.py`） |
 | 1094、1096、1100 | 倒下的眼睛是圈圈 | `eyes.py` 改成螺旋，1094、1100 的位置手動指定（`eyes_manual.py`） |
 | monster-1098 瘴氣怨靈 | 施法時香爐換到左邊的手 | 不改；使用者：「瘴氣怨靈我覺得施法換隻手好像還好」 |
+| monster-1104 苔原霜狼 | 使用者：「狼倒下的腳應該都要朝前，他前肢有一隻是朝後面的」→「狼倒下多了一個前肢(後面的)，前面的手跟辮子混在一起了」 | 倒下重畫兩次（`1104-down`、`1104-downb`） |
+| monster-1104 苔原霜狼 | 使用者：「狼的受擊看能不能參考霧隱靈狐，後來覺得被打到站起來喜感有點太重了，狼蠻帥的說」 | 受擊重畫，附霧隱靈狐的受擊、只取姿勢：四腳著地往後縮（`1104-hitc`） |
+| monster-1105 霜原蠻族戰士 | 使用者：「蠻族戰士倒下的斧頭變形了」；斧柄長短不一 | 撲擊、施法、受擊、倒下重畫（`1105-att`、`1105-cast`、`1105-hit`、`1105-down`） |
+| monster-1105 霜原蠻族戰士 | 使用者：「戰士撲擊的時候，棍子應該在身上，另外倒下時，那個斧會不會讓他感覺浮在空中？」 | 撲擊的斧柄改到身體後面（`1105-attb`）；倒下用程式把斧頭放平、刃朝上放在腳邊（`swap4.py`） |
+| monster-1106 凍土怨靈 | 使用者：「凍土怨靈沒有眼珠好像比較好」 | 立繪重畫（`1106-portrait`）；五格的眼睛 Codex 一直畫成黑的，用程式改成發光（`ghosteyes.py`） |
+| monster-1107 冰甲巨熊 | 使用者：「熊倒下的頭感覺變的有點大」 | 直接請 Codex 縮小會縮過頭（`1107-down`、`1107-downb` 沒用）；先用程式拼出要的大小當底稿（`bearmock.py`），再請它照同樣大小重畫（`1107-downc`） |
+| monster-1109 暴雪獅鷲 | 使用者：「獅鳩獸的翅膀有點怪」 | 立繪重畫，兩片翅膀從脖子後面的背上長出（`1109-portrait`） |
+| monster-1109 暴雪獅鷲 | 使用者：「獅鳩撲隻的腳爪也的數量也有點問題」；施法多出第三片翅膀 | 撲擊重畫（`1109-att`）；施法重畫線條變粗，改用程式擦掉（`wing3.py`） |
+| monster-1109 暴雪獅鷲 | 使用者：「獅鳩受擊的翅膀應該要像待機或撲擊那樣，現在看起來是同一隻翅膀又長翅膀」 | 受擊重畫（`1109-hitc`），程式把遠側翅膀往後移（`farwing.py`），再請 Codex 描乾淨（`1109-hite`） |
+| monster-1109 暴雪獅鷲 | 使用者：「倒下的頭的比例變的比較怪，嘴巴變很小」 | 倒下重畫（`1109-downc`），使用者選第一張：「獅鳩倒下用這張比較好，腳的位子是對的，而且眼睛是螺旋的也沒錯」 |
+| monster-1110 霜巨人 | 木棒長短不一 | 撲擊、施法、受擊、倒下重畫，木棒跟待機一樣長（`1110-att`、`1110-cast`、`1110-hit`、`1110-down`） |
+| monster-1112 冰峰飛龍 | 使用者：「冰霜巨龍想要有手的」→ 選「丙」 | 立繪重畫三版，用坐著、最厚重的那版（`1112-portrait`；`1112-portrait-v1-unused` 沒用） |
+| monster-1112 冰峰飛龍 | 受擊、倒下的嘴很亂；使用者：「我覺得巨龍閉嘴時沒有牙齒就好」 | 兩格重畫（`1112-hit`、`1112-down`），再用程式擦掉閉嘴時的尖牙（`swap4.py`）；立繪閉嘴有露尖牙，照現狀定案 |
+| 1104、1108、1110、1113 | 倒下的眼睛是圈圈 | `eyes.py`；1113 用 `ghosteyes.py` |
 
 學到的：
 
@@ -45,6 +59,11 @@
 - 只改臉的小地方：請 Codex 重畫整張，再用程式對齊、只取那一塊貼回，其他不變。
 - 線條要加粗時，在原始大圖上加粗再縮小；縮小後才加粗，深色的地方會出現顆粒。
 - 跨格對齊大小，用每格都有、形狀固定的零件當尺（王冠、胸口的爐口），比用整隻的高寬準。
+- 四腳的怪受擊不要用後腳站起來，看起來好笑；四腳著地、往後縮比較帥。
+- 頭或武器的大小不對，用文字請 Codex 放大縮小很難準：先用程式拼一張大小正確的底稿，再請它「照同樣大小重畫」。
+- 參考圖對大小的影響很大；要借別隻的動作，寫明只取姿勢。
+- 躺著的人旁邊放武器，要跟身體在同一條地面線上，不然身體會像浮著。
+- 武器寫「握在中間，下半截在同一條直線上繼續」，不然柄會變短或歪掉。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -70,6 +89,16 @@
 | monster-1101 | 亡靈騎士長 | 385 |  |
 | monster-1102 | 獻祭大祭司 | 355 |  |
 | monster-1103 | 無淵伯爵 | 365 |  |
+| monster-1104 | 苔原霜狼 | 285 |  |
+| monster-1105 | 霜原蠻族戰士 | 325 |  |
+| monster-1106 | 凍土怨靈 | 325 | 40 |
+| monster-1107 | 冰甲巨熊 | 370 |  |
+| monster-1108 | 冰晶魔像 | 345 |  |
+| monster-1109 | 暴雪獅鷲 | 335 |  |
+| monster-1110 | 霜巨人 | 400 |  |
+| monster-1111 | 霜衣巫女 | 330 |  |
+| monster-1112 | 冰峰飛龍 | 390 |  |
+| monster-1113 | 冰峰雷獸 | 380 |  |
 
 ## 範本
 
@@ -397,6 +426,148 @@ hands: FACE RULE: the head keeps the same shape, size and the same nose as in ce
 (3) cast: standing upright, both arms spread wide holding the cape open on both sides like big bat wings so that the wine-red inside shows, chin raised; haughty open-mouthed smile with two fangs, eyebrows slanted down;
 (4) hit: knocked back to the right on one leg, body bent backward, one arm in front of the chest, the other thrown back, the cape flying to the left; eyes squeezed shut drawn as > <, wavy mouth;
 (5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the cape lies flat on the ground spread out under him with the wine-red inside visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+## 冷峰寒地（`AssetsJMonster11`）
+
+### 苔原霜狼（monster-1104）
+
+```text
+name: TUNDRA FROST WOLF
+design: a noble, intelligent leader wolf of the frozen tundra, big and long-legged, standing proudly on four straight legs with the head held high, facing left. Thick, smooth silver-white fur with a pale ice-blue back and a dark blue-gray mask-like marking around the eyes and on the forehead; a very full, thick white mane around neck and chest like a royal collar. A big head with two upright pointed ears with dark tips, a broad muzzle, a clearly visible dark-blue nose, two pale-amber eyes with small dark pupils, slanted eyebrows, a closed mouth. Its main feature: ONE long thick braid of white mane at the side of the neck, tied with one small bronze ring, and a short crest of exactly THREE smooth pale-blue ice crystals on top of the shoulders. One very big bushy tail pointing to the right, white with an ice-blue tip. Exactly four legs, big broad paws. Fast, wise, dignified. Not hungry, not skinny, no scars, no drool, no wings, no armor, no horns, no snow on the ground.
+short: a noble big wolf with thick silver-white fur, a pale ice-blue back, a dark blue-gray mask marking around the eyes, upright pointed ears with dark tips, a dark-blue nose, a very full thick white mane, ONE long white braid with a bronze ring at the side of the neck, exactly three pale-blue ice crystals on top of the shoulders and one very big bushy white tail with an ice-blue tip
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. WOLF RULE, for every cell: exactly four legs of the same normal length and thickness, one tail, one braid with ring, exactly THREE ice crystals on the shoulders, two ears; the dark-blue nose at the tip of the muzzle in every cell. 
+(1) idle: standing proudly on four straight legs, head held high, tail raised at the right; calm stern look, eyebrows slanted down, mouth closed;
+(2) attack: leaping forward to the left, both front legs stretched out toward the hero, both hind legs pushed out behind to the right, tail streaming; eyebrows slanted down, mouth open with fangs, biting;
+(3) cast: standing firmly on four legs, head thrown back and up, howling at the sky with the mouth a round open O, eyes closed as two calm lines, the mane blown up, the three crystals glowing brighter;
+(4) hit: staying on all four legs and shoved back to the right: both front legs braced stiffly forward to the left, the body pulled back and low, the ears flat, the tail up; eyes squeezed shut drawn as > <, mouth a short closed line, nose visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, all four legs limp and stretched on the ground to the sides, the tail limp on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 霜原蠻族戰士（monster-1105）
+
+```text
+name: BARBARIAN WARRIOR OF THE FROST PLAINS
+design: a proud adult human warrior of a northern tribe, very broad and strong with a big head, standing firmly with legs apart, facing left. Fair, weathered skin with a rosy nose, a long, thick, copper-red beard in two braids with bronze rings, long copper-red hair, heavy slanted eyebrows, small dark eyes, a clearly visible big rounded nose. On his head a simple round steel helmet with a nose-free front and a broad white fur edge. One blue war-paint stripe across each cheek. A huge, shaggy, white-gray FUR CLOAK over the shoulders, a dark-teal quilted tunic, a wide leather belt with one round bronze buckle, thick brown trousers, high fur boots tied with straps, bare strong arms with leather wrist guards. In the hand nearer to the left edge of the image he holds upright ONE big battle AXE: a completely straight wooden shaft and ONE single broad steel blade pointing to the left. The other hand is a fist at his side. Honorable, hardy, a chieftain. No horns on the helmet, no shield, no blood, no skull.
+short: a very broad adult barbarian warrior with fair rosy skin, a big rounded nose, a thick copper-red beard in two braids with bronze rings, long copper-red hair, a round steel helmet with a white fur edge, one blue war-paint stripe on each cheek, a huge shaggy white-gray fur cloak, a dark-teal quilted tunic, a belt with a round bronze buckle, brown trousers, high fur boots, bare strong arms with leather wrist guards and one big battle axe with a straight wooden shaft and ONE broad steel blade
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. BARBARIAN RULE, for every cell: exactly two arms of normal length and two legs; ONE axe with a completely straight rigid shaft and one single blade, the same length and size in every cell; the hand on the LEFT side of the picture ALWAYS holds it; both beard braids and the helmet in every cell; no horns. 
+(1) idle: standing with legs apart, the axe held upright at the left, the other hand a fist at his side; stern look, eyebrows slanted down, mouth closed;
+(2) attack: a big lunge to the left, the axe swung down in front of him, the shaft one straight diagonal line that runs BEHIND his body, the blade at the lower left toward the hero, the other fist pulled back, the cloak flying to the right; eyebrows slanted down, mouth open;
+(3) cast: standing firmly with both feet on the ground, the axe raised straight up above his head, the other fist beating on his chest; eyebrows slanted down, mouth wide open in a war cry;
+(4) hit: knocked back to the right on one leg, body bent backward, the axe arm flung out to the left, the other arm thrown back, braids flying; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the helmet still on, the fur cloak flat under him, the axe lies free and flat on the same ground line, its blade up beside the feet, nobody holds it; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 凍土怨靈（monster-1106）
+
+```text
+name: WRAITH OF THE FROZEN GROUND
+design: the ghost of a noblewoman who was frozen in the tundra long ago, floating in the air, facing left. Her main feature: her whole front is enclosed in a smooth, thick, rounded shell of pale-blue ICE like a corset armor, one simple big piece from the chest to the hips. A pale blue-white face, slim and cold, with two plain, empty, evenly glowing ice-white eyes without pupils, slanted eyebrows, a clearly visible small nose, a straight closed mouth. Long, smooth, straight silver-blue hair floating to the right, covered by a long thin torn dark-indigo VEIL held by one simple silver headband. A long dark-indigo old-fashioned dress with wide torn sleeves, the skirt has no legs below and dissolves into ONE thick, smooth, curled tail of white-blue frost mist pointing to the right. Two slim pale hands with five fingers, the hand nearer to the left edge of the image stretched forward with the palm up, the other hand at her chest. Silent, bitter, aristocratic. No wings, no crown, no weapon, no mask, no bones, no legs, no candle.
+short: a floating ghost lady with a pale blue-white face, plain empty evenly glowing ice-white eyes WITHOUT pupils, slanted eyebrows, a small nose, long straight silver-blue hair flowing to the right, a long torn dark-indigo veil with a silver headband, a dark-indigo dress with wide torn sleeves, one smooth rounded pale-blue ice corset from chest to hips, slim pale hands and a lower body that dissolves into ONE thick curled white-blue mist tail
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. GHOST RULE, for every cell: exactly two arms of normal length; the smooth ice corset always in one piece on the front; no legs, always ONE single mist tail; open eyes are plain glowing white shapes WITHOUT any pupil. In cells 1 to 4 she floats in the air. 
+(1) idle: floating upright, the hand at the left stretched forward with the palm up, the other hand at her chest; cold look, mouth closed;
+(2) attack: rushing forward to the left, both arms stretched out toward the hero with spread fingers, hair, veil and mist tail streaming to the right; angry look, mouth open;
+(3) cast: floating upright, one hand holding the veil aside, bending slightly forward and breathing out from the round open mouth ONE big smooth curled cloud of white and pale-blue frost breath to the left;
+(4) hit: knocked back to the right, body bent backward, both arms thrown up, veil and hair flying to the left; eyes squeezed shut drawn as dark > <, wavy mouth, nose visible;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the veil and hair flat on the ground under her head, the limp mist tail at the LEFT end; each eye is ONE single open light-blue spiral line with a dark-blue outline winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 冰甲巨熊（monster-1107）
+
+```text
+name: ICE-ARMORED GIANT BEAR
+design: a gigantic, ancient polar bear, enormously heavy and wide, standing upright on two short thick hind legs, facing left. Smooth thick cream-white fur with soft blue-gray shadows. Its main feature: natural ARMOR of smooth, thick, clear-blue ICE: ONE big rounded plate on each shoulder, one broad rounded breastplate on the chest, and one simple forehead plate with a blunt ridge. A big broad head with two small round ears, a wide pale muzzle, a clearly visible big black-blue nose, two small dark eyes, heavy slanted eyebrows, a closed mouth with two short lower fangs. Two very thick long arms hanging forward, each big paw with four short dark-blue claws. A short round tail. Mighty, calm, invincible. No brown fur, no human clothes, no belt, no weapon, no spikes, no icicles hanging, no snow.
+short: a gigantic heavy polar bear with thick cream-white fur, natural armor of smooth clear-blue ice (one big rounded plate on each shoulder, one broad breastplate on the chest, one forehead plate with a blunt ridge), two small round ears, a wide pale muzzle, a big black-blue nose, two short lower fangs, two very thick arms with dark-blue claws, two short thick legs and a short round tail
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. BEAR RULE, for every cell: exactly two arms and two legs of the same thickness; exactly TWO shoulder plates, ONE breastplate and ONE forehead plate of smooth blue ice, always on; the big dark nose at the tip of the muzzle in every cell. 
+(1) idle: standing upright on two legs, both arms hanging forward; grim look, eyebrows slanted down, mouth closed;
+(2) attack: a heavy lunge to the left, one big paw swiping down toward the hero with its claws, the other arm pulled back; eyebrows slanted down, mouth open with fangs;
+(3) cast: standing upright, chest pushed out, both arms spread wide and raised to the left and right, roaring; the ice plates shining brighter; eyebrows slanted down, mouth wide open;
+(4) hit: knocked back to the right on one leg, body leaning backward, both arms flung up; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, the breastplate hidden under the body, both shoulder plates and the forehead plate visible, both arms limp on the ground in front, the hind legs at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 冰晶魔像（monster-1108）
+
+```text
+name: ICE CRYSTAL GOLEM GUARDIAN
+design: an elegant magical guardian golem built long ago by mages, tall and broad-shouldered with a narrow waist, standing upright, facing left. The body is made of a few big, clear, smoothly faceted blocks of translucent aqua-blue ICE held together by polished SILVER joints: silver rings at the neck, shoulders, elbows, waist and knees. The head is ONE tall hexagonal ice crystal with a pointed top, set in a simple silver helmet frame; on its front a clear face: two glowing white eyes with small dark-blue pupils, slanted silver eyebrows, a clearly visible small wedge-shaped silver nose, a straight mouth line. In the middle of the chest behind clear ice shines ONE round white-blue magic core in a silver ring. Two strong arms with big blocky ice hands with four fingers, two solid legs with silver feet. Behind the shoulders exactly TWO tall upright ice crystals, one on each side, like a collar. Precise, silent, magical. No rock, no moss, no fur, no snowman, no weapon, no spikes all over, no purple.
+short: an elegant guardian golem of big clear aqua-blue ice crystal blocks joined by silver rings at neck, shoulders, elbows, waist and knees, a tall pointed hexagonal crystal head in a silver helmet frame with slanted silver eyebrows and a small silver wedge nose, one round glowing white-blue core in a silver ring in the chest, big blocky ice fists, silver feet and exactly two tall upright ice crystals behind the shoulders
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. ICE GOLEM RULE, for every cell: few, big, simple facets, the same blocks as in cell 1; exactly two arms and two legs, exactly TWO tall crystals behind the shoulders, one round core in the chest; the ice is rigid and never bends. No weapon. 
+(1) idle: standing upright, both fists at the sides; stern look, silver eyebrows slanted down, mouth a straight line;
+(2) attack: a big step to the left, one fist punched straight forward to the left toward the hero, the other fist pulled back; eyebrows slanted down, mouth open;
+(3) cast: standing firmly, both open hands held out to the left and right at chest height, the core in the chest shining very bright white with one simple round halo, the two tall crystals glowing; eyebrows slanted down, mouth open;
+(4) hit: knocked back to the right on one leg, body leaning backward, both arms flung up, two small ice splinters breaking off; eyes squeezed shut drawn as > <, wavy mouth, silver nose visible;
+(5) down: broken apart into a low heap of the same big aqua-blue ice blocks and silver rings lying on the ground, the two tall crystals lying at the sides, the core dark; exactly the same head as in cell 1 with its silver frame, eyebrows and silver nose lies whole on top in the middle of the heap, right side up, looking at the viewer; two eyes, each ONE single open dark-blue spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 暴雪獅鷲（monster-1109）
+
+```text
+name: BLIZZARD GRIFFIN
+design: a majestic griffin of the snowy mountains, standing proudly on four legs, facing left. The front half is a huge white eagle: a big noble head with smooth white feathers, a short swept-back feather crest with steel-blue tips, a big strong hooked golden beak with one visible nostril, two fierce golden eyes with small dark pupils, heavy slanted brows, a thick white feathered chest, two strong golden front legs with four dark talons each. The back half is a strong lion with smooth pale silver-gray fur, two hind legs with big round paws and one long tail with a steel-blue tuft. EXACTLY TWO big WINGS growing from the top of the back directly behind the neck, a matching pair raised and half open in the same way: the near wing completely visible, the far wing mostly hidden behind the head and the near wing, only its upper part showing behind the crest, white with one broad band of steel-blue at the feather tips, made of a few big smooth feathers. Around the neck a simple old silver collar with one blue stone. Noble, sharp-eyed, a king of the sky. No rider, no saddle, no armor, no horns, no extra wings, no snow.
+short: a majestic griffin: the front half a huge white eagle with a big golden hooked beak with one nostril, fierce golden eyes, a swept-back crest with steel-blue tips, a thick white feathered chest and two golden front legs with dark talons; the back half a lion with smooth pale-gray fur, two hind legs with round paws and one long tail with a steel-blue tuft; exactly two big white wings with steel-blue tips; a silver collar with one blue stone
+hands: GRIFFIN RULE, for every cell: each golden front foot shows THREE dark talons side by side; the same head and beak size; exactly two golden bird front legs and two gray lion hind legs of normal length; EXACTLY TWO wings, a matching pair, both growing from the top of the back directly behind the neck; the near wing lies in front of the lion back and is completely visible, the far wing is BEHIND the head and body and only partly visible; one tail; the collar in every cell. The beak keeps its nostril in every cell. 
+(1) idle: standing proudly on four legs, both wings half raised pointing up to the right; fierce look, brows slanted down, beak closed;
+(2) attack: pouncing forward to the left, both golden front legs stretched out toward the hero with open talons, hind legs pushing off from the ground, both wings raised high behind; brows slanted down, beak wide open;
+(3) cast: standing upright on four legs, chest out, both wings spread wide open and raised to their full size, one to the upper left behind the head and one to the upper right, screeching with the beak wide open; brows slanted down;
+(4) hit: pushed back to the right, reared up on the hind legs, front legs lifted and bent, both wings thrown up like in cell 1: the near wing in front, the far wing rising from behind the crest, a few loose white feathers in the air; eyes squeezed shut drawn as > <, beak half open;
+(5) down: collapsed flat on the belly on the ground, right side up, the head at the LEFT with the beak on the ground, the face looking at the viewer, same head size as in cell 1, both wings folded limp and flat over the back, one golden front foot stretched out in front of the beak and the other beside the chest, the tail limp at the right; the head seen from the side in the same shape as in cell 1; each eye is ONE single open dark spiral line winding outward like a snail shell (not closed rings), beak slightly open;
+```
+
+### 霜巨人（monster-1110）
+
+```text
+name: FROST GIANT
+design: a colossal, ancient giant of the blizzard mountain, living flesh and not stone, extremely tall and massive with a huge belly, very broad sloping shoulders and long heavy arms, standing on two short thick legs, facing left. Smooth pale glacier-blue skin. A big head low between the shoulders with a bald top, small round ears, a heavy brow with thick frosty-white eyebrows, small dark-blue eyes, a clearly visible very big round nose, and his main feature: an ENORMOUS, thick, frosty-white BEARD that covers his chest and ends in a few big smooth frozen points like icicles. He wears only one simple brown-gray mammoth-fur garment over one shoulder with a thick rope belt, fur wraps around the lower legs, bare big feet. In the hand nearer to the left edge of the image he holds ONE gigantic simple CLUB: a straight thick tree trunk whose upper end is frozen inside one big rounded block of blue ice, resting upright beside him. The other hand hangs as a fist. Slow, old, unstoppable. No horns, no helmet, no crown, no crystals growing on the body, no axe.
+short: a colossal frost giant of living flesh with smooth pale glacier-blue skin, a huge belly, a bald big head low between broad shoulders, thick frosty-white eyebrows, a very big round nose, an enormous frosty-white beard ending in a few smooth frozen points, a gray-brown shaggy fur garment over the shoulder at the RIGHT with a thick rope belt, fur wraps around the lower legs, bare big feet and one gigantic straight tree-trunk club whose upper end is frozen in one big block of blue ice
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. GIANT RULE, for every cell: exactly two thick arms of normal length and two short legs; ONE club, a completely straight rigid trunk with the ice block on its top end, the same size in every cell; the hand on the LEFT side of the picture ALWAYS holds it; the beard and the fur always the same. 
+(1) idle: standing, the club upright on the ground at the left, the other arm hanging with a fist; grim look, eyebrows slanted down;
+(2) attack: a heavy step to the left, the club smashed down in front of him, one straight diagonal line with the ice block at the lower left toward the hero, the other arm swung back; eyebrows slanted down, mouth open;
+(3) cast: standing with legs apart, gathering strength: the club lifted high above his head with the ice block on top glowing brighter, the other fist clenched beside his chest, the chest swollen; eyebrows slanted down, teeth clenched;
+(4) hit: knocked back to the right on one leg, body leaning backward, the club arm flung out to the left, the other arm thrown back, the beard flying; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the beard lies on his chest, the big belly up, the club lies free and flat on the ground in front of him, nobody holds it; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 霜衣巫女（monster-1111）
+
+```text
+name: SHRINE MAIDEN IN FROST ROBES
+design: a graceful, powerful adult priestess of the ice mountain, a tall slim woman with a big head, standing upright, facing left. Very pale skin, a calm, cold, beautiful face with ice-blue eyes with small dark pupils, slanted thin eyebrows, a clearly visible small nose, a small closed mouth. Very long, straight, snow-white hair tied low at the back with one wide pale-blue ribbon, straight bangs. On her head a simple silver headband with ONE upright six-pointed ice-crystal ornament. A layered floor-length ceremonial robe: a white wide-sleeved upper robe with pale-blue frost borders, a long deep-blue pleated skirt, a broad silver-gray sash, one short translucent ice-blue shawl over the shoulders. In the hand nearer to the left edge of the image she holds upright ONE completely straight, slim silver ritual STAFF with one simple ring at the top from which exactly THREE small round ice bells hang. The other hand is raised at chest height with the open palm up. Solemn, distant, sacred. No hat, no veil, no wings, no fox, no mask, no animal ears, no fan, no snowflakes in the air.
+short: a tall graceful priestess with pale skin, very long straight snow-white hair with straight bangs tied low with a pale-blue ribbon, a silver headband with one upright six-pointed ice crystal, a white wide-sleeved robe with pale-blue frost borders, a short translucent ice-blue shawl, a silver-gray sash, a long deep-blue pleated skirt and one straight slim silver staff with one ring at the top and exactly three small round bells
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. PRIESTESS RULE, for every cell: exactly two arms of normal length; ONE staff, a completely straight rigid thin pole of the same length in every cell with one ring and THREE bells on top; the hand on the RIGHT side of the picture ALWAYS holds it; the headband with its crystal in every cell; the feet are hidden by the skirt. 
+(1) idle: standing upright, the staff upright on the ground at the right, the hand at the left raised with the open palm up; cold calm look, eyebrows slanted down, mouth closed;
+(2) attack: leaning forward to the left, the empty hand at the left thrust out toward the hero with the open palm and spread fingers, the staff held back at the right, sleeves and hair flying to the right; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the staff raised high at the right with the bells ringing, the open hand at the left lifted, above its palm ONE big simple six-pointed ice crystal star; eyebrows slanted down, mouth open chanting;
+(4) hit: knocked back to the right, body bent backward, the empty arm at the left thrown up, the staff arm flung out to the right with the staff tilted, hair flying; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the long white hair flat on the ground under her head, the headband still on, the staff lies free and flat on the ground in front of her, nobody holds it, no feet visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 冰峰飛龍（monster-1112）
+
+```text
+name: GREAT DRAGON OF THE ICE PEAK
+design: a mighty, ancient, full-grown ice dragon, the lord of the highest ice peak: massive, broad and heavy like a fortress, not slim, sitting upright and proud on two thick, powerful hind legs with big clawed feet, facing left. A big head on a SHORT, very thick, strong neck; a huge deep chest and a big solid belly. EXACTLY TWO sturdy dragon FORELEGS used as arms: short, thick, scaly reptile limbs growing from the broad shoulders, each ending in a big heavy paw-like claw hand with four thick ice-white claws, both held calmly in front of the chest; they are animal limbs, not human arms, without human muscles. EXACTLY TWO huge bat-like WINGS growing from the upper back behind the shoulders, raised and half open like a royal cloak, a matching pair: thick dark-blue wing bones, three broad membrane sections in pale ice-blue. Smooth deep sapphire-blue scales drawn as simple flat color, a pale silver-white throat and belly with a few broad smooth plates. A noble broad head with a strong square snout, two clearly visible nostrils, two pale-yellow eyes with small dark pupils, heavy slanted brows, a closed mouth with two fangs, a short beard of exactly THREE smooth ice spikes under the chin and EXACTLY TWO big thick ice-white horns sweeping backward like a crown. One row of a few big rounded ice-crystal plates down the back, one thick heavy tail curled around to the right with a cluster of blue ice at its end. Regal, wise, overwhelming. In all: two arms, two legs, two wings, one tail. No fire, no lava, no feathers, no rider, no armor, no chubby baby shape, no thin neck, no thin limbs.
+short: a mighty heavy ice dragon with a big broad head, a strong snout with two nostrils, two fangs, a short beard of exactly three pale-blue ice spikes under the chin, two big thick ice-white horns, a short thick neck, medium sapphire-blue scales, a silver-white throat and big belly with broad plates, two sturdy scaly forelegs used as arms with big clawed paws, two very thick hind legs, two bat-like wings with dark-blue bones and pale ice-blue membranes, ice-crystal plates down the back and one thick tail ending in a cluster of blue ice crystals
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. DRAGON RULE, for every cell: exactly two arms, two legs, one tail and EXACTLY TWO wings, a matching pair of the same size, both growing from the upper back BEHIND the shoulders, always behind the body; two horns, two nostrils and the same three ice spikes under the chin in every cell; the neck stays short and thick, the body equally heavy. 
+(1) idle: sitting upright on the thick hind legs, both paws held in front of the belly, wings half open behind; proud look, eyebrows slanted down, mouth closed with two fangs;
+(2) attack: lunging forward to the left with the heavy body, one big clawed paw striking out toward the hero, the other paw pulled back, wings raised behind, tail to the right; eyebrows slanted down, mouth open with fangs;
+(3) cast: sitting upright, chest swollen, wings spread wide on both sides, breathing out of the wide open mouth ONE big smooth stream of white and pale-blue frost breath to the left; eyebrows slanted down;
+(4) hit: thrown back to the right, leaning backward on the hind legs, both arms lifted, wings flung up behind; eyes squeezed shut drawn as > <, wavy mouth, both nostrils visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, both wings folded limp and flat over the back, all four limbs limp on the ground, the tail limp on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 冰峰雷獸（monster-1113）
+
+```text
+name: THUNDER BEAST OF THE ICE PEAK
+design: a rare and very powerful sacred beast, richer and more precious than any ordinary enemy, a huge, heroic, muscular beast between a lion and a mountain ram, standing on four strong legs with the chest pushed out, facing left. Smooth, short, pearl-white fur with a deep navy-blue face, navy-blue lower legs and dark cloven hooves. Its main feature: an ENORMOUS, thick, swirling MANE like a storm cloud in deep indigo and violet-blue with bright golden tips. Exactly TWO massive golden HORNS that curve back, down and forward around the ears, each with one simple glowing yellow lightning-shaped line. A noble lion-like face with a broad muzzle, a clearly visible broad golden-brown nose, two glowing golden eyes with small dark pupils, heavy slanted golden eyebrows, a closed mouth with two fangs. On each shoulder and each thigh ONE simple bold golden lightning mark. A gold neck ring with one round sapphire. One long tail to the right ending in a big cloud-like indigo tuft with golden tips. Divine, proud, terrifying. Exactly four legs. No wings, no rider, no lightning in the air, no snow, no armor plates.
+short: a sacred thunder beast between a lion and a ram: short pearl-white fur, a deep navy-blue lion face with a broad golden-brown nose, golden eyes, slanted golden eyebrows and two fangs, an enormous swirling indigo-violet mane with golden tips, exactly two massive curled golden horns with one yellow lightning line each, navy lower legs with dark cloven hooves, one simple golden lightning mark on the shoulder and one on the thigh, a gold neck ring with one round sapphire and one tail with a big cloud-like indigo tuft with golden tips
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. THUNDER BEAST RULE, for every cell: exactly four legs of normal length with hooves, exactly TWO golden horns of the same size, one mane, one tail; the lightning marks on shoulder and thigh; the golden-brown nose in the middle of the face in every cell. 
+(1) idle: standing on four strong legs, chest out, tail raised at the right; proud look, eyebrows slanted down, mouth closed with two fangs;
+(2) attack: charging forward to the left with the head lowered, both golden horns pointing at the hero, front legs stretched forward, hind legs pushing off, mane and tail streaming to the right; eyebrows slanted down, mouth open;
+(3) cast: reared up on the two hind legs, front hooves lifted, roaring upward, the mane blown up big, horns and lightning marks glowing bright yellow, exactly two short simple yellow lightning bolts beside the horns; eyebrows slanted down, mouth wide open;
+(4) hit: pushed back to the right on bent legs, front legs lifted from the ground, head turned away; eyes squeezed shut drawn as > <, wavy mouth, nose visible;
+(5) down: collapsed flat on its belly on the ground, right side up, the head at the LEFT with the chin on the ground, the face looking at the viewer, same head size as in cell 1, all four legs limp on the ground, both horns visible, the mane spread flat around the head, the tail limp on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
 ```
 
 ## 修圖提示詞
@@ -775,4 +946,273 @@ Image 1 is one battle sprite of a lava colossus being hit. Image 2 is its idle p
 Everything else as in image 1: knocked back to the right, standing on one leg, the other foot lifted, the round glowing furnace in the chest, orange lava seams, two huge fists of the same size as in image 2, a few small stone pieces breaking off.
 Same body size and proportions as in image 2.
 Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1104-down
+
+```text
+Image 1 is a finished battle sprite of a wolf, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the front legs. BOTH front legs lie flat and limp on the ground stretched FORWARD to the LEFT, side by side, their paws pointing to the left: one paw in front of the chin, the other beside the cheek nearer to the viewer. No front leg points backward. The hind legs: the thigh is folded beside the hip at the right and the hind paw also points forward to the LEFT, flat on the ground. EXACTLY four legs at most, no leg stretched to the right. The chin rests on the ground, the braid with its ring lies beside the neck.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1104-downb
+
+```text
+Image 1 is a finished battle sprite of a wolf, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the front legs and the braid. At the left there are two paws on top of each other, that is one leg too many: the wolf has EXACTLY TWO front legs. The far front leg: ONE single leg with one paw, stretched forward to the left on the ground beside the muzzle. The near front leg: ONE single leg, clearly growing from the shoulder under the neck fur, lying on the ground in front of the chest and pointing forward to the left, with one round paw below the cheek. So exactly TWO front paws are visible in all. The white braid with its bronze ring is clearly separate from the near leg: it hangs from the neck fur behind the cheek and lies above and behind the near leg on the chest fur, it never touches or merges with the paw. The hind leg stays as it is.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1104-hitc
+
+```text
+Image 1 is the finished idle battle sprite of a noble frost wolf. Image 2 is another animal, a fox being hit: use image 2 ONLY for the body pose. Draw the wolf of image 1 being hit, in the pose of image 2: it stays on ALL FOUR legs, facing left, and is shoved back to the right: both front legs braced stiffly forward to the left with the paws digging into the ground, the body pulled back and low, the shoulders lowered, hind legs bent, the head lowered and turned slightly away, both ears laid flat back, the one big bushy tail swept up behind it at the right. It still looks strong and cool, not funny: eyebrows slanted down, eyes squeezed shut drawn as > <, teeth clenched with a short tense mouth line. It does NOT stand up on its hind legs, no lifted paws.
+Exactly like in image 1: thick silver-white mane, dark blue-gray mask, dark-blue nose, one long white braid with a bronze ring hanging at the side of the neck, EXACTLY THREE pale-blue ice crystals on the shoulders, ice-blue back, one tail with an ice-blue tip, exactly four white legs of normal length. The same head size and body size as in image 1. Nothing of the fox: no bell, no cord, no teardrop mark, no gray legs, only ONE tail.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-att
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon has the wrong length. The axe is ALWAYS the long battle axe of image 2 (the standing pose): from the top of its steel blade to the end of the wooden shaft it is as long as the fighter is tall up to his eyebrows. One completely straight, rigid wooden shaft of even thickness with a plain cut end, and at its other end ONE broad steel blade with a curved edge like in image 2, fixed with two steel rings. He grips the shaft in its MIDDLE with the same hand: the front half with the blade points to the lower left as in image 1, the back half of the shaft runs on in the same straight line past his fist to the upper right, in front of his belly.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-attb
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the back half of the axe shaft. Behind his fist the shaft now runs across the front of his body between the braids. Instead the shaft runs BEHIND his body: his fist at the left holds the axe on the far side of his body, and from the fist on the straight shaft is completely hidden behind his belly, chest, beard, braids and arm. Only its plain end may stick out a little behind the shoulder or cloak at the upper right, in exactly the same straight line. Tunic, belt with buckle, beard and both braids are complete and in front, nothing crosses them.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-attc
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the back half of the axe shaft. Behind his fist the straight shaft runs diagonally across the FRONT of his body and lies ON TOP of everything: on top of the beard, on top of BOTH braids, on top of the tunic, the belt and the cloak. No braid, no ring and no hair covers the shaft, it is visible without interruption from the fist to its plain end.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-cast
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon has the wrong length. The axe is ALWAYS the long battle axe of image 2 (the standing pose): from the top of its steel blade to the end of the wooden shaft it is as long as the fighter is tall up to his eyebrows. One completely straight, rigid wooden shaft of even thickness with a plain cut end, and at its other end ONE broad steel blade with a curved edge like in image 2, fixed with two steel rings. He holds it up with the same hand, gripping the shaft in its MIDDLE: the blade is high above his head as in image 1, the lower half of the shaft runs on in the same straight line below his fist, down beside his body to the height of his belt.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-down
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the axe on the ground is deformed: its blade is bent like a knife. Draw the axe new. The axe is ALWAYS the long battle axe of image 2 (the standing pose): from the top of its steel blade to the end of the wooden shaft it is as long as the fighter is tall up to his eyebrows. One completely straight, rigid wooden shaft of even thickness with a plain cut end, and at its other end ONE broad steel blade with a curved edge like in image 2, fixed with two steel rings. It lies flat on the ground in front of him, the straight shaft horizontal, the steel blade at the left end seen from the side in its full broad shape as in image 2 with the curved cutting edge pointing down to the lower left. Nobody holds it.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1105-hit
+
+```text
+Image 1 is a finished battle sprite of a barbarian warrior, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon has the wrong length. The axe is ALWAYS the long battle axe of image 2 (the standing pose): from the top of its steel blade to the end of the wooden shaft it is as long as the fighter is tall up to his eyebrows. One completely straight, rigid wooden shaft of even thickness with a plain cut end, and at its other end ONE broad steel blade with a curved edge like in image 2, fixed with two steel rings. He grips the shaft in its MIDDLE with the same hand: the blade is up as in image 1, the lower half of the shaft runs on in the same straight line below his fist, down to the height of his raised boot, on the left side of the leg.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1106-portrait
+
+```text
+The image is the portrait of a frozen ghost lady. Redraw it with only ONE change: the EYES. They have NO pupils and NO iris at all: each eye is one plain, empty, evenly glowing pale ice-white shape, the same outline, size and place as now, with a soft light-blue glow around it. Nothing dark inside the eyes.
+Everything else stays exactly as in the image: slanted eyebrows, nose, mouth, hair, veil, headband, dress, ice corset, both hands, mist tail, pose, size.
+Same drawing style, colors, thin dark ink outlines and soft matte watercolor shading as in the image. Square picture, fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow.
+```
+
+### 1107-down
+
+```text
+Image 1 is a finished battle sprite of an ice-armored polar bear, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the head is too big. Draw the head clearly smaller, about four fifths of its present size, exactly as big compared to the body, the arms and the shoulder plates as the head in image 2, with the same muzzle, nose, ears and blue ice forehead plate. The chin still rests on the ground at the left and the smaller head joins naturally to a thick furry neck and the shoulders.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1107-downb
+
+```text
+Image 1 is a finished battle sprite of an ice-armored polar bear lying on the ground, its head is a bit too big. Image 2 is a second try in which the head became much too small. Draw the bear of image 1 again and change ONLY the head size: the head is slightly smaller than in image 1, about 85 percent of its width and height, exactly halfway between image 1 and image 2 or a little bigger. Broad muzzle, big dark nose, two round ears, the blue ice forehead plate and the spiral eyes like in image 1, all in proportion to the head. The chin rests on the ground at the left, the head joins naturally to a thick furry neck and the armored shoulders.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1107-downc
+
+```text
+Image 1 is a rough collage of an ice-armored polar bear lying knocked out on the ground: the head was cut out and pasted on, so its edge toward the neck, back and arm is not clean. Image 2 is the same bear in the standing pose. Redraw image 1 as ONE clean finished drawing. Keep the head EXACTLY as big as it is in image 1 and in the same place, do not make it smaller or bigger: broad muzzle, big dark nose, two round ears, blue ice forehead plate, two spiral eyes, wavy mouth. Behind the head the thick cream neck fur and the armored back join it naturally with clean outlines, no cut edges, no doubled lines, no leftover pieces.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-att
+
+```text
+Image 1 is a finished battle sprite of a griffin, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the two golden bird front feet are wrong. Each front foot must look like in image 2: EXACTLY THREE thick golden front toes side by side, each ending in ONE dark curved talon, so three talons on the near foot and three talons on the far foot, six in all, all clearly visible and separate, plus one small golden back toe without a dark talon. In this pounce both feet reach forward to the left with the toes spread open and the talons pointing forward and down. No toe is bent back, no twisted or merged toes.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-cast
+
+```text
+Image 1 is a finished battle sprite of a griffin, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: it wrongly has three wings. It must have EXACTLY TWO wings: one big wing spread to the upper left behind the head and one big wing spread to the upper right. Remove the third, small wing piece that sticks out behind the crest between the two; there is only empty transparent background there, and the feathers of the crest stay complete.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-downc
+
+```text
+Image 1 is the finished idle battle sprite of a griffin, image 2 shows the same griffin knocked out on the ground, but there the head is drawn wrong: the face is too wide, the beak much too small. Draw the griffin knocked out in the body pose of image 2: collapsed flat on its belly on the ground, right side up, both wings folded limp over the back, both golden front feet with three dark talons each limp on the ground, the gray lion hind leg folded, the tail limp at the right, the silver collar with the blue stone around the neck partly visible.
+The HEAD is exactly the head of image 1, same side view facing left, same size compared to the body, same proportions: the BIG golden hooked beak takes up the whole left third of the head, with one nostril, its tip and the chin rest on the ground; the crest with blue tips lies limp to the right. The beak is slightly open. Like in image 1 the near eye sits right behind and above the corner of the beak: it is ONE single open dark spiral line winding outward like a snail shell (not closed rings), as big as a coin, with a slanted brow above it. The far eye is hidden behind the beak, only its brow edge may be visible as in image 1. No second full eye.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-hitb
+
+```text
+Image 1 is a finished battle sprite of a griffin, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the wings. It must have EXACTLY TWO wings. The near wing, the big one at the right, stays exactly as it is. Behind the crest there are now two separate wing pieces, that looks like a third wing: draw there only ONE far wing, one single compact shape like the far wing in image 2, its feathers all joined together side by side, growing from the back behind the neck right next to the near wing and parallel to it, partly hidden by the near wing. Between the crest and this far wing there is a clear gap of empty transparent background; no blue feather piece sticks out directly behind the crest.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-hitc
+
+```text
+Image 1 is a finished battle sprite of a griffin being hit, image 2 is the same griffin in the attack pose. Draw image 1 again and change ONLY the wings: now the far wing looks as if it grows out of the near wing. Copy the arrangement of the two wings from image 2: EXACTLY TWO separate wings, both raised steeply. The NEAR wing grows from the shoulder in front, completely visible. The FAR wing grows from the other shoulder on the far side of the neck, so it rises directly BEHIND THE HEAD: its lower part is hidden behind the head and the crest, its blue-tipped feathers stick out above the crest, to the LEFT of the near wing, as in image 2, and it is clearly a second wing of the same size with its own rounded feather tips. The far wing never starts at the feathers of the near wing. No third wing piece anywhere.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-hite
+
+```text
+Image 1 is a rough collage of a battle sprite of a griffin being hit: the far wing behind the head was cut out and moved, so the outlines of the crest and the wing edges near it are angular and uneven. Image 2 is the same griffin in the standing pose. Redraw image 1 as ONE clean finished drawing: smooth, even dark outlines around the crest feathers and both wings. Keep both wings exactly where they are in image 1, the same size and the same number of feathers: the near wing in front, the far wing rising from behind the crest, its base simply hidden behind the crest and the near wing; in the narrow gap between the back of the head and the near wing there is only quiet light-gray shaded feather, no blue pieces, no extra feathers. Also the golden front foot at the left shows THREE dark talons side by side like the feet in image 2.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1109-portrait
+
+```text
+The image is the portrait of a griffin. Redraw it with only ONE change: the WINGS. They look wrong now: the two wings sit one above the other like a stack and the front one seems to grow out of the chest.
+Correct wings, exactly two, a natural matching pair of an eagle: both grow from the top of the back, directly behind the neck at the shoulder blades, left and right of the spine. Both are raised and half open in the same way, tips pointing up and to the right. The NEAR wing is completely visible: a strong rounded shoulder joint at the back, a clear upper arm edge rising up, then one row of short white covert feathers and one row of a few long broad flight feathers that fan out evenly from the arm edge, white with steel-blue tips. The FAR wing is the same shape and size, mostly hidden behind the near wing and the head; only its upper part shows further LEFT and a little higher, behind the neck, parallel to the near wing. No wing part appears below the near wing or behind the lion back.
+Everything else stays exactly as in the image: head, beak, eyes, crest, collar, chest, golden front legs, lion hind body, tail, pose, size.
+Same drawing style, colors, thin dark ink outlines and soft matte watercolor shading as in the image. Square picture, fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow.
+```
+
+### 1110-att
+
+```text
+Image 1 is a finished battle sprite of a frost giant, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon is too short. The club is ALWAYS the long club of image 2 (the standing pose): from the top of the ice block to the end of the trunk it is as long as the giant is tall. One completely straight, rigid thick tree trunk of even thickness with a plain cut end, and at its other end ONE big block of blue ice of the same size as in image 2. He grips the trunk in its MIDDLE with the same hand: the ice block is at the lower left as in image 1, the back half of the trunk runs on in the same straight line past his fist to the upper right, in front of his body.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1110-cast
+
+```text
+Image 1 is a finished battle sprite of a frost giant, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon is too short. The club is ALWAYS the long club of image 2 (the standing pose): from the top of the ice block to the end of the trunk it is as long as the giant is tall. One completely straight, rigid thick tree trunk of even thickness with a plain cut end, and at its other end ONE big block of blue ice of the same size as in image 2. He holds it up with the same hand, gripping the trunk in its MIDDLE: the ice block is high above as in image 1, the lower half of the trunk runs on in the same straight line below his fist, down beside his body to the height of his belt. No glow or halo around the ice block, a clean dark outline.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1110-down
+
+```text
+Image 1 is a finished battle sprite of a frost giant, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the club on the ground is too short. The club is ALWAYS the long club of image 2 (the standing pose): from the top of the ice block to the end of the trunk it is as long as the giant is tall. One completely straight, rigid thick tree trunk of even thickness with a plain cut end, and at its other end ONE big block of blue ice of the same size as in image 2. It lies flat on the ground in front of him, completely horizontal, the ice block at the left end below his feet as in image 1, the straight trunk running to the right until below his open hand. Nobody holds it.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1110-hit
+
+```text
+Image 1 is a finished battle sprite of a frost giant, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the weapon is too short. The club is ALWAYS the long club of image 2 (the standing pose): from the top of the ice block to the end of the trunk it is as long as the giant is tall. One completely straight, rigid thick tree trunk of even thickness with a plain cut end, and at its other end ONE big block of blue ice of the same size as in image 2. The arm with the club is still flung out to the left, but he grips the trunk in its MIDDLE and it is tilted steeply upward: the ice block is at the upper left, the lower half of the trunk runs on in the same straight line below his fist to the lower right, in front of his raised leg.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1112-down
+
+```text
+Image 1 is a finished battle sprite of an ice dragon, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the mouth is messy. The mouth is one clean, simple, closed wavy line along the snout, drawn with the same dark outline as the rest, with exactly TWO small clean white fangs pointing down like in image 2. No jagged scribbles, no row of tiny teeth, no smeared spots.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1112-hit
+
+```text
+Image 1 is a finished battle sprite of an ice dragon, image 2 is the same character in the standing pose. Draw image 1 again and change ONLY this: the mouth is messy. The mouth is one clean, simple, closed wavy line along the snout, drawn with the same dark outline as the rest, with exactly TWO small clean white fangs pointing down like in image 2. No jagged scribbles, no row of tiny teeth, no smeared spots.
+Everything else stays exactly as in image 1: the same pose, the same view, the same face, the same head size and body proportions, the same clothes and details. Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1112-portrait-v1-unused
+
+```text
+The image is the portrait of an ice wyvern. Redraw it with only ONE change: it is now a full DRAGON WITH ARMS. Add EXACTLY TWO strong, muscular front ARMS of normal length, growing from the shoulders at the sides of the chest, clearly in front of and separate from the wings: sapphire-blue scales, a visible elbow, and big hands with four fingers with short ice-white claws. The arm nearer to the left edge of the image is bent and held forward with the open clawed hand, the other arm is bent in front of the belly with the hand half closed. The two wings now grow from the upper BACK behind the shoulders, behind the arms, same shape, size and colors as before. The chest and shoulders become a little broader so that the arms fit naturally.
+In all: two arms, two legs, two wings, one tail. Everything else stays as in the image: head, horns, eyes, two nostrils, fangs, long neck with back plates, silver belly plates, two standing legs, tail with the ice blade, colors.
+Same drawing style, colors, thin dark ink outlines and soft matte watercolor shading as in the image. Square picture, fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow.
+```
+
+### 1112-portrait
+
+```text
+Image 1 is the first design of an ICE DRAGON, image 2 a second try. Draw a NEW portrait of this dragon that lies between the two: as powerful and solid as image 2, but athletic and majestic, NOT fat, no big round belly.
+Pose: standing upright and proud on two strong, thick hind legs with big clawed feet, the body slightly turned, facing left.
+Head like in image 1: long noble head with a strong snout, two clearly visible nostrils, pale-yellow eyes with small dark pupils, heavy slanted brows, closed mouth with two fangs, exactly two long ice-white horns sweeping backward. NO spikes, NO beard, nothing under the chin.
+Neck of medium length, thick and strong, curved. Broad deep chest, a firm waist, silver-white throat and belly with a few broad smooth plates.
+EXACTLY TWO dragon forelegs used as arms, growing naturally from the shoulders at the sides of the chest: scaly, strong, tapering reptile limbs of medium length with a clear elbow, each with a big clawed hand with four ice-white claws; the one nearer to the left edge of the image is raised a little forward with the claws open, the other is held bent beside the chest. No human muscles, no biceps.
+EXACTLY TWO big bat-like wings, a matching pair, growing from the upper back behind the shoulders, raised high and half open: dark-blue wing bones, three broad pale ice-blue membrane sections each.
+One row of a few big smooth ice-blue plates down the back of the neck and the back, one thick strong tail curved to the right that ends in ONE cluster of three blue ice crystals.
+Color: deep sapphire-blue scales like in image 1, flat and simple.
+In all: two arms, two legs, two wings, one tail. Big head, clear simple shapes.
+Same drawing style as both images: thin dark ink outlines, soft matte watercolor shading. Square picture, fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow.
+```
+
+### jobs-r2
+
+```text
+1105-att fix/1105-c1.png fix/1105-c0.png
+1105-cast fix/1105-c2.png fix/1105-c0.png
+1105-hit fix/1105-c3.png fix/1105-c0.png
+1105-down fix/1105-c4.png fix/1105-c0.png
+1110-att fix/1110-c1.png fix/1110-c0.png
+1110-cast fix/1110-c2.png fix/1110-c0.png
+1110-hit fix/1110-c3.png fix/1110-c0.png
+1110-down fix/1110-c4.png fix/1110-c0.png
+1109-cast fix/1109-c2.png fix/1109-c0.png
+1112-hit fix/1112-c3.png fix/1112-c0.png
+1112-down fix/1112-c4.png fix/1112-c0.png
+1107-down fix/1107-c4.png fix/1107-c0.png
+1104-down fix/1104-c4.png fix/1104-c0.png
+```
+
+### jobs-r2b
+
+```text
+1109-att fix/1109-c1.png fix/1109-c0.png
+```
+
+### jobs-r2c
+
+```text
+1107-downb fix/1107-c4.png fix/1107-down1.png
+```
+
+### jobs-r2d
+
+```text
+1107-downc fix/1107-mock.png fix/1107-c0.png
+```
+
+### jobs-r3
+
+```text
+1109-hitb fix/1109-h3.png fix/1109-c0.png
+1104-downb fix/1104-d3.png fix/1104-c0.png
+1105-attb fix/1105-a3.png fix/1105-c0.png
+1105-attc fix/1105-a3.png fix/1105-c0.png
+```
+
+### jobs-r4
+
+```text
+1109-hitc fix/1109-h4.png fix/1109-a4.png
+1109-downc fix/1109-c0.png fix/1109-d4.png
+1104-hitc fix/1104-c0.png fix/1084-h4.png
+```
+
+### jobs-r4b
+
+```text
+1109-hite fix/1109-hitd.png fix/1109-c0.png
 ```
