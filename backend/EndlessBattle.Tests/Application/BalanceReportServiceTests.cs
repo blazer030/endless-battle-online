@@ -431,8 +431,8 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
-        // 固定種子的結果（3,408 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；monster-levels 金錢不再擲骰、亂數序列錯開後重新釘的值
-        Assert.Equal((64_246, 3_408), (run.Summary.Experience, run.Summary.Wins));
+        // 固定種子的結果（3,504 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；monster-levels 金錢不再擲骰、亂數序列錯開、升級改成回滿後各重新釘過
+        Assert.Equal((66_402, 3_504), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 

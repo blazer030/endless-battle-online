@@ -69,7 +69,8 @@ public sealed class AdventureService(
         var startingProficiency = await proficiencies.ListAsync(character.Id, cancellationToken);
         var levelBonuses = ReachedLevelBonuses.Of(startingProficiency, content.GetJob);
         var mastered = MasterySkill.Mastered(startingProficiency, content.GetJob);
-        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), levelBonuses, equipped, content.GetItem);
+        EquipmentBonus BonusAt(Character state) => EquipmentBonusCalculator.Sum(state, content.GetJob(state.JobId), levelBonuses, equipped, content.GetItem);
+        var bonus = BonusAt(character);
         var now = clock.UtcNow;
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
@@ -151,7 +152,7 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ConditionsOf(placeId, stars))
+                    lodging, ConditionsOf(placeId, stars), BonusAt)
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
@@ -174,7 +175,8 @@ public sealed class AdventureService(
             new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
             lodging,
-            ConditionsOf(character.PlaceId, stars));
+            ConditionsOf(character.PlaceId, stars),
+            BonusAt);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰

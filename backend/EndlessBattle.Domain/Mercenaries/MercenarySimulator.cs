@@ -61,9 +61,12 @@ public static class MercenarySimulator
         string? masterySkillName,
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
-        PlaceConditions? conditions = null)
+        PlaceConditions? conditions = null,
+        Func<Character, EquipmentBonus>? equipmentAt = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
+        // equipmentAt：升級回滿時用升級後的角色重算裝備加成；沒給就用 equipment
+        equipmentAt ??= _ => equipment;
         buffs ??= [];
         lodgings ??= [];
         conditions ??= PlaceConditions.Plain;
@@ -141,7 +144,7 @@ public static class MercenarySimulator
             droppedItemIds.AddRange(dropped);
             character = character with { Experience = character.Experience + experience, Money = character.Money + money };
             var levelUp = LevelUp.Apply(
-                character, job, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings), masterySkillName);
+                character, job, equipmentAt, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings), masterySkillName);
             proficiency += levelUp.Proficiency;
             character = levelUp.Character;
             levelsGained += levelUp.Events.Count;

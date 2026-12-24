@@ -105,9 +105,10 @@ public sealed class InventoryService(
             var entry = FindInBag(state, inventoryId);
             var item = content.GetItem(entry.ItemId);
             var petCount = item.Consumable == ConsumableKind.PetEgg ? (await pets.ListAsync(character.Id, cancellationToken)).Count : 0;
-            // 熟練度相關的值只有經驗膠囊用得到，結算後才讀（見下方）
+            // 熟練度與裝備相關的值只有經驗膠囊用得到，結算後才讀（見下方）
             var context = new UseContext(
-                character, content.GetJob(character.JobId), petCount, content.AllItems, EggEncounters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
+                character, content.GetJob(character.JobId), petCount, content.AllItems, EggEncounters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null,
+                _ => EquipmentBonus.Zero);
             var reasons = ConsumableUse.CanUse(context, item);
             if (reasons.Count > 0)
             {
@@ -137,9 +138,12 @@ public sealed class InventoryService(
             if (item.Consumable == ConsumableKind.ExperienceCapsule)
             {
                 var proficiencyInputs = await levelUpProficiency.ReadAsync(character, usedAt, cancellationToken);
+                var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+                var loadout = state.Loadout;
                 context = context with
                 {
                     Proficiency = proficiencyInputs.Proficiency, JobExperienceMultiplier = proficiencyInputs.JobExperienceMultiplier, MasterySkillName = proficiencyInputs.MasterySkillName,
+                    EquipmentAt = levelled => EquipmentBonusCalculator.Sum(levelled, context.Job, levelBonuses, loadout, content.GetItem),
                 };
             }
 

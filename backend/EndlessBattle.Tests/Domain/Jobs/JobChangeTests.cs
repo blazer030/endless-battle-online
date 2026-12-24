@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Tests.Support;
@@ -183,7 +184,7 @@ public class JobChangeTests
             new JobGrowth(none, none, none, none, MaxHealthPoints: new(60, 90), MaxManaPoints: new(4, 6)), null, Damage);
 
         var changed = JobChange.Apply(Character() with { BaseMaxHealthPoints = 2000 }, knight);
-        var levelled = LevelUp.Apply(changed with { Experience = changed.NextLevelExperience + 1 }, knight, new ScriptedRandom(0.0), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var levelled = LevelUp.Apply(changed with { Experience = changed.NextLevelExperience + 1 }, knight, _ => EquipmentBonus.Zero, new ScriptedRandom(0.0), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(2000, changed.BaseMaxHealthPoints);
         Assert.Equal(2060, levelled.Character.BaseMaxHealthPoints);

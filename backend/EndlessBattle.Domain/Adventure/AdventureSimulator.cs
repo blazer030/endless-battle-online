@@ -108,11 +108,12 @@ public static class AdventureSimulator
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
-        PlaceConditions? conditions = null)
+        PlaceConditions? conditions = null,
+        Func<Character, EquipmentBonus>? equipmentAt = null)
     {
         var simulation = new Simulation(
             character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
-            conditions ?? PlaceConditions.Plain);
+            conditions ?? PlaceConditions.Plain, equipmentAt);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
         {
@@ -144,6 +145,7 @@ public static class AdventureSimulator
         private readonly CarriedPet? carriedPet;
         private readonly int petCount;
         private readonly EquipmentBonus bonus;
+        private readonly Func<Character, EquipmentBonus> equipmentAt;
         private readonly bool usesSkillPoints;
         private readonly long startingProficiency;
         private readonly List<BattleEvent> events = [];
@@ -175,7 +177,8 @@ public static class AdventureSimulator
             AdventureCompanions? companions,
             IReadOnlyList<CharacterBuff>? buffs,
             IReadOnlyList<CharacterBuff>? lodgings,
-            PlaceConditions conditions)
+            PlaceConditions conditions,
+            Func<Character, EquipmentBonus>? equipmentAt = null)
         {
             this.character = character;
             this.job = job;
@@ -198,6 +201,8 @@ public static class AdventureSimulator
             petCount = companions?.PetCount ?? 0;
             // 裝備在整段推進中不變；null 表示沒有裝備
             bonus = equipment ?? EquipmentBonus.Zero;
+            // 升級回滿例外：用升級後的角色重算，恢復有效的裝備也算進上限
+            this.equipmentAt = equipmentAt ?? (_ => bonus);
             // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
             usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         }
@@ -378,7 +383,7 @@ public static class AdventureSimulator
                 character = character with { Experience = character.Experience + experience, Money = character.Money + money };
                 // 升級給的熟練度乘這一場開打時刻的 JobExperience 倍率，逐級封頂（規格 elixir-buffs）
                 var levelUp = LevelUp.Apply(
-                    character, job, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings), masterySkillName);
+                    character, job, equipmentAt, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings), masterySkillName);
                 proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
                 levelsGained += levelUp.Events.Count;

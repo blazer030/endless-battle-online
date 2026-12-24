@@ -360,6 +360,18 @@ public class MercenarySimulatorTests
         Assert.Equal(new BaseStats(14, 12, 13, 10), run.Character.Base);
     }
 
+    // 規格 character-stats：傭兵代打升級，受傷的角色也回滿到含裝備的新上限（成長取下限 HP +40、SP +2，裝備 HP 上限 +50）
+    [Fact]
+    public void 傭兵造成的升級也回滿()
+    {
+        var hero = Hero() with { Experience = 999, NextLevelExperience = 1000, HealthPoints = 12, ManaPoints = 0 };
+
+        var run = Run(hero, Contract(1, Now), equipment: new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }));
+
+        Assert.Equal(1, run.LevelsGained);
+        Assert.Equal((hero.BaseMaxHealthPoints + 40 + 50, hero.BaseMaxManaPoints + 2), (run.Character.HealthPoints, run.Character.ManaPoints));
+    }
+
     // 規格 level-up-popup：傭兵戰鬥造成的升級也進升級回報。同上的一級：LevelUps 帶 Lv2、成長 (2,0,1,0)（基礎 (12,12,12,10) → (14,12,13,10)）
     [Fact]
     public void 傭兵造成的升級併進回報()

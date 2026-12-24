@@ -1,6 +1,7 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Randomness;
@@ -14,13 +15,15 @@ public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEve
 }
 
 // 每一級給現職熟練度：400 乘倍率、逐級封頂在五級門檻合計（規格 job-proficiency-levels）
-// WOG lv_up：experience 嚴格大於 nextLevelExperience 才升級；成長取當時職業的範圍；不回滿 HP／SP；沒有等級上限
+// WOG lv_up：experience 嚴格大於 nextLevelExperience 才升級；成長取當時職業的範圍；沒有等級上限
 // 能力各擲一次之後，基礎 HP、SP 上限再各擲一次；擲出的成長同時加進本輪成長（規格 rebirth）
+// 有升級時，最後把 HP、SP 回滿到新等級含裝備的上限（規格 character-stats）
 public static class LevelUp
 {
+    // equipmentAt：某個角色狀態下的裝備加成；失效的裝備可能因升級恢復有效，所以不是固定值
     // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱，沒有奧義時 null
     public static LevelUpResult Apply(
-        Character character, JobDefinition job, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName)
+        Character character, JobDefinition job, Func<Character, EquipmentBonus> equipmentAt, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName)
     {
         var events = new List<LevelUpEvent>();
         while (character.Experience > character.NextLevelExperience)
@@ -47,6 +50,15 @@ public static class LevelUp
             proficiency += gained;
             events.Add(new LevelUpEvent(
                 atSeconds, level, growth, healthGrowth, manaGrowth, gained, job.Name, step.LevelBefore, step.LevelAfter, step.MasterySkillName));
+        }
+
+        if (events.Count > 0)
+        {
+            character = character with
+            {
+                HealthPoints = DerivedStats.MaxHealthPointsOf(character, equipmentAt(character)),
+                ManaPoints = character.BaseMaxManaPoints,
+            };
         }
 
         return new LevelUpResult(character, events);

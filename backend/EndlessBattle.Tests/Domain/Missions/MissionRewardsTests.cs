@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Pets;
@@ -48,7 +49,7 @@ public class MissionRewardsTests
         int petCount = 0,
         IRandomSource? random = null) =>
         MissionRewards.Apply(
-            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1), proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1), proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, _ => EquipmentBonus.Zero);
 
     [Fact]
     public void Apply_GrantsLevelTimes190AndMoney()
@@ -72,6 +73,17 @@ public class MissionRewardsTests
         Assert.Equal(1, outcome.LevelsGained);
         Assert.Equal((2, 90L, 2184L), (outcome.Character.Level, outcome.Character.Experience, outcome.Character.NextLevelExperience));
         Assert.Equal(Hero.Base.Strength + 1, outcome.Character.Base.Strength);
+    }
+
+    // 規格 character-stats：任務獎勵升級也回滿到含裝備的新上限（每級 HP、SP 上限各 +1，裝備 HP 上限 +50）
+    [Fact]
+    public void 任務獎勵升級後回滿()
+    {
+        var outcome = MissionRewards.Apply(
+            Hero with { Experience = 900, HealthPoints = 12, ManaPoints = 0 }, Warrior, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
+            proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, _ => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }));
+
+        Assert.Equal((Hero.BaseMaxHealthPoints + 1 + 50, Hero.BaseMaxManaPoints + 1), (outcome.Character.HealthPoints, outcome.Character.ManaPoints));
     }
 
     // 材料分類 15 格滿、沒有可疊的 safe-refine-stone
@@ -178,7 +190,7 @@ public class MissionRewardsTests
 
         var outcome = MissionRewards.Apply(
             Hero with { Experience = 900 }, costed, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
-            proficiency: 1000, jobExperienceMultiplier: multiplier, masterySkillName: null);
+            proficiency: 1000, jobExperienceMultiplier: multiplier, masterySkillName: null, _ => EquipmentBonus.Zero);
 
         Assert.Equal([added], outcome.LevelUps.Select(levelUp => levelUp.Proficiency));
     }

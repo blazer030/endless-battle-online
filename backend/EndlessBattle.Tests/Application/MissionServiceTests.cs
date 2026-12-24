@@ -47,7 +47,8 @@ public class MissionServiceTests
 
     private MissionService Service(JsonGameContent content) => new(
         characters, missions, inventory, equipment, skillBook, pets, content, clock, new FixedSeedRandomFactory(1), unitOfWork,
-        new LevelUpProficiencyService(new InMemoryJobProficiencyRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), content));
+        new LevelUpProficiencyService(new InMemoryJobProficiencyRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), content),
+        new InMemoryJobProficiencyRepository());
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -551,6 +552,23 @@ public class MissionServiceTests
         Assert.Equal(1, completion.LevelsGained);
         Assert.Equal(5, (await CurrentAsync()).Level);
         Assert.Contains(completion.Board.Available, entry => entry.Definition.Id == "test-skill-reward");
+    }
+
+    // 規格 character-stats：升級後的上限要含「升級才恢復有效」的裝備。測試生命鎖甲（HP 上限 +100）需要力量 30，力量 29 時失效、升一級後有效
+    [Fact]
+    public async Task 任務升級回滿到含恢復有效裝備的上限()
+    {
+        var character = TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch);
+        character = await characters.AddAsync(
+            character with { Base = character.Base with { Strength = 29 }, Level = 4, Experience = 900, HealthPoints = 12, ManaPoints = 0 }, CancellationToken);
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await SeedAsync(character, Active("test-hunt", progress: 3));
+
+        await service.CompleteAsync(AccountId, "test-hunt", CancellationToken);
+
+        var saved = await CurrentAsync();
+        Assert.Equal((5, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
     }
 
     // 第一個讓 test-daily-pet 擲到指定物種的週期（從今天起找），時鐘移到該週期內

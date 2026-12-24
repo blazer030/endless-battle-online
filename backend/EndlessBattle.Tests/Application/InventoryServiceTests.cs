@@ -713,6 +713,20 @@ public class InventoryServiceTests
         Assert.Equal((11, twin.Experience + 500 - 300, twin.LastSettledAt), (saved.Level, saved.Experience, saved.LastSettledAt));
     }
 
+    // 規格 character-stats：升級後的上限要含「升級才恢復有效」的裝備。測試生命鎖甲（HP 上限 +100）需要力量 30，力量 29 時失效、升一級後有效
+    [Fact]
+    public async Task 膠囊升級回滿到含恢復有效裝備的上限()
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
+        var mail = await GiveAsync(character, "test-life-mail");
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+
+        await service.UseAsync(AccountId, await GiveAsync(character, "test-exp-capsule"), CancellationToken);
+
+        var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((2, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
+    }
+
     // 上次結算後 60 秒才喝力量藥水（力量 +1、HP 上限 +50）：那 60 秒以喝之前的能力結算，經驗、HP 與不喝藥的對照組相同，藥水加在結算後。
     // 兩邊各用同一個種子的新亂數；這個種子下，以喝藥後的能力結算那 60 秒，經驗與 HP 都和喝之前不同
     [Fact]

@@ -501,7 +501,7 @@ public class AdventureSimulatorTests
     }
 
     // 每場耗 SP 5，SP < 91 × 15% = 13.65 就住宿（10 秒，回滿 91），打完就要住宿時從戰鬥結束那一刻開始。時間線（每場 2 + 5 = 7 秒）：
-    // 0、7、14 秒 3 場（SP 25 → 10）、16 秒住宿到 26；16 場到 133（91 → 11）、住宿到 143；16 場到 250、住宿到 260；260、267、274、281、288 各 1 場。
+    // 0、7、14 秒 3 場（SP 25 → 10）、16 秒住宿到 26；24 場到 189（第 11 場升級回滿，之後 16 場 93 → 13）、住宿到 199；199～283 秒 13 場。
     // 共 40 場、40 次施放。不輸出事件時沒有施放事件，施放仍要計入
     [Fact]
     public void Adventure_CountsSkillsCastAcrossDroppedFights()
@@ -511,9 +511,9 @@ public class AdventureSimulatorTests
         Assert.Equal(40, run.Summary.Fights);
         Assert.Empty(run.Events.OfType<SkillEvent>());
         Assert.Equal(40, run.Summary.SkillsCast);
-        // 升級時 SP 上限成長（每級 SP 2～4 擲 0.0 → +2）。每場經驗 100：第 10 場升 Lv2（1,000）、第 32 場升 Lv3（再 2,184）；
-        // 最後一次住宿（第 35 場之後）時已 Lv3、回滿到 95，之後 5 場耗 25
-        Assert.Equal((3, 95, 95 - 5 * 5), (run.Character.Level, run.Character.BaseMaxManaPoints, run.Character.ManaPoints));
+        // 升級時 SP 上限成長（每級 SP 2～4 擲 0.0 → +2）。每場經驗 100：第 11 場升 Lv2（超過 1,000）、第 32 場升 Lv3（再 2,184）；
+        // 第 32 場升級時回滿到 95，之後 8 場耗 40
+        Assert.Equal((3, 95, 95 - 8 * 5), (run.Character.Level, run.Character.BaseMaxManaPoints, run.Character.ManaPoints));
     }
 
     // 施毒每回合開頭的持續傷害不算施放：施放次數只數發動（怪物 1000 血，第 1 回合打不倒，才有持續傷害）
@@ -1753,6 +1753,24 @@ public class AdventureSimulatorTests
             Hero() with { Experience = 999 }, CostedWarrior, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), buffs: buffs, proficiency: 1000, masterySkillName: null);
 
         Assert.Equal([added], run.Events.OfType<LevelUpEvent>().Select(levelUp => levelUp.Proficiency));
+    }
+
+    // 規格 character-stats：第一場升級（成長取下限 HP +40、SP +2）後，第二場遭遇的 HP、SP 是滿的；住宿門檻關掉，不靠旅館回復
+    [Fact]
+    public void 升級後下一場遭遇的主角是滿的()
+    {
+        var hero = Hero() with { Experience = 999, HealthPoints = 100, ManaPoints = 0 };
+        hero = hero with { Settings = hero.Settings with { RestHealthPointsPercent = -1, RestManaPointsPercent = -1 } };
+
+        var run = Run(hero, 10);
+
+        var encounters = run.Events.OfType<EncounterEvent>().ToList();
+        Assert.Equal(1, run.Summary.LevelsGained);
+        Assert.Empty(run.Events.OfType<RestEvent>());
+        Assert.Equal((100, 0), (encounters[0].PlayerHealthPoints, encounters[0].PlayerManaPoints));
+        Assert.Equal(
+            (hero.BaseMaxHealthPoints + 40, hero.BaseMaxHealthPoints + 40, hero.BaseMaxManaPoints + 2, hero.BaseMaxManaPoints + 2),
+            (encounters[1].PlayerHealthPoints, encounters[1].PlayerMaxHealthPoints, encounters[1].PlayerManaPoints, encounters[1].PlayerMaxManaPoints));
     }
 
     // 規格 job-proficiency-levels「A battle without a level-up」：20 場勝場（每場 6.5 秒、130 秒）都沒升級 → 沒有熟練度

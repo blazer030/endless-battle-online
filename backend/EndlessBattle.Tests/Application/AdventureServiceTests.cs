@@ -213,6 +213,19 @@ public class AdventureServiceTests
         Assert.Equal((1, 2), (result.Offline.LevelBefore, result.Character.Level));
     }
 
+    // 規格 character-stats：升級後的上限要含「升級才恢復有效」的裝備。測試生命鎖甲（HP 上限 +100）需要力量 30，力量 29 時失效、升一級後有效
+    [Fact]
+    public async Task 冒險升級回滿到含恢復有效裝備的上限()
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999, HealthPoints = 100, ManaPoints = 0 });
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+
+        var saved = (await service.AdvanceAsync(AccountId, CancellationToken)).Character;
+
+        Assert.Equal((2, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
+    }
+
     // 已移除地區、離線 600 秒：那段時間不模擬，報告照樣帶離開秒數，其餘為空
     [Fact]
     public async Task AdvanceAsync_RemovedPlace_ReportsAwaySecondsWithoutSettling()
@@ -441,7 +454,7 @@ public class AdventureServiceTests
         Assert.Equal(["simulate", "begin", "commit"], unitOfWork.Log);
     }
 
-    // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 14 > 1000 → Lv2 剩 13，成長取下限 (2,0,1,1,1,0,0)。
+    // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 14 > 1000 → Lv2 剩 13，成長取下限（力量 2、敏捷 1、HP 40、SP 2），升級回滿到 390／93。
     [Fact]
     public async Task Advance_PersistsHpAndLevel()
     {
@@ -451,8 +464,8 @@ public class AdventureServiceTests
 
         Assert.IsType<RestEvent>(result.Events[0]);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(350, stored!.HealthPoints);
-        Assert.Equal(91, stored.ManaPoints);
+        Assert.Equal(390, stored!.HealthPoints);
+        Assert.Equal(93, stored.ManaPoints);
         Assert.Equal(2, stored.Level);
         Assert.Equal(13, stored.Experience);
         Assert.Equal(2184, stored.NextLevelExperience);
