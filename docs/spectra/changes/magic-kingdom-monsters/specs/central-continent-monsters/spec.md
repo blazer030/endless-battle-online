@@ -2,7 +2,7 @@
 
 ### Requirement: The central continent has 43 redesigned monsters
 
-The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043` with the names and elements of the table below, and none of them SHALL have a `missionId` or be an NPC. Apart from mission monsters and NPCs, the encounter rows of places 1, 3, 7 and 13 SHALL name only these 43 monsters, and no other place SHALL have an encounter row for any of them. The 84 ordinary monsters that these places had before SHALL NOT be in the official content: no monster record, no encounter row, no monster skill row and no other record SHALL refer to them. Mission monsters and NPCs of these places that belong to a mission still in the content SHALL keep their records, encounter rows and skills unchanged, apart from the equipment drops that the `equipment-drops` capability removes.
+The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043` with the names and elements of the table below, and none of them SHALL have a `missionId` or be an NPC. The encounter rows of places 1, 3, 7 and 13 SHALL name only these 43 monsters, and no other place SHALL have an encounter row for any of them. The 84 ordinary monsters that these places had before SHALL NOT be in the official content: no monster record, no encounter row, no monster skill row and no other record SHALL refer to them. The mission monsters and NPCs of these places SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no regular mission」).
 
 #### Scenario: Roster
 
@@ -66,12 +66,6 @@ The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043`
 
 The numbers are the `monster-<n>` ids: 1, 2, 3, 4, 5, 6, 9, 11, 14, 15, 16, 17, 22, 23, 24, 25, 26, 27, 30, 31, 47, 48, 49, 50, 51, 60, 61, 62, 79, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 102, 103, 105, 111, 112, 128, 138, 139, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 219, 226, 254, 267, 286, 291, 339, 400, 401, 403, 404, 406, 408.
 
-#### Scenario: Remaining mission monsters are untouched
-
-- **GIVEN** the mission monster `monster-217` 黑沼法師 of place 3, whose mission `mission-20` is still in the content
-- **WHEN** the official content is loaded
-- **THEN** `monster-217` has the same record, encounter rows and skills as before this change
-
 ### Requirement: Rare monsters of the central continent
 
 `monster-1011` 謎語貓, `monster-1022` 盜墓者, `monster-1033` 熔岩幼龍 and `monster-1043` 水晶王 SHALL have `encounterRate` 85 and `rarity` `Rare`, and SHALL NOT write `hatchable`, so they can hatch from their place's egg. Each SHALL carry the drops of the table below, in that order; none of them is equipment, because the `equipment-drops` capability removed the equipment these monsters carried. The other 39 monsters SHALL have `encounterRate` 0, SHALL NOT write `rarity` or `hatchable`, and SHALL have no drops of their own.
@@ -124,37 +118,6 @@ Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drop
 - **WHEN** the drops are rolled
 - **THEN** only the entries of place 1's drop table are rolled
 
-### Requirement: Missions that depended on the removed monsters leave the content
-
-The 16 regular missions that had a removed ordinary monster as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content, together with the 23 missions that require one of them, directly or through other removed missions, as a prerequisite, together with the 3 missions (`mission-35`, `mission-98`, `mission-182`) that ask for an item only a removed mission gave, and together with the 8 mission monsters that belong only to those missions, with their encounter rows and skill rows. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, and no remaining mission SHALL ask for an item whose only source before this change was a removed mission. Every other remaining mission SHALL be unchanged apart from the retargeted kill targets and the daily pools, and apart from the missions that the `magic-kingdom-monsters` capability later removes or retargets. The items that only the removed missions gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
-
-#### Scenario: Removed missions and mission monsters
-
-- **WHEN** the official content is loaded
-- **THEN** none of the missions and monsters below exists, loading succeeds, and the 8 daily missions are all still there
-
-##### Example: removed records
-
-Missions (`mission-<n>`): 16, 29, 35, 39, 53, 94, 98, 102, 168, 182, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345.
-
-Mission monsters (`monster-<n>`): 410, 429, 430, 431, 432, 439, 440, 441.
-
-#### Scenario: Missions that could no longer be completed are removed too
-
-- **GIVEN** `mission-35` asks for `item-418`, which only the removed `mission-53` gave, `mission-98` asks for `item-505`, which only the removed `mission-102` gave, and `mission-182` asks for `item-419`, which only `mission-35` gave
-- **WHEN** the official content is loaded
-- **THEN** `mission-35`, `mission-98` and `mission-182` are not in it, and no remaining mission asks for `item-418`, `item-505` or `item-419`
-
-#### Scenario: The main quest chain stays
-
-- **WHEN** the official content is loaded
-- **THEN** `mission-104` to `mission-110` and `mission-201` exist with the prerequisites they had before
-
-#### Scenario: No mission gives a pet
-
-- **WHEN** the official content is loaded
-- **THEN** no mission has a pet reward: of the four that had one, `mission-168` and `mission-265` are removed by this capability and `mission-73` and `mission-312` by the `magic-kingdom-monsters` capability
-
 ### Requirement: Daily pools use the redesigned monsters
 
 The pools of the daily missions SHALL follow the same rule as before with the new roster: the pet pools of `mission-223` (places 1 to 4) and `mission-225` (places 5 to 8) SHALL list, in the order of `monsters.json`, every monster of those places that has `encounterRate` 0, no `missionId` and is not an NPC; the kill pools of `mission-271` (places 3 and 4) and `mission-273` (places 7 and 13) SHALL list the same kind of monsters of their places, each with the counts 5, 6 and 7 in turn. The kill pool of `mission-222` SHALL keep its 8 entries, order and counts, with `monster-1` replaced by `monster-1001`, `monster-49` by `monster-1003`, `monster-22` by `monster-1021` and `monster-26` by `monster-1015`; its two entries of place 2 are set by the `magic-kingdom-monsters` capability. The titles, levels and rewards of the daily missions SHALL NOT change.
@@ -178,3 +141,17 @@ The pools of the daily missions SHALL follow the same rule as before with the ne
 
 - **WHEN** the daily pools are read
 - **THEN** none of them names `monster-1011`, `monster-1022`, `monster-1033` or `monster-1043`
+
+## REMOVED Requirements
+
+### Requirement: Missions that depended on the removed monsters leave the content
+
+**Reason**: The official content no longer holds any regular mission, so there is nothing left to say about which of them stay.
+
+**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no regular mission」, covers every regular mission, mission monster and mission recipe. Saved mission records are skipped as before; no data migration is needed.
+
+### Requirement: Four missions fight the redesigned monsters
+
+**Reason**: `mission-104`, `mission-105`, `mission-108` and `mission-340` leave the official content with every other regular mission.
+
+**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no regular mission」. The rule that a win over a kill target counts for an open mission stays in the `missions` and `mission-objectives` capabilities.

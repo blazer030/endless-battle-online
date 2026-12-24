@@ -2,7 +2,7 @@
 
 ### Requirement: Official content comes from the WOG 4.5 records
 
-The official content files in `backend/content/` SHALL be the only source of the game's content and SHALL be edited directly; no script SHALL regenerate them from `docs/research/wog45/data/*.json`, from which they were first imported. Records that came from the original data SHALL use ids of the form `<kind>-<original id>` (`monster-1`, `item-660`, `job-6`, `skill-<id of level 1 row>`, `mission-1`, `recipe-1`, `honour-1`, `mercenary-1`). Item variants that share a name SHALL remain separate records. The ordinary monsters of places 1, 3, 7 and 13 are the exception: they SHALL be the redesigned monsters of the `central-continent-monsters` capability instead of the original records, and the original ordinary monsters of those places SHALL NOT be in the official content. The same SHALL hold for places 2, 8, 12 and 15 and the redesigned monsters of the `magic-kingdom-monsters` capability, and the original global monster 192 不死小白 SHALL NOT be in the official content. The drops of an imported monster SHALL be the drops of its original record that are not equipment (capability `equipment-drops`).
+The official content files in `backend/content/` SHALL be the only source of the game's content and SHALL be edited directly; no script SHALL regenerate them from `docs/research/wog45/data/*.json`, from which they were first imported. Records that came from the original data SHALL use ids of the form `<kind>-<original id>` (`monster-1`, `item-660`, `job-6`, `skill-<id of level 1 row>`, `mission-222`, `recipe-1`, `honour-1`, `mercenary-1`). Item variants that share a name SHALL remain separate records. The ordinary monsters of places 1, 3, 7 and 13 are the exception: they SHALL be the redesigned monsters of the `central-continent-monsters` capability instead of the original records, and the original ordinary monsters of those places SHALL NOT be in the official content. The same SHALL hold for places 2, 8, 12 and 15 and the redesigned monsters of the `magic-kingdom-monsters` capability, and the original global monster 192 不死小白 SHALL NOT be in the official content. The original regular missions, the monsters that belong to a mission, the NPCs and the recipes with a mission prerequisite SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no regular mission」); of the original missions only the 8 daily missions SHALL be in it. The drops of an imported monster SHALL be the drops of its original record that are not equipment (capability `equipment-drops`).
 
 #### Scenario: A regular monster keeps its original values
 
@@ -26,11 +26,11 @@ The official content files in `backend/content/` SHALL be the only source of the
 - **WHEN** the official content is loaded
 - **THEN** job `job-6` is a tier 1 job whose strength growth is `[2, 3]`
 
-#### Scenario: A delivery mission keeps its original goal and reward
+#### Scenario: Only the daily missions come from the original missions
 
-- **GIVEN** the original mission 1 製作漁網 that needs one 蜘蛛絲 (item 331) and rewards one 白色布料 (item 342)
+- **GIVEN** the original mission 1 製作漁網 and the original daily mission 222
 - **WHEN** the official content is loaded
-- **THEN** mission `mission-1` is titled 製作漁網, delivers one `item-331`, and rewards one `item-342`
+- **THEN** it has no `mission-1`, it has `mission-222` titled `[每日]治安維持任務`, and its only missions are `mission-222` to `mission-225` and `mission-271` to `mission-274`
 
 #### Scenario: No import script
 
@@ -129,37 +129,9 @@ The import SHALL write the original skills of each imported monster that is stil
 
 ### Requirement: Missions, monsters and recipes use the extended rules
 
-The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475`, `monster-476`, `monster-479`, `monster-480`, `monster-481`, `monster-483`, `monster-485` and `monster-490`, the mission monsters of eight of those missions, and except the missions, ordinary monsters and mission monsters that the `central-continent-monsters` and `magic-kingdom-monsters` capabilities remove. Every recipe SHALL be imported except `recipe-174` to `recipe-196`, the 23 recipes with a mission prerequisite, which the `magic-kingdom-monsters` capability removes with the missions they require. A skill condition SHALL be kept for an imported mission whose original data has one that can be used; while the `missions` capability keeps every such mission out of the content, the official content SHALL have no mission with `requiredSkill`. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules, the kill targets of `mission-104`, `mission-105`, `mission-108` and `mission-340` and the daily pools, which the `central-continent-monsters` capability sets, the kill targets of `mission-106`, `mission-107`, `mission-292` and `mission-293`, the pet that `mission-292` asks for and the daily pools, which the `magic-kingdom-monsters` capability sets, and the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: a mission that gives a pet SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported. The official content has no mission with a pet reward and no recipe with a mission prerequisite while the missions removed by the `magic-kingdom-monsters` capability, among them `mission-73` and `mission-312`, stay out of it.
+The official content SHALL hold none of the original regular missions, none of the original monsters that belong to a mission, none of the original NPCs and none of `recipe-174` to `recipe-196`, the 23 recipes with a mission prerequisite (capability `magic-kingdom-monsters`, 「The official content has no regular mission」). What the import wrote for those records from the original data (several kill targets, pet objectives, skill conditions, NPCs with a cleaned message, mission monsters that are not a kill target, recipe prerequisites, pet rewards) is therefore not in the official content; the rules for such records stay with the `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites` capabilities, and `gaps.md` SHALL keep what it lists about the original missions, monsters and recipes. The official content SHALL have no mission with `requiredSkill`, no mission with a pet reward and no recipe with `requiredMissionId`.
 
-#### Scenario: Several kill targets are imported
-
-- **GIVEN** the original mission 202 with the targets 299 ×7 and 304 ×8
-- **WHEN** the import runs
-- **THEN** `mission-202` has the two in `kills`, in the original order
-
-#### Scenario: A pet objective is imported
-
-- **GIVEN** the original mission 85 asking for the pet 206
-- **WHEN** the import runs
-- **THEN** `mission-85` has `deliverPet` set to `monster-206`
-
-#### Scenario: No official mission has a skill condition for now
-
-- **GIVEN** the four original missions with a usable skill condition, `mission-328`, `mission-331`, `mission-334` and `mission-337`, are all kept out of the content by the `missions` capability
-- **WHEN** `JsonGameContent.Load` reads `backend/content`
-- **THEN** no mission has `requiredSkill`
-
-#### Scenario: A skill condition that cannot be used is listed
-
-- **GIVEN** the original mission 325 requiring 戰意驅使, which was not imported
-- **WHEN** the import runs
-- **THEN** `gaps.md` lists that field under mission 325, and no mission of the content has `requiredSkill`; `mission-325` itself is out of the content with the missions the `magic-kingdom-monsters` capability removes
-
-#### Scenario: An NPC is imported with a cleaned message
-
-- **GIVEN** the original monster 268 瑪琳 with level 0, and a message containing the literal text `rn` where line breaks were
-- **WHEN** the import runs
-- **THEN** `monster-268` has `npc` true and `missionId` `mission-135`, and `npcMessage` has a single space in place of each run of `rn`
+Every other original monster SHALL be imported except 287 (a place that is not on the map) and except the ordinary monsters that the `central-continent-monsters` and `magic-kingdom-monsters` capabilities remove; a monster whose original record has no sub-places SHALL have an encounter row in each sub-place of its place. Every other original recipe SHALL be imported. The original values of content already imported SHALL NOT change, apart from the daily pools, which the `central-continent-monsters` and `magic-kingdom-monsters` capabilities set, and the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier, and `gaps.md` SHALL list the original multipliers as not imported.
 
 #### Scenario: Monsters without sub-places are imported
 
@@ -167,48 +139,26 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 - **WHEN** the import runs
 - **THEN** `monster-399` is in `monsters.json` and `encounters.json` has a row for it in each of the four sub-places of place 6
 
-#### Scenario: A mission monster that is not a target is imported
+#### Scenario: The records of the original missions are not in the official content
 
-- **GIVEN** the original monster 434 belonging to mission 267, which targets monster 438
-- **WHEN** the import runs
-- **THEN** the import writes `monster-434` with `missionId` `mission-267`; the official content has neither, because `mission-267` is out of the content with the missions the `magic-kingdom-monsters` capability removes
-
-#### Scenario: No official recipe has a mission prerequisite for now
-
-- **GIVEN** the 23 original recipes with a mission prerequisite, 174 to 196, which require mission 313 or mission 317
+- **GIVEN** the original mission 202 with two kill targets, the original mission 85 asking for the pet 206, the original NPC 268 瑪琳 of mission 135, the original monster 434 of mission 267 and the original recipe 174 requiring mission 317
 - **WHEN** `JsonGameContent.Load` reads `backend/content`
-- **THEN** the content has none of `recipe-174` to `recipe-196` and no recipe has `requiredMissionId`
+- **THEN** loading succeeds, the content has no `mission-202`, `mission-85`, `mission-135`, `mission-267` or `mission-317`, no `monster-268` or `monster-434`, and none of `recipe-174` to `recipe-196`
 
-#### Scenario: No official mission gives a pet for now
+#### Scenario: No official mission has a skill condition, a pet reward or a locked recipe
 
-- **GIVEN** the original missions 73 and 312, the last two with a pet reward, are removed by the `magic-kingdom-monsters` capability
 - **WHEN** `JsonGameContent.Load` reads `backend/content`
-- **THEN** no mission has `rewards.pet`, loading succeeds, and `gaps.md` still lists the multiplier 530 under mission 312
+- **THEN** no mission has `requiredSkill`, no mission has `rewards.pet`, and no recipe has `requiredMissionId`
+
+#### Scenario: gaps.md keeps its notes on the original missions
+
+- **WHEN** `docs/research/wog45/gaps.md` is read
+- **THEN** it still lists the skill condition under mission 325 and the multiplier 530 under mission 312, as before the regular missions left the content
 
 #### Scenario: A pet reward level above 200 is refused
 
 - **WHEN** content is loaded with a mission whose `rewards.pet.level` is 530
 - **THEN** loading fails with a `GameContentException` naming that mission
-
-#### Scenario: The 忙碌的一天 missions and their monster are left out
-
-- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
-- **THEN** the content has no `mission-331`, `mission-332` or `mission-333` and no `monster-483`; `monster-482`, the kill target of the removed `mission-332`, was an ordinary monster of place 12 and left the content with the `magic-kingdom-monsters` capability
-
-#### Scenario: The 希望之歌．狂氣之舞 missions and their monster are left out
-
-- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
-- **THEN** the content has no `mission-334`, `mission-335` or `mission-336` and no `monster-485`; `monster-183` and `monster-484`, ordinary monsters of place 12, left the content with the `magic-kingdom-monsters` capability
-
-#### Scenario: The 時光之流，真理之鑰 missions and their monsters are left out
-
-- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
-- **THEN** the content has no `mission-328`, `mission-329` or `mission-330` and no `monster-479`, `monster-480` or `monster-481`, `encounters.json` and `monster-skills.json` have no row for those three monsters, and `monster-163`, the kill target of the removed `mission-328` and an ordinary monster of place 12, left the content with the `magic-kingdom-monsters` capability
-
-#### Scenario: The 輝煌都市傳說 missions and their monster are left out
-
-- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
-- **THEN** the content has no `mission-337`, `mission-338` or `mission-339` and no `monster-490`, `encounters.json` and `monster-skills.json` have no row for that monster, and `monster-194` and `monster-484`, the kill targets of the removed `mission-337` and `mission-338` and ordinary monsters of place 12, left the content with the `magic-kingdom-monsters` capability
 
 ### Requirement: Data the rules cannot use is listed
 
@@ -271,17 +221,17 @@ The official content SHALL load without errors after every import.
 
 ### Requirement: Capture content is left out and region eggs are kept custom content
 
-The official content SHALL NOT hold the original capture items `item-258` 捕捉器, `item-1837` 強力捕捉器 and `item-2236` 魔法捕捉器, the exchange `honour-135`, the mission `mission-341` 新人入門2, or the mission `mission-268` 捕捉行動 with its mission monster `monster-435` 龍人逃犯 and that monster's encounter rows, because the game has no capture; `mission-269` 破局的契機, whose prerequisite became `mission-267` when `mission-268` was left out, is itself out of the official content with the missions the `magic-kingdom-monsters` capability removes; `gaps.md` SHALL list them as original records that are not imported, with that reason. The custom item `pet-egg` and the custom exchange `honour-pet-egg` SHALL be removed from the official content and from the "kept custom content" section of `gaps.md`. The 21 region eggs `region-egg-1` to `region-egg-21` SHALL be kept custom content and SHALL appear in that section with their reason. The mission `mission-223` SHALL be titled `[每日]寵物徵集任務`; every other mission SHALL keep its original title and description.
+The official content SHALL NOT hold the original capture items `item-258` 捕捉器, `item-1837` 強力捕捉器 and `item-2236` 魔法捕捉器, the exchange `honour-135`, the mission `mission-341` 新人入門2, or the mission `mission-268` 捕捉行動 with its mission monster `monster-435` 龍人逃犯 and that monster's encounter rows, because the game has no capture; `mission-269` 破局的契機, whose prerequisite became `mission-267` when `mission-268` was left out, is itself out of the official content with the missions the `magic-kingdom-monsters` capability removes; `gaps.md` SHALL list them as original records that are not imported, with that reason. The custom item `pet-egg` and the custom exchange `honour-pet-egg` SHALL be removed from the official content and from the "kept custom content" section of `gaps.md`. The 21 region eggs `region-egg-1` to `region-egg-21` SHALL be kept custom content and SHALL appear in that section with their reason. The mission `mission-223` SHALL be titled `[每日]寵物徵集任務`; every other mission still in the content SHALL keep its original title and description.
 
 #### Scenario: Capture records are absent
 
 - **WHEN** the official content is loaded
 - **THEN** it has no item `item-258`, `item-1837`, `item-2236` or `pet-egg`, no exchange `honour-135` or `honour-pet-egg`, no mission `mission-341` or `mission-268`, and no monster `monster-435`, and no remaining record refers to any of them
 
-#### Scenario: The first tutorial mission stays
+#### Scenario: No tutorial mission is left
 
 - **WHEN** the official content is loaded
-- **THEN** `mission-340` 新人入門1 is present and no mission has `mission-341` as its prerequisite, and the content has no `mission-267` and no `mission-269`
+- **THEN** it has no `mission-340` 新人入門1, which left with every other regular mission, and no `mission-341`, `mission-267` or `mission-269`
 
 #### Scenario: gaps.md records the change
 

@@ -21,7 +21,7 @@ The game SHALL NOT offer a depot or a bank. `GET /api/depot`, `POST /api/depot/s
 
 ### Requirement: Earlier bag items become tickets
 
-The content SHALL NOT define the earlier bag items `item-455` (2格背包), `item-456` (3格背包), `item-533` (4格背包), `item-542` (薩佈雷5格背包) and `item-1332` (愛德華6格背包). When the database is migrated, every bag stack of those items SHALL become a stack of `bag-expansion-ticket` with the same quantity. The reward of `mission-138` SHALL give `bag-expansion-ticket` ×1 in place of the earlier bag item; `mission-208`, the other mission that rewarded one, left the content with the `magic-kingdom-monsters` capability.
+The content SHALL NOT define the earlier bag items `item-455` (2格背包), `item-456` (3格背包), `item-533` (4格背包), `item-542` (薩佈雷5格背包) and `item-1332` (愛德華6格背包). When the database is migrated, every bag stack of those items SHALL become a stack of `bag-expansion-ticket` with the same quantity. No mission of the official content rewards one: `mission-138` and `mission-208`, which rewarded `bag-expansion-ticket` ×1 in place of the earlier bag item, left the content with every other regular mission (capability `magic-kingdom-monsters`).
 
 #### Scenario: Held earlier bags
 
@@ -31,4 +31,4 @@ The content SHALL NOT define the earlier bag items `item-455` (2格背包), `ite
 #### Scenario: Mission reward
 
 - **WHEN** the content is loaded
-- **THEN** `mission-138` rewards `bag-expansion-ticket` ×1 and `item-429` ×1, and there is no `mission-208`
+- **THEN** there is no `mission-138` and no `mission-208`, and no mission rewards an earlier bag item
