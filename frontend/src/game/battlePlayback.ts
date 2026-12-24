@@ -176,7 +176,7 @@ export class BattlePlayback {
     return due.map((scheduled) => scheduled.item)
   }
 
-  // 最後收到的間隔或住宿（播過或還在佇列都算）；移動後丟掉佇列仍留著，舞台靠它接著倒數
+  // 最後收到的間隔或住宿（播過或還在佇列都算）；移動後丟掉佇列仍留著，舞台靠它判斷是不是還在住宿
   get lastWait(): WaitEvent | null {
     return this.lastReceivedWait
   }
@@ -186,8 +186,8 @@ export class BattlePlayback {
     return this.timelineEnd
   }
 
-  // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出要接著倒數的等待（null 是「下一場」）。
-  // 舞台上還有東西在播或在等時不接，牌子交給播放的事件；只剩傭兵戰報或摘要那行時照樣接
+  // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出在等什麼（只有住宿有牌子；null 是伺服器沒說）。
+  // 舞台上還有東西在播或在等時不接，舞台照播放的事件走；只剩傭兵戰報或摘要那行時照樣接
   resumeWait(response: AdvanceVo, nowMilliseconds: number): ResumedWait | null {
     const secondsLeft = response.waitSecondsLeft
     if (response.events.length > 0 || secondsLeft <= 0) return null

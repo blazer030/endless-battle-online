@@ -591,7 +591,7 @@ const moveAway = async () => {
 }
 
 const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?? null
-// 舞台上沒有牌子（住宿牌或倒數）
+// 舞台上沒有牌子（住宿牌）
 const expectNoPlate = () =>
   expect(document.querySelector(".adventure-stage [role=status]")).toBeNull()
 // 住宿中的舞台：主角的位置立刻是床
