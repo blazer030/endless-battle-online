@@ -391,7 +391,7 @@ While a rest is shown, the hero's sprite and shadow SHALL be replaced by the sha
 | A rest without defeat is played | The hero fades out and the bed fades in over 350 milliseconds, beginning when the rest event is played. |
 | A rest after a defeat | The hero shows its down frame first; the same 350-millisecond change begins 1600 milliseconds after the defeating strike lands, which is 1825 milliseconds after the defeat event. |
 | A rest played while an escape is still being shown | The change begins when the hero has come back and turned, 2600 milliseconds after the escape event, or when the rest event is played if that is later. |
-| A rest played while a timeout's seal is still shown | The change begins when the seal is gone, 1400 milliseconds after the timeout event, or when the rest event is played if that is later. |
+| A rest played while a timeout's seal is still shown | The change begins when the seal is gone, 1400 milliseconds after the timeout event, or when the rest event is played if that is later. The rest's plate is shown from the same moment, not while the seal is shown. |
 | The stage resumes into a rest (after a move, on entering the screen, on returning to the foreground) | The bed is shown at once without the change, whether or not the rest follows a defeat. |
 | The rest ends: the next encounter or NPC encounter is played | The bed fades out over 350 milliseconds and the hero shows its idle frame at its standing place. |
 
