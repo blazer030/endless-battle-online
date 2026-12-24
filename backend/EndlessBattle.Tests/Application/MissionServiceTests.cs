@@ -354,8 +354,8 @@ public class MissionServiceTests
         }
     }
 
-    // 規格 missions「The official missions grant no skill for now」：給技能的任務與牽連的任務從正式內容拿掉後，
-    // 存檔裡指到它們的紀錄（進行中的 mission-286、完成的 mission-258）不出現在任務板、不出錯，紀錄也不刪
+    // 規格 magic-kingdom-monsters「A saved record of a removed mission is skipped」：正式內容沒有任務，
+    // 存檔裡的紀錄（進行中的 mission-1 與每日任務 mission-222、完成的 mission-258）不出現在任務板、不出錯，紀錄也不刪
     [Fact]
     public async Task Records_of_removed_missions_are_ignored()
     {
@@ -363,14 +363,14 @@ public class MissionServiceTests
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-10", Level = 6000 }, CancellationToken);
         await SeedAsync(character,
-            Active("mission-286"),
+            Active("mission-1"),
+            Active("mission-222") with { DailyPeriod = Today },
             new MissionRecord("mission-258", MissionState.Completed, [0], null, Now.AddHours(-2), Now.AddHours(-1)));
 
         var board = await official.GetBoardAsync(AccountId, CancellationToken);
 
-        string[] removed = ["mission-258", "mission-286"];
-        Assert.DoesNotContain(board.Available.Concat(board.Active).Concat(board.Completed), entry => removed.Contains(entry.Definition.Id));
-        Assert.Equal(2, (await RecordsAsync(character)).Count);
+        Assert.Empty(board.Available.Concat(board.Active).Concat(board.Completed));
+        Assert.Equal(3, (await RecordsAsync(character)).Count);
     }
 
     // 交付清掉 test-ore 那一格，獎勵 safe-refine-stone 才放得進去

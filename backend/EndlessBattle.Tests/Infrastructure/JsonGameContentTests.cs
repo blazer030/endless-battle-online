@@ -2172,7 +2172,6 @@ public class JsonGameContentTests
     // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
     // 正式內容沒有 ProficiencyBook、21 本不是道具，怪物與地點都不掉；留下的三本是材料、各自還有掉落來源
     // （魔導心得書由水晶之間的地點掉落，另外兩本由怪物掉落；規格 central-continent-monsters 把舊怪的掉落併進地點）。
-    // 任務 258、260 暫時移除（規格 missions「The official missions grant no skill for now」），現在只剩 259 要交獸師心得書
     [Fact]
     public void 正式內容沒有心得書種類()
     {
@@ -2194,8 +2193,6 @@ public class JsonGameContentTests
         Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
         Assert.Equal([13], content.AllPlaces.Where(place => place.Drops.Any(drop => drop.ItemId == "item-1855")).Select(place => place.Id));
         Assert.Equal(["item-1859", "item-1860"], kept.Where(monsterDrops.Contains));
-        var delivered = content.AllMissions.SelectMany(mission => mission.Deliver).Select(item => item.ItemId).Intersect(kept);
-        Assert.Equal(["item-1860"], delivered);
     }
 
     private static string Replace(string json, string validField, string invalidField)

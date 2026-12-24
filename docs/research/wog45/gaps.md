@@ -324,6 +324,12 @@
 - 王者之路（地點 7）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-79`、`monster-82`、`monster-83`、`monster-84`、`monster-85`、`monster-86`、`monster-87`、`monster-88`、`monster-89`、`monster-90`、`monster-91`、`monster-92`、`monster-93`、`monster-94`、`monster-95`、`monster-96`、`monster-97`、`monster-98`、`monster-99`、`monster-111`、`monster-112`、`monster-128`、`monster-286`、`monster-291`、`monster-400`、`monster-403`、`monster-406`
 - 水晶之間（地點 13）的舊一般怪（連同遭遇列與技能列；掉落併進地點的掉落表或稀有怪）：`monster-166`、`monster-167`、`monster-168`、`monster-169`、`monster-170`、`monster-171`、`monster-172`、`monster-173`、`monster-174`、`monster-175`、`monster-176`、`monster-177`、`monster-178`、`monster-179`、`monster-180`、`monster-219`、`monster-254`、`monster-267`、`monster-339`、`monster-401`、`monster-404`、`monster-408`
 
+## 魔法王國怪物重做移出的紀錄
+
+匯入過、後來因為魔法王國四個地點的怪物重做（magic-kingdom-monsters）而移出正式內容的紀錄；任務的清單與原本的內容見 `docs/spectra/changes/magic-kingdom-monsters/removed-missions.md`（封存後在 archive 底下）。這些紀錄不列進上面各節「沒有匯入的紀錄」的表。
+
+- 任務、任務怪與帶任務前置的配方整類移出，不逐筆列：全部 275 個任務（一般 267 個、每日 8 個）、88 隻屬於任務的怪物與 NPC（連同遭遇列與技能列）、`recipe-174`～`recipe-196` 這 23 個配方。原因：怪物重做後擊殺目標與要交的道具大多對不上，等怪物都分配好再重新安排任務；任務的規則不變，上面「任務」「怪物」「配方」各節的記載也留著
+
 ## 保留的自訂內容
 
 - `stone-box` 魔石寶箱：原版寶石箱的分級對不上本作寶箱（只開 boxClass 1），沒有匯入

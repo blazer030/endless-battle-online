@@ -14,14 +14,6 @@ public class CentralContinentMonstersTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    // 規格「removed records」：直接用到舊怪的 16 個、以它們為前置的 23 個、要交的道具失去來源的 3 個，與只為它們存在的 8 隻任務怪
-    public static readonly string[] RemovedMissionIds =
-        [.. new[] { 16, 29, 35, 39, 53, 94, 98, 102, 168, 182, 183, 192, 219, 227, 228, 230, 231, 233, 234, 235, 236, 237, 261, 262, 263, 264, 265,
-            275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 342, 343, 344, 345 }.Select(number => $"mission-{number}")];
-
-    public static readonly string[] RemovedMissionMonsterIds =
-        [.. new[] { 410, 429, 430, 431, 432, 439, 440, 441 }.Select(number => $"monster-{number}")];
-
     // 規格「removed ordinary monsters」：依地點分行（中央平原、黑暗沼澤）
     public static readonly string[] RemovedOrdinaryMonsterIds =
         [.. new[] { 1, 2, 3, 4, 5, 6, 9, 11, 14, 47, 48, 49, 50, 51, 100, 138, 226,
@@ -121,23 +113,6 @@ public class CentralContinentMonstersTests
         Assert.All(redesigned, monster => Assert.Contains($"`{monster.Id}`", kept));
     }
 
-    // 規格「Removed missions and mission monsters」「Missions that could no longer be completed are removed too」「The main quest chain stays」
-    [Fact]
-    public void RemovedMissions_AndTheirMissionMonsters_AreGone()
-    {
-        Assert.Equal((42, 8), (RemovedMissionIds.Length, RemovedMissionMonsterIds.Length));
-        Assert.DoesNotContain(Content.AllMissions, mission => RemovedMissionIds.Contains(mission.Id));
-        Assert.DoesNotContain(Content.AllMonsters, monster => RemovedMissionMonsterIds.Contains(monster.Id));
-        Assert.DoesNotContain(Content.AllEncounters, row => RemovedMissionMonsterIds.Contains(row.MonsterId));
-        Assert.DoesNotContain(Content.AllMissions, mission =>
-            RemovedMissionIds.Contains(mission.Requirements.PrerequisiteId) || RemovedMissionIds.Contains(mission.Requirements.ConflictsWith));
-        Assert.DoesNotContain(Content.AllMissions, mission => mission.Deliver.Any(item => item.ItemId is "item-418" or "item-505" or "item-419"));
-        Assert.Equal(8, Content.AllMissions.Count(mission => mission.Daily));
-        Assert.Equal(
-            [null, "mission-104", "mission-105", "mission-106", "mission-107", "mission-108", "mission-109", "mission-110"],
-            new[] { 104, 105, 106, 107, 108, 109, 110, 201 }.Select(number => Content.GetMission($"mission-{number}").Requirements.PrerequisiteId));
-    }
-
     public static TheoryData<int> Places => [.. CentralContinentTables.Places.Keys];
 
     private static string[] Lines(string table) => table.Split('\n');
@@ -235,24 +210,7 @@ public class CentralContinentMonstersTests
         Assert.Equal(CentralContinentTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
     }
 
-    // 規格「Remaining mission monsters are untouched」：任務還在的風神獸，紀錄、遭遇列與技能列和動工前（7116dc33）相同
-    [Fact]
-    public void RemainingMissionMonster_IsUntouched()
-    {
-        var monster = Content.GetMonster("monster-283");
-
-        Assert.Equal(("風神獸", "mission-152", 5, 35), (monster.Name, monster.MissionId, monster.Element, monster.Meet));
-        Assert.Equal((148_803, 5_850, 5_200, 6_200, 1_800, 1_900),
-            (monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack, monster.Defense, monster.MagicDefense));
-        Assert.Equal((1_450, 1_160, 4_200, 1_450, 610_218, 1_786),
-            (monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit, monster.Experience, monster.Money));
-        Assert.Empty(monster.Drops);
-        Assert.Equal(["skill-113 3 13", "skill-183 1 13"], monster.Skills.Select(skill =>
-            $"{skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}"));
-        Assert.Equal([new EncounterRow(1, 2, "monster-283", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-283"));
-    }
-
-    // 規格「Roster」：地點自己的遭遇列裡，不屬於任務的怪只有重做的這些；
+    // 規格「Roster」：地點自己的遭遇列裡只有重做的這些怪；
     // 全域怪不死小白的紀錄與那一列都還在
     [Theory]
     [InlineData(1)]
@@ -261,8 +219,7 @@ public class CentralContinentMonstersTests
     [InlineData(13)]
     public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
     {
-        var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId && Content.GetMonster(row.MonsterId).MissionId is null)
-            .Select(row => row.MonsterId).ToHashSet();
+        var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId).Select(row => row.MonsterId).ToHashSet();
 
         Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(ordinary.Contains));
         Assert.Equal("不死小白", Content.GetMonster("monster-192").Name);
@@ -303,48 +260,7 @@ public class CentralContinentMonstersTests
         Assert.Equal(chance, Math.Round(drops.Skip(1).Sum(drop => 1.0 / drop.Topr), 5));
     }
 
-    // 規格「kill targets」：只換擊殺目標；標題、敘述、等級照原版紀錄，前置與報酬不變
-    [Theory]
-    [InlineData("mission-340", "monster-1001", 5, null, 1500, null)]
-    [InlineData("mission-104", "monster-1006", 10, null, 0, "item-224:5")]
-    [InlineData("mission-105", "monster-1008", 10, "mission-104", 1500, null)]
-    [InlineData("mission-108", "monster-1016", 10, "mission-107", 0, "item-391:1")]
-    public void RetargetedMissions_FightTheRedesignedMonsters(
-        string missionId, string monsterId, int count, string? prerequisiteId, long money, string? item)
-    {
-        var mission = Content.GetMission(missionId);
-        using var source = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/missions.json")));
-        var original = source.RootElement.EnumerateArray().Single(record => $"mission-{record.GetProperty("id").GetInt32()}" == missionId);
-
-        Assert.Equal([new KillTarget(monsterId, count)], mission.Kills);
-        Assert.Equal(0, Content.GetMonster(monsterId).Meet);
-        Assert.Equal(
-            (original.GetProperty("subject").GetString(), original.GetProperty("body").GetString()!.Trim(), original.GetProperty("level").GetInt32()),
-            (mission.Title, mission.Description.Trim(), mission.Level));
-        Assert.Equal((prerequisiteId, money), (mission.Requirements.PrerequisiteId, mission.Rewards.Money));
-        Assert.Equal(item is null ? [] : [item], mission.Rewards.Items.Select(reward => $"{reward.ItemId}:{reward.Quantity}"));
-    }
-
-    // 規格「Missions with a pet reward」
-    [Fact]
-    public void PetRewardMissions_AreExactlyTwo() =>
-        Assert.Equal(["mission-73", "mission-312"], Content.AllMissions.Where(mission => mission.Rewards.Pet is not null).Select(mission => mission.Id));
-
-    // 規格「The central continent has 43 redesigned monsters」「Removed missions and mission monsters」：和 2026-12-22 動工前的數字相差多少
-    [Fact]
-    public void Totals_ChangeByTheExpectedDifferences()
-    {
-        var missionMonsters = Content.AllMonsters.Count(monster => monster.MissionId is not null);
-
-        // 任務、任務怪、怪物、一般怪、遭遇列、怪物技能列、技能
-        Assert.Equal(
-            (317 - 42, 96 - 8, 451 - 49, 355 - 41, 820 - 114, 638 - 106, 127 + 11 + 19),
-            (Content.AllMissions.Count, missionMonsters, Content.AllMonsters.Count, Content.AllMonsters.Count - missionMonsters,
-                Content.AllEncounters.Count, Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllSkills.Count));
-    }
-
-    // 規格「The old ordinary monsters are gone」：任何一個內容檔（怪物、遭遇列、技能列、任務、掉落、每日池）都沒有它們的編號
+    // 規格「The old ordinary monsters are gone」：任何一個內容檔（怪物、遭遇列、技能列、任務、掉落）都沒有它們的編號
     [Fact]
     public void OldOrdinaryMonsters_AreGoneEverywhere()
     {
@@ -385,33 +301,5 @@ public class CentralContinentMonstersTests
             var sources = Content.GetPlace(entry.Key).Drops.Concat(rare.Drops).Select(drop => drop.ItemId).ToHashSet();
             Assert.Empty(entry.Value.Except(sources));
         });
-    }
-
-    private static IEnumerable<string> DailyTargets(MissionDefinition mission) => [.. mission.DailyPets, .. mission.DailyKills.Select(kill => kill.MonsterId)];
-
-    // 規格「central continent monsters in the pools」：重做的怪排在其他地點的怪後面
-    [Theory]
-    [InlineData("mission-223", 1001, 1010, 1012, 1021, 1)]
-    [InlineData("mission-225", 1023, 1032, 0, -1, 1)]
-    [InlineData("mission-271", 1012, 1021, 0, -1, 3)]
-    [InlineData("mission-273", 1023, 1032, 1034, 1042, 3)]
-    public void DailyPools_EndWithTheRedesignedMonsters(string missionId, int first, int last, int nextFirst, int nextLast, int entriesEach)
-    {
-        var targets = DailyTargets(Content.GetMission(missionId)).ToList();
-        var expected = Enumerable.Range(first, last - first + 1).Concat(Enumerable.Range(nextFirst, nextLast - nextFirst + 1))
-            .SelectMany(number => Enumerable.Repeat($"monster-{number}", entriesEach)).ToList();
-
-        Assert.Equal(expected, targets.TakeLast(expected.Count));
-        Assert.DoesNotContain(targets.SkipLast(expected.Count), CustomContent.IsRedesignedMonster);
-    }
-
-    // 規格「Rare monsters are not in the pools」
-    [Fact]
-    public void RareMonsters_AreNotInTheDailyPools()
-    {
-        var rare = CentralContinentTables.Places.Values.Select(table => table.RareMonster).ToHashSet();
-
-        Assert.Equal(4, rare.Count);
-        Assert.DoesNotContain(Content.AllMissions.Where(mission => mission.Daily).SelectMany(DailyTargets), rare.Contains);
     }
 }

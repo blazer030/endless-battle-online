@@ -1,3 +1,5 @@
+using EndlessBattle.Api.Endpoints;
+using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -74,5 +76,44 @@ public class MagicKingdomMonstersTests
         var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
 
         Assert.All(SkillIds, skillId => Assert.Contains($"`{skillId}`", kept));
+    }
+
+    // 規格「No mission is left」「records that are gone」：任務、任務怪、NPC、帶任務前置的配方都不在正式內容，另外抽查幾筆的編號
+    [Fact]
+    public void OfficialContent_HasNoMission()
+    {
+        Assert.Empty(Content.AllMissions);
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.MissionId is not null || monster.Npc);
+        Assert.DoesNotContain(Content.AllRecipes, recipe => recipe.RequiredMissionId is not null);
+        Assert.Equal(193 - 23, Content.AllRecipes.Count);
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Id is "monster-253" or "monster-268");
+        Assert.DoesNotContain(Content.AllRecipes, recipe => recipe.Id == "recipe-174");
+    }
+
+    // 規格「The mission board is empty」
+    [Theory]
+    [InlineData(1)]
+    [InlineData(50)]
+    [InlineData(6000)]
+    public void MissionBoard_IsEmptyWithTheOfficialContent(int level)
+    {
+        var now = new DateTimeOffset(2026, 12, 24, 3, 0, 0, TimeSpan.Zero);
+        var hero = TestCharacters.Default(1, "測試者", 1, 1, now) with { JobId = "job-6", Level = level };
+
+        var response = MissionEndpoints.ToResponse(MissionBoard.Build(hero, Content.AllMissions, [], new Dictionary<string, int>(), now), Content);
+
+        Assert.Empty(response.Available.Concat(response.Active).Concat(response.Completed));
+        Assert.Null(response.FirstDailyLevel);
+    }
+
+    // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
+    [Fact]
+    public void Totals_ChangeByTheExpectedDifferences()
+    {
+        // 任務、怪物、遭遇列、怪物技能列、配方、技能
+        Assert.Equal(
+            (275 - 275, 402 - 88, 706 - 140, 532 - 132, 193 - 23, 138 + 19),
+            (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
+                Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }
 }
