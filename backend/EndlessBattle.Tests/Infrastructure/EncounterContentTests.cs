@@ -69,7 +69,7 @@ public class EncounterContentTests
     private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
 
     // 搬遷的驗收（tasks 2.1）：每隻怪物在原版紀錄（docs/research/wog45）的每個分區各一列、等級 1 到 1；
-    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱對照 world.json 的分區順序。
+    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱照原版地點的分區順序（places.json）換成編號，地點改過名也對得上。
     // 中央大陸重做的怪物沒有原版紀錄，由 CentralContinentMonstersTests 核對
     [Fact]
     public void Every_monster_has_a_row_for_each_sub_place_it_was_in()
@@ -79,6 +79,10 @@ public class EncounterContentTests
         using var source = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
         var original = source.RootElement.EnumerateArray().ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}");
+        using var sourcePlaces = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/places.json")));
+        var originalSubPlaces = sourcePlaces.RootElement.EnumerateArray().ToDictionary(
+            place => place.GetProperty("id").GetInt32(), place => place.GetProperty("subPlaces").EnumerateArray().Select(name => name.GetString()).ToList());
 
         IEnumerable<EncounterRow> RowsOf(MonsterDefinition monster)
         {
@@ -103,7 +107,7 @@ public class EncounterContentTests
                 ? record.GetProperty("subPlaces").EnumerateArray().Select(name => name.GetString()).ToList()
                 : [];
             var indexes = names.Count > 0
-                ? names.Select(name => place.SubPlaces.Single(subPlace => subPlace.Name == name).Index).Order()
+                ? names.Select(name => originalSubPlaces[place.Id].FindIndex(subPlace => subPlace == name) + 1).Order()
                 : place.SubPlaces.Select(subPlace => subPlace.Index);
             return indexes.Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
         }

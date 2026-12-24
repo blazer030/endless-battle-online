@@ -3098,7 +3098,7 @@
     {"id": "region-egg-6", "name": "久遠戰場的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 6},
     {"id": "region-egg-7", "name": "王者之路的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 7},
     {"id": "region-egg-8", "name": "幻獸森林的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 8},
-    {"id": "region-egg-9", "name": "星河異界的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 9},
+    {"id": "region-egg-9", "name": "星落河谷的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 9},
     {"id": "region-egg-10", "name": "灼熱荒漠的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 10},
     {"id": "region-egg-11", "name": "無淵洞窟的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 11},
     {"id": "region-egg-12", "name": "天空之城的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 12},
