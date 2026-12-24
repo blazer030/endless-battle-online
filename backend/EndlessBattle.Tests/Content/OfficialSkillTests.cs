@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -144,15 +145,16 @@ public class OfficialSkillTests
     }
 
     // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
-    // 只有發動率取代機率。腐蝕龍（monster-10）的要害狙擊（skill-88，發動率 8）是輔助技能，勝利者之劍的無我（skill-132，發動率 10）是攻擊技能
+    // 只有發動率取代機率（測試內容）。測試亡靈的爆氣（發動率 10）是輔助技能，換成連擊、發動率 25 的測試爆氣刃是攻擊技能
     [Fact]
     public void Monster_and_weapon_skills_take_the_role_of_the_skill_they_name()
     {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var monsterSkill = content.GetMonster("monster-10").Skills.Single(equipped => equipped.Skill.Id == "skill-88");
-        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], content.GetItem("item-1825").WeaponSkill, content.GetSkill));
+        var content = EditedTestContent.Load(("items.json", file =>
+            file["items"]!.AsArray().Single(item => (string?)item!["id"] == "test-burst-blade")!["weaponSkill"] = new JsonObject { ["skillId"] = "combo", ["level"] = 2, ["rate"] = 25 }));
+        var monsterSkill = Assert.Single(content.GetMonster("test-wraith").Skills);
+        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], content.GetItem("test-burst-blade").WeaponSkill, content.GetSkill));
 
-        foreach (var (equipped, role, rate) in new[] { (monsterSkill, SkillRole.Support, 8), (weaponSkill, SkillRole.Attack, 10) })
+        foreach (var (equipped, role, rate) in new[] { (monsterSkill, SkillRole.Support, 10), (weaponSkill, SkillRole.Attack, 25) })
         {
             var named = content.GetSkill(equipped.Skill.Id);
             Assert.Equal((role, role), (named.Role, equipped.Skill.Role));

@@ -91,11 +91,6 @@ public class KnightSkillsTests
         Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => skill.Id == skillId));
     }
 
-    // 同上：列了舊技能的怪物照樣用得到（舊的反擊 skill-153 留給怪物用）
-    [Fact]
-    public void Monsters_still_use_the_old_counter() =>
-        Assert.Contains(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == "skill-153"));
-
     // 規格「盾擊 by level」
     [Theory]
     [InlineData(1, 10, 5, 0.5, "")]

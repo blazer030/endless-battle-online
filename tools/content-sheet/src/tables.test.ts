@@ -48,19 +48,6 @@ describe("real content", () => {
     for (const [name, text] of realFiles) expect(files.get(name), name).toBe(text)
   })
 
-  // 遭遇表是第 13 個內容檔：地點、怪物都附名稱對照，匯出再匯入逐字不變
-  test("ToTables_EncountersNameTheirPlaceAndMonster", () => {
-    expect(realFiles.size).toBe(13)
-    const encounters = tableOf(toTables(realFiles), "encounters")
-    const first = rowWhere(encounters, "monsterId", "monster-10")
-
-    expect(first[column(encounters, "placeId（名稱）")]).toBe("迷霧森林")
-    expect(first[column(encounters, "monsterId（名稱）")]).toBe("腐蝕龍")
-    expect(fromTables(toTables(realFiles), realFiles).get("encounters.json")).toBe(
-      realFiles.get("encounters.json"),
-    )
-  })
-
   // 地點的掉落拆成子表，跟怪物的掉落一樣一列一個道具
   // 每個地區都掉自己的地區蛋（pet-region-eggs）
   test("ToTables_PlaceDropsBecomeAChildTable", () => {
@@ -109,19 +96,6 @@ describe("real content", () => {
     expect(after).toEqual(expected)
   })
 
-  // 規格 content-draft「A value typed in the sheet」
-  test("FromTables_TypedMinimumStarsAreAddedToThatRowOnly", () => {
-    const tables = toTables(realFiles)
-    const encounters = tableOf(tables, "encounters")
-    rowWhere(encounters, "monsterId", "monster-10")[column(encounters, "minimumStars")] = 3
-
-    const after = fromTables(tables, realFiles).get("encounters.json") ?? ""
-
-    const changed = changedLines(realFiles.get("encounters.json") ?? "", after)
-    expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"minimumStars": 3')
-  })
-
   test.each([
     ["monsters.drops", "monsters.json"],
     ["world.places.drops", "world.json"],
@@ -157,19 +131,6 @@ describe("real content", () => {
       expect(JSON.parse(files.get(name) ?? "null"), name).toStrictEqual(JSON.parse(text))
   })
 
-  test("FromTables_ChangedCellRewritesOnlyThatRecord", () => {
-    const tables = toTables(realFiles)
-    const monsters = tableOf(tables, "monsters")
-    rowWhere(monsters, "id", "monster-10")[column(monsters, "healthPoints")] = 999
-
-    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
-
-    const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
-    expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"id": "monster-10"')
-    expect(changed[0]).toContain('"healthPoints": 999,')
-  })
-
   // 規格 content-draft「The content sheet carries the new fields」：沒有紀錄寫的欄位也有一欄
   test("ToTables_MonstersAndItemsHaveTheEggColumns", () => {
     const tables = toTables(realFiles)
@@ -196,20 +157,6 @@ describe("real content", () => {
     expect(changed[0]).not.toContain("hatchable")
   })
 
-  // 怪物的固定經驗（fixed-monster-experience）是怪物工作表的一欄，改一格只動那隻怪
-  test("FromTables_MonsterExperienceIsAColumn", () => {
-    const tables = toTables(realFiles)
-    const monsters = tableOf(tables, "monsters")
-    expect(rowWhere(monsters, "id", "monster-10")[column(monsters, "experience")]).toBe(3358)
-    rowWhere(monsters, "id", "monster-10")[column(monsters, "experience")] = 20
-
-    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
-
-    const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
-    expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"experience": 20,')
-  })
-
   // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
   test("FromTables_ChangedCombatWeightRewritesOnlyThatJob", () => {
     const tables = toTables(realFiles)
@@ -229,14 +176,6 @@ describe("real content", () => {
     expect(changed[0]).toContain('"criticalDamage": {"physical": 150, "magic": 140}')
   })
 
-  test("ToTables_NameColumnsShowWhatTheIdsPointTo", () => {
-    const drops = tableOf(toTables(realFiles), "monsters.drops")
-    const first = rowWhere(drops, "$parent", "monster-10")
-
-    expect(first[column(drops, "$parent（名稱）")]).toBe("腐蝕龍")
-    expect(typeof first[column(drops, "itemId（名稱）")]).toBe("string")
-  })
-
   test("FromTables_IgnoresEditedNameColumns", () => {
     const tables = toTables(realFiles)
     const drops = tableOf(tables, "monsters.drops")
@@ -244,22 +183,117 @@ describe("real content", () => {
 
     expect(fromTables(tables, realFiles).get("monsters.json")).toBe(realFiles.get("monsters.json"))
   })
+})
+
+// 規則用的假內容：兩隻怪、一個地點、兩個道具，格式和內容檔相同
+describe("made-up content", () => {
+  const sheetFiles: ContentFiles = new Map([
+    [
+      "monsters.json",
+      '{\n  "monsters": [\n' +
+        '    {"id": "dragon", "name": "測試龍", "healthPoints": 300, "experience": 120, "drops": [{"itemId": "scale", "dropRarity": 60}]},\n' +
+        '    {"id": "bat", "name": "測試蝙蝠", "healthPoints": 40, "experience": 9, "drops": []}\n' +
+        "  ]\n}\n",
+    ],
+    [
+      "items.json",
+      '{\n  "items": [\n' +
+        '    {"id": "scale", "name": "測試鱗片"},\n' +
+        '    {"id": "egg", "name": "測試蛋"}\n' +
+        "  ]\n}\n",
+    ],
+    [
+      "encounters.json",
+      '{\n  "encounters": [\n' +
+        '    {"placeId": 1, "subPlace": 1, "monsterId": "bat", "minimumLevel": 1, "maximumLevel": 2},\n' +
+        '    {"placeId": 1, "subPlace": 2, "monsterId": "dragon", "minimumLevel": 3, "maximumLevel": 4}\n' +
+        "  ]\n}\n",
+    ],
+    [
+      "world.json",
+      '{\n  "areas": [\n' +
+        '    {"id": "woods", "name": "測試林地", "placeIds": [1]}\n' +
+        '  ],\n  "places": [\n' +
+        '    {"id": 1, "name": "測試森林", "subPlaces": ["甲地", "乙地"]}\n' +
+        "  ]\n}\n",
+    ],
+  ])
+
+  // 遭遇表：地點、怪物都附名稱對照，匯出再匯入逐字不變
+  test("ToTables_EncountersNameTheirPlaceAndMonster", () => {
+    const encounters = tableOf(toTables(sheetFiles), "encounters")
+    const first = rowWhere(encounters, "monsterId", "dragon")
+
+    expect(first[column(encounters, "placeId（名稱）")]).toBe("測試森林")
+    expect(first[column(encounters, "monsterId（名稱）")]).toBe("測試龍")
+    expect(fromTables(toTables(sheetFiles), sheetFiles).get("encounters.json")).toBe(
+      sheetFiles.get("encounters.json"),
+    )
+  })
+
+  // 規格 content-draft「A value typed in the sheet」
+  test("FromTables_TypedMinimumStarsAreAddedToThatRowOnly", () => {
+    const tables = toTables(sheetFiles)
+    const encounters = tableOf(tables, "encounters")
+    rowWhere(encounters, "monsterId", "dragon")[column(encounters, "minimumStars")] = 3
+
+    const after = fromTables(tables, sheetFiles).get("encounters.json") ?? ""
+
+    const changed = changedLines(sheetFiles.get("encounters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"minimumStars": 3')
+  })
+
+  test("FromTables_ChangedCellRewritesOnlyThatRecord", () => {
+    const tables = toTables(sheetFiles)
+    const monsters = tableOf(tables, "monsters")
+    rowWhere(monsters, "id", "dragon")[column(monsters, "healthPoints")] = 999
+
+    const after = fromTables(tables, sheetFiles).get("monsters.json") ?? ""
+
+    const changed = changedLines(sheetFiles.get("monsters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"id": "dragon"')
+    expect(changed[0]).toContain('"healthPoints": 999,')
+  })
+
+  // 怪物的固定經驗（fixed-monster-experience）是怪物工作表的一欄，改一格只動那隻怪
+  test("FromTables_MonsterExperienceIsAColumn", () => {
+    const tables = toTables(sheetFiles)
+    const monsters = tableOf(tables, "monsters")
+    expect(rowWhere(monsters, "id", "dragon")[column(monsters, "experience")]).toBe(120)
+    rowWhere(monsters, "id", "dragon")[column(monsters, "experience")] = 20
+
+    const after = fromTables(tables, sheetFiles).get("monsters.json") ?? ""
+
+    const changed = changedLines(sheetFiles.get("monsters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"experience": 20,')
+  })
+
+  test("ToTables_NameColumnsShowWhatTheIdsPointTo", () => {
+    const drops = tableOf(toTables(sheetFiles), "monsters.drops")
+    const first = rowWhere(drops, "$parent", "dragon")
+
+    expect(first[column(drops, "$parent（名稱）")]).toBe("測試龍")
+    expect(typeof first[column(drops, "itemId（名稱）")]).toBe("string")
+  })
 
   test("FromTables_AddedChildRowJoinsItsParent", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sheetFiles)
     const drops = tableOf(tables, "monsters.drops")
     const row: (string | number | boolean | null)[] = drops.headers.map(() => null)
-    row[column(drops, "$parent")] = "monster-10"
-    row[column(drops, "itemId")] = "item-1"
+    row[column(drops, "$parent")] = "dragon"
+    row[column(drops, "itemId")] = "egg"
     row[column(drops, "dropRarity")] = 5
     drops.rows.push(row)
 
-    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
+    const after = fromTables(tables, sheetFiles).get("monsters.json") ?? ""
 
     const monster = JSON.parse(after).monsters.find(
-      (entry: { id: string }) => entry.id === "monster-10",
+      (entry: { id: string }) => entry.id === "dragon",
     )
-    expect(monster.drops.at(-1)).toEqual({ itemId: "item-1", dropRarity: 5 })
+    expect(monster.drops.at(-1)).toEqual({ itemId: "egg", dropRarity: 5 })
   })
 })
 

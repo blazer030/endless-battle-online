@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
@@ -19,16 +20,16 @@ public class JsonGameContentTests
 {
     private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
 
-    // 數值照抄 backend/content 的 monsters.json 與 items.json：內容檔的鍵是儲存格式，Domain 改名後也要讀出同樣的值
+    // 怪物用測試內容（每一欄都不同的數值），道具照抄 backend/content 的 items.json：內容檔的鍵是儲存格式，Domain 改名後也要讀出同樣的值
     [Fact]
     public void JsonGameContent_LoadsMonsterStatsFromContentKeys()
     {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        var dragon = content.GetMonster("monster-10");
+        var wolf = EditedTestContent.Load(EditWolf(monster => (monster["strength"], monster["intelligence"]) = (31, 32))).GetMonster("test-wolf");
         Assert.Equal(
-            (1647, 850, 293, 258, 180, 190, 130, 224, 128, 160),
-            (dragon.HealthPoints, dragon.ManaPoints, dragon.Attack, dragon.MagicAttack, dragon.Defense, dragon.MagicDefense, dragon.Agility, dragon.Spirit, dragon.Strength, dragon.Intelligence));
+            (95, 10, 20, 6, 9, 5, 13, 7, 31, 32),
+            (wolf.HealthPoints, wolf.ManaPoints, wolf.Attack, wolf.MagicAttack, wolf.Defense, wolf.MagicDefense, wolf.Agility, wolf.Spirit, wolf.Strength, wolf.Intelligence));
+
+        var content = JsonGameContent.Load(ShippedContentDirectory);
 
         var staff = content.GetItem("item-6");
         Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
@@ -46,7 +47,7 @@ public class JsonGameContentTests
 
     // 規格「Content files use complete names」：縮寫的舊鍵不相容，載入失敗並指出檔案與鍵
     [Theory]
-    [InlineData("monsters.json", "\"physicalDamage\": 293,", "\"at\": 293,", "at")]
+    [InlineData("monsters.json", "\"physicalDamage\":", "\"at\":", "at")]
     [InlineData("items.json", "\"strength\":", "\"str\":", "str")]
     [InlineData("jobs.json", "\"healthPoints\":", "\"hp\":", "hp")]
     [InlineData("monsters.json", "\"dropRarity\":", "\"topr\":", "topr")]
@@ -104,8 +105,8 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物缺experience載入失敗()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 3358, ", "");
-        Assert.Contains("monster-10", exception.Message);
+        var exception = EditedTestContent.Rejected(EditWolf(monster => monster.Remove("experience")));
+        Assert.Contains("test-wolf", exception.Message);
         Assert.Contains("experience", exception.Message);
     }
 
@@ -113,8 +114,8 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物experience為負載入失敗()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 3358, ", "\"experience\": -1, ");
-        Assert.Contains("monster-10", exception.Message);
+        var exception = EditedTestContent.Rejected(EditWolf(monster => monster["experience"] = -1));
+        Assert.Contains("test-wolf", exception.Message);
         Assert.Contains("experience", exception.Message);
     }
 
@@ -130,8 +131,7 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物experience可以不等於初始值式子()
     {
-        var experience = WithShippedContent("monsters.json", "\"experience\": 3358, ", "\"experience\": 500, ",
-            directory => JsonGameContent.Load(directory).GetMonster("monster-10").Experience);
+        var experience = EditedTestContent.Load(EditWolf(monster => monster["experience"] = 500)).GetMonster("test-wolf").Experience;
 
         Assert.Equal(500, experience);
     }
@@ -158,6 +158,10 @@ public class JsonGameContentTests
             ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty,
                 """[{ "kind": "Stun", "chance": 14, "chanceByStat": { "stat": "Intelligence", "percent": 5 }, "rounds": 1 }]""")),
             "apparent-death");
+
+    // 改測試內容裡的測試寒狼（test-wolf）
+    private static (string File, Action<JsonNode> Edit) EditWolf(Action<JsonObject> edit) =>
+        ("monsters.json", file => edit(file["monsters"]!.AsArray().Single(monster => (string?)monster!["id"] == "test-wolf")!.AsObject()));
 
     // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
     private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement) =>
@@ -610,9 +614,9 @@ public class JsonGameContentTests
     [InlineData("legendary")]
     public void Load_RejectsAnUnknownRarity(string rarity)
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"experience\": 3358, ", $"\"rarity\": \"{rarity}\", \"experience\": 3358, ");
+        var exception = EditedTestContent.Rejected(EditWolf(monster => monster["rarity"] = rarity));
 
-        Assert.Contains("monster-10", exception.Message);
+        Assert.Contains("test-wolf", exception.Message);
         Assert.Contains("rarity", exception.Message);
     }
 
@@ -2574,15 +2578,15 @@ public class JsonGameContentTests
         Assert.Contains("地區 2", exception.Message);
     }
 
-    // 怪物的掉落不能放任何地區蛋：腐蝕龍（monster-10）掉中央平原的蛋
+    // 怪物的掉落不能放任何地區蛋：測試寒狼掉測試平原的蛋
     [Fact]
     public void Load_RejectsAMonsterDroppingAnEgg()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"money\": 79, \"drops\": [{\"itemId\": \"item-475\"",
-            "\"money\": 79, \"drops\": [{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}, {\"itemId\": \"item-475\"");
+        var exception = EditedTestContent.Rejected(EditWolf(monster =>
+            monster["drops"]!.AsArray().Insert(0, new JsonObject { ["itemId"] = "test-pet-egg", ["dropRarity"] = 112 })));
 
-        Assert.Contains("region-egg-1", exception.Message);
-        Assert.Contains("monster-10", exception.Message);
+        Assert.Contains("test-pet-egg", exception.Message);
+        Assert.Contains("test-wolf", exception.Message);
     }
 
     [Fact]

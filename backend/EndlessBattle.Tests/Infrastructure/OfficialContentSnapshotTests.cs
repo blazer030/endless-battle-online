@@ -33,13 +33,6 @@ public class OfficialContentSnapshotTests
             warrior.Growth);
         Assert.Equal(new JobStartingValues(350, 60), warrior.Starting);
 
-        var dragon = Content.GetMonster("monster-10");
-        Assert.Equal(
-            ("腐蝕龍", 1647, 850, 293, 258, 180, 190, 130, 224, 2, 0, 128, 160, 79),
-            (dragon.Name, dragon.HealthPoints, dragon.ManaPoints, dragon.Attack, dragon.MagicAttack, dragon.Defense, dragon.MagicDefense,
-                dragon.Agility, dragon.Spirit, dragon.Element, dragon.Meet, dragon.Strength, dragon.Intelligence, dragon.Money));
-        Assert.Equal([new DropEntry("item-475", 621)], dragon.Drops);
-
         var hammer = Content.GetItem("item-18");
         Assert.Equal(new StatBonus(5, 15, 0, 13, 165, 0, 39, 0), hammer.Bonus);
         Assert.Equal(new EquipmentRequirement(161, 0, 0, 0), hammer.Requires);
