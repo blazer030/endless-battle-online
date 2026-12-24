@@ -629,7 +629,7 @@ public class JsonGameContentTests
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
         // 中央大陸怪物重做：加了 43 隻、移除 84 隻
-        Assert.Equal(355 + 43 - 84 + 10, hatchable.Count);
+        Assert.Equal(355 + 43 - 84 + 10 - 12, hatchable.Count);
         Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
@@ -2547,7 +2547,7 @@ public class JsonGameContentTests
     }
 
     // 規格「Every official place drops its own egg」：每個地點剛好一顆自己的蛋、dropRarity 112、排第一，怪物都不掉蛋；
-    // 除了併進舊怪掉落的中央大陸地點（規格 central-continent-monsters「Place drop tables carry the old drops」），沒有別的掉落
+    // 除了併進舊怪掉落的中央大陸與魔法王國地點（規格 central-continent-monsters、magic-kingdom-monsters），沒有別的掉落
     [Fact]
     public void Official_places_drop_only_their_own_egg()
     {
@@ -2560,7 +2560,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.Equal([1, 3, 7, 13], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.Equal([1, 2, 3, 7, 13], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
         Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
     }
 

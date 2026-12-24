@@ -214,13 +214,79 @@ public class MagicKingdomMonstersTests
         Assert.All(RedesignedMonstersOf(placeId), monster => Assert.Contains($"`{monster.Id}`", kept));
     }
 
+    // 規格「removed ordinary monsters」：依地點分行（試鍊洞窟、幻獸森林、天空之城、最果之島）
+    public static readonly string[] RemovedOrdinaryMonsterIds =
+        [.. new[] { 7, 8, 12, 18, 19, 20, 21, 63, 64, 101, 104, 140 }.Select(number => $"monster-{number}")];
+
+    // 移除前（184f5f1a）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那幾隻
+    private static readonly Dictionary<int, OldPlace> OldPlaces = OldPlace.Load("MagicKingdomOldDrops.json");
+
+    public static TheoryData<int> RedonePlaces => [.. OldPlaces.Keys];
+
+    private static bool IsNotEquipment(string itemId) => !EquipmentDropsTests.IsEquipment(itemId);
+
+    // 規格「Roster」：地點自己的遭遇列裡只有重做的這些怪
+    [Theory]
+    [MemberData(nameof(RedonePlaces))]
+    public void OrdinaryMonstersOfThePlace_AreOnlyTheRedesignedOnes(int placeId)
+    {
+        var met = Content.AllEncounters.Where(row => row.PlaceId == placeId).Select(row => row.MonsterId).ToHashSet();
+
+        Assert.Equal(10, met.Count);
+        Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(met.Contains));
+    }
+
+    // 規格「Place drop tables of the magic kingdom carry the old drops that are not equipment」：
+    // 地區蛋之後整串和公式算出的相同（道具照首次出現的順序，掉落改由稀有怪帶的那幾隻不算）
+    [Theory]
+    [InlineData(2, 11)]
+    public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
+    {
+        Assert.Equal(monsterCount, OldPlaces[placeId].Merged.Length);
+        Assert.Equal(OldPlaces[placeId].MergedDrops(IsNotEquipment), Content.GetPlace(placeId).Drops.Skip(1));
+    }
+
+    // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
+    [Theory]
+    [InlineData(2, 12, "item-464:6435", "item-1913:4620", "item-184:891", 0.00411)]
+    public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
+    {
+        var drops = Content.GetPlace(placeId).Drops;
+        var merged = drops.Skip(1).Select(drop => $"{drop.ItemId}:{drop.Topr}").ToList();
+
+        Assert.Equal(new DropEntry($"region-egg-{placeId}", 112), drops[0]);
+        Assert.Equal((entries, first, second, last), (merged.Count, merged[0], merged[1], merged[^1]));
+        Assert.Equal(drops.Count, drops.Select(drop => drop.ItemId).Distinct().Count());
+        Assert.Equal(chance, Math.Round(drops.Skip(1).Sum(drop => 1.0 / drop.Topr), 5));
+    }
+
+    // 規格「Every old drop that is not equipment still has a source in its place」：移除的怪在各地點掉過的非裝備道具都還有來源
+    [Fact]
+    public void EveryOldNonEquipmentDrop_StillHasASourceInItsPlace()
+    {
+        Assert.Equal(RemovedOrdinaryMonsterIds.Order(), OldPlaces.Values.SelectMany(place => place.All).Select(monster => monster.Id).Order());
+        Assert.All(OldPlaces, entry =>
+        {
+            var rare = Content.GetMonster(MagicKingdomTables.Places[entry.Key].RareMonster);
+            var sources = Content.GetPlace(entry.Key).Drops.Concat(rare.Drops).Select(drop => drop.ItemId).ToHashSet();
+            Assert.Empty(entry.Value.All.SelectMany(monster => monster.DropsWhere(IsNotEquipment)).Select(drop => drop.ItemId).Except(sources));
+        });
+    }
+
+    // 規格「Targets of the four missions」
+    [Fact]
+    public void LiberationMissions_TargetTheLanternGnome() =>
+        Assert.Equal(
+            [new LiberationKill("monster-1045", 30, null), new LiberationKill("monster-1045", 30, 33), new LiberationKill("monster-1045", 30, 47), new LiberationKill("monster-1045", 30, 64)],
+            Content.GetArea("magic").Stars.Skip(1).Select(star => Assert.Single(star.Liberation!.Kills)));
+
     // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
     [Fact]
     public void Totals_ChangeByTheExpectedDifferences()
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88 + 10, 706 - 140 + 15, 532 - 132 + 8, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 10 - 12, 706 - 140 + 15 - 21, 532 - 132 + 8 - 13, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }

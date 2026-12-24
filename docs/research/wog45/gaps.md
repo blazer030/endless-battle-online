@@ -329,6 +329,7 @@
 匯入過、後來因為魔法王國四個地點的怪物重做（magic-kingdom-monsters）而移出正式內容的紀錄；任務的清單與原本的內容見 `docs/spectra/changes/magic-kingdom-monsters/removed-missions.md`（封存後在 archive 底下）。這些紀錄不列進上面各節「沒有匯入的紀錄」的表。
 
 - 任務、任務怪與帶任務前置的配方整類移出，不逐筆列：全部 275 個任務（一般 267 個、每日 8 個）、88 隻屬於任務的怪物與 NPC（連同遭遇列與技能列）、`recipe-174`～`recipe-196` 這 23 個配方。原因：怪物重做後擊殺目標與要交的道具大多對不上，等怪物都分配好再重新安排任務；任務的規則不變，上面「任務」「怪物」「配方」各節的記載也留著
+- 試鍊洞窟（地點 2）的舊一般怪（連同遭遇列與技能列；非裝備的掉落併進地點的掉落表或稀有怪）：`monster-7`、`monster-8`、`monster-12`、`monster-18`、`monster-19`、`monster-20`、`monster-21`、`monster-63`、`monster-64`、`monster-101`、`monster-104`、`monster-140`
 
 ## 保留的自訂內容
 
