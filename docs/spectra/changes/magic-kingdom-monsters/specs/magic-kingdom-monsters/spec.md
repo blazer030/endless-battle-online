@@ -396,22 +396,22 @@ Each of places 2, 8, 12 and 15 SHALL keep its region egg entry first in its `dro
 - **WHEN** the drops are rolled
 - **THEN** only the entries of place 2's drop table are rolled
 
-### Requirement: Missions that depended on the removed magic kingdom monsters or ask for equipment without a source leave the content
+### Requirement: Missions that depended on the removed magic kingdom monsters or cannot be completed leave the content
 
-The 10 regular missions that had a removed ordinary monster of places 2, 8, 12 and 15 as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content. The 28 regular missions that ask for equipment (capability `equipment-drops`) without a source SHALL be removed too. Equipment has a source when the shop sells it, a recipe of the content makes it, a remaining mission rewards it or the honour shop exchanges it; whether the materials of that recipe can be collected SHALL NOT matter. They SHALL be removed together with the 44 missions that require a removed mission, directly or through other removed missions, as a prerequisite, together with the 7 missions (`mission-45`, `mission-103`, `mission-126`, `mission-129`, `mission-181`, `mission-207`, `mission-208`) that ask for an item that is not equipment and that only a removed mission gave, together with the 25 mission monsters that belong only to those missions, with their encounter rows and skill rows, and together with the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, no remaining recipe SHALL require a removed mission, no remaining regular mission SHALL ask for equipment without a source, and no remaining mission SHALL ask for an item whose only source before this change was a removed mission. Every other remaining mission SHALL be unchanged apart from the retargeted missions and the daily pools. The items that only the removed missions or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The 10 regular missions that had a removed ordinary monster of places 2, 8, 12 and 15 as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content. Every regular mission that cannot be completed SHALL be removed too. The 33 regular missions that ask for equipment (capability `equipment-drops`) without a source SHALL be removed. An item has a source when the shop sells it, a remaining recipe whose materials all have a source makes it, a remaining mission rewards it or the honour shop exchanges it; an item that is not equipment also has a source when a remaining monster or a place drops it. They SHALL be removed together with the 52 missions that require a removed mission, directly or through other removed missions, as a prerequisite, together with the 25 missions that ask for an item that is not equipment and has no source: 8 of them (`mission-45`, `mission-103`, `mission-112`, `mission-126`, `mission-129`, `mission-181`, `mission-207`, `mission-208`) ask for an item that only a removed mission gave, and 17 of them (`mission-240` to `mission-253`, `mission-256`, `mission-257` and `mission-290`) ask for an item that had no source before this change. They SHALL be removed together with the 31 mission monsters that belong only to those missions, with their encounter rows and skill rows, and together with the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, no remaining recipe SHALL require a removed mission, and no remaining regular mission SHALL ask for an item without a source. Every other remaining mission SHALL be unchanged apart from the retargeted missions and the daily pools. The items that only the removed missions or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
 #### Scenario: Removed missions, mission monsters and recipes
 
 - **WHEN** the official content is loaded
-- **THEN** none of the missions, monsters and recipes below exists, loading succeeds, the 8 daily missions are all still there, and the content has 89 fewer missions, 25 fewer mission monsters and 23 fewer recipes than before this change (186 missions, 63 mission monsters and 170 recipes when counted from the content of 2026-12-23)
+- **THEN** none of the missions, monsters and recipes below exists, loading succeeds, the 8 daily missions are all still there, and the content has 120 fewer missions, 31 fewer mission monsters and 23 fewer recipes than before this change (155 missions, 57 mission monsters and 170 recipes when counted from the content of 2026-12-23)
 
 ##### Example: removed records
 
-Missions (`mission-<n>`): 10, 11, 13, 14, 32, 33, 34, 45, 49, 50, 61, 73, 79, 80, 83, 84, 93, 95, 100, 101, 103, 115, 116, 117, 118, 119, 126, 128, 129, 131, 133, 134, 148, 149, 150, 151, 152, 153, 154, 164, 171, 172, 178, 179, 180, 181, 187, 188, 189, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 325, 326, 327.
+Missions (`mission-<n>`): 10, 11, 13, 14, 32, 33, 34, 44, 45, 48, 49, 50, 61, 73, 79, 80, 83, 84, 87, 93, 95, 100, 101, 103, 112, 113, 114, 115, 116, 117, 118, 119, 126, 128, 129, 131, 133, 134, 148, 149, 150, 151, 152, 153, 154, 164, 167, 171, 172, 178, 179, 180, 181, 187, 188, 189, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 266, 267, 269, 270, 290, 291, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 325, 326, 327.
 
-Of these, the 10 that name a removed monster themselves are 73, 95, 151, 178, 187, 212, 213, 316, 317, 325, and the 28 removed because they ask for equipment without a source are 10, 11, 13, 14, 32, 33, 49, 50, 61, 80, 83, 84, 93, 100, 101, 115, 116, 117, 118, 128, 131, 133, 164, 206, 211, 294, 299, 313.
+Of these, the 10 that name a removed monster themselves are 73, 95, 151, 178, 187, 212, 213, 316, 317, 325, and the 33 removed because they ask for equipment without a source are 10, 11, 13, 14, 32, 33, 44, 48, 49, 50, 61, 80, 83, 84, 87, 93, 100, 101, 115, 116, 117, 118, 128, 131, 133, 164, 206, 211, 254, 255, 294, 299, 313.
 
-Mission monsters (`monster-<n>`): 221, 222, 265, 266, 281, 282, 283, 284, 285, 298, 313, 319, 334, 336, 338, 466, 467, 468, 469, 477, 478, 486, 487, 488, 489.
+Mission monsters (`monster-<n>`): 221, 222, 256, 265, 266, 281, 282, 283, 284, 285, 298, 313, 319, 334, 336, 338, 433, 434, 436, 437, 438, 466, 467, 468, 469, 477, 478, 486, 487, 488, 489.
 
 Recipes (`recipe-<n>`): 174 to 196.
 
@@ -426,21 +426,40 @@ Recipes (`recipe-<n>`): 174 to 196.
 | --- | --- | --- |
 | `mission-45` | `item-427`, `item-428`, `item-430` | `mission-131`, `mission-134`, `mission-154` |
 | `mission-103`, `mission-207` | `item-510` | `mission-100` |
+| `mission-112` | `item-435` | `mission-48` |
 | `mission-126` | `item-531` | `mission-128` |
 | `mission-129` | `item-485` | `mission-84` |
 | `mission-181` | `item-498` | `mission-95` |
 | `mission-208` | `item-440` | `mission-50` |
 
-#### Scenario: Remaining missions only ask for equipment with a source
+#### Scenario: Remaining missions only ask for items with a source
 
-- **WHEN** every equipment item in the `deliver` lists of the remaining regular missions is looked up
-- **THEN** each one is sold by the shop, made by a recipe, rewarded by a remaining mission or exchanged by the honour shop
+- **WHEN** every item in the `deliver` lists of the remaining regular missions is looked up
+- **THEN** each one is sold by the shop, made by a remaining recipe whose materials all have a source, rewarded by a remaining mission or exchanged by the honour shop, or, when it is not equipment, dropped by a remaining monster or a place
 
 ##### Example: equipment that only monsters and places dropped
 
 - **GIVEN** `mission-294` asks for `item-230` 星星髮夾, which had no source other than drops
 - **WHEN** the official content is loaded
 - **THEN** `mission-294` is not in it, and neither are the missions that follow it, while its prerequisite `mission-293` stays
+
+##### Example: equipment whose only recipe cannot be made
+
+- **GIVEN** `mission-44` asks for `item-325` 勇者魂, which only `recipe-15` makes, and `recipe-15` needs 黃金之鎧, equipment without a source
+- **WHEN** the official content is loaded
+- **THEN** `mission-44` is not in it, and `recipe-15` stays
+
+##### Example: an item that never had a source
+
+- **GIVEN** `mission-240` 狂戰士修煉(無我) asks for `item-1842` 滅心能量, which no shop, recipe, mission, exchange, monster or place gives
+- **WHEN** the official content is loaded
+- **THEN** `mission-240` is not in it
+
+##### Example: a mission behind one that cannot be completed
+
+- **GIVEN** `mission-266` 賢人探尋 has `mission-256` as its prerequisite, and `mission-256` asks for an item without a source
+- **WHEN** the official content is loaded
+- **THEN** `mission-266`, `mission-267`, `mission-269` and `mission-270` are not in it, and neither are their mission monsters `monster-433`, `monster-434`, `monster-436`, `monster-437` and `monster-438`
 
 #### Scenario: The main quest chain stays
 
