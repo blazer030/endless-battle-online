@@ -330,7 +330,7 @@
 
 ### 規格只改主張「正式內容有某筆紀錄」的地方
 
-自己擺 GIVEN 的例子不改，包含用正式內容的任務編號舉例的（missions 的 mission-1、mission-3，item-use 的 mission-259，admin-console 的 mission-2、mission-267 等）——一般任務移出後，這些編號在正式內容裡不存在，例子描述的是「內容裡有這樣一筆紀錄時」的規則；規格「The official content has no regular mission」寫明了這個讀法。其餘：mission-objectives「A mission's monsters appear while it is open」與 monster-encounters「An NPC encounter is not a fight」裡的 mission-307、monster-486、mission-133、monster-265，region-eggs 預設值表格裡的 mission-133，pets 裡的 monster-120，recipe-prerequisites 裡的 recipe-174 與 mission-317，adventure-screen 裡的解放任務例子——它們描述規則，對應的測試用自己組的假資料（2026-12-23 看過 `Tests/Domain/Missions/KillCounterTests.cs` 與 `Tests/Domain/Forge/SynthesisTests.cs`，用到 mission-307、mission-317 的地方都是測試自己建的物件）。
+自己擺 GIVEN 的例子不改，包含用正式內容的任務編號舉例的（missions 的 mission-1、mission-3，item-use 的 mission-259，admin-console 的 mission-2、mission-267 等）——一般任務移出後，這些編號在正式內容裡不存在，例子描述的是「內容裡有這樣一筆紀錄時」的規則；規格「The official content has no mission」寫明了這個讀法。其餘：mission-objectives「A mission's monsters appear while it is open」與 monster-encounters「An NPC encounter is not a fight」裡的 mission-307、monster-486、mission-133、monster-265，region-eggs 預設值表格裡的 mission-133，pets 裡的 monster-120，recipe-prerequisites 裡的 recipe-174 與 mission-317，adventure-screen 裡的解放任務例子——它們描述規則，對應的測試用自己組的假資料（2026-12-23 看過 `Tests/Domain/Missions/KillCounterTests.cs` 與 `Tests/Domain/Forge/SynthesisTests.cs`，用到 mission-307、mission-317 的地方都是測試自己建的物件）。
 
 要改的列在提案的 Modified Capabilities；每一條差異檔都以主規格 2026-12-23 的全文為底。
 
