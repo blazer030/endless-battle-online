@@ -29,7 +29,7 @@ public class EquipmentDropsTests
 
     // 規格「The other drops are unchanged」的例子表
     [Theory]
-    [InlineData("monster-10", "item-475:621")]
+    [InlineData("monster-32", "item-315:810")]
     [InlineData("monster-13", "")]
     [InlineData("monster-205", "item-389:1458 item-1257:620")]
     public void NonEquipmentDrops_AreUnchanged(string monsterId, string drops) =>

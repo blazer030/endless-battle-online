@@ -196,13 +196,13 @@ public class WogImportTests
     [Fact]
     public void Monsters_KeepOriginalValues()
     {
-        var dragon = Content.GetMonster("monster-10");
+        var angel = Content.GetMonster("monster-32");
 
-        Assert.Equal(("腐蝕龍", 1647, 2), (dragon.Name, dragon.HealthPoints, dragon.Element));
-        Assert.Equal([new DropEntry("item-475", 621)], dragon.Drops);
+        Assert.Equal(("天使", 5526, 2), (angel.Name, angel.HealthPoints, angel.Element));
+        Assert.Equal([new DropEntry("item-315", 810)], angel.Drops);
         Assert.Equal(
-            [new EncounterRow(4, 2, "monster-10", 1, 1)],
-            Content.AllEncounters.Where(row => row.MonsterId == "monster-10"));
+            [new EncounterRow(6, 1, "monster-32", 1, 1)],
+            Content.AllEncounters.Where(row => row.MonsterId == "monster-32"));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
@@ -218,7 +218,7 @@ public class WogImportTests
 
         Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
         Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
-        Assert.Equal(224, Content.GetMonster("monster-10").Spirit);
+        Assert.Equal(318, Content.GetMonster("monster-32").Spirit);
     }
 
     // 原版等級或 HP 是 0 的紀錄都是 NPC 或任務怪，和任務一起移出；留下的怪物都打得了
@@ -241,9 +241,9 @@ public class WogImportTests
     [Fact]
     public void Import_MonsterSkills_MatchOriginal()
     {
-        Assert.Equal(("skill-88", 2, 8), Row(Assert.Single(Content.GetMonster("monster-10").Skills)));
+        Assert.Equal(("skill-71", 1, 7), Row(Assert.Single(Content.GetMonster("monster-32").Skills)));
         // 魔盾-水 原版寫 Lv2，本作只有 1 級
-        Assert.Equal(("skill-198", 1, 11), Row(Assert.Single(Content.GetMonster("monster-137").Skills)));
+        Assert.Equal(("skill-198", 1, 6), Row(Assert.Single(Content.GetMonster("monster-202").Skills)));
         Assert.Equal(("skill-235", 1, 8), Row(Assert.Single(Content.GetMonster("monster-205").Skills)));
         Assert.Equal(("skill-1", 3, 17), Row(Assert.Single(Content.GetMonster("monster-190").Skills, skill => skill.Skill.Name == "爆氣")));
         Assert.Contains("| 190 | 怒神像 | 技能 爆氣 Lv1 rate 12", Gaps);
