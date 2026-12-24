@@ -1,5 +1,3 @@
-import type { Pose } from "./poseTimeline"
-
 // 一格的中線到圖案最左、最右的距離（格內 px）；沒跨過中線的那一邊是負數
 export type FrameReach = readonly [left: number, right: number]
 
@@ -20,7 +18,7 @@ export type SpriteSheet = {
 export const StageWidth = 390
 export const SpriteScale = 0.5
 export const HeroStandingX = 104
-const MonsterStandingX = 304
+export const MonsterStandingX = 304
 export const StageEdgeGap = 4
 // 名牌在怪物腳邊：左緣在怪物左邊多遠、頂邊在地面線上多高
 const PlateLeftOfMonster = 74
@@ -28,8 +26,6 @@ const PlateTop = 22
 // 技能名中心在地面線上的高度；怪物的頭頂太高就往上讓
 const SkillNameHeight = 150
 const SkillNameHeadGap = 22
-// 站位只看平常會停著的兩格：待機與施法
-const StandingFrames = [0, 2]
 
 // 一格在舞台上的框：格中線對站位、腳底那一列對地面線
 export const frameBox = (sheet: SpriteSheet, standingX: number, groundLine: number) => {
@@ -48,44 +44,17 @@ export const frameOffset = (sheet: SpriteSheet, frame: number) => ({
   y: 0 - Math.floor(frame / sheet.columns) * sheet.cellHeight * SpriteScale,
 })
 
-// 一格的圖案不超出舞台右緣時，格中線最右能到哪裡；scaleX 是姿勢的橫向放大
-const rightmostCenter = (sheet: SpriteSheet, frame: number, scaleX = 1) =>
-  StageWidth - StageEdgeGap - sheet.frameReach[frame][1] * SpriteScale * scaleX
-
-// 待機或施法格太寬的怪物往左站，名牌跟著站位。
+// 圖再寬也站在同一個地方（才不會離主角太近），超出舞台右緣的部分由冒險頁裁掉；名牌跟著站位。
 // 高度都是在地面線上多高，技能名的位置是字的中心
 export const monsterPlacement = (sheet: SpriteSheet) => {
-  const x = Math.min(
-    MonsterStandingX,
-    ...StandingFrames.map((frame) => rightmostCenter(sheet, frame)),
-  )
   const head = (sheet.hover + sheet.idleHeight) * SpriteScale
   return {
-    x,
-    plateLeft: x - PlateLeftOfMonster,
+    x: MonsterStandingX,
+    plateLeft: MonsterStandingX - PlateLeftOfMonster,
     plateTop: PlateTop,
     monsterSkillNameHeight: Math.max(SkillNameHeight, head + SkillNameHeadGap),
   }
 }
-
-// 太寬的格只在顯示的那一刻往左移，圖案不超出舞台右緣；dx 是動作的位移。
-// 影子只跟著格本身太寬的左移，不跟動作的位移與放大
-export const clampMonsterFrame = (
-  sheet: SpriteSheet,
-  { frame, dx, scaleX }: Pick<Pose, "frame" | "dx" | "scaleX">,
-) => {
-  const { x } = monsterPlacement(sheet)
-  return {
-    dx: Math.min(dx, rightmostCenter(sheet, frame, scaleX) - x),
-    shadowX: Math.min(x, rightmostCenter(sheet, frame)),
-  }
-}
-
-const StandOffStep = 12
-
-// 膠著時怪物往後退多遠：右邊剩多少就退多少，已經貼著右緣就不退
-export const monsterStandOffStep = (sheet: SpriteSheet) =>
-  Math.min(StandOffStep, Math.max(0, rightmostCenter(sheet, 0) - monsterPlacement(sheet).x))
 
 const SkillNameSize = 30
 const LongSkillNameSize = 26

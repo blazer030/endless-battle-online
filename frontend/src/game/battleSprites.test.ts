@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest"
 import {
-  clampMonsterFrame,
   frameBox,
   frameOffset,
   monsterPlacement,
-  monsterStandOffStep,
   skillNameSize,
   skillNameX,
   type SpriteSheet,
 } from "./battleSprites"
 
-// 每格的右伸；站位只用右伸，左伸隨便給
+// 每格的右伸，左伸隨便給
 const reaching = (...rights: number[]) => rights.map((right) => [80, right] as const)
 
 const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
@@ -57,82 +55,20 @@ describe("frameOffset", () => {
 // 規格 adventure-screen「Where a monster stands, where its plate sits and where its skill name goes」
 describe("monsterPlacement", () => {
   it.each([
-    [[78, 110, 82, 102, 110], 0, 200, 304, 230, 150],
-    [[156, 192, 188, 110, 262], 0, 316, 292, 218, 180],
-    [[198, 250, 194, 232, 196], 0, 320, 287, 213, 182],
-    [[132, 138, 136, 146, 246], 0, 302, 304, 230, 173],
-    [[120, 120, 120, 120, 120], 90, 160, 304, 230, 150],
-    [[166, 232, 176, 174, 190], 40, 324, 298, 224, 204],
+    [[78, 110, 82, 102, 110], 0, 200, 150],
+    [[156, 192, 188, 110, 262], 0, 316, 180],
+    [[198, 250, 194, 232, 196], 0, 320, 182],
+    [[226, 202, 299, 275, 268], 0, 405, 224.5],
+    [[120, 120, 120, 120, 120], 90, 160, 150],
+    [[166, 232, 176, 174, 190], 40, 324, 204],
   ])(
-    "右伸 %j、hover %i、idleHeight %i：站在 %i，名牌左緣 %i，怪物技能名高 %i",
-    (rights, hover, idleHeight, x, plateLeft, monsterSkillNameHeight) => {
+    "右伸 %j、hover %i、idleHeight %i：都站在 304、名牌左緣 230，怪物技能名高 %f",
+    (rights, hover, idleHeight, monsterSkillNameHeight) => {
       expect(
         monsterPlacement(sheet({ frameReach: reaching(...rights), hover, idleHeight })),
-      ).toMatchObject({ x, plateLeft, plateTop: 22, monsterSkillNameHeight })
+      ).toEqual({ x: 304, plateLeft: 230, plateTop: 22, monsterSkillNameHeight })
     },
   )
-})
-
-// 規格 adventure-screen「A frame too wide for the standing place moves left only while it is shown」
-describe("clampMonsterFrame", () => {
-  const usual = [78, 110, 82, 102, 110]
-  const wideDown = [156, 192, 188, 110, 262]
-  const wideDownOnly = [132, 138, 136, 146, 246]
-  const wide = [198, 250, 194, 232, 196]
-
-  // 規格「A stretched pose and a stand-off stay inside the stage」的蓄力欄
-  it.each([
-    [100, 304, 100, 304, 304],
-    [150, 304, 150, 299, 304],
-    [198.5, 286.75, 250, 241, 261],
-  ])(
-    "待機右伸 %d 站在 %d，撲擊格右伸 %d 壓寬 1.16 倍：格中心 %d，影子 %d 不受壓寬影響",
-    (idle, standingX, lunge, center, shadowX) => {
-      const clamped = clampMonsterFrame(
-        sheet({ frameReach: reaching(idle, lunge, idle, idle, idle) }),
-        { frame: 1, dx: 0, scaleX: 1.16 },
-      )
-
-      expect(standingX + clamped.dx).toBeCloseTo(center, 6)
-      expect(clamped.shadowX).toBe(shadowX)
-    },
-  )
-
-  it.each([
-    [usual, 304, 4, 0, 304, 304],
-    [wideDown, 292, 4, 0, 255, 255],
-    [wideDownOnly, 304, 4, 0, 263, 263],
-    [wide, 287, 3, 0, 270, 270],
-    [wide, 287, 3, 12, 270, 270],
-    [wide, 287, 1, -117, 170, 261],
-    [wide, 287, 1, 0, 261, 261],
-    [wide, 287, 0, 22, 287, 287],
-    [usual, 304, 0, 22, 326, 304],
-  ])(
-    "右伸 %j 站在 %i，第 %i 格位移 %i：格中心 %i、影子 %i",
-    (rights, standingX, frame, dx, center, shadowX) => {
-      const clamped = clampMonsterFrame(sheet({ frameReach: reaching(...rights) }), {
-        frame,
-        dx,
-        scaleX: 1,
-      })
-
-      expect([standingX + clamped.dx, clamped.shadowX]).toEqual([center, shadowX])
-    },
-  )
-})
-
-// 規格 adventure-screen「A stretched pose and a stand-off stay inside the stage」的後退欄
-describe("monsterStandOffStep", () => {
-  it.each([
-    [100, 12],
-    [150, 7],
-    [198.5, 0],
-  ])("待機右伸 %d：膠著時後退 %d", (idle, step) => {
-    const frameReach = reaching(idle, idle, idle, idle, idle)
-
-    expect(monsterStandOffStep(sheet({ frameReach }))).toBe(step)
-  })
 })
 
 // 規格 adventure-screen「Where the skill names are centred」

@@ -1,9 +1,8 @@
 import type { BattleEvent } from "./battleEvents"
 import type { AttackKind } from "./character"
 import {
-  clampMonsterFrame,
   HeroStandingX,
-  monsterPlacement,
+  MonsterStandingX,
   SpriteScale,
   StageEdgeGap,
   StageWidth,
@@ -73,6 +72,17 @@ export const restingMonster: MonsterMotion = []
 
 // 撲到主角前面多遠
 const ContactGap = 66
+// 撲擊格往左伸得長時停遠一點：圖案左緣最多到這個 x，才不會蓋住主角
+const LungeLeftmostX = 84
+
+// 撲擊命中時格中線離站位多遠
+const lungeContact = (sheet: SpriteSheet) => {
+  const [leftReach] = sheet.frameReach[Frame.lunge]
+  return (
+    Math.max(HeroStandingX + ContactGap, LungeLeftmostX + leftReach * SpriteScale) -
+    MonsterStandingX
+  )
+}
 
 // 魔法命中的白閃減弱，之後的特效才看得到
 const MagicFlash = 0.4
@@ -171,7 +181,7 @@ const travelAt = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
       return elapsed >= EntranceMilliseconds
         ? null
         : {
-            ...monsterEntrance(monsterPlacement(sheet).x, sheet.frameReach[0][0], elapsed),
+            ...monsterEntrance(MonsterStandingX, sheet.frameReach[0][0], elapsed),
             opacity: 1,
           }
     case "leftBehind":
@@ -307,7 +317,7 @@ const standingPose = (
   sheet: SpriteSheet,
   now: number,
 ): Pose => {
-  const contact = HeroStandingX + ContactGap - monsterPlacement(sheet).x
+  const contact = lungeContact(sheet)
   const current = currentAction(motion, now)
   const acting = current && actionPose(current, now - current.startsAt, contact)
   if (acting !== null) return acting
@@ -316,7 +326,7 @@ const standingPose = (
   return state.monsterDefeated && !falling ? { ...still, opacity: 0 } : idlePose(now)
 }
 
-// 怪物此刻的樣子，太寬的格已經往左移進舞台；會飛的除了倒下格都浮在地面線上方
+// 怪物此刻的樣子；會飛的除了倒下格都浮在地面線上方
 export const monsterPose = (
   motion: MonsterMotion,
   state: Pick<StageState, "monsterDefeated">,
@@ -327,8 +337,7 @@ export const monsterPose = (
   const pose = standingPose(motion, state, sheet, now)
   const lift = pose.frame === Frame.down ? 0 : sheet.hover * SpriteScale
   const lifted = { ...pose, dy: pose.dy - lift }
-  if (travel === null) return { ...lifted, dx: clampMonsterFrame(sheet, pose).dx }
-  // 從右緣外進來、往右退出去，都不拉回舞台裡
+  if (travel === null) return lifted
   const { displacement, tilt, opacity } = travel
   return { ...lifted, dx: displacement, tilt, opacity }
 }

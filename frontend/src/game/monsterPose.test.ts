@@ -5,13 +5,14 @@ import type { SpriteSheet } from "./battleSprites"
 import type { AttackKind } from "./character"
 import {
   monsterCompanions,
+  monsterEntrance,
   monsterPose,
   playOnMonster,
   restingMonster,
   type MonsterMotion,
 } from "./monsterPose"
 
-// 每格的右伸，左伸用不到
+// 每格的右伸，左伸都是 80
 const reaching = (...rights: number[]) => rights.map((right) => [80, right] as const)
 
 const sheet: SpriteSheet = {
@@ -79,14 +80,17 @@ describe("怪物出手", () => {
 
   // 規格 adventure-screen「Where a lunge meets the hero」
   it.each([
-    [304, 110, -134],
-    [292, 188, -122],
-    [287, 198, -117],
-  ])("怪物站在 %i（待機右伸 %i）：接觸點位移 %i", (_, idleReach, dx) => {
+    [110, -134, 115],
+    [172, -134, 84],
+    [215, -112.5, 84],
+    [269, -85.5, 84],
+    [303.5, -68.25, 84],
+  ])("撲擊格左伸 %f：接觸點位移 %f，圖案左緣在 %f", (left, dx, leftEdge) => {
     const motion = played([0, attack({ attacker: "Monster" })])
-    const wide = { ...sheet, frameReach: reaching(idleReach, 110, 110, 110, 110) }
+    const wide = { ...sheet, frameReach: sheet.frameReach.with(1, [left, 110]) }
 
     expect(poseAt(motion, 225, alive, wide).dx).toBe(dx)
+    expect(304 + dx - left / 2).toBe(leftEdge)
   })
 })
 
@@ -115,6 +119,12 @@ describe("怪物施法", () => {
 })
 
 describe("怪物挨打", () => {
+  const felled = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
+  const casting = played([0, heroSkill({ caster: "Monster" })])
+  const struck = played([0, attack()])
+  const lunging = played([0, attack({ attacker: "Monster" })])
+  const hopping = played([0, attack({ hit: false })])
+
   // 規格 adventure-screen「Hit, miss and defeat」
   it("打中：225～525 毫秒是受擊格、帶白閃", () => {
     const motion = played([0, attack()])
@@ -159,23 +169,19 @@ describe("怪物挨打", () => {
     expect(poseAt(motion, 9000, defeated).opacity).toBe(0)
   })
 
-  it("蓄力壓寬時往左讓，不超出舞台右緣", () => {
-    const motion = played([0, attack({ attacker: "Monster" })])
-    const wide = { ...sheet, frameReach: reaching(150, 150, 150, 150, 150) }
+  // 規格 adventure-screen「A wide frame runs past the right edge instead of moving left」：格中心 = 站位 304 + 位移
+  it.each<[string, number[], number, MonsterMotion, number, number]>([
+    ["倒下", [78, 110, 82, 102, 110], 4, felled, 700, 304],
+    ["倒下", [156, 192, 188, 110, 262], 4, felled, 700, 304],
+    ["施法", [226, 202, 299, 275, 268], 2, casting, 100, 304],
+    ["受擊", [198, 250, 194, 232, 196], 3, struck, 225, 316],
+    ["撲擊", [198, 250, 194, 232, 196], 1, lunging, 225, 170],
+    ["後跳", [78, 110, 82, 102, 110], 0, hopping, 315, 326],
+  ])("%s、右伸 %j：第 %i 格不往左移", (_, rights, frame, motion, now, center) => {
+    const pose = poseAt(motion, now, alive, { ...sheet, frameReach: reaching(...rights) })
 
-    // 站在 304，壓寬 scaleX 倍時圖案右緣最多到 386
-    const { scaleX, dx } = poseAt(motion, 100, alive, wide)
-    expect(scaleX).toBeGreaterThan(1.1)
-    expect(304 + dx + 75 * scaleX).toBeCloseTo(386, 6)
-  })
-
-  it("倒下格太寬時只在倒下時往左移，待機時在站位", () => {
-    const motion = played([0, attack()], [0, { type: "defeat", atSeconds: 1, loser: "Monster" }])
-    // 站在 304，倒下格最右只能到 386 − 246 × 0.5 = 263
-    const wideDown = { ...sheet, frameReach: reaching(132, 138, 136, 146, 246) }
-
-    expect(poseAt(motion, 0, defeated, wideDown)).toMatchObject({ frame: 0, dx: 0 })
-    expect(poseAt(motion, 700, defeated, wideDown)).toMatchObject({ frame: 4, dx: -41 })
+    expect(pose.frame).toBe(frame)
+    expect(304 + pose.dx).toBeCloseTo(center, 6)
   })
 
   it("下一場遭遇的怪物不接著上一隻的動作", () => {
@@ -256,18 +262,13 @@ describe("怪物進場", () => {
     close(poseAt(entering, now).tilt, tilt, 0.0001)
   })
 
-  // 規格 adventure-screen「Another standing place and reach」：施法格右伸 198.4 站到 286.8，距離 201.95
+  // 規格 adventure-screen「Another standing place and reach」：距離 201.95
   it.each([
     [0, 201.95],
     [500, -10],
     [700, 0],
   ])("站在 286.8、待機左伸 189.5，遭遇後 %i 毫秒：離站位 %f", (now, displacement) => {
-    const wide = {
-      ...sheet,
-      frameReach: [[189.5, 110], ...reaching(110, 198.4, 110, 110)] as const,
-    }
-
-    close(poseAt(entering, now, alive, wide).dx, displacement, 0.01)
+    close(monsterEntrance(286.8, 189.5, now).displacement, displacement, 0.01)
   })
 
   // 規格 adventure-screen「Two fights from one response」
@@ -279,18 +280,6 @@ describe("怪物進場", () => {
     close(poseAt(first, 700).dx, 0, 0.01)
     close(poseAt(second, 12_000).dx, 130, 0.01)
     close(poseAt(second, 12_700).dx, 0, 0.01)
-  })
-
-  // 規格 adventure-screen「The next monster slides in from the right」：前 0.7 秒不套單格的夾限。
-  // 待機格右伸 110、站 304 時最右能到 331，進場從 434 開始
-  it("進場時不被右緣的限制拉回來，站定後照舊", () => {
-    close(poseAt(entering, 0).dx, 130, 0.01)
-    expect(
-      poseAt(playOnMonster(entering, attack({ hit: false }), "Physical", 1000), 1315, alive, {
-        ...sheet,
-        frameReach: reaching(150, 110, 110, 110, 110),
-      }).dx,
-    ).toBeCloseTo(7, 6)
   })
 
   it("會飛的進場時照樣浮著", () => {

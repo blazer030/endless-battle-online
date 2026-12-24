@@ -30,10 +30,8 @@ import {
 import bedArt from "../../assets/adventure/rest-bed.webp"
 import petArt from "../../assets/companions/pet-silhouette.webp"
 import {
-  clampMonsterFrame,
   HeroStandingX,
   monsterPlacement,
-  monsterStandOffStep,
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
@@ -210,14 +208,13 @@ const MonsterFigure = ({
   const shadow = useRef<HTMLElement>(null)
   const figure = useRef<HTMLDivElement>(null)
   const plate = useRef<HTMLDivElement>(null)
-  // 名牌與影子跟著進場與退走；影子另外跟著太寬的格往左移
+  // 名牌與影子跟著進場與退走
   useEachFrame((now) => {
     if (shadow.current === null || plate.current === null) return
     const { sheet } = sprite
     const { dx, opacity } = monsterCompanions(motion, sheet, now)
     const pose = monsterPose(motion, state, sheet, now)
-    const { shadowX } = clampMonsterFrame(sheet, pose)
-    shadow.current.style.setProperty("--adventure-monster-shadow-x", `${shadowX + dx}px`)
+    shadow.current.style.transform = `translateX(${dx}px)`
     shadow.current.style.opacity = String(opacity)
     plate.current.style.transform = `translateX(${dx}px)`
     plate.current.style.opacity = String(opacity)
@@ -279,12 +276,11 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
-  // 怪物站的地方照牠的戰鬥圖算，名牌、跳字與牠的技能名跟著
+  // 名牌、跳字與怪物的技能名跟著怪物站的地方
   const monsterPlace = monsterPlacement(monsterSprite.sheet)
   const placement = {
     "--adventure-hero-x": `${HeroStandingX}px`,
     "--adventure-monster-x": `${monsterPlace.x}px`,
-    "--adventure-monster-stand-off-step": `${monsterStandOffStep(monsterSprite.sheet)}px`,
     "--adventure-plate-top": `${monsterPlace.plateTop}px`,
     "--adventure-plate-left": `${monsterPlace.plateLeft}px`,
     "--adventure-monster-skill-name-height": `${monsterPlace.monsterSkillNameHeight}px`,
