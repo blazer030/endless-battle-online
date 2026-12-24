@@ -18,7 +18,7 @@ The stage SHALL show the layered background of the current place (see "The stage
 | The hero is defeated, then rests | The monster is gone and the hero shows its down frame until the bed takes its place (see "A resting hero is shown as a bed"); a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
 | A rest without defeat | The bed takes the hero's place (see "A resting hero is shown as a bed"). A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
 | Escape | The hero turns, showing its walking frame mirrored to face left, and runs off the left edge; the view then follows it and the hero comes back, as "The view follows an escaping hero" says. |
-| Timeout | Both step back and a red seal reads "膠著" for 1400 milliseconds; then the monster fades out and the hero marches on, as "Marching between fights" says. |
+| Timeout | Both step back and a red seal reads "膠著" for 1400 milliseconds; then the monster fades out and the hero marches on, as "Marching between fights" says. A rest played while the seal is still shown does not cut it short: the seal stays for its 1400 milliseconds and the monster fades out as usual, and only then does the bed take the hero's place, without a march. |
 | Potion | The hero shows its drinking frame for one action, with no separate flask picture, and a green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
 | Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
 | Pet enters | The shared pet silhouette appears behind the hero, its feet centred at x 44 and 6 above the ground line and drawn under the hero's sprite, which it is allowed to overlap, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
@@ -244,7 +244,7 @@ Between fights the hero SHALL march in place while the background scrolls. The m
 | A rest is played, or a rest is shown on a stage that resumed into it | 0 from that moment, and 0 after the rest until the next encounter or NPC encounter; a start that had not begun yet is cancelled. A rest played while an escape is still being shown does not cut the escape short: the speed follows the escape's timeline to 0 at 2300 milliseconds and stays 0 from then on. |
 | A defeat event with `loser` `Player` | 0. |
 
-The march SHALL NOT end when an interval's seconds run out: the hero keeps marching at full speed until the next encounter, NPC encounter or rest is played, however long that takes to arrive. While the speed is not 0 the hero SHALL show its walking frame; it SHALL bob by at most 4 pixels and lean by at most 0.08 radians, both scaled down with the speed and both 0 when the speed is 0. No plate SHALL count down to the next fight.
+The march SHALL NOT end when an interval's seconds run out: the hero keeps marching at full speed until the next encounter, NPC encounter or rest is played, however long that takes to arrive. While the speed is not 0 the hero SHALL show its walking frame; it SHALL bob by at most 4 pixels and lean by at most 0.08 radians, and its height SHALL be scaled about its feet by 1 − 0.025 × cos(2π × distance ÷ 30) × k, where k = min(1, 1.4 × speed ÷ 64) is the same factor as the bob and the lean; all three are scaled down with the speed and are 0 (a height scale of exactly 1) when the speed is 0. No plate SHALL count down to the next fight.
 
 #### Scenario: From a defeated monster to the next encounter
 
@@ -391,6 +391,7 @@ While a rest is shown, the hero's sprite and shadow SHALL be replaced by the sha
 | A rest without defeat is played | The hero fades out and the bed fades in over 350 milliseconds, beginning when the rest event is played. |
 | A rest after a defeat | The hero shows its down frame first; the same 350-millisecond change begins 1600 milliseconds after the defeating strike lands, which is 1825 milliseconds after the defeat event. |
 | A rest played while an escape is still being shown | The change begins when the hero has come back and turned, 2600 milliseconds after the escape event, or when the rest event is played if that is later. |
+| A rest played while a timeout's seal is still shown | The change begins when the seal is gone, 1400 milliseconds after the timeout event, or when the rest event is played if that is later. |
 | The stage resumes into a rest (after a move, on entering the screen, on returning to the foreground) | The bed is shown at once without the change, whether or not the rest follows a defeat. |
 | The rest ends: the next encounter or NPC encounter is played | The bed fades out over 350 milliseconds and the hero shows its idle frame at its standing place. |
 
