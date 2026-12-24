@@ -701,7 +701,9 @@ test("shows no plate while waiting for the next fight on entering", async () => 
 test("marches again when the page comes back to a wait after a rest", async () => {
   const enterAdventure = vi
     .fn()
-    .mockResolvedValueOnce(offlineResponse({ waitSecondsLeft: 12, waitEvent: fallenRest }))
+    .mockResolvedValueOnce(
+      offlineResponse({ waitSecondsLeft: 12, waitEvent: { ...fallenRest, defeated: false } }),
+    )
     .mockResolvedValue(
       offlineResponse({
         waitSecondsLeft: 5,
@@ -712,6 +714,10 @@ test("marches again when the page comes back to a wait after a rest", async () =
     api: createAdventureApi({ enterAdventure, advance: vi.fn().mockImplementation(never) }),
   })
   expectHeroInBed()
+  // 床底下的主角是待機格：行進停著，背景才不會在住宿時捲動
+  fireEvent.load(document.querySelector(".adventure-hero img")!)
+  await advanceTime(20)
+  expect(screen.getByRole("img", { name: "主角", hidden: true }).dataset.frame).toBe("0")
 
   Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
   document.dispatchEvent(new Event("visibilitychange"))
