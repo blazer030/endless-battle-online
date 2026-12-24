@@ -219,7 +219,8 @@ public class MagicKingdomMonstersTests
     // 規格「removed ordinary monsters」：依地點分行（試鍊洞窟、幻獸森林、天空之城、最果之島）
     public static readonly string[] RemovedOrdinaryMonsterIds =
         [.. new[] { 7, 8, 12, 18, 19, 20, 21, 63, 64, 101, 104, 140,
-            113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 124, 125, 126, 127, 193, 255, 292, 332 }.Select(number => $"monster-{number}")];
+            113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 124, 125, 126, 127, 193, 255, 292, 332,
+            160, 161, 162, 163, 164, 181, 182, 183, 194, 195, 470, 471, 472, 474, 482, 484 }.Select(number => $"monster-{number}")];
 
     // 移除前（184f5f1a）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那幾隻
     private static readonly Dictionary<int, OldPlace> OldPlaces = OldPlace.Load("MagicKingdomOldDrops.json");
@@ -244,6 +245,7 @@ public class MagicKingdomMonstersTests
     [Theory]
     [InlineData(2, 11)]
     [InlineData(8, 17)]
+    [InlineData(12, 14)]
     public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
     {
         Assert.Equal(monsterCount, OldPlaces[placeId].Merged.Length);
@@ -254,6 +256,7 @@ public class MagicKingdomMonstersTests
     [Theory]
     [InlineData(2, 12, "item-464:6435", "item-1913:4620", "item-184:891", 0.00411)]
     [InlineData(8, 18, "item-1223:3230", "item-1195:3230", "item-1913:7140", 0.00434)]
+    [InlineData(12, 11, "item-1903:5880", "item-1913:5880", "item-3306:420", 0.00418)]
     public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
     {
         var drops = Content.GetPlace(placeId).Drops;
@@ -284,7 +287,7 @@ public class MagicKingdomMonstersTests
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88 + 30 - 30, 706 - 140 + 44 - 58, 532 - 132 + 20 - 36, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 30 - 46, 706 - 140 + 44 - 105, 532 - 132 + 20 - 78, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }

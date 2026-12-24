@@ -40,5 +40,27 @@
     "movedToRare": [
       {"id": "monster-193", "drops": [["item-285", 878], ["item-1247", 150], ["item-1254", 320], ["item-358", 140], ["item-406", 140]]}
     ]
+  },
+  "12": {
+    "merged": [
+      {"id": "monster-160", "drops": []},
+      {"id": "monster-161", "drops": [["item-1903", 420]]},
+      {"id": "monster-162", "drops": [["item-1913", 420], ["item-3303", 288]]},
+      {"id": "monster-163", "drops": []},
+      {"id": "monster-164", "drops": []},
+      {"id": "monster-181", "drops": [["item-279", 2093]]},
+      {"id": "monster-182", "drops": [["item-1863", 420]]},
+      {"id": "monster-183", "drops": []},
+      {"id": "monster-194", "drops": [["item-337", 972], ["item-3302", 330]]},
+      {"id": "monster-195", "drops": [["item-338", 1134], ["item-3304", 290]]},
+      {"id": "monster-470", "drops": [["item-3300", 320]]},
+      {"id": "monster-471", "drops": []},
+      {"id": "monster-482", "drops": [["item-3305", 325]]},
+      {"id": "monster-484", "drops": [["item-3306", 30]]}
+    ],
+    "movedToRare": [
+      {"id": "monster-472", "drops": [["item-3307", 900]]},
+      {"id": "monster-474", "drops": [["item-3308", 900]]}
+    ]
   }
 }

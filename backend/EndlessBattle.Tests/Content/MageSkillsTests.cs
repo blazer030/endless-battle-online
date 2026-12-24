@@ -82,13 +82,11 @@ public class MageSkillsTests
         Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => OldSkillIds.Contains(skill.Id)));
     }
 
-    // 規格「Monsters and weapons keep the old skills」：怪物技能表仍列著七招（skill-474 本來就沒有怪物用），武器仍帶 skill-176 與 skill-340
+    // 規格「Monsters and weapons keep the old skills」：武器仍帶 skill-176 與 skill-340；唯一帶 skill-404 的 monster-471 隨天空之城重做移出
     [Fact]
-    public void Monsters_and_weapons_keep_the_old_skills()
+    public void Weapons_keep_the_old_skills()
     {
-        var usedByMonsters = Content.AllMonsters.SelectMany(monster => monster.Skills).Select(skill => skill.Skill.Id).ToHashSet();
-
-        Assert.Equal(OldSkillIds[..7], OldSkillIds.Where(usedByMonsters.Contains));
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == "skill-404"));
         Assert.Contains(Content.AllItems, item => item.WeaponSkill?.SkillId == "skill-176");
         Assert.Contains(Content.AllItems, item => item.WeaponSkill?.SkillId == "skill-340");
     }

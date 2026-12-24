@@ -42,12 +42,12 @@ public class FighterSkillsTests
 
     // 同上：舊的七招還在、沒有職業教；列著它們的怪物照樣用（skill-550 原本就沒有怪物用）
     [Theory]
-    [InlineData("skill-254", 6)]
-    [InlineData("skill-261", 5)]
-    [InlineData("skill-267", 6)]
+    [InlineData("skill-254", 3)]
+    [InlineData("skill-261", 4)]
+    [InlineData("skill-267", 5)]
     [InlineData("skill-273", 4)]
-    [InlineData("skill-444", 1)]
-    [InlineData("skill-464", 1)]
+    [InlineData("skill-444", 0)]
+    [InlineData("skill-464", 0)]
     [InlineData("skill-550", 0)]
     public void The_old_skills_stay_in_the_content(string skillId, int monsters)
     {

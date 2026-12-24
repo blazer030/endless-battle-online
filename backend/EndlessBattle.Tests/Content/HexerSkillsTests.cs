@@ -115,14 +115,12 @@ public class HexerSkillsTests
         Assert.Equal("蝕骨", Content.GetSkill(Content.GetJob("job-19").MasterySkillId!).Name);
     }
 
-    // 規格「job-19 teaches three skills」的「The old 施毒 is gone」：沒有 skill-434、只有一招叫施毒；黃昏門衛（monster-470）改帶 skill-801，等級 10、發動率 8 照舊
+    // 規格「job-19 teaches three skills」的「The old 施毒 is gone」：沒有 skill-434、只有一招叫施毒；帶過它、改帶 skill-801 的 monster-470 隨天空之城重做移出，沒有怪帶這兩招
     [Fact]
     public void The_old_poison_is_gone()
     {
         Assert.DoesNotContain(Content.AllSkills, skill => skill.Id == "skill-434");
         Assert.Equal(["skill-801"], Content.AllSkills.Where(skill => skill.Name == "施毒").Select(skill => skill.Id));
-        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == "skill-434"));
-        Assert.Equal([(10, 8)], Content.GetMonster("monster-470").Skills.Where(skill => skill.Skill.Id == "skill-801").Select(skill => (skill.Level,
-            skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent)));
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id is "skill-434" or "skill-801"));
     }
 }

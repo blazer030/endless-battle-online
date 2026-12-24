@@ -113,7 +113,7 @@ public class EncounterContentTests
             content.AllEncounters.Where(row => !CustomContent.IsRedesignedMonster(row.MonsterId)));
         // 少的 40 列是移除的任務怪 monster-473、monster-475、monster-476、monster-479、monster-480、monster-481、monster-483、monster-485、monster-490、monster-435
         // 中央大陸怪物重做移出的 8 隻任務怪有 32 列；重做的怪物加了 62 列、移除的舊怪有 144 列；魔法王國怪物重做移出全部任務怪的 140 列
-        Assert.Equal(820 - 32 + 62 - 144 - 140 + 44 - 58, content.AllEncounters.Count);
+        Assert.Equal(820 - 32 + 62 - 144 - 140 + 44 - 105, content.AllEncounters.Count);
     }
 
     // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。

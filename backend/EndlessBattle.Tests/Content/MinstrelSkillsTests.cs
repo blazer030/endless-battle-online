@@ -117,11 +117,11 @@ public class MinstrelSkillsTests
         Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => skill.Id == skillId));
     }
 
-    // 規格「Monsters and weapons keep the old skills」；同名的葬心 skill-384 沒有變成新的那一招
+    // 規格「Monsters and weapons keep the old skills」；同名的葬心 skill-384 沒有變成新的那一招，唯一帶它的 monster-471 隨天空之城重做移出
     [Fact]
-    public void Monsters_and_weapons_still_use_the_old_skills()
+    public void Weapons_still_use_the_old_skills()
     {
-        Assert.Contains(Content.GetMonster("monster-471").Skills, skill => skill.Skill.Id == "skill-384");
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == "skill-384"));
         Assert.Equal("skill-294", Content.AllItems.Single(item => item.Id == "item-1832").WeaponSkill?.SkillId);
         Assert.Empty(Content.GetSkill("skill-384").Levels.SelectMany(level => level.Strikes));
     }
