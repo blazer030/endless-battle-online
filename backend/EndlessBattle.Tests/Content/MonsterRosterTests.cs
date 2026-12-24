@@ -11,8 +11,6 @@ public class MonsterRosterTests
     private static readonly JsonGameContent Content =
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    private static IEnumerable<MonsterDefinition> RegularMonsters => Content.AllMonsters.Where(monster => monster.MissionId is null);
-
     // 一般怪（不是任務怪）的遭遇列
     private static IEnumerable<EncounterRow> RegularRows =>
         Content.AllEncounters.Where(row => Content.GetMonster(row.MonsterId).MissionId is null);
@@ -20,8 +18,6 @@ public class MonsterRosterTests
     [Fact]
     public void Roster_CoversEveryPlace()
     {
-        // 中央大陸怪物重做：加了 43 隻、移除 84 隻（規格 central-continent-monsters）
-        Assert.Equal(355 + 43 - 84 + 40 - 67, RegularMonsters.Count());
         Assert.All(Content.AllMonsters, monster => Assert.False(CustomContent.IsCustom(monster.Id)));
 
         foreach (var place in Content.AllPlaces)

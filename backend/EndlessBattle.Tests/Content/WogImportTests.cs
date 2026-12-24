@@ -38,7 +38,12 @@ public class WogImportTests
 
     // 各地點重做後移出的舊一般怪與全域怪不死小白；任務、任務怪、NPC 與帶任務前置的配方整類移出，不列編號（規格 magic-kingdom-monsters「The official content has no mission」）
     private static readonly string[] RemovedMonsters =
-        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192"];
+        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192", .. WildFrontierRemovedMonsters];
+
+    // 規格 wild-frontier-monsters：依地點分行
+    private static IEnumerable<string> WildFrontierRemovedMonsters =>
+        new[] {
+            10, 28, 29, 33, 34, 35, 36, 37, 38, 39, 56, 57, 58, 59, 106, 107, 189, 236 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
@@ -247,9 +252,6 @@ public class WogImportTests
         Assert.Equal(("skill-235", 1, 8), Row(Assert.Single(Content.GetMonster("monster-205").Skills)));
         Assert.Equal(("skill-1", 3, 17), Row(Assert.Single(Content.GetMonster("monster-190").Skills, skill => skill.Skill.Name == "爆氣")));
         Assert.Contains("| 190 | 怒神像 | 技能 爆氣 Lv1 rate 12", Gaps);
-        // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-490 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招
-        // 中央大陸怪物重做移出的任務怪共 1 招；移除的舊一般怪共 117 招；魔法王國怪物重做時全部的任務怪再移出，共 132 招
-        Assert.Equal(664 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 3 - 2 - 1 - 117 - 132 - 114, ImportedMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]

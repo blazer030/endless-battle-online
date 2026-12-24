@@ -620,22 +620,24 @@ public class JsonGameContentTests
         Assert.Contains("rarity", exception.Message);
     }
 
-    // 規格「Only the eight rare monsters of the redesigned areas state a rarity」：沒有怪寫 hatchable；
-    // 一般怪都可孵、每一隻都在某個地點遇得到；除了寫 Rare 的，可孵的都是 Common 或 Uncommon
+    // 規格「Only the rare monsters of the redesigned areas state a rarity」：重做的每個地點剛好一隻寫 Rare；沒有怪寫 hatchable；
+    // 每一隻都可孵、都在 21 個地點之一遇得到；沒寫稀有度的都是 Common 或 Uncommon
     [Fact]
     public void Official_rare_monsters_state_their_rarity_and_ordinary_monsters_hatch()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
         var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
 
-        Assert.Equal(["monster-1011", "monster-1022", "monster-1033", "monster-1043", "monster-1053", "monster-1063", "monster-1073", "monster-1083"], rare.Select(monster => monster.Id));
+        IEnumerable<int> PlacesOf(MonsterDefinition monster) => content.AllEncounters.Where(row => row.MonsterId == monster.Id).Select(row => row.PlaceId).Distinct();
+        Assert.Equal(
+            content.AllMonsters.Where(monster => CustomContent.IsRedesignedMonster(monster.Id)).SelectMany(PlacesOf).Distinct().Order(),
+            rare.SelectMany(PlacesOf).Order());
+        Assert.All(rare, monster => Assert.True(CustomContent.IsRedesignedMonster(monster.Id), monster.Id));
         Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
-        var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
-        // 中央大陸與魔法王國怪物重做的增減
-        Assert.Equal(355 + 43 - 84 + 40 - 67, hatchable.Count);
-        Assert.DoesNotContain(hatchable, monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0));
-        Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
+        Assert.All(content.AllMonsters, monster => Assert.True(monster.Hatchable, monster.Id));
+        Assert.All(content.AllMonsters, monster => Assert.Contains(PlacesOf(monster), placeId => placeId != 0));
+        Assert.All(content.AllMonsters.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
 
     [Fact]
@@ -2551,7 +2553,7 @@ public class JsonGameContentTests
     }
 
     // 規格「Every official place drops its own egg」：每個地點剛好一顆自己的蛋、dropRarity 112、排第一，怪物都不掉蛋；
-    // 除了併進舊怪掉落的中央大陸與魔法王國地點（規格 central-continent-monsters、magic-kingdom-monsters），沒有別的掉落
+    // 只有怪物重做過的地點（規格 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters）另外有併進來的舊怪掉落，都不是裝備
     [Fact]
     public void Official_places_drop_only_their_own_egg()
     {
@@ -2564,7 +2566,11 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.Equal([1, 2, 3, 7, 8, 12, 13, 15], content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.All([5, 6, 10, 14, 17, 18, 19, 20, 21], placeId => Assert.Single(content.GetPlace(placeId).Drops));
+        Assert.Equal(
+            content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
+            content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
+        Assert.DoesNotContain(content.AllPlaces.SelectMany(place => place.Drops), drop => Content.EquipmentDropsTests.IsEquipment(drop.ItemId));
         Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
     }
 
