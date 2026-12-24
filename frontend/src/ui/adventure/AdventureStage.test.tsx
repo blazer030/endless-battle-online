@@ -756,6 +756,20 @@ describe("AdventureStage", () => {
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
   })
 
+  // 規格 Battle presentation「The fight ends」：場間不顯示寵物，下一場登場才又出現
+  it("AdventureStage_RemovesThePet_WhenTheFightEnds", () => {
+    renderStage()
+    act(() => play([encounter(withPet), petEnter]))
+
+    act(() => play([{ type: "defeat", atSeconds: 2, loser: "Monster" }]))
+
+    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
+
+    act(() => play([encounter(withPet), petEnter]))
+    expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
+  })
+
   // 規格「The pet's attack lost to a stun」「The pet's skill」：暈眩牌在寵物位置、不演出手；寵物自己回的 HP 是綠字
   it("AdventureStage_ShowsTheStunPlateAndTheHealAtThePet", () => {
     const { container } = renderStage()

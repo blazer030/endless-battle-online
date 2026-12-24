@@ -429,6 +429,22 @@ describe("stageModel", () => {
     expect(applyToStage(beaten, rest()).monsterId).toBeNull()
   })
 
+  // 規格 adventure-screen Battle presentation「The fight ends」：還在場上、不動或剛倒下的寵物都收掉
+  it.each<[string, BattleEvent]>([
+    ["打倒怪物", { type: "defeat", loser: "Monster", atSeconds: 2 }],
+    ["主角倒下", { type: "defeat", loser: "Player", atSeconds: 2 }],
+    ["逃跑", { type: "escape", atSeconds: 2 }],
+    ["膠著", { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }],
+    ["住宿", rest()],
+  ])("applyToStage_FightEnds_RemovesThePet %s", (_, event) => {
+    const gone = { petOnField: false, petIdle: false, petDefeated: false }
+
+    expect(applyToStage({ ...midFight, petOnField: true, petIdle: true }, event)).toMatchObject(
+      gone,
+    )
+    expect(applyToStage({ ...midFight, petDefeated: true }, event)).toMatchObject(gone)
+  })
+
   // 規格 battle-pacing「No plate after a monster is defeated」：間隔不擺牌子，舞台維持打倒後的樣子
   it("applyToStage_Interval_LeavesTheStageUnchanged", () => {
     const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
