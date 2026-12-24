@@ -3,34 +3,35 @@ using EndlessBattle.Domain.Battle;
 namespace EndlessBattle.Domain.Content;
 
 // 欄位對應 WOG 怪物資料：Element 0 為無屬性、1～6 對應六屬性；Meet 為遇敵率（0～100）
+// 會隨等級放大的數值用 decimal，內容可以寫一位小數；放大後（MonsterLevel.AtLevel）一律是整數
 // 數值都是 Lv 1 的樣子，遇到時照遭遇列擲出的等級放大（MonsterLevel.AtLevel）；在哪裡遇到由遭遇清單決定
 // MissionId 非 null 為任務怪（WOG m_mission）：只在該任務進行中才會遇到
 // Strength、Intelligence 給預設權重（物理暴擊抵抗、魔法暴擊）與技能的「能力比對手高」條件比較；自訂怪物沒寫時為 0
 public sealed record MonsterDefinition(
     string Id,
     string Name,
-    int HealthPoints,
-    int ManaPoints,
-    int Attack,
-    int MagicAttack,
-    int Defense,
-    int MagicDefense,
-    int Agility,
-    int Spirit,
+    decimal HealthPoints,
+    decimal ManaPoints,
+    decimal Attack,
+    decimal MagicAttack,
+    decimal Defense,
+    decimal MagicDefense,
+    decimal Agility,
+    decimal Spirit,
     int Element,
     int Meet,
     IReadOnlyList<DropEntry>? Drops = null,
     string? MissionId = null,
-    int Strength = 0,
-    int Intelligence = 0)
+    decimal Strength = 0,
+    decimal Intelligence = 0)
 {
     public IReadOnlyList<DropEntry> Drops { get; init; } = Drops ?? [];
 
     // 打倒的基礎經驗（內容的固定值，不看角色等級、不擲骰）
-    public required int Experience { get; init; }
+    public required decimal Experience { get; init; }
 
     // 打贏的基本金錢（Lv 1 的值，遇到時乘等級倍率）
-    public int Money { get; init; }
+    public decimal Money { get; init; }
 
     // NPC（WOG m_npc）：遇到時不戰鬥，只推進任務；HP、敏捷可以是 0。NpcMessage 是遭遇時顯示的原版訊息，可以沒有
     public bool Npc { get; init; }
@@ -38,21 +39,21 @@ public sealed record MonsterDefinition(
     public string? NpcMessage { get; init; }
 
     // 戰鬥用的可選欄位：沒寫的戰鬥值由四項能力乘預設權重（CombatWeights.Default）算，穩定度 70，穿甲 0
-    public int? Hit { get; init; }
+    public decimal? Hit { get; init; }
 
-    public int? Evasion { get; init; }
+    public decimal? Evasion { get; init; }
 
-    public int? PhysicalCritical { get; init; }
+    public decimal? PhysicalCritical { get; init; }
 
-    public int? MagicCritical { get; init; }
+    public decimal? MagicCritical { get; init; }
 
-    public int? PhysicalCriticalResistance { get; init; }
+    public decimal? PhysicalCriticalResistance { get; init; }
 
-    public int? MagicCriticalResistance { get; init; }
+    public decimal? MagicCriticalResistance { get; init; }
 
-    public int? MagicResistance { get; init; }
+    public decimal? MagicResistance { get; init; }
 
-    public int? StatusResistance { get; init; }
+    public decimal? StatusResistance { get; init; }
 
     public int? Stability { get; init; }
 

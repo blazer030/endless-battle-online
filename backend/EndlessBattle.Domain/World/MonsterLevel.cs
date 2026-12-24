@@ -18,8 +18,8 @@ public static class MonsterLevel
     // 每高一級是前一級的 1.05 倍
     public static double Multiplier(int level) => Math.Pow(GrowthPerLevel, level - MinimumLevel);
 
-    public static int Scale(int value, int level) =>
-        level == MinimumLevel ? value : (int)Math.Round(value * Multiplier(level), MidpointRounding.AwayFromZero);
+    public static int Scale(decimal value, int level) =>
+        level == MinimumLevel ? (int)value : (int)Math.Round((double)value * Multiplier(level), MidpointRounding.AwayFromZero);
 
     public static MonsterDefinition AtLevel(this MonsterDefinition monster, int level)
     {
@@ -28,8 +28,8 @@ public static class MonsterLevel
             return monster;
         }
 
-        int Scaled(int value) => Scale(value, level);
-        int? ScaledOptional(int? value) => value is { } given ? Scaled(given) : null;
+        int Scaled(decimal value) => Scale(value, level);
+        int? ScaledOptional(decimal? value) => value is { } given ? Scaled(given) : null;
         return monster with
         {
             HealthPoints = Scaled(monster.HealthPoints),

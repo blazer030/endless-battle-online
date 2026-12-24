@@ -1095,13 +1095,13 @@ public class AdventureSimulatorTests
     public void Encounter_reports_pet_level_and_max_health()
     {
         var pet = TestPets.Create("小雪", "test-sprite", intimacy: 40) with { Level = 7 };
-        var expected = (int)Math.Round(Sprite.AtLevel(7).HealthPoints * 0.7, MidpointRounding.AwayFromZero);
+        var expected = (int)Math.Round(Sprite.AtLevel(7).HealthPoints * 0.7m, MidpointRounding.AwayFromZero);
 
         var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(7));
 
         var encounter = run.Events.OfType<EncounterEvent>().First();
         Assert.Equal((7, expected, false), (encounter.PetLevel, encounter.PetMaxHealthPoints, encounter.PetOnField));
-        Assert.True(expected > Sprite.HealthPoints * 0.7);
+        Assert.True(expected > Sprite.HealthPoints * 0.7m);
     }
 
     // 規格 pets「The fiftieth win」：親密度 40、已累計 49 勝，打贏一場 → 親密度 41、累計歸零

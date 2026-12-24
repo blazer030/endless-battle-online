@@ -10,11 +10,11 @@ public static class PetAbilities
     public static MonsterDefinition Of(Pet pet, MonsterDefinition species) => WithBonuses(Of(species, pet.Level, pet.Intimacy), PetBonuses.Total(pet));
 
     // 加成一點 0.1%：乘 (1000＋總點數)÷1000、四捨五入；其他欄位不變。
-    // 用 long 相乘、decimal 除（不溢位、中點精確），超過 int 上限停在上限（規格 pet-combat「Large values keep their bonus」）
+    // 用 decimal 算（不溢位、中點精確），超過 int 上限停在上限（規格 pet-combat「Large values keep their bonus」）
     private static MonsterDefinition WithBonuses(MonsterDefinition abilities, PetBonusPoints bonuses)
     {
-        static int Raised(int value, int points) =>
-            (int)Math.Min(Math.Round((long)value * (1000 + points) / 1000m, MidpointRounding.AwayFromZero), int.MaxValue);
+        static int Raised(decimal value, int points) =>
+            (int)Math.Min(Math.Round(value * (1000 + points) / 1000m, MidpointRounding.AwayFromZero), int.MaxValue);
         return abilities with
         {
             HealthPoints = Raised(abilities.HealthPoints, bonuses.HealthPoints),
@@ -27,8 +27,8 @@ public static class PetAbilities
     {
         var atLevel = species.AtLevel(level);
         var ratio = (50 + intimacy * 0.5) / 100;
-        int Multiplied(int value) => (int)Math.Round(value * ratio, MidpointRounding.AwayFromZero);
-        int? MultipliedOptional(int? value) => value is { } given ? Multiplied(given) : null;
+        int Multiplied(decimal value) => (int)Math.Round((double)value * ratio, MidpointRounding.AwayFromZero);
+        int? MultipliedOptional(decimal? value) => value is { } given ? Multiplied(given) : null;
         return atLevel with
         {
             HealthPoints = Multiplied(atLevel.HealthPoints),

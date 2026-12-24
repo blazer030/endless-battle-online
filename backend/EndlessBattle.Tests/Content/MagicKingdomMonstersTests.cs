@@ -123,7 +123,7 @@ public class MagicKingdomMonstersTests
         return [.. Content.AllMonsters.Where(monster => ids.Contains(monster.Id))];
     }
 
-    private static string Written(int? value) => value?.ToString() ?? "—";
+    private static string Written(decimal? value) => value?.ToString() ?? "—";
 
     // 規格「the 40 monsters」「values」：沒寫的戰鬥值（含穩定度、穿甲、可否孵化）都由程式算；一般怪不寫稀有度
     [Theory]

@@ -762,7 +762,7 @@ public sealed class JsonGameContent : IGameContent
             foreach (var (field, value) in ScaledValues(monster))
             {
                 var factor = field == "experience" ? experienceMultiplier : multiplier;
-                if (Math.Round(value * factor, MidpointRounding.AwayFromZero) > int.MaxValue)
+                if (Math.Round((double)value * factor, MidpointRounding.AwayFromZero) > int.MaxValue)
                 {
                     throw new GameContentException($"{row.Description}在 Lv {highestLevel} 的 {field} 超過整數上限");
                 }
@@ -775,9 +775,9 @@ public sealed class JsonGameContent : IGameContent
     }
 
     // 會照怪物等級放大的值（以內容檔的欄位名稱點名）；內容沒填的戰鬥值不放大、略過
-    private static IEnumerable<(string Field, int Value)> ScaledValues(MonsterDefinition monster)
+    private static IEnumerable<(string Field, decimal Value)> ScaledValues(MonsterDefinition monster)
     {
-        (string Field, int? Value)[] values =
+        (string Field, decimal? Value)[] values =
         [
             ("healthPoints", monster.HealthPoints), ("manaPoints", monster.ManaPoints),
             ("physicalDamage", monster.Attack), ("magicDamage", monster.MagicAttack),
@@ -814,7 +814,7 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {monster.Id} 的 armorPenetration 不可為負");
         }
 
-        int?[] ratings =
+        decimal?[] ratings =
         [
             monster.Hit, monster.Evasion, monster.PhysicalCritical, monster.MagicCritical,
             monster.PhysicalCriticalResistance, monster.MagicCriticalResistance, monster.MagicResistance, monster.StatusResistance,

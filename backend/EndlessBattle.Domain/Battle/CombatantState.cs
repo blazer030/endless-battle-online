@@ -79,19 +79,19 @@ public sealed record CombatantState(
     {
         var stability = monster.Stability ?? CombatFormulas.DefaultMonsterStability;
         return new CombatantState(
-            HealthPoints: monster.HealthPoints,
-            MaxHealthPoints: monster.HealthPoints,
-            ManaPoints: monster.ManaPoints,
-            MaxManaPoints: monster.ManaPoints,
-            PhysicalDamage: CombatFormulas.Range(monster.Attack, stability),
-            MagicDamage: CombatFormulas.Range(monster.MagicAttack, stability),
-            PhysicalArmor: monster.Defense,
-            MagicArmor: monster.MagicDefense,
-            Agility: monster.Agility,
-            Spirit: monster.Spirit,
+            HealthPoints: Whole(monster.HealthPoints),
+            MaxHealthPoints: Whole(monster.HealthPoints),
+            ManaPoints: Whole(monster.ManaPoints),
+            MaxManaPoints: Whole(monster.ManaPoints),
+            PhysicalDamage: CombatFormulas.Range(Whole(monster.Attack), stability),
+            MagicDamage: CombatFormulas.Range(Whole(monster.MagicAttack), stability),
+            PhysicalArmor: Whole(monster.Defense),
+            MagicArmor: Whole(monster.MagicDefense),
+            Agility: Whole(monster.Agility),
+            Spirit: Whole(monster.Spirit),
             Element: monster.Element,
-            Strength: monster.Strength,
-            Intelligence: monster.Intelligence,
+            Strength: Whole(monster.Strength),
+            Intelligence: Whole(monster.Intelligence),
             Level: level)
         {
             EntryRatings = MonsterRatings(monster),
@@ -100,19 +100,26 @@ public sealed record CombatantState(
         };
     }
 
+    // 小數只活到放大那一步；還有小數代表漏了 MonsterLevel.AtLevel，寧可失敗也不默默捨去
+    private static int Whole(decimal value) =>
+        decimal.IsInteger(value) ? (int)value : throw new ArgumentException($"怪物的數值 {value} 還沒照等級放大", nameof(value));
+
+    private static int? Whole(decimal? value) => value is { } given ? Whole(given) : null;
+
     // 怪物資料有填的戰鬥值直接用，沒填的用四項能力乘預設權重（CombatWeights.Default）
     private static BattleRatings MonsterRatings(MonsterDefinition monster)
     {
-        var fromStats = BattleRatings.FromStats(new BaseStats(monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit), CombatWeights.Default);
+        var fromStats = BattleRatings.FromStats(
+            new BaseStats(Whole(monster.Strength), Whole(monster.Intelligence), Whole(monster.Agility), Whole(monster.Spirit)), CombatWeights.Default);
         return new BattleRatings(
-            monster.Hit ?? fromStats.Hit,
-            monster.Evasion ?? fromStats.Evasion,
-            monster.PhysicalCritical ?? fromStats.PhysicalCritical,
-            monster.MagicCritical ?? fromStats.MagicCritical,
-            monster.PhysicalCriticalResistance ?? fromStats.PhysicalCriticalResistance,
-            monster.MagicCriticalResistance ?? fromStats.MagicCriticalResistance,
-            monster.MagicResistance ?? fromStats.MagicResistance,
-            monster.StatusResistance ?? fromStats.StatusResistance);
+            Whole(monster.Hit) ?? fromStats.Hit,
+            Whole(monster.Evasion) ?? fromStats.Evasion,
+            Whole(monster.PhysicalCritical) ?? fromStats.PhysicalCritical,
+            Whole(monster.MagicCritical) ?? fromStats.MagicCritical,
+            Whole(monster.PhysicalCriticalResistance) ?? fromStats.PhysicalCriticalResistance,
+            Whole(monster.MagicCriticalResistance) ?? fromStats.MagicCriticalResistance,
+            Whole(monster.MagicResistance) ?? fromStats.MagicResistance,
+            Whole(monster.StatusResistance) ?? fromStats.StatusResistance);
     }
 
     public int PhysicalMaximum => PhysicalDamage?.Maximum ?? 0;

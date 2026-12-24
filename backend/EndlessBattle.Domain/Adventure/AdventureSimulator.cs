@@ -295,7 +295,7 @@ public static class AdventureSimulator
 
             if (keepEvents)
             {
-                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, definition.HealthPoints, definition.HealthPoints,
+                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, monster.MaxHealthPoints, monster.MaxHealthPoints,
                     player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Pet.Name, carriedPet?.Pet.MonsterId)
                 {
                     PetLevel = carriedPet?.Pet.Level,
@@ -350,7 +350,7 @@ public static class AdventureSimulator
                     // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
                     experience = RewardFormulas.TimeoutExperience(
-                        RewardFormulas.Experience(encounter.Monster, encounter.Level, conditions.ExperienceMultiplier), definition.HealthPoints, outcome.DamageDealtToMonster);
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, conditions.ExperienceMultiplier), monster.MaxHealthPoints, outcome.DamageDealtToMonster);
                     break;
             }
 

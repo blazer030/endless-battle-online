@@ -134,7 +134,7 @@ public static class MercenarySimulator
                     result = MercenaryFightResult.Timeout;
                     experience = MercenaryRules.Discount(
                         RewardFormulas.TimeoutExperience(
-                            RewardFormulas.Experience(met.Monster, met.Level, conditions.ExperienceMultiplier), monster.HealthPoints, outcome.DamageDealtToMonster),
+                            RewardFormulas.Experience(met.Monster, met.Level, conditions.ExperienceMultiplier), opponent.MaxHealthPoints, outcome.DamageDealtToMonster),
                         definition.ExperiencePercent);
                     remaining -= definition.DeathCost;
                     break;
