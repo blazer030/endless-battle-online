@@ -179,23 +179,26 @@
 /* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
    動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
 /* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌。
-   --damage-push-step 是被後面的數字推一行的高度，含行距 */
+   --damage-push-step 是被後面的數字推一行的高度，含行距，要放得下暴擊的大字 */
 .adventure-damage-stack {
   --damage-rise: 32px;
-  --damage-push-step: 26px;
+  --damage-line-gap: 2px;
+  --damage-push-step: 38px;
   position: absolute;
   z-index: 30;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--damage-line-gap);
   transform: translate(-50%, calc(var(--adventure-damage-push) * var(--damage-push-step) * -1));
-  transition: transform var(--adventure-damage-push-duration) ease-out;
+  transition:
+    transform var(--adventure-damage-push-duration) ease-out,
+    gap var(--adventure-damage-push-duration) ease-out;
 }
 
 .adventure-damage-stack--monster {
   --damage-rise: 22px;
-  --damage-push-step: 30px;
+  --damage-push-step: 42px;
   left: var(--adventure-monster-x);
   top: calc(var(--adventure-ground-line) - 92px);
 }
@@ -230,6 +233,7 @@
     0 0 2px var(--damage-edge),
     0 2px 2px var(--damage-edge),
     0 0 8px var(--damage-glow);
+  transition: line-height var(--adventure-damage-push-duration) ease-out;
   animation: adventure-damage-pop var(--adventure-damage-cycle) var(--adventure-damage-line-delay)
     both;
 }
@@ -266,6 +270,16 @@
   --damage-glow-alpha: 0.75;
   --damage-burst-rgb: var(--adventure-burst-true-rgb);
   --damage-burst-alpha: 0.95;
+}
+
+/* 被往上推的那組：每行一樣高、彼此拉開，暴擊往上放大，才不會壓到下面同時跳出的數字 */
+.adventure-damage-stack--pushed {
+  --damage-line-gap: 8px;
+}
+
+.adventure-damage-stack--pushed .adventure-damage-line {
+  transform-origin: 50% 100%;
+  line-height: calc(var(--damage-push-step) - var(--damage-line-gap));
 }
 
 /* 暴擊：字放大、光暈加兩層、猛縮再彈開，背後放射光芒 */

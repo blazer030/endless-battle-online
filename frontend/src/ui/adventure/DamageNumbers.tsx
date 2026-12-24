@@ -91,7 +91,7 @@ export const DamageNumbers = ({
   return (
     <>
       <div
-        className={`adventure-damage-stack adventure-damage-stack--${target}`}
+        className={`adventure-damage-stack adventure-damage-stack--${target}${push > 0 ? " adventure-damage-stack--pushed" : ""}`}
         style={
           {
             "--adventure-damage-cycle": `${DamageCycleMilliseconds}ms`,
