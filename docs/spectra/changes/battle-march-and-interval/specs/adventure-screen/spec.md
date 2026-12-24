@@ -18,7 +18,7 @@ The stage SHALL show the layered background of the current place (see "The stage
 | The hero is defeated, then rests | The monster is gone and the hero shows its down frame until the bed takes its place (see "A resting hero is shown as a bed"); a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
 | A rest without defeat | The bed takes the hero's place (see "A resting hero is shown as a bed"). A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
 | Escape | The hero turns, showing its walking frame mirrored to face left, and runs off the left edge; the view then follows it and the hero comes back, as "The view follows an escaping hero" says. |
-| Timeout | Both step back and a red seal reads "膠著" for 1400 milliseconds; then the monster fades out and the hero marches on, as "Marching between fights" says. A rest played while the seal is still shown does not cut it short: the seal stays for its 1400 milliseconds and the monster fades out as usual, and only then does the bed take the hero's place, without a march. |
+| Timeout | Both step back and a red seal reads "膠著" for 1400 milliseconds; then the monster fades out over 400 milliseconds, drifting left with the ground as the march starts (its plate and shadow with it), and the hero marches on, as "Marching between fights" says. A rest played while the seal is still shown does not cut it short: the seal stays for its 1400 milliseconds and the monster fades out as usual, and only then does the bed take the hero's place, without a march. |
 | Potion | The hero shows its drinking frame for one action, with no separate flask picture, and a green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
 | Pet carried, off the field | Nothing of the pet is shown: no picture, no name and no bar. |
 | Pet enters | The shared pet silhouette appears behind the hero, its feet centred at x 44 and 6 above the ground line and drawn under the hero's sprite, which it is allowed to overlap, with the pet's name and the pet plate's bar showing `healthPoints` of `maxHealthPoints`. There is no entrance animation. |
@@ -232,7 +232,7 @@ When an escape is played the hero's shadow SHALL disappear together with the her
 
 ### Requirement: Marching between fights
 
-Between fights the hero SHALL march in place while the background scrolls. The march speed and the distance marched SHALL be a function of the events played on the stage and of the time since each was played, computed without React, Pixi or the DOM; the distance is the integral of the speed over time and SHALL be kept across fights, starting again from 0 only when the stage is cleared by a move. Full speed is 64 stage pixels per second. The speed SHALL be:
+Between fights the hero SHALL march in place while the background scrolls. The march speed and the distance marched SHALL be a function of the events played on the stage and of the time since each was played, computed without React, Pixi or the DOM; the distance is the integral of the speed over time and SHALL be kept across fights, starting again from 0 only when the stage is cleared: by a move, or by a battle restarted at the same place (for example after the star level is changed). Full speed is 64 stage pixels per second. The speed SHALL be:
 
 | Situation | Speed |
 | --- | --- |
@@ -395,7 +395,7 @@ While a rest is shown, the hero's sprite and shadow SHALL be replaced by the sha
 | The stage resumes into a rest (after a move, on entering the screen, on returning to the foreground) | The bed is shown at once without the change, whether or not the rest follows a defeat. |
 | The rest ends: the next encounter or NPC encounter is played | The bed fades out over 350 milliseconds and the hero shows its idle frame at its standing place. |
 
-Whether the bed is shown SHALL be part of the stage state computed in `src/game`.
+When the bed takes the hero's place and when it leaves SHALL be computed in `src/game`, without React, Pixi or the DOM; the screen only applies the result.
 
 #### Scenario: A rest after a won fight
 
