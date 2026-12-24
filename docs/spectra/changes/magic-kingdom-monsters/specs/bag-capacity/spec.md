@@ -18,3 +18,17 @@ The game SHALL NOT offer a depot or a bank. `GET /api/depot`, `POST /api/depot/s
 
 - **WHEN** the content is loaded
 - **THEN** `monster-399` lists a `bag-expansion-ticket` drop with topr 370 and no `item-1838` drop, there is no `monster-409`, and the drops of place 15 hold `bag-expansion-ticket` with `dropRarity` 7030
+
+### Requirement: Earlier bag items become tickets
+
+The content SHALL NOT define the earlier bag items `item-455` (2格背包), `item-456` (3格背包), `item-533` (4格背包), `item-542` (薩佈雷5格背包) and `item-1332` (愛德華6格背包). When the database is migrated, every bag stack of those items SHALL become a stack of `bag-expansion-ticket` with the same quantity. The reward of `mission-138` SHALL give `bag-expansion-ticket` ×1 in place of the earlier bag item; `mission-208`, the other mission that rewarded one, left the content with the `magic-kingdom-monsters` capability.
+
+#### Scenario: Held earlier bags
+
+- **WHEN** the database is migrated with a character holding 2 of `item-455` in one stack
+- **THEN** that character's bag holds a stack of 2 背包擴充券 and no `item-455`
+
+#### Scenario: Mission reward
+
+- **WHEN** the content is loaded
+- **THEN** `mission-138` rewards `bag-expansion-ticket` ×1 and `item-429` ×1, and there is no `mission-208`

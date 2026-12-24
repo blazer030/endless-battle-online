@@ -396,30 +396,51 @@ Each of places 2, 8, 12 and 15 SHALL keep its region egg entry first in its `dro
 - **WHEN** the drops are rolled
 - **THEN** only the entries of place 2's drop table are rolled
 
-### Requirement: Missions that depended on the removed magic kingdom monsters leave the content
+### Requirement: Missions that depended on the removed magic kingdom monsters or ask for equipment without a source leave the content
 
-The 12 regular missions that had a removed ordinary monster of places 2, 8, 12 and 15 as a kill target, as the pet to hand in or as the pet reward, other than the two retargeted missions of the next requirement, SHALL be removed from the official content, together with the 36 missions that require one of them, directly or through other removed missions, as a prerequisite, together with the 2 missions (`mission-45`, `mission-181`) that ask for an item only a removed mission gave, together with the 17 mission monsters that belong only to those missions, with their encounter rows and skill rows, and together with the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, no remaining recipe SHALL require a removed mission, and no remaining mission SHALL ask for an item whose only source before this change was a removed mission. Every other remaining mission SHALL be unchanged apart from the retargeted kill targets and the daily pools. The items that only the removed missions or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The 10 regular missions that had a removed ordinary monster of places 2, 8, 12 and 15 as a kill target, as the pet to hand in or as the pet reward, other than the four retargeted missions of the next requirement, SHALL be removed from the official content. The 28 regular missions that ask for equipment (capability `equipment-drops`) without a source SHALL be removed too. Equipment has a source when the shop sells it, a recipe of the content makes it, a remaining mission rewards it or the honour shop exchanges it; whether the materials of that recipe can be collected SHALL NOT matter. They SHALL be removed together with the 44 missions that require a removed mission, directly or through other removed missions, as a prerequisite, together with the 7 missions (`mission-45`, `mission-103`, `mission-126`, `mission-129`, `mission-181`, `mission-207`, `mission-208`) that ask for an item that is not equipment and that only a removed mission gave, together with the 25 mission monsters that belong only to those missions, with their encounter rows and skill rows, and together with the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. No remaining mission SHALL have a removed mission as a prerequisite or in `conflictsWith`, no remaining recipe SHALL require a removed mission, no remaining regular mission SHALL ask for equipment without a source, and no remaining mission SHALL ask for an item whose only source before this change was a removed mission. Every other remaining mission SHALL be unchanged apart from the retargeted missions and the daily pools. The items that only the removed missions or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
 #### Scenario: Removed missions, mission monsters and recipes
 
 - **WHEN** the official content is loaded
-- **THEN** none of the missions, monsters and recipes below exists, loading succeeds, the 8 daily missions are all still there, and the content has 50 fewer missions, 17 fewer mission monsters and 23 fewer recipes than before this change (225 missions, 71 mission monsters and 170 recipes when counted from the content of 2026-12-23)
+- **THEN** none of the missions, monsters and recipes below exists, loading succeeds, the 8 daily missions are all still there, and the content has 89 fewer missions, 25 fewer mission monsters and 23 fewer recipes than before this change (186 missions, 63 mission monsters and 170 recipes when counted from the content of 2026-12-23)
 
 ##### Example: removed records
 
-Missions (`mission-<n>`): 45, 73, 95, 151, 152, 153, 154, 178, 179, 180, 181, 187, 188, 189, 212, 213, 214, 215, 216, 217, 218, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 325, 326, 327.
+Missions (`mission-<n>`): 10, 11, 13, 14, 32, 33, 34, 45, 49, 50, 61, 73, 79, 80, 83, 84, 93, 95, 100, 101, 103, 115, 116, 117, 118, 119, 126, 128, 129, 131, 133, 134, 148, 149, 150, 151, 152, 153, 154, 164, 171, 172, 178, 179, 180, 181, 187, 188, 189, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 325, 326, 327.
 
-Of these, the 12 that name a removed monster themselves are 73, 95, 151, 178, 187, 212, 213, 292, 293, 316, 317, 325.
+Of these, the 10 that name a removed monster themselves are 73, 95, 151, 178, 187, 212, 213, 316, 317, 325, and the 28 removed because they ask for equipment without a source are 10, 11, 13, 14, 32, 33, 49, 50, 61, 80, 83, 84, 93, 100, 101, 115, 116, 117, 118, 128, 131, 133, 164, 206, 211, 294, 299, 313.
 
-Mission monsters (`monster-<n>`): 283, 284, 285, 319, 334, 336, 338, 466, 467, 468, 469, 477, 478, 486, 487, 488, 489.
+Mission monsters (`monster-<n>`): 221, 222, 265, 266, 281, 282, 283, 284, 285, 298, 313, 319, 334, 336, 338, 466, 467, 468, 469, 477, 478, 486, 487, 488, 489.
 
 Recipes (`recipe-<n>`): 174 to 196.
 
 #### Scenario: Missions that could no longer be completed are removed too
 
-- **GIVEN** `mission-45` asks for `item-430`, which only the removed `mission-154` gave, and `mission-181` asks for `item-498`, which only the removed `mission-95` gave
 - **WHEN** the official content is loaded
-- **THEN** `mission-45` and `mission-181` are not in it, and no remaining mission asks for `item-430` or `item-498`
+- **THEN** none of the missions below is in it, and no remaining mission asks for any of the items below
+
+##### Example: items only a removed mission gave
+
+| Removed mission | Asks for | Only given by |
+| --- | --- | --- |
+| `mission-45` | `item-427`, `item-428`, `item-430` | `mission-131`, `mission-134`, `mission-154` |
+| `mission-103`, `mission-207` | `item-510` | `mission-100` |
+| `mission-126` | `item-531` | `mission-128` |
+| `mission-129` | `item-485` | `mission-84` |
+| `mission-181` | `item-498` | `mission-95` |
+| `mission-208` | `item-440` | `mission-50` |
+
+#### Scenario: Remaining missions only ask for equipment with a source
+
+- **WHEN** every equipment item in the `deliver` lists of the remaining regular missions is looked up
+- **THEN** each one is sold by the shop, made by a recipe, rewarded by a remaining mission or exchanged by the honour shop
+
+##### Example: equipment that only monsters and places dropped
+
+- **GIVEN** `mission-294` asks for `item-230` 星星髮夾, which had no source other than drops
+- **WHEN** the official content is loaded
+- **THEN** `mission-294` is not in it, and neither are the missions that follow it, while its prerequisite `mission-293` stays
 
 #### Scenario: The main quest chain stays
 
@@ -431,14 +452,14 @@ Recipes (`recipe-<n>`): 174 to 196.
 - **WHEN** the official content is loaded
 - **THEN** no mission has a pet reward and no recipe has `requiredMissionId`
 
-### Requirement: Two missions fight the redesigned magic kingdom monsters
+### Requirement: Four missions use the redesigned magic kingdom monsters
 
-The missions `mission-106` 末日的尾端(3) and `mission-107` 末日的尾端(4) SHALL stay in the official content with the kill targets of the table below, each an ordinary monster of place 2 with `encounterRate` 0. Their counts, titles, descriptions, levels, prerequisites and rewards SHALL NOT change.
+The missions `mission-106` 末日的尾端(3), `mission-107` 末日的尾端(4), `mission-292` 證明實力 and `mission-293` 幻獸的狂亂 SHALL stay in the official content with the kill targets of the table below, in that order, each an ordinary monster of the mission's place with `encounterRate` 0. The pet that `mission-292` asks for SHALL change from `monster-113` 迷路的幻獸 to `monster-1054` 迷途幼獸, an ordinary hatchable monster of place 8. The counts, titles, descriptions, levels, prerequisites and rewards of the four missions SHALL NOT change.
 
 #### Scenario: Retargeted missions
 
 - **WHEN** the official content is loaded
-- **THEN** each mission below has exactly the new kill target and is otherwise as before
+- **THEN** each mission below has exactly the new kill targets, `mission-292` has `deliverPet` `monster-1054`, and the missions are otherwise as before
 
 ##### Example: kill targets
 
@@ -446,12 +467,23 @@ The missions `mission-106` 末日的尾端(3) and `mission-107` 末日的尾端(
 | --- | --- | --- | --- |
 | `mission-106` 末日的尾端(3) | 2 | `monster-12` 腐屍 ×10 | `monster-1050` 地道腐屍 ×10 |
 | `mission-107` 末日的尾端(4) | 2 | `monster-104` 書怪 ×10 | `monster-1046` 書頁怪 ×10 |
+| `mission-292` 證明實力 | 8 | `monster-126` 月神 ×10 | `monster-1062` 食夢獸 ×10 |
+| `mission-292` 證明實力 | 8 | `monster-122` 幻獸 奧汀 ×10 | `monster-1060` 草原白虎 ×10 |
+| `mission-293` 幻獸的狂亂 | 8 | `monster-124` 幻獸 仙人掌 ×10 | `monster-1061` 花冠精靈 ×10 |
+| `mission-293` 幻獸的狂亂 | 8 | `monster-125` 幻獸 土撥鼠 ×10 | `monster-1056` 苔背土獸 ×10 |
+| `mission-293` 幻獸的狂亂 | 8 | `monster-120` 幻獸 不死鳥 ×10 | `monster-1059` 雷羽鳥 ×10 |
 
 #### Scenario: A win counts for the retargeted mission
 
 - **GIVEN** a player with `mission-106` open and progress 9
 - **WHEN** the player beats `monster-1050` 地道腐屍 in place 2
 - **THEN** the progress is 10 and the mission can be completed
+
+#### Scenario: The pet of the retargeted mission can be obtained
+
+- **GIVEN** a player with `mission-292` open, both kill targets full, and a carried `monster-1054` 迷途幼獸 hatched from the egg of place 8
+- **WHEN** the player completes the mission
+- **THEN** the carried pet is removed and the reward of 900000 money is given
 
 ### Requirement: Daily pools use the magic kingdom monsters
 

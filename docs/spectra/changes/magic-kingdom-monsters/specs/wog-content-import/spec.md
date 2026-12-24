@@ -129,7 +129,7 @@ The import SHALL write the original skills of each imported monster that is stil
 
 ### Requirement: Missions, monsters and recipes use the extended rules
 
-The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475`, `monster-476`, `monster-479`, `monster-480`, `monster-481`, `monster-483`, `monster-485` and `monster-490`, the mission monsters of eight of those missions, and except the missions, ordinary monsters and mission monsters that the `central-continent-monsters` and `magic-kingdom-monsters` capabilities remove. Every recipe SHALL be imported except `recipe-174` to `recipe-196`, the 23 recipes with a mission prerequisite, which the `magic-kingdom-monsters` capability removes with the missions they require. A skill condition SHALL be kept for an imported mission whose original data has one that can be used; while the `missions` capability keeps every such mission out of the content, the official content SHALL have no mission with `requiredSkill`. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules, the kill targets of `mission-104`, `mission-105`, `mission-108` and `mission-340` and the daily pools, which the `central-continent-monsters` capability sets, the kill targets of `mission-106` and `mission-107` and the daily pools, which the `magic-kingdom-monsters` capability sets, and the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: a mission that gives a pet SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported. The official content has no mission with a pet reward and no recipe with a mission prerequisite while the missions removed by the `magic-kingdom-monsters` capability, among them `mission-73` and `mission-312`, stay out of it.
+The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, `monster-475`, `monster-476`, `monster-479`, `monster-480`, `monster-481`, `monster-483`, `monster-485` and `monster-490`, the mission monsters of eight of those missions, and except the missions, ordinary monsters and mission monsters that the `central-continent-monsters` and `magic-kingdom-monsters` capabilities remove. Every recipe SHALL be imported except `recipe-174` to `recipe-196`, the 23 recipes with a mission prerequisite, which the `magic-kingdom-monsters` capability removes with the missions they require. A skill condition SHALL be kept for an imported mission whose original data has one that can be used; while the `missions` capability keeps every such mission out of the content, the official content SHALL have no mission with `requiredSkill`. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules, the kill targets of `mission-104`, `mission-105`, `mission-108` and `mission-340` and the daily pools, which the `central-continent-monsters` capability sets, the kill targets of `mission-106`, `mission-107`, `mission-292` and `mission-293`, the pet that `mission-292` asks for and the daily pools, which the `magic-kingdom-monsters` capability sets, and the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier: a mission that gives a pet SHALL keep the original species and SHALL have `rewards.pet.level` 1, and `gaps.md` SHALL list the original multipliers as not imported. The official content has no mission with a pet reward and no recipe with a mission prerequisite while the missions removed by the `magic-kingdom-monsters` capability, among them `mission-73` and `mission-312`, stay out of it.
 
 #### Scenario: Several kill targets are imported
 
@@ -157,9 +157,9 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 
 #### Scenario: An NPC is imported with a cleaned message
 
-- **GIVEN** the original monster 265 倫魯 with level 0, and a message containing the literal text `rn` where line breaks were
+- **GIVEN** the original monster 268 瑪琳 with level 0, and a message containing the literal text `rn` where line breaks were
 - **WHEN** the import runs
-- **THEN** `monster-265` has `npc` true and `missionId` `mission-133`, and `npcMessage` has a single space in place of each run of `rn`
+- **THEN** `monster-268` has `npc` true and `missionId` `mission-135`, and `npcMessage` has a single space in place of each run of `rn`
 
 #### Scenario: Monsters without sub-places are imported
 
@@ -209,3 +209,62 @@ The import SHALL write several kill targets, pet objectives, skill conditions, N
 
 - **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
 - **THEN** the content has no `mission-337`, `mission-338` or `mission-339` and no `monster-490`, `encounters.json` and `monster-skills.json` have no row for that monster, and `monster-194` and `monster-484`, the kill targets of the removed `mission-337` and `mission-338` and ordinary monsters of place 12, left the content with the `magic-kingdom-monsters` capability
+
+### Requirement: Data the rules cannot use is listed
+
+Original data that the current rules cannot use SHALL be left out of the content files and listed in `docs/research/wog45/gaps.md` with its original id, name and reason. This SHALL cover:
+
+- unsupported fields;
+- records the current content validation would reject;
+- skills the effect catalogue cannot express;
+- references removed because their target was left out.
+
+A monster's special attack name SHALL be left out of the content files and SHALL NOT be listed per monster, because it was decided not to be used rather than waiting for a rule; `gaps.md` SHALL state this decision once in the monster mapping notes.
+
+The official content SHALL load without errors after every import.
+
+#### Scenario: An NPC that is not a kill target is listed, not imported
+
+- **GIVEN** the original monster 324 錫得里克, an NPC that no mission targets
+- **WHEN** the import runs
+- **THEN** that monster is absent from `monsters.json`, and `gaps.md` lists its id and name with the reason that an NPC must be a kill target of its mission
+
+#### Scenario: Unsupported monster fields are listed
+
+- **GIVEN** the original monster 426 魔王史萊姆 with a drop of the item 2277 that was not imported
+- **WHEN** the import runs
+- **THEN** `monster-426` is imported without that drop, and `gaps.md` lists the drop under monster 426
+
+#### Scenario: A weapon with a skill that was not imported is listed
+
+- **GIVEN** the original item 1834 翼龍獸矛 with the pet skill 戰意驅使 at rate 10
+- **WHEN** the import runs
+- **THEN** `item-1834` has no weapon skill, and `gaps.md` lists that field under item 1834
+
+#### Scenario: A monster with only a special attack is not listed
+
+- **GIVEN** the original monster 13 白蛇龍 with the special attack 白龍巨浪 and no skills
+- **WHEN** the import runs
+- **THEN** `gaps.md` has no row for monster 13 in its list of fields that were not moved
+
+#### Scenario: A reference to an excluded record is removed and listed
+
+- **WHEN** a mission rewards an item that was excluded from the import
+- **THEN** that reward is absent from the mission, and `gaps.md` records the removal and names the excluded item
+
+#### Scenario: The prerequisite of mission 131 is removed and listed
+
+- **GIVEN** the original mission 131 requiring mission 130, which is not imported
+- **WHEN** the import runs
+- **THEN** `gaps.md` lists that field under mission 131, and no mission of the content has `mission-130` as its `prerequisiteId`; `mission-131` itself is out of the content with the missions the `magic-kingdom-monsters` capability removes
+
+#### Scenario: A skill reward above level 1 is listed
+
+- **GIVEN** the original mission 240 rewarding level 6 of 無我
+- **WHEN** the import runs
+- **THEN** `mission-240` has no skill reward, and `gaps.md` lists that field under mission 240
+
+#### Scenario: Official content loads
+
+- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
+- **THEN** loading succeeds without a `GameContentException`
