@@ -43,7 +43,8 @@ public class WogImportTests
     // 規格 wild-frontier-monsters：依地點分行
     private static IEnumerable<string> WildFrontierRemovedMonsters =>
         new[] {
-            10, 28, 29, 33, 34, 35, 36, 37, 38, 39, 56, 57, 58, 59, 106, 107, 189, 236 }.Select(number => $"monster-{number}");
+            10, 28, 29, 33, 34, 35, 36, 37, 38, 39, 56, 57, 58, 59, 106, 107, 189, 236,
+            149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 187, 188, 335, 337 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {

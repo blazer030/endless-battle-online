@@ -46,7 +46,7 @@ public class WildFrontierStructureTests
     }
 
     // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）與基準等級
-    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel)> Redesigned = new() { [4] = (1084, 41) };
+    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel)> Redesigned = new() { [4] = (1084, 41), [11] = (1094, 46) };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
 
