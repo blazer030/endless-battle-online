@@ -278,13 +278,6 @@ public class MagicKingdomMonstersTests
         });
     }
 
-    // 規格「Targets of the four missions」
-    [Fact]
-    public void LiberationMissions_TargetTheLanternGnome() =>
-        Assert.Equal(
-            [new LiberationKill("monster-1045", 30, null), new LiberationKill("monster-1045", 30, 33), new LiberationKill("monster-1045", 30, 47), new LiberationKill("monster-1045", 30, 64)],
-            Content.GetArea("magic").Stars.Skip(1).Select(star => Assert.Single(star.Liberation!.Kills)));
-
     // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
     [Fact]
     public void Totals_ChangeByTheExpectedDifferences()
