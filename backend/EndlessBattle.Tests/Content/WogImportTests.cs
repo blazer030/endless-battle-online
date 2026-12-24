@@ -45,7 +45,8 @@ public class WogImportTests
         new[] {
             10, 28, 29, 33, 34, 35, 36, 37, 38, 39, 56, 57, 58, 59, 106, 107, 189, 236,
             149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 187, 188, 335, 337,
-            299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312 }.Select(number => $"monster-{number}");
+            299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312,
+            123, 129, 131, 132, 133, 134, 135, 136, 137, 184, 185, 186, 340 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
@@ -210,6 +211,16 @@ public class WogImportTests
         Assert.Equal(
             [new EncounterRow(6, 1, "monster-32", 1, 1)],
             Content.AllEncounters.Where(row => row.MonsterId == "monster-32"));
+    }
+
+    // 規格「The wild frontier's ordinary monsters are not original records」：59 隻都不在內容裡，迷霧森林第 1 分區只遇得到重做的怪
+    [Fact]
+    public void WildFrontierOrdinaryMonsters_AreNotOriginalRecords()
+    {
+        Assert.DoesNotContain(Content.AllMonsters, monster => WildFrontierRemovedMonsters.Contains(monster.Id));
+        Assert.All(
+            Content.AllEncounters.Where(row => row is { PlaceId: 4, SubPlace: 1 }),
+            row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1084, 1093));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au

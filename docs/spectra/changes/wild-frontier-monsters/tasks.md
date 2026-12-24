@@ -29,7 +29,7 @@
 
 ## 7. 星落河谷：Lv 56～60
 
-- [ ] 7.1 [after: 6.1] 地點 9 換成 monster-1114～1123，做法與 5.1 相同：加 10 隻怪、14 列遭遇列、7 列技能列、建議等級 56～60；移除 13 隻舊怪與牠們的遭遇列、技能列；monster-1123 帶指定舊稀有怪的掉落，其餘併進地點 9 的掉落表。先在 `WildFrontierStructureTests` 開地點 9 的案例（先紅），並補上 `No_monster_is_left_without_an_encounter`。規格「Official content comes from the WOG 4.5 records」新增的情境「The wild frontier's ordinary monsters are not original records」在這裡補測試。驗證：四個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 268、428、262、技能 172。
+- [x] 7.1 [after: 6.1] 地點 9 換成 monster-1114～1123，做法與 5.1 相同：加 10 隻怪、14 列遭遇列、7 列技能列、建議等級 56～60；移除 13 隻舊怪與牠們的遭遇列、技能列；monster-1123 帶指定舊稀有怪的掉落，其餘併進地點 9 的掉落表。先在 `WildFrontierStructureTests` 開地點 9 的案例（先紅），並補上 `No_monster_is_left_without_an_encounter`。規格「Official content comes from the WOG 4.5 records」新增的情境「The wild frontier's ordinary monsters are not original records」在這裡補測試。驗證：四個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 268、428、262、技能 172。
 
 ## 8. 收尾
 

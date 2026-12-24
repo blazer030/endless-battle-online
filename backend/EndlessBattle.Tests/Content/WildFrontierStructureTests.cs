@@ -46,7 +46,7 @@ public class WildFrontierStructureTests
     }
 
     // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）與基準等級
-    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel)> Redesigned = new() { [4] = (1084, 41), [11] = (1094, 46), [16] = (1104, 51) };
+    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel)> Redesigned = new() { [4] = (1084, 41), [11] = (1094, 46), [16] = (1104, 51), [9] = (1114, 56) };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
 
@@ -126,6 +126,18 @@ public class WildFrontierStructureTests
         Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
         Assert.All(monsters.SkipLast(1), monster => Assert.Empty(monster.Drops));
         Assert.NotEmpty(monsters[^1].Drops);
+    }
+
+    // 規格「No monster is left without an encounter」
+    [Fact]
+    public void No_monster_is_left_without_an_encounter()
+    {
+        var met = Content.AllEncounters.Select(row => row.MonsterId).ToHashSet();
+        using var rows = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monster-skills.json")));
+
+        Assert.All(Content.AllMonsters, monster => Assert.Contains(monster.Id, met));
+        Assert.Empty(rows.RootElement.GetProperty("monsterSkills").EnumerateArray().Select(row => row.GetProperty("monsterId").GetString()!)
+            .Except(Content.AllMonsters.Select(monster => monster.Id)));
     }
 
     // 規格「Merged drop rarity」的例子：三隻怪，其中兩隻掉同一種道具（500、1000）→ 3 ÷ 0.003 = 1000
