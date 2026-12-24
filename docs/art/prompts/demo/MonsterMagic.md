@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `magic-kingdom-monsters` 的 `design.md`。畫風、規格沿用中央大陸，見 [MonsterCentral.md](MonsterCentral.md) 與 [MonsterRest.md](MonsterRest.md)。分四批：試鍊洞窟、幻獸森林、天空之城、最果之島；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster5` 起；產生器 `.design-work/work/assetlib/monster/build.py cave`）。
-- 狀態：試鍊洞窟 10 隻，2026-12-24 使用者定案（含燈影蝙蝠翅膀統一成兩片）。幻獸森林立繪同日定案、五格進行中；天空之城、最果之島還沒開始。都還沒匯入 R2，也沒動內容清單。
+- 狀態：試鍊洞窟 10 隻（含燈影蝙蝠翅膀統一成兩片）與幻獸森林 10 隻，2026-12-24 使用者定案。天空之城立繪進行中，最果之島還沒開始。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -25,6 +25,9 @@
 | monster-1048 礦坑蜥蜴 | 使用者：撲擊尾巴的鎬變形；只改文字重畫「沒有改變」 | 把待機的鎬轉 45 度貼到往前甩的尾巴上當底稿（`1048-g2`） |
 | monster-1050 地道腐屍 | 使用者：施法的動作想換一個 | 一次出四個姿勢（`1050-cast4`），選兩手前伸的夢遊姿勢；線條補粗 |
 | monster-1052 試鍊石牛 | 使用者：倒下的鼻孔不見、鼻環跑到嘴巴、腳怪；只改文字重畫「整個頭都不一樣了」 | 身體碎成石塊（`1052-crumble`），再把待機的整顆頭貼上去當底稿（`1052-g2`） |
+| monster-1054 迷途幼獸 | 使用者：受擊和倒下的鼻子不見了 | 用程式把待機的鼻子貼到這兩格 |
+| monster-1060 草原白虎 | 使用者：「撲擊好像感覺變小隻」 | 頭一樣大，是身體太薄、腿太小；請 Codex 重畫撲擊，身體跟待機一樣厚（`1060-attack`） |
+| monster-1060 草原白虎 | 使用者：「爪子有點變型」→「手是反過來的，從這邊應該要看的到腳掌」→「伸出來的那隻手感覺比另外一隻手細很多」，貼補處「線不是直的，也有一些黑色的污點」 | 前掌先照待機重畫（`1060-paws`），再改成露出肉球（`1060-palm`），最後整格重畫、前腿加粗（`1060-arm`，第 1 張），不貼補、不用 `thick.py`；整格換用 `setcell.py` |
 
 學到的：
 
@@ -32,6 +35,9 @@
 - 姿勢本身不對（翅膀怎麼收、從哪裡長）時，拼貼壓扁的零件會很怪，要整格重畫，一次出幾張給使用者挑。
 - 骨架方向說不清楚時，請使用者在圖上畫線最快：線直接畫進底圖，提示詞說明每條線是哪根骨頭、從哪一點出發。
 - 翅膀的片數、骨頭數要寫進立繪造型，立繪定案時就跟五格對一次。
+- 四腳獸撲擊抬起的前掌，朝畫面這一側是掌心，要看得到肉球；兩隻前腿一樣粗。這兩點直接寫進撲擊的提示詞。
+- 同一格修第二次以上，就請 Codex 整格重畫一張乾淨的，不要再貼補；貼補加上程式補粗線條，會留下黑點和不平的線。
+- 撲擊看起來變小，先量身體厚度和腿，不是頭。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -47,6 +53,16 @@
 | monster-1051 | 空洞魔女 | 265 |  |
 | monster-1052 | 試鍊石牛 | 245 |  |
 | monster-1053 | 喚獸師 | 290 |  |
+| monster-1054 | 迷途幼獸 | 150 |  |
+| monster-1055 | 長腿走鳥 | 265 |  |
+| monster-1056 | 苔背土獸 | 195 |  |
+| monster-1057 | 焰鬃獸 | 235 |  |
+| monster-1058 | 霜角鹿 | 275 |  |
+| monster-1059 | 雷羽鳥 | 190 | 80 |
+| monster-1060 | 草原白虎 | 225 |  |
+| monster-1061 | 花冠精靈 | 225 | 40 |
+| monster-1062 | 食夢獸 | 200 |  |
+| monster-1063 | 月光獨角獸 | 310 |  |
 
 ## 範本
 
@@ -232,6 +248,148 @@ hands: SUMMONER RULE, for every cell: her own face is fully visible under the he
 (3) cast: standing upright on both feet, the narrow end of the horn at her lips, cheeks puffed, blowing it, the wide opening raised toward the upper left, both hands on the horn, eyebrows slanted down;
 (4) hit: knocked back to the right, leaning backward, clutching the horn with one hand, the other arm flung up, braids flying; eyes squeezed shut drawn as > <, wavy mouth;
 (5) down: sunk to her knees on the ground, upper body slumped forward, head bowed but the face still visible, headdress still on her head, both hands on the ground, the horn lying on the ground in front of her on the left; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+## 幻獸森林（`AssetsJMonster6`）
+
+### 迷途幼獸（monster-1054）
+
+```text
+name: LOST CUB
+design: a small lost forest cub, a young fantasy beast no taller than a knee, standing on FOUR short chubby legs with big soft paws, all four visible. A very big round head and a small body, fluffy warm-beige fur with a cream belly and cream muzzle, two large rounded ears that hang down sideways, one with a brown tip, two tiny stubby horn buds on the forehead, and a short puffy tail like a pom-pom. Small dark eyes and a small dark-brown nose. It looks a little lost but tries to be brave: slanted eyebrows, puffed cheeks. A single green leaf is stuck in the fur on its head. Simple, soft and round. Not a dog, not a bear.
+short: a small fluffy beige beast cub with a very big round head, a cream muzzle, a small brown nose, two long hanging ears (the one on the right has a brown tip), two tiny cream horn buds, one green leaf on its head, four short chubby legs and a round pom-pom tail
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. CUB RULE, for every cell: two horn buds, one green leaf lying on the hair, one pom-pom tail at the right.
+(1) idle: standing on four short legs, facing left, brave pout, eyebrows slanted down;
+(2) attack: a clumsy head-butt: leaping to the left with the head lowered and the two horn buds pointing at the hero, front legs stretched forward, hind legs off the ground behind, ears flying back; eyebrows slanted down, mouth open;
+(3) cast: standing firmly on four legs, chest out, head raised, howling with a wide round open mouth, both ears lifted out sideways, fur fluffed up; eyebrows slanted down;
+(4) hit: pushed back to the right, sitting back on its bottom, front legs braced stiffly in front, ears thrown up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, ears lying flat on the ground on both sides; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 長腿走鳥（monster-1055）
+
+```text
+name: LONG-LEGGED RUNNING BIRD
+design: a tall running bird that cannot fly, standing on TWO very long, thin, orange-yellow legs with big three-toed feet, both legs visible and separate. On top of the legs a small, egg-shaped, fluffy body in teal-green feathers with a cream belly, two tiny useless wings, and a tail of three long narrow feathers pointing to the right. A slim, slightly curved neck, a small round head with a short, thick, slightly hooked orange beak pointing to the left, a crest of three thin feathers blown backward, small dark eyes and slanted eyebrows. It leans forward as if about to sprint. The legs are longer than the body: the tall thin outline is its main feature.
+short: a tall teal-green running bird with two very long orange-yellow legs with big three-toed feet, a small egg-shaped fluffy body with a cream belly, two tiny cream wings, a curved neck, a round head with a hooked orange beak, a crest of three thin feathers and a tail of three long narrow feathers
+hands: BIRD RULE, for every cell: exactly TWO long legs, both attached under the belly, the same length and thickness as in cell 1; three crest feathers; three tail feathers at the right; two tiny wings that never become arms. The beak keeps the same shape.
+(1) idle: standing on both long legs, slightly bent, leaning forward to the left; smug look, eyebrows slanted down, beak closed;
+(2) attack: a flying kick at the hero on the left: the body leans back a little, one long leg stretched straight out to the left at belly height with the claws spread, the other leg on the ground bent; tiny wings spread; eyebrows slanted down, beak open;
+(3) cast: standing tall on both straight legs, neck stretched up, chest puffed out, both tiny wings and all three tail feathers spread wide like a fan, crest feathers standing up; eyebrows slanted down, beak wide open and screeching;
+(4) hit: knocked back to the right, leaning backward on one leg, the other leg lifted, neck bent back, a few crest feathers blown forward; eyes squeezed shut drawn as > <, beak open crookedly;
+(5) down: collapsed on the ground: the round body sits on its belly on the ground, both long legs folded and splayed out flat on the ground in front to the left and behind to the right, the neck lying along the ground to the left with the head resting on the ground, right side up; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), beak slightly open;
+```
+
+### 苔背土獸（monster-1056）
+
+```text
+name: MOSS-BACKED EARTH BEAST
+design: a slow, heavy, low earth beast shaped like a wide dome: its whole back is ONE big rounded hill of brown earth covered with thick green moss, three little ferns and one small group of white daisies growing on it. The hill hangs down over the body like a shell with a ragged mossy edge. Under it FOUR short, thick, brown legs with blunt gray claws. A broad, flat, wrinkled brown head with a wide blunt snout pokes out at the left, close to the ground, two short blunt tusks point upward from the lower jaw, small dark eyes under heavy brows, two clearly visible nostrils. A short stubby tail. Sleepy, stubborn, very sturdy. No turtle shell pattern, no stone blocks.
+short: a low, heavy brown earth beast whose whole back is one big dome covered with green moss, three small ferns and one bunch of three white daisies, with a broad flat wrinkled head, a wide blunt snout with two nostrils, two short tusks pointing up, four short thick legs with gray claws and a stubby tail
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. MOSS RULE, for every cell: one moss dome with a ragged edge, three ferns, three daisies in one bunch; two tusks; two nostrils. It is always heavy and low.
+(1) idle: standing on four thick legs, head low, facing left; sleepy stubborn look, mouth closed;
+(2) attack: ramming the hero on the left: body pushed forward, head lowered and thrust forward with both tusks to the left, front legs stepping forward, hind legs pushing; eyebrows slanted down, mouth open;
+(3) cast: rearing its front half a little and stamping: head raised, mouth wide open in a deep roar, front feet pressed hard into the ground, ferns and moss on its back standing up taller; eyebrows slanted down;
+(4) hit: pushed back to the right, the front half of the body lifted with both front legs off the ground, head turned up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the moss dome sagging over it like a blanket, ferns drooping; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 焰鬃獸（monster-1057）
+
+```text
+name: FLAME-MANED BEAST
+design: a wild, muscular, wolf-lion-like fantasy beast on FOUR strong legs with dark paws, all four visible, short dark chocolate-brown fur, a deep chest and a slim waist. Its main feature is a huge MANE OF FIRE around the neck and along the top of the back: a few big, simple, rounded flame shapes in orange and yellow with a red edge, blown backward to the right. The long thin tail ends in one flame. A strong square muzzle pointing to the left with a dark nose, two short lower fangs, short pointed ears, small dark eyes with slanted eyebrows. Fierce and proud. The body is dark, only mane and tail tip burn. No horns, no wings.
+short: a muscular dark chocolate-brown lion-like beast with a huge mane of orange and yellow flames with a red edge, blown back along its neck, short pointed ears, a square muzzle with a dark nose, two short lower fangs, four strong legs with dark paws and a long thin tail ending in one flame
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. FIRE RULE, for every cell: flames only on the mane and on the tip of the tail, drawn as a few big simple rounded flame shapes, attached to the body; no loose flames or sparks.
+(1) idle: standing proudly on four legs, facing left; closed mouth with two lower fangs, eyebrows slanted down;
+(2) attack: pouncing at the hero on the left, the body stretched long, both front legs reaching forward with claws out, hind legs stretched behind, mane blown back; mouth wide open to bite, eyebrows slanted down;
+(3) cast: standing firmly on four straight legs, head raised and roaring to the left with a wide open mouth, the flame mane flaring up much higher and bigger around the head, tail flame raised; eyebrows slanted down;
+(4) hit: pushed back to the right, front legs braced, hind legs bent, head thrown back, the flames of the mane blown forward to the left; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the mane burned down to small low flames around the neck, the tail lying on the ground with a tiny flame; the face keeps its brown color; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 霜角鹿（monster-1058）
+
+```text
+name: FROST-ANTLERED DEER
+design: an elegant slender deer standing on FOUR long thin legs with small dark hooves, all four legs visible and separate, body in a side view facing left, head in a three-quarter view. Soft blue-gray fur with a white belly, white chest fluff and a few white spots on the back, a short white tail. Its main feature: two big branching ANTLERS OF PALE BLUE ICE, each with three or four thick rounded branches, clearly symmetrical, small icicles hanging from them. Two leaf-shaped ears below the antlers, a long gentle face with a small dark nose, small dark eyes, calm and proud with slightly slanted eyebrows. Two small frost crystals on the forehead. No collar, no saddle.
+short: a slender blue-gray deer with white chest fluff, white belly and white spots on its back, two big branching antlers of pale blue ice with small icicles, two leaf-shaped ears, two small frost crystals on the forehead, a small dark nose, four long legs with small dark hooves and a short white tail
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. DEER RULE, for every cell: two ice antlers of the same shape and size, both growing from the top of the head; the legs are a little thicker and shorter than in image 2 so that they stay readable at a small size; hooves, not paws.
+(1) idle: standing on four legs, facing left, head high; calm and proud, eyebrows slightly slanted, mouth closed;
+(2) attack: charging at the hero on the left, head lowered so that both antlers point forward to the left, front legs leaping forward, hind legs pushing off; eyebrows slanted down, mouth open;
+(3) cast: standing on four legs, neck stretched forward to the left, cheeks puffed and mouth open in a round O as if breathing out cold air (do NOT draw the breath), chest fluff ruffled, icicles on the antlers grown longer; eyebrows slanted down;
+(4) hit: pushed back to the right, hind legs bent, front legs lifted off the ground and bent, head thrown back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the legs folded under the body, both antlers standing up from the head; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 雷羽鳥（monster-1059）
+
+```text
+name: THUNDER-FEATHER BIRD
+design: a small, quick bird of prey hovering in the air with TWO wings raised and spread, one on each side. Deep violet-blue feathers, a pale yellow belly. The large wing feathers are ZIGZAG-shaped like lightning bolts with bright yellow tips, only four big feathers on each wing. A tail of two long yellow zigzag feathers. A round head with a crest of three spiky yellow feathers standing straight up, a short sharp yellow beak pointing to the left, small dark eyes with sharply slanted eyebrows. Two small yellow feet with three toes tucked under the body. Clever and hot-tempered. No separate lightning effects, no sparks around it.
+short: a small round violet-blue bird with a pale yellow belly, two wings whose big feathers are zigzag-shaped with bright yellow tips, a crest of three spiky yellow feathers, a short sharp yellow beak, two small yellow feet and a tail of two long yellow zigzag feathers
+hands: BIRD RULE, for every cell: exactly TWO wings of the same size attached at the shoulders, each with the same four zigzag feathers with yellow tips; three crest feathers; two yellow feet; two zigzag tail feathers. Wings never become arms or hands. In cells 1 to 4 it hovers in the air at about the same height. No lightning, no sparks.
+(1) idle: hovering, both wings half spread to the sides, feet tucked; hot-tempered look, eyebrows slanted down, beak closed;
+(2) attack: diving at the hero on the left, beak first, the body stretched in a slanting line, both wings swept back behind it to the right, tail feathers trailing behind; eyebrows slanted down, beak open;
+(3) cast: hovering upright, chest pushed out, both wings raised high above the head and spread wide so that all zigzag feathers point up, crest standing straight up; eyebrows slanted down, beak wide open and shrieking;
+(4) hit: knocked back to the right, body tilted backward, both wings flung forward, crest bent; eyes squeezed shut drawn as > <, beak open crookedly;
+(5) down: lying flat on its belly on the ground facing left, right side up, chin and beak on the ground, both wings spread limply flat on the ground, one to each side of the body, starting at the shoulders, crest drooping, tail feathers lying on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), beak slightly open;
+```
+
+### 草原白虎（monster-1060）
+
+```text
+name: WHITE GRASSLAND TIGER
+design: a powerful white tiger prowling on FOUR thick strong legs with big round paws, all four visible, shoulders high and head low, ready to pounce. White fur with a few bold, simple, dark gray-brown stripes on back, legs and tail, a cream muzzle, a pink nose, two short upper fangs, round ears with dark tips, light-green cheek fur tufts that look like blades of grass. A long thick striped tail curved up in an S. Small dark eyes, slanted eyebrows, a confident grin. A simple green woven grass cord with one small wooden charm around its neck. Stripes are few and wide, exactly three on the visible side of the body.
+short: a powerful white tiger with a few wide dark gray-brown stripes, a cream muzzle, a pink nose, two short upper fangs, round ears with dark tips, light-green grass-like cheek tufts, a green woven cord with one wooden charm around its neck, big round paws and a long thick striped tail
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. TIGER RULE, for every cell: the same few wide stripes at the same places, three on the side of the body; one striped tail at the right; one wooden charm on the green cord; green cheek tufts on both sides.
+(1) idle: prowling on four legs, shoulders high, head low, tail curved up; confident grin with two fangs, eyebrows slanted down;
+(2) attack: leaping at the hero on the left, body stretched long, one front paw raised high with claws out to strike, the other front paw reaching forward, hind legs stretched behind; mouth wide open, eyebrows slanted down;
+(3) cast: standing firmly on four straight legs, back arched, fur standing up, head raised and roaring to the left with a very wide open mouth, tail straight up; eyebrows slanted down;
+(4) hit: pushed back to the right, sinking back on its hind legs, front legs braced, ears flat, tail puffed; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the tail lying on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 花冠精靈（monster-1061）
+
+```text
+name: FLOWER-CROWN FAIRY
+design: a small forest fairy girl floating in the air, big head and small body, looking like a young adult in miniature: long wavy light-green hair, pointed ears, a gentle but determined face with small dark eyes. Her main feature is a very big CROWN OF FLOWERS on her head, wider than her head: five large pink and white blossoms with green leaves. A modest, high-necked, long-sleeved dress down to the ankles made of big overlapping green leaves and pale-pink petals, bare feet. Two pairs of small, rounded, translucent pale-green leaf-like wings on her back. In the hand nearer to the left edge of the image she holds a short twig with one white flower bud at its tip. Medieval fantasy, clean and simple.
+short: a small floating forest fairy with long wavy light-green hair, pointed ears, a very big crown of five pink and white blossoms with green leaves, a modest high-necked long-sleeved dress of green leaves and pale-pink petals down to the ankles, bare feet, two pairs of small rounded translucent pale-green wings and a short twig with one white flower bud
+hands: FAIRY RULE, for every cell: exactly two arms of normal length; exactly ONE twig with one white bud, the same length in every cell; in cells 1 to 4 it is in the hand on the LEFT side of the picture (the hand nearer to the hero), the other hand is empty. The flower crown stays on her head at the same angle and never covers her eyes. The dress always covers her down to the ankles. In cells 1 to 4 she floats.
+(1) idle: floating upright, twig held up in front of her, the other arm relaxed; gentle determined smile, eyebrows slanted down;
+(2) attack: flying forward to the left, leaning forward, striking downward with the twig at arm's length, the other arm swung back, hair and dress trailing to the right; eyebrows slanted down, mouth open;
+(3) cast: floating upright, the twig pointed straight forward at the hero on the left with a straight arm, the other hand open beside her crown, wings spread wide, the bud at the tip opened into a white flower, no light and no effect; eyebrows slanted down, mouth open;
+(4) hit: knocked back to the right, body bent backward, arms flung up, hair blown forward, one petal bent; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: sitting collapsed on the ground with her legs folded to the side under the long dress, upper body slumped forward, both hands on the ground, wings drooping, the twig lying on the ground in front of her on the left; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 食夢獸（monster-1062）
+
+```text
+name: DREAM-EATING TAPIR
+design: a plump, soft, dreamy tapir-like beast standing on FOUR short round legs with small toes, all four visible. Its head and front half are deep indigo-violet, its middle is a broad cream-white band like a blanket, its rear is indigo again. A SHORT curved trunk-like snout bends down and a little forward at the left, two nostrils at its end. Small round ears with pink inside, sleepy half-closed small dark eyes, slanted eyebrows, a sly little smile. A few simple pale-yellow star and crescent shapes are scattered on its indigo rear. A curly cloud-like lilac tuft of hair on its head and a short tail ending in the same cloud-like tuft. No elephant ears, no tusks.
+short: a plump tapir-like beast, indigo-violet in front and behind with a broad cream-white band around its middle, a short curved trunk-like snout with two nostrils at its end, small round ears with pink inside, sleepy half-closed eyes, a lilac curly cloud-like tuft on its head, a short tail with the same tuft and one crescent and three stars on its rear
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. TAPIR RULE, for every cell: ONE short trunk-like snout of the same length and thickness as in cell 1, never longer like an elephant trunk; one cream band; one crescent and three stars on the rear; the cloud tuft on the head and on the tail.
+(1) idle: standing on four short legs, facing left; sleepy half-closed eyes, sly little smile, eyebrows slanted down;
+(2) attack: charging heavily to the left with a body slam, head pushed forward, snout pointing forward, front legs off the ground, hind legs pushing; eyes open, eyebrows slanted down, mouth open;
+(3) cast: standing on four legs, head raised, the short snout lifted up and forward to the left with the mouth wide open below it as if sucking in a dream, cheeks and belly puffed up; eyes closed as two calm curved lines, eyebrows slanted down, no effect;
+(4) hit: pushed back to the right, sitting back on its rear, front legs lifted, snout flung up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the snout lying on the ground pointing left; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 月光獨角獸（monster-1063）
+
+```text
+name: MOONLIGHT UNICORN
+design: a rare, noble unicorn, richer and more precious than an ordinary enemy, standing on FOUR long slender legs, all four visible and separate, body in a side view facing left, head in a three-quarter view. Pearl-white coat with a soft lilac shade, silver hooves with a small feathery tuft above each. One long, straight, spiral-grooved golden HORN on the forehead. A very long flowing wavy mane and an equally long tail in pale silver-blue fading to lavender, drawn in a few big smooth locks. A golden crescent-moon ornament hangs on its forehead below the horn, a slim gold chest harness with a round moonstone and small gold stars. Small dark eyes, calm, majestic, slightly stern. No wings, no saddle, no antlers.
+short: a noble pearl-white unicorn with one long straight golden spiral horn, a very long wavy silver-blue and lavender mane and tail, a golden crescent ornament on the forehead, a slim gold chest harness with one round moonstone and small gold stars, four long legs with feathery tufts and silver hooves
+hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. UNICORN RULE, for every cell: exactly ONE golden horn of the same length, growing from the middle of the forehead; one mane, one tail at the right; the gold harness with one moonstone; the legs are a little thicker and shorter than in image 2 so that they stay readable at a small size; hooves, not paws.
+(1) idle: standing on four legs, facing left, head high; calm, stern look, eyebrows slanted down, mouth closed;
+(2) attack: charging at the hero on the left, head lowered so that the horn points straight forward to the left like a lance, front legs leaping forward, hind legs pushing off, mane and tail streaming behind; eyebrows slanted down, mouth open;
+(3) cast: rearing up on its strong hind legs, both front legs bent in the air as horses do, head high, horn pointing up to the upper left, mane and tail flowing wide; eyebrows slanted down, mouth open;
+(4) hit: pushed back to the right on four legs, hind legs bent, head thrown back, mane blown forward; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the legs folded under the body, the horn pointing up to the left, mane and tail spread on the ground; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
 ```
 
 ## 修圖提示詞
@@ -485,4 +643,65 @@ Image 1 is a finished battle sprite sheet of one monster: five poses in ONE row 
 Cell 5, down: the stone bull has collapsed onto its belly, complete and in one piece, facing left. The belly touches the ground. The two front legs are stretched out forward to the left on the ground, flat, one beside the other, with the carved bands and square hooves clearly attached to the shoulders; the two hind legs are folded at the hip on the right with the hooves pointing backward. The head lies on the ground in front, chin down, with exactly the same shape as in cell 1: both horns, both ears, the wide muzzle with TWO clearly visible dark NOSTRILS, the bronze ring hanging from the NOSE between the two nostrils, and the wavy mouth BELOW the ring, not touching it. Hump, moss, turquoise spiral and tail as in cell 1. each eye is ONE single open spiral line winding outward like a snail shell, wavy mouth.
 
 The new cell shows the same monster at the same scale as cell 1, on the same baseline, with a wide empty gap to its neighbors. Every facial feature of cell 1 is there with the same shape, size and place on the face. Fully transparent background (PNG with a real alpha channel), no text, no grid lines, no shadow, no effects, no white border.
+```
+
+### 1060-arm
+
+```text
+Image 1 is a battle sprite of a leaping white tiger, swiping with its raised front paw at the left. Image 2 is the same tiger standing. Redraw image 1 as a clean, finished sprite: same size, position, pose, head, face, expression, body, stripes, tail, lower front leg and paw, hind legs, colors and line thickness.
+
+Two things must be different from image 1:
+1. The RAISED FORELEG at the left is too thin now. Make it a big, thick, heavy leg: as thick as the other front leg (the lower one), the same width all the way from the shoulder to the wrist, a sturdy tube with two or three wide dark stripes. It comes out from under the chin and chest and reaches left. Its paw stays as in image 1, open, with the palm facing the viewer (one large pink pad, three toes with small round pink pads, three short ivory claws), but bigger: as big as the paw of the lower front leg.
+2. Clean lines. In image 1 the area under the chin, around the green cord, the wooden charm and the lower edge of the raised leg is dirty: jagged wobbly outline, black specks and smudges. Draw it fresh: one smooth, even, continuous dark outline along the lower edge of the raised leg up to the chest; a clean braided green cord with simple clear strands; a clean wooden charm with a small carved crown mark like in image 2, hanging from it. No specks, no smudges, no rough edges anywhere.
+
+Everything has the same smooth, dark brown outline of even thickness as image 2. Exactly four legs.
+
+Fully transparent background (PNG with a real alpha channel), one single tiger, no text, no shadow, no effects, no white border.
+```
+
+### 1060-attack
+
+```text
+Image 1 is a finished battle sprite sheet of one monster, a white tiger: five poses in ONE row. Redraw image 1 as the same sheet: same size, layout, style, outline thickness and colors. Cells 1, 3, 4 and 5 stay exactly as they are.
+
+Redraw cell 2, the leaping attack. Problem now: the head has the right size, but the body behind it is too thin and too short and the legs are too small, so the tiger looks like a smaller, younger animal than in cell 1. In the new cell 2 it is the SAME big, heavy, powerful tiger as in cell 1:
+- the head keeps exactly its present size, shape, angle and expression (mouth wide open, pink nose, slanted eyebrows, green cheek tufts, green cord with wooden charm);
+- the chest, shoulders and torso are as thick as in cell 1 (the torso behind the head is as tall as in cell 1, broad shoulders visible above and behind the head) and the body is stretched long to the right, so the whole tiger in cell 2 is clearly LONGER than in cell 1;
+- the legs are as thick and as long as in cell 1, with the same big round paws: one front paw raised high at the left with claws out to strike, the other front paw reaching forward and down, both hind legs stretched back behind the body and pushing off;
+- the same thick striped tail as in cell 1, the same length, streaming up behind at the right;
+- exactly four legs, a few wide stripes like in cell 1.
+The leaping tiger fills its cell; keep a small empty gap to the neighbouring cells.
+
+Fully transparent background (PNG with a real alpha channel), no text, no grid lines, no shadow, no effects, no white border.
+```
+
+### 1060-palm
+
+```text
+Image 1 is a finished battle sprite of a leaping white tiger, swiping with its raised front paw at the left.
+
+Redraw image 1 exactly as it is: same size, position, pose, head, face, body, stripes, tail, the lower front paw, hind legs, colors, line thickness. Change ONLY the RAISED front paw at the far left. Now it shows the back of the paw, which is wrong: the paw is turned the wrong way round. It must be turned so that we see its UNDERSIDE, the palm with the pads, facing the viewer.
+
+New raised paw: the same big, round, chubby paw of the same size at the end of the same striped foreleg, opened and lifted for a swipe, the palm facing the viewer:
+- in the middle of the palm one large soft pink pad, a simple rounded bean / rounded triangle shape;
+- three rounded toes in a neat fan along the upper-left edge of the paw, each toe with one small round pink pad;
+- one small, short, smooth ivory claw at the tip of each toe, three claws of the same size, pointing outward (up-left and left), evenly spaced.
+The pads are the same dusty pink as the tiger's nose, with a thin soft darker edge. The paw is a clean, simple shape, like a cute cartoon cat paw seen from below. The wrist joins the striped leg smoothly.
+
+Fully transparent background (PNG with a real alpha channel), one single tiger, no text, no shadow, no effects, no white border.
+```
+
+### 1060-paws
+
+```text
+Image 1 is a finished battle sprite of a leaping white tiger. Image 2 is the same tiger standing; use it as the model for its paws.
+
+Redraw image 1 exactly as it is: same size, position, pose, head, face, body, stripes, tail, hind legs, colors, line thickness. Change ONLY the two FRONT PAWS, which are deformed now (toes and claws are jumbled together, claws are too long and scattered).
+
+New front paws, both drawn like the paws in image 2: one big, simple, round, chubby mitten-shaped paw, with exactly three rounded toes side by side, separated by two short curved lines, same cream color.
+- Raised front paw at the left: seen from its back (top side), no pads visible, reaching forward to the left, the three toes at the left end of the paw. One small, short, smooth ivory claw comes out of the tip of each toe: three claws, all the same size, all pointing left and slightly down, evenly spaced.
+- Lower front paw: the same round paw with three toes at its lower left end, one small, short ivory claw at the tip of each toe: three claws, all the same size, all pointing the same way, evenly spaced.
+The claws are short, about one third of a toe long, simple rounded cones with the same dark outline. Both paws are about the same size as the front paws in image 2. The wrists join the striped legs smoothly.
+
+Fully transparent background (PNG with a real alpha channel), one single tiger, no text, no shadow, no effects, no white border.
 ```
