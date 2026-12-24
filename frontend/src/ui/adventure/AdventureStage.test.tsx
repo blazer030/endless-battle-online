@@ -577,6 +577,7 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("group", { name: "旅行商人" })).toBeInTheDocument()
 
     act(() => play([encounter(), { type: "escape", atSeconds: 1 }, { ...rest, waitSeconds: 5 }]))
+    act(() => vi.advanceTimersByTime(2_600))
     expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
 
     act(() => play([encounter(), { type: "escape", atSeconds: 1 }, npc]))
@@ -623,16 +624,19 @@ describe("AdventureStage", () => {
       act(() => play([{ type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }]))
       act(() => vi.advanceTimersByTime(500))
       act(() => play([rest(false)]))
+      expect(screen.queryByRole("status")).toBeNull()
       act(() => vi.advanceTimersByTime(899))
+      expect(screen.queryByRole("status")).toBeNull()
       expect(screen.getByText("膠著")).toBeInTheDocument()
       expect(picture("史萊姆").style.opacity).toBe("1")
       expect(bed()).toBeNull()
       act(() => vi.advanceTimersByTime(1))
       expect(screen.queryByText("膠著")).toBeNull()
       expect(bed()).toBeInTheDocument()
+      expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
     })
 
-    // 規格 A rest after an escape waits for the hero to come back
+    // 規格 A rest after an escape waits for the hero to come back：牌子跟床一起出現，倒數從住宿播出就在走
     it("AdventureStage_FinishesTheEscape_BeforeTheBedTakesOver", () => {
       renderStage()
       act(() => play([encounter()]))
@@ -641,11 +645,13 @@ describe("AdventureStage", () => {
       act(() => play([{ type: "escape", atSeconds: 1 }]))
       act(() => vi.advanceTimersByTime(500))
       act(() => play([rest(false)]))
-      expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
+      expect(screen.queryByRole("status")).toBeNull()
       act(() => vi.advanceTimersByTime(2_099))
       expect(bed()).toBeNull()
+      expect(screen.queryByRole("status")).toBeNull()
       act(() => vi.advanceTimersByTime(1))
       expect(bed()).toBeInTheDocument()
+      expect(screen.getByRole("status")).toHaveTextContent("旅館休息13")
     })
 
     it("AdventureStage_KeepsTheHeroDown_UntilTheBedTakesOver", () => {
@@ -656,6 +662,7 @@ describe("AdventureStage", () => {
       act(() => play([{ type: "defeat", atSeconds: 1, loser: "Player" }]))
       act(() => vi.advanceTimersByTime(500))
       act(() => play([rest(true)]))
+      expect(screen.getByRole("status")).toHaveTextContent("倒下了")
       act(() => vi.advanceTimersByTime(500))
       expect(frameOf("主角")).toBe("8")
       act(() => vi.advanceTimersByTime(824))

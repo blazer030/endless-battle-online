@@ -96,7 +96,16 @@ type Location = { place: string; subPlace: string | null }
 
 // 住宿牌：倒下了／旅館休息，大數字倒數等待秒數
 // 補播時遭遇與下一次住宿可能在同一批，牌子沒收起；換了一次住宿就從頭倒數；最低停在 1，等下一場遭遇收起
-const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) => {
+// shown 是 false 時先不出現，倒數照走
+const RestPlate = ({
+  rest,
+  location,
+  shown,
+}: {
+  rest: StageRest
+  location: Location
+  shown: boolean
+}) => {
   const [secondsLeft, setSecondsLeft] = useState(rest.seconds)
   const [countedRest, setCountedRest] = useState(rest)
   if (countedRest !== rest) {
@@ -113,7 +122,11 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
   }, [rest])
   const { title, note } = restPlate(rest, location)
   return (
-    <div className="adventure-rest" role="status">
+    <div
+      className="adventure-rest"
+      role="status"
+      style={{ visibility: shown ? undefined : "hidden" }}
+    >
       <span
         className={`adventure-rest__title${rest.defeated ? " adventure-rest__title--down" : ""}`}
       >
@@ -493,7 +506,10 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           <b>Z</b>
         </div>
       )}
-      {state.rest !== null && <RestPlate rest={state.rest} location={location} />}
+      {/* 逃跑、膠著演完才換床，牌子跟床一起出現；倒下的牌子不等床 */}
+      {state.rest !== null && (
+        <RestPlate rest={state.rest} location={location} shown={state.rest.defeated || bed.shown} />
+      )}
       {drops.length > 0 && (
         <div className="adventure-drops">
           {drops.map(({ id, cue }) =>
