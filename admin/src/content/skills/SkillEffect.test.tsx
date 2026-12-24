@@ -6,6 +6,7 @@ import { readOfficialContent } from "../../test/officialContent"
 import { SkillConverter, type SkillDto } from "./SkillConverter"
 import { skillFromValues, skillToValues } from "./skillFormValues"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
+import { skillsOfEveryShape } from "./skillsOfEveryShape"
 import { skillDto, skillLevel } from "./testData"
 
 afterEach(() => {
@@ -2363,21 +2364,21 @@ describe("skill level effects of the tamer parts", () => {
   })
 })
 
-describe("official skill content", () => {
-  it("goes through the converter unchanged for all 157 skills", () => {
-    const dtos = officialSkills()
+// 每種欄位組合都來回一次；用假資料，不讀正式內容
+describe("skill round trips", () => {
+  it("goes through the converter unchanged for every shape of part", () => {
+    const vos = skillsOfEveryShape.map((dto) => SkillConverter.toVo(dto))
 
-    expect(dtos).toHaveLength(157)
-    for (const dto of dtos) {
-      expect(SkillConverter.toDto(SkillConverter.toVo(dto))).toEqual(dto)
-    }
+    expect(vos).toHaveLength(8)
+    expect(vos.map((vo) => SkillConverter.toDto(vo))).toEqual(skillsOfEveryShape)
   })
 
-  it("goes through the form values unchanged for all 157 skills", () => {
-    for (const dto of officialSkills()) {
-      const vo = SkillConverter.toVo(dto)
+  it("goes through the form values unchanged for every shape of part", () => {
+    const values = skillsOfEveryShape.map((dto) => skillToValues(SkillConverter.toVo(dto)))
 
-      expect(SkillConverter.toDto(skillFromValues(skillToValues(vo)))).toEqual(dto)
-    }
+    expect(values).toHaveLength(8)
+    expect(values.map((value) => SkillConverter.toDto(skillFromValues(value)))).toEqual(
+      skillsOfEveryShape,
+    )
   })
 })
