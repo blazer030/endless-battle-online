@@ -25,7 +25,12 @@ const run = async (...args: string[]) => {
   const exitCode = await runCli(
     ["prune", ...args],
     { log: (line) => lines.push(line), error: (line) => lines.push(line) },
-    { repositoryRoot: root, workingDirectory: root, createStorage: () => storage },
+    {
+      repositoryRoot: root,
+      workingDirectory: root,
+      createStorage: () => storage,
+      now: () => new Date("2026-12-02T12:00:00Z"),
+    },
   )
   return { exitCode, text: lines.join("\n") }
 }
@@ -105,6 +110,8 @@ describe("prune", () => {
     ["沒有 assets", '{"baseUrl": "https://assets.test"}'],
     ["空的", '{"baseUrl": "https://assets.test", "assets": {}}'],
     ["有一筆沒有 file", '{"assets": {"items/item-1": {"original": "items/item-1.cc.png"}}}'],
+    ["有一筆的 file 是空字串", '{"assets": {"items/item-1": {"file": ""}}}'],
+    ["有一筆的 file 只有空白", '{"assets": {"items/item-1": {"file": "  "}}}'],
   ])("清單讀不完整時不刪除：%s", async (_, text) => {
     await writeFile(manifestPath(), text)
 
@@ -155,5 +162,35 @@ describe("prune", () => {
     expect(exitCode).not.toBe(0)
     expect(text).toContain("已刪除 1 個，刪 monsters/monster-1.00.webp 時失敗")
     expect(text).toContain("被拒絕")
+  })
+
+  it.each([
+    ["變成空的", {}],
+    ["少了列過的一類", { "items/item-1": Assets["items/item-1"] }],
+  ])("列表途中清單%s時不刪除", async (_, assets) => {
+    const list = storage.list.bind(storage)
+    storage.list = async (bucket, prefix) => {
+      await writeAssets(assets)
+      return list(bucket, prefix)
+    }
+
+    const { exitCode, text } = await run("--delete")
+
+    expect(exitCode).not.toBe(0)
+    expect(text).toContain("monsters 的圖")
+    expect(storage.deletes).toEqual([])
+  })
+
+  // 匯入先上傳、後寫清單，中間那段時間新圖還沒被清單指到
+  it("一小時內上傳的不算候選，另外寫略過幾個", async () => {
+    storage.modified.set("content:items/item-1.aaaaaaaaaaaa.webp", new Date("2026-12-02T11:00:01Z"))
+    storage.modified.set("content:monsters/monster-1.00.webp", new Date("2026-12-02T11:00:00Z"))
+
+    const { text } = await run("--delete")
+
+    expect(storage.deletes).toEqual(["content:monsters/monster-1.00.webp"])
+    expect(text).not.toContain("aaaaaaaaaaaa")
+    expect(text).toContain("共 1 個、2,000 bytes")
+    expect(text).toContain("略過 1 個剛上傳的")
   })
 })

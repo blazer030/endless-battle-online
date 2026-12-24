@@ -38,6 +38,8 @@ export type CliEnvironment = {
   // 使用者下指令時所在的資料夾（pnpm 會把 cwd 換成套件資料夾），來源路徑以它為準
   workingDirectory: string
   createStorage: (credentials: Credentials) => Storage
+  // 沒給就用現在的時間
+  now?: () => Date
 }
 
 const DesignUsage =
@@ -301,15 +303,17 @@ const runPrune = async (
   const category = positional[0] === undefined ? undefined : parseCategory(positional[0])
   const credentials = await loadCredentials(join(environment.repositoryRoot, ".env.r2"))
   const storage = environment.createStorage(credentials)
-  const objects = await listUnreferenced(
+  const { objects, recentCount } = await listUnreferenced(
     storage,
     manifestPathOf(environment.repositoryRoot),
     category,
+    environment.now?.() ?? new Date(),
   )
   for (const { key, bytes, lastModified } of objects)
     output.log(`${key}  ${bytes.toLocaleString()} bytes  ${lastModified.toISOString()}`)
   const totalBytes = objects.reduce((total, { bytes }) => total + bytes, 0)
   output.log(`清單沒指到的內容圖共 ${objects.length} 個、${totalBytes.toLocaleString()} bytes`)
+  if (recentCount > 0) output.log(`略過 ${recentCount} 個剛上傳的（一小時內）`)
   if (!flags.has("--delete")) {
     output.log("只列出，沒有刪除；要刪除加 --delete（刪了收不回來）")
     return 0

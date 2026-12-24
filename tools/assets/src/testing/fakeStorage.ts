@@ -6,6 +6,8 @@ export class FakeStorage implements Storage {
   readonly puts: string[] = []
   failingBucket: Bucket | null = null
   readonly deletes: string[] = []
+  // 沒指定的物件都是同一個舊時間
+  readonly modified = new Map<string, Date>()
   // 列到這個前綴、刪到這個物件時失敗
   failingPrefix: string | null = null
   undeletableKey: string | null = null
@@ -31,7 +33,7 @@ export class FakeStorage implements Storage {
       .map(([name, { body }]) => ({
         key: name.slice(bucket.length + 1),
         bytes: body.length,
-        lastModified: new Date("2026-12-01T08:30:00Z"),
+        lastModified: this.modified.get(name) ?? new Date("2026-12-01T08:30:00Z"),
       }))
   }
 
