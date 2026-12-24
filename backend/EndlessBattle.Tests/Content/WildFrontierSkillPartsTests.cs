@@ -9,7 +9,7 @@ namespace EndlessBattle.Tests.Content;
 // 三種怪物還沒用過的寫法，內容由測試自己組（測試寒狼帶一招只有一種出手的技能），由怪物施放
 public class WildFrontierSkillPartsTests
 {
-    private const string Drain = """{"source": "MagicDamage", "percent": 120, "damageType": "Magic", "onHit": [{"kind": "Restore", "resource": "HitPoints", "percentOfDamage": 30, "rounds": 0}]}""";
+    private const string Drain = """{"source": "PhysicalDamage", "percent": 120, "damageType": "Physical", "onHit": [{"kind": "Restore", "resource": "HitPoints", "percentOfDamage": 30, "rounds": 0}]}""";
 
     private const string Stun = """{"source": "PhysicalDamage", "percent": 110, "damageType": "Physical", "onHit": [{"kind": "Stun", "chance": 100, "rounds": 1}]}""";
 
@@ -49,17 +49,16 @@ public class WildFrontierSkillPartsTests
     [InlineData(999_990, 10)]
     public void Draining_strike_heals_the_monster(int hitPoints, int healed)
     {
-        var round = FirstRound(Drain, Hero(), Wolf(null, Damage.Fixed(167), hitPoints));
+        var round = FirstRound(Drain, Hero(), Wolf(Damage.Fixed(167), null, hitPoints));
 
         Assert.Equal(200, Attacks(round, CombatSide.Monster)[0].Damage);
         Assert.Equal(healed, Healed(round));
     }
 
-    // 魔法的一下一定命中（規格 combat-formulas），沒打中的情況用同樣寫法的物理出手驗
     [Fact]
     public void Draining_strike_that_misses_heals_nothing()
     {
-        var round = FirstRound(Drain.Replace("Magic", "Physical", StringComparison.Ordinal), Hero(evasion: 1000), Wolf(Damage.Fixed(167), null, hit: 0), roll: 0.99);
+        var round = FirstRound(Drain, Hero(evasion: 1000), Wolf(Damage.Fixed(167), null, hit: 0), roll: 0.99);
 
         Assert.Contains(round, battleEvent => battleEvent is SkillEvent { SkillId: "wolf-strike", Caster: CombatSide.Monster });
         Assert.All(Attacks(round, CombatSide.Monster), attack => Assert.Equal(0, attack.Damage));
