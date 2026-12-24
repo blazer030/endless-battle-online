@@ -25,7 +25,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var settings = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(["1:男", "2:女"], Options(settings, "sexes"));
-        Assert.Equal(["1:中央大陸", "2:魔法王國", "3:熱帶雨林", "4:末日王城"], Options(settings, "births"));
+        Assert.Equal(["1:中央大陸", "2:魔法王國", "3:蠻荒邊境", "4:末日王城"], Options(settings, "births"));
         // 規格 public-game-data「Public character options」：角色沒有屬性，不回屬性清單
         Assert.False(settings.TryGetProperty("elements", out _));
     }

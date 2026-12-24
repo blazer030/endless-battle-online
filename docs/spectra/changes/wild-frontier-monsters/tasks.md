@@ -6,7 +6,7 @@
 
 ## 2. 改名
 
-- [ ] 2.1 [after: 1.3] 規格「The third area is 蠻荒邊境 and place 9 is 星落河谷」的出身部分：建角的出身選項 3 顯示「蠻荒邊境」、編號不變，迎接台詞改成「從蠻荒邊境一路過來，辛苦了！」（design「改名：大區「蠻荒邊境」、地點 9「星落河谷」」）。先把 `PublicEndpointsTests` 裡出身選項的期望改成 `3:蠻荒邊境`（紅），再改 Domain 的 `CharacterOptions` 轉綠；前端只改 `frontend/src/ui/create/flavor.ts` 那一句。`frontend/src/ui/create/CreateSubmit.test.tsx`、`frontend/src/test/fixtures.ts`、`frontend/src/ui/companions/HallPage.test.tsx` 裡的「熱帶雨林」「星河異界」打開確認是不是測試自己的假資料：是就不動，不是就照同樣原則改，結果寫進回報。驗證：`PublicEndpointsTests` 綠、`cd frontend && pnpm check` 通過。
+- [x] 2.1 [after: 1.3] 規格「The third area is 蠻荒邊境 and place 9 is 星落河谷」的出身部分：建角的出身選項 3 顯示「蠻荒邊境」、編號不變，迎接台詞改成「從蠻荒邊境一路過來，辛苦了！」（design「改名：大區「蠻荒邊境」、地點 9「星落河谷」」）。先把 `PublicEndpointsTests` 裡出身選項的期望改成 `3:蠻荒邊境`（紅），再改 Domain 的 `CharacterOptions` 轉綠；前端只改 `frontend/src/ui/create/flavor.ts` 那一句。`frontend/src/ui/create/CreateSubmit.test.tsx`、`frontend/src/test/fixtures.ts`、`frontend/src/ui/companions/HallPage.test.tsx` 裡的「熱帶雨林」「星河異界」打開確認是不是測試自己的假資料：是就不動，不是就照同樣原則改，結果寫進回報。驗證：`PublicEndpointsTests` 綠、`cd frontend && pnpm check` 通過。
 - [ ] 2.2 [after: 2.1] 規格「The third area is 蠻荒邊境 and place 9 is 星落河谷」的內容部分：`world.json` 大區 `jungle` 的名稱是「蠻荒邊境」、四個解放任務的標題是「解放蠻荒邊境・N 星」、地點 9 叫「星落河谷」且分區依序是流星之丘、銀砂河灘、三角洲、河源裂谷；`items.json` 的 `region-egg-9` 叫「星落河谷的蛋」；代號、地點編號、分區順序都不動（design「改名：大區「蠻荒邊境」、地點 9「星落河谷」」的表）。照 design「規格只寫結構，名單與數值留在這份設計」，不新增釘名稱的測試；情境「A character keeps its place through the rename」由編號不變保證，不另寫測試。驗證：既有的解放任務標題測試（標題跟著大區名稱）與 `dotnet test` 全綠；`cd tools/content-sheet && pnpm check` 通過；改到的名稱列在回報裡，供主 session 在 9.1 核對。
 
 ## 3. 先把借樣本的測試改掉（內容還沒動，前後都綠）

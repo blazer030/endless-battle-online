@@ -25,7 +25,7 @@ export const sexAddress: Record<number, string> = { 1: "先生", 2: "小姐" }
 export const birthLines: Record<number, string> = {
   1: "中央大陸啊，跟我是同鄉呢！",
   2: "魔法王國來的？難怪氣質不太一樣。",
-  3: "從熱帶雨林一路過來，辛苦了！",
+  3: "從蠻荒邊境一路過來，辛苦了！",
   4: "末日王城……那裡現在還好嗎？",
 }
 
