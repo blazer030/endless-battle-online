@@ -204,6 +204,28 @@ describe("AdventureStage", () => {
     )
   })
 
+  // 規格「A follow-up hit pushes the first number up」「A removed group no longer pushes or is pushed」
+  it("AdventureStage_PushesTheEarlierDamageUp_WhileItIsStillShown", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    const pushOf = (damage: string) =>
+      screen
+        .getByText(damage)
+        .closest<HTMLElement>(".adventure-damage-stack")!
+        .style.getPropertyValue("--adventure-damage-push")
+
+    act(() => play([attack({ damage: 74 })]))
+    expect(pushOf("74")).toBe("0")
+    act(() => vi.advanceTimersByTime(300))
+    act(() => play([attack({ damage: 21 })]))
+    expect([pushOf("74"), pushOf("21")]).toEqual(["1", "0"])
+
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + DamageNumberMilliseconds))
+    expect(screen.queryByText("21")).toBeNull()
+    act(() => play([attack({ damage: 35 })]))
+    expect(pushOf("35")).toBe("0")
+  })
+
   // 物理沒中寫 MISS；全部沒中時目標不擺受擊格
   it("AdventureStage_ShowsMissWithoutAHitFrame_WhenAPhysicalAttackMisses", () => {
     renderStage()

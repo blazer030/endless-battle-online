@@ -3,6 +3,7 @@ import type { DamageLine, StageTarget } from "../../game/stageModel"
 import {
   DamageCycleMilliseconds,
   DamageLineStaggerMilliseconds,
+  DamagePushMilliseconds,
   MagicResistMotesMilliseconds,
 } from "../../motion/timings"
 
@@ -76,11 +77,14 @@ const Motes = ({ target, dense, delay }: { target: Target; dense: boolean; delay
 export const DamageNumbers = ({
   target,
   delay,
+  push,
   lines,
 }: {
   target: Target
   // 第一行過多久跳出
   delay: number
+  // 被後面的數字往上推幾行
+  push: number
   lines: readonly DamageLine[]
 }) => {
   const resistedIndex = lines.findIndex((line) => line.resisted)
@@ -88,7 +92,13 @@ export const DamageNumbers = ({
     <>
       <div
         className={`adventure-damage-stack adventure-damage-stack--${target}`}
-        style={{ "--adventure-damage-cycle": `${DamageCycleMilliseconds}ms` } as CSSProperties}
+        style={
+          {
+            "--adventure-damage-cycle": `${DamageCycleMilliseconds}ms`,
+            "--adventure-damage-push": push,
+            "--adventure-damage-push-duration": `${DamagePushMilliseconds}ms`,
+          } as CSSProperties
+        }
       >
         {lines.map((line, index) => (
           <span

@@ -178,20 +178,24 @@
 
 /* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
    動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
-/* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌 */
+/* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌。
+   --damage-push-step 是被後面的數字推一行的高度，含行距 */
 .adventure-damage-stack {
   --damage-rise: 32px;
+  --damage-push-step: 26px;
   position: absolute;
   z-index: 30;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  transform: translateX(-50%);
+  transform: translate(-50%, calc(var(--adventure-damage-push) * var(--damage-push-step) * -1));
+  transition: transform var(--adventure-damage-push-duration) ease-out;
 }
 
 .adventure-damage-stack--monster {
   --damage-rise: 22px;
+  --damage-push-step: 30px;
   left: var(--adventure-monster-x);
   top: calc(var(--adventure-ground-line) - 92px);
 }

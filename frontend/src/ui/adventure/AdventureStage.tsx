@@ -37,6 +37,7 @@ import {
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
+import { damagePushes } from "../../game/damagePushes"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
 import type { March } from "../../game/march"
 import { fightShown, type FightEnd } from "../../game/fightEnd"
@@ -304,6 +305,11 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const leveledUp = latest(marks, "levelUp") !== null
   // 膠著時雙方往後退
   const standingOff = latest(marks, "timeout") !== null
+  const damages = marks.flatMap(({ id, cue }) =>
+    cue.type === "damage" ? [{ id, target: cue.target, lines: cue.lines.length }] : [],
+  )
+  const pushes = damagePushes(damages)
+  const pushById = new Map(damages.map(({ id }, index) => [id, pushes[index]]))
   const drops = marks.filter((mark) => mark.cue.type === "drop")
   // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示；戰鬥結束後收掉
   const petName = fightStays && (state.petOnField || state.petDefeated) ? state.petName : null
@@ -390,6 +396,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
                 key={id}
                 target={cue.target}
                 delay={cue.delayMilliseconds}
+                push={pushById.get(id) ?? 0}
                 lines={cue.lines}
               />
             )

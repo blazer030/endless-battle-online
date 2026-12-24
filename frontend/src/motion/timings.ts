@@ -73,6 +73,8 @@ export const DamageNumberMilliseconds = 680
 // 同一次出手每多一行晚 0.1 秒
 export const DamageNumberDelayMilliseconds = 90
 export const DamageLineStaggerMilliseconds = 100
+// 同一個目標又挨一下時，還在的舊數字往上滑開；不長於最短的延後，新的跳出時已經讓開
+export const DamagePushMilliseconds = 90
 // 魔法抵抗：受擊方身上的光點散開、淡掉
 export const MagicResistMotesMilliseconds = 380
 // 主角施展技能時，那一格印章發光一個動作
