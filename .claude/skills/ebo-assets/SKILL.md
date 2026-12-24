@@ -35,6 +35,7 @@ description: Use when importing, re-measuring, listing or pruning EBO images wit
 - 不帶 `--delete` 只列出檔名、大小、最後修改時間與總數；先看過再決定要不要刪。
 - `--delete` 不會再問一次，刪了收不回來：**每次都要使用者同意才能跑**，而且排在新版部署之後（線上舊版還在用舊清單時，刪掉會變佔位圖）。
 - 內容圖的 bucket 設了永久鎖定時 R2 不讓刪，要使用者先到 Cloudflare 解除。
+- 一小時內上傳的不列入（可能只是還沒寫進清單），另外印一行「略過 N 個剛上傳的」。刪除時不要同時有人在匯入。
 - 只看內容圖（`ebo-content`），原檔的 bucket 不列也不刪。需要 `.env.r2`。
 
 ## design
