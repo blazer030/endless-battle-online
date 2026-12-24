@@ -14,7 +14,7 @@ description: Use when importing, re-measuring or listing EBO images with tools/a
 | `pnpm cli import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json>] [--drink <圖>] [--dry-run]` | 內容圖轉成規格 WebP、產生預覽圖（`.asset-preview/`）、上傳 R2 並更新清單 |
 | `pnpm cli remeasure <類別> [<鍵>] [--dry-run]` | 從 R2 讀回戰鬥圖原檔，重量 `idleHeight` 與每格左右伸（`frameReach`），只改清單、不上傳 |
 | `pnpm cli missing [<類別>]` | 列出每類有幾張圖、缺哪些 |
-| `pnpm cli design <分類> <名稱> <來源圖> [--max-width <n> \| --frames <json> [--drink <圖>]]` | 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp` |
+| `pnpm cli design <分類> <名稱> <來源圖> [[--max-width <n>] [--quality <n>] \| --frames <json> [--drink <圖>]]` | 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp` |
 | `pnpm check` | 匯入工具的 eslint、prettier 檢查、`tsc -b`、vitest |
 
 ## import
@@ -31,6 +31,7 @@ description: Use when importing, re-measuring or listing EBO images with tools/a
 
 ## design
 
+- `--quality` 是 WebP 品質 1～100，預設 85；深色大面積的圖（行進背景的遠山）在 85 會出現直線，用 95。不能跟 `--frames` 一起用。
 - 給 `--frames` 時產生通用戰鬥圖與同名的 `.json`（`src/assets/adventure/generic-*-battle-sprite`）。
 
 ## 金鑰檔

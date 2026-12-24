@@ -62,7 +62,7 @@
 | 素材 | 來源檔 | 尺寸 |
 | --- | --- | --- |
 | 通用三層 | `generic/out/bg-far.webp`、`bg-mid.webp`、`bg-ground.webp` | 1914×822，站立線 742 |
-| 中央平原三層 | `sticker/out/codex/far.webp`、`mid.webp`、`ground.webp` | 1825×821（mid 1824×822），站立線 742 |
+| 中央平原三層 | `sticker/out/codex/far.webp`、`mid.webp`、`ground.webp` | 1915×821（mid 1914×822），站立線 742 |
 | 床 | `sticker/out/codex/extra/bed-rim.webp` | 390×255 |
 
 ## Goals / Non-Goals
