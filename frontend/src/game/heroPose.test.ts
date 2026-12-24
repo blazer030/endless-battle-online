@@ -307,6 +307,8 @@ describe("行進", () => {
     expect(walking).toMatchObject({ frame: 2, dx: 0 })
     expect(walking.dy).toBeCloseTo(-0.8316, 4)
     expect(walking.tilt).toBeCloseTo(0.044404, 5)
+    expect(walking.scaleX).toBe(1)
+    expect(walking.scaleY).toBeCloseTo(0.977161, 6)
     expect(heroPose(restingHero, standing, 304, 500, stopped)).toMatchObject({ frame: 0, tilt: 0 })
   })
 })

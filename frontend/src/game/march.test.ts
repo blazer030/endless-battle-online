@@ -216,7 +216,7 @@ describe("三層背景的位移", () => {
 describe("行走的起伏", () => {
   // 規格 adventure-screen「Marching between fights」
   it("停著時不動；走的時候起伏不超過 4、前傾不超過 0.08，慢下來就跟著變小", () => {
-    expect(walkPose(37, 0)).toEqual({ bob: 0, lean: 0 })
+    expect(walkPose(37, 0)).toEqual({ bob: 0, lean: 0, height: 1 })
     // 距離 15 是半步：起伏到頂、前傾回到 0.02；距離 7.5 前傾最大
     expect(walkPose(15, 64).bob).toBeCloseTo(-4, 6)
     expect(walkPose(15, 64).lean).toBeCloseTo(0.02, 6)
@@ -229,5 +229,17 @@ describe("行走的起伏", () => {
       expect(Math.abs(bob)).toBeLessThanOrEqual(4)
       expect(Math.abs(lean)).toBeLessThanOrEqual(0.08 + 1e-9)
     }
+  })
+
+  // 規格 adventure-screen「Marching between fights」：1 − 0.025 × cos(2π × 距離 ÷ 30) × k；停著剛好是 1
+  it.each([
+    [0, 64, 0.975],
+    [7.5, 64, 1],
+    [15, 64, 1.025],
+    [30, 64, 0.975],
+    [15, 16, 1.00875],
+    [15, 0, 1],
+  ])("走了 %f、時速 %f：高度是 %f 倍", (distance, speed, height) => {
+    expect(walkPose(distance, speed).height).toBeCloseTo(height, 9)
   })
 })

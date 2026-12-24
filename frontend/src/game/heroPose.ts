@@ -338,8 +338,8 @@ export const heroPose = (
   if (state.playerDown && !falling) return downPose
   const { speed, distance } = marchAt(march, now)
   if (speed === 0) return idlePose(now)
-  const { bob, lean } = walkPose(distance, speed)
-  return { ...still, frame: Frame.walking, dy: bob, tilt: lean }
+  const { bob, lean, height } = walkPose(distance, speed)
+  return { ...still, frame: Frame.walking, dy: bob, tilt: lean, scaleY: height }
 }
 
 // 影子此刻離站位多遠、看不看得見：只有逃跑時跟著主角離開，主角跑回站位才再出現

@@ -161,14 +161,17 @@ const WalkBob = 4
 const WalkLean = 0.02
 const WalkLeanSwing = 0.06
 const WalkFullStrideRatio = 1.4
+// 每一步上下壓扁、拉長幾成
+const WalkSquash = 0.025
 
-// 行走時的上下起伏（往上為負）與前傾（弧度），照走過的距離算
+// 行走時的上下起伏（往上為負）、前傾（弧度）與高度倍率（以腳底為準），照走過的距離算
 export const walkPose = (distance: number, speed: number) => {
   const stride = Math.min(1, (WalkFullStrideRatio * Math.abs(speed)) / MarchSpeedPixelsPerSecond)
-  if (stride === 0) return { bob: 0, lean: 0 }
+  if (stride === 0) return { bob: 0, lean: 0, height: 1 }
   const phase = (distance / StepLength) * Math.PI
   return {
     bob: -WalkBob * Math.abs(Math.sin(phase)) * stride,
     lean: (WalkLean + WalkLeanSwing * Math.sin(2 * phase)) * stride,
+    height: 1 - WalkSquash * Math.cos(2 * phase) * stride,
   }
 }
