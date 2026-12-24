@@ -1,6 +1,6 @@
 ---
 name: ebo-assets
-description: Use when importing, re-measuring or listing EBO images with tools/assets — content images (items, monsters, skills, job portraits, battle backgrounds, job-battle-sprites, monster-battle-sprites) going to Cloudflare R2 and content-manifest.json, design assets going to frontend/src/assets, or when a pnpm cli import / missing / design / remeasure command or its --frames, --drink, --head-y, --dry-run options are needed
+description: Use when importing, re-measuring, listing or pruning EBO images with tools/assets — content images (items, monsters, skills, job portraits, battle backgrounds, job-battle-sprites, monster-battle-sprites) going to Cloudflare R2 and content-manifest.json, design assets going to frontend/src/assets, or when a pnpm cli import / missing / design / remeasure command or its --frames, --drink, --head-y, --dry-run options are needed
 ---
 
 # 圖片匯入工具（tools/assets）
@@ -14,6 +14,7 @@ description: Use when importing, re-measuring or listing EBO images with tools/a
 | `pnpm cli import <類別> <鍵> <來源圖> [--head-y <n>] [--frames <json>] [--drink <圖>] [--dry-run]` | 內容圖轉成規格 WebP、產生預覽圖（`.asset-preview/`）、上傳 R2 並更新清單 |
 | `pnpm cli remeasure <類別> [<鍵>] [--dry-run]` | 從 R2 讀回戰鬥圖原檔，重量 `idleHeight` 與每格左右伸（`frameReach`），只改清單、不上傳 |
 | `pnpm cli missing [<類別>]` | 列出每類有幾張圖、缺哪些 |
+| `pnpm cli prune [<類別>] [--delete]` | 列出 R2 上清單沒指到的舊內容圖；加 `--delete` 才刪 |
 | `pnpm cli design <分類> <名稱> <來源圖> [[--max-width <n>] [--quality <n>] \| --frames <json> [--drink <圖>]]` | 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp` |
 | `pnpm check` | 匯入工具的 eslint、prettier 檢查、`tsc -b`、vitest |
 
@@ -28,6 +29,13 @@ description: Use when importing, re-measuring or listing EBO images with tools/a
 - 類別只有 `job-battle-sprites`、`monster-battle-sprites`；不給鍵就是整類。
 - 量測規則改了時用它，不用重新匯入；任何一筆失敗整批不寫。
 - 需要 `.env.r2`，`--dry-run` 也要（要讀 R2）。
+
+## prune
+
+- 不帶 `--delete` 只列出檔名、大小、最後修改時間與總數；先看過再決定要不要刪。
+- `--delete` 不會再問一次，刪了收不回來：**每次都要使用者同意才能跑**，而且排在新版部署之後（線上舊版還在用舊清單時，刪掉會變佔位圖）。
+- 內容圖的 bucket 設了永久鎖定時 R2 不讓刪，要使用者先到 Cloudflare 解除。
+- 只看內容圖（`ebo-content`），原檔的 bucket 不列也不刪。需要 `.env.r2`。
 
 ## design
 
