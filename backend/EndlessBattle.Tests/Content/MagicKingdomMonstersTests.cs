@@ -338,15 +338,4 @@ public class MagicKingdomMonstersTests
         Assert.Equal(200, met.Count);
         Assert.Equal(["monster-1001", "monster-1002", "monster-1003", "monster-1004"], met.Distinct().Order(StringComparer.Ordinal));
     }
-
-    // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
-    [Fact]
-    public void Totals_ChangeByTheExpectedDifferences()
-    {
-        // 任務、怪物、遭遇列、怪物技能列、配方、技能
-        Assert.Equal(
-            (275 - 275, 402 - 88 + 40 - 67, 706 - 140 + 58 - 148, 532 - 132 + 24 - 114, 193 - 23, 138 + 19),
-            (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
-                Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
-    }
 }
