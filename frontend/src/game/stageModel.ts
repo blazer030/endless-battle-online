@@ -26,7 +26,7 @@ export type StageState = {
   playerMpMax: number
   // 帶著的寵物：每場從場外開始，登場後 petOnField；petIdle 是這回合不動、到下一回合；
   // petDefeated 是這一場倒下（淡出），下一回合起不顯示；倒下後再登場（回場）時清掉；
-  // 戰鬥結束後什麼時候收掉由 petStay 算
+  // 戰鬥結束後什麼時候收掉由 fightEnd 算
   petName: string | null
   petMonsterId: string | null
   petOnField: boolean

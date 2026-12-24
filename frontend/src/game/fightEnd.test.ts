@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { attack, encounter } from "../ui/adventure/testing"
 import type { BattleEvent } from "./battleEvents"
-import { petOnStage, petStaying, playOnPetStay } from "./petStay"
+import { fightShown, fighting, playOnFightEnd } from "./fightEnd"
 
 const defeat: BattleEvent = { type: "defeat", atSeconds: 1, loser: "Monster" }
 const rest: BattleEvent = {
@@ -14,7 +14,7 @@ const rest: BattleEvent = {
 }
 // 依序在各個時刻（毫秒）播事件
 const played = (...events: readonly (readonly [number, BattleEvent])[]) =>
-  events.reduce((stay, [now, event]) => playOnPetStay(stay, event, now), petStaying)
+  events.reduce((end, [now, event]) => playOnFightEnd(end, event, now), fighting)
 
 // 規格 adventure-screen Battle presentation「The fight ends」
 describe("戰鬥結束收掉寵物", () => {
@@ -29,22 +29,22 @@ describe("戰鬥結束收掉寵物", () => {
   it.each(endings)("%s跟最後一擊同時播出：那一擊演完 500 毫秒才收", (_, ending) => {
     const ended = played([1000, attack({ attacker: "Pet", target: "Monster" })], [1000, ending])
 
-    expect(petOnStage(ended, 1000)).toBe(true)
-    expect(petOnStage(ended, 1499)).toBe(true)
-    expect(petOnStage(ended, 1500)).toBe(false)
+    expect(fightShown(ended, 1000)).toBe(true)
+    expect(fightShown(ended, 1499)).toBe(true)
+    expect(fightShown(ended, 1500)).toBe(false)
   })
 
   it.each(endings)("%s時沒有動作在演：立刻收", (_, ending) => {
     const ended = played([1000, attack()], [1600, ending])
 
-    expect(petOnStage(ended, 1599)).toBe(true)
-    expect(petOnStage(ended, 1600)).toBe(false)
+    expect(fightShown(ended, 1599)).toBe(true)
+    expect(fightShown(ended, 1600)).toBe(false)
   })
 
   it("收掉的時刻不因接著的住宿延後，下一場遭遇重新算", () => {
     const rested = played([1000, attack()], [1000, defeat], [2000, rest])
 
-    expect(petOnStage(rested, 1500)).toBe(false)
-    expect(petOnStage(playOnPetStay(rested, encounter(), 12_000), 12_000)).toBe(true)
+    expect(fightShown(rested, 1500)).toBe(false)
+    expect(fightShown(playOnFightEnd(rested, encounter(), 12_000), 12_000)).toBe(true)
   })
 })

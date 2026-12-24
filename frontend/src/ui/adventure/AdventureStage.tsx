@@ -39,7 +39,7 @@ import {
 } from "../../game/battleSprites"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
 import type { March } from "../../game/march"
-import { petOnStage, type PetStay } from "../../game/petStay"
+import { fightShown, type FightEnd } from "../../game/fightEnd"
 import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
 import { useEachFrame } from "./useEachFrame"
@@ -53,7 +53,7 @@ export type StageMark = { id: number; cue: StageCue }
 export type StageMotions = {
   hero: HeroMotion
   monster: MonsterMotion
-  pet: PetStay
+  fight: FightEnd
   march: March
 }
 
@@ -282,8 +282,8 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
     shadow.current.style.transform = `translateX(${dx}px)`
     shadow.current.style.opacity = String(opacity)
   })
-  const [petStays, setPetStays] = useState(true)
-  useEachFrame((now) => setPetStays(petOnStage(motions.pet, now)))
+  const [fightStays, setFightStays] = useState(true)
+  useEachFrame((now) => setFightStays(fightShown(motions.fight, now)))
   const petAttack = latest(marks, "petAttack")
   // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
   const monsterHit = landed(latestHitOn(marks, "monster"))
@@ -293,7 +293,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const standingOff = latest(marks, "timeout") !== null
   const drops = marks.filter((mark) => mark.cue.type === "drop")
   // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示；戰鬥結束後收掉
-  const petName = petStays && (state.petOnField || state.petDefeated) ? state.petName : null
+  const petName = fightStays && (state.petOnField || state.petDefeated) ? state.petName : null
   const petRetired = state.petDefeated ? " adventure-pet--retired" : ""
   // 這回合不動：只灰掉圖，不淡出，下一回合恢復
   const petIdle = state.petIdle && !state.petDefeated ? " adventure-pet--idle" : ""

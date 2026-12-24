@@ -4,7 +4,7 @@ import type { AttackKind } from "../../game/character"
 import { playOnHero, restingHero } from "../../game/heroPose"
 import { freshMarch, playOnMarch, resumeMarch, standingMarch } from "../../game/march"
 import { playOnMonster, restingMonster } from "../../game/monsterPose"
-import { petStaying, playOnPetStay } from "../../game/petStay"
+import { fighting, playOnFightEnd } from "../../game/fightEnd"
 import { bedAtOnce, bedShown, noBed, playOnBed, type RestBed } from "../../game/restBed"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
@@ -47,7 +47,7 @@ const markMilliseconds = (cue: StageCue) => {
 const freshMotions = (): StageMotions => ({
   hero: restingHero,
   monster: restingMonster,
-  pet: petStaying,
+  fight: fighting,
   march: freshMarch(performance.now()),
 })
 
@@ -103,10 +103,10 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     )
     setMotions((current) =>
       events.reduce<StageMotions>(
-        ({ hero, monster, pet, march }, event) => ({
+        ({ hero, monster, fight, march }, event) => ({
           hero: playOnHero(hero, event, dominantAttackKind, now),
           monster: playOnMonster(monster, event, dominantAttackKind, now),
-          pet: playOnPetStay(pet, event, now),
+          fight: playOnFightEnd(fight, event, now),
           march: playOnMarch(march, event, now),
         }),
         current,
@@ -129,7 +129,7 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     setMotions(({ march }) => ({
       hero: restingHero,
       monster: restingMonster,
-      pet: petStaying,
+      fight: fighting,
       march: resumeMarch(march, now, resting),
     }))
     changeBed(resting ? bedAtOnce(now) : noBed, now)
