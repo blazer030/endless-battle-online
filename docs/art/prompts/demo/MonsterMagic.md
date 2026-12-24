@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `magic-kingdom-monsters` 的 `design.md`。畫風、規格沿用中央大陸，見 [MonsterCentral.md](MonsterCentral.md) 與 [MonsterRest.md](MonsterRest.md)。分四批：試鍊洞窟、幻獸森林、天空之城、最果之島；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster5` 起；產生器 `.design-work/work/assetlib/monster/build.py cave`）。
-- 狀態：試鍊洞窟 10 隻（含燈影蝙蝠翅膀統一成兩片）與幻獸森林 10 隻，2026-12-24 使用者定案。天空之城立繪進行中，最果之島還沒開始。都還沒匯入 R2，也沒動內容清單。
+- 狀態：試鍊洞窟（含燈影蝙蝠翅膀統一成兩片）、幻獸森林、天空之城各 10 隻，2026-12-24 使用者定案。最果之島立繪進行中。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -28,6 +28,11 @@
 | monster-1054 迷途幼獸 | 使用者：受擊和倒下的鼻子不見了 | 用程式把待機的鼻子貼到這兩格 |
 | monster-1060 草原白虎 | 使用者：「撲擊好像感覺變小隻」 | 頭一樣大，是身體太薄、腿太小；請 Codex 重畫撲擊，身體跟待機一樣厚（`1060-attack`） |
 | monster-1060 草原白虎 | 使用者：「爪子有點變型」→「手是反過來的，從這邊應該要看的到腳掌」→「伸出來的那隻手感覺比另外一隻手細很多」，貼補處「線不是直的，也有一些黑色的污點」 | 前掌先照待機重畫（`1060-paws`），再改成露出肉球（`1060-palm`），最後整格重畫、前腿加粗（`1060-arm`，第 1 張），不貼補、不用 `thick.py`；整格換用 `setcell.py` |
+| monster-1065 城門衛士 | 使用者：「門衛立繪的槌子就變形了沒注意到，所以待機的也是變形的，然後撲擊的手的位子有點怪」 | 先重畫立繪的鎚（`1065-portrait-mace`），再拿新立繪當參考重畫待機（`1065-idle`）與撲擊（`1065-attack`，盾、鎚各固定一手） |
+| monster-1067 巡城武者 | 使用者：「施法和倒下的鼻子不見了」 | 整格重畫，只加鼻子（`1067-cast-nose`、`1067-down-nose`），附待機格當參考 |
+| monster-1068 鐘樓石像 | 使用者：「受擊的時候，左手的位子跑太遠了」；倒下少鼻子，使用者同意補 | 受擊重畫，兩手各在自己那一側（`1068-hit`）；倒下重畫加鼻子（`1068-down-nose`） |
+| monster-1068 鐘樓石像 | 使用者：「鐘樓石像是鏤空的」；整格重畫、縮小鐘之後使用者說「不要改鐘的大小，原本的比較剛好，就是一些黑色的區塊稍微有鏤空就好」 | 不重畫，用 `carve.py` 把原圖鐘後面的黑色區塊挖成透明、留描邊；白邊版用 `hollow.py rim` 讓拱門不被填白 |
+| monster-1073 六翼使者 | 受擊、倒下只看得到四片翅膀，使用者同意換 | 兩格重畫成六片都看得到（`1073-hit-wings`、`1073-down-wings`） |
 
 學到的：
 
@@ -38,6 +43,9 @@
 - 四腳獸撲擊抬起的前掌，朝畫面這一側是掌心，要看得到肉球；兩隻前腿一樣粗。這兩點直接寫進撲擊的提示詞。
 - 同一格修第二次以上，就請 Codex 整格重畫一張乾淨的，不要再貼補；貼補加上程式補粗線條，會留下黑點和不平的線。
 - 撲擊看起來變小，先量身體厚度和腿，不是頭。
+- 立繪的武器先檢查握柄是不是一條直線，立繪歪了五格會跟著歪。
+- 立繪有鏤空的地方，五格的提示詞要寫明那裡是全透明；白邊程式會把封閉的洞填白，要另外留空。
+- 使用者要的是小修時，先用程式只改那一塊，不要整格重畫順便改別的。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -63,6 +71,16 @@
 | monster-1061 | 花冠精靈 | 225 | 40 |
 | monster-1062 | 食夢獸 | 200 |  |
 | monster-1063 | 月光獨角獸 | 310 |  |
+| monster-1064 | 雲端哨鳥 | 180 | 80 |
+| monster-1065 | 城門衛士 | 275 |  |
+| monster-1066 | 浮雲精 | 190 | 50 |
+| monster-1067 | 巡城武者 | 275 |  |
+| monster-1068 | 鐘樓石像 | 290 |  |
+| monster-1069 | 見習天使 | 215 | 30 |
+| monster-1070 | 持槍天使 | 290 |  |
+| monster-1071 | 聖堂怨靈 | 265 | 40 |
+| monster-1072 | 殿堂審判者 | 305 |  |
+| monster-1073 | 六翼使者 | 335 | 30 |
 
 ## 範本
 
@@ -392,6 +410,148 @@ hands: LEG RULE, for every cell: exactly FOUR legs, all attached to the body and
 (5) down: lying flat on its belly on the ground facing left, right side up, all four legs folded or spread limply on the ground, head on the ground at the left with the chin down, upright and not tilted, the nose clearly visible, the legs folded under the body, the horn pointing up to the left, mane and tail spread on the ground; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
 ```
 
+## 天空之城（`AssetsJMonster7`）
+
+### 雲端哨鳥（monster-1064）
+
+```text
+name: CLOUD SENTRY BIRD
+design: a small, alert sentry bird hovering in the air, a cute round swallow-like bird, with TWO wings raised and spread, one on each side, each wing made of exactly four big, simple, rounded feathers. Snow-white and pale sky-blue feathers, the wing tips and the forked tail (exactly two long rounded feathers) are deep sky-blue. A big round head with a short, small golden-yellow beak pointing to the left, small dark eyes, slanted eyebrows, a strict watchful look. It wears a small open-faced brass guard helmet with a short blue plume, and a little brass signal whistle on a blue ribbon around its neck. Two tiny golden feet with three toes tucked under the body. Light and quick. No lightning, no zigzag feathers, no violet.
+short: a small round white and sky-blue bird with a deep-blue forked tail of two rounded feathers, two wings of four big rounded feathers with deep-blue tips, a round brass open-faced guard helmet with one curled blue plume, a short golden beak, a blue neckerchief with one small brass whistle and two tiny golden feet
+hands: BIRD RULE, for every cell: exactly TWO wings of the same size attached at the shoulders, each with the same four rounded feathers; two feet; two tail feathers; the helmet with one plume stays on the head at the same angle; one whistle. Wings never become arms or hands. In cells 1 to 4 it hovers in the air at about the same height. 
+(1) idle: hovering, both wings half spread to the sides, feet tucked; strict watchful look, eyebrows slanted down, beak closed;
+(2) attack: diving at the hero on the left, beak first, the body stretched in a slanting line, both wings swept back behind it to the right, tail feathers trailing; eyebrows slanted down, beak open;
+(3) cast: hovering upright, chest puffed out, both wings raised high and spread wide, sounding the alarm with a loud shrill cry, head raised a little; eyebrows slanted down, beak wide open;
+(4) hit: knocked back to the right, body tilted backward, both wings flung forward, plume bent; eyes squeezed shut drawn as > <, beak open crookedly;
+(5) down: lying flat on its belly on the ground facing left, right side up, chin and beak on the ground, both wings spread limply flat on the ground, one to each side of the body, starting at the shoulders, helmet still on, tail lying on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), beak slightly open;
+```
+
+### 城門衛士（monster-1065）
+
+```text
+name: CITY GATE GUARD
+design: a very broad, sturdy human gate guard of a city in the sky, big head and wide body, standing firmly on two short thick legs. His main feature is a huge, tall, rectangular TOWER SHIELD like a small castle gate: pale cream-white stone-like plate with a brass frame, an arched gate shape in relief in the middle and three simple battlements along the upper edge; he holds it in front of his body with the arm nearer to the left edge of the image, and it covers him from chest to shins, but his face stays completely visible above it. A round brass helmet with an open face and a short white plume, a square chin, thick brown mustache, small dark eyes, heavy slanted eyebrows, a visible nose. White-enamel plate armor with brass edges over a sand-yellow tabard, heavy boots. The other hand holds a short thick brass mace resting on his shoulder. Solid, stubborn, immovable.
+short: a very broad, sturdy gate guard with a big brown mustache, a square chin, a brass open-faced helmet with a short white plume, white-enamel armor with brass edges, a sand-yellow tabard, brown gloves and boots, a tall rectangular cream-white shield with a brass frame, three battlements on top and a gate relief, and a short brass mace with a round spiked head
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. GUARD RULE, for every cell: exactly two arms and two legs. The shield is ALWAYS in the hand on the LEFT side of the picture (the hand nearer to the hero), the mace is ALWAYS in the other hand; one shield and one mace of the same size in every cell. The shield never covers his face. 
+(1) idle: standing firmly on both legs, the shield standing in front of him at the left, the mace resting on his shoulder; stern look, eyebrows slanted down, mouth closed under the mustache;
+(2) attack: stepping forward to the left and swinging the mace from above down at the hero on the left, the shield held close to his body; eyebrows slanted down, mouth open;
+(3) cast: taking a stand: crouching a little with legs apart, the big shield planted on the ground right in front of him with its lower edge, both hands holding on (the mace hand pressed against the back of the shield), his face looking over the battlements; eyebrows slanted down, teeth clenched;
+(4) hit: pushed back to the right, leaning backward on his heels, shield flung to the side, mace arm thrown back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, legs stretched out to the right, helmet still on; the shield lying flat on the ground beside him in front, the mace on the ground next to his hand; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 浮雲精（monster-1066）
+
+```text
+name: DRIFTING CLOUD SPIRIT
+design: a small spirit made of ONE plump fluffy cloud floating in the air: a big rounded cloud body made of a few large, simple, soft puffs, white on top and shading to pale lavender-blue and rain-gray at the bottom, tapering into one short curled wisp of cloud at the lower right like a tail. Its simple face is directly on the front of the cloud: two small dark eyes, slanted eyebrows, a small pouting mouth and two pale pink cheeks. Two small separate cloud puffs, one on each side, are its hands. It wears a thin golden ring with one water-blue drop-shaped gem tilted on top of its head like a small crown. Three round water drops hang under the body. Soft and cheeky. No legs, no wings, no lightning, not a slime, not a ghost.
+short: a plump fluffy white cloud shading to lavender-blue at the bottom with a short curled wisp at the lower right, a face directly on the cloud with two pale pink cheeks, two small separate cloud puffs as hands, a thin golden ring with one blue drop gem tilted on its head and three round blue water drops hanging below
+hands: CLOUD RULE, for every cell: ONE cloud body made of a few large puffs, about the same size in every cell; exactly two small cloud puffs as hands, close to the body; one golden ring with one drop gem on top of the head; exactly three water drops below the body in cells 1 to 4. No legs, no fingers, no lightning. In cells 1 to 4 it floats. 
+(1) idle: floating, puffs at its sides; pouting, eyebrows slanted down;
+(2) attack: ramming the hero on the left with its whole body: the cloud leans and stretches forward to the left, the curled wisp and the water drops trailing behind to the right, both puffs pressed forward; eyebrows slanted down, mouth open;
+(3) cast: the cloud swells up rounder and turns rain-gray in its lower half, both puffs raised above its head at the left and right, cheeks blown up; eyebrows slanted down, mouth a small round O;
+(4) hit: knocked back to the right, the cloud squashed in on its left side, puffs flung up, the ring slipping; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: sunk to the ground like a flattened puddle of cloud, wide and low, lying on the ground, the puffs lying limply at both sides, the golden ring lying askew on its head, the three drops as three small beads on the ground in front; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 巡城武者（monster-1067）
+
+```text
+name: CITY PATROL WARRIOR
+design: a proud, athletic young human patrol warrior of a splendid sky city, big head and small body, standing with one foot forward, facing left. He holds TWO curved single-edged sabers, one in each hand, both of the same length, simple wide steel blades with a warm orange sheen along the edge, brass hand guards. His own face is fully visible: tanned skin, short spiky dark-red hair tied with a long white headband whose two ends flutter to the right, small dark eyes, sharply slanted eyebrows, a visible nose, a confident grin. Clothing: a vermilion-red knee-length coat with a white-and-gold border, a brass breastplate with a simple sun shape, brass shoulder guard on one shoulder, a broad white sash, dark trousers and brown boots. Fierce, fast, elegant, medieval fantasy. No helmet, no mask, no cape.
+short: an athletic young warrior with short spiky dark-red hair, a long white headband with two fluttering ends, tanned skin, a vermilion-red coat with a gold border, a brass breastplate with a sun, one brass shoulder guard, a white sash, dark trousers, brown boots and two curved sabers with wide steel blades and orange edges
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. SABER RULE, for every cell: exactly two arms of normal length and two legs; exactly TWO sabers, one in each hand, both the same length, width and curve in every cell, blades straight out of the brass hand guards; the arms and blades never pass through the body. 
+(1) idle: standing with legs apart, both sabers held low to the sides; confident grin, eyebrows slanted down;
+(2) attack: lunging forward to the left, one saber slashing forward at the hero on the left at chest height with a straight arm, the other saber raised behind his head to the right for the second cut; eyebrows slanted down, mouth open;
+(3) cast: standing with legs apart, both sabers raised above his head and crossed in an X, blades pointing up; eyebrows slanted down, mouth open in a battle cry;
+(4) hit: knocked back to the right on one leg, body bent backward, both arms with the sabers flung out to the sides; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, legs stretched out to the right, headband ends on the ground; the two sabers lying flat on the ground in front of him, not in his hands; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 鐘樓石像（monster-1068）
+
+```text
+name: BELL TOWER STATUE
+design: a living bell tower made of stone, a heavy golem whose body IS a short square TOWER of pale ivory-gray stone blocks: its torso is the open belfry with one round arch in the middle, and inside the arch hangs ONE big old bronze bell with a green patina. On top of the belfry sits a small pointed roof of slate-blue tiles like a hat, and between roof and arch, on a broad stone block, is its simple solemn face: two small dark eyes under a heavy stone brow, a short stone nose, a straight mouth. Two long thick stone arms with big square three-fingered fists hanging at its sides, two very short thick square stone feet. A few cracks and one small ivy vine on one shoulder. Slow, massive, dignified. No wings, not an animal, no crystals, no gargoyle.
+short: a golem that is a short square bell tower of pale ivory-gray stone blocks, with a small pointed slate-blue tiled roof as a hat, a solemn face with a stone nose on the broad block under the roof, an open round arch in the torso with one green-bronze bell hanging inside, a small ivy vine on the shoulder at the right, two thick stone arms with big square fists and two short square stone feet
+hands: TOWER RULE, for every cell: one roof, one face with the same stone nose, one arch with one bell, two arms, two short feet, the ivy on the shoulder at the right; the tower body stays rigid and never bends, it only tilts as a whole. Inside the arch around the bell the opening is fully transparent. 
+(1) idle: standing upright, fists hanging at its sides, bell hanging straight; solemn look, eyebrows slanted down, mouth closed;
+(2) attack: the whole tower tilts forward to the left and one big fist punches straight at the hero on the left, the other fist pulled back, the bell swinging to the left; eyebrows slanted down, mouth open;
+(3) cast: standing upright, both arms raised high with fists beside the roof, the bell swinging strongly to one side inside the arch as if ringing, mouth wide open; eyebrows slanted down, no sound lines, no effect;
+(4) hit: the whole tower tilts backward to the right, one foot off the ground, arms flung forward, the bell swinging to the right, two roof tiles loose; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: the tower has collapsed into a wide low heap of its own large square stone blocks on the ground; on top of the heap, upright, sits the broad face block with the blue roof still on it, a little askew but the face right side up and with its stone nose; the bronze bell lies on its side on the ground at the left in front of the heap, one stone fist lies at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 見習天使（monster-1069）
+
+```text
+name: APPRENTICE ANGEL
+design: a small, eager apprentice angel, a childlike cartoon cherub with a very big head and a small body, floating a little above the ground. Fluffy short honey-blond curly hair, round face with small dark eyes, slightly slanted eyebrows, a small visible nose, a determined little mouth. A thin simple golden halo ring floats tilted above the head. On the back TWO very small, short, round, fluffy white wings, clearly too small, each with only three feathers. Clothing: a loose, ankle-length, long-sleeved cream-white choir robe that is a little too big, with a pale sky-blue collar and hem, and simple sandals. With both hands the angel hugs a big thick prayer book with a pale-blue cover and brass corners in front of the chest; no text and no symbols on the book. Sweet, clumsy, serious about the job. No weapon, no armor.
+short: a small childlike cherub with a very big head, fluffy short honey-blond curls, a tilted thin golden halo, two very small fluffy white wings of three feathers each, a loose ankle-length cream-white choir robe with a sky-blue collar and hem, brown sandals and a big thick pale-blue book with brass corners
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. CHERUB RULE, for every cell: exactly two arms of normal length, two small wings on the back, one halo above the head; exactly ONE book of the same size and color, no text and no symbols on it. The robe always covers the body down to the ankles. In cells 1 to 4 the cherub floats just above the ground. 
+(1) idle: floating upright, hugging the closed book in front of the chest with both arms; serious little pout, eyebrows slanted down;
+(2) attack: flying forward to the left and swinging the closed book with both hands down at the hero on the left, robe trailing to the right; eyebrows slanted down, mouth open;
+(3) cast: floating upright, the book open and held up in front at chest height with both hands, singing towards the left, wings spread; pages empty; eyebrows slanted down, mouth open in a round O, no light and no effect;
+(4) hit: knocked back to the right, body bent backward, the book clutched with one arm, the other arm flung up, halo slipping; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, legs stretched out to the right, small wings drooping, the robe covering the legs, the halo lying askew on the hair, the closed book lying on the ground at the left in front of the face without covering it; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 持槍天使（monster-1070）
+
+```text
+name: SPEAR ANGEL
+design: a tall, slim-but-strong adult female warrior angel, big head and small body, standing upright with feet firmly on the ground. Long straight silver-mint hair tied in a high ponytail blowing to the right, a small stern face with small dark eyes, slanted eyebrows, a visible nose, a thin golden circlet with one small wing ornament on each side. In the hand nearer to the left edge of the image she holds ONE long straight SPEAR upright: white shaft, a simple large leaf-shaped silver spearhead, a short mint-green ribbon below it. On her back TWO big, strong, pointed white wings, folded downward behind her, mint-green at the tips, each with exactly five long feathers. Silver breastplate and shoulder guards over a modest mint-green and white, high-necked, long-sleeved tunic down to the knees, silver greaves over dark leggings. Precise, cool, fast. No halo, no shield, no gray wings.
+short: a slim, strong female warrior angel with long silver-mint hair in a high ponytail, a thin golden circlet with small wing ornaments, two big white wings with mint-green tips, a silver breastplate and shoulder guards, a modest mint-green and white high-necked long-sleeved knee-length tunic over dark leggings, silver greaves and a long spear with a white shaft, a large leaf-shaped silver spearhead and a mint-green ribbon
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. SPEAR RULE, for every cell: exactly two arms of normal length and two legs; exactly ONE spear, perfectly straight, the same length, thickness and spearhead in every cell; the shaft never passes through the body. WING RULE: exactly TWO wings, both growing from the shoulder blades, each with the same five long feathers, the same size in every cell. 
+(1) idle: standing upright, the spear held upright in the hand on the LEFT side of the picture, its end on the ground, wings folded downward behind her; cool stern look, eyebrows slanted down, mouth closed;
+(2) attack: lunging far forward to the left, thrusting the spear with both hands horizontally straight at the hero on the left, spearhead pointing left, wings swept back to the right; eyebrows slanted down, mouth open;
+(3) cast: standing with legs apart, the spear held diagonally with both hands beside her body, spearhead pointing forward and up to the left, both wings opened wide and raised behind her; eyebrows slanted down, mouth closed, concentrated;
+(4) hit: knocked back to the right on one leg, body bent backward, the spear held in one hand slanting, the other arm flung up, wings half open; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, legs stretched out to the right, both wings lying limply over her back and on the ground, starting at the shoulders; the spear lying flat on the ground in front of her, not in her hand; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 聖堂怨靈（monster-1071）
+
+```text
+name: CATHEDRAL WRAITH
+design: a sorrowful ghost of an old choir singer haunting a cathedral, floating in the air. A flowing, translucent-looking but clearly outlined figure in dull sage-green and pale poison-green, the lower body tapering into three wavy, ragged tatters, no legs. A big head with a long, sad, pale-green face: small dark eyes, eyebrows slanted in anger, a small nose, a wide wavering open mouth as if singing a lament. Long, loose, floating dark-green hair parted in the middle. Over the shoulders a torn cream-white lace choir collar and a tattered plum-purple stole with a frayed end on each side. Two long sleeves hanging down over thin hands. A broken old wooden rosary chain hangs around the neck. Mournful and bitter, cute not scary: no blood, no skull, no bones. No hood, no candle, not a plain sheet ghost.
+short: a floating pale-green ghost of an old choir singer with a long sad wrinkled face, a long pointed nose, long loose floating dark-green hair parted in the middle, a torn cream-white lace collar, a tattered plum-purple stole with two frayed ends, a wooden bead chain, long ragged sleeves with thin hands, and a lower body tapering into three wavy tatters
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. GHOST RULE, for every cell: exactly two arms of normal length with ragged sleeves; no legs, the lower body ends in three wavy tatters; one lace collar, one stole with two ends, one bead chain. The stole is plain, with no crosses and no symbols. In cells 1 to 4 it floats. 
+(1) idle: floating upright, thin hands half raised in lament; bitter look, eyebrows slanted down, mouth slightly open;
+(2) attack: swooping forward to the left, body stretched slanting, one clawing hand reaching at the hero on the left, the other arm swept back, hair and tatters trailing to the right; eyebrows slanted down, mouth open;
+(3) cast: floating upright, head thrown up a little, singing a loud lament toward the left, both hands on the chest, hair floating up on both sides; mouth very wide open, eyebrows slanted down, no effect;
+(4) hit: knocked back to the right, body bent backward, both arms flung forward, hair blown forward; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: sunk to the ground: the lower body spread like a flat pool of cloth on the ground, the upper body slumped forward over it with both hands flat on the ground, the head low but upright, facing left and the viewer, hair hanging limply down on both sides without covering the face; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 殿堂審判者（monster-1072）
+
+```text
+name: JUDGE OF THE HALL
+design: a tall, imposing, stern judge of a divine hall, a powerful magic user with a big head and a broad body, an old man with a strong face: long, neat, square-cut iron-gray beard and mustache, small dark eyes, heavy slanted eyebrows, a visible nose. He wears a high, stiff, black-and-gold judge's hat, square and flat on top, and a floor-length, wide black robe with broad crimson-red front panels, thick gold trim and very wide sleeves, a big gold collar. In the hand nearer to the left edge of the image he raises a pair of golden BALANCE SCALES by the top ring: one straight beam, two chains, exactly two round pans, and in each pan burns one small orange flame. The other hand holds a thick closed red law book against his side, with no text. Strict, calm, merciless. No wings, no halo, no hammer, no staff.
+short: a tall, imposing old judge with a square-cut iron-gray beard and mustache, a flat-topped black and gold judge's hat, a floor-length wide black robe with crimson front panels, gold trim and very wide sleeves, a big gold collar, golden balance scales with exactly two pans each holding one small orange flame, and a thick closed red book
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. JUDGE RULE, for every cell: exactly two arms of normal length; exactly ONE pair of scales with one straight beam, chains and exactly two pans of the same size, ALWAYS in the hand on the LEFT side of the picture (the hand nearer to the hero); exactly ONE red book, ALWAYS in the other hand; no text. One small flame in each pan in cells 1 to 4. The robe reaches the ground. 
+(1) idle: standing upright, the scales held up by the ring, the book held against his side; stern look, eyebrows slanted down, mouth closed;
+(2) attack: stepping forward to the left and striking down at the hero on the left with the heavy closed book in his outstretched arm, the hand with the scales pulled back close to his chest; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the scales raised high above his head height with a straight arm, the two flames in the pans burning twice as tall, the book pressed to his chest; eyebrows slanted down, mouth open pronouncing a sentence;
+(4) hit: pushed back to the right, leaning backward, the scales swinging wildly, the book arm flung up, hat tilted; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, legs stretched out to the right, the wide robe spread over the body; the hat still on his head, the scales lying on the ground at the left with the flames gone out, the book lying on the ground beside him; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 六翼使者（monster-1073）
+
+```text
+name: SIX-WINGED MESSENGER
+design: a rare, majestic heavenly messenger with SIX WINGS, richer and more precious than any other enemy, floating a little above the ground, big head and small elegant body. EXACTLY SIX separate wings on the back, three on the left side and three on the right side, clearly symmetrical and clearly separated by gaps: one long pair pointing up, one long pair pointing sideways, one shorter pair pointing down. Every wing is one simple smooth shape with exactly four broad rounded feathers, white near the body and turning to soft gold and pale rose at the tips. Calm, ageless, androgynous face with small dark eyes, slightly slanted eyebrows, a visible nose; very long, smooth, pale platinum-gold hair in two big locks. Behind the head a large golden sun-ray halo, a ring with eight simple short rays. A long, high-necked, long-sleeved white robe with a deep royal-blue front panel, gold embroidered borders, a gold breastplate with one round white gem, bare feet hidden by the robe. In both hands, in front of the chest, a glowing golden sealed scroll. Solemn and powerful. No weapon.
+short: a majestic heavenly messenger with SIX wings, white near the body and soft gold and rose at the tips, very long pale platinum-gold hair, a small golden laurel, a large golden halo ring with eight short rays behind the head, a long high-necked long-sleeved white robe with a royal-blue front panel and gold borders, a gold breastplate with one white gem and a golden sealed scroll
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down. WING RULE, for every cell: EXACTLY SIX wings, three on the left side and three on the right side of the back, clearly separated by gaps and all growing from the back behind the shoulders: a long pair at the top, a long pair in the middle, a shorter pair at the bottom; every wing has four broad rounded feathers and keeps its size. One halo with eight rays, always behind the head. Exactly two arms; exactly ONE scroll. The robe always covers the legs. In cells 1 to 4 the messenger floats a little above the ground. 
+(1) idle: floating upright, the closed scroll held in both hands in front of the chest, six wings spread; calm stern look, eyebrows slanted down, mouth closed;
+(2) attack: gliding forward to the left, leaning forward, one arm stretched straight out at the hero on the left with an open palm, the scroll in the other hand behind, all six wings swept back to the right but still six and separate; eyebrows slanted down, mouth open;
+(3) cast: floating upright, both arms raised to the sides, the scroll in one hand unrolled and hanging down, empty, all six wings spread to their full width; eyebrows slanted down, mouth open, no light and no effect;
+(4) hit: pushed back to the right, body bent backward, one arm in front of the face without covering it, the wings folded forward a little, halo tilted; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: sunk to the knees on the ground under the spread-out robe, upper body slumped forward, both hands on the ground, the head low but upright, facing left and the viewer, six wings hanging down limply, three on each side, tips on the ground, the halo tilted behind the head, the closed scroll lying on the ground at the left; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
 ## 修圖提示詞
 
 ### 1044-c-b
@@ -704,4 +864,174 @@ New front paws, both drawn like the paws in image 2: one big, simple, round, chu
 The claws are short, about one third of a toe long, simple rounded cones with the same dark outline. Both paws are about the same size as the front paws in image 2. The wrists join the striped legs smoothly.
 
 Fully transparent background (PNG with a real alpha channel), one single tiger, no text, no shadow, no effects, no white border.
+```
+
+### 1065-attack
+
+```text
+Image 1 is the idle battle sprite of a city gate guard. Image 2 is his corrected portrait. Draw ONE new battle sprite of the same guard: the ATTACK pose. Same chibi proportions, same head size, same face, helmet, plume, armor, shield, boots, colors, and the same dark outline thickness as image 1. He faces left, the enemy is on the left.
+
+Pose: a big heavy step forward to the left, the front leg (left) bent and planted, the back leg (right) stretched behind, body leaning forward to the left.
+- The SHIELD stays in the same hand as in image 1, the hand at the LEFT side of the picture: held low in front of his left side, a bit lower than in image 1, so that his face and chest are visible. Same size.
+- The MACE stays in the same hand as in image 1, the hand at the RIGHT side of the picture. That arm starts at his right-hand-side shoulder (right side of the picture), goes up beside the helmet with a bent elbow, the gloved fist is above and a little to the right of the helmet, gripping the shaft. The mace is raised for a mighty overhead blow: one short, thick, perfectly STRAIGHT brown shaft in a single line, brass pommel just below the fist, the round spiked brass head above the fist pointing up and slightly to the left. It does not cover the face or the plume.
+- Natural arms of normal length: shoulder, elbow and wrist clearly connected; no arm comes out from behind the head.
+Eyebrows slanted down, mouth open shouting under the mustache, nose clearly visible.
+
+Exactly two arms, two legs, one shield, one mace. Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1065-idle
+
+```text
+Image 1 is one battle sprite (idle pose) of a city gate guard. Image 2 is his corrected portrait. Redraw image 1 exactly as it is: same size, position, chibi proportions, pose, face, helmet, plume, armor, shield, boots, colors, dark outline of the same thickness. Change ONLY the mace and the hand holding it, because in image 1 the shaft is broken into a bent V behind the neck.
+
+New: the mace exactly as in image 2: one short, thick, perfectly STRAIGHT brown shaft in a single line, pommel at the lower left of the fist, spiked round brass head at the upper right, outside his shoulder and clear of the helmet. The gloved fist at the right side of the picture grips the shaft in front of his shoulder, elbow bent. Nothing passes behind the neck. The spiked head has the same size as in image 1.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1065-portrait-mace
+
+```text
+Image 1 is a finished portrait of a city gate guard. Redraw it exactly as it is: same size, position, pose, face, mustache, helmet, plume, armor, shield, boots, colors, painting style and line thickness. Change ONLY the mace and the hand that holds it.
+
+Problem now: the shaft of the mace is broken: one piece runs from the pommel up to the neck, and another piece runs from the neck to the spiked head, like a bent V. That is wrong.
+
+New mace: ONE short, thick, perfectly STRAIGHT brown wooden shaft, like a ruler, in one single line from end to end: at the lower end a round brass pommel, just above it the gloved fist gripping the shaft, at the upper end a brass collar and the round brass head with short spikes. The guard holds it in the same hand as now (the hand at the right side of the picture), the fist in front of his shoulder at the right, elbow bent, and the mace points diagonally UP AND TO THE RIGHT, away from his head: pommel at the lower left of the fist, spiked head at the upper right, above and outside his shoulder. The whole shaft is in front of the shoulder and fully visible between fist and head; nothing passes behind the neck or the helmet. The fist has four fingers wrapped around the shaft. The spiked head has the same size as now.
+
+Everything stays inside the picture with a margin. Fully transparent background (PNG with a real alpha channel), no text, no shadow, no white border.
+```
+
+### 1067-cast-nose
+
+```text
+Image 1 is one finished battle sprite of a red-haired young warrior. Image 2 is the same warrior in his idle pose. Redraw image 1 exactly as it is: same size, position, pose, face, eyes, eyebrows, mouth, hair, headband, clothes, two sabers, colors and the same dark outline thickness.
+
+Change ONLY one thing: in image 1 his NOSE is missing. Add the nose in the middle of the face, between the eyes and the open mouth: a small, clearly visible, slightly pointed cartoon nose like in image 2, pointing to the left, tanned skin color, with a short dark brown outline on its left and lower side. The eyes and the mouth keep their places.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1067-down-nose
+
+```text
+Image 1 is one finished battle sprite of a red-haired young warrior. Image 2 is the same warrior in his idle pose. Redraw image 1 exactly as it is: same size, position, pose, face, eyes, eyebrows, mouth, hair, headband, clothes, two sabers, colors and the same dark outline thickness.
+
+Change ONLY one thing: in image 1 his NOSE is missing. Add the nose in the middle of the face, between the two dizzy eyes and the wavy mouth: a small, clearly visible, slightly pointed cartoon nose like in image 2, pointing to the left, tanned skin color, with a short dark brown outline on its left and lower side. The eyes and the mouth keep their places.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1068-attack-hollow
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower. Image 2 is its portrait. Redraw image 1 exactly as it is: same size, position, pose, tilt, face with the big stone nose, eyes and mouth, roof, arms, fists, feet, ivy, stone colors and the same thick dark outline.
+
+Change ONLY the arch in the middle. In image 1 the space behind the bell is painted dark brown, like a closed dark room. That is wrong. The arch is HOLLOW, an open window right through the tower, as in image 2: you look through it and see whatever is behind the tower. So the whole opening around the bell must be FULLY TRANSPARENT (alpha 0), exactly like the background outside the tower: no dark fill, no shadow, no back wall.
+- Inside the arch at the top: a short horizontal brown wooden beam, as in image 2, from which the bell hangs on its ring.
+- The bell is a little SMALLER than in image 1, about two thirds of the width of the opening, with the same green-bronze color, clapper and swing direction as in image 1, so that there is a wide, clearly visible see-through gap on the left, on the right and below the bell.
+- Only a narrow strip of the inner side of the stone arch is visible at the left edge of the opening, in stone color.
+
+Fully transparent background (PNG with a real alpha channel), also inside the arch; one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-cast-bell
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower with a hollow, see-through arch. Image 2 is another pose of the same creature with the correct bell size. Redraw image 1 exactly as it is: same size, position, pose, face, roof, arms, fists, feet, ivy, wooden beam, stone colors and the same dark outline thickness.
+
+Change ONLY the BELL: it is too big in image 1. Draw it SMALLER, the same size compared to the arch as in image 2: its widest part is only about HALF of the width of the opening, and it hangs from the beam in the center of the upper half of the opening. So there is a wide, open, see-through gap on the left, on the right and below the bell; the bell touches nothing but its ring. Same green-bronze color, same clapper, same tilt as in image 1.
+
+The whole opening around the bell is FULLY TRANSPARENT (alpha 0), like the background outside: no dark fill, no shadow. Fully transparent background (PNG with a real alpha channel), one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-cast-hollow
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower. Image 2 is its portrait. Redraw image 1 exactly as it is: same size, position, pose, tilt, face with the big stone nose, eyes and mouth, roof, arms, fists, feet, ivy, stone colors and the same thick dark outline.
+
+Change ONLY the arch in the middle. In image 1 the space behind the bell is painted dark brown, like a closed dark room. That is wrong. The arch is HOLLOW, an open window right through the tower, as in image 2: you look through it and see whatever is behind the tower. So the whole opening around the bell must be FULLY TRANSPARENT (alpha 0), exactly like the background outside the tower: no dark fill, no shadow, no back wall.
+- Inside the arch at the top: a short horizontal brown wooden beam, as in image 2, from which the bell hangs on its ring.
+- The bell is a little SMALLER than in image 1, about two thirds of the width of the opening, with the same green-bronze color, clapper and swing direction as in image 1, so that there is a wide, clearly visible see-through gap on the left, on the right and below the bell.
+- Only a narrow strip of the inner side of the stone arch is visible at the left edge of the opening, in stone color.
+
+Fully transparent background (PNG with a real alpha channel), also inside the arch; one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-down-nose
+
+```text
+Image 1 is one finished battle sprite of a collapsed living stone bell tower. Image 2 is the same creature standing. Redraw image 1 exactly as it is: same size, position, heap of stone blocks, roof, bell, ivy, fist, eyes, mouth, colors and the same dark outline thickness.
+
+Change ONLY one thing: the NOSE is missing in image 1. Add the same big angular stone nose as in image 2, in the middle of the face, between the two dizzy eyes and the wavy mouth, tilted together with the head. The eyes and the mouth keep their places; the mouth may move down a little.
+
+Fully transparent background (PNG with a real alpha channel), one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-hit-hollow
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower. Image 2 is its portrait. Redraw image 1 exactly as it is: same size, position, pose, tilt, face with the big stone nose, eyes and mouth, roof, arms, fists, feet, ivy, stone colors and the same thick dark outline.
+
+Change ONLY the arch in the middle. In image 1 the space behind the bell is painted dark brown, like a closed dark room. That is wrong. The arch is HOLLOW, an open window right through the tower, as in image 2: you look through it and see whatever is behind the tower. So the whole opening around the bell must be FULLY TRANSPARENT (alpha 0), exactly like the background outside the tower: no dark fill, no shadow, no back wall.
+- Inside the arch at the top: a short horizontal brown wooden beam, as in image 2, from which the bell hangs on its ring.
+- The bell is a little SMALLER than in image 1, about two thirds of the width of the opening, with the same green-bronze color, clapper and swing direction as in image 1, so that there is a wide, clearly visible see-through gap on the left, on the right and below the bell.
+- Only a narrow strip of the inner side of the stone arch is visible at the left edge of the opening, in stone color.
+
+Fully transparent background (PNG with a real alpha channel), also inside the arch; one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-hit
+
+```text
+Image 1 is one battle sprite of a living stone bell tower that is hit and tilts backward to the right. Image 2 is the same creature standing, its correct build. Redraw image 1 with the same size, style, outline thickness, colors, the same tilted tower, blue roof with two loose roof tiles, arch with the bronze bell, ivy, lifted foot, and the same face expression (eyes squeezed shut drawn as > <, wavy mouth).
+
+Two things are wrong in image 1 and must change:
+1. The ARMS. In image 1 both arms come out on the left side, one of them reaches across the front of the tower. Correct: each arm belongs to its own side, attached at the shoulder exactly as in image 2. The arm on the LEFT side of the picture starts at the left shoulder edge of the tower and is flung out to the left, a little upward. The arm on the RIGHT side of the picture starts at the right shoulder edge, just below the ivy, and is flung out to the right, a little upward. No arm crosses the front of the tower, the arch or the bell. Both arms are as thick and as long as in image 2, with the same big square stone fists.
+2. The NOSE is missing. Add the same big angular stone nose as in image 2, in the middle of the face, between the eyes and the mouth, tilted together with the head.
+
+Exactly two arms and two short feet. Fully transparent background (PNG with a real alpha channel), one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-idle-bell
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower with a hollow, see-through arch. Image 2 is another pose of the same creature with the correct bell size. Redraw image 1 exactly as it is: same size, position, pose, face, roof, arms, fists, feet, ivy, wooden beam, stone colors and the same dark outline thickness.
+
+Change ONLY the BELL: it is too big in image 1. Draw it SMALLER, the same size compared to the arch as in image 2: its widest part is only about HALF of the width of the opening, and it hangs from the beam in the center of the upper half of the opening. So there is a wide, open, see-through gap on the left, on the right and below the bell; the bell touches nothing but its ring. Same green-bronze color, same clapper, same tilt as in image 1.
+
+The whole opening around the bell is FULLY TRANSPARENT (alpha 0), like the background outside: no dark fill, no shadow. Fully transparent background (PNG with a real alpha channel), one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1068-idle-hollow
+
+```text
+Image 1 is one finished battle sprite of a living stone bell tower. Image 2 is its portrait. Redraw image 1 exactly as it is: same size, position, pose, tilt, face with the big stone nose, eyes and mouth, roof, arms, fists, feet, ivy, stone colors and the same thick dark outline.
+
+Change ONLY the arch in the middle. In image 1 the space behind the bell is painted dark brown, like a closed dark room. That is wrong. The arch is HOLLOW, an open window right through the tower, as in image 2: you look through it and see whatever is behind the tower. So the whole opening around the bell must be FULLY TRANSPARENT (alpha 0), exactly like the background outside the tower: no dark fill, no shadow, no back wall.
+- Inside the arch at the top: a short horizontal brown wooden beam, as in image 2, from which the bell hangs on its ring.
+- The bell is a little SMALLER than in image 1, about two thirds of the width of the opening, with the same green-bronze color, clapper and swing direction as in image 1, so that there is a wide, clearly visible see-through gap on the left, on the right and below the bell.
+- Only a narrow strip of the inner side of the stone arch is visible at the left edge of the opening, in stone color.
+
+Fully transparent background (PNG with a real alpha channel), also inside the arch; one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1073-down-wings
+
+```text
+Image 1 is one finished battle sprite of a heavenly messenger. Image 2 is the same messenger in the idle pose with the correct wings. Redraw image 1 exactly as it is: same size, pose, face, hair, halo, laurel, robe, hands, scroll, colors and the same dark outline thickness.
+
+Change ONLY the WINGS: image 1 shows only four wings, but the messenger has EXACTLY SIX: three on the left side and three on the right side of the back, as in image 2: a top wing, a middle wing and a shorter bottom wing on each side, one below the other like a fan, clearly separated so that all six can be counted at a glance. All six wings hang down limply, the lower ones touching the ground. Each wing has four broad rounded feathers, white near the body, soft gold and rose at the tips. All grow from the back behind the shoulders.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1073-hit-wings
+
+```text
+Image 1 is one finished battle sprite of a heavenly messenger. Image 2 is the same messenger in the idle pose with the correct wings. Redraw image 1 exactly as it is: same size, pose, face, hair, halo, laurel, robe, hands, scroll, colors and the same dark outline thickness.
+
+Change ONLY the WINGS: image 1 shows only four wings, but the messenger has EXACTLY SIX: three on the left side and three on the right side of the back, as in image 2: a top wing, a middle wing and a shorter bottom wing on each side, one below the other like a fan, clearly separated so that all six can be counted at a glance. All six wings are thrown forward and half folded. Each wing has four broad rounded feathers, white near the body, soft gold and rose at the tips. All grow from the back behind the shoulders.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
 ```
