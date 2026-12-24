@@ -34,8 +34,8 @@
 ## 8. 收尾
 
 - [x] 8.1 [after: 7.1] 規格「Custom content without an original counterpart is kept」：`docs/research/wog45/gaps.md` 的保留的自訂內容列出 monster-1084～1123 與 skill-1031～1045 及原因，並照 design「移出的紀錄怎麼記」在魔法王國那一節之後加「蠻荒邊境怪物重做移出的紀錄」（條列 59 隻舊怪編號、寫明大區與地點 9 改了名）。先在讀 `gaps.md` 的既有測試旁加情境「The wild frontier monsters are listed as kept custom content」的測試（先紅）再改文件。驗證：該測試綠、`dotnet test` 全綠。
-- [ ] 8.2 [after: 8.1] 四個地點的平衡報告與互轉：用後台的平衡報告（或它的 Application 服務）對地點 4、11、16、9 各跑一次，把勝率、每場回合數、每小時經驗回報出來，只回報不調數值；重存平衡報告基準；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status backend/content` 沒有變動。驗證：基準相關測試綠、互轉後內容無差異，數字寫進回報。
-- [ ] 8.3 [after: 8.2] 規格「Wild frontier monsters show the placeholder images until their images are imported」與 design「圖、地圖底圖與戰鬥背景另外安排」「地區蛋與存檔裡的舊物種寵物不用處理」：這次不匯入圖、不動清單、不寫 migration。驗證：`grep -c "monster-10[89][0-9]\|monster-11[012][0-9]" frontend/src/assets/content-manifest.json` 沒有 monster-1084～1123 的鍵；`frontend/src/render/contentAssets.test.ts` 已有「清單沒有的怪物回傳佔位圖與通用戰鬥圖」的測試就不加，沒有就用假清單補一條；`git diff --stat` 裡沒有 `backend/db/`。
+- [x] 8.2 [after: 8.1] 四個地點的平衡報告與互轉：用後台的平衡報告（或它的 Application 服務）對地點 4、11、16、9 各跑一次，把勝率、每場回合數、每小時經驗回報出來，只回報不調數值；重存平衡報告基準；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status backend/content` 沒有變動。驗證：基準相關測試綠、互轉後內容無差異，數字寫進回報。
+- [x] 8.3 [after: 8.2] 規格「Wild frontier monsters show the placeholder images until their images are imported」與 design「圖、地圖底圖與戰鬥背景另外安排」「地區蛋與存檔裡的舊物種寵物不用處理」：這次不匯入圖、不動清單、不寫 migration。驗證：`grep -c "monster-10[89][0-9]\|monster-11[012][0-9]" frontend/src/assets/content-manifest.json` 沒有 monster-1084～1123 的鍵；`frontend/src/render/contentAssets.test.ts` 已有「清單沒有的怪物回傳佔位圖與通用戰鬥圖」的測試就不加，沒有就用假清單補一條；`git diff --stat` 裡沒有 `backend/db/`。
 - [ ] 8.4 [after: 8.3] 交付前的整體檢查與回報：`./scripts/check.sh` 以 exit code 0 通過（前景執行、看 exit code）；回報列出照 design「被這次移除波及的測試怎麼處理」刪掉或改寫的每一條測試、沒有測試的規格情境（「The world carries the new names」「Nothing the removed monsters dropped is lost」由主 session 核對）、各段結束時的筆數、平衡報告數字。
 
 ## 9. 主 session 驗收（不交 EBO-dev）
