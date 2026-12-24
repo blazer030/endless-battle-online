@@ -26,7 +26,7 @@
 ## 5. 幻獸森林（地點 8）
 
 - [x] 5.1 [after: 4.2] 幻獸森林的 10 隻新怪可以遇到：照 4.1，把地點 8 的資料加進同一組測試（monster-1054～1063、15 列遭遇列、6 列技能列、月光獨角獸的 5 項掉落、建議等級 26～30），先紅再改內容；`gaps.md` 補上編號。總數的差：怪物與一般怪 ＋10、遭遇列 ＋15、怪物技能列 ＋6。驗證：`*MagicKingdomMonstersTests` 綠、後端全部測試綠、`cd tools/content-sheet && pnpm check` 通過。
-- [ ] 5.2 [after: 5.1] 幻獸森林只剩新怪（magic-kingdom-monsters「The magic kingdom has 40 redesigned monsters」「Place drop tables of the magic kingdom carry the old drops that are not equipment」）：照 4.2 處理地點 8——掉落表 18 項；移除 18 隻舊怪、37 列遭遇列、23 列技能列；移出清單與 `gaps.md` 補上編號。驗證：`*MagicKingdomMonstersTests` 綠、後端全部測試綠，回報掉落表的核對結果。
+- [x] 5.2 [after: 5.1] 幻獸森林只剩新怪（magic-kingdom-monsters「The magic kingdom has 40 redesigned monsters」「Place drop tables of the magic kingdom carry the old drops that are not equipment」）：照 4.2 處理地點 8——掉落表 18 項；移除 18 隻舊怪、37 列遭遇列、23 列技能列；移出清單與 `gaps.md` 補上編號。驗證：`*MagicKingdomMonstersTests` 綠、後端全部測試綠，回報掉落表的核對結果。
 
 ## 6. 天空之城（地點 12）
 
