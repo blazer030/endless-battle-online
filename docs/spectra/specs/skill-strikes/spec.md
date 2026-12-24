@@ -33,7 +33,7 @@ A skill level in the content SHALL accept an optional `strikes` list of one or m
 #### Scenario: Only the new skills have strikes
 
 - **WHEN** the official content is loaded
-- **THEN** the skills `skill-607`, `skill-701`, `skill-703`, `skill-705`, `skill-708`, `skill-711`, `skill-721`, `skill-731`, `skill-741`, `skill-751`, `skill-761`, `skill-771`, `skill-781`, `skill-791`, `skill-801` the six monster attack skills `skill-1001`, `skill-1002`, `skill-1006`, `skill-1008`, `skill-1009` and `skill-1011` of the central continent and the eleven monster attack skills `skill-1012`, `skill-1015`, `skill-1016`, `skill-1017`, `skill-1019`, `skill-1021`, `skill-1026`, `skill-1027`, `skill-1028`, `skill-1029` and `skill-1030` of the magic kingdom have strikes at every level and no other skill has strikes
+- **THEN** the skills `skill-607`, `skill-701`, `skill-703`, `skill-705`, `skill-708`, `skill-711`, `skill-721`, `skill-731`, `skill-741`, `skill-751`, `skill-761`, `skill-771`, `skill-781`, `skill-791`, `skill-801` the six monster attack skills `skill-1001`, `skill-1002`, `skill-1006`, `skill-1008`, `skill-1009` and `skill-1011` of the central continent and the eleven monster attack skills `skill-1012`, `skill-1015`, `skill-1016`, `skill-1017`, `skill-1019`, `skill-1021`, `skill-1026`, `skill-1027`, `skill-1028`, `skill-1029` and `skill-1030` of the magic kingdom and the eleven monster attack skills `skill-1033`, `skill-1034`, `skill-1035`, `skill-1036`, `skill-1037`, `skill-1038`, `skill-1039`, `skill-1040`, `skill-1041`, `skill-1044` and `skill-1045` of the wild frontier have strikes at every level and no other skill has strikes
 
 #### Scenario: A two-sided source is loaded with its two percentages
 

@@ -481,11 +481,11 @@ A job's `mainStat` SHALL be `Strength`, `Intelligence`, `Agility` or `Spirit`; s
 - **WHEN** the official content is loaded
 - **THEN** loading succeeds and no content file contains the keys `at`, `mat`, `df`, `mdf`, `str`, `smart`, `agi`, `hp`, `sp`, `hpMax`, `supplyHp`, `supplySp`, `jobExp`, `meet`, `topr` or `expPercent`
 
-##### Example: 腐蝕龍 and 戰士
+##### Example: 天使 and 戰士
 
 - **GIVEN** the official content after the rename
-- **WHEN** `monster-10` and `job-6` are read from the files
-- **THEN** `monster-10` has `"healthPoints": 1647, "manaPoints": 850, "physicalDamage": 293, "magicDamage": 258, "physicalArmor": 180, "magicArmor": 190, "agility": 130, "encounterRate": 0` and a drop `{"itemId": "item-475", "dropRarity": 621}`, and `job-6` has `"mainStat": "Strength"`, growth `"strength": [2, 3]` and `"healthPoints": [40, 60]`, and start `{"healthPoints": 350, "manaPoints": 60}`
+- **WHEN** `monster-32` and `job-6` are read from the files
+- **THEN** `monster-32` has `"healthPoints": 5526, "manaPoints": 1138, "physicalDamage": 527, "magicDamage": 452, "physicalArmor": 357, "magicArmor": 366, "agility": 267, "encounterRate": 0` and a drop `{"itemId": "item-315", "dropRarity": 810}`, and `job-6` has `"mainStat": "Strength"`, growth `"strength": [2, 3]` and `"healthPoints": [40, 60]`, and start `{"healthPoints": 350, "manaPoints": 60}`
 
 #### Scenario: An abbreviated key is rejected
 

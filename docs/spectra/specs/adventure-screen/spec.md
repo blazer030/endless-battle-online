@@ -4638,9 +4638,9 @@ Pressing `解放` SHALL send `POST /api/world/areas/{areaId}/liberation` at once
 
 #### Scenario: Ready marks
 
-- **GIVEN** the liberations of 中央大陸 and 熱帶雨林 are both `ready` and the selected tab is 中央大陸
+- **GIVEN** the liberations of 中央大陸 and 蠻荒邊境 are both `ready` and the selected tab is 中央大陸
 - **WHEN** the map is shown
-- **THEN** the next star of 中央大陸 and the tab of 熱帶雨林 are marked as ready to liberate, and the tab of 中央大陸 is not
+- **THEN** the next star of 中央大陸 and the tab of 蠻荒邊境 are marked as ready to liberate, and the tab of 中央大陸 is not
 
 #### Scenario: Completing from the map
 

@@ -24,7 +24,7 @@ No monster's `drops` and no place's `drops` in the official content SHALL name a
 
 | Monster | Drops before | Drops after |
 | --- | --- | --- |
-| `monster-10` 腐蝕龍 | `item-475` 炎之詩集: 621, and four equipment drops (`item-689`, `item-957`, `item-690`, `item-958`) | `item-475` 炎之詩集: 621 |
+| `monster-32` 天使 | `item-315` 天使之息: 810, and four equipment drops (`item-816`, `item-1084`, `item-817`, `item-1085`) | `item-315` 天使之息: 810 |
 | `monster-13` 白蛇龍 | seven equipment drops | none |
 | `monster-205` 海星 | `item-389` 冰塊: 1458, `item-1257` 淵紅液體: 620, and equipment drops | `item-389` 冰塊: 1458, `item-1257` 淵紅液體: 620 |
 

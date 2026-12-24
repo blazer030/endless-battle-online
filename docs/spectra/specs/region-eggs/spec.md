@@ -34,10 +34,10 @@ Every monster SHALL have a rarity, one of `Common`, `Uncommon`, `Rare` and `Lege
 - **WHEN** content has a monster with `missionId` "mission-267" and `hatchable` true
 - **THEN** loading the content throws a `GameContentException` that names that monster
 
-#### Scenario: Only the eight rare monsters of the redesigned areas state a rarity
+#### Scenario: Only the rare monsters of the redesigned areas state a rarity
 
 - **WHEN** the official content is loaded
-- **THEN** only `monster-1011`, `monster-1022`, `monster-1033` and `monster-1043` (capability `central-continent-monsters`) and `monster-1053`, `monster-1063`, `monster-1073` and `monster-1083` (capability `magic-kingdom-monsters`) state `rarity`, each `Rare`, no monster record states `hatchable`, 287 monsters are hatchable, each of them has an encounter row in one of the 21 places, and every other hatchable monster is Common or Uncommon
+- **THEN** the monsters that state `rarity` are the rare monsters of the redesigned areas (capabilities `central-continent-monsters`, `magic-kingdom-monsters` and `wild-frontier-monsters`), one in each of their places and each `Rare`; every one of them has an id number of 1001 or above; no monster record states `hatchable`; every monster is hatchable and has an encounter row in one of the 21 places; and every monster that does not state `rarity` is Common or Uncommon
 
 ---
 ### Requirement: Each place has one region egg
@@ -218,7 +218,7 @@ Region eggs SHALL be obtained through the existing place drops: each place's `dr
 #### Scenario: Every official place drops its own egg
 
 - **WHEN** the official content is loaded
-- **THEN** for each of the 21 places the place drops hold exactly one region egg, its own, with `dropRarity` 112 and as the first entry; the places other than 1, 2, 3, 7, 8, 12, 13 and 15 hold nothing else, while places 1, 3, 7 and 13 also hold the drops the `central-continent-monsters` capability moves there and places 2, 8, 12 and 15 those the `magic-kingdom-monsters` capability moves there, none of them equipment; and no monster drops a region egg
+- **THEN** for each of the 21 places the place drops hold exactly one region egg, its own, with `dropRarity` 112 and as the first entry; the places of the areas that have not been redesigned (5, 6, 10, 14, 17, 18, 19, 20 and 21) hold nothing else, while the places of the redesigned areas also hold the drops that the `central-continent-monsters`, `magic-kingdom-monsters` and `wild-frontier-monsters` capabilities move there, none of them equipment; and no monster drops a region egg
 
 #### Scenario: Another place's egg is rejected
 
