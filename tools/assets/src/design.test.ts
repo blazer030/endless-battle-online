@@ -69,6 +69,33 @@ describe("design", () => {
     expect((await measure(await sharp(output("icons", "bag")).toBuffer())).width).toBe(200)
   })
 
+  it("--quality 蓋過預設的 85", async () => {
+    const noise = await sharp(randomBytes(200 * 200 * 3), {
+      raw: { width: 200, height: 200, channels: 3 },
+    })
+      .png()
+      .toBuffer()
+    await writeFile(join(root, "noise.png"), noise)
+    const bytesWith = async (...options: string[]) => {
+      expect(await run(["design", "scenes", "noise", "noise.png", ...options])).toBe(0)
+      return readFile(output("scenes", "noise"))
+    }
+
+    const usual = await bytesWith()
+    expect(await bytesWith("--quality", "85")).toEqual(usual)
+    expect((await bytesWith("--quality", "95")).length).toBeGreaterThan(usual.length)
+  })
+
+  it.each(["0", "101", "高"])("--quality %s 時拒絕", async (quality) => {
+    await writeFile(
+      join(root, "a.png"),
+      await syntheticImage(10, 10, [{ left: 0, top: 0, width: 5, height: 5 }]),
+    )
+
+    expect(await run(["design", "ui", "a", "a.png", "--quality", quality])).not.toBe(0)
+    await expect(access(output("ui", "a"))).rejects.toThrow()
+  })
+
   it("超過上限時不寫檔並非零結束", async () => {
     const size = 1600
     const noise = await sharp(randomBytes(size * size * 3), {
@@ -176,6 +203,7 @@ describe("design 通用戰鬥圖", () => {
   it.each([
     ["--drink 沒有搭配 --frames", ["--drink", "strip.png"]],
     ["--frames 跟 --max-width 一起用", ["--frames", "frames.json", "--max-width", "600"]],
+    ["--frames 跟 --quality 一起用", ["--frames", "frames.json", "--quality", "95"]],
   ])("%s時拒絕", async (_, options) => {
     await writeFile(join(root, "strip.png"), await frameStrip(100, 80, [0, 0, 0, 0, 0]))
     await writeFrames({ cellW: 100, cellH: 80, anchorY: 0.9, frames: 5 })

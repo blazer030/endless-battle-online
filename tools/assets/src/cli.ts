@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, extname, join, resolve } from "node:path"
 import { loadCredentials, type Credentials } from "./credentials.ts"
-import { convertDesignAsset } from "./design.ts"
+import { convertDesignAsset, DesignQuality } from "./design.ts"
 import { formatJson } from "./json.ts"
 import { expectedKeys, missingReport } from "./missing.ts"
 import { renderPreview, renderSpritePreview } from "./preview.ts"
@@ -40,7 +40,7 @@ export type CliEnvironment = {
 }
 
 const DesignUsage =
-  "design <分類> <名稱> <來源圖> [--max-width <n> | --frames <json> [--drink <圖>]]"
+  "design <分類> <名稱> <來源圖> [[--max-width <n>] [--quality <n>] | --frames <json> [--drink <圖>]]"
 
 const RemeasureUsage = "remeasure <類別> [<鍵>] [--dry-run]"
 
@@ -299,7 +299,12 @@ const runDesign = async (
   output: Output,
   environment: CliEnvironment,
 ): Promise<number> => {
-  const { positional, flags, options } = parseArgs(args, ["--max-width", "--frames", "--drink"])
+  const { positional, flags, options } = parseArgs(args, [
+    "--max-width",
+    "--quality",
+    "--frames",
+    "--drink",
+  ])
   if (flags.size > 0) throw new AssetError(`不認得的選項：${[...flags].join("、")}`)
   const [group, name, sourcePath, ...extra] = positional
   if (group === undefined || name === undefined || sourcePath === undefined || extra.length > 0)
@@ -308,12 +313,17 @@ const runDesign = async (
   validateKey(name)
   const maxWidth = parseNonNegativeInteger("--max-width", options.get("--max-width"))
   if (maxWidth === 0) throw new AssetError("--max-width 要是 1 以上的整數：0")
+  const quality = parseNonNegativeInteger("--quality", options.get("--quality"))
+  if (quality !== undefined && (quality < 1 || quality > 100))
+    throw new AssetError(`--quality 要在 1 到 100 之間：${quality}`)
   const framesPath = options.get("--frames")
   const drinkPath = options.get("--drink")
   if (framesPath === undefined && drinkPath !== undefined)
     throw new AssetError("--drink 要跟 --frames 一起用")
   if (framesPath !== undefined && maxWidth !== undefined)
     throw new AssetError("--max-width 不能跟 --frames 一起用")
+  if (framesPath !== undefined && quality !== undefined)
+    throw new AssetError("--quality 不能跟 --frames 一起用")
 
   const directory = join(environment.repositoryRoot, "frontend/src/assets", group)
   const target = join(directory, `${name}.webp`)
@@ -323,6 +333,7 @@ const runDesign = async (
           webp: await convertDesignAsset(
             (await readSource(environment, sourcePath)).bytes,
             maxWidth,
+            quality ?? DesignQuality,
           ),
           sprite: undefined,
         }

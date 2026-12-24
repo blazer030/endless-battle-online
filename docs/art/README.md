@@ -125,7 +125,7 @@ cd tools/assets
 pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-width 600
 ```
 
-輸出 `frontend/src/assets/ui/paper-strip.webp`：品質 85、保留透明、不裁切，比 `--max-width` 寬才等比縮小；超過 300 KB 就拒絕。`--max-width` 設成畫面上顯示寬度的 2 倍（原圖比這小就照原圖）。
+輸出 `frontend/src/assets/ui/paper-strip.webp`：品質 85、保留透明、不裁切，比 `--max-width` 寬才等比縮小；超過 300 KB 就拒絕。`--max-width` 設成畫面上顯示寬度的 2 倍（原圖比這小就照原圖）。壓縮後看得出瑕疵時（例如左右相接的圖出現直線）用 `--quality <n>` 調高品質。
 
 ### `title/`：標題與建角（設計板 TitleFit）
 
