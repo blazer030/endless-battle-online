@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `wild-frontier-monsters` 的 `design.md`。畫風、規格沿用前兩個大區，見 [MonsterCentral.md](MonsterCentral.md)、[MonsterRest.md](MonsterRest.md) 與 [MonsterMagic.md](MonsterMagic.md)。分四批：迷霧森林、無淵洞窟、冷峰寒地、星落河谷；每批先給使用者看立繪，認可才產五格。使用者的方向：「到這個地區後感覺可以讓出現的生物是比較高等的感覺」。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster9` 起；產生器 `.design-work/work/assetlib/monster/build.py mist`）。
-- 狀態：迷霧森林 10 隻 2026-12-25 定案（使用者：「可以，定案」）。無淵洞窟、冷峰寒地、星落河谷還沒做完。
+- 狀態：迷霧森林、無淵洞窟各 10 隻 2026-12-25 定案（使用者：「可以，定案」）。冷峰寒地、星落河谷還沒做完。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -12,7 +12,7 @@
 
 1. 造型寫在 `specs.py`、五格動作寫在 `poses_<地點>.py`，`make.py` 套進中央大陸的範本，產生 `prompts/`。下面的動作文字是照定案的樣子更新過的。
 2. `portraits.sh <編號…>` 產立繪，`sheets.sh <編號…>` 產五格；四條線並行，已有的檔案不會覆蓋。
-3. 換格與統一大小、線條：`swap1.py`；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092；1088 用 `eyes88.py`）。
+3. 換格與統一大小、線條：`swap1.py`（迷霧森林）、`swap2.py`（無淵洞窟）；後製：`post.py`；暈眼還是圈圈的才跑 `eyes.py`（迷霧森林只有 1092，1088 用 `eyes88.py`；無淵洞窟是 1094、1096、1100）。
 
 ## 修過的地方
 
@@ -28,6 +28,14 @@
 | monster-1092 霧林鹿王 | 使用者：「鹿王倒下的頭變的很大」 | 倒下重畫；第一次身體太長，第二次寫明「又短又厚、跟待機一樣」（`1092-down2`） |
 | monster-1093 霧織魔女 | 使用者：「霧織魔女受擊時，頭有點歪沒有對準身體」 | 受擊重畫，寫明裙襬、腰、胸、脖子、頭在同一條斜線上（`1093-hit`） |
 | 1085、1086、1090、1091、1093 | 使用者：「讓倒下的動作變成是躺的，不要趴著」→「方向都水平左右置換一下」 | 把待機轉 90 度當圖 1（比例底稿）重畫（`<編號>-lie`），再用程式左右翻轉：頭在右、腳在左 |
+| monster-1094 妖魔戰士 | 受擊、倒下沒有鼻子 | 兩格重畫，附待機（`1094-hit`、`1094-down`） |
+| monster-1095 妖魔薩滿 | 使用者：「蕯滿倒下的手還握著杖，就不用握了」 | 倒下重畫，杖平放在身前（`1095-down`） |
+| monster-1097 毒沼蟾王 | 使用者：「毒沼蟾王的大小都不太一樣」；眼睛跟立繪不同；施法只有一邊臉頰鼓成球 | 先改待機的眼睛（`1097-idle`），其他四格附新待機重畫；換格時用王冠面積、頭寬對齊大小，施法膚色照待機校過 |
+| monster-1099 熔岩巨像 | 受擊、倒下沒有鼻子，倒下的頭變成光滑的一塊；受擊只看得到一個火山口 | 兩格重畫，附待機的頭（`1099-hit`、`1099-down`） |
+| monster-1101 亡靈騎士長 | 待機、撲擊、施法的眼窩沒有藍光 | 程式補（`swap2.py`） |
+| monster-1103 無淵伯爵 | 受擊、倒下沒有鼻子，其他三格很淡 | 程式照立繪補鼻線（`swap2.py`） |
+| 1094、1096、1100 | 倒下的眼睛是圈圈 | `eyes.py` 改成螺旋，1094、1100 的位置手動指定（`eyes_manual.py`） |
+| monster-1098 瘴氣怨靈 | 施法時香爐換到左邊的手 | 不改；使用者：「瘴氣怨靈我覺得施法換隻手好像還好」 |
 
 學到的：
 
@@ -35,6 +43,8 @@
 - 武器在哪隻手，改原圖時 Codex 會照原圖留著；要換手就拿拿對手的那張（立繪）當構圖。
 - 有翅膀的，五格都要寫明翅膀在身體後面、從哪裡長出來、幾片。
 - 只改臉的小地方：請 Codex 重畫整張，再用程式對齊、只取那一塊貼回，其他不變。
+- 線條要加粗時，在原始大圖上加粗再縮小；縮小後才加粗，深色的地方會出現顆粒。
+- 跨格對齊大小，用每格都有、形狀固定的零件當尺（王冠、胸口的爐口），比用整隻的高寬準。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -50,6 +60,16 @@
 | monster-1091 | 幻境吟遊者 | 285 |  |
 | monster-1092 | 霧林鹿王 | 345 |  |
 | monster-1093 | 霧織魔女 | 335 | 30 |
+| monster-1094 | 妖魔戰士 | 335 |  |
+| monster-1095 | 妖魔薩滿 | 310 |  |
+| monster-1096 | 骸甲巨蟲 | 290 |  |
+| monster-1097 | 毒沼蟾王 | 290 |  |
+| monster-1098 | 瘴氣怨靈 | 325 | 40 |
+| monster-1099 | 熔岩巨像 | 390 |  |
+| monster-1100 | 深淵魔爪 | 300 |  |
+| monster-1101 | 亡靈騎士長 | 385 |  |
+| monster-1102 | 獻祭大祭司 | 355 |  |
+| monster-1103 | 無淵伯爵 | 365 |  |
 
 ## 範本
 
@@ -235,6 +255,148 @@ hands: FACE RULE: the head keeps the same shape, size and the same nose as in ce
 (3) cast: floating upright, the spindle raised high above her head at the right, the free arm spread to the left with the palm up, the mist ribbon swirling in one big loop around her, hair floating up; eyebrows slanted down, mouth open;
 (4) hit: knocked back to the right, body bent backward, both arms flung out, hair flying to the left; eyes squeezed shut drawn as > <, wavy mouth;
 (5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, cheek and chin on the ground, the nose clearly visible, the gown stretched out to the right, the hair spread on the ground, the mist ribbon lying limp over her back, the spindle lying flat on the ground in front of her; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+## 無淵洞窟（`AssetsJMonster10`）
+
+### 妖魔戰士（monster-1094）
+
+```text
+name: FIEND WARRIOR
+design: a proud, disciplined warrior of an underground fiend tribe, broad and muscular with a big head, standing upright with legs apart, facing left. Smooth dusky slate-blue skin, two short thick dark horns curving up from the forehead, long pointed ears, a strong face with small dark eyes, heavy slanted eyebrows, a clearly visible broad flat nose, a stern closed mouth with two small lower tusks. Thick black hair tied in one high topknot with a bronze ring. Simple armor: one big rounded bronze shoulder plate on the shoulder at the left, a wide leather chest strap, a broad bronze belt with one round buckle, a dark-red knee-length cloth skirt, bronze wrist guards, wrapped boots. In the hand nearer to the left edge of the image he holds ONE big broad CLEAVER sword, a simple straight dark-steel blade with a square tip and a short grip, pointing up. The other hand is a fist at his side. Noble savage, a soldier with rank. No green skin, no wings, no tail, no helmet, no bones.
+short: a broad muscular fiend warrior with smooth dusky slate-blue skin, two short thick dark horns, long pointed ears, a broad flat nose, two small lower tusks, a black topknot with a bronze ring, one big round bronze shoulder plate on the shoulder at the RIGHT, a leather chest strap, a bronze belt, a dark-red cloth skirt, bronze wrist guards, wrapped boots and one big straight cleaver sword with a square tip
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. WARRIOR RULE, for every cell: exactly two arms of normal length and two legs; ONE cleaver, a completely straight rigid blade with a square tip, the same size in every cell; the hand on the LEFT side of the picture ALWAYS holds it by the grip; the bronze shoulder plate always on the shoulder at the RIGHT. 
+(1) idle: standing with legs apart, the cleaver held upright at the left, the other hand a fist at his side; stern look, eyebrows slanted down, mouth closed with the two tusks showing;
+(2) attack: a big lunge to the left, the cleaver swung down in front of him, its blade pointing down to the left toward the hero, the other fist pulled back; eyebrows slanted down, mouth open;
+(3) cast: standing firmly with both feet on the ground, the cleaver raised straight up above his head, the other fist clenched in front of his chest; eyebrows slanted down, mouth wide open in a war cry;
+(4) hit: knocked back to the right on one leg, body bent backward, the cleaver arm flung out to the left, the other arm thrown back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the cleaver lies flat on the ground in front of him, not in his hand; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 妖魔薩滿（monster-1095）
+
+```text
+name: FIEND SHAMAN
+design: an old, wise shaman of an underground fiend tribe, thin and slightly stooped with a big head, facing left. Smooth dusky slate-blue skin, long pointed ears, a wrinkled clever face with small dark eyes, bushy white slanted eyebrows, a clearly visible large hooked nose, a long white braided beard with one bronze ring. On his head he wears the smooth pale skull of a horned beast as a hood, with exactly two long curved horns, his face completely free below it. A long, wide, ankle-length robe of dark rust-red cloth with a simple zigzag border, a shaggy dark-brown fur collar, one necklace of three big round amber beads, bare feet. In the hand nearer to the left edge of the image he holds upright ONE tall, completely straight wooden STAFF whose top is a simple bronze bowl with one orange flame in it. The other hand is raised with the palm open. Old, mysterious, respected. No green skin, no wings, no feathers, no goblin.
+short: an old stooped fiend shaman with dusky slate-blue skin, long pointed ears, bushy white eyebrows, a large hooked nose, a long white braided beard with one bronze ring, a pale horned beast skull with two long curved horns worn as a hood, a dark-brown fur collar, a necklace of three big amber beads, a long wide dark rust-red robe with one zigzag border at the hem, bare feet and one tall straight wooden staff with a bronze bowl holding one orange flame
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. SHAMAN RULE, for every cell: exactly two arms of normal length; ONE staff, a completely straight rigid pole, the same length in every cell, with the bronze bowl and the flame on top; the hand on the LEFT side of the picture ALWAYS holds it; the skull hood with its two horns always stays on his head and never covers his face. 
+(1) idle: standing slightly stooped, the staff upright on the ground at the left, the other hand raised with the palm open; clever look, eyebrows slanted down, mouth closed;
+(2) attack: leaning forward to the left, thrusting the staff with its burning bowl toward the hero on the left, the pole one straight diagonal line, the other arm back; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the staff raised high at the left with the flame in the bowl grown twice as big, the other arm raised to the right with the open palm up, calling the beasts; eyebrows slanted down, mouth wide open chanting;
+(4) hit: knocked back to the right, body bent backward, the staff arm flung out to the left with the staff tilted, the other arm thrown back, the beard flying; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the skull hood still on his head, the staff lies free and flat on the ground in front of him with the flame out, nobody holds it, the arm on that side limp with the open palm up; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 骸甲巨蟲（monster-1096）
+
+```text
+name: BONE-ARMORED GIANT WORM-BEAST
+design: a huge, massive, ancient underground insect grub, heavy like a bull, the thick round body lying on the ground at the right with the front part raised up high, facing left. The soft body is dusty mauve-brown. Its main feature: its whole back is covered by EXACTLY FOUR large, smooth, overlapping BONE-WHITE armor plates, one behind the other from the neck to the tail, each one simple rounded shape, the last one ending in one blunt spike. The big round head is protected by a smooth bone-white helmet plate with one short thick horn on the forehead; below it a clear face with two small dark eyes, heavy slanted eyebrows, two small nostrils and a wide mouth with two short thick mandibles at its corners. EXACTLY TWO strong, short, thick front arms, each ending in one single broad curved bone scythe-claw, one on each side of the chest. No other legs at all. Solid, patient, unstoppable. No wings, no antennae, no fire, no slime, no human skull.
+short: a huge heavy underground grub-beast with a soft dusty mauve-brown body, exactly four large smooth overlapping bone-white armor plates on the back, the last one with a blunt spike, a bone-white helmet plate with one short thick horn on the forehead, a round face with two small dark eyes, two small nostrils, two short thick mandibles at the corners of the wide mouth, and exactly two short thick front arms each ending in one single curved bone claw
+hands: GRUB RULE, for every cell: the same helmet plate with ONE horn, exactly FOUR white plates on the back, exactly TWO front arms with ONE curved claw each and no other legs; the tail with its spike at the right. The body keeps the same length and thickness; it never coils. The face keeps the same size, with two nostrils in every cell. 
+(1) idle: the thick body lying on the ground at the right, the front part raised up, both claws held in front of the chest; grim look, eyebrows slanted down, mouth closed;
+(2) attack: the raised front part lunging forward and down to the left, both arms stretched out toward the hero, both claws striking; the rear body stays on the ground at the right; eyebrows slanted down, mouth open with the mandibles spread;
+(3) cast: the front part raised up as high as possible, both claws spread wide to the left and right, roaring at the ceiling, the white plates standing slightly apart; eyebrows slanted down, mouth wide open;
+(4) hit: the front part thrown back to the right, both arms flung up, head turned away; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: collapsed flat on its belly on the ground, the head at the LEFT with the chin on the ground, the face looking at the viewer, right side up, both arms limp on the ground in front, the four white plates on top of the back, the tail at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 毒沼蟾王（monster-1097）
+
+```text
+name: TOAD KING OF THE POISON SWAMP
+design: a huge, fat, majestic old toad king sitting upright on his haunches like on a throne, facing left. Smooth deep plum-purple skin with a few big round dull-yellow warts on the back, a pale yellow-green belly, and ONE enormous, smooth, round THROAT SAC in bright poisonous yellow-green below his chin. A very wide mouth in a haughty, slightly downturned smile, two small nostrils, two big raised eyes with small dark pupils and heavy half-closed eyelids, slanted eyebrows. On his head a simple old crown of dull gold with three points and one round green stone. Over his back a short heavy royal cloak made of ONE big dark-green lotus leaf with a scalloped edge, fastened with one gold brooch. Two short thick front legs planted on the ground in front of him, two big folded hind legs at the sides, webbed toes. Rich, lazy, dangerous, a ruler. No brown skin, no mud, no sceptre, no tongue, no flies, no lily flower.
+short: a huge fat majestic toad king with smooth deep plum-purple skin, a few round dull-yellow warts on the back, a pale yellow-green belly, a very wide mouth, two small nostrils, two big round pale-yellow eyeballs with one solid dark pupil each and heavy slanted purple eyelids, a big round throat sac in bright yellow-green, a gold crown with three round-tipped points and one green stone, and a short dark-green lotus-leaf cloak on the back with one gold brooch
+hands: TOAD RULE, for every cell: exactly two front legs and two big folded hind legs with webbed toes, all of normal length; the crown always stays on the head; the leaf cloak always on the back; two nostrils in every cell; the throat sac always in the same bright yellow-green. 
+(1) idle: sitting upright on his haunches, front legs planted on the ground, the throat sac half inflated like a ball; haughty look, eyebrows slanted down, wide mouth closed;
+(2) attack: leaping forward to the left with his whole fat body, front legs stretched out toward the hero, hind legs pushed out behind, the throat sac small and flat; eyebrows slanted down, mouth open;
+(3) cast: sitting upright, leaning a little forward to the left, the throat sac inflated to its biggest size, the mouth a small round O on the lips (not a tube), both cheeks only slightly puffed, breathing out ONE big smooth curled cloud of yellow-green and violet poison mist to the left; eyebrows slanted down, mouth a round O;
+(4) hit: thrown back to the right onto his haunches, front legs lifted from the ground, the throat sac small and flat; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: collapsed flat on his belly on the ground like a pancake, all four legs limp to the sides, chin on the ground, the face at the LEFT looking at the viewer, right side up, the crown tilted, the throat sac empty; the two big eyes are pale yellow and in each one is ONE single open dark spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 瘴氣怨靈（monster-1098）
+
+```text
+name: MIASMA WRAITH
+design: an elegant and sinister spirit floating in the air, the ghost of an old plague healer, facing left. Its main feature: a smooth ivory-white bird-like MASK with ONE long, thick, downward-curving BEAK pointing to the left, two round dark eye holes with a small glowing yellow-green light in each, and slanted dark eyebrow ridges carved into the mask. A wide, flat-brimmed dark hat, a heavy dark-olive hooded shoulder cape with one bronze clasp, a long, narrow, dark gray-violet coat with wide sleeves, long thin pale-gray hands with four fingers. The coat has no legs below; it dissolves into ONE thick, smooth, curled tail of poisonous yellow-green and violet MIST that points to the right. In the hand nearer to the left edge of the image it holds ONE small round bronze CENSER hanging on a short chain, with one small curl of green vapor. Quiet, sad, venomous. No scythe, no wings, no feathers, no skull, no candles, no legs.
+short: a floating ghost of an old plague healer with a smooth ivory-white bird-like mask with ONE long thick downward-curving beak, two round dark eye holes with a small glowing yellow-green light in each, slanted dark eyebrow ridges carved into the mask, a wide flat-brimmed dark violet hat with an olive band and one small twig of olive leaves, a dark-olive hooded shoulder cape with one bronze clasp, a dark gray-violet coat with wide sleeves, thin pale-gray hands, a lower body that dissolves into ONE thick curled tail of yellow-green and violet mist, and one small round bronze censer on a short chain with one curl of green vapor
+hands: WRAITH RULE, for every cell: the mask keeps the same shape and the same long beak pointing left; the eyebrow ridges ALWAYS slant down toward the beak so that it looks angry and cold, never sad; the hat always stays on the head; exactly two arms of normal length; ONE censer, in the hand on the RIGHT side of the picture (in the cast cell the user accepted it in the other hand); no legs, always ONE single mist tail. In cells 1 to 4 it floats in the air. 
+(1) idle: floating upright, the censer hanging from the hand at the right, the other hand half raised; cold angry look;
+(2) attack: rushing forward to the left, the empty hand at the left stretched out with spread fingers toward the hero, the censer hand swung back to the right, coat and mist tail trailing to the right; angry look;
+(3) cast: floating upright, the censer raised high, ONE big smooth band of yellow-green and violet mist flowing out of it in a wide curve around the body toward the left, the other hand open in front of the chest; the lights in the eye holes brighter;
+(4) hit: knocked back to the right, body bent backward, both arms thrown up, the hat slipping a little but still on the head; inside the dark eye holes the light is drawn as > <;
+(5) down: knocked out, lying flat on the BACK on the ground: the masked head with the hat at the RIGHT end, the beak pointing up and a little to the left, the limp mist tail at the LEFT end, the mask turned a little toward the viewer, one arm limp on the ground, the other on the belly, the censer lying on the ground in front of it without vapor; same big head and short body as in cell 1; in each dark eye hole ONE single open yellow-green spiral line winding outward like a snail shell (not closed rings);
+```
+
+### 熔岩巨像（monster-1099）
+
+```text
+name: LAVA COLOSSUS
+design: a gigantic, ancient colossus of dark volcanic rock, extremely broad and heavy, much wider at the shoulders than at the legs, standing on two short thick legs, facing left. The body consists of a few big, smooth, rounded blocks of charcoal-gray basalt; between the blocks glow a few simple, wide, bright-orange LAVA seams. Its main feature: the two huge shoulders are shaped like two small VOLCANO craters with glowing orange lava inside, and in the middle of the chest is one round glowing orange furnace opening. A small, wide, low head sits deep between the shoulders: a heavy stone brow, two small glowing yellow eyes, a clearly visible square blocky stone nose, a wide stone jaw with a straight mouth. Two very long, very thick arms ending in enormous square fists that almost touch the ground. Slow, proud, primeval. No crown, no weapon, no crystals, no moss, no horns, no smoke, no flames around the body.
+short: a gigantic very broad lava colossus made of a few big smooth rounded blocks of charcoal-gray basalt with simple wide glowing orange lava seams between them, two huge shoulders shaped like volcano craters with orange lava inside, one round glowing orange furnace opening in the middle of the chest, a small low wide head between the shoulders with a heavy stone brow, two small glowing yellow eyes, a square blocky stone nose and a wide jaw, two very long thick arms with enormous square fists and two short thick legs
+hands: COLOSSUS RULE, for every cell: the same small head with the same square stone nose, exactly two crater shoulders, one round furnace in the chest, exactly two arms with huge fists of the same size and two short legs. The stone is rigid. No weapon. 
+(1) idle: standing, both huge fists hanging almost to the ground; grim look, brow slanted down, mouth a straight line;
+(2) attack: a heavy step to the left, one enormous fist punched forward to the left toward the hero, the arm straight, the other fist pulled back; brow slanted down, mouth open;
+(3) cast: standing with legs apart, both fists pressed together in front of the belly, head raised, breathing out ONE broad smooth stream of orange lava fire to the left from the open mouth, the craters and the chest furnace glowing brightest yellow; brow slanted down;
+(4) hit: knocked back to the right on one leg, body leaning backward, both arms flung out to the sides and up so that both shoulder craters stay visible, a few small stone pieces breaking off; eyes squeezed shut drawn as > <, wavy mouth, stone nose visible;
+(5) down: broken apart into a heap of dark basalt blocks lying on the ground, one crater shoulder block on each side, one fist in front, the lava seams dark red and almost cooled; exactly the same head as in cell 1 (wide square shape, stone brow, square nose) lies whole on top in the middle of the heap, right side up, looking at the viewer, with its square stone nose; two eyes, each ONE single open yellow spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 深淵魔爪（monster-1100）
+
+```text
+name: CLAW OF THE ABYSS
+design: a powerful, sleek predator demon from the deepest crevice, standing half crouched on two strong bent hind legs, facing left. Smooth short dark indigo-black fur, a lighter violet-gray chest and belly, a long mane-like crest of dark-violet fur from the head down the neck. A panther-like big head with a short broad muzzle, a clearly visible dull-pink nose, two small fierce amber eyes, slanted eyebrows, two pointed ears and two short backward-curving bone-colored horns, a closed mouth with two small fangs. Its main feature: two very long muscular arms ending in ENORMOUS, oversized CLAW HANDS, each with exactly THREE long, thick, curved, shiny bone-ivory claws, much bigger than its feet; both hands held ready in front of it. One long tail with a simple pointed tuft, curved up at the right. Bronze-red simple stripe marks on the arms. Cunning, silent, noble. No wings, no armor, no weapon, no spikes, not a wolf, not a dragon.
+short: a sleek panther-like predator demon with short indigo-black fur, a violet-gray chest and belly, a mane-like crest of dark-violet fur, pointed ears, two short backward-curving bone-colored horns, a short broad muzzle with a dull-pink nose, two small amber eyes, two small fangs, two very long muscular arms with bronze-red stripes ending in enormous claw hands with exactly three long thick curved ivory claws each, two strong bent hind legs and one long tail with a violet tuft
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. CLAW BEAST RULE, for every cell: exactly two arms and two legs and one tail; each hand has exactly THREE big ivory claws, the same size in every cell; two horns, two ears; the pink nose in the middle under the eyes in every cell. 
+(1) idle: half crouched on two bent legs, both claw hands held ready in front, tail curved up at the right; cunning look, eyebrows slanted down, mouth closed with two fangs;
+(2) attack: leaping forward to the left, one arm stretched out and slashing down at the hero with its three claws, the other claw hand pulled back beside the head, both legs pushing off, tail streaming to the right; eyebrows slanted down, mouth open with fangs;
+(3) cast: standing upright on two legs, both claw hands raised high and spread to the left and right, claws pointing up, chest out, roaring; the mane standing up; eyebrows slanted down, mouth wide open;
+(4) hit: knocked back to the right on one leg, body bent backward, both arms flung to the left, tail swung forward; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: collapsed flat on its belly on the ground, the head at the LEFT with the chin on the ground, the face looking at the viewer, right side up, both big claw hands limp on the ground in front of it, legs stretched out to the right, the tail limp on the ground; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 亡靈騎士長（monster-1101）
+
+```text
+name: UNDEAD KNIGHT COMMANDER
+design: a tall, stately undead knight commander, broad and upright with a big head, standing firmly, facing left. His head is a smooth, clean, ivory-white SKULL with a dark nose hole, two dark eye sockets with a small glowing pale-blue light in each, heavy slanted bone brows and a square jaw with one simple row of teeth. He wears an open dark-steel helmet with two big, smooth, symmetrical horns curving upward and one short faded-crimson plume; the face is completely free. Heavy, simple, blackened plate armor with dull-gold edges: big rounded shoulder plates, a breastplate with one plain gold diamond shape, gauntlets, plate skirt, armored boots. A long, heavy, faded-crimson cape with a torn lower edge hangs behind him to the right. In the hand nearer to the left edge of the image he holds upright ONE long, completely straight, broad GREATSWORD with a dark blade, a pale-blue edge and a gold cross guard. The other hand is a fist at his side. Commanding, honorable, terrifying. No shield, no horse, no vines, no flames, no blood.
+short: a stately undead knight commander with a smooth ivory-white skull face with a dark nose hole, dark eye sockets with a small glowing pale-blue light in each, slanted bone brows and one simple row of teeth, an open dark-steel helmet with two big ivory horns curving up and one short faded-crimson plume, heavy blackened plate armor with dull-gold edges and one gold diamond on the breastplate, a long torn faded-crimson cape and one long broad straight greatsword with a dark blade, a pale-blue edge and a gold cross guard
+hands: COMMANDER RULE, for every cell: the same skull face with the dark nose hole; the helmet with its two symmetrical horns and plume always stays on; exactly two arms of normal length and two legs; ONE greatsword, a completely straight rigid blade, the same length and width in every cell; the hand on the LEFT side of the picture ALWAYS holds it by the grip. 
+(1) idle: standing upright, the greatsword held upright at the left, the other hand a fist at his side, the cape behind him; commanding look, brows slanted down, teeth closed;
+(2) attack: a big lunge to the left, the greatsword slashed down in front of him, the blade pointing down to the left toward the hero, the other fist pulled back, the cape flying to the right; brows slanted down, jaw open;
+(3) cast: standing firmly with legs apart, the greatsword raised straight up above his head, its edge glowing brighter pale blue, the other fist in front of the breastplate, the cape blown up; brows slanted down, jaw open in a command;
+(4) hit: knocked back to the right on one leg, body bent backward, the sword arm flung out to the left, the other arm thrown back; the lights in the dark sockets drawn as pale-blue > <, teeth in a wavy line;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the dark nose hole visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the helmet still on, the cape lies flat under him, the greatsword lies flat on the ground in front of him, not in his hand; in each dark eye socket ONE single open pale-blue spiral line winding outward like a snail shell (not closed rings), wavy teeth;
+```
+
+### 獻祭大祭司（monster-1102）
+
+```text
+name: HIGH PRIEST OF THE OFFERING
+design: a tall, thin, imposing high priest of a forgotten underground cult, big head, standing upright, facing left. Ash-gray skin, a long gaunt old face with small dark eyes, thin slanted black eyebrows, a clearly visible long straight nose, a thin cold smile, a narrow pointed black beard. On his head a very tall, stiff, dark-crimson HEADDRESS shaped like one upright flame with a broad gold band and one round orange gem. A long, heavy, floor-length robe in black with a broad dark-crimson center panel and simple gold borders, very wide sleeves, a stiff high gold-edged collar, a gold belt cord. The hand nearer to the left edge of the image holds in front of him, on the open palm, ONE wide shallow golden OFFERING BOWL in which one big smooth orange flame burns. The other hand is raised with two fingers pointing up. Solemn, fanatic, powerful. No staff, no dagger, no book, no cross, no star symbols, no skull, no horns, no blood.
+short: a tall imposing high priest with ash-gray skin, a gaunt old face with a long straight nose, thin slanted black eyebrows, a narrow pointed black beard, a tall dark-crimson flame-shaped headdress with a gold band and one round orange gem, a long floor-length black robe with a broad dark-crimson center panel, gold borders, very wide sleeves, a stiff high collar and a gold belt cord, and one wide shallow golden bowl with one big orange flame
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. PRIEST RULE, for every cell: exactly two arms of normal length; ONE golden bowl, the same size in every cell, ALWAYS carried on the hand on the LEFT side of the picture; the tall headdress always stays on his head; the feet are hidden by the robe. 
+(1) idle: standing upright, the bowl with the flame on the open palm at the left, the other hand raised with two fingers up; cold thin smile, eyebrows slanted down;
+(2) attack: leaning forward to the left, the arm with the bowl stretched out toward the hero so that the flame shoots forward to the left out of the bowl, the other arm back, the sleeves flying; eyebrows slanted down, mouth open;
+(3) cast: standing upright, the bowl lifted high at the left, above it ONE big round smooth orange fireball, the other arm raised to the right with the open hand up; eyebrows slanted down, mouth wide open chanting;
+(4) hit: knocked back to the right, body bent backward, the arm with the bowl flung out to the left, the flame small, the other arm thrown back; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the headdress still on his head, the bowl lies tipped over on the ground in front of him with the flame out, no feet visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
+```
+
+### 無淵伯爵（monster-1103）
+
+```text
+name: COUNT OF THE ABYSS
+design: a rare and very powerful vampire count, richer and more precious than any ordinary enemy, a tall, slim, elegant adult man with a big head, standing with perfect posture, facing left. Smooth jet-black hair combed straight back with a pointed hairline, very pale skin, long pointed ears, a handsome sharp face with small dark-red eyes, slanted eyebrows, a clearly visible narrow nose, a haughty smile showing two small white FANGS. His main feature: a huge, heavy, floor-length CAPE, black outside and bright wine-red inside, with a very high stiff collar behind his head and a lower edge cut into five big smooth points like bat wings, spread wide to the right. A dark-plum, gold-embroidered long tailcoat, a white frilled neckcloth with one oval ruby in a gold frame, a gold chain, black trousers, high polished black boots. White gloves are missing: his bare pale hands have long pointed dark nails; the hand nearer to the left edge of the image is raised gracefully with the palm up, the other rests on his chest. Aristocratic, seductive, deadly. No weapon, no hat, no wings, no blood, no cane, no beard.
+short: an elegant vampire count with jet-black hair combed straight back with a pointed hairline, very pale skin, long pointed ears, a sharp handsome face with a narrow nose, small dark-red eyes and two small white fangs, a huge heavy cape, black outside and bright wine-red inside, with a very high stiff collar and a lower edge of five big points like bat wings, a dark-plum gold-embroidered long tailcoat, a white frilled neckcloth with one oval ruby, a gold chain, black trousers and high black boots, bare pale hands with long dark nails
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when hit and when lying down. COUNT RULE, for every cell: exactly two arms of normal length and two legs; the cape with its high collar grows from the shoulders behind the body in every cell; no weapon. 
+(1) idle: standing with perfect posture, the hand at the left raised gracefully with the palm up, the other hand on his chest, the cape falling behind him; haughty smile with two fangs, eyebrows slanted down;
+(2) attack: leaping forward to the left at the hero to BITE: the whole body stretched forward, both arms reaching out to the left with the nails like claws, the head in front with the mouth wide open showing two long white fangs, the cape spread out behind him like two bat wings; eyebrows slanted down;
+(3) cast: standing upright, both arms spread wide holding the cape open on both sides like big bat wings so that the wine-red inside shows, chin raised; haughty open-mouthed smile with two fangs, eyebrows slanted down;
+(4) hit: knocked back to the right on one leg, body bent backward, one arm in front of the chest, the other thrown back, the cape flying to the left; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the cape lies flat on the ground spread out under him with the wine-red inside visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn directly on the face with no colored disc behind it, wavy mouth;
 ```
 
 ## 修圖提示詞
@@ -528,4 +690,89 @@ Change image 1 only so that the character really lies limp on the ground: the ba
 The character has: tall silver headdress with the aqua gem, long silver-white hair spread on the ground, deep-blue gown with the moon-pattern hem, the gray mist ribbon as one smooth band lying across her; the straight silver spindle with the aqua spool lies flat on the ground in front of her, not in her hand. Exactly two arms.
 
 Same drawing style, colors, soft matte watercolor shading and the same THICK dark outline as in image 1. Fully transparent background (PNG with a real alpha channel), everything inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1094-down
+
+```text
+Image 1 is one battle sprite of a fiend warrior knocked out, lying on his back, head at the right. Image 2 is his idle pose. Redraw image 1 with only ONE change: his nose is missing. Add the broad flat round slate-blue nose of image 2, the same size and shape, with its short dark outline and soft shading, in the middle of the face between the two eyes and the mouth, rotated together with the lying face.
+Everything else stays exactly as in image 1: pose, position, size, the two spiral eyes (each ONE single open spiral line like a snail shell, drawn directly on the face), wavy mouth, two tusks, horns, ear, topknot, armor, skirt, boots, the cleaver on the ground.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1094-hit
+
+```text
+Image 1 is one battle sprite of a fiend warrior being hit. Image 2 is his idle pose. Redraw image 1 with only ONE change: his nose is missing. Add the broad flat round slate-blue nose of image 2, the same size and shape, with its short dark outline and soft shading, in the middle of the face between the two eyes and directly above the mouth.
+Everything else stays exactly as in image 1: pose, position, size, eyes squeezed shut drawn as > <, wavy mouth, two tusks, horns, ears, topknot, cleaver, armor, skirt, boots.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1095-down
+
+```text
+Image 1 is one battle sprite of an old fiend shaman knocked out, lying on his back, head at the right. Redraw image 1 with only ONE change: his hand must no longer hold the staff. The staff lies free on the ground in front of him, one completely straight horizontal pole with the empty bronze bowl at its right end, nobody touches it, a small gap between the staff and his body. The arm on the viewer's side lies limp on the ground beside his body, the open empty hand with the palm up, clearly above and behind the staff, not on it.
+Everything else stays exactly as in image 1: the face with its hooked nose, eye and mouth, skull hood with two horns, ear, beard, beads, fur collar, robe with zigzag border, the other hand on the belly, both bare feet, size and proportions.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1097-attack
+
+```text
+Image 1 is the finished idle battle sprite of a toad king: it decides everything about the character - the size of the head compared to the body, the fat round body, the thick short legs, the crown and its size, the two nostrils, colors, line thickness. Image 2 is an older drawing used ONLY as an idea for the pose; its eyes and its proportions are wrong, do not copy them.
+Draw the toad king of image 1 in a new pose: attacking: leaping forward to the left with his whole fat body, both front legs stretched out to the left toward the hero, hind legs pushed out behind to the right, the wide mouth open, the throat sac small and flat. The eyes are the same as in image 1: two big round PALE-YELLOW eyeballs with one solid dark pupil each and a heavy slanted purple eyelid.
+The head is exactly as big and as wide as in image 1, the body exactly as fat, the crown the same size compared to the head. The same plum-purple skin, dull-yellow warts, pale yellow-green belly, dark-green leaf cloak on the back, yellow-green throat sac.
+Exactly two front legs and two hind legs, all of normal length. Same drawing style, soft matte watercolor shading and the same dark outline thickness as image 1. Fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1097-cast
+
+```text
+Image 1 is the finished idle battle sprite of a toad king: it decides everything about the character - the size of the head compared to the body, the fat round body, the thick short legs, the crown and its size, the two nostrils, colors, line thickness. Image 2 is an older drawing used ONLY as an idea for the pose; its eyes and its proportions are wrong, do not copy them.
+Draw the toad king of image 1 in a new pose: casting: sitting upright on his haunches exactly as in image 1, front legs planted on the ground, the throat sac blown up to its biggest size like a balloon under the chin, the wide mouth opened a little at the front left in a small round O on the lips - NOT a tube, NOT a pipe - and BOTH cheeks slightly and equally puffed, no separate ball on the cheek; ONE big smooth curled cloud of yellow-green and violet poison mist flows out of the mouth to the left. The eyes are the same as in image 1: two big round PALE-YELLOW eyeballs with one solid dark pupil each and a heavy slanted purple eyelid.
+The head is exactly as big and as wide as in image 1, the body exactly as fat, the crown the same size compared to the head. The same plum-purple skin, dull-yellow warts, pale yellow-green belly, dark-green leaf cloak on the back, yellow-green throat sac.
+Exactly two front legs and two hind legs, all of normal length. Same drawing style, soft matte watercolor shading and the same dark outline thickness as image 1. Fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1097-down
+
+```text
+Image 1 is the finished idle battle sprite of a toad king: it decides everything about the character - the size of the head compared to the body, the fat round body, the thick short legs, the crown and its size, the two nostrils, colors, line thickness. Image 2 is an older drawing used ONLY as an idea for the pose; its eyes and its proportions are wrong, do not copy them.
+Draw the toad king of image 1 in a new pose: knocked out: collapsed flat on his belly on the ground, all four legs limp to the sides, chin on the ground, the face at the left looking at the viewer, right side up, the crown tilted on the head, the throat sac empty. The same two big round pale-yellow eyeballs as in image 1, now wide open without eyelids and without pupils; in each one ONE single open dark spiral line winding outward like a snail shell (not closed rings). Wavy mouth, both nostrils visible.
+The head is exactly as big and as wide as in image 1, the body exactly as fat, the crown the same size compared to the head. The same plum-purple skin, dull-yellow warts, pale yellow-green belly, dark-green leaf cloak on the back, yellow-green throat sac.
+Exactly two front legs and two hind legs, all of normal length. Same drawing style, soft matte watercolor shading and the same dark outline thickness as image 1. Fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1097-hit
+
+```text
+Image 1 is the finished idle battle sprite of a toad king: it decides everything about the character - the size of the head compared to the body, the fat round body, the thick short legs, the crown and its size, the two nostrils, colors, line thickness. Image 2 is an older drawing used ONLY as an idea for the pose; its eyes and its proportions are wrong, do not copy them.
+Draw the toad king of image 1 in a new pose: being hit: thrown back to the right onto his haunches, body tilted backward, both front legs lifted from the ground, the throat sac small and flat, the crown tilted. Two eyes squeezed shut drawn as > <, wavy mouth, both nostrils visible.
+The head is exactly as big and as wide as in image 1, the body exactly as fat, the crown the same size compared to the head. The same plum-purple skin, dull-yellow warts, pale yellow-green belly, dark-green leaf cloak on the back, yellow-green throat sac.
+Exactly two front legs and two hind legs, all of normal length. Same drawing style, soft matte watercolor shading and the same dark outline thickness as image 1. Fully transparent background (PNG with a real alpha channel), the whole figure inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1097-idle
+
+```text
+Image 1 is one battle sprite of a toad king. Image 2 is its portrait. Redraw image 1 with only ONE change: the eyes. In image 1 they are plain black ovals; they must look like in image 2: two big round PALE-YELLOW eyeballs with a dark outline, each with one simple solid dark oval pupil looking to the left, and a heavy plum-purple eyelid slanting down toward the middle that covers the upper part. No white highlights.
+Everything else stays exactly as in image 1: pose, position, size, crown, two nostrils, wide closed mouth, throat sac, warts, leaf cloak with the gold brooch, legs and toes.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1099-down
+
+```text
+Image 1 is one battle sprite of a lava colossus that has collapsed into a heap of basalt blocks. Image 2 is its idle pose. Redraw image 1 with only ONE change: the head. Now it is a plain smooth egg-shaped stone; it must be exactly the head of image 2: the same size and wide square shape, the heavy stone brow, the square blocky STONE NOSE in the middle of the face, the wide square jaw, in the same three-quarter view, resting whole and right side up on the heap between the two crater shoulders. Under the brow two eyes, each ONE single open pale-yellow spiral line winding outward like a snail shell (not closed rings); a wavy mouth under the nose.
+Everything else stays exactly as in image 1: the heap of blocks, two craters with orange lava, the round furnace, two fists, dark-red seams, size.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
+```
+
+### 1099-hit
+
+```text
+Image 1 is one battle sprite of a lava colossus being hit. Image 2 is its idle pose. Redraw image 1 with two corrections. First: the head must be the head of image 2: the same size, heavy stone brow and the same square blocky STONE NOSE in the middle of the face between the eyes and the mouth; eyes squeezed shut drawn as > <, wavy mouth. Second: BOTH shoulders must show their volcano crater with glowing orange lava, one crater at the left and one at the right of the head, the same size as in image 2; for this both arms are flung out to the sides and up, away from the shoulders, so that no fist and no arm covers a crater.
+Everything else as in image 1: knocked back to the right, standing on one leg, the other foot lifted, the round glowing furnace in the chest, orange lava seams, two huge fists of the same size as in image 2, a few small stone pieces breaking off.
+Same body size and proportions as in image 2.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the body as in image 1. Fully transparent background (PNG with a real alpha channel), the whole figure and all its things inside the picture with an empty margin on all sides, one single figure, no text, no ground, no shadow, no white border.
 ```
