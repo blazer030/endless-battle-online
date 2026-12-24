@@ -823,7 +823,7 @@ test("shows the state without the fight when another window opened it", async ()
   expect(logLines()).toEqual([])
 })
 
-// 等待中另一個請求（回到前景的進場結算）回來的等待秒數不蓋掉正在走的等待，怪物也留著；等待中第 10 秒的輪詢不送
+// 等待中另一個請求（回到前景的進場結算）回來的等待秒數不蓋掉正在走的等待，舞台也不重設；等待中第 10 秒的輪詢不送
 test("keeps the wait in progress when another response reports a shorter one", async () => {
   const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
   const api = createAdventureApi({
@@ -853,7 +853,8 @@ test("keeps the wait in progress when another response reports a shorter one", a
   expect(api.enterAdventure).toHaveBeenCalledTimes(2)
   expect(api.advance).toHaveBeenCalledTimes(1)
   expectNoPlate()
-  expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
+  // 倒下淡出後已對輔助技術隱藏，節點還在就是舞台沒被重設
+  expect(document.querySelector(".adventure-plate")).toHaveTextContent("史萊姆")
   // 間隔在 1.5 秒播出、等 20 秒：21.5 秒才要下一場
   await advanceTime(10_800)
   expect(api.advance).toHaveBeenCalledTimes(1)

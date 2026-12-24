@@ -201,14 +201,16 @@ const MonsterFigure = ({
     if (shadow.current === null || plate.current === null) return
     const { sheet } = sprite
     const { dx, opacity } = monsterCompanions(motion, sheet, now)
-    const { shadowX } = clampMonsterFrame(sheet, monsterPose(motion, state, sheet, now))
+    const pose = monsterPose(motion, state, sheet, now)
+    const { shadowX } = clampMonsterFrame(sheet, pose)
     shadow.current.style.setProperty("--adventure-monster-shadow-x", `${shadowX + dx}px`)
     shadow.current.style.opacity = String(opacity)
     plate.current.style.transform = `translateX(${dx}px)`
     plate.current.style.opacity = String(opacity)
     // 淡出完就看不到了，輔助技術也不讀；下一隻進場時恢復
+    const gone = pose.opacity === 0 || opacity === 0
     for (const element of [figure.current, plate.current])
-      element?.setAttribute("aria-hidden", String(opacity === 0))
+      element?.setAttribute("aria-hidden", String(gone))
   })
   const health = percent(state.monsterHp, state.monsterHpMax)
   // 白色掉血段：這一擊之前的血量到現在的血量

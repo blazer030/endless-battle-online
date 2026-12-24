@@ -967,11 +967,12 @@ describe("AdventureStage", () => {
     expect(entering.shadow - standing.shadow).toBeCloseTo(entering.plate, 6)
   })
 
-  // 逃跑、膠著後淡出完的怪物：畫面上看不到，輔助技術也不該讀到
+  // 打倒、逃跑、膠著後淡出完的怪物：畫面上看不到，輔助技術也不該讀到
   it.each<[string, BattleEvent, number]>([
+    ["defeat", { type: "defeat", atSeconds: 1, loser: "Monster" }, 1_270],
     ["escape", { type: "escape", atSeconds: 1 }, 2_500],
     ["timeout", { type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }, 1_800],
-  ])("AdventureStage_HidesTheFadedMonsterFromAssistiveTechnology after an %s", (_, event, gone) => {
+  ])("AdventureStage_HidesTheFadedMonsterFromAssistiveTechnology after %s", (_, event, gone) => {
     renderStage()
     act(() => play([encounter()]))
     loadSprites()
