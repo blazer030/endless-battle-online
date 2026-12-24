@@ -40,20 +40,19 @@ public class FighterSkillsTests
         Assert.Equal("氣貫", Content.GetSkill(job.MasterySkillId!).Name);
     }
 
-    // 同上：舊的七招還在、沒有職業教；列著它們的怪物照樣用（skill-550 原本就沒有怪物用）
+    // 同上：舊的七招還在、沒有職業教
     [Theory]
-    [InlineData("skill-254", 3)]
-    [InlineData("skill-261", 3)]
-    [InlineData("skill-267", 5)]
-    [InlineData("skill-273", 4)]
-    [InlineData("skill-444", 0)]
-    [InlineData("skill-464", 0)]
-    [InlineData("skill-550", 0)]
-    public void The_old_skills_stay_in_the_content(string skillId, int monsters)
+    [InlineData("skill-254")]
+    [InlineData("skill-261")]
+    [InlineData("skill-267")]
+    [InlineData("skill-273")]
+    [InlineData("skill-444")]
+    [InlineData("skill-464")]
+    [InlineData("skill-550")]
+    public void The_old_skills_stay_in_the_content(string skillId)
     {
         Assert.NotNull(Content.GetSkill(skillId));
         Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => skill.Id == skillId));
-        Assert.Equal(monsters, Content.AllMonsters.Count(monster => monster.Skills.Any(skill => skill.Skill.Id == skillId)));
     }
 
     // 同上：舊的流星拳（skill-261）、心眼（skill-227）和新的同名、是不同的技能

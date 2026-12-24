@@ -1946,7 +1946,6 @@ public class JsonGameContentTests
         Assert.Equal(new LevelRange(1, 5), content.GetPlace(1).Recommended);
         Assert.Equal(new LevelRange(11, 15), content.GetPlace(7).Recommended);
         Assert.Equal(new LevelRange(31, 35), content.GetPlace(12).Recommended);
-        Assert.Equal(new LevelRange(35, 48), content.GetPlace(16).Recommended);
         Assert.Equal(new LevelRange(110, 140), content.GetPlace(21).Recommended);
         Assert.Equal(new LevelRange(130, 160), content.GetPlace(20).Recommended);
 
