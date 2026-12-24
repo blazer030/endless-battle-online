@@ -378,54 +378,54 @@
       }
     },
     "job-battle-sprites/job-14-female": {
-      "file": "job-battle-sprites/job-14-female.f94602c51fb0.webp",
-      "original": "job-battle-sprites/job-14-female.03bd112fe42b.png",
+      "file": "job-battle-sprites/job-14-female.f4114b156f9d.webp",
+      "original": "job-battle-sprites/job-14-female.4058c38e5d64.png",
       "sprite": {
-        "cellWidth": 397,
-        "cellHeight": 322,
+        "cellWidth": 354,
+        "cellHeight": 314,
         "columns": 6,
         "frames": 12,
-        "anchorY": 0.9317,
-        "idleHeight": 283,
+        "anchorY": 0.9268,
+        "idleHeight": 279,
         "frameReach": [
-          [113.5, 106.5],
-          [116.5, 104.5],
-          [117.5, 103.5],
-          [120.5, 94.5],
-          [89.5, 137.5],
-          [109.5, 104.5],
-          [173.5, 75.5],
-          [186.5, 49.5],
-          [114.5, 112.5],
-          [125.5, 98.5],
-          [121.5, 153.5],
-          [128.5, 80.5]
+          [96, 80],
+          [103, 73],
+          [103, 73],
+          [96, 80],
+          [89, 165],
+          [110, 62],
+          [157, 78],
+          [128, 86],
+          [88, 92],
+          [106, 74],
+          [124, 110],
+          [108, 68]
         ]
       }
     },
     "job-battle-sprites/job-14-male": {
-      "file": "job-battle-sprites/job-14-male.4fcfd9416b3b.webp",
-      "original": "job-battle-sprites/job-14-male.28083037bb9f.png",
+      "file": "job-battle-sprites/job-14-male.89609002bab5.webp",
+      "original": "job-battle-sprites/job-14-male.142e5b2e67e5.png",
       "sprite": {
-        "cellWidth": 363,
-        "cellHeight": 342,
+        "cellWidth": 366,
+        "cellHeight": 317,
         "columns": 6,
         "frames": 12,
-        "anchorY": 0.9357,
-        "idleHeight": 283,
+        "anchorY": 0.9274,
+        "idleHeight": 282,
         "frameReach": [
-          [82.5, 128.5],
-          [112.5, 123.5],
-          [112.5, 123.5],
-          [129.5, 94.5],
-          [104.5, 145.5],
-          [107.5, 107.5],
-          [158.5, 85.5],
-          [162.5, 58.5],
-          [138.5, 141.5],
-          [100.5, 105.5],
-          [130.5, 169.5],
-          [91.5, 80.5]
+          [77, 85],
+          [74, 76],
+          [74, 76],
+          [77, 85],
+          [89, 171],
+          [80, 63],
+          [158, 82],
+          [103, 83],
+          [86, 93],
+          [80, 75],
+          [128, 118],
+          [83, 64]
         ]
       }
     },
@@ -2003,12 +2003,12 @@
       "original": "portraits/job-13-male.ba2bf4d9893c.png"
     },
     "portraits/job-14-female": {
-      "file": "portraits/job-14-female.201ce352c6fa.webp",
-      "original": "portraits/job-14-female.6117ba17464f.png"
+      "file": "portraits/job-14-female.ae87c16b7b1e.webp",
+      "original": "portraits/job-14-female.d3e6612ea4e4.png"
     },
     "portraits/job-14-male": {
-      "file": "portraits/job-14-male.9f4b668230f6.webp",
-      "original": "portraits/job-14-male.2db225c85cb7.png"
+      "file": "portraits/job-14-male.8f7bb87fd54c.webp",
+      "original": "portraits/job-14-male.c91519da0ed2.png"
     },
     "portraits/job-15-female": {
       "file": "portraits/job-15-female.47a3409e7d7e.webp",
