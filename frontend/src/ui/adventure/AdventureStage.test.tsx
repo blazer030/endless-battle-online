@@ -770,6 +770,26 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
   })
 
+  // 規格「The pet's hit」「The fight ends」：打倒怪物跟致命一擊同一批播出，寵物演完那一下才收掉
+  it("AdventureStage_PlaysThePetsAttack_WhenItEndsTheFight", () => {
+    const { container } = renderStage()
+    act(() => play([encounter(withPet), petEnter]))
+
+    act(() =>
+      play([
+        attack({ attacker: "Pet", target: "Monster", damage: 120, targetHealthPointsAfter: 0 }),
+        { type: "defeat", atSeconds: 1, loser: "Monster" },
+      ]),
+    )
+    expect(container.querySelector(".adventure-pet--attacking")).not.toBeNull()
+    act(() => vi.advanceTimersByTime(450))
+    expect(screen.getByRole("group", { name: "飛兔" })).toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(100))
+    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
+  })
+
   // 規格「The pet's attack lost to a stun」「The pet's skill」：暈眩牌在寵物位置、不演出手；寵物自己回的 HP 是綠字
   it("AdventureStage_ShowsTheStunPlateAndTheHealAtThePet", () => {
     const { container } = renderStage()
