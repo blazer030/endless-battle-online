@@ -97,6 +97,16 @@ describe("兩場之間行進", () => {
     for (const now of [1300, 1800, 5000]) expect(marchAt(march, now).speed).toBe(0)
   })
 
+  // 規格 adventure-screen「Marching between fights」：住宿一播出就停，不管走到哪
+  it("走到一半住宿：速度立刻歸零", () => {
+    const march = played([
+      [0, monsterDefeated],
+      [3000, rest],
+    ])
+
+    for (const now of [3000, 3100, 9000]) expectMarch(march, now, 0, 92.8)
+  })
+
   // 規格 adventure-screen「After a timeout」
   it.each([
     [1000, 0],
@@ -176,6 +186,24 @@ describe("鏡頭追著逃跑的主角", () => {
       played([
         [0, escape],
         [500, rest],
+      ]),
+      now,
+      speed,
+      distance,
+    )
+  })
+
+  // 規格 adventure-screen「The background during an escape」：下一場遭遇提早播出，往回捲的速度 0.5 秒減到停
+  it.each([
+    [1400, -192, -105.6],
+    [1650, -96, -141.6],
+    [1900, 0, -153.6],
+    [3100, 0, -153.6],
+  ])("逃跑 1400 毫秒後播出遭遇，%i 毫秒時：時速 %f、走了 %f", (now, speed, distance) => {
+    expectMarch(
+      played([
+        [0, escape],
+        [1400, encounter()],
       ]),
       now,
       speed,

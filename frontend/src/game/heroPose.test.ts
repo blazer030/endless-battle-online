@@ -363,5 +363,8 @@ describe("逃跑", () => {
     expect(heroPose(rested, standing, 304, 570, stopped).dx).toBeCloseTo(-46, 6)
     expect(heroPose(rested, standing, 304, 1400, stopped)).toMatchObject({ frame: 2, dx: -184 })
     expect(heroPose(rested, standing, 304, 2600, stopped)).toMatchObject({ frame: 0, dx: 0 })
+    expect(heroShadow(rested, 1500).opacity).toBe(0)
+    expect(heroShadow(rested, 2299).opacity).toBe(0)
+    expect(heroShadow(rested, 2300)).toEqual({ dx: 0, opacity: 1 })
   })
 })
