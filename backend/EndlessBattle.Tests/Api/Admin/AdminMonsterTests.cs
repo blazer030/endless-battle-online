@@ -491,15 +491,15 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_RefusesAHatchableMissionMonster()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = await GetMonsterAsync(client, "monster-434");
-        Assert.Equal("mission-267", (string?)monster["exclusiveMissionId"]);
+        var monster = await GetMonsterAsync(client, "test-sprite-chief");
+        Assert.Equal("test-chief-hunt", (string?)monster["exclusiveMissionId"]);
         Assert.False((bool)monster["effectiveHatchable"]!);
         monster["hatchable"] = true;
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-434", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite-chief", monster, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);

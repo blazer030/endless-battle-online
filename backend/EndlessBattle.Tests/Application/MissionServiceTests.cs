@@ -161,23 +161,21 @@ public class MissionServiceTests
         Assert.Equal((MissionState.Active, 0, (DateOnly?)Today), (record.State, record.ProgressOf(0), record.DailyPeriod));
     }
 
-    // 規格 missions「Completing a delivery mission」：正式內容 mission-1 交 1 個蜘蛛絲、得 1 個白色布料
+    // 規格 missions「Completing a delivery mission」：Lv 20 的任務交 1 個道具、得 1 個道具與 3,800 經驗
     [Fact]
-    public async Task Complete_DeliveryMissionFromTheRealContent()
+    public async Task Complete_DeliveryMission()
     {
-        var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-6" }, CancellationToken);
-        await GiveAsync(character, "item-331", 1);
-        await SeedAsync(character, new MissionRecord("mission-1", MissionState.Active, [], null, Now.AddHours(-1), null));
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-ore", 1);
+        await SeedAsync(character, new MissionRecord(DeliveryMissionContent.WithMessage, MissionState.Active, [], null, Now.AddHours(-1), null));
 
-        var completion = await Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")))
-            .CompleteAsync(AccountId, "mission-1", CancellationToken);
+        var completion = await Service(DeliveryMissionContent.Load()).CompleteAsync(AccountId, DeliveryMissionContent.WithMessage, CancellationToken);
 
         var bag = await BagAsync(character);
-        Assert.DoesNotContain(bag, entry => entry.ItemId == "item-331");
-        Assert.Equal(1, Assert.Single(bag, entry => entry.ItemId == "item-342").Quantity);
+        Assert.DoesNotContain(bag, entry => entry.ItemId == "test-ore");
+        Assert.Equal(1, Assert.Single(bag, entry => entry.ItemId == "safe-refine-stone").Quantity);
         Assert.Equal(3800, completion.Experience);
-        Assert.StartsWith("感謝您的努力", completion.CompletionMessage);
+        Assert.Equal("感謝您的努力", completion.CompletionMessage);
         Assert.Equal(MissionState.Completed, Assert.Single(await RecordsAsync(character)).State);
     }
 
@@ -307,20 +305,18 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
-    // 規格 item-use「The delivery missions still work」：正式內容的馴獸師（job-17）帶兩本獸師心得書LV1（item-1860，現在是材料）
-    // 完成 mission-259 → 兩本交出、任務完成（原本的 mission-258 暫時移除）
+    // 規格 item-use「The delivery missions still work」：任務要的職業帶兩本心得書（現在是材料）完成任務 → 兩本交出、任務完成
     [Fact]
-    public async Task 交兩本獸師心得書完成任務259()
+    public async Task 交兩本心得書完成任務()
     {
-        var official = Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
         var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-17", Level = 900 }, CancellationToken);
-        await GiveAsync(character, "item-1860", 2);
-        await SeedAsync(character, Active("mission-259"));
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "warrior", Level = 900 }, CancellationToken);
+        await GiveAsync(character, "item-1859", 2);
+        await SeedAsync(character, Active(DeliveryMissionContent.TwoBooks));
 
-        await official.CompleteAsync(AccountId, "mission-259", CancellationToken);
+        await Service(DeliveryMissionContent.Load()).CompleteAsync(AccountId, DeliveryMissionContent.TwoBooks, CancellationToken);
 
-        Assert.DoesNotContain(await BagAsync(character), entry => entry.ItemId == "item-1860");
+        Assert.DoesNotContain(await BagAsync(character), entry => entry.ItemId == "item-1859");
         Assert.Equal(MissionState.Completed, Assert.Single(await RecordsAsync(character)).State);
     }
 

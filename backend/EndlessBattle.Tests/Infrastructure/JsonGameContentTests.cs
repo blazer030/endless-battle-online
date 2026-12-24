@@ -591,13 +591,14 @@ public class JsonGameContentTests
         Assert.Equal((MonsterRarity.Legendary, false), (sprite.Rarity, sprite.Hatchable));
     }
 
-    // 規格「A mission monster cannot be marked hatchable」：第一隻 mission-267 的任務怪是 monster-434
+    // 規格「A mission monster cannot be marked hatchable」：test-chief-hunt 的任務怪 test-sprite-chief
     [Fact]
     public void Load_RejectsAHatchableMissionMonster()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"missionId\": \"mission-267\"", "\"missionId\": \"mission-267\", \"hatchable\": true");
+        var exception = EditedTestContent.Rejected(("monsters.json", file =>
+            file["monsters"]!.AsArray().Single(monster => (string?)monster!["id"] == "test-sprite-chief")!["hatchable"] = true));
 
-        Assert.Contains("monster-434", exception.Message);
+        Assert.Contains("test-sprite-chief", exception.Message);
         Assert.Contains("hatchable", exception.Message);
     }
 

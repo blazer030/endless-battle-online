@@ -13,19 +13,18 @@ public class AdminMissionTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Missions_ListIdTitleAndDaily()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
         var missions = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/missions", CancellationToken);
 
-        // 少的 27 個是移除的任務；中央大陸怪物重做再移出 42 個
-        Assert.Equal(317 - 42, missions.GetArrayLength());
+        Assert.Equal(TestGameContent.Instance.AllMissions.Select(mission => mission.Id), missions.EnumerateArray().Select(mission => mission.GetProperty("id").GetString()));
         var first = missions[0];
-        Assert.Equal("mission-1", first.GetProperty("id").GetString());
-        Assert.Equal("製作漁網", first.GetProperty("title").GetString());
+        Assert.Equal("test-hunt", first.GetProperty("id").GetString());
+        Assert.Equal("測試討伐", first.GetProperty("title").GetString());
         Assert.False(first.GetProperty("daily").GetBoolean());
         Assert.Equal(3, first.EnumerateObject().Count());
-        var daily = missions.EnumerateArray().Single(mission => mission.GetProperty("id").GetString() == "mission-222");
+        var daily = missions.EnumerateArray().Single(mission => mission.GetProperty("id").GetString() == "test-daily");
         Assert.True(daily.GetProperty("daily").GetBoolean());
     }
 

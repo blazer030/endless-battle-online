@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
@@ -7,10 +8,10 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
 
-// 規格 missions「Board details for the mission board screen」：用正式內容轉成回應
+// 規格 missions「Board details for the mission board screen」：測試內容的任務轉成回應
 public class MissionResponseTests
 {
-    private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+    private static readonly JsonGameContent Content = DeliveryMissionContent.Load();
     private static readonly DateTimeOffset Now = new(2026, 11, 15, 3, 0, 0, TimeSpan.Zero);
 
     private static MissionEntry Entry(MissionDefinition mission, MissionState? state)
@@ -38,19 +39,19 @@ public class MissionResponseTests
     [Fact]
     public void CompletionMessage_OnlyForCompletedMissionsWithAMessage()
     {
-        Assert.StartsWith("感謝您的努力", Respond(Mission("mission-1"), MissionState.Completed).CompletionMessage);
-        Assert.Null(Respond(Mission("mission-3"), MissionState.Completed).CompletionMessage);
-        Assert.Null(Respond(Mission("mission-1")).CompletionMessage);
-        Assert.Null(Respond(Mission("mission-1"), MissionState.Active).CompletionMessage);
+        Assert.Equal("感謝您的努力", Respond(Mission(DeliveryMissionContent.WithMessage), MissionState.Completed).CompletionMessage);
+        Assert.Null(Respond(Mission(DeliveryMissionContent.WithoutMessage), MissionState.Completed).CompletionMessage);
+        Assert.Null(Respond(Mission(DeliveryMissionContent.WithMessage)).CompletionMessage);
+        Assert.Null(Respond(Mission(DeliveryMissionContent.WithMessage), MissionState.Active).CompletionMessage);
     }
 
     [Fact]
     public void ItemCategories_ForRewardsAndDeliveries()
     {
-        var response = Respond(Mission("mission-1"));
+        var response = Respond(Mission(DeliveryMissionContent.WithMessage));
 
-        Assert.Equal(("item-342", ItemCategory.Material), (Assert.Single(response.Rewards.Items).ItemId, response.Rewards.Items[0].Category));
-        Assert.Equal(("item-331", ItemCategory.Material), (Assert.Single(response.Deliver).ItemId, response.Deliver[0].Category));
+        Assert.Equal(("safe-refine-stone", ItemCategory.Material), (Assert.Single(response.Rewards.Items).ItemId, response.Rewards.Items[0].Category));
+        Assert.Equal(("test-ore", ItemCategory.Material), (Assert.Single(response.Deliver).ItemId, response.Deliver[0].Category));
     }
 
     // 測試內容的 test-order-gate 要求 burst Lv 2
@@ -71,19 +72,21 @@ public class MissionResponseTests
     [Fact]
     public void Requirements_CarryNames()
     {
-        var limited = Mission("mission-1") with { Requirements = new MissionRequirements("job-6", 2) };
+        var limited = Mission(DeliveryMissionContent.WithMessage) with { Requirements = new MissionRequirements("warrior", 2) };
 
         var requirements = Respond(limited).Requirements;
 
-        Assert.Equal(("戰士", "女", (string?)null), (requirements.JobName, requirements.SexName, requirements.BirthName));
-        Assert.Equal(((string?)null, (string?)null, (string?)null), (Respond(Mission("mission-1")).Requirements.JobName, Respond(Mission("mission-1")).Requirements.SexName, Respond(Mission("mission-1")).Requirements.BirthName));
+        Assert.Equal(("測試戰士", "女", (string?)null), (requirements.JobName, requirements.SexName, requirements.BirthName));
+        Assert.Equal(((string?)null, (string?)null, (string?)null), (Respond(Mission(DeliveryMissionContent.WithMessage)).Requirements.JobName, Respond(Mission(DeliveryMissionContent.WithMessage)).Requirements.SexName, Respond(Mission(DeliveryMissionContent.WithMessage)).Requirements.BirthName));
     }
 
+    // 內容裡每日任務的最低等級，不看角色幾級
     [Fact]
-    public void FirstDailyLevel_FromTheRealContent()
+    public void FirstDailyLevel_IsTheLowestLevelOfTheDailyMissions()
     {
-        var hero = TestCharacters.Default(1, "測試者", 1, 1, Now) with { JobId = "job-6" };
-        var board = MissionBoard.Build(hero, Content.AllMissions, [], new Dictionary<string, int>(), Now);
+        var hero = TestCharacters.Default(1, "測試者", 1, 1, Now);
+        List<MissionDefinition> missions = [Mission("test-hunt"), Mission("test-daily") with { Level = 80 }, Mission("test-daily-pet") with { Level = 50 }];
+        var board = MissionBoard.Build(hero, missions, [], new Dictionary<string, int>(), Now);
 
         Assert.Equal(50, MissionEndpoints.ToResponse(board, Content).FirstDailyLevel);
     }
@@ -92,31 +95,11 @@ public class MissionResponseTests
     [Fact]
     public void KillPlace_IsTheMissionsOwnPlaceWhenTheMonsterIsMetThere()
     {
-        var content = ShippedContentWithFirstEncounter("""{"placeId": 1, "subPlace": 1, "monsterId": "monster-212", "minimumLevel": 1, "maximumLevel": 1},""");
+        var content = EditedTestContent.Load(("encounters.json", file => file["encounters"]!.AsArray().Insert(0,
+            JsonNode.Parse("""{ "placeId": 2, "subPlace": 1, "monsterId": "test-sprite", "minimumLevel": 1, "maximumLevel": 1 }"""))));
 
-        var kill = Assert.Single(Respond(content, content.GetMission("mission-2"), null, []).Kills);
+        var kill = Assert.Single(Respond(content, content.GetMission("test-hunt"), null, []).Kills);
 
-        Assert.Equal((4, content.GetPlace(4).Name), (kill.PlaceId, kill.PlaceName));
-    }
-
-    // 複製正式內容、在遭遇表最前面插一列後載入
-    private static JsonGameContent ShippedContentWithFirstEncounter(string row)
-    {
-        var directory = Directory.CreateTempSubdirectory("ebo-content-");
-        try
-        {
-            foreach (var file in Directory.GetFiles(Path.Combine(BackendPaths.BackendDirectory, "content"), "*.json"))
-            {
-                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
-            }
-
-            var path = Path.Combine(directory.FullName, "encounters.json");
-            File.WriteAllText(path, File.ReadAllText(path).Replace("\"encounters\": [", "\"encounters\": [\n    " + row, StringComparison.Ordinal));
-            return JsonGameContent.Load(directory.FullName);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
+        Assert.Equal((1, content.GetPlace(1).Name), (kill.PlaceId, kill.PlaceName));
     }
 }
