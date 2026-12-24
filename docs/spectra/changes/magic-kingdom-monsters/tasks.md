@@ -40,7 +40,7 @@
 
 ## 8. 全域怪
 
-- [ ] 8.1 [after: 7.2] 正式內容沒有全域怪（design「全域怪 monster-192 不死小白移除」；magic-kingdom-monsters「The official content has no global monster」；region-eggs「Monsters carry a rarity and a hatchable flag」；monster-levels「Existing content keeps its strength」）：先寫 `OfficialContent_HasNoGlobalMonster`（沒有 monster-192、沒有 `placeId` 0 的遭遇列）與 `OnlyThePlacesOwnMonstersAreMet`（中央平原香茅綠地、沒有進行中的任務，模擬多場只遇到 monster-1001～1004），確認是紅的；再移除 monster-192 的怪物紀錄、遭遇列與 2 列技能列。跟著改：`MonsterRosterTests` 讀全域怪的斷言、`CentralContinentMonstersTests` 讀 monster-192 的兩行、`JsonGameContentTests` 可孵的怪（287 隻、每一隻都有地點的遭遇列）、移出清單與 `gaps.md`。確認用 `TestContent` 或假資料驗證「地點 0 的列在每個地點都算數」的測試還在而且是綠的，指名寫進回報。全部做完相對 1.1 的數字：任務 −275、任務怪 −88、怪物 −115、一般怪 −27、遭遇列 −230、怪物技能列 −222、技能 ＋19、配方 −23，寫成 `Totals_ChangeByTheExpectedDifferences`。驗證：上述測試綠、後端全部測試綠。
+- [x] 8.1 [after: 7.2] 正式內容沒有全域怪（design「全域怪 monster-192 不死小白移除」；magic-kingdom-monsters「The official content has no global monster」；region-eggs「Monsters carry a rarity and a hatchable flag」；monster-levels「Existing content keeps its strength」）：先寫 `OfficialContent_HasNoGlobalMonster`（沒有 monster-192、沒有 `placeId` 0 的遭遇列）與 `OnlyThePlacesOwnMonstersAreMet`（中央平原香茅綠地、沒有進行中的任務，模擬多場只遇到 monster-1001～1004），確認是紅的；再移除 monster-192 的怪物紀錄、遭遇列與 2 列技能列。跟著改：`MonsterRosterTests` 讀全域怪的斷言、`CentralContinentMonstersTests` 讀 monster-192 的兩行、`JsonGameContentTests` 可孵的怪（287 隻、每一隻都有地點的遭遇列）、移出清單與 `gaps.md`。確認用 `TestContent` 或假資料驗證「地點 0 的列在每個地點都算數」的測試還在而且是綠的，指名寫進回報。全部做完相對 1.1 的數字：任務 −275、任務怪 −88、怪物 −115、一般怪 −27、遭遇列 −230、怪物技能列 −222、技能 ＋19、配方 −23，寫成 `Totals_ChangeByTheExpectedDifferences`。驗證：上述測試綠、後端全部測試綠。
 
 ## 9. 驗收
 

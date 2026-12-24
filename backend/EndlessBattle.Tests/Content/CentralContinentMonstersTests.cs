@@ -210,8 +210,7 @@ public class CentralContinentMonstersTests
         Assert.Equal(CentralContinentTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
     }
 
-    // 規格「Roster」：地點自己的遭遇列裡只有重做的這些怪；
-    // 全域怪不死小白的紀錄與那一列都還在
+    // 規格「Roster」：地點自己的遭遇列裡只有重做的這些怪
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -222,8 +221,6 @@ public class CentralContinentMonstersTests
         var ordinary = Content.AllEncounters.Where(row => row.PlaceId == placeId).Select(row => row.MonsterId).ToHashSet();
 
         Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(ordinary.Contains));
-        Assert.Equal("不死小白", Content.GetMonster("monster-192").Name);
-        Assert.Equal([new EncounterRow(0, null, "monster-192", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-192"));
     }
 
     // 移除前（7116dc33）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那一隻

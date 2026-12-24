@@ -21,7 +21,7 @@ public class MonsterRosterTests
     public void Roster_CoversEveryPlace()
     {
         // 中央大陸怪物重做：加了 43 隻、移除 84 隻（規格 central-continent-monsters）
-        Assert.Equal(355 + 43 - 84 + 40 - 66, RegularMonsters.Count());
+        Assert.Equal(355 + 43 - 84 + 40 - 67, RegularMonsters.Count());
         Assert.All(Content.AllMonsters, monster => Assert.False(CustomContent.IsCustom(monster.Id)));
 
         foreach (var place in Content.AllPlaces)
@@ -45,17 +45,6 @@ public class MonsterRosterTests
                 Assert.True(drop.Topr >= 1, $"{monster.Id} 的掉落 {drop.ItemId} topr {drop.Topr}");
             });
         });
-    }
-
-    // 原版只有一隻全域怪：不死小白
-    [Fact]
-    public void Roster_HasOneGlobalMonster()
-    {
-        var row = Assert.Single(Content.AllEncounters, row => row.PlaceId == MonsterPool.GlobalPlaceId);
-        var global = Content.GetMonster(row.MonsterId);
-
-        Assert.Equal(("monster-192", "不死小白", 80), (global.Id, global.Name, global.Meet));
-        Assert.Null(row.SubPlace);
     }
 
     [Fact]

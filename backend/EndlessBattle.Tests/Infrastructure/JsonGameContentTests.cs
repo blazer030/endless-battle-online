@@ -617,7 +617,7 @@ public class JsonGameContentTests
     }
 
     // 規格「Only the eight rare monsters of the redesigned areas state a rarity」：沒有怪寫 hatchable；
-    // 一般怪都可孵，其中不死小白只在全域清單；除了寫 Rare 的，可孵的都是 Common 或 Uncommon
+    // 一般怪都可孵、每一隻都在某個地點遇得到；除了寫 Rare 的，可孵的都是 Common 或 Uncommon
     [Fact]
     public void Official_rare_monsters_state_their_rarity_and_ordinary_monsters_hatch()
     {
@@ -629,8 +629,8 @@ public class JsonGameContentTests
         Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
         var hatchable = content.AllMonsters.Where(monster => monster.Hatchable).ToList();
         // 中央大陸與魔法王國怪物重做的增減
-        Assert.Equal(355 + 43 - 84 + 40 - 66, hatchable.Count);
-        Assert.Equal(["monster-192"], hatchable.Where(monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0)).Select(monster => monster.Id));
+        Assert.Equal(355 + 43 - 84 + 40 - 67, hatchable.Count);
+        Assert.DoesNotContain(hatchable, monster => content.AllEncounters.All(row => row.MonsterId != monster.Id || row.PlaceId == 0));
         Assert.All(hatchable.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
 

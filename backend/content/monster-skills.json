@@ -102,8 +102,6 @@
     {"monsterId": "monster-190", "skillId": "skill-1", "level": 3, "rate": 17},
     {"monsterId": "monster-191", "skillId": "skill-88", "level": 1, "rate": 16},
     {"monsterId": "monster-191", "skillId": "skill-71", "level": 1, "rate": 16},
-    {"monsterId": "monster-192", "skillId": "skill-77", "level": 3, "rate": 13},
-    {"monsterId": "monster-192", "skillId": "skill-1", "level": 2, "rate": 13},
     {"monsterId": "monster-196", "skillId": "skill-227", "level": 2, "rate": 12},
     {"monsterId": "monster-196", "skillId": "skill-61", "level": 3, "rate": 12},
     {"monsterId": "monster-196", "skillId": "skill-142", "level": 2, "rate": 8},

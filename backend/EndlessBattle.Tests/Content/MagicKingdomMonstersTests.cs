@@ -1,7 +1,11 @@
 using EndlessBattle.Api.Endpoints;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
@@ -309,13 +313,39 @@ public class MagicKingdomMonstersTests
         Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
     }
 
+    // 規格「No global row」：不死小白連同唯一的全域列移除；地點 0 的規則由測試內容的測試守著
+    [Fact]
+    public void OfficialContent_HasNoGlobalMonster()
+    {
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Id == "monster-192");
+        Assert.DoesNotContain(Content.AllEncounters, row => row.PlaceId == MonsterPool.GlobalPlaceId);
+    }
+
+    // 規格「Only the place's own monsters are met」：中央平原香茅綠地、沒有進行中的任務
+    [Fact]
+    public void OnlyThePlacesOwnMonstersAreMet()
+    {
+        var now = new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+        var strong = new EquipmentBonus(StatBonus.Zero with { Attack = 100_000, Defense = 100_000 });
+        var character = TestCharacters.Default(accountId: 1, "勇者", 1, null, now) with { PlaceId = 1, SubPlace = 1, NextLevelExperience = 1_000_000_000 };
+
+        var random = new SeededRandom(1);
+
+        var met = Enumerable.Range(0, 200).SelectMany(_ => AdventureSimulator.Encounter(
+                character, TestJobs.Warrior, [], Content.EncountersOf(1), Content.GetItem, [], now, random, proficiency: 0, masterySkillName: null, strong).Events)
+            .OfType<EncounterEvent>().Select(encounter => encounter.MonsterId).ToList();
+
+        Assert.Equal(200, met.Count);
+        Assert.Equal(["monster-1001", "monster-1002", "monster-1003", "monster-1004"], met.Distinct().Order(StringComparer.Ordinal));
+    }
+
     // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
     [Fact]
     public void Totals_ChangeByTheExpectedDifferences()
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88 + 40 - 66, 706 - 140 + 58 - 147, 532 - 132 + 24 - 112, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 40 - 67, 706 - 140 + 58 - 148, 532 - 132 + 24 - 114, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }

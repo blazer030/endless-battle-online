@@ -333,6 +333,7 @@
 - 幻獸森林（地點 8）的舊一般怪（連同遭遇列與技能列；非裝備的掉落併進地點的掉落表或稀有怪）：`monster-113`、`monster-114`、`monster-115`、`monster-116`、`monster-117`、`monster-118`、`monster-119`、`monster-120`、`monster-121`、`monster-122`、`monster-124`、`monster-125`、`monster-126`、`monster-127`、`monster-193`、`monster-255`、`monster-292`、`monster-332`
 - 天空之城（地點 12）的舊一般怪（連同遭遇列與技能列；非裝備的掉落併進地點的掉落表或稀有怪）：`monster-160`、`monster-161`、`monster-162`、`monster-163`、`monster-164`、`monster-181`、`monster-182`、`monster-183`、`monster-194`、`monster-195`、`monster-470`、`monster-471`、`monster-472`、`monster-474`、`monster-482`、`monster-484`
 - 最果之島（地點 15）的舊一般怪（連同遭遇列與技能列；非裝備的掉落併進地點的掉落表或稀有怪）：`monster-237`、`monster-238`、`monster-239`、`monster-240`、`monster-241`、`monster-242`、`monster-243`、`monster-244`、`monster-245`、`monster-246`、`monster-247`、`monster-248`、`monster-249`、`monster-250`、`monster-251`、`monster-269`、`monster-294`、`monster-333`、`monster-407`、`monster-409`
+- 全域怪不死小白（連同唯一一列地點 0 的遭遇列與技能列；只掉商店有賣的 50HP回復劑，不併掉落）：`monster-192`
 
 ## 保留的自訂內容
 
