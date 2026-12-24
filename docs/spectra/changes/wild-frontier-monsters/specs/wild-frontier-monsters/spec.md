@@ -113,8 +113,8 @@ The skill parts SHALL allow the three combinations the wild frontier skills use,
 
 #### Scenario: A draining strike that misses heals nothing
 
-- **GIVEN** the same content
-- **WHEN** the strike misses
+- **GIVEN** content built by the test with a monster whose skill has one strike of source `PhysicalDamage`, damage type `Physical`, with the same `onHit` `Restore`, and the monster has lost hit points (a magic part always hits, capability `combat-formulas`, so only a physical strike can miss)
+- **WHEN** the monster casts the skill and the strike misses
 - **THEN** the monster recovers nothing
 
 #### Scenario: A physical strike stuns
@@ -127,7 +127,7 @@ The skill parts SHALL allow the three combinations the wild frontier skills use,
 
 - **GIVEN** content built by the test with a monster whose skill has one strike of source `PhysicalDamage`, 45%, `hits` 3
 - **WHEN** the monster casts the skill
-- **THEN** the skill event carries three hits, each computed from 45% of the monster's physical damage
+- **THEN** the skill event is followed by three attack events, each computed from 45% of the monster's physical damage
 
 ### Requirement: Drops of the removed monsters stay obtainable in their place
 
