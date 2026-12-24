@@ -300,6 +300,8 @@
 
 ### 解放任務的目標換成提燈侏儒
 
+**測試（使用者 2026-12-24）**：「我覺得那個測試也不用，解放任務的目標也只是暫定的，要測的應該不是解放任務的內容」。所以不寫、也不留釘解放目標的測試：任務 4.2 點名的 `LiberationMissions_TargetTheLanternGnome` 作廢，既有的 `OfficialLiberationContentTests` 裡「目標是第一個地點清單第一隻」那條刪掉。內容仍換成 monster-1045（舊目標會被移除），「目標遇得到」由載入檢查把關；完成後能不能解放由用測試內容的 `CompleteLiberationTests` 等守住。規格「The liberation missions of the magic kingdom」的文字這次不動，留到「正式內容只留結構檢查」的清理一起處理。
+
 `world.json` 裡魔法王國的四個解放任務（2～5 星）擊殺目標是 monster-7 魔女 ×30。規格 region-liberation 規定目標是「該大區第一個地點、一星時遇得到的一隻怪」，3～5 星的 `minimumMonsterLevel`＝那隻怪在該地點遭遇列的 `minimumLevel`＋前一顆星的等級加成。換成 monster-1045 提燈侏儒（只在試鍊洞窟的燈影隧道、Lv 21～22，只有一列，算法沒有歧義）：2 星不寫、3 星 33、4 星 47、5 星 64。規格 region-liberation 的條文是通則，不用改。
 
 ### 全域怪 monster-192 不死小白移除
