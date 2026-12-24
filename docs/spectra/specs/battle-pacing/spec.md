@@ -458,79 +458,31 @@ On the adventure screen every action's animation SHALL begin when its event is p
 - **THEN** the hero's last swing lands at 2.558, and from 2.725 the hero shows its hit frame whether or not its return had finished
 
 ---
-### Requirement: The adventure screen counts down to the next fight
-
-While an interval event is being played the adventure screen SHALL show a plate between the hero and the monster's place reading 「下一場」 with the seconds left, starting from the event's wait and decreasing by one each second. The plate SHALL be removed when the next encounter, NPC encounter or rest is played. The plate SHALL NOT be shown while a rest plate is shown. Whenever everything received has been played, the wait that closes it has run out and nothing further is queued, the screen SHALL request an advance at once instead of waiting for the next polling interval, so that the next encounter follows the countdown; the polling interval remains as the fallback.
-
-#### Scenario: Counting down after a monster is defeated
-
-- **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
-- **THEN** the plate shows 「下一場」 and 5, shows 4 one second later, and is gone when the next encounter is played
-
-#### Scenario: The wait is played in full across two responses
-
-- **WHEN** one advance response ends with an interval event with a wait of 5 seconds and the next response, already received, begins with an encounter
-- **THEN** that encounter is played 5 seconds after the interval event, not sooner
-
-#### Scenario: The next fight is fetched when the countdown ends
-
-- **WHEN** the last event received is an interval with a wait of 5 seconds, nothing else is queued, and the next polling interval is 4 seconds after that wait ends
-- **THEN** an advance is sent when the wait ends and the encounter from that response is played without waiting for the polling interval
-
-#### Scenario: A defeated hero sees only the rest plate
-
-- **WHEN** the hero falls and the rest event is played
-- **THEN** the rest plate counts down from 20 and no 「下一場」 plate is shown
-
-
-<!-- @trace
-source: battle-pacing
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/ui/feedback/FailurePopup.css
-  - frontend/src/assets/inn/parchment-formal.webp
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/assets/inn/parchment-certificate.webp
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - frontend/src/ui/feedback/Popup.css
-tests:
-  - frontend/src/ui/stage/screenImages.test.ts
--->
-
----
 ### Requirement: A move keeps the wait in view
 
-The response of a successful move (`PUT /api/world/location`) SHALL report the wait the character is still in: the seconds left until the next encounter can begin (0 when there is none), and, when the settlement done by the move itself ended in an interval or a rest, that event. Moving SHALL NOT shorten or restart the wait. Every rest event SHALL say whether the character was defeated when the rest began, and the adventure screen SHALL show the fallen hero and the defeat wording of the rest plate from that value, not from an earlier event.
+The response of a successful move (`PUT /api/world/location`) SHALL report the wait the character is still in: the seconds left until the next encounter can begin (0 when there is none), and, when the settlement done by the move itself ended in an interval or a rest, that event. Moving SHALL NOT shorten or restart the wait. Every rest event SHALL say whether the character was defeated when the rest began, and the adventure screen SHALL take the defeat wording of the rest plate from that value, not from an earlier event.
 
-After a successful move the adventure screen SHALL keep counting down while seconds are left: it SHALL show the plate of the wait event reported by the move, or, when the move reports none, of the last interval or rest event the screen had received before the move (whether already played or still queued), starting from the seconds left reported by the move. When neither is known it SHALL show the 「下一場」 plate. A hero who is resting after a defeat SHALL stay shown as fallen. When no seconds are left the stage SHALL show no plate. When the seconds left after a move run out, the screen SHALL request an advance at once instead of waiting for the next polling interval, and the plate SHALL NOT count below 1.
+After a successful move the adventure screen SHALL keep the wait while seconds are left, taking the wait event reported by the move, or, when the move reports none, the last interval or rest event the screen had received before the move (whether already played or still queued). When that event is a rest, the screen SHALL show its rest plate counting down from the seconds left reported by the move, with the bed in the hero's place whether or not the rest follows a defeat (see the `adventure-screen` capability's "A resting hero is shown as a bed"). When it is an interval, or when neither is known, the stage SHALL show no plate and the hero marches. When no seconds are left the stage SHALL show no plate. When the seconds left after a move run out, the screen SHALL request an advance at once instead of waiting for the next polling interval, and a rest plate SHALL NOT count below 1.
 
 #### Scenario: Moving while resting after a defeat
 
 - **WHEN** the hero falls, the rest plate has counted down from 20 to 12, and the player moves to another place successfully
-- **THEN** the move response reports 12 seconds left, the stage shows the new location with no monster, the hero is still shown as fallen, and the rest plate continues from 12
+- **THEN** the move response reports 12 seconds left, the stage shows the new location with no monster, the bed is shown in the hero's place, and the rest plate continues from 12
 
 #### Scenario: Moving while waiting for the next fight
 
-- **WHEN** the 「下一場」 plate shows 3 and the player moves to another place successfully
-- **THEN** the 「下一場」 plate continues from 3 at the new location
+- **WHEN** 3 seconds of an interval are left and the player moves to another place successfully
+- **THEN** the new location shows no plate, the hero marches, and an advance is sent when those 3 seconds end
 
 #### Scenario: The move itself settles a lost fight
 
 - **WHEN** the move settles a fight the screen never received, the character falls in it, and that fight and its rest end 22 seconds after the move
-- **THEN** the move response reports 22 seconds left together with that rest event, and the stage shows the fallen hero and the rest plate counting down from 22
+- **THEN** the move response reports 22 seconds left together with that rest event, and the stage shows the bed and the rest plate "倒下了" counting down from 22
 
 #### Scenario: The next fight follows the countdown after a move
 
-- **WHEN** the player moves with 12 seconds left and the next polling interval is 9 seconds after those 12 seconds end
-- **THEN** an advance is sent when the 12 seconds end, the next encounter is played from that response, and the plate never shows 0
+- **WHEN** the player moves with 12 seconds of a rest left and the next polling interval is 9 seconds after those 12 seconds end
+- **THEN** an advance is sent when the 12 seconds end, the next encounter is played from that response, and the rest plate never shows 0
 
 #### Scenario: A rest event says whether it follows a defeat
 
@@ -541,28 +493,6 @@ After a successful move the adventure screen SHALL keep counting down while seco
 
 - **WHEN** the player moves and the move response reports 0 seconds left
 - **THEN** the stage shows no plate until the next encounter
-
-<!-- @trace
-source: battle-pacing
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/ui/feedback/FailurePopup.css
-  - frontend/src/assets/inn/parchment-formal.webp
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/assets/inn/parchment-certificate.webp
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - frontend/src/ui/feedback/Popup.css
-tests:
-  - frontend/src/ui/stage/screenImages.test.ts
--->
 
 ---
 ### Requirement: The wait in progress is remembered and reported on every settlement
@@ -614,17 +544,17 @@ code:
 ---
 ### Requirement: The adventure screen resumes a wait it did not see begin
 
-When a response to the adventure screen's settlement on entry, on returning to the foreground or on polling carries no events and reports seconds left, the screen SHALL show the wait as it does after a move: the plate of the reported wait event, or the 「下一場」 plate when none is reported, counting down from the seconds left and never below 1, with the hero shown as fallen when the reported rest follows a defeat. A summary line or a mercenary report carried by the same response SHALL be written to the log and SHALL NOT keep the wait from being shown. When those seconds run out the screen SHALL request an advance at once. A response that carries events SHALL be played as before, regardless of these fields.
+When a response to the adventure screen's settlement on entry, on returning to the foreground or on polling carries no events and reports seconds left, the screen SHALL show the wait as it does after a move: when the reported wait event is a rest, its rest plate counting down from the seconds left and never below 1, with the bed in the hero's place; when it is an interval or none is reported, no plate, with the hero marching. A summary line or a mercenary report carried by the same response SHALL be written to the log and SHALL NOT keep the wait from being shown. When those seconds run out the screen SHALL request an advance at once. A response that carries events SHALL be played as before, regardless of these fields.
 
 #### Scenario: Returning to the adventure while resting after a defeat
 
 - **WHEN** the hero falls, the player goes back to town and enters the adventure screen again with 12 seconds of the rest left
-- **THEN** the stage shows the fallen hero and the rest plate counting down from 12, and an advance is sent when it ends
+- **THEN** the stage shows the bed and the rest plate "倒下了" counting down from 12, and an advance is sent when it ends
 
 #### Scenario: Returning while waiting for the next fight
 
 - **WHEN** the adventure screen is entered with 3 seconds of an interval left
-- **THEN** the 「下一場」 plate counts down from 3
+- **THEN** no plate is shown, the hero marches, and an advance is sent when those 3 seconds end
 
 #### Scenario: A response with events ignores the reported wait
 
@@ -634,71 +564,12 @@ When a response to the adventure screen's settlement on entry, on returning to t
 #### Scenario: Entering with only a summary to show
 
 - **WHEN** the adventure screen is entered after 5 minutes away, and the response carries no events, a summary of 30 fights and 4 seconds left of an interval
-- **THEN** the log gains the summary line, the 「下一場」 plate counts down from 4, and an advance is sent when it ends
+- **THEN** the log gains the summary line, no plate is shown, and an advance is sent when those 4 seconds end
 
 #### Scenario: Entering while an idle battle is under way
 
 - **WHEN** the adventure screen is entered while the last idle battle has 3 seconds to go before its interval of 5 seconds
-- **THEN** no part of that battle is played, the 「下一場」 plate counts down from 8, and an advance is sent when it ends
-
-
-<!-- @trace
-source: adventure-entry-without-replay
-updated: 2026-12-10
-code:
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/useAdventureLoop.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - README.md
-tests:
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
--->
+- **THEN** no part of that battle is played, no plate is shown, and an advance is sent when those 8 seconds end
 
 ---
 ### Requirement: Idle waits are one and a half times as long
@@ -1048,3 +919,28 @@ tests:
   - frontend/src/api/companionData.test.ts
   - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
+
+---
+### Requirement: The next fight is requested when the wait ends, without a countdown plate
+
+While an interval is being played the adventure screen SHALL NOT show a plate counting down to the next fight; the hero marches, as the `adventure-screen` capability's "Marching between fights" says. The only countdown on the stage is the rest plate's. Whenever everything received has been played, the wait that closes it has run out and nothing further is queued, the screen SHALL request an advance at once instead of waiting for the next polling interval, so that the next encounter follows the wait; the polling interval remains as the fallback.
+
+#### Scenario: No plate after a monster is defeated
+
+- **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
+- **THEN** no countdown plate is shown at any moment until the next encounter is played
+
+#### Scenario: The wait is played in full across two responses
+
+- **WHEN** one advance response ends with an interval event with a wait of 5 seconds and the next response, already received, begins with an encounter
+- **THEN** that encounter is played 5 seconds after the interval event, not sooner
+
+#### Scenario: The next fight is fetched when the wait ends
+
+- **WHEN** the last event received is an interval with a wait of 5 seconds, nothing else is queued, and the next polling interval is 4 seconds after that wait ends
+- **THEN** an advance is sent when the wait ends and the encounter from that response is played without waiting for the polling interval
+
+#### Scenario: A defeated hero sees only the rest plate
+
+- **WHEN** the hero falls and the rest event is played
+- **THEN** the rest plate counts down from 20 and no other countdown is shown
