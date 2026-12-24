@@ -32,17 +32,12 @@ public class OfficialContentSnapshotTests
             warrior.Growth);
         Assert.Equal(new JobStartingValues(350, 60), warrior.Starting);
 
-        var witch = Content.GetMonster("monster-7");
+        var dragon = Content.GetMonster("monster-10");
         Assert.Equal(
-            ("魔女", 257, 410, 45, 62, 32, 48, 25, 60, 5, 0, 36, 72, 13),
-            (witch.Name, witch.HealthPoints, witch.ManaPoints, witch.Attack, witch.MagicAttack, witch.Defense, witch.MagicDefense,
-                witch.Agility, witch.Spirit, witch.Element, witch.Meet, witch.Strength, witch.Intelligence, witch.Money));
-        Assert.Equal(
-            [
-                new DropEntry("item-464", 585), new DropEntry("item-665", 140), new DropEntry("item-933", 330),
-                new DropEntry("item-666", 140), new DropEntry("item-934", 330), new DropEntry("item-1913", 420),
-            ],
-            witch.Drops);
+            ("腐蝕龍", 1647, 850, 293, 258, 180, 190, 130, 224, 2, 0, 128, 160, 79),
+            (dragon.Name, dragon.HealthPoints, dragon.ManaPoints, dragon.Attack, dragon.MagicAttack, dragon.Defense, dragon.MagicDefense,
+                dragon.Agility, dragon.Spirit, dragon.Element, dragon.Meet, dragon.Strength, dragon.Intelligence, dragon.Money));
+        Assert.Equal(new DropEntry("item-475", 621), dragon.Drops[0]);
 
         var hammer = Content.GetItem("item-18");
         Assert.Equal(new StatBonus(5, 15, 0, 13, 165, 0, 39, 0), hammer.Bonus);

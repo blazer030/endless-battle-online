@@ -52,10 +52,10 @@ describe("real content", () => {
   test("ToTables_EncountersNameTheirPlaceAndMonster", () => {
     expect(realFiles.size).toBe(13)
     const encounters = tableOf(toTables(realFiles), "encounters")
-    const first = rowWhere(encounters, "monsterId", "monster-7")
+    const first = rowWhere(encounters, "monsterId", "monster-10")
 
-    expect(first[column(encounters, "placeId（名稱）")]).toBe("試鍊洞窟")
-    expect(first[column(encounters, "monsterId（名稱）")]).toBe("魔女")
+    expect(first[column(encounters, "placeId（名稱）")]).toBe("迷霧森林")
+    expect(first[column(encounters, "monsterId（名稱）")]).toBe("腐蝕龍")
     expect(fromTables(toTables(realFiles), realFiles).get("encounters.json")).toBe(
       realFiles.get("encounters.json"),
     )
@@ -113,7 +113,7 @@ describe("real content", () => {
   test("FromTables_TypedMinimumStarsAreAddedToThatRowOnly", () => {
     const tables = toTables(realFiles)
     const encounters = tableOf(tables, "encounters")
-    rowWhere(encounters, "monsterId", "monster-7")[column(encounters, "minimumStars")] = 3
+    rowWhere(encounters, "monsterId", "monster-10")[column(encounters, "minimumStars")] = 3
 
     const after = fromTables(tables, realFiles).get("encounters.json") ?? ""
 
@@ -160,13 +160,13 @@ describe("real content", () => {
   test("FromTables_ChangedCellRewritesOnlyThatRecord", () => {
     const tables = toTables(realFiles)
     const monsters = tableOf(tables, "monsters")
-    rowWhere(monsters, "id", "monster-7")[column(monsters, "healthPoints")] = 999
+    rowWhere(monsters, "id", "monster-10")[column(monsters, "healthPoints")] = 999
 
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
 
     const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
     expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"id": "monster-7"')
+    expect(changed[0]).toContain('"id": "monster-10"')
     expect(changed[0]).toContain('"healthPoints": 999,')
   })
 
@@ -177,7 +177,7 @@ describe("real content", () => {
     const items = tableOf(tables, "items")
 
     expect(monsters.headers).toEqual(expect.arrayContaining(["rarity", "hatchable"]))
-    expect(rowWhere(monsters, "id", "monster-8")[column(monsters, "rarity")]).toBeNull()
+    expect(rowWhere(monsters, "id", "monster-13")[column(monsters, "rarity")]).toBeNull()
     expect(rowWhere(items, "id", "region-egg-3")[column(items, "eggPlaceId")]).toBe(3)
   })
 
@@ -185,13 +185,13 @@ describe("real content", () => {
   test("FromTables_TypedRarityRewritesOnlyThatMonster", () => {
     const tables = toTables(realFiles)
     const monsters = tableOf(tables, "monsters")
-    rowWhere(monsters, "id", "monster-8")[column(monsters, "rarity")] = "Rare"
+    rowWhere(monsters, "id", "monster-13")[column(monsters, "rarity")] = "Rare"
 
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
 
     const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
     expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"id": "monster-8"')
+    expect(changed[0]).toContain('"id": "monster-13"')
     expect(changed[0]).toContain('"rarity": "Rare"')
     expect(changed[0]).not.toContain("hatchable")
   })
@@ -200,8 +200,8 @@ describe("real content", () => {
   test("FromTables_MonsterExperienceIsAColumn", () => {
     const tables = toTables(realFiles)
     const monsters = tableOf(tables, "monsters")
-    expect(rowWhere(monsters, "id", "monster-7")[column(monsters, "experience")]).toBe(257)
-    rowWhere(monsters, "id", "monster-7")[column(monsters, "experience")] = 20
+    expect(rowWhere(monsters, "id", "monster-10")[column(monsters, "experience")]).toBe(3358)
+    rowWhere(monsters, "id", "monster-10")[column(monsters, "experience")] = 20
 
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
 
@@ -231,9 +231,9 @@ describe("real content", () => {
 
   test("ToTables_NameColumnsShowWhatTheIdsPointTo", () => {
     const drops = tableOf(toTables(realFiles), "monsters.drops")
-    const first = rowWhere(drops, "$parent", "monster-7")
+    const first = rowWhere(drops, "$parent", "monster-10")
 
-    expect(first[column(drops, "$parent（名稱）")]).toBe("魔女")
+    expect(first[column(drops, "$parent（名稱）")]).toBe("腐蝕龍")
     expect(typeof first[column(drops, "itemId（名稱）")]).toBe("string")
   })
 
@@ -249,7 +249,7 @@ describe("real content", () => {
     const tables = toTables(realFiles)
     const drops = tableOf(tables, "monsters.drops")
     const row: (string | number | boolean | null)[] = drops.headers.map(() => null)
-    row[column(drops, "$parent")] = "monster-7"
+    row[column(drops, "$parent")] = "monster-10"
     row[column(drops, "itemId")] = "item-1"
     row[column(drops, "dropRarity")] = 5
     drops.rows.push(row)
@@ -257,7 +257,7 @@ describe("real content", () => {
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
 
     const monster = JSON.parse(after).monsters.find(
-      (entry: { id: string }) => entry.id === "monster-7",
+      (entry: { id: string }) => entry.id === "monster-10",
     )
     expect(monster.drops.at(-1)).toEqual({ itemId: "item-1", dropRarity: 5 })
   })

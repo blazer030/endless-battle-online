@@ -296,13 +296,13 @@ public class WogImportTests
     [Fact]
     public void Monsters_KeepOriginalValues()
     {
-        var witch = Content.GetMonster("monster-7");
+        var dragon = Content.GetMonster("monster-10");
 
-        Assert.Equal(("魔女", 257, 5), (witch.Name, witch.HealthPoints, witch.Element));
-        Assert.Contains(new DropEntry("item-464", 585), witch.Drops);
+        Assert.Equal(("腐蝕龍", 1647, 2), (dragon.Name, dragon.HealthPoints, dragon.Element));
+        Assert.Equal(new DropEntry("item-475", 621), dragon.Drops[0]);
         Assert.Equal(
-            [new EncounterRow(2, 2, "monster-7", 1, 1), new EncounterRow(2, 4, "monster-7", 1, 1)],
-            Content.AllEncounters.Where(row => row.MonsterId == "monster-7"));
+            [new EncounterRow(4, 2, "monster-10", 1, 1)],
+            Content.AllEncounters.Where(row => row.MonsterId == "monster-10"));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
@@ -318,7 +318,7 @@ public class WogImportTests
 
         Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
         Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
-        Assert.Equal(60, Content.GetMonster("monster-7").Spirit);
+        Assert.Equal(224, Content.GetMonster("monster-10").Spirit);
     }
 
     [Fact]
@@ -343,10 +343,10 @@ public class WogImportTests
     [Fact]
     public void Import_MonsterSkills_MatchOriginal()
     {
-        Assert.Equal(("skill-107", 3, 11), Row(Assert.Single(Content.GetMonster("monster-7").Skills)));
+        Assert.Equal(("skill-88", 2, 8), Row(Assert.Single(Content.GetMonster("monster-10").Skills)));
         // 魔盾-水 原版寫 Lv2，本作只有 1 級
         Assert.Equal(("skill-198", 1, 11), Row(Assert.Single(Content.GetMonster("monster-137").Skills)));
-        Assert.Equal(("skill-235", 1, 7), Row(Assert.Single(Content.GetMonster("monster-114").Skills)));
+        Assert.Equal(("skill-235", 1, 8), Row(Assert.Single(Content.GetMonster("monster-205").Skills)));
         Assert.Equal(("skill-1", 3, 17), Row(Assert.Single(Content.GetMonster("monster-190").Skills, skill => skill.Skill.Name == "爆氣")));
         Assert.Contains("| 190 | 怒神像 | 技能 爆氣 Lv1 rate 12", Gaps);
         // 移除的 monster-473、monster-475、monster-476、monster-483、monster-485、monster-490 原本各有 3 招，monster-479、monster-480、monster-481 各有 3、3、2 招

@@ -144,18 +144,18 @@ public class OfficialSkillTests
     }
 
     // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
-    // 只有發動率取代機率。怪物 7 的暗月之曲（skill-107，發動率 11）、勝利者之劍的無我（skill-132，發動率 10）都是攻擊技能
+    // 只有發動率取代機率。腐蝕龍（monster-10）的要害狙擊（skill-88，發動率 8）是輔助技能，勝利者之劍的無我（skill-132，發動率 10）是攻擊技能
     [Fact]
     public void Monster_and_weapon_skills_take_the_role_of_the_skill_they_name()
     {
         var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var monsterSkill = content.GetMonster("monster-7").Skills.Single(equipped => equipped.Skill.Id == "skill-107");
+        var monsterSkill = content.GetMonster("monster-10").Skills.Single(equipped => equipped.Skill.Id == "skill-88");
         var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], content.GetItem("item-1825").WeaponSkill, content.GetSkill));
 
-        foreach (var (equipped, rate) in new[] { (monsterSkill, 11), (weaponSkill, 10) })
+        foreach (var (equipped, role, rate) in new[] { (monsterSkill, SkillRole.Support, 8), (weaponSkill, SkillRole.Attack, 10) })
         {
             var named = content.GetSkill(equipped.Skill.Id);
-            Assert.Equal((SkillRole.Attack, SkillRole.Attack), (named.Role, equipped.Skill.Role));
+            Assert.Equal((role, role), (named.Role, equipped.Skill.Role));
             Assert.Equal(named.Levels.Select(level => level.Cooldown), equipped.Skill.Levels.Select(level => level.Cooldown));
             Assert.All(equipped.Skill.Levels, level => Assert.Equal(rate, level.Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent));
         }
