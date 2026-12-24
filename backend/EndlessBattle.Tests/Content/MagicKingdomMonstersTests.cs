@@ -286,7 +286,7 @@ public class MagicKingdomMonstersTests
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88 + 10 - 12, 706 - 140 + 15 - 21, 532 - 132 + 8 - 13, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 20 - 12, 706 - 140 + 30 - 21, 532 - 132 + 14 - 13, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }

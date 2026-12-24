@@ -559,6 +559,21 @@
     {"placeId": 2, "subPlace": 4, "monsterId": "monster-1051", "minimumLevel": 24, "maximumLevel": 25},
     {"placeId": 2, "subPlace": 4, "monsterId": "monster-1052", "minimumLevel": 24, "maximumLevel": 25},
     {"placeId": 2, "subPlace": 2, "monsterId": "monster-1053", "minimumLevel": 22, "maximumLevel": 23},
-    {"placeId": 2, "subPlace": 4, "monsterId": "monster-1053", "minimumLevel": 24, "maximumLevel": 25}
+    {"placeId": 2, "subPlace": 4, "monsterId": "monster-1053", "minimumLevel": 24, "maximumLevel": 25},
+    {"placeId": 8, "subPlace": 1, "monsterId": "monster-1054", "minimumLevel": 26, "maximumLevel": 27},
+    {"placeId": 8, "subPlace": 1, "monsterId": "monster-1055", "minimumLevel": 26, "maximumLevel": 27},
+    {"placeId": 8, "subPlace": 2, "monsterId": "monster-1055", "minimumLevel": 27, "maximumLevel": 28},
+    {"placeId": 8, "subPlace": 1, "monsterId": "monster-1056", "minimumLevel": 26, "maximumLevel": 27},
+    {"placeId": 8, "subPlace": 2, "monsterId": "monster-1056", "minimumLevel": 27, "maximumLevel": 28},
+    {"placeId": 8, "subPlace": 2, "monsterId": "monster-1057", "minimumLevel": 27, "maximumLevel": 28},
+    {"placeId": 8, "subPlace": 2, "monsterId": "monster-1058", "minimumLevel": 27, "maximumLevel": 28},
+    {"placeId": 8, "subPlace": 3, "monsterId": "monster-1058", "minimumLevel": 28, "maximumLevel": 29},
+    {"placeId": 8, "subPlace": 3, "monsterId": "monster-1059", "minimumLevel": 28, "maximumLevel": 29},
+    {"placeId": 8, "subPlace": 3, "monsterId": "monster-1060", "minimumLevel": 28, "maximumLevel": 29},
+    {"placeId": 8, "subPlace": 4, "monsterId": "monster-1060", "minimumLevel": 29, "maximumLevel": 30},
+    {"placeId": 8, "subPlace": 4, "monsterId": "monster-1061", "minimumLevel": 29, "maximumLevel": 30},
+    {"placeId": 8, "subPlace": 4, "monsterId": "monster-1062", "minimumLevel": 29, "maximumLevel": 30},
+    {"placeId": 8, "subPlace": 3, "monsterId": "monster-1063", "minimumLevel": 28, "maximumLevel": 29},
+    {"placeId": 8, "subPlace": 4, "monsterId": "monster-1063", "minimumLevel": 29, "maximumLevel": 30}
   ]
 }
