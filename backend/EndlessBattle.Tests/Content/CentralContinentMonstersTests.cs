@@ -45,23 +45,6 @@ public class CentralContinentMonstersTests
         Assert.Equal((SkillResource.HitPoints, (double?)15, (double?)null), (heal.Resource, heal.PercentOfMaximum, heal.PercentOfDamage));
     }
 
-    private static string Scaled(IEnumerable<SkillScaling> scaling) => string.Join("+", scaling.Select(term => $"{term.Basis}×{term.Ratio}"));
-
-    private static string Part(SkillEffect effect) => effect switch
-    {
-        StatChangeEffect change => $"{change.Target} {change.Stat} {change.Percent}% {change.Rounds} rounds",
-        DamageOverTimeEffect overTime => $"DamageOverTime {Scaled(overTime.Scaling)} {overTime.Rounds} rounds" + (overTime.Layers is null ? "" : " layers"),
-        RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} {Scaled(overTime.Scaling ?? [])} {overTime.Rounds} rounds",
-        RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfMaximum}% of maximum",
-        _ => effect.GetType().Name,
-    };
-
-    // 一級的出手與效果：出手寫「來源 傷害種類 百分比×下數」，命中後的效果接在「on hit」後面
-    private static string Parts(SkillLevel level) => string.Join(", ",
-        level.Strikes.Select(strike => $"{strike.Source} {strike.DamageType} {strike.Percent}%×{strike.Hits}"
-            + (strike.OnHit.Count == 0 ? "" : " on hit " + string.Join(" and ", strike.OnHit.Select(Part))))
-        .Concat(level.Effects.Select(Part)));
-
     // 規格「attack skills by level」「support skills by level」「descriptions」：每招 3 級、主動、出手前、金額 0、機率 100、消耗 SP、冷卻每一級相同
     [Theory]
     [InlineData("skill-1001", "毒牙", SkillRole.Attack, 6, 4, 0, "帶毒的一咬，毒會在體內留上一陣子。",
@@ -113,7 +96,7 @@ public class CentralContinentMonstersTests
             Assert.Equal(role == SkillRole.Attack, level.Strikes.Count == 1);
             Assert.All(level.Strikes, strike => Assert.Empty(strike.Modifiers));
         });
-        Assert.Equal([levelOne, levelTwo, levelThree], skill.Levels.Select(Parts));
+        Assert.Equal([levelOne, levelTwo, levelThree], skill.Levels.Select(SkillPartText.Of));
     }
 
     // 規格「No job teaches them」
