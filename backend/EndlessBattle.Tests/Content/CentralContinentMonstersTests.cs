@@ -108,7 +108,7 @@ public class CentralContinentMonstersTests
         var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
 
         Assert.All(Enumerable.Range(1001, 11), number => Assert.Contains($"`skill-{number}`", kept));
-        var redesigned = Content.AllMonsters.Where(monster => CustomContent.IsRedesignedMonster(monster.Id)).ToList();
+        var redesigned = CentralContinentTables.Places.Keys.SelectMany(RedesignedMonstersOf).ToList();
         Assert.Equal(43, redesigned.Count);
         Assert.All(redesigned, monster => Assert.Contains($"`{monster.Id}`", kept));
     }
@@ -278,7 +278,7 @@ public class CentralContinentMonstersTests
     {
         var places = CentralContinentTables.Places.Keys
             .SelectMany(placeId => RedesignedMonstersOf(placeId).Select(monster => (monster.Id, PlaceId: placeId))).ToDictionary(entry => entry.Id, entry => entry.PlaceId);
-        var rows = Content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).ToList();
+        var rows = Content.AllEncounters.Where(row => places.ContainsKey(row.MonsterId)).ToList();
 
         Assert.Equal(62, rows.Count);
         Assert.All(rows, row => Assert.Equal(places[row.MonsterId], row.PlaceId));

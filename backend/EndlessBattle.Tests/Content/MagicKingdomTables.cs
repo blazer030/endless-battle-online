@@ -26,4 +26,56 @@ internal static class MagicKingdomTables
         skill-1029 | 落火 | Attack | 4 | 10 | 0 | 0 | MagicDamage Magic 100%×1 on hit DamageOverTime MagicDamage×{0} 3 rounds | 0.2 0.25 0.3 0.35 0.4 | 枝頭的火星落下，沾上就燒個不停。
         skill-1030 | 放電 | Attack | 5 | 12 | 0 | 0 | MagicDamage Magic 110%×1 on hit Stun {0}% 1 rounds | 25 30 35 40 45 | 水面一亮，電流竄過全身。
         """;
+
+    // 欄位的寫法同 CentralContinentTables，Values 在精神後面多一欄命中值：
+    // 編號 名稱 屬性 HP SP 物理傷害 魔法傷害 物理護甲 魔法護甲 力量 智力 敏捷 精神 命中值 迴避值 物理暴擊值 遇敵率 經驗 金錢（— 是內容不寫）
+    internal static readonly IReadOnlyDictionary<int, CentralContinentTables.PlaceTable> Places = new Dictionary<int, CentralContinentTables.PlaceTable>
+    {
+        // 試鍊洞窟
+        [2] = new(
+            "21-25",
+            """
+            monster-1044 燈影蝙蝠 5 49 80 20 10 11 11 16 16 20 16 — — — 0 65 39
+            monster-1045 提燈侏儒 3 76 80 20 10 11 11 16 16 16 16 — — — 0 89 39
+            monster-1046 書頁怪 0 49 80 11 23 11 11 16 16 16 16 — — — 0 77 39
+            monster-1047 晶礦石人 1 121 60 20 10 31 11 16 16 16 16 — — — 0 116 39
+            monster-1048 礦坑蜥蜴 1 75 60 26 13 5 5 16 16 16 16 — — — 0 106 39
+            monster-1049 擬態寶箱 0 75 80 20 10 11 11 15 15 7 15 — — 31 0 94 39
+            monster-1050 地道腐屍 6 119 80 16 8 11 11 15 15 15 15 — — — 0 110 39
+            monster-1051 空洞魔女 3 74 80 13 25 11 11 15 15 15 15 — — — 0 110 38
+            monster-1052 試鍊石牛 1 85 60 23 11 12 12 18 18 18 18 — — — 0 114 38
+            monster-1053 喚獸師 0 164 110 10 20 11 11 15 15 15 25 — — — 85 522 135
+            """,
+            """
+            1 21-22 monster-1044
+            1 21-22 monster-1045
+            1 21-22 monster-1046
+            2 22-23 monster-1046
+            2 22-23 monster-1047
+            2 22-23 monster-1048
+            2 22-23 monster-1053
+            3 23-24 monster-1044
+            3 23-24 monster-1048
+            3 23-24 monster-1049
+            3 23-24 monster-1050
+            4 24-25 monster-1050
+            4 24-25 monster-1051
+            4 24-25 monster-1052
+            4 24-25 monster-1053
+            """,
+            """
+            monster-1044 skill-1012 1 35
+            monster-1045 skill-1013 1 35
+            monster-1046 skill-1014 1 35
+            monster-1049 skill-1015 1 30
+            monster-1050 skill-1016 1 40
+            monster-1051 skill-1017 1 35
+            monster-1053 skill-1018 1 30
+            monster-1053 skill-1007 1 30
+            """,
+            "monster-1053",
+            """
+            item-287:1008
+            """),
+    };
 }

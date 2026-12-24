@@ -399,6 +399,14 @@
     {"monsterId": "monster-1033", "skillId": "skill-1009", "level": 1, "rate": 30},
     {"monsterId": "monster-1038", "skillId": "skill-1010", "level": 1, "rate": 60},
     {"monsterId": "monster-1041", "skillId": "skill-1001", "level": 1, "rate": 30},
-    {"monsterId": "monster-1043", "skillId": "skill-1011", "level": 1, "rate": 35}
+    {"monsterId": "monster-1043", "skillId": "skill-1011", "level": 1, "rate": 35},
+    {"monsterId": "monster-1044", "skillId": "skill-1012", "level": 1, "rate": 35},
+    {"monsterId": "monster-1045", "skillId": "skill-1013", "level": 1, "rate": 35},
+    {"monsterId": "monster-1046", "skillId": "skill-1014", "level": 1, "rate": 35},
+    {"monsterId": "monster-1049", "skillId": "skill-1015", "level": 1, "rate": 30},
+    {"monsterId": "monster-1050", "skillId": "skill-1016", "level": 1, "rate": 40},
+    {"monsterId": "monster-1051", "skillId": "skill-1017", "level": 1, "rate": 35},
+    {"monsterId": "monster-1053", "skillId": "skill-1018", "level": 1, "rate": 30},
+    {"monsterId": "monster-1053", "skillId": "skill-1007", "level": 1, "rate": 30}
   ]
 }

@@ -21,7 +21,7 @@ public class MonsterRosterTests
     public void Roster_CoversEveryPlace()
     {
         // 中央大陸怪物重做：加了 43 隻、移除 84 隻（規格 central-continent-monsters）
-        Assert.Equal(355 + 43 - 84, RegularMonsters.Count());
+        Assert.Equal(355 + 43 - 84 + 10, RegularMonsters.Count());
         Assert.All(Content.AllMonsters, monster => Assert.False(CustomContent.IsCustom(monster.Id)));
 
         foreach (var place in Content.AllPlaces)

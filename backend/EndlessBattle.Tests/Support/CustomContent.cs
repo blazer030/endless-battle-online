@@ -9,8 +9,8 @@ public static partial class CustomContent
 {
     public static bool IsCustom(string id) => !OriginalId().IsMatch(id);
 
-    // 中央大陸重做的怪物（規格 central-continent-monsters）：編號的樣子和原版一樣，但沒有原版紀錄，和原版對照的測試都要先濾掉
-    public static readonly IReadOnlySet<string> RedesignedMonsterIds = Enumerable.Range(1001, 43).Select(number => $"monster-{number}").ToHashSet();
+    // 中央大陸與魔法王國重做的怪物（規格 central-continent-monsters、magic-kingdom-monsters）：編號的樣子和原版一樣，但沒有原版紀錄，和原版對照的測試都要先濾掉
+    public static readonly IReadOnlySet<string> RedesignedMonsterIds = Enumerable.Range(1001, 83).Select(number => $"monster-{number}").ToHashSet();
 
     public static bool IsRedesignedMonster(string id) => RedesignedMonsterIds.Contains(id);
 

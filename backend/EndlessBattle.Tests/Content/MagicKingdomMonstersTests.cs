@@ -1,6 +1,9 @@
 using EndlessBattle.Api.Endpoints;
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -106,13 +109,118 @@ public class MagicKingdomMonstersTests
         Assert.Null(response.FirstDailyLevel);
     }
 
+    public static TheoryData<int> Places => [.. MagicKingdomTables.Places.Keys];
+
+    private static string[] Lines(string table) => table.Split('\n');
+
+    private static List<MonsterDefinition> RedesignedMonstersOf(int placeId)
+    {
+        var ids = Lines(MagicKingdomTables.Places[placeId].Values).Select(line => line.Split(' ')[0]).ToHashSet();
+        return [.. Content.AllMonsters.Where(monster => ids.Contains(monster.Id))];
+    }
+
+    private static string Written(int? value) => value?.ToString() ?? "—";
+
+    // 規格「the 40 monsters」「values」：沒寫的戰鬥值（含穩定度、穿甲、可否孵化）都由程式算；一般怪不寫稀有度
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Monsters_HaveTheSpecValues(int placeId)
+    {
+        var monsters = RedesignedMonstersOf(placeId);
+
+        Assert.Equal(Lines(MagicKingdomTables.Places[placeId].Values), monsters.Select(monster => string.Join(' ',
+            monster.Id, monster.Name, monster.Element, monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack,
+            monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit,
+            Written(monster.Hit), Written(monster.Evasion), Written(monster.PhysicalCritical), monster.Meet, monster.Experience, monster.Money)));
+        Assert.All(monsters, monster =>
+        {
+            Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable));
+            Assert.All([
+                monster.MagicCritical, monster.PhysicalCriticalResistance, monster.MagicCriticalResistance,
+                monster.MagicResistance, monster.StatusResistance, monster.Stability, monster.ArmorPenetration], Assert.Null);
+        });
+    }
+
+    // 規格「the 58 rows」：新怪物的遭遇列只有這些，別的地點沒有
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void EncounterRows_MatchTheSpecTable(int placeId)
+    {
+        var ids = RedesignedMonstersOf(placeId).Select(monster => monster.Id).ToHashSet();
+        var rows = Content.AllEncounters.Where(row => ids.Contains(row.MonsterId)).ToList();
+
+        Assert.All(rows, row => Assert.Equal(placeId, row.PlaceId));
+        Assert.Equal(
+            Lines(MagicKingdomTables.Places[placeId].Encounters),
+            rows.OrderBy(row => row.SubPlace).ThenBy(row => row.MonsterId, StringComparer.Ordinal)
+                .Select(row => $"{row.SubPlace} {row.MinimumLevel}-{row.MaximumLevel} {row.MonsterId}"));
+    }
+
+    // 規格「the 24 rows」：其他新怪物沒有技能
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void MonsterSkillRows_MatchTheSpecTable(int placeId) =>
+        Assert.Equal(
+            Lines(MagicKingdomTables.Places[placeId].Skills),
+            RedesignedMonstersOf(placeId).SelectMany(monster => monster.Skills.Select(skill =>
+                $"{monster.Id} {skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}")));
+
+    // 規格「levels used」：內容寫第 1 級，怪物每 10 級用高一級，到技能的最高級為止
+    [Theory]
+    [InlineData("monster-1044", 21, "skill-1012", 3)]
+    public void MonsterSkillLevel_FollowsTheMonsterLevel(string monsterId, int monsterLevel, string skillId, int skillLevel)
+    {
+        Assert.Contains(Content.AllEncounters, row => row.MonsterId == monsterId && row.MinimumLevel <= monsterLevel && monsterLevel <= row.MaximumLevel);
+        var skill = Assert.Single(Content.GetMonster(monsterId).AtLevel(monsterLevel).Skills);
+
+        Assert.Equal((skillId, skillLevel), (skill.Skill.Id, skill.Level));
+    }
+
+    // 規格「Rarity and hatching」「drops of the rare monsters」：稀有怪沿用同地點原本稀有怪的非裝備掉落，一般怪沒有自己的掉落
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void RareMonsters_CarryTheirDrops(int placeId)
+    {
+        var table = MagicKingdomTables.Places[placeId];
+        var monsters = RedesignedMonstersOf(placeId);
+        var rare = Assert.Single(monsters, monster => monster.StatedRarity is not null);
+
+        Assert.Equal((table.RareMonster, MonsterRarity.Rare, 85, true), (rare.Id, rare.Rarity, rare.Meet, rare.Hatchable));
+        Assert.Equal(Lines(table.Drops), rare.Drops.Select(drop => $"{drop.ItemId}:{drop.Topr}"));
+        Assert.All(monsters.Where(monster => monster != rare), monster =>
+        {
+            Assert.Equal((MonsterRarity.Common, 0, true), (monster.Rarity, monster.Meet, monster.Hatchable));
+            Assert.Empty(monster.Drops);
+        });
+    }
+
+    // 規格「Recommended levels」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void RecommendedLevels_MatchTheSpec(int placeId)
+    {
+        var recommended = Content.GetPlace(placeId).Recommended;
+
+        Assert.Equal(MagicKingdomTables.Places[placeId].RecommendedLevels, $"{recommended.Minimum}-{recommended.Maximum}");
+    }
+
+    // 規格 wog-content-import「The magic kingdom monsters are listed as kept custom content」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void RedesignedMonsters_AreListedAsKeptCustomContent(int placeId)
+    {
+        var kept = Gaps[Gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
+
+        Assert.All(RedesignedMonstersOf(placeId), monster => Assert.Contains($"`{monster.Id}`", kept));
+    }
+
     // 規格 magic-kingdom-monsters：和 2026-12-23 動工前的數字相差多少
     [Fact]
     public void Totals_ChangeByTheExpectedDifferences()
     {
         // 任務、怪物、遭遇列、怪物技能列、配方、技能
         Assert.Equal(
-            (275 - 275, 402 - 88, 706 - 140, 532 - 132, 193 - 23, 138 + 19),
+            (275 - 275, 402 - 88 + 10, 706 - 140 + 15, 532 - 132 + 8, 193 - 23, 138 + 19),
             (Content.AllMissions.Count, Content.AllMonsters.Count, Content.AllEncounters.Count,
                 Content.AllMonsters.Sum(monster => monster.Skills.Count), Content.AllRecipes.Count, Content.AllSkills.Count));
     }
