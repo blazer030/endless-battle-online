@@ -131,7 +131,7 @@ Background: perfectly flat solid magenta #FF00FF everywhere, one single color, n
 - 存檔：`.design-work/work/battlemock/nb/`，檔名 `bm-place01-far.png`、`bm-place01-mid.png`、`bm-place01-ground.png`
 - 比例：三張都是 21:9（同一個比例，疊起來高度對齊）
 - 參考圖：`.design-work/work/battlemock/bf/1.webp`（現有中央平原水彩背景，只參考景物與配色，畫法改剪紙）
-- 左右無縫接續：圖會左右重複鋪。提示詞要求左右邊緣接得上，但模型做不到完美，匯入時再用工具處理接縫（兩端交疊淡化），所以接縫附近不要放大物件。
+- 左右無縫接續：圖會左右重複鋪。提示詞要求左右邊緣接得上，但模型做不到完美，匯入時再用工具處理接縫（線條對齊後直接相接），所以接縫附近不要放大物件。
 - 三張的高度位置要對得上：遠景地平線約在圖高 60%；中景的山丘頂約在 65%～75%；地面條只占最下面 22%。
 
 ### 遠景（不透明）
@@ -384,7 +384,7 @@ Background (everything above the strip): fully transparent (PNG with a real alph
 6. **腳下影子**：程式畫橢圓影子，不跟白邊一起烤進圖。
 7. **圖上還是畫了白邊或影子**：白邊各格一樣粗、沒黏到鄰格就直接用，跳過第 5 步；粗細不一或黏到鄰格就重產，
    提示詞最後再加一句 `Again: no white outline and no shadow around the figures.`。
-8. **背景**：遠景不透明；中景與地面條照第 1 步驗收；左右接縫在兩端交疊淡化。物件的米白細邊是畫在圖上的，保留。
+8. **背景**：遠景不透明；中景與地面條照第 1 步驗收；左右接縫把右端 260 px 的線條對齊左端後直接相接，不要交疊淡化（2026-12-24 改：淡化會讓山稜線留白痕、草叢有殘影）。做法在 `.design-work/work/battlemock/seamfix/`：`fix.py`（三層）→ `farpaint.py`（遠景接縫重畫）→ `ba.py`（前後對照），成品寬 1914～1915。檢查時把右端 400 px 接到左端 400 px 看，還要三層疊起來看。物件的米白細邊是畫在圖上的，保留。
 
 ## 不用產的（第三輪）
 

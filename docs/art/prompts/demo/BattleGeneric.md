@@ -88,7 +88,8 @@ The figure is the same scale in every cell with the feet on the same baseline, e
 
 - 成品：`.design-work/work/battlemock/generic/out/` 的 `bg-far.webp`、`bg-mid.webp`、`bg-ground.webp`，1914×822；站立線 y 742、視差 0.12／0.35／1，同中央平原。素材庫 `AssetsJBattle1` 的「共用」。
 - 每層各附中央平原同一層當畫風與構圖參考，Codex low，三張並行 50～60 秒，都一次就對。
-- 接縫：提示詞要求兩端 8% 留空、輪廓同高；後製 `generic/bg.py` 把右端 260 px 的線條往左端對齊（最多差 6 px）後直接相接。不用中央平原的兩端淡化，那會留下半透明殘影。
+- 接縫：提示詞要求兩端 8% 留空、輪廓同高；後製 `generic/bg.py` 把右端 260 px 的線條往左端對齊（最多差 6 px）後直接相接。不用兩端淡化，那會留下半透明殘影。
+- 遠景 2026-12-24 改由 `seamfix/fix.py`＋`farpaint.py` 產：線條雖然接上了，左端那段山稜線比右端淡、接的地方有折角，看起來是一道斷差，所以接縫左右各 75 px 的兩條稜線與底色用程式重畫。中央平原三層同日改用同一套（見 `BattleMock.md`）。
 
 ## 遠景（全文）
 
