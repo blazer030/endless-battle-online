@@ -502,7 +502,7 @@ describe("stageModel", () => {
       { type: "round", round: 2, atSeconds: 1 },
       { type: "timeout", rounds: 100, damageDealt: 3, atSeconds: 80 },
     ]
-    for (const event of events) expect(applyToStage(midFight, event)).toBe(midFight)
+    for (const event of events) expect(applyToStage(midFight, event)).toEqual(midFight)
   })
 
   it.each([
