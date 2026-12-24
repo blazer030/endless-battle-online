@@ -25,7 +25,7 @@
 | `MonsterCodexTrial.md` | 中央大陸新怪物的風格樣本（2026-12-22）：草地哥布林的立繪（第一版水彩、第二版照史萊姆改卡通風、第三版照職業立繪改霧面，使用者定第三版）與 5 格貼紙風戰鬥圖（施法格重產），都用 Codex；挑哪隻、參考圖、提示詞原文與後製；手寫 |
 | `MonsterCentral.md` | 中央平原 11 隻新怪物（monster-1001～1011）的立繪與 5 格戰鬥圖（Codex，2026-12-22）：做法、待機高、已知小問題與每張實際送出的全文；哥布林立繪沿用上一份的樣本、戰鬥圖重產 |
 | `MonsterRest.md` | 黑暗沼澤、王者之路、水晶之間 32 隻新怪物（monster-1012～1043）的立繪與 5 格戰鬥圖（Codex，2026-12-22）：各隻造型與動作、範本、修圖提示詞與學到的；由 `.design-work/work/monsters-rest/make_doc.py` 產生 |
-| `MonsterMagic.md` | 魔法王國新怪物（monster-1044 起）的立繪與 5 格戰鬥圖（Codex，2026-12-24 起，目前有試鍊洞窟、幻獸森林、天空之城各 10 隻）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-magic/make_doc.py` 產生 |
+| `MonsterMagic.md` | 魔法王國新怪物（monster-1044 起）的立繪與 5 格戰鬥圖（Codex，2026-12-24 起，試鍊洞窟、幻獸森林、天空之城、最果之島各 10 隻，全部定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-magic/make_doc.py` 產生 |
 | `JobIcons.md` | 備用、不匯入：一階、二階 14 張職業圖示（Codex，2026-12-22；同日決定畫面不再放職業圖示）：圖案、重產原因、提示詞全文；由 `.design-work/work/job-icons/make_doc.py` 產生 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。

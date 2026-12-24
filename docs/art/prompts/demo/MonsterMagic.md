@@ -3,7 +3,7 @@
 清單、屬性、定位與技能在變更 `magic-kingdom-monsters` 的 `design.md`。畫風、規格沿用中央大陸，見 [MonsterCentral.md](MonsterCentral.md) 與 [MonsterRest.md](MonsterRest.md)。分四批：試鍊洞窟、幻獸森林、天空之城、最果之島；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster5` 起；產生器 `.design-work/work/assetlib/monster/build.py cave`）。
-- 狀態：試鍊洞窟（含燈影蝙蝠翅膀統一成兩片）、幻獸森林、天空之城各 10 隻，2026-12-24 使用者定案。最果之島立繪進行中。都還沒匯入 R2，也沒動內容清單。
+- 狀態：四個地點各 10 隻全部定案：試鍊洞窟（含燈影蝙蝠翅膀統一成兩片）、幻獸森林、天空之城 2026-12-24，最果之島 2026-12-25。都還沒匯入 R2，也沒動內容清單。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -33,6 +33,17 @@
 | monster-1068 鐘樓石像 | 使用者：「受擊的時候，左手的位子跑太遠了」；倒下少鼻子，使用者同意補 | 受擊重畫，兩手各在自己那一側（`1068-hit`）；倒下重畫加鼻子（`1068-down-nose`） |
 | monster-1068 鐘樓石像 | 使用者：「鐘樓石像是鏤空的」；整格重畫、縮小鐘之後使用者說「不要改鐘的大小，原本的比較剛好，就是一些黑色的區塊稍微有鏤空就好」 | 不重畫，用 `carve.py` 把原圖鐘後面的黑色區塊挖成透明、留描邊；白邊版用 `hollow.py rim` 讓拱門不被填白 |
 | monster-1073 六翼使者 | 受擊、倒下只看得到四片翅膀，使用者同意換 | 兩格重畫成六片都看得到（`1073-hit-wings`、`1073-down-wings`） |
+| monster-1075 淺灘鱷 | 使用者：「鱷魚倒下的動作好像整體變小」 | 倒下重畫，頭和身體跟待機一樣大（`1075-down-size`） |
+| monster-1077 巡林人馬 | 使用者：「人馬倒下的動作應該是馬的部份跪在地上，人的部微微的前傾」→「人馬跪下的動作這個角度後腳應該只能看到一隻」 | 倒下重畫成跪姿（`1077-down-kneel`），再改成兩隻前腳、一隻後腳（`1077-down-leg`） |
+| monster-1078 人馬戰士 | 立繪原本畫出五隻腳 | 立繪重畫成四隻（`1078-portrait-legs`） |
+| monster-1078 人馬戰士 | 使用者：「拿斧的可以修一下武器長短」→ 用程式接長短之後「揮擊也用單手拿好了」「斧不是直的」「棍子應該會在身體的後面，因為他是用右手拿」 | 揮擊、施法、受擊整格重畫（`1078-att-one`、`1078-cast-str`、`1078-hit-back`），斧寫成一根直的硬物；用 `headreg.py` 把頭對到舊圖的大小 |
+| monster-1078 人馬戰士 | 使用者：倒下的蹄「拿斧的很亂」→「不是要讓他倒下的蹄變成拿箭的，是只說那個動作，他自己原本是比較粗的」→「腳扭的有點怪」 | 倒下重畫（`1078-down-hoof`、`1078-down-thick`、`1078-down-midleg`）：姿勢照巡林人馬，腿和蹄照自己的待機 |
+| monster-1078 人馬戰士 | 使用者：左前大腿「變很細的腿內縮，應該要有點像受擊那樣是延伸出去」→「變太粗了」→ 外側的線要跟膝蓋一樣粗、要接得上 → 兩腿中間的線「不要讓線直接接到腰帶」 | 大腿重畫（`1078-down-thigh`、`1078-down-thigh2`，採用後者），只取前腳貼回線條正常的版本（`swap11.py`）；三處線條用程式修（`swap12.py`～`swap14.py`） |
+| monster-1079 火樹 | 使用者：「火樹撲擊可以變成火焰拳」 | 撲擊重畫，拳頭包著火（`1079-att-fire`） |
+| monster-1080 湖泊電鰻 | 使用者：「鰻魚的鬍子像手，不要有鬍子好了」 | 立繪去掉鬍鬚（`1080-portrait-nowhiskers`），五格也不畫 |
+| monster-1080 湖泊電鰻 | 使用者：「電鰻的施法動作可以換成發體體會發亮」 | 施法重畫成全身發亮（`1080-cast-glow`） |
+| monster-1082 山峰長嘴鷹 | 使用者：「鳥受擊和倒下眼睛周圍的深色都不夠」 | 兩格重畫（`1082-hit-mask`、`1082-down-mask`），只取眼睛周圍，顏色對到待機 |
+| monster-1083 島龜王 | 使用者：「烏龜王的施法動作不是太明顯，反而像是在縮頭，可以考慮跟受擊交換，但要處理表情」 | 施法改成仰頭大吼、受擊改成縮頭（`1083-cast-roar`、`1083-hit-hide`） |
 
 學到的：
 
@@ -46,6 +57,11 @@
 - 立繪的武器先檢查握柄是不是一條直線，立繪歪了五格會跟著歪。
 - 立繪有鏤空的地方，五格的提示詞要寫明那裡是全透明；白邊程式會把封閉的洞填白，要另外留空。
 - 使用者要的是小修時，先用程式只改那一塊，不要整格重畫順便改別的。
+- 人馬類跪倒的姿勢：兩隻前腳折起、後腳只看得到一隻；大腿從腰帶往前伸、到膝蓋才折，不要往內縮。
+- 長柄武器寫成「一根直的硬物」，並寫明哪隻手拿、柄從身體前面還是後面過；歪了就整格重畫，不要用程式接。
+- 借別隻的姿勢當參考時，提示詞要寫明只借姿勢，腿的粗細、毛、蹄照自己的待機。
+- 同一格拿成品反覆重畫，外框線會一次比一次粗；只取要改的那一塊，貼回線條正常的版本。
+- 倒下時武器在地上會把整格的中心拉偏，左右位置要照身體對齊（`place6.py`）。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -81,6 +97,16 @@
 | monster-1071 | 聖堂怨靈 | 265 | 40 |
 | monster-1072 | 殿堂審判者 | 305 |  |
 | monster-1073 | 六翼使者 | 335 | 30 |
+| monster-1074 | 沙灘毛蟹 | 165 |  |
+| monster-1075 | 淺灘鱷 | 170 |  |
+| monster-1076 | 椰影妖精 | 185 | 50 |
+| monster-1077 | 巡林人馬 | 295 |  |
+| monster-1078 | 人馬戰士 | 315 |  |
+| monster-1079 | 火樹 | 310 |  |
+| monster-1080 | 湖泊電鰻 | 130 | 30 |
+| monster-1081 | 深水元素 | 280 | 20 |
+| monster-1082 | 山峰長嘴鷹 | 215 | 80 |
+| monster-1083 | 島龜王（稀有） | 330 |  |
 
 ## 範本
 
@@ -550,6 +576,148 @@ hands: FACE RULE: the head keeps the same shape, size and the same nose as in ce
 (3) cast: floating upright, both arms raised to the sides, the scroll in one hand unrolled and hanging down, empty, all six wings spread to their full width; eyebrows slanted down, mouth open, no light and no effect;
 (4) hit: pushed back to the right, body bent backward, one arm in front of the face without covering it, the wings folded forward a little, halo tilted; eyes squeezed shut drawn as > <, wavy mouth;
 (5) down: sunk to the knees on the ground under the spread-out robe, upper body slumped forward, both hands on the ground, the head low but upright, facing left and the viewer, six wings hanging down limply, three on each side, tips on the ground, the halo tilted behind the head, the closed scroll lying on the ground at the left; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+## 最果之島（`AssetsJMonster8`）
+
+### 沙灘毛蟹（monster-1074）
+
+```text
+name: HAIRY BEACH CRAB
+design: a stubborn, stocky hairy crab standing on a beach, clearly different from an ordinary smooth crab: a wide, low, flat shield-shaped shell in dark olive-brown with three blunt teeth on each side edge, and thick shaggy golden-brown FUR, like big fluffy mittens, around both claws. TWO heavy claws of the SAME size held up in front like a boxer, olive-brown with cream tips, only the fingertips stick out of the fur. EIGHT short sturdy legs, four on each side, all eight visible and clearly separated, each leg with a small tuft of fur and a pointed tip. A simple face on the front of the shell: two eyes on short stalks with slanted eyebrows, a wide grumpy mouth. No seashell, no seaweed, no white shell.
+short: a stocky hairy crab with a wide flat dark olive-brown shell with blunt teeth on its side edges, two heavy claws of the same size with thick shaggy golden-brown fur like big mittens, eight short pointed legs with small tufts of fur, two eyes on short stalks and a grumpy mouth
+hands: CRAB RULE, for every cell: exactly TWO furry claws of the SAME size, one at each side; exactly EIGHT walking legs, FOUR on the left side and FOUR on the right side, all visible and clearly separated so that they can be counted; the same shell, always right side up.
+(1) idle: standing on eight legs, both claws held up in front of its body like a boxer; grumpy, eyebrows slanted down;
+(2) attack: lunging to the left, the claw at the LEFT side of the picture punching far forward to the left with open pincers, the arm of normal length, the other claw held close to the body, the shell tilted a little forward; mouth open, eyebrows slanted down;
+(3) cast: standing tall on straight legs, both claws raised high above the shell to the left and right, pincers wide open, threatening, all the fur bristling; mouth open, eyebrows slanted down;
+(4) hit: pushed back to the right, body tilted backward, both claws thrown up and apart, legs slipping; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, not turned over, the shell flat on the ground, both claws lying limply on the ground in front, one at each side, the eight legs spread limply, four on each side, the two eye stalks drooping; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 淺灘鱷（monster-1075）
+
+```text
+name: SHALLOWS CROCODILE
+design: a bulky, lazy but dangerous crocodile standing on FOUR short thick legs with three round toes each, all four visible, the round belly just above the ground. The HUGE long square-ended snout, about as big as the whole body, points to the left, mouth closed with a few big blunt teeth sticking out at the edge, two nostrils on a bump at the tip. Teal-blue-green skin with a pale cream belly and lower jaw, ONE row of big rounded sand-yellow plates along the back, a short thick tail with the same plates curving up to the right. Heavy half-closed eyes on top of the head with slanted eyebrows. A few drops of wet sand on its feet. Simple smooth surface, no small scales.
+short: a bulky crocodile with a huge long square-ended snout with a few big blunt teeth, teal-blue-green skin, a cream belly and lower jaw, one row of big rounded sand-yellow plates along the back and a short thick tail
+hands: LEG RULE, for every cell: exactly FOUR short thick legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. CROCODILE RULE: the snout has the same length and the same two nostrils in every cell; one row of the same big plates; one tail at the right.
+(1) idle: standing on four short legs, belly just above the ground, tail curved up; lazy dangerous look, mouth closed with teeth sticking out, eyebrows slanted down;
+(2) attack: lunging forward to the left on its four legs, the huge mouth wide open, upper jaw raised, lower jaw down, about to snap, the inside of the mouth dark red with one tongue; tail stretched out behind to the right; eyebrows slanted down;
+(3) cast: standing firmly on four legs, head and snout raised toward the upper left, throat puffed up big and round, bellowing with a half-open mouth, tail raised straight up; eyebrows slanted down;
+(4) hit: pushed back to the right, front legs braced, head thrown back a little, mouth crooked, tail bent; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, not turned over, all four legs spread limply to the sides, the long snout resting on the ground at the left, the tail lying on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 椰影妖精（monster-1076）
+
+```text
+name: COCONUT SHADE SPRITE
+design: a small, sly forest sprite boy hovering in the air, big head and small body. He wears HALF A COCONUT SHELL as a helmet: round, brown, hairy, with the three dark round coconut spots on its front and one small green palm sprout on top. Under it a cheeky face with light brown skin, pointed ears, a small nose, small dark eyes, slanted eyebrows and a crooked grin, short dark-green hair. On his back exactly TWO wings, each made of ONE big palm leaf with five broad feather-like fingers, one on each side. A simple short tunic of woven palm fiber, short brown trousers, bare feet. In the hand nearer to the left edge he holds a small round hand fan made of one green palm leaf. No flowers, no dress.
+short: a small forest sprite boy with half a hairy brown coconut shell with three dark spots and a small green sprout as a helmet, light brown skin, long pointed ears, dark-green hair, two wings each made of one big green palm leaf, a woven palm-fiber tunic, short brown trousers, bare feet and a round green palm-leaf fan
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down; the nose is never missing. SPRITE RULE, for every cell: exactly two arms of normal length, two legs, exactly TWO palm-leaf wings of the same size growing from the back behind the shoulders; the coconut helmet always on the head; the fan is ALWAYS in the hand on the LEFT side of the picture, same size. In cells 1 to 4 he hovers in the air.
+(1) idle: hovering, one knee lifted, the fan held up at the left, wings spread; crooked grin, eyebrows slanted down;
+(2) attack: flying forward to the left, body stretched in a slanting line, swinging the fan forward at the hero, wings swept back to the right; mouth open, eyebrows slanted down;
+(3) cast: hovering upright, the fan raised above the head to the left, the other hand stretched forward to the left with an open palm, both wings spread wide; mouth open, eyebrows slanted down;
+(4) hit: knocked back to the right, body tilted backward, arms and legs flung forward, wings bent; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying face-down flat on the belly on the ground, head at the left and turned so that the face looks at the viewer, right side up, chin on the ground, the nose clearly visible, helmet still on, legs stretched out to the right, both leaf wings spread limply on his back, the fan on the ground next to his hand; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 巡林人馬（monster-1077）
+
+```text
+name: FOREST PATROL CENTAUR
+design: a calm, watchful young female CENTAUR ranger: a human upper body on the front of a small slender horse body. The horse body is dappled light-gray with a cream tail, standing on EXACTLY FOUR slim legs with brown hooves, all four visible and clearly separated. EXACTLY TWO human arms. Big head with a visible nose, short chin-length ash-brown hair, horse ears, small dark eyes, slanted eyebrows, a moss-green hood lying on her shoulders and a short moss-green cape, a modest high-necked long-sleeved brown leather tunic. In the hand nearer to the left edge she holds ONE simple wooden BOW upright, a clean single curve with one straight string; the other hand rests on the strap of a quiver on her back with exactly three green-feathered arrows. The horse body points to the left, the tail to the right.
+short: a young female centaur ranger with chin-length ash-brown hair, gray horse ears, a moss-green cape and hood, a brown leather tunic, a simple wooden bow, a brown quiver with three green-feathered arrows, and a small slender dappled light-gray horse body with a cream tail and brown hooves
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down; the nose is never missing. CENTAUR RULE, for every cell: exactly TWO human arms of normal length and exactly FOUR horse legs, two in front under the human upper body and two behind under the rump, all four visible and clearly separated, never five; one horse tail at the right; legs a little shorter and thicker than in image 2. The bow is ALWAYS in the hand on the LEFT side of the picture, one bow of the same size with one string; the quiver on her back.
+(1) idle: standing on four legs facing left, the bow held upright at the left, the other hand on the quiver strap; calm watchful look, eyebrows slanted down, mouth closed;
+(2) attack: standing with legs apart, shooting to the left: the bow stretched out in front of her at the left, the other hand pulling the string back to her cheek with ONE arrow on it pointing to the left; eyebrows slanted down, mouth closed tight;
+(3) cast: front legs braced, the bow raised and aimed at the upper left, the other hand pulling the string with THREE arrows fanned out on it; mouth open, eyebrows slanted down;
+(4) hit: pushed back to the right, front hooves lifted a little off the ground, hind legs bent, upper body leaning backward, bow arm thrown up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: the horse body lying flat on its belly on the ground, all four legs folded limply beside it, the human upper body sunk forward to the left onto the ground, both arms on the ground, chin on the arms, the face looks at the viewer, right side up, the nose clearly visible, the bow on the ground in front of her; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 人馬戰士（monster-1078）
+
+```text
+name: CENTAUR WARRIOR
+design: a hot-blooded, massive male CENTAUR warrior: a broad muscular human upper body on the front of a heavy, thick draft-horse body. The horse body is dark reddish-brown with a black tail and long shaggy black hair over the big hooves, standing on EXACTLY FOUR thick strong legs, all four visible and clearly separated. EXACTLY TWO human arms. Big square head with a visible broad nose, a wild black mane-like hair standing up along the middle of the head and down the back, a short black beard, small dark eyes, thick slanted eyebrows, tanned skin with one simple red war-paint stripe across the nose. A thick orange-red leather harness with one big round iron shoulder plate, iron bracers, a red saddle cloth with a jagged edge. In the hand nearer to the left edge he holds ONE big battle AXE upright: one straight thick wooden shaft and a single broad iron blade. The horse body points to the left, the tail to the right.
+short: a massive male centaur warrior with a wild black mane-like hair, a short black beard, a broad nose with one red war-paint stripe, tanned skin, an orange-red leather harness, one round iron shoulder plate, iron bracers, a big battle axe, and a heavy dark reddish-brown draft-horse body with a red saddle cloth, a black tail and shaggy black hair over big gray hooves
+hands: FACE RULE: the head keeps the same shape, size and the same nose as in cell 1 in every cell, also when lying down; the nose is never missing. CENTAUR RULE, for every cell: exactly TWO human arms of normal length and exactly FOUR thick horse legs, two in front under the human upper body and two behind under the rump, all four visible and clearly separated, never five; one tail at the right. ONE axe with one perfectly straight shaft and one broad blade, the same size in every cell; the hand on the LEFT side of the picture always holds it. The shoulder plate is on the shoulder at the RIGHT side of the picture.
+(1) idle: standing on four legs facing left, the axe held upright at the left with its end on the ground, the other hand a fist at the hip; fierce look, eyebrows slanted down, mouth closed;
+(2) attack: galloping one step to the left, front legs reaching forward, both hands on the shaft, chopping the axe from above down at the hero on the left, the blade in front of him at the left, his face not covered; mouth open, eyebrows slanted down;
+(3) cast: four legs planted firmly, the axe raised high above the head with one hand, the other arm bent with a clenched fist, chest out, war cry; mouth wide open, eyebrows slanted down;
+(4) hit: pushed back to the right, front legs braced, upper body leaning backward, the axe arm flung to the left, the other arm thrown up; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: the horse body lying flat on its belly on the ground, all four legs folded limply beside it, the human upper body sunk forward to the left onto the ground, both arms on the ground, chin on the ground, the face looks at the viewer, right side up, the nose and the beard clearly visible, the axe lying flat on the ground in front of him; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 火樹（monster-1079）
+
+```text
+name: FIRE TREE
+design: a slow, giant living tree whose crown is made of FIRE: a thick, short, wide trunk of charred dark-brown bark with a few glowing orange cracks, and on top, instead of leaves, ONE big round crown of flames in five large rounded flame shapes, orange outside and yellow inside, shaped like a fluffy treetop. A grumpy old face directly on the trunk: two small dark eyes under heavy bark eyebrows, a big knobbly branch-stump nose, a wide mouth. TWO thick branch arms, each ending in a hand of three wooden fingers, each arm with one small flame leaf. It stands on FOUR thick, stubby roots like feet. Small enough detail, clean big shapes, the flames are solid cartoon shapes, no sparks, no smoke.
+short: a giant living tree with a thick short charred dark-brown trunk with a few glowing orange cracks, a big round crown of solid orange and yellow flames instead of leaves, a grumpy face with heavy bark eyebrows and a branch-stump nose, two thick branch arms with wooden hands and four stubby root feet
+hands: FACE RULE: the face keeps the same place on the trunk and the same branch-stump nose of the same length as in cell 1 in every cell; the nose is never missing. TREE RULE, for every cell: one trunk, one crown of flames of the same shape made of five big rounded flames, exactly two branch arms of normal length starting at the sides of the trunk, each with a hand of three wooden fingers and one small flame leaf, four root feet. The tree always stands upright on its roots.
+(1) idle: standing upright, both arms bent at the sides; grumpy, eyebrows slanted down, mouth closed;
+(2) attack: the whole trunk leaning forward to the left, the arm at the LEFT side of the picture striking forward at the hero with a wooden fist, the other arm swung back; mouth open, eyebrows slanted down;
+(3) cast: standing upright, both arms raised high to the sides with open hands, the flame crown blazing up taller; mouth wide open, eyebrows slanted down;
+(4) hit: the trunk bending backward to the right, both arms flung up, the flame crown blown to the right; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: burned out: the tree is still standing on its roots but the trunk is sunk and bent, the flame crown has gone out: instead only a small low tuft of dark-gray charred branches with two tiny flames left on top, both arms hanging limply to the ground; the nose clearly visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 湖泊電鰻（monster-1080）
+
+```text
+name: LAKE ELECTRIC EEL
+design: a short, CHUBBY, cute electric eel floating in the air as if swimming, shaped like a plump sweet potato: ONE thick smooth body, only about twice as long as it is thick, the big round head at the left takes up almost half of the body, the short tail tapers to the right and bends slightly upward. It does NOT coil and has no long snake body. Deep indigo-blue back, pale yellow belly, one row of four big bright-yellow round spots along the side. ONE long soft wavy fin in light turquoise runs along the back to the tail tip, ONE small round side fin near the head. A wide mouth with two small rounded teeth, no whiskers, no feelers, no arms, small dark eyes with slanted eyebrows. No lightning, no sparks around it.
+short: a short chubby electric eel shaped like a plump sweet potato with a big round head, an indigo-blue back, a pale yellow belly, four big yellow round spots in one row along the side, one wavy turquoise fin along the back, one small round side fin, a wide mouth with two small rounded teeth, and NO whiskers
+hands: EEL RULE, for every cell: ONE short, thick, smooth body of the same length and the same thickness, only about twice as long as it is thick; it never coils, never stretches and never becomes a snake. The big round head at the left has the same size in every cell. Always four yellow spots, one back fin, one small side fin. No whiskers, no feelers, no arms, no legs. The side fin is never a hand. Do NOT draw lightning or sparks. In cells 1 to 4 it floats in the air.
+(1) idle: floating level, head at the left, tail tip bent up a little; cheeky grin, eyebrows slanted down;
+(2) attack: ramming the hero on the left with its head: the straight body tilted in a slanting line with the head lower at the left and the tail higher at the right; mouth open, eyebrows slanted down;
+(3) cast: floating upright at a slant, head raised toward the upper left, cheeks and body puffed up a little, the back fin standing up tall and stiff in points, the spots bright; mouth open in a round O, eyebrows slanted down;
+(4) hit: knocked back to the right, head thrown back, tail bent downward, back fin crumpled; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, not turned over, the straight body resting on the ground, head at the left with the chin on the ground, the back fin drooping, the tail flat on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 深水元素（monster-1081）
+
+```text
+name: DEEP WATER ELEMENTAL
+design: a heavy, silent elemental made of deep lake water: a broad, rounded humanoid upper body of dark navy-blue water, getting lighter turquoise at the edges, that ends below the waist in ONE thick swirling water spout instead of legs. TWO big thick water arms with large simple mitten hands of three fingers. A rounded, neckless head like a big smooth wave whose crest curls to the right, a calm stern face with two small pale-aqua glowing eyes under slanted dark brows and a simple mouth. In the middle of the chest ONE round glowing pearl, pale aqua, held by a ring of dark lake stones. Two or three lighter wave lines on the body, one green water-lily leaf stuck on one shoulder. Solid cartoon shape with a clean outline, not see-through. No separate drops, no splashes, no cloud.
+short: a heavy elemental of dark navy-blue lake water with turquoise edges, a rounded neckless wave-shaped head whose crest curls to the right, two small pale-aqua glowing eyes, two big thick water arms with mitten hands, one thick swirling water spout instead of legs, a glowing aqua pearl in a ring of dark stones on the chest and a green water-lily leaf on one shoulder
+hands: FACE RULE: the head keeps the same shape and size as in cell 1. WATER RULE, for every cell: exactly two big water arms of normal length with simple hands of three fingers, one pearl in its stone ring in the middle of the chest, one water-lily leaf ALWAYS on the shoulder at the RIGHT side of the picture, one water spout instead of legs; it has no nose. Solid cartoon shapes with a clean outline, no separate drops, no splashes. In cells 1 to 4 it floats.
+(1) idle: floating upright, both arms hanging heavily at its sides; calm stern look, eyebrows slanted down, mouth closed;
+(2) attack: leaning forward to the left, the arm at the LEFT side of the picture punching forward at the hero with a big fist, the other arm drawn back; mouth open, eyebrows slanted down;
+(3) cast: floating upright, both arms stretched forward to the left with open hands, the pearl glowing brighter, the wave crest on the head raised higher; mouth open, eyebrows slanted down;
+(4) hit: pushed back to the right, body bent backward, both arms flung to the sides, the crest blown to the right; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: melted into a low, wide, thick puddle of water on the ground: only the head, the shoulders and both limp arms still rise out of the puddle, chin on the water, the pearl in its stone ring lying in front, the water-lily leaf still on the shoulder; the two eyes are dark spirals drawn on two pale-aqua round discs, each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
+```
+
+### 山峰長嘴鷹（monster-1082）
+
+```text
+name: LONG-BEAKED PEAK HAWK
+design: a fierce, very fast mountain hawk hovering in the air. Its main feature is a VERY LONG, straight, strong, spear-like orange beak pointing to the left, as long as its head and body together, with a small hook at the tip. A sleek teardrop-shaped body in warm rust-red feathers with a cream chest, a dark-brown mask around the small sharp dark eyes, slanted eyebrows, a swept-back crest of two long rust feathers. EXACTLY TWO long, narrow, pointed wings raised and spread, one on each side, rust-red with four big cream-tipped feathers each. A tail of three straight feathers pointing to the right, two strong yellow feet with three claws each, both visible. No helmet, no zigzag feathers, no blue.
+short: a fierce rust-red mountain hawk with a very long, straight, spear-like orange beak with a small hook at the tip, a dark-brown mask around the eyes, a cream chest, a swept-back crest of two long feathers, two long pointed wings with four big cream-tipped feathers each, a tail of three straight feathers and two yellow feet
+hands: BIRD RULE, for every cell: exactly TWO wings of the same size attached at the shoulders, each with the same four big cream-tipped feathers; two feet with three claws; three tail feathers; two crest feathers. BEAK RULE: the beak has the same great length and is perfectly straight in every cell, upper and lower beak of the same length when open. Wings never become arms. In cells 1 to 4 it hovers in the air at about the same height.
+(1) idle: hovering, both wings raised and spread, one at each side, feet hanging; sharp look, eyebrows slanted down, beak closed;
+(2) attack: shooting at the hero on the left like a thrown spear, the beak pointing straight to the left and a little down, the body in one straight line behind it, both wings swept back to the right, feet tucked; beak closed, eyebrows slanted down;
+(3) cast: hovering upright, both wings raised high and spread wide, head raised toward the upper left with the long beak open, screeching; eyebrows slanted down;
+(4) hit: knocked back to the right, body tilted backward, both wings flung forward, feathers ruffled; eyes squeezed shut drawn as > <, beak slightly open;
+(5) down: lying flat on its belly on the ground facing left, right side up, not turned over, the long beak resting on the ground pointing to the left, both wings spread limply flat on the ground, one to each side of the body, starting at the shoulders, the crest drooping, the tail on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), beak slightly open;
+```
+
+### 島龜王（稀有）（monster-1083）
+
+```text
+name: ISLAND TURTLE KING
+design: a rare, gigantic, ancient sea-turtle king, richer and more precious than an ordinary enemy, whose shell IS A SMALL ISLAND: a high, steep shell of big blue-gray rocky plates with a golden rim, on top a small beach of pale yellow sand with ONE short curved palm tree with five broad leaves and two coconuts, and a tiny old stone gate next to it. No moss dome, no hill of earth. It stands on FOUR thick, pillar-like jade-green legs with round golden toenails, all four visible. A big old wrinkled jade-green head stretched out to the left on a short thick neck, a blunt beak, two visible nostrils, a long white beard, small wise dark eyes under bushy white slanted eyebrows, and a small CROWN of red coral and gold on the head. A short tail at the right. Dignified, immovable.
+short: a gigantic ancient turtle king with a high shell of big blue-gray rock plates with an ornate golden rim and a red gem, a small sandy beach on top with one palm tree and a tiny stone gate, a wrinkled jade-green head with a blunt beak, two nostrils, bushy white eyebrows and a long white beard, a crown of gold and red coral, and four pillar-like legs with golden toenails
+hands: LEG RULE, for every cell: exactly FOUR thick pillar legs, all attached to the body and clearly separate. No front leg ever gestures like a hand. HEAD RULE: the head keeps the same shape, the same size and the same nose or snout as in cell 1 in every cell, also when lying down. TURTLE RULE, for every cell: the same shell, never upside down, with one palm tree with five leaves and one small stone gate standing on the sand on top; the crown always on the head; the long white beard; two nostrils. The turtle has the same huge size in every cell.
+(1) idle: standing on four pillar legs, head stretched out to the left; dignified stern look, eyebrows slanted down, mouth closed;
+(2) attack: stepping forward to the left with one front leg lifted to stamp, the neck stretched forward, butting with the head at the hero; mouth open, eyebrows slanted down;
+(3) cast: guarding: all four legs bent, the shell lowered close to the ground, the head pulled back so that the neck is hidden and only the whole head with crown and beard looks out from under the front rim of the shell; eyebrows slanted down, mouth closed tight, stubborn;
+(4) hit: pushed back a little to the right, front legs braced, head thrown back, beard flying to the right, the palm tree bent to the right; eyes squeezed shut drawn as > <, wavy mouth;
+(5) down: lying flat on its belly on the ground facing left, right side up, not turned over, the shell flat on the ground right side up, all four legs spread limply to the sides, the neck and head lying on the ground at the left with the chin and beard on the ground, both nostrils visible, the crown still on the head but slipped, the palm tree drooping; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth;
 ```
 
 ## 修圖提示詞
@@ -1034,4 +1202,239 @@ Image 1 is one finished battle sprite of a heavenly messenger. Image 2 is the sa
 Change ONLY the WINGS: image 1 shows only four wings, but the messenger has EXACTLY SIX: three on the left side and three on the right side of the back, as in image 2: a top wing, a middle wing and a shorter bottom wing on each side, one below the other like a fan, clearly separated so that all six can be counted at a glance. All six wings are thrown forward and half folded. Each wing has four broad rounded feathers, white near the body, soft gold and rose at the tips. All grow from the back behind the shoulders.
 
 Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1075-down-size
+
+```text
+Image 1 is the finished idle battle sprite of a bulky crocodile. Image 2 is its knocked-out pose, but there the crocodile became too small and thin: snout, head, body, legs and tail all shrank. Draw the knocked-out pose again with the BIG, BULKY crocodile of image 1.
+
+SIZE RULE: the snout is as long, as wide and as high as in image 1, the head is as big, the trunk as thick and round, the back plates as big, the four legs as thick and the tail as thick as in image 1. Only the pose is different; he has not lost any weight.
+
+Pose: lying flat on its belly facing left, right side up, the heavy round belly pressed on the ground and bulging out to the sides, all four short legs spread limply to the sides, the big snout with its two nostrils resting on the ground at the left, a few blunt teeth sticking out, the thick tail lying on the ground at the right; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1077-down-kneel
+
+```text
+Image 1 is the finished idle battle sprite of a young female centaur ranger. Draw the same centaur in a new pose: KNOCKED OUT, sunk to her knees. Image 2 is an older version of this pose: do not use its posture, only the look of the eyes and mouth.
+
+Pose: the HORSE part kneels on the ground: all four legs are folded under the body, the two front legs bent at the knees with the knees on the ground, the two hind legs folded beside the rump, the horse belly just on the ground. The HUMAN part is still UPRIGHT above the horse chest and only leans slightly forward to the left, about 20 degrees, shoulders sagging, head hanging a little; both arms hang down limply. The bow lies on the ground in front of her at the left, just below her hand. She does NOT lie down and does not rest her head on the ground. The face looks at the viewer, the small nose clearly visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth.
+
+Same head size, same human upper body size and same horse body size as in image 1. Exactly two arms and four legs. Horse ears drooping a little, the green cape, the tunic and the quiver with three green-feathered arrows as in image 1, the cream tail lying on the ground at the right.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1077-down-leg
+
+```text
+Image 1 is one finished battle sprite of a kneeling, knocked-out female centaur ranger. Redraw it.
+HIND LEG RULE, the thing to change: seen from this angle, only ONE hind leg is visible: the near one, folded beside the rump with one thigh, one bent hock and ONE hoof. The far hind leg is completely hidden behind the body, so remove it: no second hind hoof, no extra hoof under the belly or the tail. The two front legs stay folded with the knees on the ground, as they are.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-att-axe
+
+```text
+Image 1 is one finished battle sprite of a male centaur warrior chopping with his axe. Redraw it.
+AXE LENGTH RULE, the thing to change: image 2 shows the correct battle axe. Its straight wooden shaft is LONG: from the axe head to the end about as long as from the top of his head to his hooves, more than three times as long as the blade is high. In image 1 the shaft is too short. Draw the shaft as long as in image 2, perfectly straight, one piece, the same thickness, the same blade size. The blade stays where it is at the lower left and both hands hold the shaft at the same places; the shaft continues in the same straight line beyond the upper hand toward the upper right, passing in front of his chest and shoulder, and its end sticks out behind him. It does not cover his face.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-att-one
+
+```text
+Image 1 is one battle sprite of a male centaur warrior chopping with his axe. Image 2 is his idle pose. Redraw image 1 with a new arm pose: a ONE-HANDED swing.
+Pose: the horse body gallops to the left exactly as in image 1, the upper body leans forward to the left. Only the hand on the LEFT side of the picture (his right hand) holds the axe: this arm is stretched far forward to the left, the fist grips the shaft a little below the middle, the axe swung down at the enemy on the left with the blade in front at the lower left, cutting edge facing down-left. The rest of the shaft behind the fist points to the upper right and passes BEHIND his body and arm, so it is partly hidden. The OTHER arm, at the right side, does not touch the axe: it is swung back to the right for balance with a clenched fist. The face is not covered; mouth open, eyebrows slanted down. Four legs as in image 1.
+AXE RULE, very important: the battle axe is ONE RIGID, PERFECTLY STRAIGHT object, exactly the axe of image 2. One single straight line runs through the wooden tip on top, the middle of the iron socket, the fist and the whole wooden shaft to its end: the shaft never bends or shifts at the fist or at the socket, and the socket sits square on the shaft (its sides parallel to the shaft). Shaft thickness, blade size and total length are the same as in image 2: the whole axe is as long as from his forehead to his hooves.
+Same centaur as in image 1: same head size, face, black mane and beard, red war paint, leather harness, round iron shoulder plate on the shoulder at the RIGHT side of the picture, bracers, red saddle cloth, black tail, body size, colors, soft matte watercolor shading and the same dark outline thickness. Exactly two arms. Fully transparent background (PNG with a real alpha channel), the whole creature and the whole axe inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-axe
+
+```text
+Image 1 is a centaur warrior with a battle axe. Draw ONLY his battle axe, nothing else: no hand, no centaur. The axe stands exactly vertical, the head at the top, the blade to the left: the short wooden tip on top, the iron socket with two rivets, the broad blade with the same shape and colors, and the long, perfectly straight wooden shaft down to its flat end, complete and uncovered, with the same thickness and the same total length compared to the blade as in image 1. Same soft matte watercolor shading, same dark outline thickness. Fully transparent background (PNG with a real alpha channel), empty margin, no text, no shadow, no white border.
+```
+
+### 1078-cast-axe
+
+```text
+Image 1 is one finished battle sprite of a male centaur warrior raising his axe with a war cry. Redraw it.
+AXE LENGTH RULE, the thing to change: image 2 shows the correct battle axe. Its straight wooden shaft is LONG: from the axe head to the end about as long as from the top of his head to his hooves, more than three times as long as the blade is high. In image 1 the shaft is too short. Draw the shaft as long as in image 2, perfectly straight, one piece, the same thickness, the same blade size. The blade and the fist stay where they are; the shaft continues below the fist in the same straight line toward the lower left, in front of nothing, beside his body.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-cast-str
+
+```text
+Image 1 is one battle sprite of a male centaur warrior raising his axe with a war cry. Image 2 is his idle pose. Redraw image 1 in the same pose, but draw the axe new, because in image 1 the shaft is bent against the axe head.
+The arm at the left side of the picture raises the axe high; the fist grips the shaft a little above its middle; the axe leans a little, its head at the top, the blade to the left, the end of the shaft at the lower left beside his body, not touching the ground.
+AXE RULE, very important: the battle axe is ONE RIGID, PERFECTLY STRAIGHT object, exactly the axe of image 2. One single straight line runs through the wooden tip on top, the middle of the iron socket, the fist and the whole wooden shaft to its end: the shaft never bends or shifts at the fist or at the socket, and the socket sits square on the shaft (its sides parallel to the shaft). Shaft thickness, blade size and total length are the same as in image 2: the whole axe is as long as from his forehead to his hooves.
+Same centaur as in image 1: same head size, face, black mane and beard, red war paint, leather harness, round iron shoulder plate on the shoulder at the RIGHT side of the picture, bracers, red saddle cloth, black tail, body size, colors, soft matte watercolor shading and the same dark outline thickness. Exactly two arms. Fully transparent background (PNG with a real alpha channel), the whole creature and the whole axe inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-hoof
+
+```text
+Image 1 is one battle sprite of a kneeling, knocked-out male centaur warrior; its legs are drawn messily. Image 2 is another centaur in the same pose with clean, correct legs. Redraw image 1 and draw the LEGS new, laid out exactly like in image 2.
+LEG RULE: exactly THREE folded legs are visible. FRONT: two front legs kneel side by side below the chest: each has a knee pointing to the left on the ground, a lower leg lying flat on the ground to the right, a short tuft of black hair and ONE clean gray hoof at its right end with the hoof sole pointing right. BACK: one hind leg: a big round thigh, the lower leg folded flat on the ground pointing to the left, a short tuft of black hair and ONE clean gray hoof at its left end. The far hind leg is hidden. The legs are thick and stocky like in image 1, with simple clear shapes and clear outlines, clear gaps between the three hooves, hair tufts short so that they do not cover the hooves. His two arms hang down but the hands do not cover the hooves.
+The axe lies flat on the ground in front of him, clearly below the legs with a small gap, blade at the left, one perfectly straight horizontal shaft, same length and thickness as in image 1.
+Same centaur as in image 1: same head size, face, black mane and beard, red war paint, leather harness, round iron shoulder plate on the shoulder at the RIGHT side of the picture, bracers, red saddle cloth, black tail, body size, colors, soft matte watercolor shading and the same dark outline thickness. Exactly two arms. Fully transparent background (PNG with a real alpha channel), the whole creature and the whole axe inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-kneel
+
+```text
+Image 1 is the finished idle battle sprite of a massive male centaur warrior. Draw the same centaur in a new pose: KNOCKED OUT, sunk to his knees. Image 2 is an older version of this pose: do not use its posture, only the look of the eyes and mouth.
+
+Pose: the HORSE part kneels on the ground: all four thick legs are folded under the body, the two front legs bent at the knees with the knees on the ground, the two hind legs folded beside the rump, the horse belly just on the ground. The HUMAN part is still UPRIGHT above the horse chest and only leans slightly forward to the left, about 20 degrees, shoulders sagging, head hanging a little; both arms hang down limply. The battle axe lies flat on the ground in front of him at the left, just below his hand, with one perfectly straight wooden shaft and one blade as big as in image 1. He does NOT lie down and does not rest his head on the ground. The face looks at the viewer, the broad nose, the red war-paint stripe and the beard clearly visible; each eye is ONE single open spiral line winding outward like a snail shell (not closed rings), wavy mouth.
+
+Same head size, same human upper body size and same horse body size as in image 1. Exactly two arms and four legs. The black mane, the leather harness, the round iron shoulder plate on the shoulder at the right side of the picture, the bracers and the red saddle cloth as in image 1, the black tail lying on the ground at the right.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-leg
+
+```text
+Image 1 is one finished battle sprite of a kneeling, knocked-out male centaur warrior. Redraw it.
+HIND LEG RULE, the thing to change: seen from this angle, only ONE hind leg is visible: the near one, folded beside the rump with one thigh, one bent hock and ONE hoof. The far hind leg is completely hidden behind the body, so remove it: no second hind hoof, no extra hoof under the belly or the tail. The two front legs stay folded with the knees on the ground, as they are.
+AXE LENGTH RULE, the thing to change: image 2 shows the correct battle axe. Its straight wooden shaft is LONG: from the axe head to the end about as long as from the top of his head to his hooves, more than three times as long as the blade is high. In image 1 the shaft is too short. Draw the shaft as long as in image 2, perfectly straight, one piece, the same thickness, the same blade size. The axe still lies flat on the ground in front of him, the blade at the left; the longer shaft reaches further to the right along the ground in front of the horse body.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-midleg
+
+```text
+Image 1 is one finished battle sprite of a kneeling, knocked-out male centaur warrior. Three folded legs are visible at the bottom. The LEFT leg and the RIGHT leg are correct. The MIDDLE leg (the second front leg, right below the hanging hand) looks twisted: its black hair points to the lower left while the hoof stands upright at the right, so hair, ankle and hoof do not belong together.
+
+Redraw image 1 and change ONLY this middle leg. Draw it as a natural kneeling front leg of a heavy horse, the same way as the left leg beside it: the thick brown thigh comes down from the chest behind the hand to a big round knee that rests on the ground at the left; from the knee the thick lower leg lies flat on the ground and runs straight to the RIGHT; at its right end one wide ring of shaggy black hair goes around the ankle, all its tufts pointing to the RIGHT toward the hoof; right after the hair, in the same straight line, comes one big gray hoof lying on its front, its flat sole facing to the right. Knee, lower leg, hair and hoof form one straight horizontal line: brown, black, gray from left to right. The middle leg is as thick, its hair as long and its hoof as big as those of the left leg. The hand hangs in front of the upper leg and does not touch the hair or the hoof.
+
+Everything else stays exactly as in image 1: size, position, head, face, arms, harness, saddle cloth, left leg, right leg, tail, axe, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), empty margin, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-thick
+
+```text
+Image 1 is one battle sprite of a kneeling, knocked-out male centaur warrior. Its pose is correct, but the lower legs and hooves are too thin and small: they look like the legs of a slender deer. Image 2 is the same centaur standing, with his real legs: a heavy draft horse. Redraw image 1 in exactly the same pose and change ONLY the lower legs and hooves.
+
+LEG RULE: the same three folded legs at the same places as in image 1 (two front legs kneeling side by side with the knees at the left and the hooves at the right; one hind leg folded with the hoof at its left end; the far hind leg stays hidden). But every lower leg is now as THICK as in image 2, almost as thick as the upper leg; around each ankle a wide, shaggy skirt of long BLACK hair with pointed tufts like in image 2; and each hoof is BIG, wide and heavy like in image 2: gray, with the same size as the hooves of image 2, about as wide as his fist is long and a half more. Each hoof is one clean, simple shape with its flat sole turned away from the leg, not covered by hair, hands or other legs. The three hooves are clearly separated, clear outlines, nothing messy. To make room, the horse body may sit a little higher.
+
+Everything else stays exactly as in image 1: size, head, face, spiral eyes, beard, arms, harness, shoulder plate, saddle cloth, tail, colors, soft matte watercolor shading, the same dark outline thickness, and the axe lying flat on the ground in front of him, below the hooves with a small gap, with one perfectly straight horizontal shaft of the same length and thickness. Fully transparent background (PNG with a real alpha channel), everything inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-thigh
+
+```text
+Image 1 is one finished battle sprite of a kneeling, knocked-out male centaur warrior. Image 2 is the same centaur standing and leaning back; look at his front leg on the LEFT side of the picture there: a thick, strong thigh that comes out of the chest and reaches forward to the left.
+
+In image 1 the front leg on the far LEFT is wrong: between the belt and the knee, behind his hanging left-side hand, the thigh shrinks inward and becomes very thin, so the knee on the ground looks detached from the body.
+
+Redraw image 1 and change ONLY the thigh of this far-left front leg. The thigh is as THICK as the thigh in image 2 and as thick as the thigh of the middle leg. It starts wide at the chest right under the belt, bulges out forward to the LEFT, and goes down in one full, smooth, slightly convex curve to the front of the big round knee on the ground. Its left outline runs from the belt outward and down to the left edge of the knee, with no notch, no pinch and no inward curve anywhere; no background is visible between the thigh and the knee. The thigh passes BEHIND the hanging hand and wrist guard, which stay in front of it, unchanged. From the knee on, everything stays as it is now: the folded lower leg lying on the ground to the right, the black shaggy hair, the gray hoof.
+
+Everything else stays exactly as in image 1: size, position, head, face, both arms and hands, harness, belt, saddle cloth, middle leg, right hind leg, hooves, tail, axe, colors, soft matte watercolor shading and the same dark outline thickness. Three visible legs in total. Fully transparent background (PNG with a real alpha channel), empty margin, no text, no ground, no shadow, no white border.
+```
+
+### 1078-down-thigh2
+
+```text
+Image 1 is one finished battle sprite of a kneeling, knocked-out male centaur warrior. Image 2 is the same centaur leaning back; look at his front leg on the far LEFT of the picture there: a normal, muscular horse leg whose thigh reaches forward to the left.
+
+In image 1 the front leg on the far LEFT is wrong: below the belt the thigh shrinks inward to a thin strip before it meets the knee.
+
+Redraw image 1 and change ONLY the thigh of this far-left front leg. It is a normal horse thigh, NOT fat: its width is the SAME as the width of the middle leg's thigh right beside it, about one and a half times the width of his hanging hand, and even from top to bottom, only slightly narrower toward the knee. It starts at the chest under the left end of the belt and runs in a straight diagonal down and forward to the LEFT, passing behind the hanging hand, to the top of the knee on the ground. The knee stays exactly where it is in image 1 and keeps its size; it does not stick out further left than the hand does. Between this thigh and the middle leg there is a clearly visible dark brown shadow gap of the belly, a narrow triangle that is wide at the bottom, so that the two legs read as two separate legs of equal thickness. From the knee on, everything stays as it is now: the folded lower leg lying on the ground to the right, the black shaggy hair, the gray hoof.
+
+Everything else stays exactly as in image 1: size, position, head, face, both arms and hands, harness, belt, saddle cloth, middle leg, right hind leg, hooves, tail, axe, colors, soft matte watercolor shading and the same dark outline thickness. Three visible legs in total. Fully transparent background (PNG with a real alpha channel), empty margin, no text, no ground, no shadow, no white border.
+```
+
+### 1078-hit-axe
+
+```text
+Image 1 is one finished battle sprite of a male centaur warrior who is hit. Redraw it.
+AXE LENGTH RULE, the thing to change: image 2 shows the correct battle axe. Its straight wooden shaft is LONG: from the axe head to the end about as long as from the top of his head to his hooves, more than three times as long as the blade is high. In image 1 the shaft is too short. Draw the shaft as long as in image 2, perfectly straight, one piece, the same thickness, the same blade size. The blade and the fist stay where they are; the shaft continues below the fist in the same straight line toward the lower right, passing in front of his front legs.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-hit-back
+
+```text
+Image 1 is one battle sprite of a male centaur warrior who is hit. Image 2 is his idle pose. Redraw image 1 in the same pose, but draw the axe new, because in image 1 the shaft is bent and lies in front of the body.
+The arm at the left side of the picture (his right arm, the far side) holds the axe out to the left; the fist grips the shaft in its upper half. The axe leans: its head at the upper left with the blade to the left, the shaft running down to the lower right. LAYER RULE: he holds it with his far hand, so the lower part of the shaft runs BEHIND his body: it disappears behind the belly and the front legs, and is seen only in the gaps between belly and legs. Belt, belly, saddle cloth and all legs are complete and in front of the shaft, nothing of the shaft lies on top of them.
+AXE RULE, very important: the battle axe is ONE RIGID, PERFECTLY STRAIGHT object, exactly the axe of image 2. One single straight line runs through the wooden tip on top, the middle of the iron socket, the fist and the whole wooden shaft to its end: the shaft never bends or shifts at the fist or at the socket, and the socket sits square on the shaft (its sides parallel to the shaft). Shaft thickness, blade size and total length are the same as in image 2: the whole axe is as long as from his forehead to his hooves.
+Same centaur as in image 1: same head size, face, black mane and beard, red war paint, leather harness, round iron shoulder plate on the shoulder at the RIGHT side of the picture, bracers, red saddle cloth, black tail, body size, colors, soft matte watercolor shading and the same dark outline thickness. Exactly two arms. Fully transparent background (PNG with a real alpha channel), the whole creature and the whole axe inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1078-portrait-legs
+
+```text
+Image 1 is the finished portrait of a centaur warrior. Redraw it exactly as it is: same size, position, face, hair, beard, war paint, muscles, harness, shoulder plate, bracers, saddle cloth, axe, tail, colors, thin outline and soft watercolor shading.
+
+Change ONLY the LEGS: image 1 wrongly has FIVE horse legs. A centaur has EXACTLY FOUR: two front legs under the human upper body at the left, and two hind legs under the rump at the right. Remove the extra leg in the middle. The two legs on the far side are a little smaller and higher than the two legs on the near side. Under the middle of the belly there is an EMPTY gap, with no leg. All four legs are thick and strong with shaggy black hair over big gray hooves, clearly separated, so that four hooves can be counted at a glance.
+
+Fully transparent background (PNG with a real alpha channel), one single figure, no text, no shadow, no effects, no white border.
+```
+
+### 1079-att-fire
+
+```text
+Image 1 is one finished battle sprite of a living fire tree punching to the left with a wooden fist. Redraw it.
+The thing to change: the punching fist at the LEFT becomes a FIRE FIST: the whole fist is wrapped in one big solid cartoon flame in the same orange and yellow and the same painting style as the flame crown, with the same dark outline. The flame is about twice as big as the fist, its rounded front points to the left at the enemy and its flame tongues trail back to the right over the forearm. The dark wooden knuckles are still visible inside the flame. No separate sparks. The other arm with its small flame stays as it is.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1080-cast-glow
+
+```text
+Image 1 is the finished idle battle sprite of a chubby electric eel. Draw the same eel in a new pose: CASTING, its whole body lights up with electricity.
+
+Pose: floating, the head at the left, the body tensed and stiff in one gentle upward curve, head and tail tip both raised a little, the turquoise back fin standing up tall and stiff in points. Eyebrows slanted down, eyes solid dark ovals, mouth wide open in a shout with the same two small rounded teeth. The cheeks are NOT puffed up.
+
+GLOW, the most important thing: the body itself is shining from the inside. The indigo skin has turned into a bright, light electric blue that gets almost white-blue along the middle of the body; the four round spots shine like lamps: a white center, bright lemon yellow around it and a soft yellow glow on the skin around each spot; the belly is bright cream-yellow; the fins are bright mint, almost white at the tips. At first glance it must look clearly lit up compared to image 1. All light stays INSIDE the dark outline: no halo, no rays, no lightning, no sparks outside of the body.
+
+Same body length and thickness, same big round head, four spots, one back fin, one small side fin at the same places as in image 1. No whiskers, no arms, no legs.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1080-portrait-nowhiskers
+
+```text
+Image 1 is the finished portrait of a chubby electric eel. Redraw it exactly as it is: same size, position, body shape, eyes, eyebrows, mouth, two teeth, fins, yellow spots, colors, thin outline and soft watercolor shading.
+
+Change ONLY one thing: REMOVE both whiskers with the yellow balls at their ends. They look like little arms. The face is smooth there, only skin; no whiskers, no feelers, no balls, no arms.
+
+Fully transparent background (PNG with a real alpha channel), one single creature, no text, no shadow, no effects, no white border.
+```
+
+### 1082-down-mask
+
+```text
+Image 1 is one finished battle sprite of a knocked-out rust-red hawk lying on the ground. Image 2 is the same hawk in its normal pose with the correct face marking. Redraw image 1.
+MASK RULE, the thing to change: as in image 2, the hawk has a clearly visible DARK-BROWN mask: a wide band of dark brown feathers from the base of the beak around BOTH eyes and pointed toward the back of the head. In image 1 only a small patch is left. Paint this mask with the same dark brown and the same size as in image 2, around both eyes. The two eyes lie on the mask and must stay readable: each is ONE single open spiral line winding outward like a snail shell (not closed rings), drawn in light cream on the dark brown.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1082-hit-mask
+
+```text
+Image 1 is one finished battle sprite of a rust-red hawk who is hit. Image 2 is the same hawk in its normal pose with the correct face marking. Redraw image 1.
+MASK RULE, the thing to change: as in image 2, the hawk has a clearly visible DARK-BROWN mask: a wide band of dark brown feathers from the base of the beak around BOTH eyes and pointed toward the back of the head. In image 1 it is almost missing. Paint this mask with the same dark brown and the same size as in image 2. The squeezed-shut eyes > < lie on the dark mask and must stay readable: draw their lines in near-black and leave a little lighter brown directly around them.
+Everything else stays exactly as in image 1: same size, position, pose, face, colors, soft matte watercolor shading and the same dark outline thickness. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1083-cast-roar
+
+```text
+Image 1 is one finished battle sprite of a giant turtle king. Image 2 is his normal face. Redraw image 1 with the same size, the same pose with the head raised high on the stretched neck, the same crown, shell, golden rim, palm tree, stone gate, four legs and tail.
+
+Change the FACE from "hurt" to "casting a mighty spell": both eyes wide open and solid dark ovals as in image 2, the bushy white eyebrows slanted down angrily, the beak WIDE OPEN in a mighty roar toward the upper left, the dark red inside of the mouth and the tongue visible. The two nostrils stay. The long white beard hangs from the lower jaw and blows to the right. The palm tree stands upright and its five leaves are spread wide. He looks powerful and commanding, not hurt.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
+```
+
+### 1083-hit-hide
+
+```text
+Image 1 is one finished battle sprite of a giant turtle king who has pulled his head back under the front rim of his shell. Redraw image 1 exactly as it is: same size, same pose, same crown, shell, golden rim, palm tree, stone gate, four bent legs, tail and beard.
+
+Change the FACE from "angry" to "hurt by a blow": BOTH eyes squeezed tightly shut, drawn as > < (the left eye as >, the right eye as <) with thick dark lines of the same size, the bushy white eyebrows raised in pain, the mouth a short wavy line above the beard, the two nostrils stay. The crown has slipped a little to one side and the palm tree is bent to the right with its leaves blown to the right.
+Keep the same drawing style, colors, soft matte watercolor shading and the same dark outline thickness compared to the creature as in image 1. Fully transparent background (PNG with a real alpha channel), the whole creature inside the picture with an empty margin on all sides, one single creature, no text, no ground, no shadow, no white border.
 ```
