@@ -652,6 +652,17 @@ test("resumes the rest after a defeat on entering", async () => {
   expect(api.advance).toHaveBeenCalledTimes(polled + 1)
 })
 
+// 規格 adventure-screen「Resuming into a rest」：一般住宿也一進來就是床
+test("resumes an ordinary rest in bed on entering", async () => {
+  await renderAdventure({
+    api: enteringWith(12, { ...fallenRest, atSeconds: 0, defeated: false }),
+  })
+
+  expectHeroInBed()
+  expect(restPlate()).toContain("旅館休息")
+  expect(restPlate()).toContain("12")
+})
+
 // 進場時同時帶傭兵戰報：傭兵那行照樣寫進戰報，住宿牌不必等它播完才出現
 test("resumes the rest at once when the response also carries a mercenary report", async () => {
   await renderAdventure({
@@ -691,6 +702,28 @@ test("shows no plate while waiting for the next fight on entering", async () => 
   expectNoPlate()
   await expectHeroWalking()
   await advanceTime(2_880)
+  expect(api.advance).not.toHaveBeenCalled()
+  await advanceTime(200)
+  expect(api.advance).toHaveBeenCalledTimes(1)
+})
+
+// 規格 battle-pacing「Entering with only a summary to show」：只多一行摘要、沒有牌子，剩下的 4 秒走完才要下一場
+test("writes the summary and waits without a plate when only a summary comes back", async () => {
+  const { api } = await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse({
+          ...awayFor13Fights,
+          summary: { fights: 30, wins: 30, experience: 9_600, money: 3_100 },
+        }),
+      ),
+    }),
+  })
+  await advanceTime(500)
+
+  expect(logLines()).toEqual(["離開期間戰鬥 30 場（勝 30）、獲得經驗 9,600、金錢 3,100。"])
+  expectNoPlate()
+  await advanceTime(3_400)
   expect(api.advance).not.toHaveBeenCalled()
   await advanceTime(200)
   expect(api.advance).toHaveBeenCalledTimes(1)
@@ -907,6 +940,49 @@ test("shows the rest reported by the move itself", async () => {
   expectHeroInBed()
   expect(restPlate()).toContain("倒下了")
   expect(restPlate()).toContain("22")
+})
+
+// 規格 adventure-screen「A stage with nothing played yet」：剛進頁面沒有等待，主角就在走
+test("marches as soon as the page is entered", async () => {
+  await renderAdventure({ api: createAdventureApi({ advance: vi.fn(never) }) })
+
+  await expectHeroWalking()
+})
+
+// 地面層往左移了多少；讀圖後才開始畫，圖給得夠寬，不會折回
+const loadGround = () => {
+  const ground = document.querySelector(".adventure-march img:last-of-type")!
+  Object.defineProperties(ground, {
+    naturalWidth: { value: 20_000 },
+    naturalHeight: { value: 821 },
+  })
+  fireEvent.load(ground)
+}
+const groundShift = () => {
+  const strip = document.querySelector<HTMLElement>(".adventure-march__layer")!
+  return Number(/translateX\((.+)px\)/.exec(strip.style.transform)![1])
+}
+
+// 規格 adventure-screen「Marching between fights」：打到一半移動，站著的主角重新走起來，走過的距離歸零
+test("marches again from the start after moving in the middle of a fight", async () => {
+  const api = adventureWith(
+    [encounter({ atSeconds: 0 }), { type: "defeat", atSeconds: 9, loser: "Monster" }],
+    moveResponse(movedHunter, 0),
+  )
+  await renderAdventure({ api })
+  await advanceTime(2_000)
+  loadGround()
+  fireEvent.load(document.querySelector(".adventure-hero img")!)
+  await advanceTime(20)
+  expect(screen.getByRole("img", { name: "主角" }).dataset.frame).toBe("0")
+  // 等速走到遭遇播出，再 0.5 秒停下，至少走了 16
+  expect(groundShift()).toBeLessThanOrEqual(-16)
+
+  await moveAway()
+  await advanceTime(20)
+
+  expect(groundShift()).toBeGreaterThan(-4)
+  await expectHeroWalking()
 })
 
 // 規格 Moving with no wait left
