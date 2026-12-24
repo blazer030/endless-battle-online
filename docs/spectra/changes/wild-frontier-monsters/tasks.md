@@ -40,6 +40,6 @@
 
 ## 9. 主 session 驗收（不交 EBO-dev）
 
-- [ ] 9.1 [after: 8.4] 主 session 用腳本核對內容檔：40 隻怪的名稱與 Lv 1 數值、57 列遭遇列、29 列技能列、15 招技能每一級的數值、四隻稀有怪的掉落、四個地點的掉落表、解放目標與改名，都和 design 的表逐項相同；拿動工前的 commit 對現在的內容核對規格「Drops of the removed monsters stay obtainable in their place」的「Nothing the removed monsters dropped is lost」（每一種道具都還在原地點、每場平均掉落率不變）與情境「The world carries the new names」。驗證：腳本輸出零差異，有差異就交回 EBO-dev。
-- [ ] 9.2 [after: 9.1] 主 session 實機確認（design 的 Implementation Contract「做完之後觀察得到的行為」）：地圖顯示「蠻荒邊境」「星落河谷」與新分區名、四個地點的建議等級；在四個地點各冒險到遇見該分區的新怪、名牌等級在區間內、戰報出現新技能名稱、怪物顯示佔位圖與通用戰鬥圖而沒有破圖；解放任務標題與目標；建角出身第三個選項是「蠻荒邊境」；地圖底圖上有沒有畫死的舊名稱（有就另請 EBO-design 處理）。驗證：逐項截圖確認。
-- [ ] 9.3 [after: 9.2] 主 session 在最新的 HEAD 重跑 `./scripts/check.sh`，exit code 0。
+- [x] 9.1 [after: 8.4] 主 session 用腳本核對內容檔：40 隻怪的名稱與 Lv 1 數值、57 列遭遇列、29 列技能列、15 招技能每一級的數值、四隻稀有怪的掉落、四個地點的掉落表、解放目標與改名，都和 design 的表逐項相同；拿動工前的 commit 對現在的內容核對規格「Drops of the removed monsters stay obtainable in their place」的「Nothing the removed monsters dropped is lost」（每一種道具都還在原地點、每場平均掉落率不變）與情境「The world carries the new names」。驗證：腳本輸出零差異，有差異就交回 EBO-dev。
+- [x] 9.2 [after: 9.1] 主 session 實機確認（design 的 Implementation Contract「做完之後觀察得到的行為」）：地圖顯示「蠻荒邊境」「星落河谷」與新分區名、四個地點的建議等級；在四個地點各冒險到遇見該分區的新怪、名牌等級在區間內、戰報出現新技能名稱、怪物顯示佔位圖與通用戰鬥圖而沒有破圖；解放任務標題與目標；建角出身第三個選項是「蠻荒邊境」；地圖底圖上有沒有畫死的舊名稱（有就另請 EBO-design 處理）。驗證：逐項截圖確認。
+- [x] 9.3 [after: 9.2] 主 session 在最新的 HEAD 重跑 `./scripts/check.sh`，exit code 0。
