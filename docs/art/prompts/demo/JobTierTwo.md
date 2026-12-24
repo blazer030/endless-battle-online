@@ -373,4 +373,4 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 - 第一份提示詞是前短後長的燕尾大衣配長褲，使用者：「我想要裙裝」；改成大衣裙加及膝內裙，使用者：「長裙感覺有點不夠利落」，保留外層大衣裙、請 Gemini 把內裙改成短裙。另外寫的膝上短大衣裙版沒有用到。
 - 劍比男刺客長約三成，產完用程式縮成 0.79 倍（`hb/fshort.py`，原圖 `hb/user-f1.webp`）。劍擺在身體外側、不擋衣服，縮短就不會留影子；之後拿武器的立繪可以照這樣寫。
 - 定稿：`raw2/f-assassin.png`（1036×1036）與 `out/tier2-lib/f-assassin.png`（1000×1000）；第二版留 `-v2`。
-- 男女刺客的戰鬥圖還是蒙面雙刀，要照新造型重出。
+- 男女刺客的戰鬥圖已照新造型重畫（2026-12-24），見 [BattleGeminiToCodex.md](BattleGeminiToCodex.md) 最後兩節。

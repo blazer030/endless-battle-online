@@ -9,6 +9,8 @@ Gemini 和 Codex 各有所長：
 
 使用者看過女刺客雙刀版的結果：「我覺得好很多，可能這個做法最理想……動作沒跑，武器也沒變型，畫風也不錯」。手寫，不由 `build-docs.py` 產生。
 
+> **刺客的現用造型是大衣＋單手細劍、不蒙面（2026-12-24 起，素材庫 v694）**。提示詞與重跑指令看最後的「[男刺客大衣細劍版](#男刺客大衣細劍版元素劍士待機改右手2026-12-24)」「[女刺客大衣細劍版](#女刺客大衣細劍版男刺客集氣與表情更新2026-12-24)」兩節。這份文件前半用女刺客當例子的地方，寫的都是已換掉的蒙面雙刀版：流程照用，雙刀、面罩的句子不要抄。
+
 ## 流程
 
 1. **Gemini 產動作圖**（使用者在 Gemini 網頁版產，提示詞包由我們出）。
@@ -19,7 +21,7 @@ Gemini 和 Codex 各有所長：
        - 使用者：「單純用提示詞有些常遇到的問題還是會重覆發生，男的產好了就讓女的參考男的 Gemini 動作圖」。之後每個職業先做男生，女生的包加 `--pose=<職業>-m`。
      - 提示詞以 `jobs/<鍵>-oneshot.txt` 的版面、武器、面罩規則和各格動作為底。
      - 自動加上倒下兩眼漩渦、閃避往左後仰、施法頭在軀幹正上方，喝藥格併成第 11 格。
-     - `--dual` 是刺客的雙刀版。
+     - `--dual` 是刺客的雙刀版（舊造型，已不用）。
      - **預設是完整版**（2026-12-14 使用者：「提示詞可以不要用精簡版」）：結構照女刺客 cute31 那份，圖 1 錨點句、BODY RULE、FACE SHAPE RULE、COLOR RULE、FACE RULE、Style 段都在。
        - 頭身、臉、配色、頭髮的描述要看圖 1 寫：量頭高、臉寬、眼距、髮色和衣服的顏色，寫進產生器的 `FULL` 表。
        - 沒寫的角色，產生器會停下。
@@ -57,7 +59,7 @@ Gemini 和 Codex 各有所長：
 > - 已定的通則（倒下時武器掉地上、施法頭在軀幹上方、喝藥表情等）跟 Gemini 圖衝突時，也一樣先問。
 > - 下面那張表記的是這條規則之前的做法。表裡的句子只在使用者同意後才能用。
 
-Gemini 動作圖不對、或 Codex 照描會走樣的格子，在那張的提示詞後面加一句。女刺客實際加的有：
+Gemini 動作圖不對、或 Codex 照描會走樣的格子，在那張的提示詞後面加一句。女刺客雙刀版（舊造型）實際加的有：
 
 | 格 | 問題 | 加的句子 |
 |---|---|---|
@@ -77,6 +79,8 @@ Gemini 動作圖不對、或 Codex 照描會走樣的格子，在那張的提示
 - 這張單人圖也可以給 Gemini 產動作圖時當圖 1。這樣 Gemini 畫的角色比較接近 Codex 版，Codex 照描時要改的地方比較少。女刺客的 Gemini 動作圖（cute31）就是用舊 Codex 版的待機格當圖 1。
 
 ## 提示詞範本
+
+下面是第一次做時的女刺客雙刀版（舊造型），看結構用；要抄現成的句子，抄最後幾節的單手武器版。
 
 把「female assassin」「daggers」和配色換成該職業的。單手武器、盾、法杖時，第二段的武器句跟著改，例如「one sword in the right hand, the round shield strapped to the left forearm」。
 
@@ -106,6 +110,8 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
 
 ## 檔案
 
+這一節的切格、素材庫與正式檔是女刺客雙刀版的紀錄，2026-12-24 已換成大衣細劍版。
+
 - 腳本：`.design-work/work/battlemock/codex/gemini/codexfromgem/` 裡的 `make.py`、`brief-*.txt`、`run.sh`、`post.py`、`compare4.py`。
 - Codex 原圖：`codex/cfg-A.png`、`cfg-B.png`、`cfg-C.png`、`cfg-A2.png`。
 - 切格：
@@ -113,17 +119,19 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - `gemini/assassin-f-codexfromgem2/`：施法格換成 A2 那格，就是素材庫候選列用的這組。
   - prep 名 `trial-cfg2-assassin-f`。
 - 素材庫：v556～v557 在 `AssetsJBattle2` 放過候選列 `assassin-f-codexgem`（v557 是修好施法格的版本）。
-- **v558 起是現用**（使用者：「好，修好就換成現用」）。
+- **v558 起是現用，2026-12-24 被大衣細劍版換掉**（使用者：「好，修好就換成現用」）。
   - 女刺客那一列直接換成這組，候選列已拿掉。
   - Gemini 雙刀版（v555～v557 的現用）和 Codex 單刀正手版（v552）放在備用板 `AssetsJSpare`，各寫了不用的原因。
   - 正式檔：`sticker/out/codex/heroes/assassin-f-*` 由 `trial-cfg2-assassin-f-*` 覆蓋，`extra/drink-assassin-f-*` 由 `assassin-f-codexfromgem2/drink-*` 覆蓋，`extra/meta.json` 的 `drink-assassin-f` 也跟著改。換掉的 Gemini 雙刀版留在 `heroes-before-codexgem/`、`extra-before-codexgem/`。
-- **不要重跑**（會把女刺客蓋回舊版）：
+- **不要重跑**（會把現用的大衣細劍版蓋回更舊的版本）：
   - `prep.py job assassin-f`：蓋回 Codex 單刀版。
   - `post11.py` 對 Gemini 圖輸出成 `assassin-f`：蓋回 Gemini 版。
   - 拿掉 `prep_extra.py` 裡跳過女刺客的那一行：喝藥格會被 Codex 單刀版蓋回去。
   - `strips.py` 可以重跑：它讀的是正式檔。
 
-## 刺客（男）：單刀 → 雙刀（2026-12-14）
+## 刺客（男）：單刀 → 雙刀（2026-12-14，舊造型）
+
+2026-12-24 已換成大衣細劍版，這一節只留作紀錄。
 
 - **動作圖**：用 `make_posepack.py assassin-m 男刺客 --dual` 的完整版提示詞包，使用者選了雙刀版來產（`.design-work/out/prompt-pack-11-assassin-m/pose/gemini-pose-dual.webp`，透明背景）。
   - 11 格裡只有閃避不對：原地抬膝，上半身幾乎沒有往後仰。
@@ -139,12 +147,12 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
 - **後製**：`post.py mcfg src=assassin-m-posedual` 統一比例，再用 `post11.py` 切格（prep 名 `trial-mcfg-assassin-m`）。
   - 待機身高和原本的男刺客、現用女刺客一樣，都是 275～276 px。
   - 四列對照用 `compare4.py m`。
-- **素材庫**：v559 先放候選列；**v560 起是現用**（使用者：「男刺客可以換」）。單刀正手的 Codex 版移到備用板。
+- **素材庫**：v559 先放候選列；**v560 起是現用，2026-12-24 被大衣細劍版換掉**（使用者：「男刺客可以換」）。單刀正手的 Codex 版移到備用板。
 - **正式檔**：
   - `sticker/out/codex/heroes/assassin-m-*` 由 `trial-mcfg-assassin-m-*` 覆蓋。
   - `extra/drink-assassin-m-*` 由 `gemini/assassin-m-codexfromgem/drink-*` 覆蓋，`extra/meta.json` 的 `drink-assassin-m` 跟著改。
   - 換掉的單刀版留在 `heroes-before-codexgem-m/`、`extra-before-codexgem-m/`。
-- **不要重跑**（會把男刺客蓋回單刀版）：
+- **不要重跑**（會把現用的大衣細劍版蓋回單刀版）：
   - `prep.py job assassin-m`
   - 拿掉 `prep_extra.py` 裡的 `SHEETS.pop('assassin-m', None)`：12/14 已加上，跟女刺客那行一樣，喝藥格才不會被 Codex 單刀版蓋回去。
   - `strips.py` 可以重跑。
