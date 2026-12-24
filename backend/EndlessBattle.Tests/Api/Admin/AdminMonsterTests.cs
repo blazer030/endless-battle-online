@@ -21,27 +21,29 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Monsters_UseCompleteFieldNames()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
 
-        var monster = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/monsters/monster-10", CancellationToken);
+        var monster = await client.GetFromJsonAsync<JsonElement>("/admin/content/monsters/test-wolf", CancellationToken);
 
-        Assert.Equal(293, monster.GetProperty("physicalDamage").GetInt32());
-        Assert.Equal(190, monster.GetProperty("magicArmor").GetInt32());
+        Assert.Equal(20, monster.GetProperty("physicalDamage").GetInt32());
+        Assert.Equal(5, monster.GetProperty("magicArmor").GetInt32());
         Assert.False(monster.TryGetProperty("attack", out _));
-        Assert.Equal(0, monster.GetProperty("encounterRate").GetInt32());
-        Assert.Equal(1647, monster.GetProperty("hitPoints").GetInt32());
+        Assert.Equal(30, monster.GetProperty("encounterRate").GetInt32());
+        Assert.Equal(95, monster.GetProperty("hitPoints").GetInt32());
         Assert.Equal("Water", monster.GetProperty("element").GetString());
         // 規格 content-draft：怪物紀錄有 money，沒有等級與地點（改由遭遇清單決定）
-        Assert.Equal(79, monster.GetProperty("money").GetInt32());
+        Assert.Equal(4, monster.GetProperty("money").GetInt32());
         Assert.All(["level", "placeId", "subPlaceIndexes"], field => Assert.False(monster.TryGetProperty(field, out _)));
         var drop = monster.GetProperty("drops")[0];
-        Assert.Equal("item-475", drop.GetProperty("itemId").GetString());
-        Assert.Equal(621, drop.GetProperty("dropRarity").GetInt32());
-        var skill = monster.GetProperty("skills")[0];
-        Assert.Equal("skill-88", skill.GetProperty("skillId").GetString());
-        Assert.Equal(2, skill.GetProperty("level").GetInt32());
-        Assert.Equal(8, skill.GetProperty("activationRate").GetInt32());
+        Assert.Equal("test-ore", drop.GetProperty("itemId").GetString());
+        Assert.Equal(3, drop.GetProperty("dropRarity").GetInt32());
+        var wraith = await client.GetFromJsonAsync<JsonElement>("/admin/content/monsters/test-wraith", CancellationToken);
+        var skill = wraith.GetProperty("skills")[0];
+        Assert.Equal("burst", skill.GetProperty("skillId").GetString());
+        Assert.Equal(1, skill.GetProperty("level").GetInt32());
+        Assert.Equal(10, skill.GetProperty("activationRate").GetInt32());
         Assert.False(monster.TryGetProperty("at", out _));
     }
 
@@ -49,23 +51,23 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_RecordKeepsItsFieldNamesAfterTheContentRename()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = await GetMonsterAsync(client, "monster-10");
-        Assert.Equal((293, 258, 180, 190, 1647, 850), ((int)monster["physicalDamage"]!, (int)monster["magicDamage"]!, (int)monster["physicalArmor"]!,
+        var monster = await GetMonsterAsync(client, "test-wolf");
+        Assert.Equal((20, 6, 9, 5, 95, 10), ((int)monster["physicalDamage"]!, (int)monster["magicDamage"]!, (int)monster["physicalArmor"]!,
             (int)monster["magicArmor"]!, (int)monster["hitPoints"]!, (int)monster["skillPoints"]!));
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        var entry = Assert.Single(ReadDraft(directories, "monsters.json").Split('\n'), line => line.Contains("\"id\": \"monster-10\","));
+        var entry = Assert.Single(ReadDraft(directories, "monsters.json").Split('\n'), line => line.Contains("\"id\": \"test-wolf\","));
         Assert.Contains(
-            "\"healthPoints\": 1647, \"manaPoints\": 850, \"physicalDamage\": 293, \"magicDamage\": 258, \"physicalArmor\": 180, \"magicArmor\": 190, \"agility\": 130",
+            "\"healthPoints\": 95, \"manaPoints\": 10, \"physicalDamage\": 20, \"magicDamage\": 6, \"physicalArmor\": 9, \"magicArmor\": 5, \"agility\": 13",
             entry);
-        Assert.Contains("\"element\": 2, \"encounterRate\": 0", entry);
-        Assert.Contains("{\"itemId\": \"item-475\", \"dropRarity\": 621}", entry);
-        Assert.Contains("\"strength\": 128, \"intelligence\": 160", entry);
+        Assert.Contains("\"element\": 2, \"encounterRate\": 30", entry);
+        Assert.Contains("{\"itemId\": \"test-ore\", \"dropRarity\": 3}", entry);
+        Assert.Contains("\"strength\": 0, \"intelligence\": 0", entry);
     }
 
     [Fact]
@@ -201,42 +203,52 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Monsters_SaveSkillsWithMonster()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
+        // 多一隻怪的技能列，才看得出別的列沒有動
+        await File.WriteAllTextAsync(Path.Combine(directories.Official, "monster-skills.json"), """
+            {
+              "monsterSkills": [
+                {"monsterId": "test-wolf", "skillId": "combo", "level": 2, "rate": 15},
+                {"monsterId": "test-wraith", "skillId": "burst", "level": 1, "rate": 10}
+              ]
+            }
+
+            """, CancellationToken);
         var client = directories.CreateClient(factory);
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monster-skills.json"), CancellationToken);
         var officialMonsters = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        var monster = await GetMonsterAsync(client, "monster-10");
+        var monster = await GetMonsterAsync(client, "test-wraith");
         monster["money"] = 7;
-        monster["skills"] = new JsonArray(new JsonObject { ["skillId"] = "skill-1", ["level"] = 3, ["activationRate"] = 20 });
+        monster["skills"] = new JsonArray(new JsonObject { ["skillId"] = "iron-skin", ["level"] = 3, ["activationRate"] = 20 });
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wraith", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var rows = ReadDraft(directories, "monster-skills.json").TrimEnd('\n').Split('\n');
         Assert.Equal(officialRows.Length, rows.Length);
         var changed = Assert.Single(rows.Where((row, index) => row != officialRows[index]));
-        Assert.Equal("""    {"monsterId": "monster-10", "skillId": "skill-1", "level": 3, "rate": 20},""", changed);
+        Assert.Equal("""    {"monsterId": "test-wraith", "skillId": "iron-skin", "level": 3, "rate": 20}""", changed);
         var monsters = ReadDraft(directories, "monsters.json").TrimEnd('\n').Split('\n');
         var changedMonster = Assert.Single(monsters.Where((row, index) => row != officialMonsters[index]));
-        Assert.Contains("\"id\": \"monster-10\"", changedMonster);
+        Assert.Contains("\"id\": \"test-wraith\"", changedMonster);
         Assert.Contains("\"money\": 7", changedMonster);
     }
 
     [Fact]
     public async Task Monsters_RemovingEverySkillRemovesTheRows()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = await GetMonsterAsync(client, "monster-10");
+        var monster = await GetMonsterAsync(client, "test-wraith");
         monster["skills"] = new JsonArray();
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wraith", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        Assert.DoesNotContain("\"monsterId\": \"monster-10\"", ReadDraft(directories, "monster-skills.json"));
-        Assert.Empty((await GetMonsterAsync(client, "monster-10"))["skills"]!.AsArray());
+        Assert.DoesNotContain("\"monsterId\": \"test-wraith\"", ReadDraft(directories, "monster-skills.json"));
+        Assert.Empty((await GetMonsterAsync(client, "test-wraith"))["skills"]!.AsArray());
     }
 
     [Fact]
@@ -337,14 +349,14 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_WithoutOptionalFieldsRoundTrips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        var monster = await GetMonsterAsync(client, "monster-10");
+        var monster = await GetMonsterAsync(client, "test-wolf");
         Assert.DoesNotContain(new[] { "hit", "evasion", "stability", "armorPenetration" }, monster.ContainsKey);
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken));
@@ -354,18 +366,18 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_SavesTheOptionalFields()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = await GetMonsterAsync(client, "monster-10");
+        var monster = await GetMonsterAsync(client, "test-wolf");
         monster["hit"] = 30;
         monster["stability"] = 85;
         monster["armorPenetration"] = 10;
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        var saved = await GetMonsterAsync(client, "monster-10");
+        var saved = await GetMonsterAsync(client, "test-wolf");
         Assert.Equal((30, 85, 10), ((int)saved["hit"]!, (int)saved["stability"]!, (int)saved["armorPenetration"]!));
         Assert.False(saved.ContainsKey("evasion"));
     }
@@ -397,18 +409,18 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task 怪物紀錄讀寫保留experience()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        var monster = await GetMonsterAsync(client, "monster-10");
-        Assert.Equal(3358, monster["experience"]!.GetValue<int>());
+        var monster = await GetMonsterAsync(client, "test-wolf");
+        Assert.Equal(28, monster["experience"]!.GetValue<int>());
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken);
-        Assert.Contains("\"experience\": 3358,", draft.Single(line => line.Contains("\"id\": \"monster-10\"", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("\"experience\": 28,", draft.Single(line => line.Contains("\"id\": \"test-wolf\"", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Equal(official, draft);
     }
 
@@ -451,16 +463,16 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_UnstatedRarityReadsTheEffectiveValues()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllTextAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        var monster = await GetMonsterAsync(client, "monster-10");
+        var monster = await GetMonsterAsync(client, "test-bat");
         Assert.False(monster.ContainsKey("rarity"));
         Assert.False(monster.ContainsKey("hatchable"));
         Assert.Equal(("Common", true), ((string)monster["effectiveRarity"]!, (bool)monster["effectiveHatchable"]!));
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-bat", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, ReadDraft(directories, "monsters.json"));

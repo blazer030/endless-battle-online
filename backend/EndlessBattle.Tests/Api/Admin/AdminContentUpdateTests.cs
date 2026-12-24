@@ -76,16 +76,16 @@ public class AdminContentUpdateTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task 存檔後怪物沒有jobExperience且技能等級沒有proficiency()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = (await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/monster-10", CancellationToken))!;
-        var skill = (await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-1", CancellationToken))!;
+        var monster = (await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-wolf", CancellationToken))!;
+        var skill = (await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken))!;
 
         Assert.False(monster.ContainsKey("jobExperience"));
         Assert.All(skill["levels"]!.AsArray(), level => Assert.False(level!.AsObject().ContainsKey("proficiencyRequired")));
-        (await client.PutAsJsonAsync("/admin/content/monsters/monster-10", monster, CancellationToken)).EnsureSuccessStatusCode();
-        (await client.PutAsJsonAsync("/admin/content/skills/skill-1", skill, CancellationToken)).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken)).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken)).EnsureSuccessStatusCode();
         Assert.DoesNotContain("\"jobExperience\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken));
         Assert.DoesNotContain("\"proficiency\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }

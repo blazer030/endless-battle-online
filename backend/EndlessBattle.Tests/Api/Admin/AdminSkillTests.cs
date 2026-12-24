@@ -2396,7 +2396,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 同一條規格的「The released content is read once the records know the parts」：暫存的正式內容副本加上用四種零件的三招後，
+    // 同一條規格的「The released content is read once the records know the parts」：暫存的測試內容副本加上用四種零件的三招後，
     // 列出技能、存一隻有技能的怪物、存一個有奧義的職業都照常成功
     [Fact]
     public async Task Skills_AreReadWhenTheContentUsesTheElementalSwordsmanParts()
@@ -2406,7 +2406,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
                 {"id": "test-guard", "name": "護體", "slotType": "Passive", "timing": "BeforeAttack", "role": "Support", "description": "說明", "maxLevel": 1, "levels": [{"level": 1, "money": 500, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "DefenseElement", "element": "Random", "excludeDisadvantaged": true, "rounds": 0}, {"kind": "AttackElement", "element": "Random", "rounds": 0}]}]},
                 {"id": "test-slash", "name": "斬", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "說明", "maxLevel": 1, "levels": [{"level": 1, "money": 500, "cooldown": 3, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [], "strikes": [{"source": "PhysicalDamage", "percent": 150, "damageType": "Physical", "modifiers": [{"kind": "TrueDamageShare", "percent": 30}]}]}]},
             """;
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         var skillsFile = Path.Combine(directories.Official, "skills.json");
         var skills = await File.ReadAllTextAsync(skillsFile, CancellationToken);
         await File.WriteAllTextAsync(skillsFile, skills.Replace("\"skills\": [\n", "\"skills\": [\n    " + swordsmanSkills + "\n", StringComparison.Ordinal), CancellationToken);
@@ -2417,7 +2417,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.True(list.IsSuccessStatusCode, $"{list.StatusCode} {await list.Content.ReadAsStringAsync(CancellationToken)}");
         Assert.Contains("test-drain", await list.Content.ReadAsStringAsync(CancellationToken));
 
-        foreach (var path in new[] { "/admin/content/monsters/monster-10", "/admin/content/jobs/job-6" })
+        foreach (var path in new[] { "/admin/content/monsters/test-wraith", "/admin/content/jobs/warrior" })
         {
             var record = await client.GetFromJsonAsync<JsonObject>(path, CancellationToken);
             var response = await client.PutAsJsonAsync(path, record, CancellationToken);
