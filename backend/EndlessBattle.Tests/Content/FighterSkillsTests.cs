@@ -43,7 +43,7 @@ public class FighterSkillsTests
     // 同上：舊的七招還在、沒有職業教；列著它們的怪物照樣用（skill-550 原本就沒有怪物用）
     [Theory]
     [InlineData("skill-254", 3)]
-    [InlineData("skill-261", 4)]
+    [InlineData("skill-261", 3)]
     [InlineData("skill-267", 5)]
     [InlineData("skill-273", 4)]
     [InlineData("skill-444", 0)]
