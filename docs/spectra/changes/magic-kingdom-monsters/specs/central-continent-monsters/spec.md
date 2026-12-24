@@ -2,7 +2,7 @@
 
 ### Requirement: The central continent has 43 redesigned monsters
 
-The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043` with the names and elements of the table below, and none of them SHALL have a `missionId` or be an NPC. The encounter rows of places 1, 3, 7 and 13 SHALL name only these 43 monsters, and no other place SHALL have an encounter row for any of them. The 84 ordinary monsters that these places had before SHALL NOT be in the official content: no monster record, no encounter row, no monster skill row and no other record SHALL refer to them. The mission monsters and NPCs of these places SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no regular mission」).
+The official content SHALL hold the 43 monsters `monster-1001` to `monster-1043` with the names and elements of the table below, and none of them SHALL have a `missionId` or be an NPC. The encounter rows of places 1, 3, 7 and 13 SHALL name only these 43 monsters, and no other place SHALL have an encounter row for any of them. The 84 ordinary monsters that these places had before SHALL NOT be in the official content: no monster record, no encounter row, no monster skill row and no other record SHALL refer to them. The mission monsters and NPCs of these places SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no mission」).
 
 #### Scenario: Roster
 
@@ -118,40 +118,22 @@ Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drop
 - **WHEN** the drops are rolled
 - **THEN** only the entries of place 1's drop table are rolled
 
-### Requirement: Daily pools use the redesigned monsters
-
-The pools of the daily missions SHALL follow the same rule as before with the new roster: the pet pools of `mission-223` (places 1 to 4) and `mission-225` (places 5 to 8) SHALL list, in the order of `monsters.json`, every monster of those places that has `encounterRate` 0, no `missionId` and is not an NPC; the kill pools of `mission-271` (places 3 and 4) and `mission-273` (places 7 and 13) SHALL list the same kind of monsters of their places, each with the counts 5, 6 and 7 in turn. The kill pool of `mission-222` SHALL keep its 8 entries, order and counts, with `monster-1` replaced by `monster-1001`, `monster-49` by `monster-1003`, `monster-22` by `monster-1021` and `monster-26` by `monster-1015`; its two entries of place 2 are set by the `magic-kingdom-monsters` capability. The titles, levels and rewards of the daily missions SHALL NOT change.
-
-#### Scenario: Pools after the change
-
-- **WHEN** the official content is loaded
-- **THEN** no daily pool names a removed monster, and the pools hold the central continent monsters below
-
-##### Example: central continent monsters in the pools
-
-| Mission | Central continent entries |
-| --- | --- |
-| `mission-223` | the 20 monsters `monster-1001` to `monster-1010` and `monster-1012` to `monster-1021`, after the monsters of place 4 and before the magic kingdom monsters of place 2 |
-| `mission-225` | the 10 monsters `monster-1023` to `monster-1032`, after the monsters of places 5 and 6 and before the magic kingdom monsters of place 8 |
-| `mission-271` | `monster-1012` to `monster-1021`, each ×5, ×6 and ×7 (30 entries), after the entries of place 4 |
-| `mission-273` | `monster-1023` to `monster-1032` and `monster-1034` to `monster-1042`, each ×5, ×6 and ×7 (57 entries) |
-| `mission-222` | `monster-1001` ×6, `monster-1003` ×6, `monster-1044` ×6, `monster-1046` ×6, `monster-1021` ×5, `monster-1015` ×5, `monster-36` ×4, `monster-57` ×4 |
-
-#### Scenario: Rare monsters are not in the pools
-
-- **WHEN** the daily pools are read
-- **THEN** none of them names `monster-1011`, `monster-1022`, `monster-1033` or `monster-1043`
-
 ## REMOVED Requirements
 
 ### Requirement: Missions that depended on the removed monsters leave the content
 
-**Reason**: The official content no longer holds any regular mission, so there is nothing left to say about which of them stay.
+**Reason**: The official content no longer holds any mission, so there is nothing left to say about which of them stay.
 
-**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no regular mission」, covers every regular mission, mission monster and mission recipe. Saved mission records are skipped as before; no data migration is needed.
+**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no mission」, covers every mission, mission monster and mission recipe. Saved mission records are skipped as before; no data migration is needed.
 
 ### Requirement: Four missions fight the redesigned monsters
 
-**Reason**: `mission-104`, `mission-105`, `mission-108` and `mission-340` leave the official content with every other regular mission.
+**Reason**: `mission-104`, `mission-105`, `mission-108` and `mission-340` leave the official content with every other mission.
 
-**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no regular mission」. The rule that a win over a kill target counts for an open mission stays in the `missions` and `mission-objectives` capabilities.
+**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no mission」. The rule that a win over a kill target counts for an open mission stays in the `missions` and `mission-objectives` capabilities.
+
+### Requirement: Daily pools use the redesigned monsters
+
+**Reason**: The 8 daily missions leave the official content with every other mission, so the content has no daily pool.
+
+**Migration**: Capability `magic-kingdom-monsters`, requirement 「The official content has no mission」. The rules of daily missions (pools, the daily roll and reset) stay in the `missions` capability. Saved records of daily missions are skipped as before; no data migration is needed.

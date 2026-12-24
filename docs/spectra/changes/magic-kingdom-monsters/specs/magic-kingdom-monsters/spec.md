@@ -1,6 +1,6 @@
 ## Purpose
 
-The redesigned monsters of the four places of the magic kingdom (試鍊洞窟, 幻獸森林, 天空之城, 最果之島): which monsters exist, their level 1 values, where and at which levels they are met, their skills and drops, and what leaves the official content with the monsters they replace, and that the official content holds no regular mission for now. It exists so that a character who finished the central continent has places with monsters designed for levels 21 to 40 instead of the values converted from the original game.
+The redesigned monsters of the four places of the magic kingdom (試鍊洞窟, 幻獸森林, 天空之城, 最果之島): which monsters exist, their level 1 values, where and at which levels they are met, their skills and drops, and what leaves the official content with the monsters they replace, and that the official content holds no mission for now. It exists so that a character who finished the central continent has places with monsters designed for levels 21 to 40 instead of the values converted from the original game.
 
 ## ADDED Requirements
 
@@ -390,64 +390,41 @@ Each of places 2, 8, 12 and 15 SHALL keep its region egg entry first in its `dro
 - **WHEN** the drops are rolled
 - **THEN** only the entries of place 2's drop table are rolled
 
-### Requirement: The official content has no regular mission
+### Requirement: The official content has no mission
 
-The official content SHALL hold no regular mission: every mission whose `daily` is false SHALL be removed from `missions.json`, 267 missions when counted from the content of 2026-12-23. Every monster that has a `missionId` SHALL be removed with them, 88 monsters of which 24 are NPCs, together with their 140 encounter rows and 132 monster skill rows, and so SHALL the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. The 8 daily missions `mission-222` to `mission-225` and `mission-271` to `mission-274` SHALL stay, with the pools of the daily pools requirement below. The liberation missions of `world.json` SHALL stay.
+The official `missions.json` SHALL hold no mission: the 275 missions of the content of 2026-12-23, 267 regular and 8 daily, SHALL all be removed. Every monster that has a `missionId` SHALL be removed with them, 88 monsters of which 24 are NPCs, together with their 140 encounter rows and 132 monster skill rows, and so SHALL the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. The liberation missions of `world.json` are a different mechanism and SHALL stay.
 
-The rules of regular missions SHALL NOT change: accepting, abandoning and completing a mission, kill targets, pet objectives, prerequisites, mission monsters, NPCs and recipes that require a mission (capabilities `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites`) SHALL work as before with content that has such records, and the content files SHALL still accept them. The items that only the removed missions, mission monsters or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The rules of missions SHALL NOT change: accepting, abandoning and completing a mission, kill targets, pet objectives, prerequisites, daily missions with their pools and reset, mission monsters, NPCs and recipes that require a mission (capabilities `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites`) SHALL work as before with content that has such records, and the content files SHALL still accept them. The items that only the removed missions, mission monsters or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
-Scenarios of other capabilities that name a regular mission, a mission monster or a recipe with a mission prerequisite by the id it had in the official content (for example `mission-1` in the `missions` capability) describe the rule for content that holds such a record; they are not statements about the official content.
+Scenarios of other capabilities that name a mission, a mission monster or a recipe with a mission prerequisite by the id it had in the official content (for example `mission-1` in the `missions` capability) describe the rule for content that holds such a record; they are not statements about the official content.
 
-#### Scenario: Only the daily missions are left
+#### Scenario: No mission is left
 
 - **WHEN** the official content is loaded
-- **THEN** loading succeeds, `missions.json` has exactly the 8 daily missions, no monster has a `missionId` or is an NPC, no recipe has `requiredMissionId`, and the content has 170 recipes
+- **THEN** loading succeeds, the content has no mission, no monster has a `missionId` or is an NPC, no recipe has `requiredMissionId`, and the content has 170 recipes
 
 ##### Example: records that are gone
 
 - **WHEN** the official content is loaded
-- **THEN** it has no `mission-1` 製作漁網, no `mission-104` 末日的尾端(1), no `mission-340` 新人入門1, no mission monster `monster-253` 命運火炬, no NPC `monster-268` 瑪琳 and no `recipe-174`
+- **THEN** it has no `mission-1` 製作漁網, no `mission-104` 末日的尾端(1), no `mission-340` 新人入門1, no daily mission `mission-222` [每日]治安維持任務, no mission monster `monster-253` 命運火炬, no NPC `monster-268` 瑪琳 and no `recipe-174`
 
-#### Scenario: The mission board shows only daily missions
+#### Scenario: The mission board is empty
 
-- **GIVEN** a character playing with the official content
+- **GIVEN** a character of any level playing with the official content
 - **WHEN** the mission board is requested
-- **THEN** the response lists no regular mission, and the daily missions are listed as before
+- **THEN** the response succeeds, lists no mission, and `firstDailyLevel` is null
 
-#### Scenario: The rules still work with content that has regular missions
+#### Scenario: The rules still work with content that has missions
 
-- **GIVEN** content with a regular mission that has a kill target, a mission monster for it and a recipe that requires the mission
-- **WHEN** that content is loaded and a character accepts the mission, beats the target and completes it
-- **THEN** loading succeeds, the mission monster is met only while the mission is active, the reward is given, and the recipe can be made afterwards
+- **GIVEN** content with a regular mission that has a kill target, a mission monster for it, a recipe that requires the mission, and a daily mission
+- **WHEN** that content is loaded and a character accepts the regular mission, beats the target and completes it
+- **THEN** loading succeeds, the mission monster is met only while the mission is active, the reward is given, the recipe can be made afterwards, and the daily mission is listed on the board
 
 #### Scenario: A saved record of a removed mission is skipped
 
-- **GIVEN** a character whose saved missions include an active `mission-1`
+- **GIVEN** a character whose saved missions include an active `mission-1` and an active `mission-222`
 - **WHEN** the mission board is requested with the official content
-- **THEN** the response succeeds and does not list `mission-1`
-
-### Requirement: Daily pools use the magic kingdom monsters
-
-The pools of the daily missions SHALL follow the same rule as before with the new roster: the pet pools of `mission-223` (places 1 to 4) and `mission-225` (places 5 to 8) SHALL list, in the order of `monsters.json`, every monster of those places that has `encounterRate` 0, no `missionId` and is not an NPC; the kill pool of `mission-274` (places 8 and 16) SHALL list the same kind of monsters of its places, each with the counts 5, 6 and 7 in turn. The kill pool of `mission-222` SHALL keep its 8 entries, order and counts, with `monster-19` replaced by `monster-1044` and `monster-104` by `monster-1046`. The titles, levels and rewards of the daily missions SHALL NOT change, and the pools of `mission-224`, `mission-271`, `mission-272` and `mission-273` SHALL NOT change.
-
-#### Scenario: Pools after the change
-
-- **WHEN** the official content is loaded
-- **THEN** no daily pool names a removed monster, and the pools hold the magic kingdom monsters below
-
-##### Example: magic kingdom monsters in the pools
-
-| Mission | Entries in all | Magic kingdom entries |
-| --- | --- | --- |
-| `mission-223` | 45 | the 9 monsters `monster-1044` to `monster-1052`, last, after the central continent monsters |
-| `mission-225` | 51 | the 9 monsters `monster-1054` to `monster-1062`, last, after the central continent monsters |
-| `mission-274` | 66 | `monster-1054` to `monster-1062`, each ×5, ×6 and ×7 (27 entries), after the 39 entries of place 16 |
-| `mission-222` | 8 | `monster-1001` ×6, `monster-1003` ×6, `monster-1044` ×6, `monster-1046` ×6, `monster-1021` ×5, `monster-1015` ×5, `monster-36` ×4, `monster-57` ×4 |
-
-#### Scenario: Rare monsters are not in the pools
-
-- **WHEN** the daily pools are read
-- **THEN** none of them names `monster-1053`, `monster-1063`, `monster-1073` or `monster-1083`
+- **THEN** the response succeeds and lists neither
 
 ### Requirement: The liberation missions of the magic kingdom target a redesigned monster
 
