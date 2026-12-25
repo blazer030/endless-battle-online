@@ -40,7 +40,7 @@
 
 ## Design Source
 
-設計成品 Y1nSuzweihhZm9NQEbZSts，版本 1798235467-a6e4，板子 InfoFit（電腦 1280 與手機 390 並排）與 TitleFit（吊牌）。沒有 `.dc.html` 快取；來源在 `.design-work/work/infopage/`：`style.css`（所有尺寸、間距、字級）、`build.py`（結構）、`logic.js`（狀態與網址）、`data.py`（每個欄位怎麼從內容算出來）、`patch-title.py`（吊牌的樣式）。實作時以這些檔案的數值為準，不要目測。
+設計成品 Y1nSuzweihhZm9NQEbZSts，版本 1798240832-cc6a，板子 InfoFit（電腦 1280 與手機 390 並排）與 TitleFit（吊牌）。沒有 `.dc.html` 快取；來源在 `.design-work/work/infopage/`：`style.css`（所有尺寸、間距、字級）、`build.py`（結構）、`logic.js`（狀態與網址）、`data.py`（每個欄位怎麼從內容算出來）、`patch-title.py`（吊牌的樣式）。實作時以這些檔案的數值為準，不要目測。
 
 看稿（在 `.design-work` 下，`S=../.claude/skills/ebo-canvas/scripts`）：
 
