@@ -24,6 +24,34 @@ Each of places 4, 11, 16 and 9 SHALL cover five levels starting at its base leve
 - **WHEN** a fight starts
 - **THEN** the monster is one of `monster-1104` to `monster-1113` and its level is 29 or 30
 
+## MODIFIED Requirements
+
+### Requirement: Wild frontier monster skills are monster-only
+
+The 15 skills `skill-1031` to `skill-1045` SHALL exist in the official `skills.json` for monsters only: no job SHALL teach them, no item SHALL carry one as its weapon skill, and their learning cost SHALL be 0 at every level. Each SHALL have slot type `Active`, timing `BeforeAttack`, 8 levels, a `Chance` condition of 100 and a skill point cost at every level, and the same cooldown and cost at every level. A skill of role `Attack` among them SHALL have strikes at every level and an empty `effects` list; a skill of role `Support` SHALL have effects and no strikes. Every row of `monster-skills.json` for `monster-1084` to `monster-1123` SHALL have `level` 1, a `rate` from 1 to 100 and a skill that no job teaches and whose id number is 1001 or above, so the level the monster uses follows its own level (capability `monster-levels`).
+
+#### Scenario: The skills are written the same way
+
+- **WHEN** the official content is loaded
+- **THEN** each of `skill-1031` to `skill-1045` is `Active` with timing `BeforeAttack` and 8 levels, every level costs 0 to learn and has a `Chance` condition of 100, a skill point cost and the cooldown of its level 1, the `Attack` ones have strikes and no effects at every level and the `Support` ones have effects and no strikes
+
+#### Scenario: No job or weapon uses them
+
+- **WHEN** the official content is loaded
+- **THEN** no job–skill pair and no weapon skill names a skill from `skill-1031` to `skill-1045`
+
+#### Scenario: Rows of the wild frontier monsters
+
+- **WHEN** the official content is loaded
+- **THEN** every `monster-skills.json` row of `monster-1084` to `monster-1123` has `level` 1 and a `rate` from 1 to 100, and names a skill whose id number is 1001 or above
+
+#### Scenario: The skill level follows the monster's level
+
+- **GIVEN** a wild frontier monster met at level 31 whose row names a skill of 8 levels at `level` 1
+- **WHEN** it casts the skill
+- **THEN** the skill event carries skill level 4
+
+
 ## REMOVED Requirements
 
 ### Requirement: Wild frontier monsters are met at levels 41 to 60

@@ -14,4 +14,4 @@
 ## 3. 收尾
 
 - [x] 3.1 `./scripts/check.sh` exit 0。 [after: 2.4]
-- [ ] 3.2 主 session 驗收：用產生腳本比對內容檔 80 筆、115 列、三個門檻與 design.md 完全一致；實機在蠻荒邊境打一個地點確認怪物等級與數值；更新機制頁。 [after: 3.1]
+- [ ] 3.2 主 session 驗收：用產生腳本比對內容檔 80 筆、115 列、三個門檻與 design.md 完全一致；實機在蠻荒邊境打一個地點確認怪物等級與數值；規格「Skills of the magic kingdom monsters」「Wild frontier monster skills are monster-only」裡技能等級的例子已改用新的怪物等級（只改例子，規則與內容不變），確認例子的等級在新內容遇得到；更新機制頁。 [after: 3.1]
