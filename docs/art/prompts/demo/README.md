@@ -27,7 +27,7 @@
 | `MonsterRest.md` | 黑暗沼澤、王者之路、水晶之間 32 隻新怪物（monster-1012～1043）的立繪與 5 格戰鬥圖（Codex，2026-12-22）：各隻造型與動作、範本、修圖提示詞與學到的；由 `.design-work/work/monsters-rest/make_doc.py` 產生 |
 | `MonsterMagic.md` | 魔法王國新怪物（monster-1044 起）的立繪與 5 格戰鬥圖（Codex，2026-12-24 起，試鍊洞窟、幻獸森林、天空之城、最果之島各 10 隻，全部定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-magic/make_doc.py` 產生 |
 | `MonsterWild.md` | 蠻荒邊境新怪物（monster-1084 起）的立繪與 5 格戰鬥圖（Codex，2026-12-25 起，迷霧森林、無淵洞窟、冷峰寒地、星落河谷共 40 隻都定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-wild/make_doc.py` 產生 |
-| `MonsterDoom.md` | 末日王城新怪物（monster-1124 起，編號預定）的立繪與 5 格戰鬥圖（Codex，2026-12-25 起，灼熱荒漠、古代遺跡各 10 隻已定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-doom/make_doc.py` 產生 |
+| `MonsterDoom.md` | 末日王城新怪物（monster-1124 起）的立繪與 5 格戰鬥圖（Codex，2026-12-25 起，灼熱荒漠、古代遺跡、久遠戰場各 10 隻已定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-doom/make_doc.py` 產生 |
 | `JobIcons.md` | 備用、不匯入：一階、二階 14 張職業圖示（Codex，2026-12-22；同日決定畫面不再放職業圖示）：圖案、重產原因、提示詞全文；由 `.design-work/work/job-icons/make_doc.py` 產生 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
