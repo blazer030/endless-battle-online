@@ -366,6 +366,7 @@
   --bag-quantity: #fff2d6;
   --bag-mark-shadow-rgb: 0 0 0;
   --bag-selected-rim: #ffe3a0;
+  --bag-selected-rim-rgb: 255 227 160;
   --bag-selected-outline: #e8c888;
   --bag-selected-glow-rgb: 240 200 120;
   --bag-lock-rgb: 150 30 20;
