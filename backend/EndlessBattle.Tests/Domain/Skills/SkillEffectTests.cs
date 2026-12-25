@@ -255,6 +255,19 @@ public class SkillEffectTests
         Assert.Equal([130, 170], result.Parts.Select(part => part.Damage));
     }
 
+    // 缺陷：物理 0.3、魔法 0.1＋0.2（0.30000000000000004）應該各半，追加傷害 1 的商卻是 0.4999999999999999，物理拿到 0。
+    // 一半進位給物理：物理 101、魔法 100
+    [Fact]
+    public void BonusDamageOfAnyKind_SplitIgnoresFloatingPointError()
+    {
+        var fighter = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalWeightTotal = 0.3, MagicWeightTotal = 0.1 + 0.2, Intelligence = 10 };
+        var target = Monster() with { PhysicalArmor = 0, MagicArmor = 0 };
+
+        var result = RoundResolver.Strike(fighter, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 1));
+
+        Assert.Equal([101, 100], result.Parts.Select(part => part.Damage));
+    }
+
     // 規格 combat-formulas「The weaker side still feeds skills」：戰士魔法 53～70，物理的追加傷害照魔法傷害×1 → 普通攻擊的物理那一份加 70。
     // 對手護甲 0；擲骰：命中 0.0、暴擊 0.99 不成立、傷害 0.0 → 158
     [Fact]

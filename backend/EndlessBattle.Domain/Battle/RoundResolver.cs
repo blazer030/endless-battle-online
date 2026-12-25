@@ -318,7 +318,7 @@ public static class RoundResolver
             return bonusDamage;
         }
 
-        var physical = DerivedStatsRound(bonusDamage * attacker.PhysicalWeightTotal / (attacker.PhysicalWeightTotal + attacker.MagicWeightTotal));
+        var physical = ScaledRound(bonusDamage * attacker.PhysicalWeightTotal / (attacker.PhysicalWeightTotal + attacker.MagicWeightTotal));
         return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 
@@ -410,7 +410,7 @@ public static class RoundResolver
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);
 
-    // 乘上下一擊之類的倍率後先取到小數第 6 位，免得 50 × 1.15 這種浮點誤差把 57.5 算成 57（同 CombatFormulas.Round）
+    // 乘上下一擊之類的倍率、照權重分追加傷害時先取到小數第 6 位，免得 50 × 1.15 這種浮點誤差把 57.5 算成 57（同 CombatFormulas.Round）
     private static int ScaledRound(double value) => DerivedStatsRound(Math.Round(value, 6));
 
     // 出手一筆的調整這一下實際有的部分（規格 skill-strikes「Adjustments change the hits of their entry」）；普通攻擊沒有

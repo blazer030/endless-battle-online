@@ -1282,6 +1282,20 @@ public class WogBattleSkillTests
         Assert.Equal([(AttackKind.Physical, 159)], hits[1]);
     }
 
+    // 缺陷：兩面權重合計相等（0.3 與 0.1＋0.2）時，附加傷 lv5 = round(精神 3 × 0.4) = 1 因浮點誤差全給了魔法；一半進位應該給物理。
+    // 擲骰：附加傷 0.0；先攻 0.0；物理 命中 0.0、暴擊 0.99、傷害 0.0；魔法 暴擊 0.99、傷害 0.0、抵抗 0.99
+    [Fact]
+    public void Battle_AnyBonusDamageOfEqualSidesRoundsUpForThePhysicalPart()
+    {
+        var bonusStrike = TestSkills.Battle("bonus-strike", "附加傷", SkillPreset.BonusDamage, rounds: 1);
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99);
+        var player = Player() with { MagicDamage = Damage.Fixed(100), Spirit = 3, PhysicalWeightTotal = 0.3, MagicWeightTotal = 0.1 + 0.2 };
+
+        var outcome = WogBattle.Run(player, Monster(), [Equip(bonusStrike, level: 5)], random);
+
+        Assert.Equal([(AttackKind.Physical, 101), (AttackKind.Magic, 100)], AttacksBy(outcome, CombatSide.Player).First().Parts.Select(part => (part.Kind, part.Damage)));
+    }
+
     // 嗜血是常駐被動：只在命中後觸發，而且不擲骰。怪物 100 血。
     // 第 1 回合：先攻 0.0；命中 0.99 未命中 → 不回復；怪物命中 0.99 未命中。
     // 第 2 回合：先攻 0.0；命中 0.0、暴擊 0.99、傷害 0.0 → 100 擊倒；嗜血不擲骰直接回復 10。共 3 + 4 = 7 顆
