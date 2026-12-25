@@ -75,6 +75,7 @@ public class RestrictedZoneStructureTests
     private static readonly Dictionary<int, (int FirstMonster, int Count, int BaseLevel, LevelRange Recommended)> Redesigned = new()
     {
         [17] = (1174, 10, 37, new(86, 90)),
+        [18] = (1184, 10, 38, new(91, 95)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];

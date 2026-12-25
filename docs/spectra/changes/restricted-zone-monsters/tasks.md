@@ -14,7 +14,7 @@
 
 ## 4. 日沒碉堡：Lv 38～42
 
-- [ ] 4.1 [after: 3.1] 地點 18 換成 monster-1184～1193，做法與 3.1 相同（不含解放目標）：加 10 隻怪、14 列遭遇列、10 列技能列、建議等級 91～95；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1193 帶指定舊稀有怪（monster-364）的掉落，其餘併進地點 18 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 18 的案例（先紅）再改內容；`RemovedMonsters` 跟著加。`PriestSkillsTests` 補上規格「job-13 is 祈禱師 and teaches three skills」改過的情境的後半（monster-364 移除後沒有怪物帶 skill-192）。驗證：地點 18 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 223、319、165。
+- [x] 4.1 [after: 3.1] 地點 18 換成 monster-1184～1193，做法與 3.1 相同（不含解放目標）：加 10 隻怪、14 列遭遇列、10 列技能列、建議等級 91～95；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1193 帶指定舊稀有怪（monster-364）的掉落，其餘併進地點 18 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 18 的案例（先紅）再改內容；`RemovedMonsters` 跟著加。`PriestSkillsTests` 補上規格「job-13 is 祈禱師 and teaches three skills」改過的情境的後半（monster-364 移除後沒有怪物帶 skill-192）。驗證：地點 18 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 223、319、165。
 
 ## 5. 靜止之城：Lv 39～43
 
