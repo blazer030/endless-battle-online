@@ -93,11 +93,11 @@ The skill parts SHALL allow, for a monster as the caster and without any change 
 - **WHEN** the monster casts the skill and the strike hits for 200 damage
 - **THEN** the monster recovers 60 hit points, not above its maximum
 
-#### Scenario: A draining magic strike that misses heals nothing
+#### Scenario: A resisted draining magic strike heals from the halved damage
 
 - **GIVEN** the same content
-- **WHEN** the monster casts the skill and the strike misses
-- **THEN** the monster recovers nothing
+- **WHEN** the monster casts the skill and the strike, 200 after armor, is resisted by the opponent's magic resistance and deals 100 damage
+- **THEN** the monster recovers 30 hit points
 
 ### Requirement: Drops of the removed doom kingdom monsters stay obtainable in their place
 
