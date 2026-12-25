@@ -60,6 +60,9 @@ public sealed record CombatantState(
 
     public int MagicCriticalDamage { get; init; } = CombatFormulas.MagicCriticalDamage;
 
+    // 自己的技能造成的持續傷害多幾 %：角色的補正與等級獎勵（規格 job-bonuses），和技能的 DamageOverTimeBoost 相加；怪物與寵物是 0
+    public double DamageOverTimePercent { get; init; }
+
     public int CriticalDamageOf(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage;
 
     // 技能的固定值加在上限後，下限＝上限×穩定度；直接建立的狀態沒有浮動

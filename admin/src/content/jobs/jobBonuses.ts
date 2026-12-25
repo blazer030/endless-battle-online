@@ -21,13 +21,15 @@ export const jobBonusTargets: readonly { value: JobBonusTarget; label: string }[
   { value: "MagicArmor", label: "魔法護甲" },
   { value: "PhysicalCriticalDamage", label: "物理暴擊傷害" },
   { value: "MagicCriticalDamage", label: "魔法暴擊傷害" },
+  { value: "DamageOverTime", label: "持續傷害" },
 ]
 
-// 只接受固定值的對象（同後端 JobBonus 的檢查）：選了就把方式固定成固定值
-export const flatOnlyBonusTargets: readonly JobBonusTarget[] = [
-  "PhysicalCriticalDamage",
-  "MagicCriticalDamage",
-]
+// 只接受一種方式的對象（同後端 JobBonus 的檢查）：選了就把方式固定成那一種
+export const onlyKindOfBonusTarget: Partial<Record<JobBonusTarget, JobBonusKind>> = {
+  PhysicalCriticalDamage: "Flat",
+  MagicCriticalDamage: "Flat",
+  DamageOverTime: "Percent",
+}
 
 export const jobBonusKinds: readonly { value: JobBonusKind; label: string }[] = [
   { value: "Percent", label: "百分比" },

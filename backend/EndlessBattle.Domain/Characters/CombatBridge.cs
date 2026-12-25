@@ -36,6 +36,7 @@ public static class CombatBridge
             EntryRatings = derived.Ratings,
             PhysicalCriticalDamage = derived.PhysicalCriticalDamage,
             MagicCriticalDamage = derived.MagicCriticalDamage,
+            DamageOverTimePercent = JobBonusRules.DamageOverTimePercent(job.Bonuses, levelBonuses),
             Stability = job.Damage.Stability,
             PhysicalMultiplier = job.Damage.PhysicalMultiplier,
             MagicMultiplier = job.Damage.MagicMultiplier,

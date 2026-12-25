@@ -41,6 +41,9 @@ public static class ContentFileJson
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
+    // 去掉結尾的 0（100.0 寫成 100）：除以小數位很多的 1 會得到最短的寫法，值不變
+    public static decimal Plain(decimal value) => value / 1.0000000000000000000000000000m;
+
     public static IReadOnlyList<TEntry> ReadArray<TEntry>(string fileText, string fileName, string arrayProperty)
     {
         var root = ParseRoot(fileText, fileName);

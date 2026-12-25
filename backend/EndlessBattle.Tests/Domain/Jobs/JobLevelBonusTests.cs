@@ -5,7 +5,7 @@ namespace EndlessBattle.Tests.Domain.Jobs;
 // 規格 job-mastery-rewards「Jobs define five level bonuses and an optional mastery skill」；用假資料，不讀正式內容
 public class JobLevelBonusTests
 {
-    private static JobLevelBonus Entry(int level, JobBonusTarget target = JobBonusTarget.Strength, JobBonusKind kind = JobBonusKind.Flat, int value = 10) =>
+    private static JobLevelBonus Entry(int level, JobBonusTarget target = JobBonusTarget.Strength, JobBonusKind kind = JobBonusKind.Flat, decimal value = 10) =>
         new(level, new JobBonus(target, kind, value));
 
     // Index 是第幾筆有問題（從 0 數），缺等級時是 null；Problem 是 null 代表接受
@@ -20,6 +20,9 @@ public class JobLevelBonusTests
         { "level 6", [Entry(1), Entry(2), Entry(3), Entry(4), Entry(5), Entry(6)], 5, "的 level 必須在 1～5" },
         { "亂序", [Entry(2), Entry(1), Entry(3), Entry(4), Entry(5)], 1, "的 level 必須由小到大排" },
         { "同級重複目標", [Entry(1), Entry(2), Entry(3), Entry(4), Entry(5), Entry(5)], 5, "的 target Strength 在 Lv 5 重複" },
+        { "百分比一位小數", [Entry(1), Entry(2, kind: JobBonusKind.Percent, value: 1.5m), Entry(3), Entry(4), Entry(5)], null, null },
+        { "百分比兩位小數", [Entry(1), Entry(2, kind: JobBonusKind.Percent, value: 1.25m), Entry(3), Entry(4), Entry(5)], 1, "的百分比最多一位小數" },
+        { "固定值有小數", [Entry(1), Entry(2, value: 1.5m), Entry(3), Entry(4), Entry(5)], 1, "的固定值必須是整數" },
         { "值是 0", [Entry(1), Entry(2, value: 0), Entry(3), Entry(4), Entry(5)], 1, "的值不能是 0" },
     };
 

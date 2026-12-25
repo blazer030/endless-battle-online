@@ -19,6 +19,7 @@ export const jobBonusTargets = [
   "MagicArmor",
   "PhysicalCriticalDamage",
   "MagicCriticalDamage",
+  "DamageOverTime",
 ] as const
 export type JobBonusTarget = (typeof jobBonusTargets)[number]
 
@@ -87,6 +88,7 @@ export const jobBonusLabels: Record<JobBonusTarget, string> = {
   MagicArmor: "魔法護甲",
   PhysicalCriticalDamage: "物理暴擊傷害",
   MagicCriticalDamage: "魔法暴擊傷害",
+  DamageOverTime: "持續傷害",
 }
 
 export type JobBonusCell = {
@@ -95,9 +97,12 @@ export type JobBonusCell = {
   readonly positive: boolean
 }
 
-// 「+10%」「−10%」（U+2212）、固定值不帶 %
+const isPercentText = ({ target, kind }: JobBonus) =>
+  kind === "Percent" || target === "PhysicalCriticalDamage" || target === "MagicCriticalDamage"
+
+// 「+10%」「+1.5%」「−10%」（U+2212）；固定值不帶 %，暴擊傷害的固定值是百分點所以帶
 export const jobBonusText = (bonus: JobBonus) =>
-  `${bonus.value < 0 ? "−" : "+"}${Math.abs(bonus.value)}${bonus.kind === "Percent" ? "%" : ""}`
+  `${bonus.value < 0 ? "−" : "+"}${Math.abs(bonus.value)}${isPercentText(bonus) ? "%" : ""}`
 
 // 職業詳細與建角介紹冊共用：照固定順序排
 export const jobBonusCells = (bonuses: readonly JobBonus[]): JobBonusCell[] =>

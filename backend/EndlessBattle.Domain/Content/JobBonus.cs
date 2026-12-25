@@ -1,6 +1,6 @@
 namespace EndlessBattle.Domain.Content;
 
-// 職業補正可加在四項能力、八個戰鬥值與兩種護甲
+// 職業補正可加在四項能力、八個戰鬥值、兩種護甲、兩種暴擊傷害與持續傷害
 public enum JobBonusTarget
 {
     Strength,
@@ -21,6 +21,9 @@ public enum JobBonusTarget
     // 暴擊傷害只收固定值（百分點）
     PhysicalCriticalDamage,
     MagicCriticalDamage,
+
+    // 自己的技能造成的持續傷害，只收百分比；不是能力值，不進能力明細
+    DamageOverTime,
 }
 
 public enum JobBonusKind
@@ -29,11 +32,12 @@ public enum JobBonusKind
     Flat,
 }
 
-public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Value)
+// Percent 可以寫到一位小數，Flat 是整數
+public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, decimal Value)
 {
     public const int MinimumPercent = -100;
 
-    // 內容載入與後台存檔共用：值不能是 0、百分比最低 −100、暴擊傷害只能用固定值、同一個 target 只能一筆。Index 從 0 數
+    // 內容載入與後台存檔共用：值不能是 0、固定值是整數、百分比最多一位小數且最低 −100、暴擊傷害只能用固定值、持續傷害只能用百分比、同一個 target 只能一筆。Index 從 0 數
     public static JobBonusProblem? FindProblem(IReadOnlyList<JobBonus> bonuses)
     {
         for (var index = 0; index < bonuses.Count; index++)
@@ -64,7 +68,27 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
             return $"的 target {bonus.Target} 只能用 Flat";
         }
 
-        return bonus.Kind == JobBonusKind.Percent && bonus.Value < MinimumPercent ? $"的百分比不能低於 {MinimumPercent}" : null;
+        if (bonus is { Target: JobBonusTarget.DamageOverTime, Kind: JobBonusKind.Flat })
+        {
+            return $"的 target {bonus.Target} 只能用 Percent";
+        }
+
+        if (Math.Abs(bonus.Value) > int.MaxValue)
+        {
+            return "的值太大";
+        }
+
+        if (bonus.Kind == JobBonusKind.Flat)
+        {
+            return decimal.IsInteger(bonus.Value) ? null : "的固定值必須是整數";
+        }
+
+        if (decimal.Round(bonus.Value, 1) != bonus.Value)
+        {
+            return "的百分比最多一位小數";
+        }
+
+        return bonus.Value < MinimumPercent ? $"的百分比不能低於 {MinimumPercent}" : null;
     }
 }
 

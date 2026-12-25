@@ -1,4 +1,6 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
@@ -171,6 +173,50 @@ public class DamageOverTimeBoostTests
 
         Assert.Equal(100, Ticks(outcome, heroHoldsTheBoost ? CombatSide.Pet : CombatSide.Player)[0].Damage);
     }
+
+    private static JobBonus Lasting(decimal percent) => new(JobBonusTarget.DamageOverTime, JobBonusKind.Percent, percent);
+
+    // 現職補正與達到的等級獎勵經過 CombatBridge 帶進戰鬥，其他數值照 Hero()
+    private static CombatantState HeroWith(JobBonus[] jobBonuses, params JobBonus[] levelBonuses) =>
+        Hero() with
+        {
+            DamageOverTimePercent = CombatBridge.ToCombatant(
+                TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), TestJobs.Warrior with { Bonuses = jobBonuses }, levelBonuses).DamageOverTimePercent,
+        };
+
+    // 規格 job-bonuses「Damage over time bonuses strengthen the character's own damage over time」：一跳 100，
+    // 等級獎勵 2%＋4% → 106；再加技能的 15% → 121；現職補正也算；一位小數照算（100 × 1.075 → 108）
+    [Theory]
+    [InlineData(0, 6, 0, 106)]
+    [InlineData(0, 6, 15, 121)]
+    [InlineData(10, 6, 0, 116)]
+    [InlineData(1.5, 6, 0, 108)]
+    public void DamageOverTimeBonus_AddsToTheBoostPercent(double jobPercent, double levelPercent, double skillPercent, int tick)
+    {
+        JobBonus[] jobBonuses = jobPercent > 0 ? [Lasting((decimal)jobPercent)] : [];
+        EquippedSkill[] skills = skillPercent > 0 ? [Initiative, Curse(), AlwaysOn("boost", 2, Boost(skillPercent))] : [Initiative, Curse()];
+
+        var outcome = WogBattle.Run(HeroWith(jobBonuses, Lasting(2), Lasting((decimal)levelPercent - 2)), Monster(), skills, new ScriptedRandom(0.99));
+
+        Assert.Equal(tick, Ticks(outcome)[0].Damage);
+    }
+
+    // 同一條需求「The pet's damage over time is not changed」：寵物照主角帶上場，一跳仍是 100
+    [Fact]
+    public void DamageOverTimeBonus_DoesNotChangeThePetsTicks()
+    {
+        var pet = new BattlePet("小白", Hero(), [Curse()], EntryPercent: 100);
+
+        var outcome = WogBattle.Run(HeroWith([], Lasting(6)), Monster(), [Initiative], supply: null, new ScriptedRandom(0.99), pet);
+
+        Assert.Equal(100, Ticks(outcome, CombatSide.Pet)[0].Damage);
+    }
+
+    [Fact]
+    public void DamageOverTimeBonus_IsPercentOnly() =>
+        Assert.Equal(
+            new JobBonusProblem(0, "的 target DamageOverTime 只能用 Percent"),
+            JobBonus.FindProblem([new JobBonus(JobBonusTarget.DamageOverTime, JobBonusKind.Flat, 5)]));
 
     // 規格「A battle in which no combatant has the effect SHALL consume the same random numbers as before」
     [Fact]

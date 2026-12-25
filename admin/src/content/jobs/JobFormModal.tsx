@@ -1,13 +1,14 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Typography } from "antd"
 import { useEffect } from "react"
+import type { Rule } from "antd/es/form"
 import type { NamePath } from "antd/es/form/interface"
 import { skillRepository } from "../skills/skillRepository"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { NumberField } from "../shared/fields"
 import { useContentList } from "../shared/repository"
-import { requiredNumber, requiredText } from "../shared/rules"
+import { oneDecimalPlace, requiredNumber, requiredText } from "../shared/rules"
 import { StatRangeGrid } from "../shared/StatFields"
 import {
   contentStatChoices,
@@ -16,10 +17,10 @@ import {
   type ContentStatValue,
 } from "../shared/stats"
 import {
-  flatOnlyBonusTargets,
   jobBonusKinds,
   jobBonusTargets,
   minimumBonusPercent,
+  onlyKindOfBonusTarget,
   type JobBonusKind,
   type JobBonusTarget,
 } from "./jobBonuses"
@@ -252,7 +253,7 @@ function StatRequirementList() {
 
 type BonusListName = "bonuses" | "proficiencyLevelBonuses"
 
-// 補正方式：只接受固定值的對象（暴擊傷害）選了就固定成固定值、不能改
+// 補正方式：只接受一種方式的對象（暴擊傷害、持續傷害）選了就固定成那一種、不能改
 function BonusKindSelect({
   name,
   list,
@@ -266,20 +267,59 @@ function BonusKindSelect({
 }) {
   const form = Form.useFormInstance<JobFormValues>()
   const target: JobBonusTarget | undefined = Form.useWatch([list, index, "target"], form)
-  const flatOnly = target !== undefined && flatOnlyBonusTargets.includes(target)
+  const onlyKind = target === undefined ? undefined : onlyKindOfBonusTarget[target]
   useEffect(() => {
-    if (flatOnly && form.getFieldValue([list, index, "kind"]) !== "Flat") {
-      form.setFieldValue([list, index, "kind"], "Flat")
+    if (onlyKind !== undefined && form.getFieldValue([list, index, "kind"]) !== onlyKind) {
+      form.setFieldValue([list, index, "kind"], onlyKind)
     }
-  }, [flatOnly, form, list, index])
+  }, [onlyKind, form, list, index])
   return (
     <Form.Item name={name} style={{ marginBottom: 0 }}>
       <Select
         aria-label={label}
         options={[...jobBonusKinds]}
-        disabled={flatOnly}
+        disabled={onlyKind !== undefined}
         style={{ width: 100 }}
       />
+    </Form.Item>
+  )
+}
+
+// 百分比最多一位小數、固定值是整數；不設 precision，多寫的位數要擋下而不是默默四捨五入
+function BonusValueInput({
+  name,
+  list,
+  index,
+  label,
+  rules = [],
+}: {
+  name: number
+  list: BonusListName
+  index: number
+  label: string
+  rules?: Rule[]
+}) {
+  return (
+    <Form.Item
+      name={[name, "value"]}
+      style={{ marginBottom: 0 }}
+      dependencies={[[list, name, "kind"]]}
+      rules={[
+        requiredNumber(label),
+        ({ getFieldValue }) => {
+          const kind: JobBonusKind = getFieldValue([list, name, "kind"])
+          if (kind === "Percent") return oneDecimalPlace(label)
+          return {
+            validator: (_, value: number | null) =>
+              typeof value !== "number" || Number.isInteger(value)
+                ? Promise.resolve()
+                : Promise.reject(new Error(`第 ${index + 1} 列的固定值必須是整數`)),
+          }
+        },
+        ...rules,
+      ]}
+    >
+      <InputNumber aria-label={`${label} ${index + 1}`} />
     </Form.Item>
   )
 }
@@ -319,12 +359,12 @@ function BonusList() {
                 index={row.name}
                 label={`補正方式 ${index + 1}`}
               />
-              <Form.Item
-                name={[row.name, "value"]}
-                style={{ marginBottom: 0 }}
-                dependencies={[["bonuses", row.name, "kind"]]}
+              <BonusValueInput
+                name={row.name}
+                list="bonuses"
+                index={index}
+                label="補正值"
                 rules={[
-                  requiredNumber("補正值"),
                   ({ getFieldValue }) => ({
                     validator: (_, value: number | null) => {
                       if (value === 0) {
@@ -339,9 +379,7 @@ function BonusList() {
                     },
                   }),
                 ]}
-              >
-                <InputNumber aria-label={`補正值 ${index + 1}`} precision={0} />
-              </Form.Item>
+              />
               <Button
                 aria-label={`刪除補正 ${index + 1}`}
                 icon={<DeleteOutlined />}
@@ -398,13 +436,12 @@ function LevelBonusList() {
                 index={row.name}
                 label={`等級獎勵方式 ${index + 1}`}
               />
-              <Form.Item
-                name={[row.name, "value"]}
-                style={{ marginBottom: 0 }}
-                rules={[requiredNumber("獎勵的值")]}
-              >
-                <InputNumber aria-label={`等級獎勵值 ${index + 1}`} precision={0} />
-              </Form.Item>
+              <BonusValueInput
+                name={row.name}
+                list="proficiencyLevelBonuses"
+                index={index}
+                label="等級獎勵值"
+              />
               <Button
                 aria-label={`刪除等級獎勵 ${index + 1}`}
                 icon={<DeleteOutlined />}

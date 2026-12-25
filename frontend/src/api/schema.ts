@@ -2997,11 +2997,11 @@ export interface components {
         JobBonusResponse: {
             target: components["schemas"]["JobBonusTarget"];
             kind: components["schemas"]["JobBonusKind"];
-            /** Format: int32 */
+            /** Format: double */
             value: number;
         };
         /** @enum {unknown} */
-        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage";
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "DamageOverTime";
         JobDamageResponse: {
             weights: components["schemas"]["DamageWeightsResponse"];
             /** Format: double */
@@ -3022,7 +3022,7 @@ export interface components {
             level: number;
             target: components["schemas"]["JobBonusTarget"];
             kind: components["schemas"]["JobBonusKind"];
-            /** Format: int32 */
+            /** Format: double */
             value: number;
             reached: boolean;
         };
@@ -3897,9 +3897,9 @@ export interface components {
             proficiencyFlat: number;
             /** Format: int32 */
             subtotal: number;
-            /** Format: int32 */
+            /** Format: double */
             jobPercent: number;
-            /** Format: int32 */
+            /** Format: double */
             proficiencyPercent: number;
             /** Format: int32 */
             value: number;

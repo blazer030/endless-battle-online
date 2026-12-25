@@ -2556,8 +2556,8 @@
             "$ref": "#/components/schemas/JobBonusKind"
           },
           "value": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -2578,7 +2578,8 @@
           "PhysicalArmor",
           "MagicArmor",
           "PhysicalCriticalDamage",
-          "MagicCriticalDamage"
+          "MagicCriticalDamage",
+          "DamageOverTime"
         ]
       },
       "JobCombatWeightsRecord": {
@@ -2759,8 +2760,8 @@
             "$ref": "#/components/schemas/JobBonusKind"
           },
           "value": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -7221,12 +7222,12 @@
             "format": "int32"
           },
           "jobPercent": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "proficiencyPercent": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "value": {
             "type": "integer",

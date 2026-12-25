@@ -1205,9 +1205,9 @@ public static class WogBattle
                 var fallsBefore = petFalls;
                 foreach (var (equipped, amount, layers) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    // 強化持續傷害：自己的百分比合計與暴擊，都在乘抵抗率與捨入之前（規格 skill-effects「Strengthening damage over time」）
+                    // 強化持續傷害：自己的百分比合計（技能加上補正與等級獎勵）與暴擊，都在乘抵抗率與捨入之前（規格 skill-effects「Strengthening damage over time」）
                     var (attacking, defending) = (ModifiersOf(caster, target), ModifiersOf(target, caster));
-                    var boosted = amount * (1 + attacking.DamageOverTimePercent / 100);
+                    var boosted = amount * (1 + (attacking.DamageOverTimePercent + caster.Now.DamageOverTimePercent) / 100);
                     var criticalDamage = attacking.DamageOverTimeCritical ? RoundResolver.TickCritical(caster.Now, target.Now, attacking, defending, random) : null;
                     if (criticalDamage is { } percent)
                     {

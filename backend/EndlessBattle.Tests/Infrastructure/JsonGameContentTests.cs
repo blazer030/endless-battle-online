@@ -429,6 +429,7 @@ public class JsonGameContentTests
     [InlineData(ValidLastLevelBonus, """{ "level": 5.5, "target": "Strength", "kind": "Flat", "value": 10 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Flat", "value": 0 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Percent", "value": -101 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Percent", "value": 1.25 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Luck", "kind": "Flat", "value": 10 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "MagicCriticalDamage", "kind": "Percent", "value": 10 }""")]
     public void Load_RejectsInvalidLevelBonuses(string valid, string invalid)
@@ -828,9 +829,11 @@ public class JsonGameContentTests
     [InlineData("""{ "target": "Strength", "kind": "Ratio", "value": 10 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Strength", "kind": "Percent", "value": 0 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Strength", "kind": "Flat", "value": 2.5 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Strength", "kind": "Percent", "value": 1.25 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Spirit", "kind": "Percent", "value": -101 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Evasion", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "PhysicalCriticalDamage", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "DamageOverTime", "kind": "Flat", "value": 5 }""", "warrior 的補正第 2 筆")]
     public void Load_Rejects_InvalidJobBonuses(string bonus, string offendingText)
     {
         var warrior = WarriorWithBonuses($$"""[{ "target": "Evasion", "kind": "Flat", "value": -30 }, {{bonus}}]""");
@@ -842,14 +845,15 @@ public class JsonGameContentTests
     public void Load_AcceptsValidJobBonuses()
     {
         var warrior = WarriorWithBonuses(
-            """[{ "target": "Strength", "kind": "Percent", "value": 10 }, { "target": "Evasion", "kind": "Flat", "value": -30 }, { "target": "Spirit", "kind": "Percent", "value": -100 }, { "target": "PhysicalCriticalDamage", "kind": "Flat", "value": -40 }]""");
+            """[{ "target": "Strength", "kind": "Percent", "value": 1.5 }, { "target": "Evasion", "kind": "Flat", "value": -30 }, { "target": "Spirit", "kind": "Percent", "value": -100 }, { "target": "PhysicalCriticalDamage", "kind": "Flat", "value": -40 }, { "target": "DamageOverTime", "kind": "Percent", "value": 2 }]""");
 
         Assert.Equal(
             [
-                new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10),
+                new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 1.5m),
                 new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -30),
                 new JobBonus(JobBonusTarget.Spirit, JobBonusKind.Percent, -100),
                 new JobBonus(JobBonusTarget.PhysicalCriticalDamage, JobBonusKind.Flat, -40),
+                new JobBonus(JobBonusTarget.DamageOverTime, JobBonusKind.Percent, 2),
             ],
             LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior").Bonuses);
     }

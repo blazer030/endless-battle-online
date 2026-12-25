@@ -78,14 +78,14 @@ public sealed record JobDamageWeightsRecord
     public required double Spirit { get; init; }
 }
 
-// 名稱同內容檔：target、kind 是 JobBonusTarget、JobBonusKind 的名稱，value 是整數
+// 名稱同內容檔：target、kind 是 JobBonusTarget、JobBonusKind 的名稱；百分比的 value 可以寫到一位小數
 public sealed record JobBonusRecord
 {
     public required JobBonusTarget Target { get; init; }
 
     public required JobBonusKind Kind { get; init; }
 
-    public required int Value { get; init; }
+    public required decimal Value { get; init; }
 }
 
 // 等級獎勵：熟練度等級到 Level 就生效，其他欄位同補正
@@ -97,7 +97,7 @@ public sealed record JobLevelBonusRecord
 
     public required JobBonusKind Kind { get; init; }
 
-    public required int Value { get; init; }
+    public required decimal Value { get; init; }
 }
 
 public sealed record JobProficiencyRequirementRecord

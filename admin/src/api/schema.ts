@@ -1843,11 +1843,11 @@ export interface components {
         JobBonusRecord: {
             target: components["schemas"]["JobBonusTarget"];
             kind: components["schemas"]["JobBonusKind"];
-            /** Format: int32 */
+            /** Format: double */
             value: number;
         };
         /** @enum {unknown} */
-        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage";
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "DamageOverTime";
         JobCombatWeightsRecord: {
             hit: components["schemas"]["JobStatWeightsRecord"];
             evasion: components["schemas"]["JobStatWeightsRecord"];
@@ -1899,7 +1899,7 @@ export interface components {
             level: number;
             target: components["schemas"]["JobBonusTarget"];
             kind: components["schemas"]["JobBonusKind"];
-            /** Format: int32 */
+            /** Format: double */
             value: number;
         };
         JobProficiencyRequirementRecord: {
@@ -2891,9 +2891,9 @@ export interface components {
             proficiencyFlat: number;
             /** Format: int32 */
             subtotal: number;
-            /** Format: int32 */
+            /** Format: double */
             jobPercent: number;
-            /** Format: int32 */
+            /** Format: double */
             proficiencyPercent: number;
             /** Format: int32 */
             value: number;

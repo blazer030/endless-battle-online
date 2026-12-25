@@ -313,6 +313,24 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("skill-601", warrior["masterySkillId"]!.GetValue<string>());
     }
 
+    // 同一條需求「A percent with one decimal」：草稿寫 1.5
+    [Fact]
+    public async Task PutJob_KeepsAPercentWithOneDecimal()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        warrior!["proficiencyLevelBonuses"]![1] = new JsonObject { ["level"] = 2, ["target"] = "Strength", ["kind"] = "Percent", ["value"] = 1.5 };
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(
+            """{"level": 2, "target": "Strength", "kind": "Percent", "value": 1.5}""",
+            await File.ReadAllTextAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
+    }
+
     // 同一條需求「A level without a bonus」：不寫草稿，回報 proficiencyLevelBonuses
     [Fact]
     public async Task PutJob_ALevelWithoutABonusIsRefused()

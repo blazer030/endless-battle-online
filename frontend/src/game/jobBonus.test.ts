@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { jobBonusCells } from "./jobBonus"
+import { applyJobBonus, jobBonusCells, jobBonusText } from "./jobBonus"
 
 // 規格 character-screen「Bonuses of 劍士」：照固定順序排，減號用 U+2212，正負各自標示
 test("JobBonusCells_FollowTheFixedOrder", () => {
@@ -29,4 +29,34 @@ test("JobBonusCells_FlatBonusHasNoPercentSign", () => {
   expect(jobBonusCells([{ target: "MagicArmor", kind: "Flat", value: -5 }])).toEqual([
     { label: "魔法護甲", text: "−5", positive: false },
   ])
+})
+
+// 規格 job-bonuses「A percent with one decimal is applied as written」例子表，與後端同一組數字
+test.each([
+  [200, [1, 1.5], 205],
+  [100, [2.5], 103],
+  [130, [2.5], 133],
+  [50, [1.5], 51],
+  [200, [10], 220],
+])("ApplyJobBonus_KeepsOneDecimal %d %j → %d", (value, percents, expected) => {
+  const proficiencyLevelBonuses = percents.map((percent) => ({
+    target: "Strength" as const,
+    kind: "Percent" as const,
+    value: percent,
+  }))
+
+  expect(applyJobBonus(value, "Strength", { jobBonuses: [], proficiencyLevelBonuses })).toBe(
+    expected,
+  )
+})
+
+// 有小數才寫小數；暴擊傷害的固定值是百分點，帶 %
+test.each([
+  ["Strength", "Percent", 1.5, "+1.5%"],
+  ["Strength", "Percent", 2, "+2%"],
+  ["Strength", "Flat", 10, "+10"],
+  ["MagicCriticalDamage", "Flat", 2, "+2%"],
+  ["PhysicalCriticalDamage", "Flat", -5, "−5%"],
+] as const)("JobBonusText %s %s %d → %s", (target, kind, value, text) => {
+  expect(jobBonusText({ target, kind, value })).toBe(text)
 })

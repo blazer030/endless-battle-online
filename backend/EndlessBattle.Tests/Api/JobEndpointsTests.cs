@@ -618,6 +618,19 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(bonuses, bonus => Assert.Equal(("Strength", "Flat", 10), (bonus.GetProperty("target").GetString(), bonus.GetProperty("kind").GetString(), bonus.GetProperty("value").GetInt32())));
     }
 
+    // 規格 job-mastery-rewards「A job with two bonuses in level 5」：六筆、最後兩筆都是 Lv 5；百分比的小數照樣回報
+    [Fact]
+    public async Task Jobs_ReportEveryBonusOfALevel()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateClientWithCharacterIdAsync(factory);
+
+        var bonuses = (await JobsByIdAsync(client))["spellblade"].GetProperty("proficiencyLevelBonuses").EnumerateArray().ToList();
+
+        Assert.Equal([1, 2, 3, 4, 5, 5], bonuses.Select(bonus => bonus.GetProperty("level").GetInt32()));
+        Assert.Equal(("Strength", 1.5m), (bonuses[^1].GetProperty("target").GetString(), bonuses[^1].GetProperty("value").GetDecimal()));
+    }
+
     // 奧義：49,999 點還沒會、50,000 點會了；欄位與技能資料同一套，數值列是唯一一級的；沒有奧義的職業是 null
     [Theory]
     [InlineData(49_999, false)]

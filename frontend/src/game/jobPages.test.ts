@@ -591,7 +591,10 @@ describe("jobDetail 熟練度獎勵", () => {
     ["Strength", "Flat", 10, ["力量"], "+10", true],
     ["Agility", "Percent", 3, ["敏捷"], "+3%", true],
     ["MagicArmor", "Percent", -5, ["魔法護甲"], "−5%", false],
+    ["Strength", "Percent", 1.5, ["力量"], "+1.5%", true],
     ["StatusResistance", "Flat", 100, ["異常狀態", "抵抗"], "+100", true],
+    ["MagicCriticalDamage", "Flat", 2, ["魔法暴擊", "傷害"], "+2%", true],
+    ["DamageOverTime", "Percent", 4, ["持續傷害"], "+4%", true],
   ] as const)("%s %s %d → %j %s", (target, kind, value, nameLines, text, positive) => {
     const detail = detailOf(
       makeJobChoice({

@@ -380,8 +380,8 @@ public sealed record StatBreakdownValueResponse(
     int JobFlat,
     int ProficiencyFlat,
     int Subtotal,
-    int JobPercent,
-    int ProficiencyPercent,
+    decimal JobPercent,
+    decimal ProficiencyPercent,
     int Value,
     bool Floored);
 
@@ -403,7 +403,7 @@ public sealed record DamageTermResponse(string Stat, int Value, double Weight, d
 }
 
 // 熟練度等級獎勵：Reached 是角色在這個職業的熟練度等級已達到 Level
-public sealed record JobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, int Value, bool Reached);
+public sealed record JobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, decimal Value, bool Reached);
 
 // 奧義：Rows 是唯一一級的數值列；Mastered 是這個職業已練滿（熟練度 Lv 5）
 public sealed record JobMasterySkillResponse(
@@ -419,8 +419,8 @@ public sealed record JobMasterySkillResponse(
 // 轉職條件：需要的職業與等級、角色在那個職業目前的熟練度等級、有沒有達成
 public sealed record JobProficiencyRequirementCheckResponse(string JobId, string Name, int Level, int CurrentLevel, bool Met);
 
-// 職業補正：target、kind 與內容檔同名
-public sealed record JobBonusResponse(JobBonusTarget Target, JobBonusKind Kind, int Value)
+// 職業補正：target、kind 與內容檔同名；Value 可以是一位小數（Percent）
+public sealed record JobBonusResponse(JobBonusTarget Target, JobBonusKind Kind, decimal Value)
 {
     public static IReadOnlyList<JobBonusResponse> From(IReadOnlyList<JobBonus> bonuses) =>
         bonuses.Select(bonus => new JobBonusResponse(bonus.Target, bonus.Kind, bonus.Value)).ToList();

@@ -353,7 +353,7 @@ describe("JobListPage", () => {
 
   const strengthTen = (level: number) => ({ level, target: "Strength", kind: "Flat", value: 10 })
 
-  // 規格 admin-console「Saving level bonuses」：Lv 3 那一列改成敏捷、百分比，其他列不變
+  // 規格 admin-console「Saving level bonuses」：Lv 3 那一列改成敏捷、百分比、1.5，其他列不變
   it("JobForm_SavesLevelBonuses", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-6")
@@ -362,17 +362,32 @@ describe("JobListPage", () => {
     await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵方式 3" }), "百分比")
     const value = within(dialog).getByRole("spinbutton", { name: "等級獎勵值 3" })
     await userEvent.clear(value)
-    await userEvent.type(value, "3")
+    await userEvent.type(value, "1.5")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
       strengthTen(1),
       strengthTen(2),
-      { level: 3, target: "Agility", kind: "Percent", value: 3 },
+      { level: 3, target: "Agility", kind: "Percent", value: 1.5 },
       strengthTen(4),
       strengthTen(5),
     ])
+  })
+
+  // 值的格式：百分比最多一位小數、固定值是整數；補正與熟練度獎勵同一套
+  it.each([
+    ["百分比", "1.25", "補正值最多寫到小數一位"],
+    ["固定值", "1.5", "第 1 列的固定值必須是整數"],
+  ])("JobForm_RejectsAValueWithTooManyDecimals %s %s", async (kind, value, message) => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await addBonus(dialog, 1, "力量", kind, value)
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await within(dialog).findByText(message)).toBeInTheDocument()
+    expect(lastPut(calls)).toBeUndefined()
   })
 
   // 「A refusal from the API for either field SHALL be shown at that field」：缺等級的錯誤沒有指哪一列，標在清單底下
@@ -549,6 +564,24 @@ describe("JobListPage", () => {
     await waitFor(() =>
       expect(input.closest(".ant-form-item")).toHaveTextContent("至少要有一個權重大於 0"),
     )
+  })
+
+  // 持續傷害只接受百分比：選了就把方式固定成百分比（熟練度獎勵的列，原本是固定值）
+  it("JobForm_DamageOverTimeTargetFixesTheKindToPercent", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 5" }), "持續傷害")
+    expect(within(dialog).getByRole("combobox", { name: "等級獎勵方式 5" })).toBeDisabled()
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).proficiencyLevelBonuses.at(-1)).toEqual({
+      level: 5,
+      target: "DamageOverTime",
+      kind: "Percent",
+      value: 10,
+    })
   })
 
   // 暴擊傷害只接受固定值：選了就把方式固定成固定值

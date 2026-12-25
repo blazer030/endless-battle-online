@@ -202,7 +202,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     };
 
     private static BonusEntry ToBonusEntry(JobBonusRecord bonus) =>
-        new() { Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = bonus.Value };
+        new() { Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = ContentFileJson.Plain(bonus.Value) };
 
     private static JobLevelBonusRecord ToLevelBonusRecord(LevelBonusEntry bonus, string label) => new()
     {
@@ -213,7 +213,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     };
 
     private static LevelBonusEntry ToLevelBonusEntry(JobLevelBonusRecord bonus) =>
-        new() { Level = bonus.Level, Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = bonus.Value };
+        new() { Level = bonus.Level, Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = ContentFileJson.Plain(bonus.Value) };
 
     private static JobEntry ToEntry(JobRecord record) => new()
     {
@@ -309,7 +309,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required string Kind { get; init; }
 
-        public required int Value { get; init; }
+        public required decimal Value { get; init; }
     }
 
     private sealed record LevelBonusEntry
@@ -320,7 +320,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required string Kind { get; init; }
 
-        public required int Value { get; init; }
+        public required decimal Value { get; init; }
     }
 
     private sealed record StartEntry

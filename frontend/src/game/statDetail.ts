@@ -116,7 +116,7 @@ const valueLines = (entry: StatBreakdownValue): StatDetailLine[] => {
   const formula =
     subtotal < 0
       ? `${plain(subtotal)} ＋ ${formatNumber(-subtotal)} × ${plain(percent)}%`
-      : `${plain(subtotal)} × ${100 + percent}%`
+      : `${plain(subtotal)} × ${oneDecimal(100 + percent)}%`
   return [
     ...items,
     line("小計", plain(subtotal), "subtotal"),

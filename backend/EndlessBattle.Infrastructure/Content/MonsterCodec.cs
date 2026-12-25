@@ -114,8 +114,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Hatchable = record.Hatchable,
     };
 
-    // 去掉結尾的 0（100.0 寫成 100）：除以小數位很多的 1 會得到最短的寫法，值不變
-    private static decimal Plain(decimal value) => value / 1.0000000000000000000000000000m;
+    private static decimal Plain(decimal value) => ContentFileJson.Plain(value);
 
     private static decimal? Plain(decimal? value) => value is { } given ? Plain(given) : null;
 

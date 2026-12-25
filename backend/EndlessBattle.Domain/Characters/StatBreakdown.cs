@@ -72,8 +72,8 @@ public sealed record StatBreakdownValue(
     int JobFlat,
     int ProficiencyFlat,
     int Subtotal,
-    int JobPercent,
-    int ProficiencyPercent,
+    decimal JobPercent,
+    decimal ProficiencyPercent,
     int Value,
     bool Floored);
 

@@ -1963,7 +1963,7 @@ public sealed class JsonGameContent : IGameContent
         return bonuses;
     }
 
-    private static JobBonus ToJobBonus(string name, string target, string kind, double value)
+    private static JobBonus ToJobBonus(string name, string target, string kind, decimal value)
     {
         // 只認名稱，不認數字字串
         if (!Enum.GetNames<JobBonusTarget>().Contains(target))
@@ -1976,12 +1976,7 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"{name}的 kind 無法辨識：{kind}");
         }
 
-        if (value != Math.Truncate(value) || Math.Abs(value) > int.MaxValue)
-        {
-            throw new GameContentException($"{name}的值必須是整數：{value}");
-        }
-
-        return new JobBonus(Enum.Parse<JobBonusTarget>(target), Enum.Parse<JobBonusKind>(kind), (int)value);
+        return new JobBonus(Enum.Parse<JobBonusTarget>(target), Enum.Parse<JobBonusKind>(kind), value);
     }
 
     private static void ThrowIfProblem(string label, JobBonusProblem? problem)
@@ -2295,11 +2290,10 @@ public sealed class JsonGameContent : IGameContent
 
     private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 
-    // 值先讀成 double，才能擋下非整數
-    private sealed record JobBonusEntry(string Target, string Kind, double Value);
+    private sealed record JobBonusEntry(string Target, string Kind, decimal Value);
 
-    // Level 沒寫是 null，也先讀成 double 才能擋下非整數
-    private sealed record JobLevelBonusEntry(double? Level, string Target, string Kind, double Value);
+    // Level 沒寫是 null；先讀成 double 才能擋下非整數
+    private sealed record JobLevelBonusEntry(double? Level, string Target, string Kind, decimal Value);
 
     private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability, string? NormalAttack);
 

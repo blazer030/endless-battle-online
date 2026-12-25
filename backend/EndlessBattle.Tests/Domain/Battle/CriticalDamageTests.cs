@@ -61,6 +61,27 @@ public class CriticalDamageTests
         Assert.Equal((180, 100), (derived.PhysicalCriticalDamage, derived.MagicCriticalDamage));
     }
 
+    // 規格 job-mastery-rewards「A critical damage bonus」：魔法暴擊傷害 150 的職業，達到的等級獎勵 +2、+4 → 156
+    [Fact]
+    public void CriticalDamageLevelBonus_RaisesCriticalDamage()
+    {
+        var job = TestJobs.Warrior with { CriticalDamage = new JobCriticalDamage(150, 150) };
+        JobBonus[] reached = [new(JobBonusTarget.MagicCriticalDamage, JobBonusKind.Flat, 2), new(JobBonusTarget.MagicCriticalDamage, JobBonusKind.Flat, 4)];
+
+        Assert.Equal((150, 156), (DerivedStats.From(Sample, job, reached).PhysicalCriticalDamage, CombatBridge.ToCombatant(Sample, job, reached).MagicCriticalDamage));
+    }
+
+    // 等級獎勵的暴擊傷害也只能用固定值
+    [Theory]
+    [InlineData(JobBonusKind.Flat, null)]
+    [InlineData(JobBonusKind.Percent, "的 target MagicCriticalDamage 只能用 Flat")]
+    public void CriticalDamageLevelBonus_IsFlatOnly(JobBonusKind kind, string? message)
+    {
+        var bonuses = Enumerable.Range(1, 5).Select(level => new JobLevelBonus(level, new(JobBonusTarget.MagicCriticalDamage, kind, 2))).ToList();
+
+        Assert.Equal(message is null ? null : new JobBonusProblem(0, message), JobLevelBonus.FindProblem(bonuses));
+    }
+
     // Scenario「A monster keeps the fixed values」
     [Fact]
     public void Monster_KeepsTheFixedValues()

@@ -126,7 +126,7 @@ public class DerivedStatsTests
     public void JobBonus_WithoutThatBonusStillFloorsAllButArmor(JobBonusTarget target, int value, int expected) =>
         Assert.Equal(expected, JobBonusRules.Apply(value, target, [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 3)], []));
 
-    private static JobBonus Bonus(JobBonusTarget target, JobBonusKind kind, int value) => new(target, kind, value);
+    private static JobBonus Bonus(JobBonusTarget target, JobBonusKind kind, decimal value) => new(target, kind, value);
 
     // 規格 job-bonuses 例子表「flat values are added before the summed percent」七列：同一目標的固定值相加後先加，百分比相加後套一次
     public static TheoryData<int, JobBonusTarget, JobBonus[], JobBonus[], int> FlatBeforeSummedPercent => new()
@@ -150,6 +150,23 @@ public class DerivedStatsTests
     [MemberData(nameof(FlatBeforeSummedPercent))]
     public void JobBonus_AddsFlatValuesBeforeTheSummedPercent(int value, JobBonusTarget target, JobBonus[] jobBonuses, JobBonus[] levelBonuses, int expected) =>
         Assert.Equal(expected, JobBonusRules.Apply(value, target, jobBonuses, levelBonuses));
+
+    // 規格 job-bonuses「A percent with one decimal is applied as written」的例子表：百分比連小數相加後套一次，剛好 .5 遠離零進位
+    [Theory]
+    [InlineData(200, 2.5, 0, 205)]
+    [InlineData(200, 1, 1.5, 205)]
+    [InlineData(100, 2.5, 0, 103)]
+    [InlineData(130, 2.5, 0, 133)]
+    [InlineData(50, 1.5, 0, 51)]
+    [InlineData(200, 10, 0, 220)]
+    [InlineData(-100, 2.5, 0, -98)]
+    public void PercentBonus_KeepsOneDecimal(int value, double first, double second, int expected)
+    {
+        JobBonus[] bonuses =
+            [.. new[] { first, second }.Where(percent => percent != 0).Select(percent => Bonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, (decimal)percent))];
+
+        Assert.Equal(expected, JobBonusRules.Apply(value, JobBonusTarget.PhysicalArmor, [], bonuses));
+    }
 
     // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備
     [Fact]

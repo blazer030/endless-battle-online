@@ -22,17 +22,21 @@ public static class JobBonusRules
         return new(value, jobFlat, proficiencyFlat, jobPercent, proficiencyPercent, floored ? 0 : adjusted, floored);
     }
 
-    private static (int Flat, int Percent) Sum(IReadOnlyList<JobBonus> bonuses, JobBonusTarget target)
+    private static (int Flat, decimal Percent) Sum(IReadOnlyList<JobBonus> bonuses, JobBonusTarget target)
     {
         var matching = bonuses.Where(bonus => bonus.Target == target).ToList();
-        return (matching.Where(bonus => bonus.Kind == JobBonusKind.Flat).Sum(bonus => bonus.Value),
+        return ((int)matching.Where(bonus => bonus.Kind == JobBonusKind.Flat).Sum(bonus => bonus.Value),
             matching.Where(bonus => bonus.Kind == JobBonusKind.Percent).Sum(bonus => bonus.Value));
     }
 
+    // 自己的技能造成的持續傷害多幾 %（規格 job-bonuses「Damage over time bonuses strengthen…」）；戰鬥裡再加上技能的 DamageOverTimeBoost
+    public static double DamageOverTimePercent(IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses) =>
+        (double)(Sum(jobBonuses, JobBonusTarget.DamageOverTime).Percent + Sum(levelBonuses, JobBonusTarget.DamageOverTime).Percent);
+
     // 原值＋|原值|×百分比：正的百分比一定往上、負的一定往下，負值也一樣（−250、+10% → −225）。
-    // 先乘成整數再除，13.5 這類 .5 才不會因浮點誤差少進一位
-    public static int ApplyPercent(int value, int percent) =>
-        DerivedStats.RoundLikePhp(((long)value * 100 + Math.Abs((long)value) * percent) / 100.0);
+    // 用十進位算，102.5 這類剛好 .5 的值才不會因浮點誤差少進一位
+    public static int ApplyPercent(int value, decimal percent) =>
+        (int)Math.Round(value + Math.Abs((decimal)value) * percent / 100, MidpointRounding.AwayFromZero);
 
     private static bool IsArmor(JobBonusTarget target) =>
         target is JobBonusTarget.PhysicalArmor or JobBonusTarget.MagicArmor;
@@ -56,7 +60,7 @@ public static class JobBonusRules
 
 // Value 是套補正前的值；Subtotal 是固定值都加上後、套百分比前的值；Result 是套完的值（同 JobBonusRules.Apply）；
 // Floored 是能力或戰鬥值算出來低於 0、Result 被當成 0
-public sealed record JobBonusAdjustment(int Value, int JobFlat, int ProficiencyFlat, int JobPercent, int ProficiencyPercent, int Result, bool Floored)
+public sealed record JobBonusAdjustment(int Value, int JobFlat, int ProficiencyFlat, decimal JobPercent, decimal ProficiencyPercent, int Result, bool Floored)
 {
     public int Subtotal => Value + JobFlat + ProficiencyFlat;
 }
