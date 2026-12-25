@@ -372,6 +372,18 @@ public class MercenarySimulatorTests
         Assert.Equal((hero.BaseMaxHealthPoints + 40 + 50, hero.BaseMaxManaPoints + 2), (run.Character.HealthPoints, run.Character.ManaPoints));
     }
 
+    // 升到 Lv2 裝備才有效（物理攻擊 +100000）：第一場打不贏 10 萬血的怪、但經驗早已夠升級，升級後第二場就打贏
+    [Fact]
+    public void 傭兵升級後下一場用新的裝備加成()
+    {
+        var run = MercenarySimulator.Run(
+            Hero() with { Experience = 1001, NextLevelExperience = 1000 }, Warrior, [], Contract(10, Now.AddSeconds(-100)), Full, Rows(Monster("rock", hp: 100_000, at: 5000)), [],
+            EquipmentBonus.Zero, null, [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            equipmentAt: state => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { Attack = 100_000 }));
+
+        Assert.Equal([MercenaryFightResult.Lost, MercenaryFightResult.Won], run.Fights.Select(fight => fight.Result));
+    }
+
     // 規格 level-up-popup：傭兵戰鬥造成的升級也進升級回報。同上的一級：LevelUps 帶 Lv2、成長 (2,0,1,0)（基礎 (12,12,12,10) → (14,12,13,10)）
     [Fact]
     public void 傭兵造成的升級併進回報()

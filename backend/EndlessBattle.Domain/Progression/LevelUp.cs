@@ -12,6 +12,9 @@ public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEve
 {
     // 這次所有升級實際加到現職的熟練度
     public long Proficiency => Events.Sum(levelUp => levelUp.Proficiency);
+
+    // 升級後的裝備加成，接著的戰鬥與住宿改用它；沒升級是 null
+    public EquipmentBonus? Equipment { get; init; }
 }
 
 // 每一級給現職熟練度：400 乘倍率、逐級封頂在五級門檻合計（規格 job-proficiency-levels）
@@ -52,16 +55,14 @@ public static class LevelUp
                 atSeconds, level, growth, healthGrowth, manaGrowth, gained, job.Name, step.LevelBefore, step.LevelAfter, step.MasterySkillName));
         }
 
-        if (events.Count > 0)
+        if (events.Count == 0)
         {
-            character = character with
-            {
-                HealthPoints = DerivedStats.MaxHealthPointsOf(character, equipmentAt(character)),
-                ManaPoints = character.BaseMaxManaPoints,
-            };
+            return new LevelUpResult(character, events);
         }
 
-        return new LevelUpResult(character, events);
+        var equipment = equipmentAt(character);
+        var refilled = character with { HealthPoints = DerivedStats.MaxHealthPointsOf(character, equipment), ManaPoints = character.BaseMaxManaPoints };
+        return new LevelUpResult(refilled, events) { Equipment = equipment };
     }
 
     private static BaseStats RollGrowth(JobGrowth growth, IRandomSource random) => new(

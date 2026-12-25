@@ -144,7 +144,7 @@ public static class AdventureSimulator
         private readonly PlaceConditions conditions;
         private readonly CarriedPet? carriedPet;
         private readonly int petCount;
-        private readonly EquipmentBonus bonus;
+        private EquipmentBonus bonus;
         private readonly Func<Character, EquipmentBonus> equipmentAt;
         private readonly bool usesSkillPoints;
         private readonly long startingProficiency;
@@ -199,9 +199,9 @@ public static class AdventureSimulator
             this.conditions = conditions;
             carriedPet = companions?.CarriedPet;
             petCount = companions?.PetCount ?? 0;
-            // 裝備在整段推進中不變；null 表示沒有裝備
+            // 開始時的裝備加成；null 表示沒有裝備
             bonus = equipment ?? EquipmentBonus.Zero;
-            // 升級回滿例外：用升級後的角色重算，恢復有效的裝備也算進上限
+            // 升級後用當下的角色重算（失效的裝備可能恢復有效），回滿與接著的戰鬥、住宿都用新的
             this.equipmentAt = equipmentAt ?? (_ => bonus);
             // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
             usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
@@ -386,6 +386,7 @@ public static class AdventureSimulator
                     character, job, equipmentAt, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings), masterySkillName);
                 proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
+                bonus = levelUp.Equipment ?? bonus;
                 levelsGained += levelUp.Events.Count;
                 levelUps.AddRange(levelUp.Events);
                 if (keepEvents)

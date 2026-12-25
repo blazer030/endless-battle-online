@@ -1773,6 +1773,21 @@ public class AdventureSimulatorTests
             (encounters[1].PlayerHealthPoints, encounters[1].PlayerMaxHealthPoints, encounters[1].PlayerManaPoints, encounters[1].PlayerMaxManaPoints));
     }
 
+    // 升到 Lv2 裝備才有效（HP 上限 +100）：沒在看的時間第一場升級，之後開的那一場上限與目前 HP 都含裝備
+    [Fact]
+    public void 升級後接著的戰鬥用新的裝備加成()
+    {
+        var run = AdventureSimulator.Settle(
+            Hero() with { Experience = 999 }, Warrior, [], Rows(Dummy), ItemOf, [], settledAt: From, idleFrom: From, idleUntil: From.AddSeconds(5), openAt: From.AddSeconds(20),
+            new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            equipmentAt: state => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 100 }));
+
+        Assert.Equal(2, run.Character.Level);
+        var encounter = Assert.Single(run.Events.OfType<EncounterEvent>());
+        var maximum = run.Character.BaseMaxHealthPoints + 100;
+        Assert.Equal((maximum, maximum), (encounter.PlayerHealthPoints, encounter.PlayerMaxHealthPoints));
+    }
+
     // 規格 job-proficiency-levels「A battle without a level-up」：20 場勝場（每場 6.5 秒、130 秒）都沒升級 → 沒有熟練度
     [Fact]
     public void 打二十場沒升級熟練度不變()

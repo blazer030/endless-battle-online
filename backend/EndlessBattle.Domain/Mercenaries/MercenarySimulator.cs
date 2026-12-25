@@ -65,7 +65,7 @@ public static class MercenarySimulator
         Func<Character, EquipmentBonus>? equipmentAt = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
-        // equipmentAt：升級回滿時用升級後的角色重算裝備加成；沒給就用 equipment
+        // equipment：開始時的裝備加成；equipmentAt：升級後重算，回滿與接著的場次都用它，沒給就一直用 equipment
         equipmentAt ??= _ => equipment;
         buffs ??= [];
         lodgings ??= [];
@@ -147,6 +147,7 @@ public static class MercenarySimulator
                 character, job, equipmentAt, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings), masterySkillName);
             proficiency += levelUp.Proficiency;
             character = levelUp.Character;
+            equipment = levelUp.Equipment ?? equipment;
             levelsGained += levelUp.Events.Count;
             levelUps.AddRange(levelUp.Events);
         }

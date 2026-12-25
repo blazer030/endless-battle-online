@@ -226,6 +226,40 @@ public class AdventureServiceTests
         Assert.Equal((2, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
     }
 
+    // 同一次結算接著打的場次與回傳的裝備加成都用升級後的：多出來的 HP 不會被升級前的上限夾掉。
+    // 離線 60 秒打好幾場，第一場就升到 Lv2（測試生命鎖甲同上），雪精都在第 1 回合倒下、打不到角色
+    [Fact]
+    public async Task 升級後同一次結算接著用新的裝備加成()
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.True(result.Summary.Fights > 1);
+        Assert.Equal((2, 100), (result.Character.Level, result.Equipment.Total.MaxHealthPoints));
+        Assert.Equal(result.Character.BaseMaxHealthPoints + 100, result.Character.HealthPoints);
+    }
+
+    // 傭兵代打造成的升級也一樣：角色自己在請求當下開的那一場，上限已經含恢復有效的裝備
+    [Fact]
+    public async Task 傭兵代打升級後冒險用新的裝備加成()
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await DeployMercenaryAsync(character, 3, clock.UtcNow);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 2), (result.Mercenary!.LevelsGained, result.Character.Level));
+        var encounter = Assert.Single(result.Events.OfType<EncounterEvent>());
+        Assert.Equal(result.Character.BaseMaxHealthPoints + 100, encounter.PlayerMaxHealthPoints);
+        Assert.Equal((100, encounter.PlayerMaxHealthPoints), (result.Equipment.Total.MaxHealthPoints, result.Character.HealthPoints));
+    }
+
     // 已移除地區、離線 600 秒：那段時間不模擬，報告照樣帶離開秒數，其餘為空
     [Fact]
     public async Task AdvanceAsync_RemovedPlace_ReportsAwaySecondsWithoutSettling()
