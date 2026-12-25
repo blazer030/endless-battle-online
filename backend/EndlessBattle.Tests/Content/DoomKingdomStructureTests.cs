@@ -1,0 +1,44 @@
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Content;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Content;
+
+// 規格 doom-kingdom-monsters：末日王城的怪物與怪物專用技能在正式內容裡的結構。名單與數值不在這裡釘（以變更的 design 為準）
+public class DoomKingdomStructureTests
+{
+    private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+
+    private static readonly IReadOnlyList<string> SkillIds = [.. Enumerable.Range(1046, 19).Select(number => $"skill-{number}")];
+
+    // 規格「The skills are written the same way」
+    [Fact]
+    public void Skills_are_written_the_same_way()
+    {
+        Assert.All(SkillIds, id =>
+        {
+            var skill = Content.GetSkill(id);
+
+            Assert.Equal((SkillType.Active, SkillTiming.BeforeAttack, 8), (skill.Type, skill.Timing, skill.MaxLevel));
+            Assert.Equal(Enumerable.Range(1, 8), skill.Levels.Select(level => level.Level));
+            Assert.All(skill.Levels, level =>
+            {
+                Assert.Equal((0L, skill.LevelAt(1).Cooldown), (level.Money, level.Cooldown));
+                Assert.Contains(new SkillCondition(SkillConditionKind.Chance, 100), level.Conditions);
+                Assert.Equal(SkillCostKind.SkillPoints, Assert.Single(level.Costs).Kind);
+                Assert.Equal(skill.LevelAt(1).Costs, level.Costs);
+                Assert.Equal(skill.Role == SkillRole.Attack ? (true, false) : (false, true), (level.Strikes.Count > 0, level.Effects.Count > 0));
+            });
+        });
+    }
+
+    // 規格「No job or weapon uses them」
+    [Fact]
+    public void No_job_or_weapon_uses_them()
+    {
+        Assert.All(SkillIds, id => Assert.NotNull(Content.GetSkill(id)));
+        Assert.All(Content.AllJobs, job => Assert.DoesNotContain(Content.SkillsOf(job.Id), skill => SkillIds.Contains(skill.Id)));
+        Assert.All(Content.AllJobs, job => Assert.DoesNotContain(job.MasterySkillId, SkillIds));
+        Assert.DoesNotContain(Content.AllItems, item => item.WeaponSkill is { } weaponSkill && SkillIds.Contains(weaponSkill.SkillId));
+    }
+}
