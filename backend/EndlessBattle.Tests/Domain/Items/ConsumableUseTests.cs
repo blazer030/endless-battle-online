@@ -16,7 +16,7 @@ public class ConsumableUseTests
     private static readonly JobDefinition Warrior =
         new("warrior", "戰士", Tier: 1, ParentId: null, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One), Starting: null, TestJobs.WarriorDamage);
 
-    private static UseContext Context(Character character) => new(character, Warrior, 0, [], [], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, _ => EquipmentBonus.Zero);
+    private static UseContext Context(Character character) => new(character, Warrior, 0, [], [], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
     // 背包擴充券要指定分類，只能從擴充 API 用，不能從「使用」用
     [Fact]
@@ -64,7 +64,7 @@ public class ConsumableUseTests
         new(id, $"怪物{id}", HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 1, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, Meet: 0, MissionId: missionId) { Experience = 10 };
 
     private static UseContext Full(Character character, int petCount = 0, IReadOnlyList<MonsterDefinition>? monsters = null) =>
-        new(character, Warrior, petCount, AllItems, [.. (monsters ?? []).Select(monster => new EggEncounter(monster, 1, 1))], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, _ => EquipmentBonus.Zero);
+        new(character, Warrior, petCount, AllItems, [.. (monsters ?? []).Select(monster => new EggEncounter(monster, 1, 1))], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
     private static ItemDefinition Usable(ConsumableKind kind, int amount) => TestItems.Consumable($"use-{kind}", kind) with { Amount = amount };
 
@@ -175,7 +175,7 @@ public class ConsumableUseTests
     public void 膠囊升級後回滿到含裝備的新上限()
     {
         var wounded = Hero with { HealthPoints = 12, ManaPoints = 0 };
-        var context = Full(wounded) with { EquipmentAt = _ => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }) };
+        var context = Full(wounded) with { EquipmentAt = (_, _) => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }) };
 
         var outcome = ConsumableUse.Apply(context, Usable(ConsumableKind.ExperienceCapsule, 1001), Now, new ScriptedRandom(0.0));
 
@@ -234,7 +234,7 @@ public class ConsumableUseTests
     private static readonly ItemDefinition[] BoxPool =
         [.. Enumerable.Range(1, 20).Select(index => Stone($"pool-stone-{index}", 1)), Stone("plain-stone", 0)];
 
-    private static UseContext PoolContext(Character character) => new(character, Warrior, 0, BoxPool, [], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, _ => EquipmentBonus.Zero);
+    private static UseContext PoolContext(Character character) => new(character, Warrior, 0, BoxPool, [], Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
     private static IReadOnlyList<InventoryEntry> StoneBag(int used, int quantity = 5) =>
         [.. Enumerable.Range(1, used).Select(index => TestItems.Entry(index, $"pool-stone-{index}", quantity))];
@@ -315,7 +315,7 @@ public class ConsumableUseTests
     public void 膠囊升兩級加八百(int experience, double multiplier, long added)
     {
         var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
-        var context = new UseContext(Hero, costed, 0, [], [], Proficiency: 0, JobExperienceMultiplier: multiplier, MasterySkillName: null, _ => EquipmentBonus.Zero);
+        var context = new UseContext(Hero, costed, 0, [], [], Proficiency: 0, JobExperienceMultiplier: multiplier, MasterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
         var outcome = ConsumableUse.Apply(context, Usable(ConsumableKind.ExperienceCapsule, experience), Now, new ScriptedRandom(0.0));
 

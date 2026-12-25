@@ -379,7 +379,7 @@ public class MercenarySimulatorTests
         var run = MercenarySimulator.Run(
             Hero() with { Experience = 1001, NextLevelExperience = 1000 }, Warrior, [], Contract(10, Now.AddSeconds(-100)), Full, Rows(Monster("rock", hp: 100_000, at: 5000)), [],
             EquipmentBonus.Zero, null, [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
-            equipmentAt: state => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { Attack = 100_000 }));
+            equipmentAt: (state, _) => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { Attack = 100_000 }));
 
         Assert.Equal([MercenaryFightResult.Lost, MercenaryFightResult.Won], run.Fights.Select(fight => fight.Result));
     }

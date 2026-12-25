@@ -17,7 +17,7 @@ public static class AdventureSimulator
 {
     public const double MaxSimulatedSeconds = 86_400;
 
-    // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變；
+    // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變（只有裝備是否有效會算進升級新拿到的，見 equipmentAt）；
     // waitMultiplier：等待乘上的倍率，看著的節奏是 1，沒在看的時間用 BattleTiming.IdleWaitMultiplier；
     // reportEvents：沒在看的時間不輸出事件，只進摘要
     // experienceMultiplier：所在地點的大區經驗倍率，乘在打倒怪物的基本經驗上
@@ -109,7 +109,7 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         PlaceConditions? conditions = null,
-        Func<Character, EquipmentBonus>? equipmentAt = null)
+        Func<Character, long, EquipmentBonus>? equipmentAt = null)
     {
         var simulation = new Simulation(
             character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
@@ -145,7 +145,7 @@ public static class AdventureSimulator
         private readonly CarriedPet? carriedPet;
         private readonly int petCount;
         private EquipmentBonus bonus;
-        private readonly Func<Character, EquipmentBonus> equipmentAt;
+        private readonly Func<Character, long, EquipmentBonus> equipmentAt;
         private readonly bool usesSkillPoints;
         private readonly long startingProficiency;
         private readonly List<BattleEvent> events = [];
@@ -178,7 +178,7 @@ public static class AdventureSimulator
             IReadOnlyList<CharacterBuff>? buffs,
             IReadOnlyList<CharacterBuff>? lodgings,
             PlaceConditions conditions,
-            Func<Character, EquipmentBonus>? equipmentAt = null)
+            Func<Character, long, EquipmentBonus>? equipmentAt = null)
         {
             this.character = character;
             this.job = job;
@@ -201,8 +201,8 @@ public static class AdventureSimulator
             petCount = companions?.PetCount ?? 0;
             // 開始時的裝備加成；null 表示沒有裝備
             bonus = equipment ?? EquipmentBonus.Zero;
-            // 升級後用當下的角色重算（失效的裝備可能恢復有效），回滿與接著的戰鬥、住宿都用新的
-            this.equipmentAt = equipmentAt ?? (_ => bonus);
+            // 升級後用當下的角色與熟練度重算（失效的裝備可能恢復有效），回滿與接著的戰鬥、住宿都用新的
+            this.equipmentAt = equipmentAt ?? ((_, _) => bonus);
             // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
             usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         }

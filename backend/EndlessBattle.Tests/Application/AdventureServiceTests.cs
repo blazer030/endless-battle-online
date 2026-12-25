@@ -260,6 +260,31 @@ public class AdventureServiceTests
         Assert.Equal((100, encounter.PlayerMaxHealthPoints), (result.Equipment.Total.MaxHealthPoints, result.Character.HealthPoints));
     }
 
+    // 測試戰士熟練度 3600，升一級 +400 到 Lv1（力量 +10）：力量 19 本來撐不起測試生命鎖甲的需求 30，算上這次新拿到的等級獎勵才有效。
+    // 離線 60 秒打好幾場、第一場就升級；傭兵代打的那一列由傭兵升級，冒險接著用
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task 升級新拿到的熟練度獎勵算進裝備是否有效(bool byMercenary)
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 999 });
+        await proficiencies.AddAsync(character.Id, "warrior", 3600, CancellationToken);
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        if (byMercenary)
+        {
+            await DeployMercenaryAsync(character, 3, clock.UtcNow);
+        }
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(byMercenary ? 1 : 0, result.Mercenary?.LevelsGained ?? 0);
+        Assert.Equal((2, 100), (result.Character.Level, result.Equipment.Total.MaxHealthPoints));
+        Assert.Equal(result.Character.BaseMaxHealthPoints + 100, result.Character.HealthPoints);
+    }
+
     // 已移除地區、離線 600 秒：那段時間不模擬，報告照樣帶離開秒數，其餘為空
     [Fact]
     public async Task AdvanceAsync_RemovedPlace_ReportsAwaySecondsWithoutSettling()

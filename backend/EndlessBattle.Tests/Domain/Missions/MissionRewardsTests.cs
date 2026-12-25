@@ -49,7 +49,7 @@ public class MissionRewardsTests
         int petCount = 0,
         IRandomSource? random = null) =>
         MissionRewards.Apply(
-            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1), proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, _ => EquipmentBonus.Zero);
+            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1), proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
     [Fact]
     public void Apply_GrantsLevelTimes190AndMoney()
@@ -81,7 +81,7 @@ public class MissionRewardsTests
     {
         var outcome = MissionRewards.Apply(
             Hero with { Experience = 900, HealthPoints = 12, ManaPoints = 0 }, Warrior, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
-            proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, _ => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }));
+            proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null, (_, _) => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 50 }));
 
         Assert.Equal((Hero.BaseMaxHealthPoints + 1 + 50, Hero.BaseMaxManaPoints + 1), (outcome.Character.HealthPoints, outcome.Character.ManaPoints));
     }
@@ -190,7 +190,7 @@ public class MissionRewardsTests
 
         var outcome = MissionRewards.Apply(
             Hero with { Experience = 900 }, costed, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
-            proficiency: 1000, jobExperienceMultiplier: multiplier, masterySkillName: null, _ => EquipmentBonus.Zero);
+            proficiency: 1000, jobExperienceMultiplier: multiplier, masterySkillName: null, (_, _) => EquipmentBonus.Zero);
 
         Assert.Equal([added], outcome.LevelUps.Select(levelUp => levelUp.Proficiency));
     }

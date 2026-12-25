@@ -29,6 +29,7 @@ public class MissionServiceTests
     private readonly InMemoryEquipmentRepository equipment;
     private readonly InMemorySkillBookRepository skillBook;
     private readonly InMemoryPetRepository pets;
+    private readonly InMemoryJobProficiencyRepository proficiencies = new();
     private readonly InMemoryUnitOfWork unitOfWork;
     private readonly FakeClock clock = new(Now);
     private readonly MissionService service;
@@ -47,8 +48,8 @@ public class MissionServiceTests
 
     private MissionService Service(JsonGameContent content) => new(
         characters, missions, inventory, equipment, skillBook, pets, content, clock, new FixedSeedRandomFactory(1), unitOfWork,
-        new LevelUpProficiencyService(new InMemoryJobProficiencyRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), content),
-        new InMemoryJobProficiencyRepository());
+        new LevelUpProficiencyService(proficiencies, new InMemoryBuffRepository(), new InMemoryLodgingRepository(), content),
+        proficiencies);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -569,6 +570,24 @@ public class MissionServiceTests
 
         var saved = await CurrentAsync();
         Assert.Equal((5, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
+    }
+
+    // 測試戰士熟練度 3600，升一級 +400 到 Lv1（力量 +10）：力量 19 本來撐不起測試生命鎖甲的需求 30，算上這次新拿到的等級獎勵才有效
+    [Fact]
+    public async Task 任務升級新拿到的熟練度獎勵算進回滿()
+    {
+        var character = TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch);
+        character = await characters.AddAsync(
+            character with { Base = character.Base with { Strength = 19 }, Level = 4, Experience = 900, HealthPoints = 12, ManaPoints = 0 }, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 3600, CancellationToken);
+        var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await SeedAsync(character, Active("test-hunt", progress: 3));
+
+        await service.CompleteAsync(AccountId, "test-hunt", CancellationToken);
+
+        var saved = await CurrentAsync();
+        Assert.Equal((5, saved.BaseMaxHealthPoints + 100), (saved.Level, saved.HealthPoints));
     }
 
     // 第一個讓 test-daily-pet 擲到指定物種的週期（從今天起找），時鐘移到該週期內

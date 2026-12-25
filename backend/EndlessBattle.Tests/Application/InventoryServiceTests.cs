@@ -727,6 +727,21 @@ public class InventoryServiceTests
         Assert.Equal((2, saved.BaseMaxHealthPoints + 100, saved.BaseMaxManaPoints), (saved.Level, saved.HealthPoints, saved.ManaPoints));
     }
 
+    // 測試戰士熟練度 3600，升一級 +400 到 Lv1（力量 +10）：力量 19 本來撐不起測試生命鎖甲的需求 30，算上這次新拿到的等級獎勵才有效
+    [Fact]
+    public async Task 膠囊升級新拿到的熟練度獎勵算進回滿()
+    {
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
+        await proficiency.AddAsync(character.Id, "warrior", 3600, CancellationToken);
+        var mail = await GiveAsync(character, "test-life-mail");
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+
+        await service.UseAsync(AccountId, await GiveAsync(character, "test-exp-capsule"), CancellationToken);
+
+        var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((2, saved.BaseMaxHealthPoints + 100), (saved.Level, saved.HealthPoints));
+    }
+
     // 上次結算後 60 秒才喝力量藥水（力量 +1、HP 上限 +50）：那 60 秒以喝之前的能力結算，經驗、HP 與不喝藥的對照組相同，藥水加在結算後。
     // 兩邊各用同一個種子的新亂數；這個種子下，以喝藥後的能力結算那 60 秒，經驗與 HP 都和喝之前不同
     [Fact]

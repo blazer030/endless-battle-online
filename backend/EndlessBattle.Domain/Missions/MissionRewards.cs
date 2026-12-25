@@ -43,9 +43,9 @@ public static class MissionRewards
         long proficiency,
         double jobExperienceMultiplier,
         string? masterySkillName,
-        Func<Character, EquipmentBonus> equipmentAt)
+        Func<Character, long, EquipmentBonus> equipmentAt)
     {
-        // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱；equipmentAt：某個角色狀態下的裝備加成（升級回滿用）
+        // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱；equipmentAt：某個角色狀態與現職熟練度下的裝備加成（升級回滿用）
         var reward = objective.Reward;
         var placed = DropApplier.Apply(bagAfterDelivery, reward.Items, items, character.BagExpansions);
         var reasons = new List<string>();

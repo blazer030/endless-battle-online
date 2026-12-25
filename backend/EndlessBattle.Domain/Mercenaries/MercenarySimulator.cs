@@ -62,11 +62,11 @@ public static class MercenarySimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         PlaceConditions? conditions = null,
-        Func<Character, EquipmentBonus>? equipmentAt = null)
+        Func<Character, long, EquipmentBonus>? equipmentAt = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
         // equipment：開始時的裝備加成；equipmentAt：升級後重算，回滿與接著的場次都用它，沒給就一直用 equipment
-        equipmentAt ??= _ => equipment;
+        equipmentAt ??= (_, _) => equipment;
         buffs ??= [];
         lodgings ??= [];
         conditions ??= PlaceConditions.Plain;

@@ -11,10 +11,10 @@ namespace EndlessBattle.Domain.Items;
 // 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、
 // EggEncounters 是寵物蛋的地點遭遇列（照列的順序，同一隻怪可重複）；
 // Proficiency 是現職目前的熟練度、JobExperienceMultiplier 是請求當下的 JobExperience 倍率（膠囊升級給熟練度用）；
-// EquipmentAt 是某個角色狀態下的裝備加成（膠囊升級回滿用）
+// EquipmentAt 是某個角色狀態與現職熟練度下的裝備加成（膠囊升級回滿用）
 public sealed record UseContext(
     Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<EggEncounter> EggEncounters,
-    long Proficiency, double JobExperienceMultiplier, string? MasterySkillName, Func<Character, EquipmentBonus> EquipmentAt);
+    long Proficiency, double JobExperienceMultiplier, string? MasterySkillName, Func<Character, long, EquipmentBonus> EquipmentAt);
 
 // 蛋的地點的一條遭遇列：怪與遇到的等級範圍
 public sealed record EggEncounter(MonsterDefinition Monster, int MinimumLevel, int MaximumLevel);

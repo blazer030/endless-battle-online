@@ -64,13 +64,15 @@ public sealed class AdventureService(
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
 
-        // 穿著的裝備、已達到的等級獎勵與已練滿的奧義在一次推進中不變，只讀一次；裝備有效與否升級後會變，照當下的角色判定
+        // 穿著的裝備、戰鬥能力用的等級獎勵與已練滿的奧義在一次推進中不變，只讀一次；
+        // 裝備有效與否升級後會變，照當下的角色與熟練度判定（回滿要含新達到的等級獎勵，規格 character-stats）
         var equipped = await equipment.GetAsync(character.Id, cancellationToken);
         var startingProficiency = await proficiencies.ListAsync(character.Id, cancellationToken);
         var levelBonuses = ReachedLevelBonuses.Of(startingProficiency, content.GetJob);
         var mastered = MasterySkill.Mastered(startingProficiency, content.GetJob);
-        EquipmentBonus BonusAt(Character state) => EquipmentBonusCalculator.Sum(state, content.GetJob(state.JobId), levelBonuses, equipped, content.GetItem);
-        var bonus = BonusAt(character);
+        var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == character.JobId)?.Proficiency ?? 0;
+        var bonusAt = EquipmentBonusLoader.BonusAt(startingProficiency, equipped, content);
+        var bonus = bonusAt(character, jobProficiency);
         var now = clock.UtcNow;
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
@@ -142,7 +144,6 @@ public sealed class AdventureService(
         var lodgingFrom = from < now ? from : now;
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, lodgingFrom, cancellationToken), content.Inn);
         var random = randomFactory.Create();
-        var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
         var masterySkillName = MasterySkillNames.Of(content, job);
 
         // 傭兵的時間軸先結算，角色從傭兵帶回的經驗、等級與任務進度接著冒險；沒有出擊中的傭兵時不擲任何骰。
@@ -152,9 +153,11 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ConditionsOf(placeId, stars), BonusAt)
+                    lodging, ConditionsOf(placeId, stars), bonusAt)
                 : null;
+        // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
         var afterMercenary = mercenaryRun?.Character ?? character;
+        var proficiencyAfterMercenary = jobProficiency + (mercenaryRun?.Proficiency ?? 0);
         var run = AdventureSimulator.Settle(
             afterMercenary,
             job,
@@ -167,17 +170,16 @@ public sealed class AdventureService(
             idleUntil,
             openAt,
             random,
-            // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
-            jobProficiency + (mercenaryRun?.Proficiency ?? 0),
+            proficiencyAfterMercenary,
             masterySkillName,
-            BonusAt(afterMercenary),
+            bonusAt(afterMercenary, proficiencyAfterMercenary),
             supply,
             mercenaryRun?.Missions ?? tracked,
             new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
             lodging,
             ConditionsOf(character.PlaceId, stars),
-            BonusAt);
+            bonusAt);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
@@ -224,7 +226,7 @@ public sealed class AdventureService(
                 [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
             // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
             return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), BonusAt(updated), new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
+                await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)), new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
             {
                 LevelUp = levelUp,
             };

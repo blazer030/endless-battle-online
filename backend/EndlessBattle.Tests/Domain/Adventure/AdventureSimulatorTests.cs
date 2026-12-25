@@ -1780,7 +1780,7 @@ public class AdventureSimulatorTests
         var run = AdventureSimulator.Settle(
             Hero() with { Experience = 999 }, Warrior, [], Rows(Dummy), ItemOf, [], settledAt: From, idleFrom: From, idleUntil: From.AddSeconds(5), openAt: From.AddSeconds(20),
             new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
-            equipmentAt: state => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 100 }));
+            equipmentAt: (state, _) => state.Level < 2 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 100 }));
 
         Assert.Equal(2, run.Character.Level);
         var encounter = Assert.Single(run.Events.OfType<EncounterEvent>());

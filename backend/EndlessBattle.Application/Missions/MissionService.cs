@@ -114,12 +114,12 @@ public sealed class MissionService(
 
             // 獎勵經驗造成的升級給熟練度，倍率用請求當下
             var proficiencyInputs = await levelUpProficiency.ReadAsync(character, now, cancellationToken);
-            var levelBonuses = await jobProficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+            var reached = await jobProficiencies.ListAsync(character.Id, cancellationToken);
             var outcome = MissionRewards.Apply(
                 character, content.GetJob(character.JobId), objective, Delivery.After(state.Bag, delivery), content.GetItem, content.GetMonster, learned,
                 owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), proficiencyInputs.Proficiency, proficiencyInputs.JobExperienceMultiplier,
                 proficiencyInputs.MasterySkillName,
-                levelled => EquipmentBonusCalculator.Sum(levelled, content.GetJob(levelled.JobId), levelBonuses, state.Loadout, content.GetItem));
+                EquipmentBonusLoader.BonusAt(reached, state.Loadout, content));
             if (outcome.Reasons.Count > 0)
             {
                 throw new InputValidationException("無法完成任務", outcome.Reasons);

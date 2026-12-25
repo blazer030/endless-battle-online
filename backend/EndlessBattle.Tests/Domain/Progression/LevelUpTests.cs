@@ -34,7 +34,7 @@ public class LevelUpTests
             MaxManaPoints: new StatRange(0, 0)));
         var random = new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0);
 
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, job, _ => EquipmentBonus.Zero, random, atSeconds: 12.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, job, (_, _) => EquipmentBonus.Zero, random, atSeconds: 12.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         var growth = new BaseStats(Strength: 5, Intelligence: 0, Agility: 6, Spirit: 0);
         Assert.Equal(
@@ -61,7 +61,7 @@ public class LevelUpTests
             RoundGrowth = new RoundGrowth(new BaseStats(10, 0, 0, 0), 200, 0),
         };
 
-        var result = LevelUp.Apply(character, job, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, job, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(new RoundGrowth(new BaseStats(13, 0, 0, 0), 250, 0), result.Character.RoundGrowth);
     }
@@ -74,7 +74,7 @@ public class LevelUpTests
         var job = JobWith(new JobGrowth(new StatRange(2, 3), none, none, none, none, none));
         var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99);
 
-        var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, _ => EquipmentBonus.Zero, random, atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, (_, _) => EquipmentBonus.Zero, random, atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(3, result.Character.Level);
         Assert.Equal((Novice.Base.Strength + 5, 5), (result.Character.Base.Strength, result.Character.RoundGrowth.Stats.Strength));
@@ -91,8 +91,8 @@ public class LevelUpTests
             Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 50), new(JobBonusTarget.Spirit, JobBonusKind.Flat, 20)],
         };
 
-        var withoutBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, plain, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
-        var withBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, boosted, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var withoutBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, plain, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var withBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, boosted, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(withoutBonuses.Character, withBonuses.Character);
         Assert.Equal(withoutBonuses.Events, withBonuses.Events);
@@ -109,7 +109,7 @@ public class LevelUpTests
         var job = JobWith(new JobGrowth(range, range, range, range, range, range));
         var random = new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99);
 
-        var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, _ => EquipmentBonus.Zero, random, atSeconds: 5.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, (_, _) => EquipmentBonus.Zero, random, atSeconds: 5.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(
             Novice with
@@ -141,7 +141,7 @@ public class LevelUpTests
     {
         var character = Novice with { Experience = 1001, BaseMaxHealthPoints = 350, BaseMaxManaPoints = 60 };
 
-        var result = LevelUp.Apply(character, OfficialWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(roll), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, OfficialWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(roll), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(character.Base.Strength + strengthGrowth, result.Character.Base.Strength);
         Assert.Equal((maxHealth, maxMana), (result.Character.BaseMaxHealthPoints, result.Character.BaseMaxManaPoints));
@@ -160,7 +160,7 @@ public class LevelUpTests
         var character = Novice with { Experience = 1001, BaseMaxHealthPoints = 350, BaseMaxManaPoints = 60 };
         var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.0);
 
-        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), _ => EquipmentBonus.Zero, random, atSeconds: 3.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), (_, _) => EquipmentBonus.Zero, random, atSeconds: 3.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal((410, 62), (result.Character.BaseMaxHealthPoints, result.Character.BaseMaxManaPoints));
         Assert.Equal([new LevelUpEvent(3.0, 2, new BaseStats(0, 0, 0, 0), 60, 2, 0, "戰士", 0, 0, null)], result.Events);
@@ -173,7 +173,7 @@ public class LevelUpTests
     {
         var character = Novice with { Experience = 1001, HealthPoints = 12, ManaPoints = 0, BaseMaxHealthPoints = 350, BaseMaxManaPoints = 60 };
 
-        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), _ => EquipmentBonus.Zero, new ScriptedRandom(0.99), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.99), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal((410, 64), (result.Character.HealthPoints, result.Character.ManaPoints));
     }
@@ -185,7 +185,7 @@ public class LevelUpTests
         var character = Novice with { Experience = 3684, HealthPoints = 12, BaseMaxHealthPoints = 350 };
 
         var result = LevelUp.Apply(
-            character, JobWith(WarriorMaximumsOnly), state => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = state.Level == 3 ? 100 : 0 }),
+            character, JobWith(WarriorMaximumsOnly), (state, _) => new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = state.Level == 3 ? 100 : 0 }),
             new ScriptedRandom(0.99), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal((3, 570), (result.Character.Level, result.Character.HealthPoints));
@@ -197,7 +197,7 @@ public class LevelUpTests
     {
         var character = Novice with { Experience = 1000, HealthPoints = 12, ManaPoints = 0 };
 
-        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), _ => EquipmentBonus.Zero, new ScriptedRandom(0.99), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.99), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal((12, 0), (result.Character.HealthPoints, result.Character.ManaPoints));
     }
@@ -211,7 +211,7 @@ public class LevelUpTests
         var random = new ScriptedRandom(0.5);
         var character = Novice with { Experience = 1000 };
 
-        var result = LevelUp.Apply(character, job, _ => EquipmentBonus.Zero, random, atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(character, job, (_, _) => EquipmentBonus.Zero, random, atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(character, result.Character);
         Assert.Empty(result.Events);
@@ -222,11 +222,23 @@ public class LevelUpTests
     private static readonly JobDefinition CostedWarrior =
         JobWith(new JobGrowth(new(1, 3), new(1, 3), new(1, 3), new(1, 3), new(1, 3), new(1, 3))) with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
 
+    // 回滿的上限用升級後的熟練度算：1,000 點升一級到 1,400，裝備要 1,400 點才有效（HP 上限 +100）
+    [Fact]
+    public void 回滿用升級後的熟練度算裝備加成()
+    {
+        var result = LevelUp.Apply(
+            Novice with { Experience = 1001 }, CostedWarrior,
+            (_, proficiency) => proficiency < 1400 ? EquipmentBonus.Zero : new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 100 }),
+            new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 1000, jobExperienceMultiplier: 1, masterySkillName: null);
+
+        Assert.Equal(result.Character.BaseMaxHealthPoints + 100, result.Character.HealthPoints);
+    }
+
     // 1001 > 1000 升一級；現職 1,000 點、沒有加成 → 這一級加 400
     [Fact]
     public void 每升一級加四百熟練度()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 1000, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 1000, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal([400L], result.Events.Select(levelUp => levelUp.Proficiency));
         Assert.Equal(400, result.Proficiency);
@@ -236,7 +248,7 @@ public class LevelUpTests
     [Fact]
     public void 一次升三級加一千二()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 6979 }, CostedWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 6979 }, CostedWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal(4, result.Character.Level);
         Assert.Equal([400L, 400L, 400L], result.Events.Select(levelUp => levelUp.Proficiency));
@@ -247,7 +259,7 @@ public class LevelUpTests
     [Fact]
     public void 差一百練滿只加一百()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49900, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49900, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal([100L], result.Events.Select(levelUp => levelUp.Proficiency));
     }
@@ -258,7 +270,7 @@ public class LevelUpTests
     [InlineData(49700, 300, 0)]
     public void 練滿後升級加零(long current, long first, long second)
     {
-        var result = LevelUp.Apply(Novice with { Experience = 3684 }, CostedWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: current, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, CostedWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: current, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal([first, second], result.Events.Select(levelUp => levelUp.Proficiency));
     }
@@ -274,7 +286,7 @@ public class LevelUpTests
     [Fact]
     public void 事件帶熟練度等級前後()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 3800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 3800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
 
         Assert.Equal([(400L, "戰士", 0, 1, (string?)null)], result.Events.Select(Proficiency));
     }
@@ -283,7 +295,7 @@ public class LevelUpTests
     [Fact]
     public void 這一級練滿帶奧義名稱()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 3684 }, MasteredWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, MasteredWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
 
         Assert.Equal([(200L, "戰士", 4, 5, "不屈"), (0L, "戰士", 5, 5, null)], result.Events.Select(Proficiency));
     }
@@ -291,7 +303,7 @@ public class LevelUpTests
     [Fact]
     public void 練滿後的事件前後都是五且沒有奧義()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 50000, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 50000, jobExperienceMultiplier: 1, masterySkillName: "不屈");
 
         Assert.Equal([(0L, "戰士", 5, 5, (string?)null)], result.Events.Select(Proficiency));
     }
@@ -299,7 +311,7 @@ public class LevelUpTests
     [Fact]
     public void 職業沒有奧義時名稱為null()
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior with { MasterySkillId = null }, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior with { MasterySkillId = null }, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: null);
 
         Assert.Equal([(200L, "戰士", 4, 5, (string?)null)], result.Events.Select(Proficiency));
     }
@@ -312,7 +324,7 @@ public class LevelUpTests
     [InlineData(1.65, 660)]
     public void 倍率表(double multiplier, long added)
     {
-        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, _ => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: multiplier, masterySkillName: null);
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, CostedWarrior, (_, _) => EquipmentBonus.Zero, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 0, jobExperienceMultiplier: multiplier, masterySkillName: null);
 
         Assert.Equal([added], result.Events.Select(levelUp => levelUp.Proficiency));
     }

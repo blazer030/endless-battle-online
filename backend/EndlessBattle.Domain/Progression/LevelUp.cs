@@ -23,10 +23,10 @@ public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEve
 // 有升級時，最後把 HP、SP 回滿到新等級含裝備的上限（規格 character-stats）
 public static class LevelUp
 {
-    // equipmentAt：某個角色狀態下的裝備加成；失效的裝備可能因升級恢復有效，所以不是固定值
+    // equipmentAt：某個角色狀態與現職熟練度下的裝備加成；失效的裝備可能因成長或新達到的等級獎勵恢復有效，所以不是固定值
     // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱，沒有奧義時 null
     public static LevelUpResult Apply(
-        Character character, JobDefinition job, Func<Character, EquipmentBonus> equipmentAt, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName)
+        Character character, JobDefinition job, Func<Character, long, EquipmentBonus> equipmentAt, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName)
     {
         var events = new List<LevelUpEvent>();
         while (character.Experience > character.NextLevelExperience)
@@ -60,7 +60,7 @@ public static class LevelUp
             return new LevelUpResult(character, events);
         }
 
-        var equipment = equipmentAt(character);
+        var equipment = equipmentAt(character, proficiency);
         var refilled = character with { HealthPoints = DerivedStats.MaxHealthPointsOf(character, equipment), ManaPoints = character.BaseMaxManaPoints };
         return new LevelUpResult(refilled, events) { Equipment = equipment };
     }
