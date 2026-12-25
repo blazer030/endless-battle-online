@@ -1955,9 +1955,7 @@ public sealed class JsonGameContent : IGameContent
         var bonuses = entries.Select((entry, index) =>
         {
             var name = $"{label}第 {index + 1} 筆";
-            return entry.Level is { } level && level == Math.Truncate(level) && Math.Abs(level) <= int.MaxValue
-                ? new JobLevelBonus((int)level, ToJobBonus(name, entry.Target, entry.Kind, entry.Value))
-                : throw new GameContentException($"{name}的 level 必須是整數：{entry.Level}");
+            return new JobLevelBonus(ContentFileJson.ToInteger(entry.Level, $"{name}的 level"), ToJobBonus(name, entry.Target, entry.Kind, entry.Value));
         }).ToList();
         ThrowIfProblem(label, JobLevelBonus.FindProblem(bonuses));
         return bonuses;
@@ -2292,8 +2290,8 @@ public sealed class JsonGameContent : IGameContent
 
     private sealed record JobBonusEntry(string Target, string Kind, decimal Value);
 
-    // Level 沒寫是 null；先讀成 double 才能擋下非整數
-    private sealed record JobLevelBonusEntry(double? Level, string Target, string Kind, decimal Value);
+    // Level 由 ContentFileJson.ToInteger 檢查，跟後台的 JobCodec 接受同樣的寫法
+    private sealed record JobLevelBonusEntry(JsonElement? Level, string Target, string Kind, decimal Value);
 
     private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability, string? NormalAttack);
 

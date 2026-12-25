@@ -160,6 +160,31 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(draft.GetProperty("valid").GetBoolean());
     }
 
+    // 缺陷：等級獎勵的 level 寫成 1.0 時，內容載入通過、後台卻讀不到任何職業。應該照常列出、草稿有效
+    [Fact]
+    public async Task Job_list_reads_a_bonus_level_written_with_a_decimal_point()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        (await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken)).EnsureSuccessStatusCode();
+        var path = Path.Combine(directories.Draft, "jobs.json");
+        var text = await File.ReadAllTextAsync(path, CancellationToken);
+        var decimalLevel = text.Replace("{\"level\": 1, \"target\"", "{\"level\": 1.0, \"target\"", StringComparison.Ordinal);
+        Assert.NotEqual(text, decimalLevel);
+        await File.WriteAllTextAsync(path, decimalLevel, CancellationToken);
+
+        var response = await client.GetAsync("/admin/content/jobs", CancellationToken);
+        var draft = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var jobs = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var listed = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "warrior");
+        Assert.Equal(1, listed.GetProperty("proficiencyLevelBonuses")[0].GetProperty("level").GetInt32());
+        Assert.True(draft.GetProperty("valid").GetBoolean());
+    }
+
     // 規格 admin-console「A side without damage cannot be chosen」：魔法加乘 0 又選兩面時不寫草稿，回報 damage.normalAttack
     [Fact]
     public async Task Normal_attack_on_a_side_without_damage_is_refused()

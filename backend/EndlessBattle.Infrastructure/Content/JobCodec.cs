@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
@@ -206,14 +207,14 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     private static JobLevelBonusRecord ToLevelBonusRecord(LevelBonusEntry bonus, string label) => new()
     {
-        Level = bonus.Level,
+        Level = ContentFileJson.ToInteger(bonus.Level, $"{label}的 level"),
         Target = ContentFileJson.ToEnum<JobBonusTarget>(bonus.Target, $"{label}的 target"),
         Kind = ContentFileJson.ToEnum<JobBonusKind>(bonus.Kind, $"{label}的 kind"),
         Value = bonus.Value,
     };
 
     private static LevelBonusEntry ToLevelBonusEntry(JobLevelBonusRecord bonus) =>
-        new() { Level = bonus.Level, Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = ContentFileJson.Plain(bonus.Value) };
+        new() { Level = JsonSerializer.SerializeToElement(bonus.Level), Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = ContentFileJson.Plain(bonus.Value) };
 
     private static JobEntry ToEntry(JobRecord record) => new()
     {
@@ -314,7 +315,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     private sealed record LevelBonusEntry
     {
-        public required int Level { get; init; }
+        // 由 ContentFileJson.ToInteger 檢查，跟內容載入接受同樣的寫法
+        public JsonElement? Level { get; init; }
 
         public required string Target { get; init; }
 

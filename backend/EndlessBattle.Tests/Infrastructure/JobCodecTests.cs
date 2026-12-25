@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Infrastructure.Content;
 
 namespace EndlessBattle.Tests.Infrastructure;
@@ -26,6 +27,41 @@ public class JobCodecTests
         var record = codec.Read(files).Single(job => job.Id == "warrior");
 
         Assert.Equal((150, 130), (record.CriticalDamage.Physical, record.CriticalDamage.Magic));
+    }
+
+    // 跟內容載入一致：等級獎勵的 level 寫成 1.0 或 1e0 也是整數 1
+    [Theory]
+    [InlineData("1.0")]
+    [InlineData("1e0")]
+    public void JobCodec_BonusLevelWrittenWithADecimalPointIsAnInteger(string level)
+    {
+        var record = ReadWithFirstBonusLevel($"\"level\": {level}, ").Single(job => job.Id == "warrior");
+
+        Assert.Equal(1, record.ProficiencyLevelBonuses[0].Level);
+    }
+
+    // 內容載入會擋的寫法這裡也擋，訊息指出職業、第幾筆與欄位
+    [Theory]
+    [InlineData("")]
+    [InlineData("\"level\": null, ")]
+    [InlineData("\"level\": 1.5, ")]
+    [InlineData("\"level\": 3000000000, ")]
+    [InlineData("\"level\": \"1\", ")]
+    public void JobCodec_BonusLevelThatIsNotAnIntegerFailsAndNamesTheEntry(string level)
+    {
+        var exception = Assert.Throws<GameContentException>(() => ReadWithFirstBonusLevel(level));
+
+        Assert.Contains("職業 warrior 的等級獎勵第 1 筆的 level 必須是整數", exception.Message);
+    }
+
+    private static IReadOnlyList<JobRecord> ReadWithFirstBonusLevel(string level)
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        var text = files["jobs.json"];
+        files["jobs.json"] = text.Replace("{\"level\": 1, \"target\"", $"{{{level}\"target\"", StringComparison.Ordinal);
+        Assert.NotEqual(text, files["jobs.json"]);
+        return codec.Read(files);
     }
 
     // 缺陷：草稿的 normalAttack 寫成數字時讀職業會丟例外（API 回 500）；應該讀成 null，交給存檔與草稿檢查回報

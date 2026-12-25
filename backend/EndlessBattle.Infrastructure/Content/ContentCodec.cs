@@ -121,6 +121,13 @@ public static class ContentFileJson
             ? (ContentElement)value
             : throw new GameContentException($"{owner} 的 element {value} 不是有效的屬性");
 
+    // 內容載入與後台草稿共用：1.0、1e0 也是整數 1；沒寫、有小數、超出 int 或不是數字都拒絕
+    public static int ToInteger(JsonElement? value, string owner) =>
+        value is { ValueKind: JsonValueKind.Number } element && element.GetDouble() is var number
+            && number == Math.Truncate(number) && Math.Abs(number) <= int.MaxValue
+            ? (int)number
+            : throw new GameContentException($"{owner} 必須是整數：{(value is { } written ? written.GetRawText() : "沒有寫")}");
+
     // 內容載入與後台草稿共用：沒寫是 null，寫了就必須是四個名稱之一
     public static MonsterRarity? ToRarity(string? value, string monsterId) =>
         value is null ? null

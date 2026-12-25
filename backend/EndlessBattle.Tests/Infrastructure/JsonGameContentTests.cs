@@ -427,6 +427,7 @@ public class JsonGameContentTests
     [InlineData(ValidLastLevelBonus, """{ "target": "Strength", "kind": "Flat", "value": 10 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 6, "target": "Strength", "kind": "Flat", "value": 10 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5.5, "target": "Strength", "kind": "Flat", "value": 10 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": "5", "target": "Strength", "kind": "Flat", "value": 10 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Flat", "value": 0 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Percent", "value": -101 }""")]
     [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Percent", "value": 1.25 }""")]
