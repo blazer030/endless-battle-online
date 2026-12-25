@@ -75,8 +75,7 @@ public partial class ItemTableTests
     [Fact]
     public void Recipes_UseShippedItems()
     {
-        // 原版 196 筆配方扣掉做倉庫櫃的 3 筆與帶任務前置的 23 筆，成品與材料都是匯入的原版道具
-        Assert.Equal(193 - 23, Content.AllRecipes.Count);
+        // 成品與材料都是匯入的原版道具
         Assert.All(Content.AllRecipes, recipe =>
         {
             Assert.Matches(OriginalRecipeId(), recipe.Id);

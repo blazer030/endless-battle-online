@@ -1,11 +1,10 @@
 using System.Numerics;
 using System.Text.Json;
 using EndlessBattle.Domain.Content;
-using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 重做地點時移除的舊一般怪與掉落 [道具, dropRarity]，照移除前 monsters.json 的順序凍結；只看非裝備掉落（裝備不再有掉落來源，規格 equipment-drops）
+// 重做地點時移除的舊怪與掉落 [道具, dropRarity]，用假資料驗併進地點掉落表的公式
 internal sealed record OldMonster(string Id, JsonElement[][] Drops)
 {
     public IEnumerable<(string ItemId, int Rarity)> DropsWhere(Func<string, bool> kept) =>
@@ -30,7 +29,4 @@ internal sealed record OldPlace(OldMonster[] Merged, OldMonster[] MovedToRare)
         var denominator = rarities.Aggregate(BigInteger.Zero, (total, rarity) => total + (product / rarity));
         return (int)(((2 * numerator) + denominator) / (2 * denominator));
     }
-
-    public static Dictionary<int, OldPlace> Load(string fileName) => JsonSerializer.Deserialize<Dictionary<int, OldPlace>>(
-        File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests/Content", fileName)), JsonSerializerOptions.Web)!;
 }

@@ -116,6 +116,7 @@ public class WogImportTests
     }
 
     // 規格 magic-kingdom-monsters「The official content has no mission」：只有移出的配方或任務給的道具仍留在道具表
+    // （unused-materials 後來移除的除外）
     [Fact]
     public void ItemsThatOnlyTheRemovedRecordsGave_StayInTheContent()
     {
@@ -125,7 +126,7 @@ public class WogImportTests
 
         Assert.Equal(23, results.Count);
         Assert.Subset(items, results.ToHashSet());
-        Assert.Subset(items, new HashSet<string> { "item-3265", "item-3267", "item-1304", "item-1305", "item-1306", "item-1307", "item-2222" });
+        Assert.Subset(items, new HashSet<string> { "item-1304", "item-1305", "item-1306", "item-1307", "item-2222" });
     }
 
     // 不屬於任務的原版怪物，除了地圖上沒有地點的 287 與重做後移出的，都在正式內容
@@ -426,19 +427,16 @@ public class WogImportTests
     }
 
     // 每種內容匯入的筆數 = 原版筆數 − gaps.md 該節「沒有匯入的紀錄」的列數（技能以名稱分組，一個技能多列）；
-    // 怪物與配方只算不帶任務的，任務整類不在正式內容
+    // 怪物只算不帶任務的，任務整類不在正式內容
     [Theory]
-    [InlineData("道具", "items.json")]
     [InlineData("怪物", "monsters.json")]
     [InlineData("技能", "skills.json")]
-    [InlineData("配方", "recipes.json")]
     [InlineData("勳章所", "honour-shop.json")]
     public void Imported_CountsMatchSourceMinusGaps(string section, string sourceFile)
     {
         var records = SourceRecords(sourceFile).Where(record => section switch
         {
             "怪物" => !Has(record, "missionId"),
-            "配方" => !Has(record, "requiresMissionId"),
             _ => true,
         }).ToList();
         var sourceCount = section == "技能"
@@ -447,10 +445,8 @@ public class WogImportTests
         var excluded = section == "技能" ? ExcludedIds(section).Count : ExcludedIds(section).Intersect(records.Select(record => record.GetProperty("id").GetInt32())).Count();
         var imported = section switch
         {
-            "道具" => Content.AllItems.Count(item => !CustomContent.IsCustom(item.Id)),
             "怪物" => ImportedMonsters.Count() + RemovedMonsters.Length,
             "技能" => CustomContent.ImportedSkills(Content).Count() + RemovedSkills.Length,
-            "配方" => Content.AllRecipes.Count,
             _ => Content.HonourShop.Count(exchange => !CustomContent.IsCustom(exchange.Id)),
         };
 

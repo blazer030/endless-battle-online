@@ -92,7 +92,6 @@ public class MagicKingdomMonstersTests
         Assert.Empty(Content.AllMissions);
         Assert.DoesNotContain(Content.AllMonsters, monster => monster.MissionId is not null || monster.Npc);
         Assert.DoesNotContain(Content.AllRecipes, recipe => recipe.RequiredMissionId is not null);
-        Assert.Equal(193 - 23, Content.AllRecipes.Count);
         Assert.DoesNotContain(Content.AllMonsters, monster => monster.Id is "monster-253" or "monster-268");
         Assert.DoesNotContain(Content.AllRecipes, recipe => recipe.Id == "recipe-174");
     }
@@ -221,12 +220,7 @@ public class MagicKingdomMonstersTests
             160, 161, 162, 163, 164, 181, 182, 183, 194, 195, 470, 471, 472, 474, 482, 484,
             237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 269, 294, 333, 407, 409 }.Select(number => $"monster-{number}")];
 
-    // 移除前（184f5f1a）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那幾隻
-    private static readonly Dictionary<int, OldPlace> OldPlaces = OldPlace.Load("MagicKingdomOldDrops.json");
-
-    public static TheoryData<int> RedonePlaces => [.. OldPlaces.Keys];
-
-    private static bool IsNotEquipment(string itemId) => !EquipmentDropsTests.IsEquipment(itemId);
+    public static TheoryData<int> RedonePlaces => [2, 8, 12, 15];
 
     // 規格「Roster」：地點自己的遭遇列裡只有重做的這些怪
     [Theory]
@@ -239,47 +233,20 @@ public class MagicKingdomMonstersTests
         Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(met.Contains));
     }
 
-    // 規格「Place drop tables of the magic kingdom carry the old drops that are not equipment」：
-    // 地區蛋之後整串和公式算出的相同（道具照首次出現的順序，掉落改由稀有怪帶的那幾隻不算）
+    // 規格「Place drop tables of the magic kingdom carry the old drops that are not equipment」的情境「Shape of the place drop tables」
     [Theory]
-    [InlineData(2, 11)]
-    [InlineData(8, 17)]
-    [InlineData(12, 14)]
-    [InlineData(15, 19)]
-    public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
-    {
-        Assert.Equal(monsterCount, OldPlaces[placeId].Merged.Length);
-        Assert.Equal(OldPlaces[placeId].MergedDrops(IsNotEquipment), Content.GetPlace(placeId).Drops.Skip(1));
-    }
-
-    // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
-    [Theory]
-    [InlineData(2, 12, "item-464:6435", "item-1913:4620", "item-184:891", 0.00411)]
-    [InlineData(8, 18, "item-1223:3230", "item-1195:3230", "item-1913:7140", 0.00434)]
-    [InlineData(12, 11, "item-1903:5880", "item-1913:5880", "item-3306:420", 0.00418)]
-    [InlineData(15, 31, "item-1254:24700", "item-475:3040", "bag-expansion-ticket:7030", 0.00581)]
-    public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
+    [InlineData(2)]
+    [InlineData(8)]
+    [InlineData(12)]
+    [InlineData(15)]
+    public void Shape_of_the_place_drop_tables(int placeId)
     {
         var drops = Content.GetPlace(placeId).Drops;
-        var merged = drops.Skip(1).Select(drop => $"{drop.ItemId}:{drop.Topr}").ToList();
 
-        Assert.Equal(new DropEntry($"region-egg-{placeId}", 112), drops[0]);
-        Assert.Equal((entries, first, second, last), (merged.Count, merged[0], merged[1], merged[^1]));
+        Assert.Equal($"region-egg-{placeId}", drops[0].ItemId);
+        Assert.True(drops.Count > 1);
         Assert.Equal(drops.Count, drops.Select(drop => drop.ItemId).Distinct().Count());
-        Assert.Equal(chance, Math.Round(drops.Skip(1).Sum(drop => 1.0 / drop.Topr), 5));
-    }
-
-    // 規格「Every old drop that is not equipment still has a source in its place」：移除的怪在各地點掉過的非裝備道具都還有來源
-    [Fact]
-    public void EveryOldNonEquipmentDrop_StillHasASourceInItsPlace()
-    {
-        Assert.Equal(RemovedOrdinaryMonsterIds.Order(), OldPlaces.Values.SelectMany(place => place.All).Select(monster => monster.Id).Order());
-        Assert.All(OldPlaces, entry =>
-        {
-            var rare = Content.GetMonster(MagicKingdomTables.Places[entry.Key].RareMonster);
-            var sources = Content.GetPlace(entry.Key).Drops.Concat(rare.Drops).Select(drop => drop.ItemId).ToHashSet();
-            Assert.Empty(entry.Value.All.SelectMany(monster => monster.DropsWhere(IsNotEquipment)).Select(drop => drop.ItemId).Except(sources));
-        });
+        Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
     }
 
     // 規格「The old ordinary monsters are gone」：任何一個內容檔（怪物、遭遇列、技能列、掉落、解放任務）都沒有它們的編號

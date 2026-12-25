@@ -223,38 +223,20 @@ public class CentralContinentMonstersTests
         Assert.Equal(RedesignedMonstersOf(placeId).Select(monster => monster.Id), Content.AllMonsters.Select(monster => monster.Id).Where(ordinary.Contains));
     }
 
-    // 移除前（7116dc33）的舊一般怪與掉落；MovedToRare 是掉落改由新稀有怪帶的那一隻
-    private static readonly Dictionary<int, OldPlace> OldPlaces = OldPlace.Load("CentralContinentOldDrops.json");
-
-    private static bool IsNotEquipment(string itemId) => !EquipmentDropsTests.IsEquipment(itemId);
-
-    // 規格「Place drop tables carry the old drops」：地區蛋之後整串和公式算出的相同（只算非裝備；道具照首次出現的順序，稀有怪帶走的那隻不算）
+    // 規格「Place drop tables carry the old drops」的情境「Shape of the place drop tables」
     [Theory]
-    [InlineData(1, 16)]
-    [InlineData(3, 17)]
-    [InlineData(7, 26)]
-    [InlineData(13, 21)]
-    public void PlaceDrops_FollowTheMergeFormula(int placeId, int monsterCount)
-    {
-        Assert.Equal(monsterCount, OldPlaces[placeId].Merged.Length);
-        Assert.Equal(OldPlaces[placeId].MergedDrops(IsNotEquipment), Content.GetPlace(placeId).Drops.Skip(1));
-    }
-
-    // 規格「place drop tables」：地區蛋仍在第一項，後面是併進來的舊掉落
-    [Theory]
-    [InlineData(1, 19, "item-204:1440", "item-1893:6720", "item-1883:6720", 0.00569)]
-    [InlineData(3, 18, "item-478:10625", "item-468:10251", "item-1863:7140", 0.00373)]
-    [InlineData(7, 24, "item-562:12740", "item-1863:3640", "item-1298:5980", 0.00314)]
-    [InlineData(13, 34, "item-332:9513", "item-394:18900", "item-1855:17850", 0.00381)]
-    public void PlaceDrops_CarryTheOldDrops(int placeId, int entries, string first, string second, string last, double chance)
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(7)]
+    [InlineData(13)]
+    public void Shape_of_the_place_drop_tables(int placeId)
     {
         var drops = Content.GetPlace(placeId).Drops;
-        var merged = drops.Skip(1).Select(drop => $"{drop.ItemId}:{drop.Topr}").ToList();
 
-        Assert.Equal(new DropEntry($"region-egg-{placeId}", 112), drops[0]);
-        Assert.Equal((entries, first, second, last), (merged.Count, merged[0], merged[1], merged[^1]));
+        Assert.Equal($"region-egg-{placeId}", drops[0].ItemId);
+        Assert.True(drops.Count > 1);
         Assert.Equal(drops.Count, drops.Select(drop => drop.ItemId).Distinct().Count());
-        Assert.Equal(chance, Math.Round(drops.Skip(1).Sum(drop => 1.0 / drop.Topr), 5));
+        Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
     }
 
     // 規格「The old ordinary monsters are gone」：任何一個內容檔（怪物、遭遇列、技能列、任務、掉落）都沒有它們的編號
@@ -280,23 +262,5 @@ public class CentralContinentMonstersTests
         Assert.Equal(62, rows.Count);
         Assert.All(rows, row => Assert.Equal(places[row.MonsterId], row.PlaceId));
         Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
-    }
-
-    // 規格「Every old drop that is not equipment still has a source in its place」：移除的怪在各地點掉過的非裝備道具（OldPlaces，含掉落改由稀有怪帶的那一隻）
-    [Fact]
-    public void EveryOldDrop_StillHasASourceInItsPlace()
-    {
-        var oldMonsters = OldPlaces.ToDictionary(entry => entry.Key, entry => entry.Value.All.ToList());
-        var oldDrops = oldMonsters.ToDictionary(entry => entry.Key, entry => entry.Value.SelectMany(monster => monster.DropsWhere(IsNotEquipment)).Select(drop => drop.ItemId).ToHashSet());
-
-        Assert.Equal([1, 3, 7, 13], oldDrops.Keys.Order());
-        Assert.Equal(RemovedOrdinaryMonsterIds.Order(), oldMonsters.Values.SelectMany(monsters => monsters).Select(monster => monster.Id).Order());
-        Assert.Equal(82, oldDrops.Values.SelectMany(items => items).Distinct().Count());
-        Assert.All(oldDrops, entry =>
-        {
-            var rare = Content.GetMonster(CentralContinentTables.Places[entry.Key].RareMonster);
-            var sources = Content.GetPlace(entry.Key).Drops.Concat(rare.Drops).Select(drop => drop.ItemId).ToHashSet();
-            Assert.Empty(entry.Value.Except(sources));
-        });
     }
 }

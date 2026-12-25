@@ -16,12 +16,12 @@ public class OfficialContentSnapshotTests
     public void OfficialContent_DefinitionsSnapshot()
     {
         Assert.Equal(
-            // 任務 0、配方少 23：魔法王國怪物重做移出全部任務與帶任務前置的配方（規格 magic-kingdom-monsters）；
+            // 任務 0：魔法王國怪物重做移出全部任務（規格 magic-kingdom-monsters）；
             // 職業 14：原版 12 個加上元素劍士（規格 tier-two-elemental-swordsman）與咒術師（規格 tier-two-hexer-skills）；
             // 原版匯入的技能 75：舊的施毒（skill-434）在 tier-two-hexer 移除
-            (14, 75, 3112, 193 - 23, 0, 5, 142, 5, 21, 6),
-            (Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllItems.Count, Content.AllRecipes.Count,
-                Content.AllMissions.Count, Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
+            (14, 75, 0, 5, 142, 5, 21, 6),
+            (Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllMissions.Count,
+                Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
                 Content.Inn.Rooms.Count));
 
         var warrior = Content.GetJob("job-6");

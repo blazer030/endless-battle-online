@@ -1,6 +1,6 @@
 ## 1. 測試先行
 
-- [ ] 1.1 確認起點是綠的，並把這次會壞的既有測試先處理掉（結構性變更，前後 `dotnet test` 都綠，單獨 commit）：照 design「測試只改這次會壞的」的表處理各檔；處理完後，沒有測試再用名單上的道具當正式內容的樣本。驗證：`cd backend && dotnet test` 全綠，`grep` 測試目錄（`TestContent` 與 `MigrationTests.cs` 除外）找不到 design「刪除名單是這 113 項」表裡的代號。
+- [x] 1.1 確認起點是綠的，並把這次會壞的既有測試先處理掉（結構性變更，前後 `dotnet test` 都綠，單獨 commit）：照 design「測試只改這次會壞的」的表處理各檔；處理完後，沒有測試再用名單上的道具當正式內容的樣本。驗證：`cd backend && dotnet test` 全綠，`grep` 測試目錄（`TestContent` 與 `MigrationTests.cs` 除外）找不到 design「刪除名單是這 113 項」表裡的代號。
 - [ ] 1.2 [after: 1.1] 規格 `unused-materials`「Nothing in the official content names a removed material」的情境「Every reference resolves」：加一條正式內容的結構檢查——地點掉落、怪物掉落、配方的產物與材料、勳章所兌換的品項與花費，指到的每個道具代號都是內容裡的道具。若載入時已有同樣的檢查，改成確認那條檢查涵蓋這四處並補缺的。驗證：測試在現有內容上是綠的。
 - [ ] 1.3 [after: 1.2] 規格 `unused-materials`「The official content holds none of the removed unused materials」與 `item-use`「No item gives proficiency or skill points」：加失敗測試——名單 113 個代號都不是道具、24 本心得書的代號都不是道具。驗證：測試先紅（道具還在）。
 

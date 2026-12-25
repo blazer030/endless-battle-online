@@ -2240,9 +2240,7 @@ public class JsonGameContentTests
         Assert.Contains("old-notes", message);
     }
 
-    // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
-    // 正式內容沒有 ProficiencyBook、21 本不是道具，怪物與地點都不掉；留下的三本是材料、各自還有掉落來源
-    // （都由地點掉落：魔導心得書在水晶之間，另外兩本在靜止之城；規格 central-continent-monsters 與 restricted-zone-monsters 把舊怪的掉落併進地點）。
+    // 規格 item-use「No monster drops a removed book」：正式內容沒有 ProficiencyBook，移除的心得書不是道具，怪物與地點都不掉
     [Fact]
     public void 正式內容沒有心得書種類()
     {
@@ -2260,9 +2258,6 @@ public class JsonGameContentTests
         var monsterDrops = content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).ToHashSet();
         Assert.Empty(monsterDrops.Intersect(removed));
         Assert.Empty(content.AllPlaces.SelectMany(place => place.Drops).Select(drop => drop.ItemId).Intersect(removed));
-        string[] kept = ["item-1855", "item-1859", "item-1860"];
-        Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
-        Assert.Equal([13, 19, 19], kept.Select(id => Assert.Single(content.AllPlaces, place => place.Drops.Any(drop => drop.ItemId == id)).Id));
     }
 
     private static string Replace(string json, string validField, string invalidField)

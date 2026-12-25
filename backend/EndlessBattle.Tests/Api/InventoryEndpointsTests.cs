@@ -263,23 +263,6 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((1, 1), (used.GetProperty("proficiencyLevelBefore").GetInt32(), used.GetProperty("proficiencyLevelAfter").GetInt32()));
     }
 
-    // 規格 item-use「A kept book cannot be used」：舞者心得書LV1 是材料 → 400 NOT_USABLE，還在背包，熟練度沒有任何一筆
-    [Fact]
-    public async Task 材料心得書回NOT_USABLE且還在背包()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var book = await GiveAsync(characterId, "item-1859");
-
-        var response = await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = book }, CancellationToken);
-
-        Assert.Equal(["NOT_USABLE"], await ReasonsOf400Async(response));
-        await using var context = database.CreateDbContext();
-        Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == book).Select(row => row.Quantity).SingleAsync(CancellationToken));
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
-    }
-
     // 規格 region-eggs「A full stable」：已有 10 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 10 隻
     [Fact]
     public async Task Use_EggWithAFullStableIsRefused()
