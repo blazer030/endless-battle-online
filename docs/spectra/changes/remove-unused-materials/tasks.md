@@ -11,7 +11,7 @@
 
 ## 3. 存檔
 
-- [ ] 3.1 [after: 2.1] 規格 `unused-materials`「A save that holds a removed material loses it」：照 design「存檔裡的列用 migration 刪掉、不補償」先寫 migration 測試（背包有名單內兩種、名單外一種，跑完只剩名單外的），再新增 `backend/db/dml` 的 migration。開工時先確認哪些表存道具代號。驗證：migration 測試綠、`./scripts/check-sql.sh` 通過。
+- [x] 3.1 [after: 2.1] 規格 `unused-materials`「A save that holds a removed material loses it」：照 design「存檔裡的列用 migration 刪掉、不補償」先寫 migration 測試（背包有名單內兩種、名單外一種，跑完只剩名單外的），再新增 `backend/db/dml` 的 migration。開工時先確認哪些表存道具代號。驗證：migration 測試綠、`./scripts/check-sql.sh` 通過。
 
 ## 4. 收尾
 

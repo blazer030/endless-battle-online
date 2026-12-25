@@ -13,6 +13,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeRoundGrowth = 33;
     private const long VersionBeforeCaptureRemoval = 35;
     private const long VersionBeforePetAbilityModel = 37;
+    private const long VersionBeforeUnusedMaterials = 43;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -98,7 +99,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
         await ExecuteAsync(connectionString, """
             INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6));
             INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
-            INSERT INTO character_inventory (character_id, item_id, quantity) VALUES (1, 'item-455', 2), (1, 'item-1332', 1), (1, 'item-429', 3);
+            INSERT INTO character_inventory (character_id, item_id, quantity) VALUES (1, 'item-455', 2), (1, 'item-1332', 1), (1, 'item-399', 3);
             """);
 
         await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeTickets);
@@ -113,7 +114,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
             rows.Add((reader.GetString(0), reader.GetInt32(1)));
         }
 
-        Assert.Equal([("bag-expansion-ticket", 2), ("bag-expansion-ticket", 1), ("item-429", 3)], rows);
+        Assert.Equal([("bag-expansion-ticket", 2), ("bag-expansion-ticket", 1), ("item-399", 3)], rows);
     }
 
     // 規格 rebirth「Converted values」：本輪成長＝能力 − 10、HP 上限 − 250、SP 上限 − 60，都不低於 0；轉生次數 0
@@ -192,6 +193,24 @@ public class MigrationTests(MySqlDatabaseFixture database)
 
         Assert.Empty(await RowsAsync(connectionString, "SELECT id FROM character_pets", reader => reader.GetInt64(0)));
         Assert.Equal([1L, 2L], await RowsAsync(connectionString, "SELECT id FROM characters ORDER BY id", reader => reader.GetInt64(0)));
+    }
+
+    // 規格 unused-materials「Stored rows are deleted」：背包有 3 本風之詩集、2 本舞者心得書與 5 個木材，套用之後只剩木材
+    [Fact]
+    public async Task UnusedMaterials_LeaveTheSaves()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeUnusedMaterials);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_inventory (character_id, item_id, quantity) VALUES (1, 'item-463', 3), (1, 'item-1859', 2), (1, 'item-399', 5);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeUnusedMaterials);
+
+        Assert.Equal([("item-399", 5)], await RowsAsync<(string, int)>(connectionString,
+            "SELECT item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetString(0), reader.GetInt32(1))));
     }
 
     private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)
