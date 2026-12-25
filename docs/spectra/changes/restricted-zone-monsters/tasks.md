@@ -30,9 +30,9 @@
 
 ## 8. 收尾
 
-- [ ] 8.1 [after: 7.1] 規格「Restricted zone monsters show the placeholder images until their images are imported」與 design「圖另外安排」「地區蛋與存檔裡的舊物種寵物不用處理」「規格只寫結構，名單與數值留在這份設計」：這次不匯入圖、不動清單、不寫 migration、不建立逐筆對照的測試資料。驗證：`frontend/src/assets/content-manifest.json` 沒有 monster-1174～1211 的鍵；`frontend/src/render/contentAssets.test.ts` 已有「清單沒有的怪物回傳佔位圖與通用戰鬥圖」的測試就不加，沒有就用假清單補一條；`git diff --stat` 裡沒有 `backend/db/` 與產品程式。
-- [ ] 8.2 [after: 8.1] 四個地點的平衡報告與互轉：用後台的平衡報告（或它的 Application 服務）對地點 17、18、19、20 各跑一次，把勝率、每場回合數、每小時經驗回報出來，和 design「基準照規則跳 1.5 倍」的勝率表、「每一場的經驗一個地點比一個地點多」寫的每小時經驗對照，只回報不調數值（參考角色在這一區大多打輸是預期的）；重存平衡報告基準；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status backend/content` 沒有變動。驗證：基準相關測試綠、互轉後內容無差異，數字寫進回報。
-- [ ] 8.3 [after: 8.2] 交付前的整體檢查與回報：`./scripts/check.sh` 以 exit code 0 通過（前景執行、看 exit code）；回報列出照 design「借原版怪當樣本的規格條文與測試怎麼處理」刪掉或改寫的每一條測試、沒有測試的規格情境（「Nothing the removed monsters dropped is lost」「The restricted zone continues the sequence」由主 session 核對）、各段結束時的筆數、平衡報告數字。
+- [x] 8.1 [after: 7.1] 規格「Restricted zone monsters show the placeholder images until their images are imported」與 design「圖另外安排」「地區蛋與存檔裡的舊物種寵物不用處理」「規格只寫結構，名單與數值留在這份設計」：這次不匯入圖、不動清單、不寫 migration、不建立逐筆對照的測試資料。驗證：`frontend/src/assets/content-manifest.json` 沒有 monster-1174～1211 的鍵；`frontend/src/render/contentAssets.test.ts` 已有「清單沒有的怪物回傳佔位圖與通用戰鬥圖」的測試就不加，沒有就用假清單補一條；`git diff --stat` 裡沒有 `backend/db/` 與產品程式。
+- [x] 8.2 [after: 8.1] 四個地點的平衡報告與互轉：用後台的平衡報告（或它的 Application 服務）對地點 17、18、19、20 各跑一次，把勝率、每場回合數、每小時經驗回報出來，和 design「基準照規則跳 1.5 倍」的勝率表、「每一場的經驗一個地點比一個地點多」寫的每小時經驗對照，只回報不調數值（參考角色在這一區大多打輸是預期的）；重存平衡報告基準；`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 之後 `git status backend/content` 沒有變動。驗證：基準相關測試綠、互轉後內容無差異，數字寫進回報。
+- [x] 8.3 [after: 8.2] 交付前的整體檢查與回報：`./scripts/check.sh` 以 exit code 0 通過（前景執行、看 exit code）；回報列出照 design「借原版怪當樣本的規格條文與測試怎麼處理」刪掉或改寫的每一條測試、沒有測試的規格情境（「Nothing the removed monsters dropped is lost」「The restricted zone continues the sequence」由主 session 核對）、各段結束時的筆數、平衡報告數字。
 
 ## 9. 主 session 驗收（不交 EBO-dev）
 
