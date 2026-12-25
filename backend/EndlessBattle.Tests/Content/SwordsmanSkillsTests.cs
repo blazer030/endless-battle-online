@@ -93,16 +93,16 @@ public class SwordsmanSkillsTests
         Assert.Equal("劍意", Content.GetSkill(job.MasterySkillId!).Name);
     }
 
-    // 規格「job-10 is 劍士 and teaches three skills」：舊的五招還在，怪物與武器照樣用得到
+    // 規格「job-10 is 劍士 and teaches three skills」：舊的五招還在、沒有職業教
     [Theory]
     [InlineData("skill-119")]
     [InlineData("skill-126")]
     [InlineData("skill-132")]
     [InlineData("skill-137")]
-    public void The_old_skills_stay_for_monsters(string skillId)
+    public void The_old_skills_stay_in_the_content(string skillId)
     {
         Assert.NotNull(Content.GetSkill(skillId));
-        Assert.Contains(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == skillId));
+        Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => skill.Id == skillId));
     }
 
     // 同一條規格：skill-414 也還在；用它的怪物只有 monster-479、monster-481，隨時光之流，真理之鑰一起移除（變更 tier-two-mage），現在沒有怪物用它

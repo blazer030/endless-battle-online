@@ -51,6 +51,7 @@ public class DoomKingdomStructureTests
         [10] = (1124, 31, new(61, 65)),
         [5] = (1134, 32, new(66, 70)),
         [6] = (1144, 33, new(71, 75)),
+        [14] = (1154, 34, new(76, 80)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
