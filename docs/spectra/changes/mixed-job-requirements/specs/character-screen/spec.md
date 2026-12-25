@@ -130,7 +130,7 @@ Scrolling up SHALL first raise the parchment over the portrait until its torn ed
 
 - **GIVEN** a job that requires 術士 level 3 and 戰士 level 3, and a character with 術士 level 0 and 戰士 level 3
 - **WHEN** the player opens that job's detail
-- **THEN** `轉職條件` shows ✕ `術士熟練度 Lv 3` with `目前 Lv 0` and ✓ `戰士熟練度 Lv 3` with `目前 Lv 3`, the button reads `還有 1 項條件未達成`, and `前一階職業` shows only the parent job's row
+- **THEN** `轉職條件` shows ✕ `術士熟練度 Lv 3` with `目前 Lv 0` and ✓ `戰士熟練度 Lv 3` with `目前 Lv 3`, the button reads `還有 1 項條件未達成`, and `前一階職業` shows the parent job's row and then the other required job's row
 
 #### Scenario: Detail proficiency at level 5
 
