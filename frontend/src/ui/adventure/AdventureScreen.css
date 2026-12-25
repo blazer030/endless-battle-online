@@ -79,6 +79,11 @@
     0 0 8px rgb(var(--town-wash-rgb) / 0.8);
 }
 
+/* 只用來一起停用，不影響排版 */
+.adventure-controls {
+  display: contents;
+}
+
 .adventure-location {
   position: absolute;
   z-index: 6;

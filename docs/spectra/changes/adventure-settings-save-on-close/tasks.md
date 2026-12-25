@@ -16,5 +16,5 @@
 
 ## 4. 審查後補的修正
 
-- [ ] 4.1 設定面板開著時，背後的控制項（地點列、回城鎮、技能格、設定齒輪）滑鼠與鍵盤都操作不到，所以改過的值不會因為從背後離開而不見（規格「Adventure settings sheet」情境「The controls behind the sheet cannot discard a change」）。現況（Codex 審查 2026-12-26，主 session 已對照程式確認）：`AdventureSheet` 的暗幕只擋得住點擊，鍵盤 Tab 仍能走到 `AdventureScreen` 的地圖、技能格與回城鎮鈕，按下去會把面板換掉或卸載而不經過關閉時的存檔。先寫失敗測試 `AdventureScreen_SettingsOpen_ControlsBehindAreInert`（開設定、改一個值後，舞台上面板以外的控制項都在帶 `inert` 的容器裡，或以同等方式驗證不可聚焦、不可啟動），再實作；做法由實作決定（背後容器加 `inert`，或面板內鎖住焦點），但不可改成「卸載時偷偷存檔」。地圖與技能欄位面板用同一個 `AdventureSheet`，一併套用沒有壞處，但不是這一項的驗收條件。
-- [ ] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。
+- [x] 4.1 設定面板開著時，背後的控制項（地點列、回城鎮、技能格、設定齒輪）滑鼠與鍵盤都操作不到，所以改過的值不會因為從背後離開而不見（規格「Adventure settings sheet」情境「The controls behind the sheet cannot discard a change」）。現況（Codex 審查 2026-12-26，主 session 已對照程式確認）：`AdventureSheet` 的暗幕只擋得住點擊，鍵盤 Tab 仍能走到 `AdventureScreen` 的地圖、技能格與回城鎮鈕，按下去會把面板換掉或卸載而不經過關閉時的存檔。先寫失敗測試 `AdventureScreen_SettingsOpen_ControlsBehindAreInert`（開設定、改一個值後，舞台上面板以外的控制項都在帶 `inert` 的容器裡，或以同等方式驗證不可聚焦、不可啟動），再實作；做法由實作決定（背後容器加 `inert`，或面板內鎖住焦點），但不可改成「卸載時偷偷存檔」。地圖與技能欄位面板用同一個 `AdventureSheet`，一併套用沒有壞處，但不是這一項的驗收條件。
+- [x] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。

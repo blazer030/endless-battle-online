@@ -409,6 +409,32 @@ test("AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave", async () => 
   })
 })
 
+// 規格「The controls behind the sheet cannot discard a change」：面板開著時，背後的控制項滑鼠與鍵盤都碰不到
+test("AdventureScreen_SettingsOpen_ControlsBehindAreInert", async () => {
+  await renderAdventure()
+  const dialog = () => screen.queryByRole("dialog", { name: "冒險設定" })
+  const behind = screen.getAllByRole("button")
+  const reachable = () => behind.filter((button) => button.closest("[inert]") === null)
+  expect(behind.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(
+    expect.arrayContaining(["城鎮", "開啟地圖", "冒險設定"]),
+  )
+  expect(document.querySelectorAll(".adventure-status button").length).toBeGreaterThan(0)
+  expect(reachable()).toEqual(behind)
+
+  openSettings()
+  press("自動住宿", "HP", "+")
+
+  expect(reachable()).toEqual([])
+  expect(dialog()?.closest("[inert]")).toBeNull()
+  expect(valueOf(openSettingsAgain(), "自動住宿", "HP")).toHaveTextContent("20%")
+
+  press("自動住宿", "HP", "−")
+  pressClose()
+
+  expect(dialog()).toBeNull()
+  expect(reachable()).toEqual(behind)
+})
+
 // 進頁的離開期間結算還沒回來前不送 advance：等結算回來才存，摘要照常跳出
 test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", async () => {
   let settleOffline: (response: AdventureOfflineVo) => void = () => {}
@@ -453,4 +479,6 @@ test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", asyn
     restHealthPointsPercent: 35,
   })
   expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
+  // 面板還開著時跳出的摘要要按得掉，不能跟背後的控制項一起擋住
+  expect(screen.getByRole("dialog", { name: "離開期間" }).closest("[inert]")).toBeNull()
 })

@@ -336,76 +336,79 @@ export const AdventureScreen = ({
           onResponse={received}
         />
       )}
-      <BackButton label="城鎮" onClick={back} />
-      <button
-        type="button"
-        className="adventure-location"
-        aria-label="開啟地圖"
-        onClick={() => setSheet("map")}
-      >
-        <span className="adventure-location__place">
-          <svg aria-hidden="true" width="13" height="15" viewBox="0 0 14 18">
-            <path d="M7 17s6-6.2 6-10.2A6 6 0 0 0 1 6.8C1 10.8 7 17 7 17z" />
-            <circle cx="7" cy="7" r="2.2" />
-          </svg>
-          {locationTitle(shown)}
-          {areaStars !== null && areaStars.total > 1 && (
-            <span
-              className={`adventure-location__stars${areaStars.liberationReady ? " adventure-location__stars--ready" : ""}`}
-              role="img"
-              aria-label={`${areaStars.selected} 星${areaStars.liberationReady ? `，${readyDescription}` : ""}`}
+      {/* 面板打開時背後的控制項滑鼠與鍵盤都碰不到，改到一半的設定才不會從背後離開而不見；彈窗不放進來，要按得掉 */}
+      <div className="adventure-controls" inert={sheet !== null}>
+        <BackButton label="城鎮" onClick={back} />
+        <button
+          type="button"
+          className="adventure-location"
+          aria-label="開啟地圖"
+          onClick={() => setSheet("map")}
+        >
+          <span className="adventure-location__place">
+            <svg aria-hidden="true" width="13" height="15" viewBox="0 0 14 18">
+              <path d="M7 17s6-6.2 6-10.2A6 6 0 0 0 1 6.8C1 10.8 7 17 7 17z" />
+              <circle cx="7" cy="7" r="2.2" />
+            </svg>
+            {locationTitle(shown)}
+            {areaStars !== null && areaStars.total > 1 && (
+              <span
+                className={`adventure-location__stars${areaStars.liberationReady ? " adventure-location__stars--ready" : ""}`}
+                role="img"
+                aria-label={`${areaStars.selected} 星${areaStars.liberationReady ? `，${readyDescription}` : ""}`}
+              >
+                {areaStars.selected}
+              </span>
+            )}
+            <svg
+              aria-hidden="true"
+              className="adventure-location__chevron"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
             >
-              {areaStars.selected}
-            </span>
-          )}
-          <svg
-            aria-hidden="true"
-            className="adventure-location__chevron"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="adventure-gear"
-        aria-label="冒險設定"
-        onClick={() => setSheet("settings")}
-      />
-      <AdventureStatus
-        character={shown}
-        stage={stage}
-        loaded={loaded}
-        levelGlowing={marks.some((mark) => mark.cue.type === "levelUp")}
-      >
-        <AdventureSkillRail
-          seals={skillRail(skills)}
-          castSkillId={castSkillId}
-          loaded={loaded}
-          onPick={(slot) => {
-            // 技能總覽讀不到時不開
-            if (skills !== null) setSheet({ slot })
-          }}
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="adventure-gear"
+          aria-label="冒險設定"
+          onClick={() => setSheet("settings")}
         />
-      </AdventureStatus>
-      <AdventureLog lines={lines} loaded={loaded} />
-      {toast !== null && (
-        <div key={toast.serial} className="adventure-toast" role="status">
-          {toast.text}
-        </div>
-      )}
-      {/* 面板打開時不顯示加成列 */}
-      <TownBonuses
-        api={api}
-        className="adventure-bonuses"
-        hidden={sheet !== null}
-        open={bonusOpen}
-        onToggle={() => setBonusOpen((current) => !current)}
-        onClose={() => setBonusOpen(false)}
-      />
+        <AdventureStatus
+          character={shown}
+          stage={stage}
+          loaded={loaded}
+          levelGlowing={marks.some((mark) => mark.cue.type === "levelUp")}
+        >
+          <AdventureSkillRail
+            seals={skillRail(skills)}
+            castSkillId={castSkillId}
+            loaded={loaded}
+            onPick={(slot) => {
+              // 技能總覽讀不到時不開
+              if (skills !== null) setSheet({ slot })
+            }}
+          />
+        </AdventureStatus>
+        <AdventureLog lines={lines} loaded={loaded} />
+        {toast !== null && (
+          <div key={toast.serial} className="adventure-toast" role="status">
+            {toast.text}
+          </div>
+        )}
+        {/* 面板打開時不顯示加成列 */}
+        <TownBonuses
+          api={api}
+          className="adventure-bonuses"
+          hidden={sheet !== null}
+          open={bonusOpen}
+          onToggle={() => setBonusOpen((current) => !current)}
+          onClose={() => setBonusOpen(false)}
+        />
+      </div>
       {sheet === "settings" && (
         <AdventureSettings
           api={api}
