@@ -5579,7 +5579,7 @@ A newer action of the hero SHALL replace the one in progress.
 ---
 ### Requirement: Monster poses
 
-The monster's frame and displacement SHALL be a function of its current action and the time since that action began, computed without React, Pixi or the DOM. A monster's strike SHALL land 225 milliseconds after its attack event. The contact point of a lunge SHALL be 66 to the right of the hero's standing x, so a monster standing at x is displaced by 104 + 66 − x at the moment its strike lands. The monster SHALL show:
+The monster's frame and displacement SHALL be a function of its current action and the time since that action began, computed without React, Pixi or the DOM. A monster's strike SHALL land 225 milliseconds after its attack event. At the moment a lunge's strike lands, the lunge frame's horizontal centre SHALL be at the contact point: the larger of 170 (66 to the right of the hero's standing x, 104) and 84 + 0.5 × the lunge frame's left reach (the first number of that frame's pair in `frameReach`), so the artwork of a lunge frame that reaches far to the left stops with its left edge at x 84 instead of covering the hero. A monster standing at x is displaced by the contact point − x at that moment. The monster SHALL show:
 
 | Situation | Frames |
 | --- | --- |
@@ -5637,16 +5637,18 @@ A monster with `hover` in its sheet data SHALL be drawn `hover` × 0.5 above the
 
 #### Scenario: Where a lunge meets the hero
 
-##### Example: the hero stands at x 104
+##### Example: the hero stands at x 104 and the monster at x 304
 
-| Monster's standing x | Displacement at the contact point |
-| --- | --- |
-| 304 | −134 |
-| 292 | −122 |
-| 287 | −117 |
+| Lunge frame's left reach | Contact point | Displacement at the contact point | Left edge of the artwork |
+| --- | --- | --- | --- |
+| 110 | 170 | −134 | 115 |
+| 172 | 170 | −134 | 84 |
+| 215 | 191.5 | −112.5 | 84 |
+| 269 | 218.5 | −85.5 | 84 |
+| 303.5 | 235.75 | −68.25 | 84 |
 
-- **WHEN** an attack event with `attacker` `Monster` and one physical part is played at time 0 for a monster standing at that x
-- **THEN** at 225 milliseconds the monster's displacement is as in the table, before "Large and hovering monsters keep clear of the edge and the name plate" is applied
+- **WHEN** an attack event with `attacker` `Monster` and one physical part is played at time 0 for a monster whose lunge frame has that left reach
+- **THEN** at 225 milliseconds the lunge frame's centre is at that contact point, the monster's displacement is as in the table, and the left edge of the frame's artwork is at that x
 
 ---
 ### Requirement: Skill names over the caster
@@ -5689,9 +5691,9 @@ When the hero casts a skill as an action (a skill event with `caster` `Player`, 
 ---
 ### Requirement: Large and hovering monsters keep clear of the edge and the name plate
 
-The monster's sheet data SHALL give, for each frame, its right reach — the second number of that frame's pair in `frameReach`: how far the frame's artwork reaches to the right of the frame's horizontal centre, in frame pixels. The monster SHALL stand at x = the smaller of 304 and 386 − 0.5 × the larger of the right reach of its idle frame (0) and of its casting frame (2), without rounding; the frames of its other motions SHALL NOT move where it stands. Whenever a frame is drawn, its horizontal centre SHALL be the smaller of the monster's standing x plus the displacement of its current motion, and 386 − 0.5 × that frame's right reach × the horizontal stretch of the pose at that moment (1 when the pose is not stretched), so no frame passes x 386 of the 390-wide stage even while a pose squashes it wider; a frame too wide for the standing place is moved left only while it is shown. In a stand-off the monster SHALL step back to the right by the smaller of 12 and the room its idle frame has left before x 386 (386 − its standing x − 0.5 × the idle frame's right reach, never less than 0), so a monster already standing against the limit does not step back. The monster's shadow SHALL be centred at the smaller of the monster's standing x and 386 − 0.5 × the right reach of the frame being shown, and SHALL NOT follow the displacement of the motion itself. The points where the hero's dash and the monster's lunge meet SHALL be computed from where the monster stands.
+The monster SHALL stand at x 304 whatever the size of its artwork: its sheet data SHALL NOT move where it stands. Whenever a frame is drawn, its horizontal centre SHALL be the monster's standing x plus the displacement of its current motion; no frame SHALL be moved left because its artwork reaches past the right edge of the stage, so a large monster keeps its distance from the hero. Artwork that reaches past the right edge of the 390-wide stage SHALL be cut off at the edge of the adventure screen and SHALL NOT be drawn outside the stage. During a lunge, a hit and a hop back the monster's shadow SHALL stay centred on the standing x. In a stand-off the monster SHALL step back by 12, whatever its size.
 
-The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name. The name plate SHALL follow the standing x only, not a frame moved left by the limit above.
+The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to the left of the monster's standing x and its top 22 above the ground line, the same for every monster whatever its height or hover, drawn over the monster's sprite so the space above the monster's head stays free for its skill name. The name plate SHALL follow the standing x only.
 
 #### Scenario: Where a monster stands, where its plate sits and where its skill name goes
 
@@ -5700,33 +5702,30 @@ The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to
 | Right reach of frames 0 to 4 (idle, lunge, casting, hit, down) | `hover` | `idleHeight` | Standing x | Plate left edge | Plate top above the ground line | Monster skill name centre above the ground line |
 | --- | --- | --- | --- | --- | --- | --- |
 | 78, 110, 82, 102, 110 | none | 200 | 304 | 230 | 22 | 150 |
-| 156, 192, 188, 110, 262 | none | 316 | 292 | 218 | 22 | 180 |
-| 198, 250, 194, 232, 196 | none | 320 | 287 | 213 | 22 | 182 |
-| 132, 138, 136, 146, 246 | none | 302 | 304 | 230 | 22 | 173 |
+| 156, 192, 188, 110, 262 | none | 316 | 304 | 230 | 22 | 180 |
+| 198, 250, 194, 232, 196 | none | 320 | 304 | 230 | 22 | 182 |
+| 226, 202, 299, 275, 268 | none | 405 | 304 | 230 | 22 | 224.5 |
 | 120, 120, 120, 120, 120 | 90 | 160 | 304 | 230 | 22 | 150 |
-| 166, 232, 176, 174, 190 | 40 | 324 | 298 | 224 | 22 | 204 |
+| 166, 232, 176, 174, 190 | 40 | 324 | 304 | 230 | 22 | 204 |
 
 - **WHEN** an encounter with a monster whose sheet has that data is played and the monster casts a skill
 - **THEN** the monster stands at that x, its name plate is placed as in the table, and its skill name is at that height
 
-#### Scenario: A frame too wide for the standing place moves left only while it is shown
+#### Scenario: A wide frame runs past the right edge instead of moving left
 
-##### Example: frame centres
+##### Example: frame centres for a monster standing at x 304
 
-| Right reach of frames 0 to 4 (idle, lunge, casting, hit, down) | Standing x | Frame | Displacement of the motion | Frame centre x | Shadow centre x |
+| Right reach of frames 0 to 4 (idle, lunge, casting, hit, down) | Frame | Displacement of the motion | Frame centre x | Shadow centre x | Right edge of the artwork |
 | --- | --- | --- | --- | --- | --- |
-| 78, 110, 82, 102, 110 | 304 | down (4) | 0 | 304 | 304 |
-| 156, 192, 188, 110, 262 | 292 | down (4) | 0 | 255 | 255 |
-| 132, 138, 136, 146, 246 | 304 | down (4) | 0 | 263 | 263 |
-| 198, 250, 194, 232, 196 | 287 | hit (3) | 0 | 270 | 270 |
-| 198, 250, 194, 232, 196 | 287 | hit (3) | 12 | 270 | 270 |
-| 198, 250, 194, 232, 196 | 287 | lunge (1) | −117 | 170 | 261 |
-| 198, 250, 194, 232, 196 | 287 | lunge (1) | 0 | 261 | 261 |
-| 198, 250, 194, 232, 196 | 287 | idle (0), hopping back | 22 | 287 | 287 |
-| 78, 110, 82, 102, 110 | 304 | idle (0), hopping back | 22 | 326 | 304 |
+| 78, 110, 82, 102, 110 | down (4) | 0 | 304 | 304 | 359 |
+| 156, 192, 188, 110, 262 | down (4) | 0 | 304 | 304 | 435, cut off at the screen edge |
+| 226, 202, 299, 275, 268 | casting (2) | 0 | 304 | 304 | 453.5, cut off at the screen edge |
+| 198, 250, 194, 232, 196 | hit (3) | 12 | 316 | 304 | 432, cut off at the screen edge |
+| 198, 250, 194, 232, 196 | lunge (1) | −134 | 170 | 304 | 295 |
+| 78, 110, 82, 102, 110 | idle (0), hopping back | 22 | 326 | 304 | 365 |
 
 - **WHEN** the monster shows that frame with that displacement
-- **THEN** the frame's horizontal centre is drawn at that x, the shadow is centred at that x, and the name plate stays at the standing x − 74
+- **THEN** the frame's horizontal centre is drawn at that x, the shadow is centred at that x, the name plate stays at x 230, and nothing is drawn outside the adventure screen
 
 #### Scenario: Skill name size by length
 
@@ -5741,18 +5740,18 @@ The monster's name plate SHALL be 148 wide and 34 high, with its left edge 74 to
 - **WHEN** the skill's name is shown over its caster
 - **THEN** the text has that size
 
-#### Scenario: A stretched pose and a stand-off stay inside the stage
+#### Scenario: A stand-off steps every monster back the same
 
-##### Example: idle right reach, standing x, and the room left
+##### Example: idle right reach and the step
 
-| Idle frame right reach | Standing x | Lunge frame right reach | Stretch | Latest frame centre while crouching at the standing place | Step back in a stand-off |
-| --- | --- | --- | --- | --- | --- |
-| 100 | 304 | 100 | 1.16 | 304 | 12 |
-| 150 | 304 | 150 | 1.16 | 299 | 7 |
-| 198.5 | 286.75 | 250 | 1.16 | 241 | 0 |
+| Idle frame right reach | Standing x | Step back in a stand-off |
+| --- | --- | --- |
+| 100 | 304 | 12 |
+| 198.5 | 304 | 12 |
+| 226 | 304 | 12 |
 
-- **WHEN** the monster crouches before a lunge with that stretch, or the battle ends in a stand-off
-- **THEN** the frame's centre is at most the value in the table, and the monster steps back by the value in the table
+- **WHEN** the battle ends in a stand-off
+- **THEN** the monster steps back by the value in the table
 
 ---
 ### Requirement: Marching between fights
