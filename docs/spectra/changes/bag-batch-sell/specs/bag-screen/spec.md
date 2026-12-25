@@ -48,7 +48,7 @@ The bag SHALL show a "批次賣出" button at the top left of the grid's wooden 
 
 ### Requirement: Batch sale dialog
 
-"賣出" on the bar SHALL open a confirmation dialog that lists one row per selected cell with the item name and its quantity, enhanced equipment first with the red line "精鍊與鑲嵌不會補償", then the other rows in bag order. A row of a stackable item with more than 1 selected SHALL have − and + buttons that change the quantity between 1 and the stack. Below the list the dialog SHALL show "共 N 件" and "獲得 N 金錢" for the quantities shown, then "取消" and "確定賣出". "取消" SHALL close the dialog and keep the selection with the quantities set in the dialog.
+"賣出" on the bar SHALL open a confirmation dialog that lists one row per selected cell with the item name and its money, enhanced equipment first with the red line "精鍊與鑲嵌不會補償", then the other rows in bag order. A row of a stackable item whose stack holds more than 1 SHALL have − and + buttons that change the quantity between 1 and the stack, with the quantity between them; the other rows SHALL show no quantity. While the dialog is open, the controls behind it (the grid, the category tags, the "全選" button and the bar) SHALL NOT be reachable by pointer or keyboard. Below the list the dialog SHALL show "共 N 件" and "獲得 N 金錢" for the quantities shown, then "取消" and "確定賣出". "取消" SHALL close the dialog and keep the selection with the quantities set in the dialog.
 
 "確定賣出" SHALL send one batch sale request with every row. On success the bag SHALL leave batch sale mode, show the returned inventory and show the notice "賣出 N 件，獲得 N 金錢". On failure the shared failure popup SHALL show and the dialog and the selection SHALL stay: when the reason is `ITEM_NOT_FOUND` or `INVALID_QUANTITY` the text SHALL be "道具數量已變動" and the bag SHALL reload the inventory, drop the selected cells that no longer exist and lower a selected quantity that exceeds the stack to the stack; otherwise the text SHALL be the screen's text for the first known reason code, or "連線失敗" when the request did not reach the server or carries no known code, and the selection SHALL be unchanged.
 
@@ -88,3 +88,9 @@ The bag SHALL show a "批次賣出" button at the top left of the grid's wooden 
 - **GIVEN** 23 small potions and a wooden sword are selected, and the server now holds 8 small potions and no wooden sword
 - **WHEN** "確定賣出" is pressed and the server answers `INVALID_QUANTITY`
 - **THEN** the failure popup reads "道具數量已變動", the inventory is reloaded, the dialog lists only the small potions ×8 and reads "共 8 件" and "獲得 80 金錢"
+
+#### Scenario: The controls behind the dialog cannot change the selection
+
+- **GIVEN** three cells are selected and the dialog is open
+- **WHEN** the player tries to reach a cell of the grid or "全選" with the keyboard
+- **THEN** neither can be focused or pressed, and the dialog still lists the three rows

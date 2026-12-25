@@ -2,7 +2,7 @@
 
 ### Requirement: Selling several items at once
 
-`POST /api/shop/sell-batch` with `sales`, a list of entries each holding an `inventoryId` and a `quantity`, SHALL sell every entry in one step: remove each quantity from its bag stack, add the sum over the entries of `floor(price × 0.5 × quantity)` money, and return the inventory. Every entry SHALL follow the rules of selling a single item. When any entry is refused the whole request SHALL be refused with HTTP 400, SHALL change nothing, and SHALL carry the reason codes of the first refused entry in request order. The request SHALL be refused with `REQUEST_INVALID` and SHALL change nothing when `sales` is missing or empty, holds more than 500 entries, or names the same `inventoryId` twice.
+`POST /api/shop/sell-batch` with `sales`, a list of entries each holding an `inventoryId` and a `quantity`, SHALL sell every entry in one step: remove each quantity from its bag stack, add the sum over the entries of `floor(price × 0.5 × quantity)` money, and return the inventory. Every entry SHALL follow the rules of selling a single item. When any entry is refused the whole request SHALL be refused with HTTP 400, SHALL change nothing, and SHALL carry the reason codes of the first refused entry in request order. The request SHALL be refused with `REQUEST_INVALID` and SHALL change nothing when `sales` is missing or empty, or names the same `inventoryId` twice. The number of entries SHALL NOT be limited beyond that, and the stacks of one request SHALL be written to the database together, not one save per entry.
 
 #### Scenario: Selling three kinds in one request
 
@@ -37,7 +37,6 @@
 | no `sales` field | `REQUEST_INVALID` |
 | `sales` is an empty list | `REQUEST_INVALID` |
 | two entries with the same `inventoryId` | `REQUEST_INVALID` |
-| 501 entries | `REQUEST_INVALID` |
 | an entry for an equipped sword | `EQUIPPED` |
 | an entry with `inventoryId` 999999 | `ITEM_NOT_FOUND` |
 | an entry selling 31 of 30 small potions | `INVALID_QUANTITY` |
