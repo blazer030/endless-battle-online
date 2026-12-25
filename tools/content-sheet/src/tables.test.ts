@@ -61,28 +61,6 @@ describe("real content", () => {
     expect(fromTables(tables, realFiles).get("world.json")).toBe(realFiles.get("world.json"))
   })
 
-  // 規格 content-draft「The content sheet carries the liberation fields」：星、擊殺與繳交是一層層的子表
-  test("ToTables_StarsAndTheirLiberationsBecomeChildTables", () => {
-    const tables = toTables(realFiles)
-    const stars = tableOf(tables, "world.areas.stars")
-    const second = rowWhere(stars, "$key", "restricted/2")
-
-    expect(second[column(stars, "$parent")]).toBe("restricted")
-    expect(second[column(stars, "$parent（名稱）")]).toBe("禁區")
-    expect(second[column(stars, "levelBonus")]).toBe(12)
-    expect(second[column(stars, "experienceMultiplier")]).toBe(1.2)
-    expect(second[column(stars, "liberation.title")]).toBe("解放禁區・2 星")
-    const kills = tableOf(tables, "world.a.stars.liberation.kills")
-    const kill = rowWhere(kills, "$parent", "restricted/3")
-    expect(kill[column(kills, "monsterId（名稱）")]).toBe("尖牙寶箱怪")
-    expect(kill[column(kills, "count")]).toBe(30)
-    expect(kill[column(kills, "minimumMonsterLevel")]).toBe(13)
-    const deliver = tableOf(tables, "world.a.s.liberation.deliver")
-    const delivery = rowWhere(deliver, "$parent", "restricted/2")
-    expect(delivery[column(deliver, "itemId")]).toBe("item-1338")
-    expect(delivery[column(deliver, "quantity")]).toBe(1)
-  })
-
   test("FromTables_ChangingAKillCountChangesOnlyThatStar", () => {
     const tables = toTables(realFiles)
     const kills = tableOf(tables, "world.a.stars.liberation.kills")
@@ -213,6 +191,59 @@ describe("made-up content", () => {
     expect(fromTables(toTables(sheetFiles), sheetFiles).get("encounters.json")).toBe(
       sheetFiles.get("encounters.json"),
     )
+  })
+
+  // 規格 content-draft「The content sheet carries the liberation fields」：星、擊殺與繳交是一層層的子表
+  test("ToTables_StarsAndTheirLiberationsBecomeChildTables", () => {
+    const world = {
+      areas: [
+        {
+          id: "woods",
+          name: "測試林地",
+          placeIds: [1],
+          stars: [
+            { levelBonus: 0, experienceMultiplier: 1 },
+            {
+              levelBonus: 12,
+              experienceMultiplier: 1.2,
+              liberation: {
+                title: "解放測試林地・2 星",
+                kills: [{ monsterId: "bat", count: 30 }],
+                deliver: [{ itemId: "scale", quantity: 1 }],
+              },
+            },
+            {
+              levelBonus: 26,
+              experienceMultiplier: 1.4,
+              liberation: {
+                title: "解放測試林地・3 星",
+                kills: [{ monsterId: "dragon", count: 20, minimumMonsterLevel: 13 }],
+                deliver: [{ itemId: "egg", quantity: 2 }],
+              },
+            },
+          ],
+        },
+      ],
+      places: [{ id: 1, name: "測試森林", subPlaces: ["甲地", "乙地"] }],
+    }
+    const tables = toTables(new Map([...sheetFiles, ["world.json", JSON.stringify(world)]]))
+    const stars = tableOf(tables, "world.areas.stars")
+    const second = rowWhere(stars, "$key", "woods/2")
+
+    expect(second[column(stars, "$parent")]).toBe("woods")
+    expect(second[column(stars, "$parent（名稱）")]).toBe("測試林地")
+    expect(second[column(stars, "levelBonus")]).toBe(12)
+    expect(second[column(stars, "experienceMultiplier")]).toBe(1.2)
+    expect(second[column(stars, "liberation.title")]).toBe("解放測試林地・2 星")
+    const kills = tableOf(tables, "world.a.stars.liberation.kills")
+    const kill = rowWhere(kills, "$parent", "woods/3")
+    expect(kill[column(kills, "monsterId（名稱）")]).toBe("測試龍")
+    expect(kill[column(kills, "count")]).toBe(20)
+    expect(kill[column(kills, "minimumMonsterLevel")]).toBe(13)
+    const deliver = tableOf(tables, "world.a.s.liberation.deliver")
+    const delivery = rowWhere(deliver, "$parent", "woods/2")
+    expect(delivery[column(deliver, "itemId")]).toBe("scale")
+    expect(delivery[column(deliver, "quantity")]).toBe(1)
   })
 
   // 規格 content-draft「A value typed in the sheet」
