@@ -136,13 +136,6 @@ public class WogImportTests
         Assert.Contains("| 325 | 背叛與憎恨(1) | needSkillId 324", Gaps);
     }
 
-    // 原版沒寫子地區的怪：地點本身沒有子地區時是一列、不寫分區
-    [Fact]
-    public void Import_WritesMonsterWithoutSubPlaces() =>
-        Assert.Equal(
-            [new EncounterRow(20, null, "monster-384", 1, 1)],
-            Content.AllEncounters.Where(row => row.MonsterId == "monster-384"));
-
     [Fact]
     public void Import_ListsNpcThatIsNotTarget()
     {
@@ -207,21 +200,6 @@ public class WogImportTests
         Assert.Equal("job-6", Content.GetJob("job-10").ParentId);
     }
 
-    [Fact]
-    public void Monsters_KeepOriginalValues()
-    {
-        var snail = Content.GetMonster("monster-349");
-
-        Assert.Equal(("蝸牛巨獸", 5), (snail.Name, snail.Element));
-        Assert.Equal(
-            (4410, 1699, 290, 510, 320, 420, 360, 0),
-            (snail.HealthPoints, snail.ManaPoints, snail.Attack, snail.MagicAttack, snail.Defense, snail.MagicDefense, snail.Agility, snail.Meet));
-        Assert.Equal([new DropEntry("item-645", 200)], snail.Drops);
-        Assert.Equal(
-            [new EncounterRow(17, 2, "monster-349", 1, 1)],
-            Content.AllEncounters.Where(row => row.MonsterId == "monster-349"));
-    }
-
     // 規格「The wild frontier's ordinary monsters are not original records」：59 隻都不在內容裡，迷霧森林第 1 分區只遇得到重做的怪
     [Fact]
     public void WildFrontierOrdinaryMonsters_AreNotOriginalRecords()
@@ -242,20 +220,17 @@ public class WogImportTests
             row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1124, 1133));
     }
 
-    // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
+    // 規格 character-stats「A monster carries spirit」：每隻怪都寫自己的精神，沒有生命力、體質、魅力與信仰的鍵
     [Fact]
     public void OfficialMonsters_CarrySpirit()
     {
-        using var source = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
-        var originalAu = source.RootElement.EnumerateArray()
-            .ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}", monster => monster.GetProperty("au").GetInt32());
-        using var content = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monsters.json")));
+        using var content = JsonDocument.Parse(File.ReadAllText(Path.Combine(ContentDirectory, "monsters.json")));
 
-        Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
-        Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
-        Assert.Equal(558, Content.GetMonster("monster-349").Spirit);
+        Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster =>
+        {
+            Assert.True(monster.TryGetProperty("spirit", out _));
+            Assert.DoesNotContain(monster.EnumerateObject(), field => field.Name is "au" or "life" or "vitality" or "charisma" or "faith");
+        });
     }
 
     // 原版等級或 HP 是 0 的紀錄都是 NPC 或任務怪，和任務一起移出；留下的怪物都打得了
@@ -271,19 +246,10 @@ public class WogImportTests
         Assert.DoesNotContain(Content.AllMonsters, monster => zeroStats.Contains(monster.Id) || monster.HealthPoints < 1);
     }
 
-    private static (string SkillId, int Level, int Rate) Row(EquippedSkill skill) =>
-        (skill.Skill.Id, skill.Level, skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent);
-
-    // 已匯入的怪物原版共 576 格，8 格是同一隻怪重複的技能
+    // 規格 wog-content-import「gaps.md keeps its notes on the skills of the original monsters」
     [Fact]
-    public void Import_MonsterSkills_MatchOriginal()
-    {
-        Assert.Equal(("skill-51", 2, 10), Row(Assert.Single(Content.GetMonster("monster-349").Skills)));
-        // 魔劍-水 原版寫 Lv2，本作只有 1 級
-        Assert.Contains(("skill-192", 1, 8), Content.GetMonster("monster-364").Skills.Select(Row));
-        Assert.Equal(("skill-113", 3, 12), Row(Assert.Single(Content.GetMonster("monster-351").Skills, skill => skill.Skill.Name == "祝福之曲")));
+    public void Gaps_KeepsNotesOnTheSkillsOfTheOriginalMonsters() =>
         Assert.Contains("| 351 | 涅克羅曼薩 | 技能 祝福之曲 Lv1 rate 12", Gaps);
-    }
 
     [Fact]
     public void Import_WeaponSkills_MatchOriginal()

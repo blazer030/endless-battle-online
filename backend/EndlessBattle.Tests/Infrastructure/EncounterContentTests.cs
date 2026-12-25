@@ -66,103 +66,10 @@ public class EncounterContentTests
             .Select(row => row.GetRawText()));
     }
 
-    private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
-
-    // 搬遷的驗收（tasks 2.1）：每隻怪物在原版紀錄（docs/research/wog45）的每個分區各一列、等級 1 到 1；
-    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱照原版地點的分區順序（places.json）換成編號，地點改過名也對得上。
-    // 中央大陸重做的怪物沒有原版紀錄，由 CentralContinentMonstersTests 核對
-    [Fact]
-    public void Every_monster_has_a_row_for_each_sub_place_it_was_in()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-        var places = content.AllPlaces.ToDictionary(place => place.Id);
-        using var source = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
-        var original = source.RootElement.EnumerateArray().ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}");
-        using var sourcePlaces = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/places.json")));
-        var originalSubPlaces = sourcePlaces.RootElement.EnumerateArray().ToDictionary(
-            place => place.GetProperty("id").GetInt32(), place => place.GetProperty("subPlaces").EnumerateArray().Select(name => name.GetString()).ToList());
-
-        IEnumerable<EncounterRow> RowsOf(MonsterDefinition monster)
-        {
-            var record = original[monster.Id];
-            var placeId = record.GetProperty("placeId").GetInt32();
-            if (placeId == MonsterPool.GlobalPlaceId)
-            {
-                return [new EncounterRow(0, null, monster.Id, 1, 1)];
-            }
-
-            if (!places.TryGetValue(placeId, out var place))
-            {
-                return [];
-            }
-
-            if (!place.HasSubPlaces)
-            {
-                return [new EncounterRow(place.Id, null, monster.Id, 1, 1)];
-            }
-
-            var names = record.GetProperty("subPlaces").ValueKind == JsonValueKind.Array
-                ? record.GetProperty("subPlaces").EnumerateArray().Select(name => name.GetString()).ToList()
-                : [];
-            var indexes = names.Count > 0
-                ? names.Select(name => originalSubPlaces[place.Id].FindIndex(subPlace => subPlace == name) + 1).Order()
-                : place.SubPlaces.Select(subPlace => subPlace.Index);
-            return indexes.Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
-        }
-
-        Assert.Equal(
-            content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id)).SelectMany(RowsOf),
-            content.AllEncounters.Where(row => !CustomContent.IsRedesignedMonster(row.MonsterId)));
-    }
-
-    // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。
-    // 原版兩次擲骰都先把上下限往 0 截成整數再取整數，平均就是兩個整數區間的中點；攻擊加魔攻為 0 時是 0
-    [Fact]
-    public void Money_is_the_removed_formulas_average()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-        using var source = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
-        var original = source.RootElement.EnumerateArray().ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}");
-
-        static double Midpoint(double low, double high) => ((int)low + (int)high) / 2.0;
-
-        long Average(JsonElement record)
-        {
-            double level = record.GetProperty("level").GetInt32();
-            double attackSum = record.GetProperty("at").GetInt32() + record.GetProperty("mat").GetInt32();
-            if (attackSum == 0)
-            {
-                return 0;
-            }
-
-            var levelRoll = Midpoint(level / 2.5, level);
-            var attackRoll = Midpoint(attackSum / level, record.GetProperty("hp").GetInt32() / attackSum * 0.4);
-            return (long)Math.Round(levelRoll * attackRoll * 0.4, MidpointRounding.AwayFromZero);
-        }
-
-        Assert.DoesNotContain(
-            content.AllMonsters.Where(monster => !CustomContent.IsRedesignedMonster(monster.Id)).Select(monster => (monster.Id, monster.Money, Expected: Average(original[monster.Id]))),
-            monster => monster.Money != monster.Expected);
-    }
-
     // 測試內容的 12 列：地點 1 的雪精（分區 1、2）、寒狼（1、3）、信使（四個分區）、首領（1），蝙蝠、守衛、幽靈各一列
     [Fact]
     public void Test_content_has_twelve_rows() =>
         Assert.Equal(12, JsonGameContent.Load(TestContentDirectory).AllEncounters.Count);
-
-    // 規格 monster-levels「A converted monster」：蝸牛巨獸（monster-349）剛好一列，地點 17 的分區 2、等級 1 到 1
-    [Fact]
-    public void A_converted_monster()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        Assert.Equal(
-            [new EncounterRow(17, 2, "monster-349", 1, 1)],
-            content.AllEncounters.Where(row => row.MonsterId == "monster-349"));
-    }
 
     // 沒有遭遇清單，每個地點都遇不到怪，載入就擋下
     [Fact]

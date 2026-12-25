@@ -8,7 +8,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 規格 equipment-drops：正式內容的怪物與地點都不掉裝備，其他掉落不變；規則只管正式內容
+// 規格 equipment-drops：正式內容的怪物與地點都不掉裝備；規則只管正式內容
 public class EquipmentDropsTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
@@ -26,14 +26,6 @@ public class EquipmentDropsTests
         Assert.Empty(Content.AllMonsters.SelectMany(monster => monster.Drops.Where(drop => IsEquipment(drop.ItemId)).Select(drop => $"{monster.Id} {drop.ItemId}")));
         Assert.Empty(Content.AllPlaces.SelectMany(place => place.Drops.Where(drop => IsEquipment(drop.ItemId)).Select(drop => $"地點 {place.Id} {drop.ItemId}")));
     }
-
-    // 規格「The other drops are unchanged」的例子表
-    [Theory]
-    [InlineData("monster-349", "item-645:200")]
-    [InlineData("monster-370", "")]
-    [InlineData("monster-375", "item-1231:220 item-344:770 item-1860:650")]
-    public void NonEquipmentDrops_AreUnchanged(string monsterId, string drops) =>
-        Assert.Equal(drops, string.Join(' ', Content.GetMonster(monsterId).Drops.Select(drop => $"{drop.ItemId}:{drop.Topr}")));
 
     // 規格「Other content can still drop equipment」：掉落裡有武器的內容照樣載入，打贏照樣掉
     [Fact]

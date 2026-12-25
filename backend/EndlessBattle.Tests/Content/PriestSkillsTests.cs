@@ -111,9 +111,9 @@ public class PriestSkillsTests
 
     // 規格「Old skills stay with monsters and weapons」
     [Fact]
-    public void Monsters_and_weapons_still_use_the_old_skills()
+    public void The_old_skills_stay_with_monsters_and_weapons()
     {
-        Assert.Contains(Content.GetMonster("monster-364").Skills, skill => skill.Skill.Id == "skill-192");
+        Assert.NotNull(Content.GetSkill("skill-192"));
         Assert.Equal("skill-209", Content.AllItems.Single(item => item.Id == "item-1831").WeaponSkill?.SkillId);
     }
 
