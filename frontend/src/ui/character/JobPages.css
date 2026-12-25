@@ -1121,7 +1121,7 @@
   color: var(--job-level-current-number);
 }
 
-/* 熟練度獎勵：同成長與補正的深色金框卡，五欄；值貼底、五格同高 */
+/* 熟練度獎勵：同成長與補正的深色金框卡，五欄、五格同高；各格一筆時值貼底，有格子多筆時靠上 */
 .job-rewards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1144,6 +1144,11 @@
   row-gap: 2px;
   padding: 5px 0 6px;
   border-radius: 4px;
+}
+
+.job-rewards:has(b ~ b) .job-rewards__cell {
+  grid-template-rows: none;
+  align-content: start;
 }
 
 .job-rewards__cell em {
