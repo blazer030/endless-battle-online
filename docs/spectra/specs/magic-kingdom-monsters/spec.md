@@ -77,96 +77,37 @@ The numbers are the `monster-<n>` ids.
 ---
 ### Requirement: Level 1 values of the magic kingdom monsters
 
-Each of the 40 monsters SHALL have the level 1 values of the table below. A column marked "—" SHALL NOT be written in the monster record, so that value is derived from the monster's stats by the default weights. `stability` and `armorPenetration` SHALL NOT be written for any of them. A monster whose physical damage is at least its magic damage attacks physically, and the others attack mostly with magic, by the existing rule; the table relies on that rule and adds no field.
+Each of the 40 monsters SHALL hold its level 1 values in its monster record, derived as the `monster-baseline` capability defines. `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `strength`, `intelligence`, `agility` and `spirit` MAY carry one decimal place; `healthPoints`, `manaPoints`, `experience`, `money` and any written `hit`, `evasion` or `physicalCritical` SHALL be whole numbers. `hit`, `evasion` and `physicalCritical` SHALL be written only for the monsters whose role raises them, so for the others that value is derived from the monster's stats by the default weights. `stability` and `armorPenetration` SHALL NOT be written for any of them. A monster whose physical damage is at least its magic damage attacks physically, and the others attack mostly with magic, by the existing rule; no field is added for it. This specification SHALL NOT list the values of the 40 monsters; they are content.
 
-#### Scenario: Level 1 values
+#### Scenario: Level 1 values are well formed
 
 - **WHEN** the official content is loaded
-- **THEN** every one of the 40 monster records has exactly the values of its row
-
-##### Example: values
-
-HP = `healthPoints`, SP = `manaPoints`, PD = `physicalDamage`, MD = `magicDamage`, PA = `physicalArmor`, MA = `magicArmor`, STR/INT/AGI/SPI = `strength`/`intelligence`/`agility`/`spirit`, HIT = `hit`, EVA = `evasion`, PCRIT = `physicalCritical`, Rate = `encounterRate`, EXP = `experience`.
-
-| Id | Name | HP | SP | PD | MD | PA | MA | STR | INT | AGI | SPI | HIT | EVA | PCRIT | Rate | EXP | Money |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `monster-1044` | 燈影蝙蝠 | 49 | 80 | 20 | 10 | 11 | 11 | 16 | 16 | 20 | 16 | — | — | — | 0 | 65 | 39 |
-| `monster-1045` | 提燈侏儒 | 76 | 80 | 20 | 10 | 11 | 11 | 16 | 16 | 16 | 16 | — | — | — | 0 | 89 | 39 |
-| `monster-1046` | 書頁怪 | 49 | 80 | 11 | 23 | 11 | 11 | 16 | 16 | 16 | 16 | — | — | — | 0 | 77 | 39 |
-| `monster-1047` | 晶礦石人 | 121 | 60 | 20 | 10 | 31 | 11 | 16 | 16 | 16 | 16 | — | — | — | 0 | 116 | 39 |
-| `monster-1048` | 礦坑蜥蜴 | 75 | 60 | 26 | 13 | 5 | 5 | 16 | 16 | 16 | 16 | — | — | — | 0 | 106 | 39 |
-| `monster-1049` | 擬態寶箱 | 75 | 80 | 20 | 10 | 11 | 11 | 15 | 15 | 7 | 15 | — | — | 31 | 0 | 94 | 39 |
-| `monster-1050` | 地道腐屍 | 119 | 80 | 16 | 8 | 11 | 11 | 15 | 15 | 15 | 15 | — | — | — | 0 | 110 | 39 |
-| `monster-1051` | 空洞魔女 | 74 | 80 | 13 | 25 | 11 | 11 | 15 | 15 | 15 | 15 | — | — | — | 0 | 110 | 38 |
-| `monster-1052` | 試鍊石牛 | 85 | 60 | 23 | 11 | 12 | 12 | 18 | 18 | 18 | 18 | — | — | — | 0 | 114 | 38 |
-| `monster-1053` | 喚獸師 | 164 | 110 | 10 | 20 | 11 | 11 | 15 | 15 | 15 | 25 | — | — | — | 85 | 522 | 135 |
-| `monster-1054` | 迷途幼獸 | 58 | 70 | 15 | 8 | 8 | 8 | 12 | 12 | 12 | 12 | — | — | — | 0 | 67 | 38 |
-| `monster-1055` | 長腿走鳥 | 72 | 70 | 19 | 9 | 10 | 10 | 15 | 15 | 19 | 15 | — | — | — | 0 | 85 | 38 |
-| `monster-1056` | 苔背土獸 | 115 | 70 | 19 | 9 | 30 | 10 | 15 | 15 | 15 | 15 | — | — | — | 0 | 112 | 38 |
-| `monster-1057` | 焰鬃獸 | 71 | 90 | 24 | 12 | 10 | 10 | 15 | 15 | 15 | 15 | — | — | — | 0 | 102 | 37 |
-| `monster-1058` | 霜角鹿 | 71 | 90 | 9 | 19 | 10 | 10 | 14 | 14 | 14 | 14 | — | — | — | 0 | 91 | 37 |
-| `monster-1059` | 雷羽鳥 | 46 | 70 | 9 | 18 | 10 | 10 | 14 | 23 | 14 | 14 | — | — | — | 0 | 74 | 37 |
-| `monster-1060` | 草原白虎 | 70 | 90 | 18 | 9 | 10 | 10 | 14 | 14 | 14 | 14 | — | — | 28 | 0 | 93 | 37 |
-| `monster-1061` | 花冠精靈 | 69 | 90 | 9 | 18 | 10 | 29 | 14 | 14 | 14 | 14 | — | — | — | 0 | 94 | 36 |
-| `monster-1062` | 食夢獸 | 69 | 90 | 9 | 18 | 10 | 10 | 14 | 14 | 14 | 23 | — | — | — | 0 | 97 | 36 |
-| `monster-1063` | 月光獨角獸 | 200 | 120 | 12 | 24 | 13 | 13 | 18 | 18 | 18 | 18 | — | — | — | 85 | 648 | 128 |
-| `monster-1064` | 雲端哨鳥 | 43 | 80 | 17 | 9 | 10 | 10 | 14 | 14 | 14 | 14 | — | 30 | — | 0 | 63 | 35 |
-| `monster-1065` | 城門衛士 | 66 | 100 | 17 | 9 | 27 | 10 | 13 | 13 | 13 | 13 | — | — | — | 0 | 80 | 35 |
-| `monster-1066` | 浮雲精 | 43 | 80 | 10 | 19 | 10 | 10 | 13 | 13 | 13 | 13 | — | — | — | 0 | 71 | 35 |
-| `monster-1067` | 巡城武者 | 66 | 100 | 19 | 10 | 9 | 9 | 13 | 13 | 13 | 13 | — | — | — | 0 | 90 | 35 |
-| `monster-1068` | 鐘樓石像 | 104 | 80 | 17 | 8 | 22 | 22 | 13 | 13 | 6 | 13 | — | — | — | 0 | 109 | 34 |
-| `monster-1069` | 見習天使 | 64 | 100 | 8 | 17 | 9 | 9 | 13 | 13 | 13 | 13 | — | — | — | 0 | 87 | 34 |
-| `monster-1070` | 持槍天使 | 64 | 100 | 16 | 8 | 9 | 9 | 13 | 13 | 13 | 13 | 21 | — | 26 | 0 | 88 | 34 |
-| `monster-1071` | 聖堂怨靈 | 64 | 100 | 8 | 17 | 27 | 4 | 13 | 13 | 13 | 13 | — | — | — | 0 | 93 | 34 |
-| `monster-1072` | 殿堂審判者 | 72 | 80 | 9 | 19 | 10 | 10 | 15 | 15 | 15 | 15 | — | — | — | 0 | 106 | 33 |
-| `monster-1073` | 六翼使者 | 270 | 130 | 11 | 21 | 12 | 12 | 17 | 17 | 17 | 17 | — | — | — | 85 | 732 | 117 |
-| `monster-1074` | 沙灘毛蟹 | 60 | 90 | 16 | 8 | 25 | 3 | 12 | 12 | 12 | 12 | — | — | — | 0 | 73 | 32 |
-| `monster-1075` | 淺灘鱷 | 94 | 90 | 20 | 10 | 9 | 9 | 12 | 12 | 8 | 12 | — | — | — | 0 | 104 | 31 |
-| `monster-1076` | 椰影妖精 | 60 | 90 | 8 | 15 | 9 | 9 | 12 | 12 | 12 | 12 | — | 26 | — | 0 | 77 | 32 |
-| `monster-1077` | 巡林人馬 | 59 | 110 | 15 | 8 | 9 | 9 | 12 | 12 | 12 | 12 | 19 | — | — | 0 | 78 | 31 |
-| `monster-1078` | 人馬戰士 | 58 | 90 | 19 | 10 | 8 | 8 | 12 | 12 | 12 | 12 | — | — | 23 | 0 | 88 | 31 |
-| `monster-1079` | 火樹 | 94 | 110 | 8 | 15 | 9 | 9 | 12 | 12 | 5 | 12 | — | — | — | 0 | 107 | 31 |
-| `monster-1080` | 湖泊電鰻 | 58 | 110 | 7 | 15 | 8 | 8 | 12 | 12 | 15 | 12 | — | — | — | 0 | 83 | 31 |
-| `monster-1081` | 深水元素 | 58 | 90 | 7 | 15 | 3 | 24 | 12 | 12 | 12 | 12 | — | — | — | 0 | 86 | 31 |
-| `monster-1082` | 山峰長嘴鷹 | 37 | 90 | 14 | 7 | 8 | 8 | 11 | 11 | 16 | 11 | — | — | — | 0 | 68 | 30 |
-| `monster-1083` | 島龜王 | 326 | 140 | 12 | 6 | 32 | 32 | 11 | 11 | 11 | 11 | — | — | — | 85 | 637 | 106 |
+- **THEN** every one of the 40 monster records has `healthPoints`, `manaPoints`, `experience` and `money` as whole numbers greater than 0, the two damages, the two armours and the four stats with at most one decimal place, and neither `stability` nor `armorPenetration`
 
 #### Scenario: Values grow with the level met
 
-- **GIVEN** `monster-1047` 晶礦石人 with 121 HP and 116 experience at level 1
+- **GIVEN** a magic kingdom monster with 124 HP and 126 experience at level 1
 - **WHEN** it is met at level 22
-- **THEN** its HP and experience are the level 1 values multiplied by 1.05 to the power of 21 by the existing level rule, with no rule specific to these monsters
+- **THEN** its HP is 345 and its experience is 351, the level 1 values multiplied by 1.05 to the power of 21 by the existing level rule, with no rule specific to these monsters
 
 ---
 ### Requirement: Encounter rows and recommended levels of the magic kingdom
 
-Sub-place k (1 to 4) of a magic kingdom place SHALL use the level range from r + k − 1 to r + k, where r is 21 for place 2, 26 for place 8, 31 for place 12 and 36 for place 15. `encounters.json` SHALL hold exactly the 58 rows of the table below for the 40 monsters, each with the range of its sub-place. The `recommended` levels in `world.json` SHALL be 21 to 25 for place 2, 26 to 30 for place 8, 31 to 35 for place 12 and 36 to 40 for place 15. The names and order of the sub-places and every other place SHALL stay as they are.
+Each of places 2, 8, 12 and 15 SHALL cover five levels starting at its base level: 21 for place 2, 22 for place 8, 23 for place 12 and 24 for place 15, so neighbouring places share four levels. Every encounter row of sub-place k (1 to 4) of such a place SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level. A monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. The `recommended` levels in `world.json` SHALL stay 21 to 25 for place 2, 26 to 30 for place 8, 31 to 35 for place 12 and 36 to 40 for place 15: they are the levels of the character, and SHALL NOT be derived from the levels of the monsters. The names and order of the sub-places and every other place SHALL stay as they are. This specification SHALL NOT list the encounter rows; which monster is met in which sub-place is content.
 
-#### Scenario: Rows by sub-place
+#### Scenario: Levels per sub-place
 
 - **WHEN** the official content is loaded
-- **THEN** the encounter rows of the 40 monsters are exactly the rows below: 15 for place 2, 15 for place 8, 14 for place 12 and 14 for place 15
+- **THEN** every encounter row of the four places has the levels of its sub-place in the example, and every sub-place has at least three rows
 
-##### Example: the 58 rows
+##### Example: levels
 
-| Place | Sub-place | Levels | Monsters |
-| --- | --- | --- | --- |
-| 2 試鍊洞窟 | 1 燈影隧道 | 21 to 22 | `monster-1044` 燈影蝙蝠, `monster-1045` 提燈侏儒, `monster-1046` 書頁怪 |
-| 2 試鍊洞窟 | 2 晶礦源地 | 22 to 23 | `monster-1046` 書頁怪, `monster-1047` 晶礦石人, `monster-1048` 礦坑蜥蜴, `monster-1053` 喚獸師 |
-| 2 試鍊洞窟 | 3 狹窄地道 | 23 to 24 | `monster-1044` 燈影蝙蝠, `monster-1048` 礦坑蜥蜴, `monster-1049` 擬態寶箱, `monster-1050` 地道腐屍 |
-| 2 試鍊洞窟 | 4 地底空洞 | 24 to 25 | `monster-1050` 地道腐屍, `monster-1051` 空洞魔女, `monster-1052` 試鍊石牛, `monster-1053` 喚獸師 |
-| 8 幻獸森林 | 1 沉靜叢林 | 26 to 27 | `monster-1054` 迷途幼獸, `monster-1055` 長腿走鳥, `monster-1056` 苔背土獸 |
-| 8 幻獸森林 | 2 秘密獸道 | 27 to 28 | `monster-1055` 長腿走鳥, `monster-1056` 苔背土獸, `monster-1057` 焰鬃獸, `monster-1058` 霜角鹿 |
-| 8 幻獸森林 | 3 光輝草原 | 28 to 29 | `monster-1058` 霜角鹿, `monster-1059` 雷羽鳥, `monster-1060` 草原白虎, `monster-1063` 月光獨角獸 |
-| 8 幻獸森林 | 4 精靈幻境 | 29 to 30 | `monster-1060` 草原白虎, `monster-1061` 花冠精靈, `monster-1062` 食夢獸, `monster-1063` 月光獨角獸 |
-| 12 天空之城 | 1 雲端城堡 | 31 to 32 | `monster-1064` 雲端哨鳥, `monster-1065` 城門衛士, `monster-1066` 浮雲精 |
-| 12 天空之城 | 2 輝煌都市 | 32 to 33 | `monster-1065` 城門衛士, `monster-1066` 浮雲精, `monster-1067` 巡城武者, `monster-1068` 鐘樓石像 |
-| 12 天空之城 | 3 天使之廳 | 33 to 34 | `monster-1068` 鐘樓石像, `monster-1069` 見習天使, `monster-1070` 持槍天使, `monster-1071` 聖堂怨靈 |
-| 12 天空之城 | 4 封神殿堂 | 34 to 35 | `monster-1070` 持槍天使, `monster-1072` 殿堂審判者, `monster-1073` 六翼使者 |
-| 15 最果之島 | 1 黃金沙灘 | 36 to 37 | `monster-1074` 沙灘毛蟹, `monster-1075` 淺灘鱷, `monster-1076` 椰影妖精 |
-| 15 最果之島 | 2 猛獸森林 | 37 to 38 | `monster-1076` 椰影妖精, `monster-1077` 巡林人馬, `monster-1078` 人馬戰士, `monster-1079` 火樹 |
-| 15 最果之島 | 3 密林湖泊 | 38 to 39 | `monster-1075` 淺灘鱷, `monster-1080` 湖泊電鰻, `monster-1081` 深水元素, `monster-1083` 島龜王 |
-| 15 最果之島 | 4 荒者山峰 | 39 to 40 | `monster-1078` 人馬戰士, `monster-1082` 山峰長嘴鷹, `monster-1083` 島龜王 |
+| Place | Recommended | Sub-place 1 | Sub-place 2 | Sub-place 3 | Sub-place 4 |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 21 to 25 | 21 to 22 | 22 to 23 | 23 to 24 | 24 to 25 |
+| 8 | 26 to 30 | 22 to 23 | 23 to 24 | 24 to 25 | 25 to 26 |
+| 12 | 31 to 35 | 23 to 24 | 24 to 25 | 25 to 26 | 26 to 27 |
+| 15 | 36 to 40 | 24 to 25 | 25 to 26 | 26 to 27 | 27 to 28 |
 
 #### Scenario: A monster in two sub-places is stronger in the later one
 
@@ -333,9 +274,9 @@ V is the value that changes with the level; everything else is the same at every
 | Monster | Skill | Met at level | Skill level used |
 | --- | --- | --- | --- |
 | `monster-1044` 燈影蝙蝠 | `skill-1012` 連咬 | 21 | 3 |
-| `monster-1060` 草原白虎 | `skill-1021` 連撲 | 30 | 3 |
-| `monster-1073` 六翼使者 | `skill-1027` 光羽 | 35 | 4 |
-| `monster-1067` 巡城武者 | `skill-1006` 雙連斬 | 32 | 3 (the skill has 3 levels) |
+| `monster-1060` 草原白虎 | `skill-1021` 連撲 | 25 | 3 |
+| `monster-1073` 六翼使者 | `skill-1027` 光羽 | 27 | 3 |
+| `monster-1067` 巡城武者 | `skill-1006` 雙連斬 | 37 (sub-place 2 with two stars) | 3 (the skill has 3 levels) |
 
 ---
 ### Requirement: Rare monsters of the magic kingdom

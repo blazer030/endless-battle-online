@@ -56,31 +56,6 @@ In the official content the monsters with an encounter row in places 4, 11, 16 a
 - **THEN** every record of `monsters.json` is named by at least one row of `encounters.json`, and every row of `monster-skills.json` names a monster of `monsters.json`
 
 ---
-### Requirement: Wild frontier monsters are met at levels 41 to 60
-
-Each of places 4, 11, 16 and 9 SHALL cover five levels starting at its base level: 41 for place 4, 46 for place 11, 51 for place 16 and 56 for place 9. Every encounter row of sub-place k (1 to 4) of such a place SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level. A monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. The `recommended` levels of the place SHALL be base to base + 4. The monster records SHALL hold the values of level 1, as the `monster-levels` capability defines.
-
-#### Scenario: Levels per sub-place
-
-- **WHEN** the official content is loaded
-- **THEN** every encounter row of the four places has the levels of its sub-place in the example, every sub-place has at least three rows, and the places have the recommended levels shown
-
-##### Example: levels
-
-| Place | Recommended | Sub-place 1 | Sub-place 2 | Sub-place 3 | Sub-place 4 |
-| --- | --- | --- | --- | --- | --- |
-| 4 | 41 to 45 | 41 to 42 | 42 to 43 | 43 to 44 | 44 to 45 |
-| 11 | 46 to 50 | 46 to 47 | 47 to 48 | 48 to 49 | 49 to 50 |
-| 16 | 51 to 55 | 51 to 52 | 52 to 53 | 53 to 54 | 54 to 55 |
-| 9 | 56 to 60 | 56 to 57 | 57 to 58 | 58 to 59 | 59 to 60 |
-
-#### Scenario: A monster is met inside the levels of its sub-place
-
-- **GIVEN** a character adventuring in place 16, sub-place 2 while the area has one star
-- **WHEN** a fight starts
-- **THEN** the monster is one of `monster-1104` to `monster-1113` and its level is 52 or 53
-
----
 ### Requirement: Wild frontier monster skills are monster-only
 
 The 15 skills `skill-1031` to `skill-1045` SHALL exist in the official `skills.json` for monsters only: no job SHALL teach them, no item SHALL carry one as its weapon skill, and their learning cost SHALL be 0 at every level. Each SHALL have slot type `Active`, timing `BeforeAttack`, 8 levels, a `Chance` condition of 100 and a skill point cost at every level, and the same cooldown and cost at every level. A skill of role `Attack` among them SHALL have strikes at every level and an empty `effects` list; a skill of role `Support` SHALL have effects and no strikes. Every row of `monster-skills.json` for `monster-1084` to `monster-1123` SHALL have `level` 1, a `rate` from 1 to 100 and a skill that no job teaches and whose id number is 1001 or above, so the level the monster uses follows its own level (capability `monster-levels`).
@@ -102,9 +77,9 @@ The 15 skills `skill-1031` to `skill-1045` SHALL exist in the official `skills.j
 
 #### Scenario: The skill level follows the monster's level
 
-- **GIVEN** a wild frontier monster met at level 56 whose row names a skill of 8 levels at `level` 1
+- **GIVEN** a wild frontier monster met at level 31 whose row names a skill of 8 levels at `level` 1
 - **WHEN** it casts the skill
-- **THEN** the skill event carries skill level 6
+- **THEN** the skill event carries skill level 4
 
 ---
 ### Requirement: Monster skills can drain, stun with a physical strike and strike three times
@@ -178,3 +153,28 @@ This change SHALL NOT add any entry for `monster-1084` to `monster-1123` to the 
 
 - **WHEN** this change is finished
 - **THEN** `frontend/src/assets/content-manifest.json` has no entry whose key is one of `monster-1084` to `monster-1123`
+
+---
+### Requirement: Wild frontier monsters are met at levels 26 to 33
+
+Each of places 4, 11, 16 and 9 SHALL cover five levels starting at its base level: 26 for place 4, 27 for place 11, 28 for place 16 and 29 for place 9, so neighbouring places share four levels. Every encounter row of sub-place k (1 to 4) of such a place SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level. A monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. The `recommended` levels SHALL be 41 to 45 for place 4, 46 to 50 for place 11, 51 to 55 for place 16 and 56 to 60 for place 9: they are the levels of the character, and SHALL NOT be derived from the levels of the monsters. The monster records SHALL hold the values of level 1, as the `monster-levels` and `monster-baseline` capabilities define.
+
+#### Scenario: Levels per sub-place
+
+- **WHEN** the official content is loaded
+- **THEN** every encounter row of the four places has the levels of its sub-place in the example, every sub-place has at least three rows, and the places have the recommended levels shown
+
+##### Example: levels
+
+| Place | Recommended | Sub-place 1 | Sub-place 2 | Sub-place 3 | Sub-place 4 |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 41 to 45 | 26 to 27 | 27 to 28 | 28 to 29 | 29 to 30 |
+| 11 | 46 to 50 | 27 to 28 | 28 to 29 | 29 to 30 | 30 to 31 |
+| 16 | 51 to 55 | 28 to 29 | 29 to 30 | 30 to 31 | 31 to 32 |
+| 9 | 56 to 60 | 29 to 30 | 30 to 31 | 31 to 32 | 32 to 33 |
+
+#### Scenario: A monster is met inside the levels of its sub-place
+
+- **GIVEN** a character adventuring in place 16, sub-place 2 while the area has one star
+- **WHEN** a fight starts
+- **THEN** the monster is one of `monster-1104` to `monster-1113` and its level is 29 or 30
