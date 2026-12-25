@@ -2014,7 +2014,6 @@ public class JsonGameContentTests
         Assert.Equal(new LevelRange(1, 5), content.GetPlace(1).Recommended);
         Assert.Equal(new LevelRange(11, 15), content.GetPlace(7).Recommended);
         Assert.Equal(new LevelRange(31, 35), content.GetPlace(12).Recommended);
-        Assert.Equal(new LevelRange(110, 140), content.GetPlace(21).Recommended);
         Assert.Equal(new LevelRange(130, 160), content.GetPlace(20).Recommended);
 
         Assert.Equal("中央平原", content.GetPlace(1).Name);
@@ -2633,7 +2632,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.All([17, 18, 19, 20, 21], placeId => Assert.Single(content.GetPlace(placeId).Drops));
+        Assert.All([17, 18, 19, 20], placeId => Assert.Single(content.GetPlace(placeId).Drops));
         Assert.Equal(
             content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
             content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());

@@ -52,6 +52,7 @@ public class DoomKingdomStructureTests
         [5] = (1134, 32, new(66, 70)),
         [6] = (1144, 33, new(71, 75)),
         [14] = (1154, 34, new(76, 80)),
+        [21] = (1164, 35, new(81, 85)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
@@ -136,6 +137,18 @@ public class DoomKingdomStructureTests
         Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
         Assert.All(monsters.SkipLast(1), monster => Assert.Empty(monster.Drops));
         Assert.NotEmpty(monsters[^1].Drops);
+    }
+
+    // 規格「No monster is left without an encounter」
+    [Fact]
+    public void No_monster_is_left_without_an_encounter()
+    {
+        var met = Content.AllEncounters.Select(row => row.MonsterId).ToHashSet();
+        using var rows = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monster-skills.json")));
+
+        Assert.All(Content.AllMonsters, monster => Assert.Contains(monster.Id, met));
+        Assert.Empty(rows.RootElement.GetProperty("monsterSkills").EnumerateArray().Select(row => row.GetProperty("monsterId").GetString()!)
+            .Except(Content.AllMonsters.Select(monster => monster.Id)));
     }
 
     // 規格「Merged drop rarity」的例子：三隻怪，其中兩隻掉同一種道具（500、1000）→ 3 ÷ 0.003 = 1000

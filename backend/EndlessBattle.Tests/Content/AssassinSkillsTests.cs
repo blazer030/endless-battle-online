@@ -75,7 +75,6 @@ public class AssassinSkillsTests
     {
         Assert.NotNull(Content.GetSkill(skillId));
         Assert.DoesNotContain(Content.AllJobs, job => Content.SkillsOf(job.Id).Any(skill => skill.Id == skillId));
-        Assert.Contains(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == skillId));
     }
 
     // 同上：道具照樣帶著心眼（skill-227）

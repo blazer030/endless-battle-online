@@ -27,7 +27,7 @@
 
 ## 7. 血之魔域：Lv 35～39
 
-- [ ] 7.1 [after: 6.1] 地點 21 換成 monster-1164～1173，做法與 4.1 相同：加 10 隻怪、15 列遭遇列、10 列技能列（上古魔君有兩列）、建議等級 81～85；移除 16 隻舊怪與牠們的遭遇列、技能列；monster-1173 帶指定舊稀有怪（monster-428）的掉落，其餘併進地點 21 的掉落表。先在 `DoomKingdomStructureTests` 開地點 21 的案例（先紅），並補上 `No_monster_is_left_without_an_encounter`。規格「Official content comes from the WOG 4.5 records」新增的情境「The doom kingdom's ordinary monsters are not original records」在這裡補測試。驗證：五個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 231、343、178、技能 191。
+- [x] 7.1 [after: 6.1] 地點 21 換成 monster-1164～1173，做法與 4.1 相同：加 10 隻怪、15 列遭遇列、10 列技能列（上古魔君有兩列）、建議等級 81～85；移除 16 隻舊怪與牠們的遭遇列、技能列；monster-1173 帶指定舊稀有怪（monster-428）的掉落，其餘併進地點 21 的掉落表。先在 `DoomKingdomStructureTests` 開地點 21 的案例（先紅），並補上 `No_monster_is_left_without_an_encounter`。規格「Official content comes from the WOG 4.5 records」新增的情境「The doom kingdom's ordinary monsters are not original records」在這裡補測試。驗證：五個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 231、343、178、技能 191。
 
 ## 8. 收尾
 

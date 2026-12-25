@@ -54,7 +54,8 @@ public class WogImportTests
             141, 142, 143, 144, 145, 146, 147, 148, 159, 165, 228, 290, 323, 327,
             13, 40, 41, 42, 43, 44, 45, 53, 55, 65, 66, 67, 190, 225,
             32, 46, 52, 54, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 108, 109, 110, 191, 270, 399, 402, 405,
-            196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 235, 252 }.Select(number => $"monster-{number}");
+            196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 235, 252,
+            413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
@@ -229,6 +230,16 @@ public class WogImportTests
         Assert.All(
             Content.AllEncounters.Where(row => row is { PlaceId: 4, SubPlace: 1 }),
             row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1084, 1093));
+    }
+
+    // 規格「The doom kingdom's ordinary monsters are not original records」：87 隻都不在內容裡，灼熱荒漠第 1 分區只遇得到重做的怪
+    [Fact]
+    public void DoomKingdomOrdinaryMonsters_AreNotOriginalRecords()
+    {
+        Assert.DoesNotContain(Content.AllMonsters, monster => DoomKingdomRemovedMonsters.Contains(monster.Id));
+        Assert.All(
+            Content.AllEncounters.Where(row => row is { PlaceId: 10, SubPlace: 1 }),
+            row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1124, 1133));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
