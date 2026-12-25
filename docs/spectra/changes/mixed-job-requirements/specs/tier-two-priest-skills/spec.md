@@ -2,7 +2,7 @@
 
 ### Requirement: job-13 is 祈禱師 and teaches three skills
 
-The job `job-13` of the released content SHALL be named 祈禱師; its tier, parent, growth, damage settings, combat weights, critical damage, bonuses, proficiency level bonuses, proficiency costs and requirements SHALL stay as they were. The job–skill relation SHALL pair `job-13` with exactly `skill-771`, `skill-772` and `skill-773`. Its mastery skill SHALL stay `skill-608`. The skills `skill-191` to `skill-203`, `skill-209`, `skill-215`, `skill-221`, `skill-348` and `skill-560` SHALL stay in the released content unchanged, SHALL stay usable by monsters and weapons that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it.
+The job `job-13` of the released content SHALL be named 祈禱師; its tier, parent (`job-7`), damage settings, combat weights, critical damage, bonuses, proficiency level bonuses and proficiency costs SHALL stay as they were. Its proficiency requirements SHALL be `job-7` (術士) at level 3 and then `job-9` (樂手) at level 3, in this order. The job–skill relation SHALL pair `job-13` with exactly `skill-771`, `skill-772` and `skill-773`. Its mastery skill SHALL stay `skill-608`. The skills `skill-191` to `skill-203`, `skill-209`, `skill-215`, `skill-221`, `skill-348` and `skill-560` SHALL stay in the released content unchanged, SHALL stay usable by monsters and weapons that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it.
 
 #### Scenario: The job list shows 祈禱師
 
