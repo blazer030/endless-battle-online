@@ -18,7 +18,7 @@
 
 ## 5. 靜止之城：Lv 39～43
 
-- [ ] 5.1 [after: 4.1] 地點 19 換成 monster-1194～1203，做法與 4.1 相同：加 10 隻怪、14 列遭遇列、10 列技能列（先到者有兩列，其中搶先的發動率 100）、建議等級 96～100；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1203 帶指定舊稀有怪的掉落，其餘併進地點 19 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 19 的案例（先紅）。規格「A later place never has a lower level 1 baseline」改過的基準表與新增的情境「The restricted zone continues the sequence」（monster-1194 停步的衛兵）：照「正式內容只留結構檢查」不新增釘數值的測試，由主 session 在 9.1 用腳本核對，回報列為「沒有測試、由主 session 核對」。驗證：地點 19 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 218、308、156。
+- [x] 5.1 [after: 4.1] 地點 19 換成 monster-1194～1203，做法與 4.1 相同：加 10 隻怪、14 列遭遇列、10 列技能列（先到者有兩列，其中搶先的發動率 100）、建議等級 96～100；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1203 帶指定舊稀有怪的掉落，其餘併進地點 19 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 19 的案例（先紅）。規格「A later place never has a lower level 1 baseline」改過的基準表與新增的情境「The restricted zone continues the sequence」（monster-1194 停步的衛兵）：照「正式內容只留結構檢查」不新增釘數值的測試，由主 session 在 9.1 用腳本核對，回報列為「沒有測試、由主 session 核對」。驗證：地點 19 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 218、308、156。
 
 ## 6. 黑曜神廟：Lv 40～44
 

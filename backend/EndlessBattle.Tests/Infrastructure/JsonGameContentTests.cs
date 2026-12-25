@@ -2243,7 +2243,7 @@ public class JsonGameContentTests
 
     // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
     // 正式內容沒有 ProficiencyBook、21 本不是道具，怪物與地點都不掉；留下的三本是材料、各自還有掉落來源
-    // （魔導心得書由水晶之間的地點掉落，另外兩本由怪物掉落；規格 central-continent-monsters 把舊怪的掉落併進地點）。
+    // （都由地點掉落：魔導心得書在水晶之間，另外兩本在靜止之城；規格 central-continent-monsters 與 restricted-zone-monsters 把舊怪的掉落併進地點）。
     [Fact]
     public void 正式內容沒有心得書種類()
     {
@@ -2263,8 +2263,7 @@ public class JsonGameContentTests
         Assert.Empty(content.AllPlaces.SelectMany(place => place.Drops).Select(drop => drop.ItemId).Intersect(removed));
         string[] kept = ["item-1855", "item-1859", "item-1860"];
         Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
-        Assert.Equal([13], content.AllPlaces.Where(place => place.Drops.Any(drop => drop.ItemId == "item-1855")).Select(place => place.Id));
-        Assert.Equal(["item-1859", "item-1860"], kept.Where(monsterDrops.Contains));
+        Assert.Equal([13, 19, 19], kept.Select(id => Assert.Single(content.AllPlaces, place => place.Drops.Any(drop => drop.ItemId == id)).Id));
     }
 
     private static string Replace(string json, string validField, string invalidField)
@@ -2632,7 +2631,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.All([19, 20], placeId => Assert.Single(content.GetPlace(placeId).Drops));
+        Assert.All([20], placeId => Assert.Single(content.GetPlace(placeId).Drops));
         Assert.Equal(
             content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
             content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());

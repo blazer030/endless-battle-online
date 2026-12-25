@@ -61,7 +61,8 @@ public class WogImportTests
     private static IEnumerable<string> RestrictedZoneRemovedMonsters =>
         new[] {
             341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 380,
-            353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 381, 382, 383 }.Select(number => $"monster-{number}");
+            353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 381, 382, 383,
+            365, 366, 367, 368, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 379 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {

@@ -76,6 +76,7 @@ public class RestrictedZoneStructureTests
     {
         [17] = (1174, 10, 37, new(86, 90)),
         [18] = (1184, 10, 38, new(91, 95)),
+        [19] = (1194, 10, 39, new(96, 100)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
