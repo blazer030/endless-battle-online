@@ -8,7 +8,7 @@ The second-tier job 吟遊詩人 (`job-16`): its name, the skills it teaches, it
 
 ### Requirement: job-16 is 吟遊詩人 and teaches three skills
 
-The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, parent, growth, damage settings, combat weights, bonuses, proficiency costs and requirements SHALL stay as they were. The job–skill relation SHALL pair `job-16` with exactly `skill-751`, `skill-752` and `skill-753`. Its mastery skill SHALL stay `skill-611`. The skills `skill-278`, `skill-286`, `skill-294`, `skill-302`, `skill-384`, `skill-482` and `skill-492` SHALL stay in the released content unchanged, SHALL stay usable by monsters and weapons that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it. The job texts of the game client SHALL give `job-16` the English name `Minstrel` and a one-sentence description that does not use the name 舞者.
+The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, parent, growth, damage settings, combat weights, bonuses, proficiency costs and requirements SHALL stay as they were. The job–skill relation SHALL pair `job-16` with exactly `skill-751`, `skill-752` and `skill-753`. Its mastery skill SHALL stay `skill-611`. The skills `skill-278`, `skill-286`, `skill-294`, `skill-302`, `skill-384`, `skill-482` and `skill-492` SHALL stay in the released content unchanged, SHALL stay usable by monsters and weapons that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it. The job texts of the game client SHALL give `job-16` the English name `Minstrel` and a description that does not use the name 舞者.
 
 #### Scenario: The job list shows the new name and skills
 
@@ -30,6 +30,82 @@ The job `job-16` of the released content SHALL be named 吟遊詩人; its tier, 
 
 - **WHEN** the job page shows `job-16`
 - **THEN** its English name is `Minstrel`
+
+
+<!-- @trace
+source: job-descriptions
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - frontend/src/game/jobPages.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - admin/src/content/jobs/testData.ts
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/game/statDetail.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/game/jobTexts.ts
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/src/game/statBreakdown.ts
+  - backend/content/jobs.json
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - admin/src/report/jobAbilities.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - admin/src/content/jobs/JobFormModal.tsx
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - frontend/src/ui/create/JobBook.css
+tests:
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/game/bagStats.test.ts
+-->
 
 ---
 ### Requirement: 葬心

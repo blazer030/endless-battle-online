@@ -879,7 +879,7 @@ The game frontend's job texts SHALL have an entry for `job-18` with the English 
 | Id | Text |
 | --- | --- |
 | `job-18` English name | `Spellblade` |
-| `job-18` description | `將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。` |
+| `job-18` description | `打破「習武不修法」成見的雙修者。將元素魔力纏繞在劍鋒上，讓每一次揮砍都兼顧物理重擊與魔法侵襲。` |
 | `skill-791` `description` | `劍鋒纏上元素魔力，斬擊與魔法在同一瞬間落下。` |
 | `skill-792` `description` | `魔力見底時向四周的元素借力，順勢灌進下一劍。` |
 | `skill-793` `description` | `讓元素在身邊流轉成一層護壁，每一刻的屬性都不相同。` |
@@ -892,21 +892,87 @@ The game frontend's job texts SHALL have an entry for `job-18` with the English 
 
 - **GIVEN** a character with 戰士 proficiency level 3 and 術士 proficiency level 0
 - **WHEN** the player opens 元素劍士's detail
-- **THEN** `轉職條件` shows ✓ `戰士熟練度 Lv 3` and ✕ `術士熟練度 Lv 3`, the button is disabled with `還有 1 項條件未達成`, and `前一階職業` shows 戰士's row
+- **THEN** `轉職條件` shows ✓ `戰士熟練度 Lv 3` and ✕ `術士熟練度 Lv 3`, the button is disabled with only ✕ `術士熟練度 Lv 3` listed below it, and `前一階職業` shows 戰士's row
 
 #### Scenario: 元素劍士 is on the advancement routes of 戰士 and 術士
 
 - **WHEN** the player opens 戰士's detail and then 術士's detail
 - **THEN** each `進階路線` has one row for 元素劍士, and 元素劍士's own detail still shows 戰士's row under `前一階職業`
 
+
 <!-- @trace
-source: job-routes-from-requirements
-updated: 2026-12-21
+source: job-descriptions
+updated: 2026-12-26
 code:
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - frontend/src/game/jobPages.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - admin/src/content/jobs/testData.ts
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/game/statDetail.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/game/jobTexts.ts
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/src/game/statBreakdown.ts
+  - backend/content/jobs.json
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - admin/src/report/jobAbilities.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/api/schema.ts
+  - admin/src/content/jobs/JobFormModal.tsx
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - frontend/src/ui/create/JobBook.css
 tests:
-  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
   - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/game/bagStats.test.ts
 -->
 
 ---
