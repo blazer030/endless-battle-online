@@ -21,9 +21,14 @@ Below the bars the status box SHALL show five seals for skill slots 1 to 5, slot
 
 ### Requirement: Skill slot sheet
 
-Clicking a seal of the skill rail SHALL open the sheet for that slot, titled "欄位 N・主動" for slots 1–3 and "欄位 N・被動" for slots 4–5. The top SHALL show the skill currently in the slot with a "卸下" button at the right end of its name row, or nothing when the slot is empty. Below it the sheet SHALL list, grouped under each job's name, every other learned skill (level 1 or higher) of the slot's type from every job the skill overview lists; each card SHALL show the skill's icon in its skill frame, the name, "Lv" with level over maximum level and the skill information block of its current level shown alone (see "Skill information block" in the `character-screen` capability), without the description, and SHALL carry "欄位 N" when the skill is in another slot. When there is no such skill the list SHALL read "沒有其他學過的主動技能" or "沒有其他學過的被動技能", or "還沒有學過主動技能" or "還沒有學過被動技能" when the slot itself is also empty.
+Clicking a seal of the skill rail SHALL open the sheet for that slot, titled "欄位 N・主動" for slots 1–3 and "欄位 N・被動" for slots 4–5. The top SHALL show the skill currently in the slot with a "卸下" button at the right end of its name row, or nothing when the slot is empty. Below it the sheet SHALL list, grouped under each job's name, every other learned skill (level 1 or higher) of the slot's type from every job the skill overview lists; each card SHALL show the skill's icon in its skill frame, the name, "Lv" with level over maximum level, for an active skill a small tag beside the level reading the text of its `Role` row (`攻擊` or `輔助`; a passive skill has no tag), and the skill information block of its current level shown alone (see "Skill information block" in the `character-screen` capability), without the description, and SHALL carry "欄位 N" when the skill is in another slot. When there is no such skill the list SHALL read "沒有其他學過的主動技能" or "沒有其他學過的被動技能", or "還沒有學過主動技能" or "還沒有學過被動技能" when the slot itself is also empty.
 
 Clicking a card SHALL put that skill in the slot and save at once; a skill that was in another slot leaves that slot empty. "卸下" SHALL empty the slot and save at once. On success the rail and the sheet SHALL show the saved slots. On failure the slots SHALL return to what they were and the failure popup SHALL show.
+
+#### Scenario: The role tag on the cards
+
+- **WHEN** the sheet of an active slot lists 重斬 (`Role` `攻擊`) and 爆氣 (`Role` `輔助`), and the sheet of a passive slot lists 鐵壁
+- **THEN** 重斬's card carries the tag `攻擊`, 爆氣's card carries `輔助`, and 鐵壁's card carries no tag
 
 #### Scenario: Candidates match the slot type
 

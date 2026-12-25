@@ -19,7 +19,7 @@
 - [ ] 3.2 [after: 3.1, 2.5] 角色頁技能卡（規格 character-screen「Skill cards」新增的三個情境）：標題「Lv N → Lv N+1」、未學只有 Lv 1、滿級只有目前一級、標籤帶類型；移除兩欄的寫法。一個情境一條失敗測試；現有「Disabled reasons」「Cost line」「Maximum level」的測試維持通過。
 - [ ] 3.3 [after: 3.1] 升級／習得成功彈窗（規格「Learning from the skills page」的新情境）與技能頁的奧義卡（「Mastery skills on the skills page」）。各先寫一條失敗測試。
 - [ ] 3.4 [after: 3.1] 職業詳情的技能（規格「Job detail」的「Skill levels」「Moving the slider」「A skill not learned starts on level 1」）：等級條（原生 range）、起始位置、「Lv N / M」、只列選到的那一級並標「新」、條上的標記與數字；一級的技能沒有等級條；奧義卡改用區塊（「Job detail shows proficiency rewards and the mastery skill」）。一個情境一條失敗測試（用 `fireEvent.change` 或鍵盤移動等級條）；移除每級一行的寫法。
-- [ ] 3.5 [after: 3.1] 冒險頁（規格 adventure-screen「Skill rail」「Skill slot sheet」「Mastery skills in the skill slot sheet and the skill rail」）：選技能卡片顯示學到那一級的區塊、不放介紹文、「卸下」在名稱那一行右邊；技能列提示顯示名稱、等級與區塊（design「冒險頁用技能總覽裡同一招的數值列」）。先寫「Tooltip shows the skill information」「A card shows the learned level」兩條失敗測試；現有選技能與奧義的測試維持通過。
+- [ ] 3.5 [after: 3.1] 冒險頁（規格 adventure-screen「Skill rail」「Skill slot sheet」「Mastery skills in the skill slot sheet and the skill rail」）：選技能卡片顯示學到那一級的區塊、不放介紹文、「卸下」在名稱那一行右邊；技能列提示顯示名稱、等級與區塊（design「冒險頁用技能總覽裡同一招的數值列」）。先寫「Tooltip shows the skill information」「A card shows the learned level」兩條失敗測試；現有選技能與奧義的測試維持通過。主動技能的卡片在等級旁加「攻擊／輔助」小標（規格的情境「The role tag on the cards」，先寫失敗測試）。
 - [ ] 3.6 [after: 3.2, 3.4] 15 級的排法：角色頁等級菱形超過 10 級時縮小排成一行、等級條 15 級可用。樣式不寫測試；用 15 級的假資料在實機（或測試用的臨時資料，不 commit）對照板子的 `skills15`、`detail15`。
 
 ## 4. 驗證
