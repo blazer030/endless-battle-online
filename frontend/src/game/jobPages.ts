@@ -197,7 +197,8 @@ export type JobSkillCard = {
 export type JobButton = {
   readonly text: string
   readonly disabled: boolean
-  readonly reason: string | null
+  // 鎖住的職業：沒達成的條件，列在鈕下面
+  readonly unmet: readonly JobCondition[]
 }
 
 export type JobPath =
@@ -327,10 +328,11 @@ const masteryCardOf = (skill: JobMasterySkill): MasteryCard => ({
   information: skillInformation(skill.rows),
 })
 
-const buttonOf = (job: JobChoiceVo, unmet: number): JobButton => {
-  if (job.current) return { text: "目前職業", disabled: true, reason: null }
-  if (isLocked(job)) return { text: "轉職", disabled: true, reason: `還有 ${unmet} 項條件未達成` }
-  return { text: "轉職", disabled: false, reason: null }
+const buttonOf = (job: JobChoiceVo, conditions: readonly JobCondition[]): JobButton => {
+  if (job.current) return { text: "目前職業", disabled: true, unmet: [] }
+  if (isLocked(job))
+    return { text: "轉職", disabled: true, unmet: conditions.filter(({ met }) => !met) }
+  return { text: "轉職", disabled: false, unmet: [] }
 }
 
 export const jobDetail = (
@@ -354,7 +356,7 @@ export const jobDetail = (
     proficiency: proficiencyGauge(job),
     growth: growthCells(job, "–"),
     bonuses: jobBonusCells(job.bonuses),
-    button: buttonOf(job, conditions.filter((condition) => !condition.met).length),
+    button: buttonOf(job, conditions),
     proficiencyRewards: proficiencyRewardCells(job.proficiencyLevelBonuses),
     mastery: job.masterySkill === null ? null : masteryCardOf(job.masterySkill),
     skills: job.skills.map(skillCardOf),

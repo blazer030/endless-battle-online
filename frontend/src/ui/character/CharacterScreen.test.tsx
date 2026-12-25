@@ -106,7 +106,7 @@ test("LoadingShowsFaintBlocks", async () => {
   expect(within(card()).queryByText("收尾者")).toBeNull()
   expect(screen.getByLabelText("讀取中")).toBeInTheDocument()
   expect(document.querySelector(".character__portrait img")).toBeNull()
-  expect(screen.getByLabelText("持有金錢")).not.toHaveTextContent("128,400")
+  expect(screen.queryByLabelText("持有金錢")).toBeNull()
 })
 
 const closePopup = () =>
@@ -274,11 +274,104 @@ test("JobWithoutPortraitShowsPlaceholder", async () => {
   }
 })
 
-// 規格「Wallet」
-test("WalletShowsMoney", async () => {
+// 規格「Wallet」：只在技能頁，在職業列上面
+test("WalletIsAboveTheJobSwitcherOnTheSkillsPage", async () => {
   await renderCharacter()
 
-  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("128,400")
+  fireEvent.click(screen.getByRole("tab", { name: "技能" }))
+
+  const wallet = screen.getByLabelText("持有金錢")
+  expect(wallet).toHaveTextContent("128,400")
+  expect(wallet.nextElementSibling).toBe(screen.getByRole("button", { name: /^切換職業/ }))
+})
+
+// 規格「The abilities page has no wallet」
+test("TheAbilitiesPageHasNoWallet", async () => {
+  await renderCharacter()
+
+  expect(screen.queryByLabelText("持有金錢")).toBeNull()
+})
+
+// 手機網址列收放會改變舞台高：手帳留在頂、內容不回頂
+test("Journal_AStageHeightChangeKeepsTheContentPosition", async () => {
+  const screenAt = (height: number) => (
+    <StageContext value={{ height, scale: 1 }}>
+      <CharacterScreen
+        api={api}
+        character={warrior}
+        onCharacterChange={ignore}
+        onBack={ignore}
+        onSignOut={ignore}
+      />
+    </StageContext>
+  )
+  const api = createCharacterApi()
+  const ignore = () => {}
+  const { rerender } = render(screenAt(624))
+  await flush()
+  fireEvent.click(screen.getByRole("tab", { name: "技能" }))
+  scrollJournal(350)
+
+  rerender(screenAt(780))
+
+  expect(journalPage().scrollTop).toBeCloseTo(45.48)
+  expect(document.querySelector(".character")).toHaveClass("character--raised")
+})
+
+const journal = () => document.querySelector<HTMLElement>(".character__scroll")!
+const journalPage = () => document.querySelector<HTMLElement>(".character__page")!
+const scrollJournal = (position: number) => {
+  journal().scrollTop = position
+  fireEvent.scroll(journal())
+}
+
+// 規格「The journal slides over the desk」：先抬手帳（最多 304.52），到頂才捲內容、立繪與登記證淡出
+test("Journal_ScrollingRaisesTheJournalBeforeTheContent", async () => {
+  await renderCharacter()
+  const screenRoot = document.querySelector(".character")!
+
+  scrollJournal(200)
+  expect(journalPage().scrollTop).toBe(0)
+  expect(screenRoot).not.toHaveClass("character--raised")
+
+  scrollJournal(350)
+  expect(journalPage().scrollTop).toBeCloseTo(45.48)
+  expect(screenRoot).toHaveClass("character--raised")
+})
+
+// 紙頁的捲動事件比外層晚一拍到：不能拿來改外層位置，否則會打斷手指慣性與平滑捲動
+test("Journal_ALatePageScrollEventDoesNotMoveTheJournal", async () => {
+  await renderCharacter()
+  scrollJournal(350)
+  journal().scrollTop = 400
+
+  fireEvent.scroll(journalPage())
+
+  expect(journal().scrollTop).toBe(400)
+})
+
+// 鍵盤移焦點讓紙頁自己捲了：外層跟上
+test("Journal_FollowsThePageWhenFocusScrollsIt", async () => {
+  await renderCharacter()
+  journalPage().scrollTop = 100
+
+  fireEvent.scroll(journalPage())
+
+  expect(journal().scrollTop).toBeCloseTo(404.52)
+})
+
+// 規格「Changing the tab keeps the height」
+test.each([
+  ["抬到一半", 200, 200],
+  ["到頂而且內容捲過", 350, 304.52],
+])("Journal_ChangingTheTabKeepsTheHeight（%s）", async (_, before, after) => {
+  await renderCharacter()
+  scrollJournal(before)
+
+  fireEvent.click(screen.getByRole("tab", { name: "技能" }))
+
+  expect(journal().scrollTop).toBeCloseTo(after)
+  expect(journalPage().scrollTop).toBe(0)
 })
 
 // 規格「Open from the gate」：先停能力頁
@@ -591,6 +684,12 @@ const openDetailOf = (name: string, tab?: string) => {
   if (tab !== undefined) fireEvent.click(within(jobsList()).getByRole("button", { name: tab }))
   fireEvent.click(within(jobsList()).getByRole("button", { name }))
 }
+// 「轉職」鈕下面列的
+const unmetTextsIn = (detail: HTMLElement) =>
+  within(within(detail).getByRole("list", { name: "未達成的條件" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent)
+
 const conditionTextsIn = (detail: HTMLElement) =>
   within(within(detail).getByRole("list", { name: "轉職條件" }))
     .getAllByRole("listitem")
@@ -627,7 +726,7 @@ test("LockedAdvancedDetailListsUnmetConditions", async () => {
 
   const detail = jobDetailRegion()
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(unmetTextsIn(detail)).toEqual(["✕戰士熟練度 Lv 3目前 Lv 2"])
   expect(conditionTextsIn(detail)).toEqual(["✕戰士熟練度 Lv 3目前 Lv 2"])
   expect(detail).toHaveTextContent("前一階職業")
   expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
@@ -676,7 +775,7 @@ test("TwoRequirementsOneMet", async () => {
     "✓戰士熟練度 Lv 3目前 Lv 3",
   ])
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(unmetTextsIn(detail)).toEqual(["✕術士熟練度 Lv 3目前 Lv 0"])
   expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
   expect(within(detail).queryByRole("button", { name: "戰士" })).toBeNull()
 })
@@ -766,7 +865,7 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
   }
 })
 
-// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、還有 1 項條件未達成、前一階職業是戰士
+// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、鈕下只列沒達成的、前一階職業是戰士
 test("ElementalSwordsmanDetailListsBothConditions", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -787,7 +886,7 @@ test("ElementalSwordsmanDetailListsBothConditions", async () => {
     "✕術士熟練度 Lv 3目前 Lv 0",
   ])
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(unmetTextsIn(detail)).toEqual(["✕術士熟練度 Lv 3目前 Lv 0"])
   expect(detail).toHaveTextContent("前一階職業")
   expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
   expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
@@ -1225,13 +1324,12 @@ test("SwitcherHasNoSkillPoints", async () => {
   expect(skillsPanel()).not.toHaveTextContent("技能點")
 })
 
-// 規格「Choosing a previous job」：清單依 Class 分組，選了只列那個職業學過的
+// 規格「Choosing a previous job」：選了只列那個職業學過的
 test("ChoosingPreviousJobListsLearnedOnly", async () => {
   await openSkills()
 
   fireEvent.click(switcher())
   const picker = within(skillsPanel()).getByRole("group", { name: "職業清單" })
-  expect(picker).toHaveTextContent("CLASS I・見習")
   expect(within(picker).getByRole("button", { name: /術士/ })).toHaveTextContent("已學 1 招")
   fireEvent.click(within(picker).getByRole("button", { name: /術士/ }))
 
@@ -1240,6 +1338,117 @@ test("ChoosingPreviousJobListsLearnedOnly", async () => {
   expect(switcher()).not.toHaveTextContent("現職")
   expect(within(skillsPanel()).getByRole("button", { name: /^魔力增幅/ })).toBeInTheDocument()
   expect(within(skillsPanel()).queryByRole("button", { name: /^爆氣/ })).toBeNull()
+})
+
+const classTab = (name: RegExp) =>
+  within(screen.getByRole("tablist", { name: "職業階級" })).getByRole("tab", { name })
+const listedJobs = () =>
+  within(screen.getByRole("group", { name: "職業清單" }))
+    .getAllByRole("button")
+    .map((row) => row.textContent)
+// 戰士（現職）＋學過 2 招的術士在 I、學過 1 招的劍士在 II
+const openSkillsOfThreeJobs = () =>
+  openSkills(
+    createCharacterApi({
+      getSkills: vi.fn().mockResolvedValue(
+        overviewWith([
+          warriorJob(),
+          sorcererJob({
+            skills: [
+              learnableSkill({ id: "skill-11", name: "魔力增幅", level: 3 }),
+              learnableSkill({ id: "skill-21", name: "火球術", level: 1 }),
+            ],
+          }),
+          sorcererJob({
+            jobId: "job-10",
+            jobName: "劍士",
+            tier: 2,
+            skills: [learnableSkill({ id: "skill-31", name: "十字斬", level: 1 })],
+          }),
+        ]),
+      ),
+    }),
+  )
+
+// 規格「Job list entries」
+test("JobList_ShowsTheClassOfTheCurrentJobAndDisablesEmptyClasses", async () => {
+  await openSkillsOfThreeJobs()
+
+  fireEvent.click(switcher())
+
+  expect(classTab(/^Class I /)).toHaveAttribute("aria-selected", "true")
+  expect(listedJobs()).toEqual(["戰士現職", "術士已學 2 招"])
+  expect(classTab(/^Class II /)).toBeEnabled()
+  for (const name of [/^Class III /, /^Class IV /, /^Class V /])
+    expect(classTab(name)).toBeDisabled()
+})
+
+// 規格「Changing the class tab」
+test("JobList_ChangingTheClassTabListsThatClass", async () => {
+  await openSkillsOfThreeJobs()
+  fireEvent.click(switcher())
+
+  fireEvent.click(classTab(/^Class II /))
+
+  expect(classTab(/^Class II /)).toHaveAttribute("aria-selected", "true")
+  expect(listedJobs()).toEqual(["劍士已學 1 招"])
+})
+
+// 規格「The list opens on the shown job's class」：上次看別的階級不算
+test("JobList_OpensOnTheClassOfTheShownJob", async () => {
+  await openSkillsOfThreeJobs()
+  fireEvent.click(switcher())
+  fireEvent.click(classTab(/^Class II /))
+  fireEvent.click(screen.getByRole("button", { name: /^劍士/ }))
+
+  fireEvent.click(switcher())
+  expect(classTab(/^Class II /)).toHaveAttribute("aria-selected", "true")
+
+  fireEvent.click(classTab(/^Class I /))
+  fireEvent.click(switcher())
+  fireEvent.click(switcher())
+  expect(classTab(/^Class II /)).toHaveAttribute("aria-selected", "true")
+})
+
+// 規格「Pressing outside closes the list」
+test("JobList_PressingTheCoverClosesIt", async () => {
+  await openSkillsOfThreeJobs()
+  fireEvent.click(switcher())
+
+  fireEvent.click(screen.getByTestId("job-list-cover"))
+
+  expect(screen.queryByRole("group", { name: "職業清單" })).toBeNull()
+  expect(switcher()).toHaveTextContent("戰士")
+})
+
+// 換職業：手帳高度不變、內容回到頂
+test("JobList_ChoosingAJobKeepsTheHeight", async () => {
+  await openSkillsOfThreeJobs()
+  scrollJournal(350)
+  fireEvent.click(switcher())
+
+  fireEvent.click(screen.getByRole("button", { name: /^術士/ }))
+
+  expect(journal().scrollTop).toBeCloseTo(304.52)
+  expect(journalPage().scrollTop).toBe(0)
+})
+
+// 規格「Expanding a card brings its button into view」：升級列下緣超出舞台底 120 → 手帳往上 120
+test("Journal_ExpandingACardRaisesTheJournalToItsButton", async () => {
+  const scrollTo = vi.fn()
+  await openSkills()
+  journal().scrollTo = scrollTo
+  const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    const bottom = this.classList.contains("skill-card__foot") ? 744 : 624
+    return new DOMRect(0, 0, 390, bottom)
+  })
+
+  fireEvent.click(within(cardOf("爆氣")).getByRole("button", { expanded: false }))
+
+  rect.mockRestore()
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 120 }))
 })
 
 // 規格「The switcher and its list have no images」

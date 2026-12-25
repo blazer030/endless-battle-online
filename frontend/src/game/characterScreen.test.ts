@@ -200,47 +200,58 @@ describe("characterScreen", () => {
     })
   })
 
-  // 規格「Switcher of the current job」；以前的職業寫已學幾招（奧義不算）；依 Class 分組
-  it("jobSwitcher_HeaderAndGroups", () => {
-    const jobs = [
-      job(),
-      job({
-        jobId: "job-7",
-        jobName: "術士",
-        current: false,
-        skills: [skill({ id: "skill-11" }), skill({ id: "skill-601", level: 1, mastery: true })],
-      }),
-      job({
-        jobId: "job-10",
-        jobName: "劍士",
-        tier: 2,
-        current: false,
-        skills: [],
-      }),
-    ]
+  // 規格「Skills page job switcher」：戰士＋術士在 I、劍士在 II；奧義不算招數
+  const threeJobs = [
+    job(),
+    job({
+      jobId: "job-7",
+      jobName: "術士",
+      current: false,
+      skills: [skill({ id: "skill-11" }), skill({ id: "skill-601", level: 1, mastery: true })],
+    }),
+    job({
+      jobId: "job-10",
+      jobName: "劍士",
+      tier: 2,
+      current: false,
+      skills: [],
+    }),
+  ]
 
-    const current = jobSwitcher(jobs, "job-6")
-    const previous = jobSwitcher(jobs, "job-10")
-
-    expect(current.header).toEqual({
+  it("jobSwitcher_Header", () => {
+    expect(jobSwitcher(threeJobs, "job-6").header).toEqual({
       name: "戰士",
       current: true,
       subtitle: "Class I・見習・已學 3 / 4 招",
     })
-    expect(previous.header.subtitle).toBe("Class II・正式・已學 0 招")
-    expect(current.groups).toEqual([
+    expect(jobSwitcher(threeJobs, "job-10").header.subtitle).toBe("Class II・正式・已學 0 招")
+  })
+
+  it("jobSwitcher_FiveClassesInOverviewOrder", () => {
+    expect(jobSwitcher(threeJobs, "job-6").classes).toEqual([
       {
-        title: "CLASS I・見習",
+        roman: "I",
+        label: "Class I 見習",
         jobs: [
           { jobId: "job-6", name: "戰士", note: "現職", selected: true },
           { jobId: "job-7", name: "術士", note: "已學 1 招", selected: false },
         ],
       },
       {
-        title: "CLASS II・正式",
+        roman: "II",
+        label: "Class II 正式",
         jobs: [{ jobId: "job-10", name: "劍士", note: "已學 0 招", selected: false }],
       },
+      { roman: "III", label: "Class III 精英", jobs: [] },
+      { roman: "IV", label: "Class IV 大師", jobs: [] },
+      { roman: "V", label: "Class V 傳奇", jobs: [] },
     ])
+  })
+
+  // 規格「The list opens on the shown job's class」
+  it("jobSwitcher_OpensOnTheClassOfTheShownJob", () => {
+    expect(jobSwitcher(threeJobs, "job-6").shownClass).toBe("I")
+    expect(jobSwitcher(threeJobs, "job-10").shownClass).toBe("II")
   })
 
   // 規格「Cost line」：不夠的金額標出來

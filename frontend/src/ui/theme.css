@@ -212,7 +212,10 @@
   --character-proficiency-light: #8fd3c0;
   --character-short: #b0301e;
   --character-sheet: #fbf5e4;
-  --character-sheet-deep: #f4ead2;
+  --character-wallet: #6a4414;
+  --character-job-list: #f7eed8;
+  --character-job-list-cover-rgb: 60 38 14;
+  --character-class-tab: #6a4a26;
   --character-switch-knob: #6a4626;
   --character-column-rgb: 255 248 230;
   --character-picker-rgb: 240 226 196;

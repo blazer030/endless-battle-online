@@ -5,3 +5,10 @@ import { afterEach } from "vitest"
 afterEach(() => {
   cleanup()
 })
+
+// jsdom 沒有版面，也沒有 ResizeObserver
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}

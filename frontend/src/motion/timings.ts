@@ -216,3 +216,5 @@ export const ZzzCycleMilliseconds = 1_800
 // 沒打倒的怪物什麼時候開始淡出（膠著是墨章收掉時）、淡多久
 export const EscapeMonsterFadeMilliseconds = 2_100
 export const MonsterLeaveFadeMilliseconds = 400
+// 角色頁：手帳抬到頂時立繪與登記證淡出多久
+export const JournalCoverFadeMilliseconds = 200

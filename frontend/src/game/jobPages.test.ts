@@ -270,7 +270,7 @@ describe("jobDetail", () => {
   it("目前職業：按鈕「目前職業」停用，進階路線列出劍士與騎士", () => {
     const detail = detailIn(veteranWarrior, "job-6")
 
-    expect(detail.button).toEqual({ text: "目前職業", disabled: true, reason: null })
+    expect(detail.button).toEqual({ text: "目前職業", disabled: true, unmet: [] })
     expect(detail.path.title).toBe("進階路線")
     expect(detail.path.kind === "advance" && detail.path.rows.map((row) => row.name)).toEqual([
       "劍士",
@@ -315,10 +315,14 @@ describe("jobDetail", () => {
   })
 
   // 規格 character-screen「Locked advanced job」：戰士熟練度 Lv 2，沒有角色等級那列
-  it("鎖定的二階：還有 1 項條件未達成，條件寫需要的等級與目前的等級", () => {
+  it("鎖定的二階：鈕下列沒達成的條件，條件寫需要的等級與目前的等級", () => {
     const detail = detailIn(youngWarrior, "job-10")
 
-    expect(detail.button).toEqual({ text: "轉職", disabled: true, reason: "還有 1 項條件未達成" })
+    expect(detail.button).toEqual({
+      text: "轉職",
+      disabled: true,
+      unmet: [{ label: "戰士熟練度 Lv 3", value: "目前 Lv 2", met: false }],
+    })
     expect(detail.locked).toBe(true)
     expect(detail.path.title).toBe("轉職條件")
     if (detail.path.kind !== "conditions") throw new Error("conditions")
@@ -339,7 +343,7 @@ describe("jobDetail", () => {
   })
 
   // 規格「Two requirements, one met」：前一階職業只放 parentId 的職業
-  it("兩個條件一個達成：一條 ✕ 一條 ✓，還有 1 項", () => {
+  it("兩個條件一個達成：一條 ✕ 一條 ✓，鈕下只列 ✕ 的", () => {
     const jobs = [
       ...jobsFor(veteranWarrior),
       makeJobChoice({
@@ -365,7 +369,9 @@ describe("jobDetail", () => {
       { label: "術士熟練度 Lv 3", value: "目前 Lv 0", met: false },
       { label: "戰士熟練度 Lv 3", value: "目前 Lv 3", met: true },
     ])
-    expect(detail.button.reason).toBe("還有 1 項條件未達成")
+    expect(detail.button.unmet).toEqual([
+      { label: "術士熟練度 Lv 3", value: "目前 Lv 0", met: false },
+    ])
     expect(detail.path.parent?.name).toBe("術士")
   })
 
@@ -379,7 +385,7 @@ describe("jobDetail", () => {
   it("條件都達成的職業可以轉", () => {
     const detail = detailIn(veteranWarrior, "job-10")
 
-    expect(detail.button).toEqual({ text: "轉職", disabled: false, reason: null })
+    expect(detail.button).toEqual({ text: "轉職", disabled: false, unmet: [] })
     expect(detail.locked).toBe(false)
   })
 
@@ -407,7 +413,7 @@ describe("jobDetail", () => {
 
     if (detail.path.kind !== "conditions") throw new Error("conditions")
     expect(detail.path.conditions.at(-1)).toEqual({ label: "力量", value: "45 / 60", met: false })
-    expect(detail.button.reason).toBe("還有 1 項條件未達成")
+    expect(detail.button.unmet).toEqual([{ label: "力量", value: "45 / 60", met: false }])
   })
 
   // 規格「Growth of 劍士」：六格依 HP、SP、力量、智力、敏捷、精神，主能力力量強調

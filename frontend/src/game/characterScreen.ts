@@ -110,8 +110,10 @@ export type JobSwitcher = {
     readonly current: boolean
     readonly subtitle: string
   }
-  readonly groups: readonly {
-    readonly title: string
+  // 五個階級都有；沒有職業可看的階級 jobs 是空的
+  readonly classes: readonly {
+    readonly roman: string
+    readonly label: string
     readonly jobs: readonly {
       readonly jobId: string
       readonly name: string
@@ -119,28 +121,30 @@ export type JobSwitcher = {
       readonly selected: boolean
     }[]
   }[]
+  // 正在看的職業在哪一階（清單打開時停在這一階）
+  readonly shownClass: string
 }
 
 // 學過幾招；奧義不算招數
 const learnedCount = (job: SkillJob) =>
   job.skills.filter((skill) => !skill.mastery && skill.level > 0).length
 
-// 技能頁上方的職業切換：標頭是正在看的職業；清單列現職與有技能可看的職業、依 Class 分組
+// 技能頁上方的職業切換：標頭是正在看的職業；清單列現職與有技能可看的職業、依五個 Class 分頁
 export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobSwitcher => {
   const shown = jobs.find((job) => job.jobId === shownJobId) ?? jobs[0]
   // 奧義不算招數
   const regularSkills = shown.skills.filter((skill) => !skill.mastery)
   const learned = regularSkills.filter((skill) => skill.level > 0).length
   const index = classIndex(shown.tier)
-  const tiers = [...new Set(jobs.map((job) => classIndex(job.tier)))].toSorted((a, b) => a - b)
   return {
     header: {
       name: shown.jobName,
       current: shown.current,
       subtitle: `Class ${romanNumerals[index]}・${classRanks[index]}・已學 ${learned}${shown.current ? ` / ${regularSkills.length}` : ""} 招`,
     },
-    groups: tiers.map((tier) => ({
-      title: `CLASS ${romanNumerals[tier]}・${classRanks[tier]}`,
+    classes: romanNumerals.map((roman, tier) => ({
+      roman,
+      label: `Class ${roman} ${classRanks[tier]}`,
       jobs: jobs
         .filter((job) => classIndex(job.tier) === tier)
         .map((job) => ({
@@ -150,6 +154,7 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
           selected: job.jobId === shown.jobId,
         })),
     })),
+    shownClass: romanNumerals[index],
   }
 }
 

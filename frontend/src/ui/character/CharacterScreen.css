@@ -33,6 +33,76 @@
   filter: drop-shadow(0 3px 2px rgb(var(--shade-rgb) / 0.55));
 }
 
+/* 整頁一起捲：.character__fixed 黏在舞台頂不動，手帳（__book）往上蓋、停在離頂 8。
+   捲動量超過的部分由 useJournalSlide 搬進紙頁內容 */
+.character__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+
+.character__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.character__track {
+  display: flex;
+  flex-direction: column;
+}
+
+.character__fixed {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 0;
+}
+
+.character__fixed--front {
+  z-index: 3;
+}
+
+.character__book {
+  position: sticky;
+  z-index: 2;
+  flex: none;
+  top: 8px;
+  height: calc(var(--h) - 8px);
+  margin-top: var(--dt);
+  pointer-events: none;
+}
+
+/* 紙頁內容比紙頁長的部分 */
+.character__rest {
+  flex: none;
+}
+
+.character__tabs,
+.character__journal {
+  pointer-events: auto;
+}
+
+/* 手帳到頂：蓋住的立繪與登記證淡出 */
+.character__portrait,
+.registration {
+  transition:
+    opacity var(--journal-cover-fade) ease,
+    visibility var(--journal-cover-fade);
+}
+
+/* 自成一層：不然它的陰影濾鏡在 sticky 裡，網頁字型換上時名字會漏畫（Chromium） */
+.registration {
+  will-change: opacity;
+}
+
+.character--raised .character__portrait,
+.character--raised .registration {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* 立繪：腳底藏在桌緣下 6，依雙腳中心（--portrait-shift）對齊 */
 .character__portrait {
   position: absolute;
@@ -281,7 +351,7 @@
   position: absolute;
   z-index: 1;
   right: 30px;
-  top: calc(var(--dt) + 4px);
+  top: 4px;
   width: 168px;
   display: flex;
   gap: 8px;
@@ -317,55 +387,16 @@
   filter: none;
 }
 
-/* 錢袋：桌緣木條左邊（同旅館、同伴） */
-.character__purse {
-  position: absolute;
-  z-index: 2;
-  left: 16px;
-  top: calc(var(--dt) + 7px);
-  height: 28px;
-  padding: 0 12px 0 5px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--inn-purse-dark), var(--inn-purse-light));
-  box-shadow:
-    inset 0 0 0 1px var(--brass),
-    inset 0 0 0 2px rgb(var(--inn-dark-rgb) / 0.8),
-    inset 0 0 0 3px rgb(var(--inn-brass-rgb) / 0.3);
-}
-
-.character__purse img {
-  width: 20px;
-  height: 20px;
-}
-
-.character__purse b {
-  min-width: 56px;
-  font-family: var(--font-number);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--inn-money);
-  font-variant-numeric: tabular-nums;
-}
-
-.character__purse b:empty {
-  border-radius: 3px;
-  background: rgb(var(--inn-brass-rgb) / 0.15);
-  height: 14px;
-}
-
-/* 手帳：圖只負責外觀，內容在 .character__page 裡捲 */
+/* 手帳：圖只負責外觀（紙只到圖高的 80%，拉高才不會露出書的下緣），內容在 .character__page 裡捲 */
 .character__journal {
   position: absolute;
   z-index: 2;
   left: -71px;
   width: 455px;
-  top: calc(var(--dt) + 40px);
-  height: calc(var(--h) - var(--dt) - 40px);
+  top: 40px;
+  bottom: 0;
   overflow: hidden;
-  background: url("../../assets/character/journal.webp") 0 0 / 455px auto no-repeat;
+  background: url("../../assets/character/journal.webp") 0 0 / 455px 125% no-repeat;
   filter: drop-shadow(0 -3px 6px rgb(var(--shade-rgb) / 0.45));
 }
 
@@ -377,15 +408,11 @@
   bottom: 0;
   box-sizing: border-box;
   padding: 4px 6px 28px;
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
+  overflow-anchor: none;
   background: rgb(var(--character-page-rgb) / 0.72);
   box-shadow: 0 0 12px 8px rgb(var(--character-page-rgb) / 0.72);
   border-radius: 10px 10px 0 0;
-}
-
-.character__page::-webkit-scrollbar {
-  display: none;
 }
 
 .character__blank {
@@ -746,60 +773,102 @@
   transform: rotate(180deg);
 }
 
-.job-switch__picker {
-  margin: 6px 0 0;
-  padding: 10px 10px 8px;
-  border-radius: 6px;
-  background: var(--character-sheet-deep);
-  box-shadow:
-    inset 0 0 0 1.5px rgb(var(--umber-rgb) / 0.45),
-    0 4px 8px rgb(var(--town-hero-shadow-rgb) / 0.2);
-}
-
-.job-switch__group-title {
+/* 錢袋：職業列上面自己一行 */
+.job-switch__money {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  padding: 6px 2px;
-  font-family: var(--font-number), var(--font-serif);
+  gap: 5px;
+  height: 22px;
+  margin: 0 6px 5px 0;
+}
+
+.job-switch__money img {
+  width: 20px;
+  height: 20px;
+}
+
+.job-switch__money b {
+  font-family: var(--font-number);
+  font-size: 15px;
   font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  white-space: nowrap;
-  color: var(--umber-mid);
+  color: var(--character-wallet);
+  font-variant-numeric: tabular-nums;
 }
 
-.job-switch__group-title i {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--umber-rgb) / 0.5));
+/* 職業清單：浮在技能上面，不推內容；後面蓋一層淡色，按了就關 */
+.job-switch__cover {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 0;
 }
 
-.job-switch__group-title i:last-child {
-  background: linear-gradient(270deg, transparent, rgb(var(--umber-rgb) / 0.5));
+.job-switch__cover i {
+  position: absolute;
+  top: -4px;
+  left: -6px;
+  right: -6px;
+  height: calc(var(--h) - 82px);
+  background: rgb(var(--character-job-list-cover-rgb) / 0.3);
 }
 
-.job-switch__group-title small {
-  font-size: 11px;
-  letter-spacing: 0;
-  padding: 0 6px;
-  border-radius: 8px;
-  color: var(--character-muted);
-  box-shadow: inset 0 0 0 1px rgb(var(--umber-rgb) / 0.4);
+.job-switch__picker {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: calc(100% - 4px);
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--character-job-list);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(var(--umber-rgb) / 0.6),
+    0 8px 18px rgb(var(--job-script-shadow-rgb) / 0.45);
+}
+
+.job-switch__classes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.job-switch__classes button {
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--character-class-tab);
+  background: rgb(var(--umber-rgb) / 0.09);
+  box-shadow: inset 0 0 0 1px rgb(var(--umber-rgb) / 0.3);
+  cursor: pointer;
+}
+
+.job-switch__classes button[aria-selected="true"] {
+  color: var(--character-tab-text);
+  background: var(--character-switch-knob);
+  box-shadow: none;
+}
+
+.job-switch__classes button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .job-switch__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  padding: 2px 0 4px;
 }
 
 .job-switch__job {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 40px;
+  height: 40px;
   padding: 0 10px;
   border: 0;
   border-radius: 4px;

@@ -218,8 +218,16 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
               >
                 {detail.button.text}
               </button>
-              {detail.button.reason !== null && (
-                <span className="job-detail__reason">{detail.button.reason}</span>
+              {detail.button.unmet.length > 0 && (
+                <ul className="job-detail__unmet" aria-label="未達成的條件">
+                  {detail.button.unmet.map((condition) => (
+                    <li key={condition.label}>
+                      <i>✕</i>
+                      <span>{condition.label}</span>
+                      <span className="job-detail__unmet-value">{condition.value}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>

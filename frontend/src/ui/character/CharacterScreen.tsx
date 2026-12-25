@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { Account } from "../../game/account"
 import type { BuffVo } from "../../game/buffs"
@@ -25,13 +25,13 @@ import type {
   SkillJob,
   SkillOverviewVo,
 } from "../../game/skillOverview"
-import { formatNumber } from "../../game/format"
+import { fullOffsetOf } from "../../game/journalSlide"
 import { newlyInactiveEquipment, type WornEquipment } from "../../game/equipmentActivity"
+import { JournalCoverFadeMilliseconds } from "../../motion/timings"
 import { hasContentArt } from "../../render/contentAssets"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
-import purse from "../../assets/town/purse.webp"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
@@ -48,6 +48,7 @@ import { LearnedPopup } from "./LearnedPopup"
 import { RegistrationCard } from "./RegistrationCard"
 import { SkillsPage } from "./SkillsPage"
 import { StatDetailPage, type StatDetailFocus } from "./StatDetailPage"
+import { useJournalSlide } from "./useJournalSlide"
 import "../inn/InnScreen.css"
 import "./CharacterScreen.css"
 import "./JobPages.css"
@@ -243,6 +244,17 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   }
   const closeResult = useCallback(() => setResult(null), [])
   const layout = characterLayout(stage.height)
+  const {
+    scroller,
+    page: journalPage,
+    spacer,
+    raised,
+    apply,
+    followPage,
+    slide,
+  } = useJournalSlide(fullOffsetOf(layout.deskTop))
+  // 換分頁：手帳高度不變，內容從頂端開始
+  useLayoutEffect(() => slide.toTop(), [page, slide])
   const character = data?.character ?? null
   const hasPortrait =
     character !== null && hasContentArt("portraits", portraitKey(character.jobId, character.sex))
@@ -264,7 +276,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
 
   return (
     <div
-      className="character"
+      className={`character${raised ? " character--raised" : ""}`}
       style={
         {
           "--h": `${stage.height}px`,
@@ -273,74 +285,85 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
           "--portrait-top": `${layout.portraitTop}px`,
           "--portrait-height": `${layout.portraitHeight}px`,
           "--portrait-shift": `${-offset * layout.portraitHeight}px`,
+          "--journal-cover-fade": `${JournalCoverFadeMilliseconds}ms`,
         } as CSSProperties
       }
     >
       <div className="character__desk" aria-hidden="true" />
-      <div className="character__portrait">
-        {character !== null &&
-          (hasPortrait ? (
-            <PortraitFigure
-              className="character__portrait-figure"
-              portraitKey={portraitKey(character.jobId, character.sex)}
-              height={layout.portraitHeight}
-              alt={`${character.name}（${character.jobName}）`}
-            />
-          ) : (
-            <span className="character__portrait-pending">立繪待補</span>
-          ))}
-      </div>
+      {/* 整頁一起捲：桌面上的東西黏著不動，手帳往上蓋過去 */}
+      <div ref={scroller} className="character__scroll" onScroll={apply}>
+        <div className="character__track">
+          <div className="character__fixed">
+            <div className="character__portrait">
+              {character !== null &&
+                (hasPortrait ? (
+                  <PortraitFigure
+                    className="character__portrait-figure"
+                    portraitKey={portraitKey(character.jobId, character.sex)}
+                    height={layout.portraitHeight}
+                    alt={`${character.name}（${character.jobName}）`}
+                  />
+                ) : (
+                  <span className="character__portrait-pending">立繪待補</span>
+                ))}
+            </div>
 
-      <RegistrationCard data={data} onOpenJobs={openJobs} />
-
-      <div className="character__tabs" role="tablist" aria-label="手帳">
-        {(
-          [
-            ["abilities", "能力"],
-            ["skills", "技能"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            className="character__tab"
-            aria-selected={page === id}
-            onClick={() => setPage(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="character__purse" aria-label="持有金錢">
-        <img src={purse} alt="" />
-        <b>{data === null ? "" : formatNumber(data.character.money)}</b>
-      </div>
-
-      <div className="character__journal">
-        {/* 換分頁時重新掛載，捲動從頂端開始 */}
-        <div key={page} className="character__page">
-          {data === null && (
-            <div className="character__blank" aria-hidden="true">
-              {Array.from({ length: 8 }, (_, index) => (
-                <i key={index} />
+            <RegistrationCard data={data} onOpenJobs={openJobs} />
+          </div>
+          <div className="character__fixed character__fixed--front">
+            <BackButton label="城鎮" onClick={onBack} />
+          </div>
+          <div className="character__book">
+            <div className="character__tabs" role="tablist" aria-label="手帳">
+              {(
+                [
+                  ["abilities", "能力"],
+                  ["skills", "技能"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className="character__tab"
+                  aria-selected={page === id}
+                  onClick={() => setPage(id)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          )}
-          {data !== null && page === "abilities" && (
-            <AbilitiesPage
-              data={data}
-              onOpenStatDetail={openStatDetail}
-              onAskSignOut={() => setAskingSignOut(true)}
-            />
-          )}
-          {data !== null && page === "skills" && (
-            <SkillsPage jobs={data.skills.jobs} onLearn={(skill, job) => void learn(skill, job)} />
-          )}
+            <div className="character__journal">
+              {/* 換分頁時重新掛載，捲動從頂端開始 */}
+              <div key={page} ref={journalPage} className="character__page" onScroll={followPage}>
+                {data === null && (
+                  <div className="character__blank" aria-hidden="true">
+                    {Array.from({ length: 8 }, (_, index) => (
+                      <i key={index} />
+                    ))}
+                  </div>
+                )}
+                {data !== null && page === "abilities" && (
+                  <AbilitiesPage
+                    data={data}
+                    onOpenStatDetail={openStatDetail}
+                    onAskSignOut={() => setAskingSignOut(true)}
+                  />
+                )}
+                {data !== null && page === "skills" && (
+                  <SkillsPage
+                    jobs={data.skills.jobs}
+                    money={data.character.money}
+                    journal={slide}
+                    onLearn={(skill, job) => void learn(skill, job)}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+          <div ref={spacer} className="character__rest" />
         </div>
       </div>
-
-      <BackButton label="城鎮" onClick={onBack} />
 
       <div
         className={`jobs${jobsOpen ? " jobs--open" : ""}`}

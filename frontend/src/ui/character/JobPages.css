@@ -699,14 +699,50 @@
   filter: grayscale(0.85);
 }
 
-.job-detail__reason {
-  align-self: center;
-  padding: 2px 10px;
-  border-radius: 10px;
-  background: rgb(var(--job-pit-rgb) / 0.7);
+/* 轉職鈕下沒達成的條件：一項一行，放不下時「目前」折到下一行靠右 */
+.job-detail__unmet {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 5px;
+  list-style: none;
+  color: var(--bonus-chip-text);
+  background: rgb(var(--job-pit-rgb) / 0.78);
+}
+
+.job-detail__unmet li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 7px;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.job-detail__unmet li + li {
+  border-top: 1px dashed rgb(var(--job-rim-rgb) / 0.3);
+}
+
+.job-detail__unmet i {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--job-unmet-mark);
+  background: var(--job-unmet-mark-bg);
+}
+
+.job-detail__unmet-value {
+  margin-left: auto;
+  font-size: 12px;
   color: var(--job-unmet-text);
-  font-size: 11px;
-  text-align: center;
+  white-space: nowrap;
 }
 
 /* 羊皮紙：撕邊頂條＋紙身，上移 30 蓋住立繪下緣 */
