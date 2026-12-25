@@ -288,20 +288,20 @@ public class JsonGameContentTests
 
         var expected = new Dictionary<string, JobDamage>
         {
-            ["job-6"] = Damage(new(1.2, 0, 0.4, 0), new(0.6, 0, 0.2, 0), 75, NormalAttack.Physical),
-            ["job-7"] = Damage(new(0, 0.65, 0, 0.15), new(0, 1.3, 0, 0.3), 70, NormalAttack.Magic),
-            ["job-8"] = Damage(new(0.6, 0, 1, 0), new(0.3, 0, 0.5, 0), 65, NormalAttack.Physical),
-            ["job-9"] = Damage(new(0, 0.3, 0, 0.5), new(0, 0.6, 0, 1), 70, NormalAttack.Magic),
-            ["job-10"] = Damage(new(1.5, 0, 0.3, 0), new(0.75, 0, 0.15, 0), 55, NormalAttack.Physical),
-            ["job-11"] = Damage(new(1.08, 0, 0, 0.27), new(0.6, 0, 0, 0.15), 85, NormalAttack.Physical),
-            ["job-12"] = Damage(new(0, 0.8, 0, 0.1), new(0, 1.6, 0, 0.2), 65, NormalAttack.Magic),
-            ["job-13"] = Damage(new(0, 0.55, 0, 0.3), new(0, 0.99, 0, 0.54), 80, NormalAttack.Magic),
-            ["job-14"] = Damage(new(0.5, 0, 1.2, 0), new(0.25, 0, 0.6, 0), 60, NormalAttack.Physical),
-            ["job-15"] = Damage(new(0.8, 0, 0.9, 0), new(0.08, 0, 0.09, 0), 75, NormalAttack.Both),
-            ["job-16"] = Damage(new(0, 0, 0.18, 0.33), new(0, 0, 0.42, 0.77), 70, NormalAttack.Both),
-            ["job-17"] = Damage(new(0, 0, 0.48, 0.54), new(0, 0, 0.32, 0.36), 70, NormalAttack.Both),
-            ["job-18"] = Damage(new(0.54, 0.54, 0, 0), new(0.54, 0.54, 0, 0), 70, NormalAttack.Both),
-            ["job-19"] = Damage(new(0, 0.6, 0.2, 0), new(0, 1.2, 0.4, 0), 70, NormalAttack.Magic),
+            ["job-6"] = Damage(new(1.2, 0, 0.4, 0), new(0, 0.6, 0, 0.2), 75, NormalAttack.Physical),
+            ["job-7"] = Damage(new(0.6, 0, 0.2, 0), new(0, 1.3, 0, 0.3), 70, NormalAttack.Magic),
+            ["job-8"] = Damage(new(0.6, 0, 1, 0), new(0, 0.6, 0, 0.2), 65, NormalAttack.Physical),
+            ["job-9"] = Damage(new(0, 0, 0.3, 0.5), new(0, 0.6, 0, 1), 70, NormalAttack.Magic),
+            ["job-10"] = Damage(new(1.5, 0, 0.3, 0), new(0, 0.6, 0, 0.2), 55, NormalAttack.Physical),
+            ["job-11"] = Damage(new(1.1, 0, 0, 0.3), new(0, 0.3, 0, 0.6), 85, NormalAttack.Physical),
+            ["job-12"] = Damage(new(0.6, 0, 0.2, 0), new(0, 1.6, 0, 0.2), 65, NormalAttack.Magic),
+            ["job-13"] = Damage(new(0.5, 0, 0, 0.2), new(0, 1, 0, 0.5), 80, NormalAttack.Magic),
+            ["job-14"] = Damage(new(0.5, 0, 1.2, 0), new(0, 0.6, 0, 0.2), 60, NormalAttack.Physical),
+            ["job-15"] = Damage(new(0.8, 0, 0.9, 0), new(0, 0.6, 0, 0.2), 75, NormalAttack.Physical),
+            ["job-16"] = Damage(new(0, 0, 0.4, 0.2), new(0, 0.6, 0, 1.1), 70, NormalAttack.Magic),
+            ["job-17"] = Damage(new(0, 0, 0.9, 0.7), new(0, 0.2, 0, 0.5), 70, NormalAttack.Physical),
+            ["job-18"] = Damage(new(1, 0, 0.2, 0), new(0, 1, 0, 0.2), 70, NormalAttack.Both),
+            ["job-19"] = Damage(new(0.2, 0, 0.4, 0), new(0, 1.2, 0.4, 0), 70, NormalAttack.Magic),
         };
 
         Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));

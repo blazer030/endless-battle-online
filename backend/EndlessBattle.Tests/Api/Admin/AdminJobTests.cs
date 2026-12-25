@@ -106,7 +106,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""{"physicalWeights":{"strength":0,"intelligence":0,"agility":0.18,"spirit":0.33},"magicWeights":{"strength":0,"intelligence":0,"agility":0.42,"spirit":0.77},"stability":70,"normalAttack":"Both"}"""),
+            JsonNode.Parse("""{"physicalWeights":{"strength":0,"intelligence":0,"agility":0.4,"spirit":0.2},"magicWeights":{"strength":0,"intelligence":0.6,"agility":0,"spirit":1.1},"stability":70,"normalAttack":"Magic"}"""),
             minstrel!["damage"]));
 
         minstrel["damage"]!["stability"] = 80;
@@ -119,7 +119,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Contains("\"stability\": 80", changed);
     }
 
-    // 規格 content-draft「A job's normal attack round-trips」：吟遊詩人的普通攻擊是兩面，不改就存檔那一行不變
+    // 規格 content-draft「A job's normal attack round-trips」：元素劍士的普通攻擊是兩面，不改就存檔那一行不變
     [Fact]
     public async Task Normal_attack_round_trips()
     {
@@ -128,10 +128,10 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
 
-        var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", minstrel, CancellationToken);
+        var elementalSwordsman = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-18", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-18", elementalSwordsman, CancellationToken);
 
-        Assert.Equal("Both", minstrel!["damage"]!["normalAttack"]!.GetValue<string>());
+        Assert.Equal("Both", elementalSwordsman!["damage"]!["normalAttack"]!.GetValue<string>());
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
     }
