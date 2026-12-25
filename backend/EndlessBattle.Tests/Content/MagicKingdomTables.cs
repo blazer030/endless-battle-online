@@ -65,7 +65,7 @@ internal static class MagicKingdomTables
         // 幻獸森林
         [8] = new(
             "26-30",
-            26,
+            24,
             """
             monster-1054 迷途幼獸 0
             monster-1055 長腿走鳥 5
@@ -97,7 +97,7 @@ internal static class MagicKingdomTables
         // 天空之城
         [12] = new(
             "31-35",
-            31,
+            27,
             """
             monster-1064 雲端哨鳥 5
             monster-1065 城門衛士 1
@@ -126,7 +126,7 @@ internal static class MagicKingdomTables
         // 最果之島
         [15] = new(
             "36-40",
-            36,
+            30,
             """
             monster-1074 沙灘毛蟹 2
             monster-1075 淺灘鱷 2
