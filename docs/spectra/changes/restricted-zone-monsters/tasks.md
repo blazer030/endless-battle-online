@@ -26,7 +26,7 @@
 
 ## 7. 文件
 
-- [ ] 7.1 [after: 6.1] 規格「Custom content without an original counterpart is kept」：`docs/research/wog45/gaps.md` 的保留的自訂內容列出 monster-1174～1211 與 skill-1065～1087 及原因，並照 design「移出的紀錄怎麼記」在末日王城那一節之後加「禁區怪物重做移出的紀錄」（條列 58 隻舊怪編號）。先在讀 `gaps.md` 的既有測試旁加情境「The restricted zone monsters are listed as kept custom content」的測試（先紅）再改文件。驗證：該測試綠、`dotnet test` 全綠。
+- [x] 7.1 [after: 6.1] 規格「Custom content without an original counterpart is kept」：`docs/research/wog45/gaps.md` 的保留的自訂內容列出 monster-1174～1211 與 skill-1065～1087 及原因，並照 design「移出的紀錄怎麼記」在末日王城那一節之後加「禁區怪物重做移出的紀錄」（條列 58 隻舊怪編號）。先在讀 `gaps.md` 的既有測試旁加情境「The restricted zone monsters are listed as kept custom content」的測試（先紅）再改文件。驗證：該測試綠、`dotnet test` 全綠。
 
 ## 8. 收尾
 
