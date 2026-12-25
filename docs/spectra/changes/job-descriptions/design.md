@@ -33,6 +33,18 @@
 
 `jobTexts.test.ts` 現在把幾個職業的舊介紹整句寫死。改成：每個已開放職業都有非空的介紹、咒術師與元素劍士等規格有列全文的照規格、吟遊詩人不含「舞者」、格鬥家不含「武術家」。
 
+### 建角介紹冊的技能區往下移
+
+EBO-design 的回報：新介紹在 390 寬是 3～4 行（樂手 4 行最長），原位置的「成長」會壓到「補正」；稿把技能區（稿上的 `.cr-skw`）的 `top` 從 216px 改成 250px。最矮 624 時四個一階職業都不重疊，技能清單只露出一招多、其餘在清單內捲動。角色頁職業詳情（最長的咒術師 4 行）版位不用改。
+
+## Design Source
+
+設計成品 Y1nSuzweihhZm9NQEbZSts，版本 1798233806-1606（TitleFit 建角介紹冊、CharacterFit 職業詳情）；沒有 `.dc.html`。看稿（在 `.design-work` 下，`S=../.claude/skills/ebo-canvas/scripts`）：`python3 $S/canvas.py play TitleFit -c fit/src -o tf -s "this.startView = 'title'=>this.startView = 'book'" && python3 $S/canvas.py shot tf --size 2690x970`
+
+| 項目 | 值 |
+| --- | --- |
+| 建角介紹冊技能區的 top | 216px → 250px |
+
 ## Risks / Trade-offs
 
 - 新介紹比舊的長兩三倍，顯示介紹的地方（職業詳情、建角的職業選擇）可能要多幾行；實機確認 390×624 沒有溢出或蓋到其他東西，放不下就回報，不自行截字。
