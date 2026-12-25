@@ -88,6 +88,45 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         Assert.Null(await ReadRawColumnAsync("refine_bonus", id));
     }
 
+    // 一格賣光、兩格部分，沒列到的不動；整批只讀一次、寫一次
+    [Fact]
+    public async Task Inventory_SetQuantities_UpdatesAndRemovesInOneSave()
+    {
+        var characterId = await CreateCharacterAsync();
+        var supply = await AddInventoryAsync(characterId, Plain("test-supply", 30));
+        var sword = await AddInventoryAsync(characterId, Plain("test-sword"));
+        var ore = await AddInventoryAsync(characterId, Plain("test-ore", 7));
+        var untouched = await AddInventoryAsync(characterId, Plain("test-ore", 5));
+        await using var context = database.CreateDbContext();
+        var saves = 0;
+        context.SavedChanges += (_, _) => saves++;
+
+        await new InventoryRepository(context, TestGameContent.Instance).SetQuantitiesAsync(
+            characterId, new Dictionary<long, int> { [supply] = 20, [sword] = 0, [ore] = 3 }, CancellationToken);
+
+        Assert.Equal(
+            [(supply, 20), (ore, 3), (untouched, 5)],
+            (await ListInventoryAsync(characterId)).Select(entry => (entry.Id, entry.Quantity)));
+        Assert.Equal(1, saves);
+    }
+
+    // 有一格不是這個角色的：整批都不寫
+    [Fact]
+    public async Task Inventory_SetQuantities_RejectsAnotherCharactersItem()
+    {
+        var characterId = await CreateCharacterAsync();
+        var other = await CreateCharacterAsync();
+        var own = await AddInventoryAsync(characterId, Plain("test-supply", 30));
+        var foreign = await AddInventoryAsync(other, Plain("test-supply", 9));
+        await using var context = database.CreateDbContext();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new InventoryRepository(context, TestGameContent.Instance).SetQuantitiesAsync(
+            characterId, new Dictionary<long, int> { [own] = 1, [foreign] = 1 }, CancellationToken));
+
+        Assert.Equal(30, Assert.Single(await ListInventoryAsync(characterId)).Quantity);
+        Assert.Equal(9, Assert.Single(await ListInventoryAsync(other)).Quantity);
+    }
+
     [Fact]
     public async Task Equipment_SetSlot_SwapsInventoryId()
     {

@@ -41,6 +41,26 @@ public sealed class InventoryRepository(EndlessBattleDbContext context, IGameCon
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetQuantitiesAsync(long characterId, IReadOnlyDictionary<long, int> quantities, CancellationToken cancellationToken)
+    {
+        var ids = quantities.Keys.ToList();
+        var rows = await context.CharacterInventories
+            .Where(row => row.CharacterId == characterId && ids.Contains(row.Id))
+            .ToListAsync(cancellationToken);
+        if (rows.Count < ids.Count)
+        {
+            throw new InvalidOperationException("道具不屬於此角色");
+        }
+
+        foreach (var row in rows)
+        {
+            row.Quantity = quantities[row.Id];
+        }
+
+        context.CharacterInventories.RemoveRange(rows.Where(row => row.Quantity == 0));
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task UpdateEnhancementAsync(
         long characterId, long id, int refineLevel, StatBonus refineBonus, IReadOnlyList<SocketedStone> sockets, int holes,
         CancellationToken cancellationToken)

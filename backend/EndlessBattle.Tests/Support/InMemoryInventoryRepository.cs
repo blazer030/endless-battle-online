@@ -13,7 +13,7 @@ public sealed class InMemoryInventoryRepository(List<string>? log = null) : IInv
     // 由 InMemoryEquipmentRepository 設定
     public Func<long, bool> IsEquipped { get; set; } = _ => false;
 
-    // 依序記錄寫入：add:<itemId>、quantity:<id>、enhance:<id>、remove:<id>；傳入 log 時與其他 repository 共用
+    // 依序記錄寫入：add:<itemId>、quantity:<id>、quantities:<id>,<id>…、enhance:<id>、remove:<id>；傳入 log 時與其他 repository 共用
     public List<string> Writes { get; } = log ?? [];
 
     // 設為 add、quantity、enhance 或 remove 時，該種寫入一律丟 InvalidOperationException，模擬資料庫寫入失敗
@@ -40,6 +40,30 @@ public sealed class InMemoryInventoryRepository(List<string>? log = null) : IInv
         ThrowIfFailing("quantity");
         rows[id] = (characterId, Find(characterId, id) with { Quantity = quantity });
         Writes.Add($"quantity:{id}");
+        return Task.CompletedTask;
+    }
+
+    public Task SetQuantitiesAsync(long characterId, IReadOnlyDictionary<long, int> quantities, CancellationToken cancellationToken)
+    {
+        ThrowIfFailing("quantity");
+        foreach (var (id, quantity) in quantities)
+        {
+            var entry = Find(characterId, id);
+            if (quantity > 0)
+            {
+                rows[id] = (characterId, entry with { Quantity = quantity });
+            }
+            else if (IsEquipped(id))
+            {
+                throw new InvalidOperationException("外鍵：道具仍在裝備欄");
+            }
+            else
+            {
+                rows.Remove(id);
+            }
+        }
+
+        Writes.Add($"quantities:{string.Join(",", quantities.Keys)}");
         return Task.CompletedTask;
     }
 

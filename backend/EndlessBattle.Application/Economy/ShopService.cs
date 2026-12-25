@@ -74,18 +74,9 @@ public sealed class ShopService(
 
             var income = Shop.SellPriceOfBatch(sales, state.Bag, content.GetItem);
             await characters.UpdateAsync(character with { Money = character.Money + income }, cancellationToken);
-            foreach (var (inventoryId, quantity) in sales)
-            {
-                var left = state.Bag.First(entry => entry.Id == inventoryId).Quantity - quantity;
-                if (left > 0)
-                {
-                    await inventory.UpdateQuantityAsync(character.Id, inventoryId, left, cancellationToken);
-                }
-                else
-                {
-                    await inventory.RemoveAsync(character.Id, inventoryId, cancellationToken);
-                }
-            }
+            var held = state.Bag.ToDictionary(entry => entry.Id, entry => entry.Quantity);
+            await inventory.SetQuantitiesAsync(
+                character.Id, sales.ToDictionary(sale => sale.InventoryId, sale => held[sale.InventoryId] - sale.Quantity), cancellationToken);
 
             return await inventoryService.GetAsync(accountId, cancellationToken);
         }, cancellationToken);

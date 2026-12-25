@@ -11,6 +11,9 @@ public interface IInventoryRepository
 
     Task UpdateQuantityAsync(long characterId, long id, int quantity, CancellationToken cancellationToken);
 
+    // 一次寫入多格的新數量（背包編號 → 數量），數量 0 的那格移除
+    Task SetQuantitiesAsync(long characterId, IReadOnlyDictionary<long, int> quantities, CancellationToken cancellationToken);
+
     Task UpdateEnhancementAsync(
         long characterId, long id, int refineLevel, StatBonus refineBonus, IReadOnlyList<SocketedStone> sockets, int holes,
         CancellationToken cancellationToken);

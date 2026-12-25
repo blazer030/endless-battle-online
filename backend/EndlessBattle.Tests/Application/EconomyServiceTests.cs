@@ -265,6 +265,21 @@ public class EconomyServiceTests
         Assert.Equal([("test-supply", 20)], view.Bag.SelectMany(bag => bag.Items).Select(item => (item.Entry.ItemId, item.Entry.Quantity)));
     }
 
+    // 規格 bag-actions：一次請求的扣除一起寫入，不是每筆各存一次
+    [Fact]
+    public async Task SellBatchAsync_WritesTheBagOnce()
+    {
+        var character = await AddCharacterAsync();
+        var supply = await GiveAsync(character, "test-supply", 30);
+        var sword = await GiveAsync(character, "test-wooden-sword");
+        var ore = await GiveAsync(character, "test-cheap-ore", 7);
+        inventory.Writes.Clear();
+
+        await shop.SellBatchAsync(AccountId, [new(supply, 10), new(sword, 1), new(ore, 7)], CancellationToken);
+
+        Assert.Equal([$"quantities:{supply},{sword},{ore}"], inventory.Writes);
+    }
+
     [Fact]
     public async Task SellBatchAsync_OneRefusedEntry_ChangesNothing()
     {
