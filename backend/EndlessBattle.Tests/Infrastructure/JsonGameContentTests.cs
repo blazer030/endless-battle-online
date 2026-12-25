@@ -2246,10 +2246,10 @@ public class JsonGameContentTests
     {
         string[] removed =
         [
-            "item-1853", "item-1854", "item-1856", "item-1857", "item-1858",
+            .. Enumerable.Range(1853, 8).Select(number => $"item-{number}"),
             .. Enumerable.Range(2239, 16).Select(number => $"item-{number}"),
         ];
-        Assert.Equal(21, removed.Length);
+        Assert.Equal(24, removed.Length);
         Assert.DoesNotContain("ProficiencyBook", File.ReadAllText(Path.Combine(ShippedContentDirectory, "items.json")));
 
         var content = JsonGameContent.Load(ShippedContentDirectory);
@@ -2640,6 +2640,18 @@ public class JsonGameContentTests
 
         Assert.Contains("region-egg-1", exception.Message);
         Assert.Contains("地區 2", exception.Message);
+    }
+
+    // 規格 unused-materials「Every reference resolves」：地點掉落指到不存在的道具，載入就擋下
+    // （怪物掉落見 Monster_RejectsUnknownDropItem，配方見 Recipes_RejectUnknownItem，兌換見 HonourShop_RejectUnknownItem）
+    [Fact]
+    public void Load_RejectsAPlaceDroppingAnUnknownItem()
+    {
+        var exception = EditedTestContent.Rejected(("world.json", world =>
+            world["places"]!.AsArray().Single(place => (int?)place!["id"] == 1)!["drops"] = JsonNode.Parse("""[{ "itemId": "ghost-item", "dropRarity": 5 }]""")));
+
+        Assert.Contains("ghost-item", exception.Message);
+        Assert.Contains("地區 1", exception.Message);
     }
 
     // 怪物的掉落不能放任何地區蛋：測試寒狼掉測試平原的蛋
@@ -3389,6 +3401,17 @@ public class JsonGameContentTests
             mercenaries: ReplaceOnce(ValidMercenaryList, "\"moneyPercent\": 50", $"\"moneyPercent\": {percent}"));
         Assert.Contains("hireling", message);
         Assert.Contains("moneyPercent", message);
+    }
+
+    [Theory]
+    [InlineData("\"itemId\": \"ore\"")]
+    [InlineData("\"itemId\": \"badge\", \"quantity\": 2")]
+    public void HonourShop_RejectUnknownItem(string validField)
+    {
+        var message = CompanionRejection(exchanges: ReplaceOnce(ValidExchangeList, validField, validField.Replace("ore", "phantom").Replace("badge", "phantom")));
+
+        Assert.Contains("swap-ore", message);
+        Assert.Contains("phantom", message);
     }
 
     [Fact]
