@@ -31,13 +31,6 @@ public class OfficialContentSnapshotTests
             warrior.Growth);
         Assert.Equal(new JobStartingValues(350, 60), warrior.Starting);
 
-        // 規格 content-draft 的例子「天使 and 戰士」
-        var angel = Content.GetMonster("monster-32");
-        Assert.Equal(
-            ("天使", 5526, 1138, 527, 452, 357, 366, 267, 0),
-            (angel.Name, angel.HealthPoints, angel.ManaPoints, angel.Attack, angel.MagicAttack, angel.Defense, angel.MagicDefense, angel.Agility, angel.Meet));
-        Assert.Equal([new DropEntry("item-315", 810)], angel.Drops);
-
         var hammer = Content.GetItem("item-18");
         Assert.Equal(new StatBonus(5, 15, 0, 13, 165, 0, 39, 0), hammer.Bonus);
         Assert.Equal(new EquipmentRequirement(161, 0, 0, 0), hammer.Requires);

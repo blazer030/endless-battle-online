@@ -551,20 +551,20 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminMonster_StatedRarityIsWrittenAndReadBack()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var monster = await GetMonsterAsync(client, "monster-13");
+        var monster = await GetMonsterAsync(client, "test-wolf");
         monster["rarity"] = "Rare";
         monster["hatchable"] = false;
 
-        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-13", monster, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-wolf", monster, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var entry = JsonNode.Parse(ReadDraft(directories, "monsters.json"))!["monsters"]!.AsArray()
-            .Single(node => (string?)node!["id"] == "monster-13")!;
+            .Single(node => (string?)node!["id"] == "test-wolf")!;
         Assert.Equal(("Rare", false), ((string)entry["rarity"]!, (bool)entry["hatchable"]!));
-        var saved = await GetMonsterAsync(client, "monster-13");
+        var saved = await GetMonsterAsync(client, "test-wolf");
         Assert.Equal(("Rare", false), ((string)saved["effectiveRarity"]!, (bool)saved["effectiveHatchable"]!));
     }
 

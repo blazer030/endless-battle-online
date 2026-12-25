@@ -138,23 +138,7 @@ describe("real content", () => {
     const items = tableOf(tables, "items")
 
     expect(monsters.headers).toEqual(expect.arrayContaining(["rarity", "hatchable"]))
-    expect(rowWhere(monsters, "id", "monster-13")[column(monsters, "rarity")]).toBeNull()
     expect(rowWhere(items, "id", "region-egg-3")[column(items, "eggPlaceId")]).toBe(3)
-  })
-
-  // 規格 content-draft「A rarity typed in the sheet」
-  test("FromTables_TypedRarityRewritesOnlyThatMonster", () => {
-    const tables = toTables(realFiles)
-    const monsters = tableOf(tables, "monsters")
-    rowWhere(monsters, "id", "monster-13")[column(monsters, "rarity")] = "Rare"
-
-    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
-
-    const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
-    expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"id": "monster-13"')
-    expect(changed[0]).toContain('"rarity": "Rare"')
-    expect(changed[0]).not.toContain("hatchable")
   })
 
   // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
@@ -242,6 +226,22 @@ describe("made-up content", () => {
     const changed = changedLines(sheetFiles.get("encounters.json") ?? "", after)
     expect(changed).toHaveLength(1)
     expect(changed[0]).toContain('"minimumStars": 3')
+  })
+
+  // 規格 content-draft「A rarity typed in the sheet」
+  test("FromTables_TypedRarityRewritesOnlyThatMonster", () => {
+    const tables = toTables(sheetFiles)
+    const monsters = tableOf(tables, "monsters")
+    expect(rowWhere(monsters, "id", "dragon")[column(monsters, "rarity")]).toBeNull()
+    rowWhere(monsters, "id", "dragon")[column(monsters, "rarity")] = "Rare"
+
+    const after = fromTables(tables, sheetFiles).get("monsters.json") ?? ""
+
+    const changed = changedLines(sheetFiles.get("monsters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"id": "dragon"')
+    expect(changed[0]).toContain('"rarity": "Rare"')
+    expect(changed[0]).not.toContain("hatchable")
   })
 
   test("FromTables_ChangedCellRewritesOnlyThatRecord", () => {
