@@ -151,6 +151,16 @@ public class DoomKingdomStructureTests
             .Except(Content.AllMonsters.Select(monster => monster.Id)));
     }
 
+    // 規格 wog-content-import「The doom kingdom monsters are listed as kept custom content」
+    [Fact]
+    public void Monsters_and_skills_are_listed_as_kept_custom_content()
+    {
+        var gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
+        var kept = gaps[gaps.IndexOf("## 保留的自訂內容", StringComparison.Ordinal)..];
+
+        Assert.All(Redesigned.Keys.SelectMany(MonsterIdsOf).Concat(SkillIds), id => Assert.Contains($"`{id}`", kept));
+    }
+
     // 規格「Merged drop rarity」的例子：三隻怪，其中兩隻掉同一種道具（500、1000）→ 3 ÷ 0.003 = 1000
     [Fact]
     public void Merged_drop_rarity()
