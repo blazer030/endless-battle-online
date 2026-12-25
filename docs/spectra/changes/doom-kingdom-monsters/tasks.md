@@ -19,7 +19,7 @@
 
 ## 5. 久遠戰場：Lv 33～37
 
-- [ ] 5.1 [after: 4.1] 地點 6 換成 monster-1144～1153，做法與 4.1 相同：加 10 隻怪、14 列遭遇列、8 列技能列、建議等級 71～75；移除 25 隻舊怪與牠們的遭遇列、技能列；monster-1153 帶指定舊稀有怪的掉落，其餘併進地點 6 的掉落表。規格「No depot or bank」改過的情境「Monster drop replaced」：背包擴充券不再由 monster-399 掉，改在地點 6 的掉落表（`dropRarity` 8880，design「其餘舊怪的掉落併成地點的掉落表」），`ItemTableTests` 對應的測試照改過的情境更新。先在 `DoomKingdomStructureTests` 開地點 6 的案例（先紅）。驗證：地點 6 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 245、380、223。
+- [x] 5.1 [after: 4.1] 地點 6 換成 monster-1144～1153，做法與 4.1 相同：加 10 隻怪、14 列遭遇列、8 列技能列、建議等級 71～75；移除 25 隻舊怪與牠們的遭遇列、技能列；monster-1153 帶指定舊稀有怪的掉落，其餘併進地點 6 的掉落表。規格「No depot or bank」改過的情境「Monster drop replaced」：背包擴充券不再由 monster-399 掉，改在地點 6 的掉落表（`dropRarity` 8880，design「其餘舊怪的掉落併成地點的掉落表」），`ItemTableTests` 對應的測試照改過的情境更新。先在 `DoomKingdomStructureTests` 開地點 6 的案例（先紅）。驗證：地點 6 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 245、380、223。
 
 ## 6. 失落古船：Lv 34～38
 

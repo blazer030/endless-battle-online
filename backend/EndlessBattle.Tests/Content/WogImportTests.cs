@@ -52,7 +52,8 @@ public class WogImportTests
     private static IEnumerable<string> DoomKingdomRemovedMonsters =>
         new[] {
             141, 142, 143, 144, 145, 146, 147, 148, 159, 165, 228, 290, 323, 327,
-            13, 40, 41, 42, 43, 44, 45, 53, 55, 65, 66, 67, 190, 225 }.Select(number => $"monster-{number}");
+            13, 40, 41, 42, 43, 44, 45, 53, 55, 65, 66, 67, 190, 225,
+            32, 46, 52, 54, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 108, 109, 110, 191, 270, 399, 402, 405 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {

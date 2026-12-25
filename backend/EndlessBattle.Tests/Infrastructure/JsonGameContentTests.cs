@@ -2633,7 +2633,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.All([6, 14, 17, 18, 19, 20, 21], placeId => Assert.Single(content.GetPlace(placeId).Drops));
+        Assert.All([14, 17, 18, 19, 20, 21], placeId => Assert.Single(content.GetPlace(placeId).Drops));
         Assert.Equal(
             content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
             content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());

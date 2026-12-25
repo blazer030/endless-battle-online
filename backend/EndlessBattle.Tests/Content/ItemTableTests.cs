@@ -59,12 +59,13 @@ public partial class ItemTableTests
         Assert.DoesNotContain(Content.AllItems, item => item.Consumable.ToString() == "DepotExpansion");
     }
 
-    // 規格 bag-capacity「No depot or bank」：原本掉 5 格倉庫櫃的兩隻怪改掉背包擴充券；monster-399 照舊，
-    // monster-409 移出後由最果之島掉（魔法王國怪物重做）
+    // 規格 bag-capacity「No depot or bank」：原本掉 5 格倉庫櫃的兩隻怪改掉背包擴充券；兩隻都隨怪物重做移出，
+    // 改由所在的地點掉：monster-399 是久遠戰場、monster-409 是最果之島
     [Fact]
     public void Tickets_DropInsteadOfCabinets()
     {
-        Assert.Contains(new DropEntry("bag-expansion-ticket", 370), Content.GetMonster("monster-399").Drops);
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Id is "monster-399" or "monster-409");
+        Assert.Contains(new DropEntry("bag-expansion-ticket", 8880), Content.GetPlace(6).Drops);
         Assert.Contains(new DropEntry("bag-expansion-ticket", 7030), Content.GetPlace(15).Drops);
         Assert.DoesNotContain(
             Content.AllMonsters.SelectMany(monster => monster.Drops).Concat(Content.AllPlaces.SelectMany(place => place.Drops)),
