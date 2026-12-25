@@ -8,10 +8,10 @@
 
 - [x] 2.1 `monsters.json` 的 80 筆照 design.md「內容要寫的數值」改（規格「A later place never has a lower level 1 baseline」；設計「每個地點一組 Lv 1 基準：同一個大區每個地點高 2%，進新大區高 10%」「怪物的 Lv 1 數值＝地點基準 × 定位倍率」「傷害、護甲、四項能力寫到一位小數」「經驗與金錢是原本遇到時的 1.5 倍」「蠻荒邊境的解放門檻跟著目標怪的新等級」；`monster-skills.json` 與 `skills.json` 不動，見設計「怪物技能不改」），`encounters.json` 這 80 隻的 115 列照 Implementation Contract 的規則減等級，`world.json` 的 `jungle` 解放門檻改成 38、52、69；三個檔同一個 commit。驗證：1.1、1.2 的測試轉綠、全部測試綠；`git diff --stat` 只有這三個內容檔；用腳本或 jq 確認 80 筆以外的怪、115 列以外的遭遇列沒有差異。 [after: 1.3]
 - [x] 2.2 重存平衡報告基準（`PUT /admin/reports/baseline`），比對 design.md Implementation Contract 的對照數字：八個地點平均勝率 ≥ 0.99、每小時經驗與能撐的回合和對照值差 1% 以內、其他 13 個地點的格子不變；不符就回報、不自行調數值。 [after: 2.1]
-- [ ] 2.3 內容改成現在這份設計的值（2.1 是照這個變更較早的表做的，commit cdd8cc4f；使用者之後把幅度定在 Lv 1 數值上）：`monsters.json` 的 80 筆等於 design.md「內容要寫的數值」（規格「A later place never has a lower level 1 baseline」；設計「每個地點一組 Lv 1 基準：大區內頭尾 1.25 倍，每個大區是前一個的 1.5 倍」「經驗與金錢是原本遇到時的 1.5 倍」），`encounters.json` 這 80 隻的 115 列等級等於規格兩張分區等級表（base 21、22、23、24、26、27、28、29；設計「同一個大區的地點隔 1 級、進新大區多 2 級，建議等級不動」；規格「Wild frontier monsters are met at levels 26 to 33」），`world.json` 的 `jungle` 解放門檻是 38、52、69；測試裡各地點 base 的期望值跟著換；三個內容檔同一個 commit。驗證：全部測試綠；與 commit a8c0b022 的內容相比，80 筆以外的怪、115 列以外的遭遇列、`jungle` 三個門檻以外的 world.json 都沒有差異。 [after: 2.2]
-- [ ] 2.4 重存平衡報告基準，比對 design.md Implementation Contract 的「改後」數字：八個地點平均勝率 ≥ 0.99、每小時經驗與能撐的回合差 1% 以內、其他 13 個地點的格子與 commit a8c0b022 的基準相同；不符就回報、不自行調數值。 [after: 2.3]
+- [x] 2.3 內容改成現在這份設計的值（2.1 是照這個變更較早的表做的，commit cdd8cc4f；使用者之後把幅度定在 Lv 1 數值上）：`monsters.json` 的 80 筆等於 design.md「內容要寫的數值」（規格「A later place never has a lower level 1 baseline」；設計「每個地點一組 Lv 1 基準：大區內頭尾 1.25 倍，每個大區是前一個的 1.5 倍」「經驗與金錢是原本遇到時的 1.5 倍」），`encounters.json` 這 80 隻的 115 列等級等於規格兩張分區等級表（base 21、22、23、24、26、27、28、29；設計「同一個大區的地點隔 1 級、進新大區多 2 級，建議等級不動」；規格「Wild frontier monsters are met at levels 26 to 33」），`world.json` 的 `jungle` 解放門檻是 38、52、69；測試裡各地點 base 的期望值跟著換；三個內容檔同一個 commit。驗證：全部測試綠；與 commit a8c0b022 的內容相比，80 筆以外的怪、115 列以外的遭遇列、`jungle` 三個門檻以外的 world.json 都沒有差異。 [after: 2.2]
+- [x] 2.4 重存平衡報告基準，比對 design.md Implementation Contract 的「改後」數字：八個地點平均勝率 ≥ 0.99、每小時經驗與能撐的回合差 1% 以內、其他 13 個地點的格子與 commit a8c0b022 的基準相同；不符就回報、不自行調數值。 [after: 2.3]
 
 ## 3. 收尾
 
-- [ ] 3.1 `./scripts/check.sh` exit 0。 [after: 2.4]
+- [x] 3.1 `./scripts/check.sh` exit 0。 [after: 2.4]
 - [ ] 3.2 主 session 驗收：用產生腳本比對內容檔 80 筆、115 列、三個門檻與 design.md 完全一致；實機在蠻荒邊境打一個地點確認怪物等級與數值；更新機制頁。 [after: 3.1]
