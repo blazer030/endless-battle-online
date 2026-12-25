@@ -7,4 +7,4 @@
 ## 2. 驗收
 
 - [x] 2.1 [after: 1.3] `./scripts/check.sh` exit code 0，回報主 session。
-- [ ] 2.2 [after: 2.1] 主 session 實機確認：升等後下一場開打時 HP、SP 是滿的。
+- [x] 2.2 [after: 2.1] 主 session 實機確認：升等後下一場開打時 HP、SP 是滿的。
