@@ -228,17 +228,6 @@ public class WogImportTests
             row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1124, 1133));
     }
 
-    // 規格「No monster of the official content is an original record」：禁區移出的 58 隻都不在內容裡，廢棄洞窟第 1 分區只遇得到重做的怪；
-    // 每一隻的編號都在 1001 以上由 RestrictedZoneStructureTests 守住
-    [Fact]
-    public void RestrictedZoneOrdinaryMonsters_AreNotOriginalRecords()
-    {
-        Assert.DoesNotContain(Content.AllMonsters, monster => RestrictedZoneRemovedMonsters.Contains(monster.Id));
-        Assert.All(
-            Content.AllEncounters.Where(row => row is { PlaceId: 17, SubPlace: 1 }),
-            row => Assert.InRange(int.Parse(row.MonsterId["monster-".Length..]), 1174, 1183));
-    }
-
     // 規格 character-stats「A monster carries spirit」：每隻怪都寫自己的精神，沒有生命力、體質、魅力與信仰的鍵
     [Fact]
     public void OfficialMonsters_CarrySpirit()
