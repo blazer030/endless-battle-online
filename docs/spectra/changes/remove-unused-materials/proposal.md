@@ -31,6 +31,7 @@
 - `wild-frontier-monsters`: 「Drops of the removed monsters stay obtainable in their place」加例外。
 - `doom-kingdom-monsters`: 「Drops of the removed doom kingdom monsters stay obtainable in their place」加例外。
 - `restricted-zone-monsters`: 「Drops of the removed restricted zone monsters stay obtainable in their place」加例外。
+- `wog-content-import`: 「Missions, monsters and recipes use the extended rules」的「其餘原版配方都匯入」加例外（這次的三條，以及先前隨倉庫移除、沒寫進例外的 recipe-168～170）。
 - `item-use`: 「No item gives proficiency or skill points」改成 24 本心得書都不在內容裡。
 - `bag-screen`: 「Item details」的材料情境換一個例子。
 
