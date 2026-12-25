@@ -114,6 +114,7 @@ public class PriestSkillsTests
     public void The_old_skills_stay_with_monsters_and_weapons()
     {
         Assert.NotNull(Content.GetSkill("skill-192"));
+        Assert.DoesNotContain(Content.AllMonsters, monster => monster.Skills.Any(skill => skill.Skill.Id == "skill-192"));
         Assert.Equal("skill-209", Content.AllItems.Single(item => item.Id == "item-1831").WeaponSkill?.SkillId);
     }
 

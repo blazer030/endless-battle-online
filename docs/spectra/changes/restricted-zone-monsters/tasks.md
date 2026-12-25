@@ -22,7 +22,7 @@
 
 ## 6. 黑曜神廟：Lv 40～44
 
-- [ ] 6.1 [after: 5.1] 地點 20 換成 monster-1204～1211，做法與 4.1 相同，差別是這個地點沒有分區：加 8 隻怪、8 列不寫分區的遭遇列（每列 Lv 40～44）、10 列技能列、建議等級 101～105；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1211 帶指定舊稀有怪（monster-398）的三項掉落，其餘併進地點 20 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 20 的案例（先紅；`Levels_per_sub_place` 要涵蓋沒有分區的寫法），並補上規格「Each restricted zone place has its redesigned monsters and one of them is rare」的 `No_original_monster_is_left`（每隻怪編號 1001 以上、都有遭遇列，遭遇列與技能列都指到存在的怪）。規格「Official content comes from the WOG 4.5 records」「Missions, monsters and recipes use the extended rules」「Monster and weapon skills are imported」「Four base stats」改過的情境在這裡由 `No_original_monster_is_left` 與既有測試守住，不另外釘個別的怪。驗證：四個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 211、301、147、技能 214。
+- [x] 6.1 [after: 5.1] 地點 20 換成 monster-1204～1211，做法與 4.1 相同，差別是這個地點沒有分區：加 8 隻怪、8 列不寫分區的遭遇列（每列 Lv 40～44）、10 列技能列、建議等級 101～105；移除 15 隻舊怪與牠們的遭遇列、技能列；monster-1211 帶指定舊稀有怪（monster-398）的三項掉落，其餘併進地點 20 的掉落表。先在 `RestrictedZoneStructureTests` 開地點 20 的案例（先紅；`Levels_per_sub_place` 要涵蓋沒有分區的寫法），並補上規格「Each restricted zone place has its redesigned monsters and one of them is rare」的 `No_original_monster_is_left`（每隻怪編號 1001 以上、都有遭遇列，遭遇列與技能列都指到存在的怪）。規格「Official content comes from the WOG 4.5 records」「Missions, monsters and recipes use the extended rules」「Monster and weapon skills are imported」「Four base stats」改過的情境在這裡由 `No_original_monster_is_left` 與既有測試守住，不另外釘個別的怪。驗證：四個地點的結構檢查都綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 211、301、147、技能 214。
 
 ## 7. 文件
 

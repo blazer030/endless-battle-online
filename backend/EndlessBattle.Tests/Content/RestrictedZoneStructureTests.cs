@@ -77,6 +77,7 @@ public class RestrictedZoneStructureTests
         [17] = (1174, 10, 37, new(86, 90)),
         [18] = (1184, 10, 38, new(91, 95)),
         [19] = (1194, 10, 39, new(96, 100)),
+        [20] = (1204, 8, 40, new(101, 105)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
@@ -162,6 +163,18 @@ public class RestrictedZoneStructureTests
         Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
         Assert.All(monsters.SkipLast(1), monster => Assert.Empty(monster.Drops));
         Assert.NotEmpty(monsters[^1].Drops);
+    }
+
+    // 規格「No original monster is left」
+    [Fact]
+    public void No_original_monster_is_left()
+    {
+        var monsters = Content.AllMonsters.Select(monster => monster.Id).ToHashSet();
+        using var rows = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monster-skills.json")));
+
+        Assert.All(monsters, id => Assert.True(int.Parse(id["monster-".Length..]) >= 1001, id));
+        Assert.Equal(monsters.Order(), Content.AllEncounters.Select(row => row.MonsterId).Distinct().Order());
+        Assert.Subset(monsters, rows.RootElement.GetProperty("monsterSkills").EnumerateArray().Select(row => row.GetProperty("monsterId").GetString()!).ToHashSet());
     }
 
     // 規格「Merged drop rarity」的例子：三隻怪，其中兩隻掉同一種道具（500、1000）→ 3 ÷ 0.003 = 1000

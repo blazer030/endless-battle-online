@@ -1,20 +1,5 @@
 {
   "encounters": [
-    {"placeId": 20, "monsterId": "monster-384", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-385", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-386", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-387", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-388", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-389", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-390", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-391", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-392", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-393", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-394", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-395", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-396", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-397", "minimumLevel": 1, "maximumLevel": 1},
-    {"placeId": 20, "monsterId": "monster-398", "minimumLevel": 1, "maximumLevel": 1},
     {"placeId": 1, "subPlace": 1, "monsterId": "monster-1001", "minimumLevel": 1, "maximumLevel": 2},
     {"placeId": 1, "subPlace": 1, "monsterId": "monster-1002", "minimumLevel": 1, "maximumLevel": 2},
     {"placeId": 1, "subPlace": 2, "monsterId": "monster-1002", "minimumLevel": 2, "maximumLevel": 3},
@@ -307,6 +292,14 @@
     {"placeId": 19, "subPlace": 4, "monsterId": "monster-1200", "minimumLevel": 42, "maximumLevel": 43},
     {"placeId": 19, "subPlace": 3, "monsterId": "monster-1201", "minimumLevel": 41, "maximumLevel": 42},
     {"placeId": 19, "subPlace": 4, "monsterId": "monster-1202", "minimumLevel": 42, "maximumLevel": 43},
-    {"placeId": 19, "subPlace": 4, "monsterId": "monster-1203", "minimumLevel": 42, "maximumLevel": 43}
+    {"placeId": 19, "subPlace": 4, "monsterId": "monster-1203", "minimumLevel": 42, "maximumLevel": 43},
+    {"placeId": 20, "monsterId": "monster-1204", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1205", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1206", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1207", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1208", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1209", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1210", "minimumLevel": 40, "maximumLevel": 44},
+    {"placeId": 20, "monsterId": "monster-1211", "minimumLevel": 40, "maximumLevel": 44}
   ]
 }
