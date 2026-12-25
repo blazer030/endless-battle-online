@@ -24,9 +24,9 @@ No monster's `drops` and no place's `drops` in the official content SHALL name a
 
 | Monster | Drops before | Drops after |
 | --- | --- | --- |
-| `monster-32` 天使 | `item-315` 天使之息: 810, and four equipment drops (`item-816`, `item-1084`, `item-817`, `item-1085`) | `item-315` 天使之息: 810 |
-| `monster-13` 白蛇龍 | seven equipment drops | none |
-| `monster-205` 海星 | `item-389` 冰塊: 1458, `item-1257` 淵紅液體: 620, and equipment drops | `item-389` 冰塊: 1458, `item-1257` 淵紅液體: 620 |
+| `monster-349` 蝸牛巨獸 | `item-645` 能源魔石LV1: 200, and four equipment drops (`item-1345`, `item-859`, `item-1039`, `item-1796`) | `item-645` 能源魔石LV1: 200 |
+| `monster-370` 凝滯國王 | three equipment drops | none |
+| `monster-375` 月光皇族 | `item-1231` 魂殺魔石LV1: 220, `item-344` 鑽石: 770, `item-1860` 獸師心得書LV1: 650, and one equipment drop | `item-1231` 魂殺魔石LV1: 220, `item-344` 鑽石: 770, `item-1860` 獸師心得書LV1: 650 |
 
 #### Scenario: Winning gives no equipment
 

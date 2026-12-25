@@ -481,11 +481,11 @@ A job's `mainStat` SHALL be `Strength`, `Intelligence`, `Agility` or `Spirit`; s
 - **WHEN** the official content is loaded
 - **THEN** loading succeeds and no content file contains the keys `at`, `mat`, `df`, `mdf`, `str`, `smart`, `agi`, `hp`, `sp`, `hpMax`, `supplyHp`, `supplySp`, `jobExp`, `meet`, `topr` or `expPercent`
 
-##### Example: 天使 and 戰士
+##### Example: 蝸牛巨獸 and 戰士
 
 - **GIVEN** the official content after the rename
-- **WHEN** `monster-32` and `job-6` are read from the files
-- **THEN** `monster-32` has `"healthPoints": 5526, "manaPoints": 1138, "physicalDamage": 527, "magicDamage": 452, "physicalArmor": 357, "magicArmor": 366, "agility": 267, "encounterRate": 0` and a drop `{"itemId": "item-315", "dropRarity": 810}`, and `job-6` has `"mainStat": "Strength"`, growth `"strength": [2, 3]` and `"healthPoints": [40, 60]`, and start `{"healthPoints": 350, "manaPoints": 60}`
+- **WHEN** `monster-349` and `job-6` are read from the files
+- **THEN** `monster-349` has `"healthPoints": 4410, "manaPoints": 1699, "physicalDamage": 290, "magicDamage": 510, "physicalArmor": 320, "magicArmor": 420, "agility": 360, "encounterRate": 0` and a drop `{"itemId": "item-645", "dropRarity": 200}`, and `job-6` has `"mainStat": "Strength"`, growth `"strength": [2, 3]` and `"healthPoints": [40, 60]`, and start `{"healthPoints": 350, "manaPoints": 60}`
 
 #### Scenario: An abbreviated key is rejected
 
@@ -1545,8 +1545,8 @@ The admin monster record SHALL carry `rarity` (one of `Common`, `Uncommon`, `Rar
 
 #### Scenario: Stating a rarity
 
-- **WHEN** an editor sets `monster-13` to `rarity` "Rare" and `hatchable` false and saves
-- **THEN** the draft record of `monster-13` has `"rarity": "Rare"` and `"hatchable": false`, and reading it back reports the effective rarity Rare and not hatchable
+- **WHEN** an editor sets `monster-349` to `rarity` "Rare" and `hatchable` false and saves
+- **THEN** the draft record of `monster-349` has `"rarity": "Rare"` and `"hatchable": false`, and reading it back reports the effective rarity Rare and not hatchable
 
 #### Scenario: A mission monster cannot be made hatchable
 
@@ -1709,8 +1709,8 @@ tests:
 
 #### Scenario: A rarity typed in the sheet
 
-- **WHEN** the `rarity` cell of `monster-13` is set to Rare and the workbook is imported
-- **THEN** the record of `monster-13` in `monsters.json` gains `"rarity": "Rare"` and no other record changes
+- **WHEN** the `rarity` cell of `monster-349` is set to Rare and the workbook is imported
+- **THEN** the record of `monster-349` in `monsters.json` gains `"rarity": "Rare"` and no other record changes
 
 ---
 ### Requirement: Skill records carry the priest parts

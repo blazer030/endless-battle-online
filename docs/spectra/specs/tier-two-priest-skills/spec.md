@@ -24,7 +24,7 @@ The job `job-13` of the released content SHALL be named 祈禱師; its tier, par
 #### Scenario: Old skills stay with monsters and weapons
 
 - **WHEN** the released content is loaded
-- **THEN** `monster-202` still has `skill-198` and `item-1831` still has the weapon skill `skill-209`
+- **THEN** `monster-364` still has `skill-192` and `item-1831` still has the weapon skill `skill-209`
 
 ---
 ### Requirement: 聖光
