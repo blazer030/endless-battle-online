@@ -1945,6 +1945,11 @@
   flex: none;
 }
 
+/* 只用來一起停用，不影響排版 */
+.bag__controls {
+  display: contents;
+}
+
 /* 批次賣出：上半部變淡；外層不產生方塊，裡面各自定位照舊 */
 .bag__upper {
   display: contents;

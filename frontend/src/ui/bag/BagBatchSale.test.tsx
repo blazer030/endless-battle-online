@@ -297,6 +297,34 @@ test("BatchDialog_CancellingKeepsTheSelection", async () => {
   expect(cell("鋼劍")).toHaveAttribute("aria-pressed", "true")
 })
 
+// 規格 bag-screen「The controls behind the dialog cannot change the selection」
+test("BatchDialog_ControlsBehindAreInert", async () => {
+  await openDialog({ sellBatch: vi.fn().mockRejectedValue(new TypeError("offline")) })
+  const behind = () => [
+    cell("小補給藥劑"),
+    tab("武器"),
+    screen.getByRole("button", { name: /^全(不)?選$/ }),
+    screen.getByRole("button", { name: "城鎮" }),
+    inBar("取消"),
+    inBar("賣出"),
+  ]
+
+  for (const element of behind()) expect(element.closest("[inert]")).not.toBeNull()
+  expect(dialog().closest("[inert]")).toBeNull()
+
+  await confirmSale()
+  const failure = screen.getByRole("alertdialog")
+  expect(failure.closest("[inert]")).toBeNull()
+  fireEvent.click(within(failure).getByRole("button"))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.queryByRole("alertdialog")).toBeNull()
+
+  fireEvent.click(within(dialog()).getByRole("button", { name: "取消" }))
+  for (const element of behind()) expect(element.closest("[inert]")).toBeNull()
+})
+
 test("BatchDialog_TheRequestDoesNotReachTheServer", async () => {
   const api = await openDialog({ sellBatch: vi.fn().mockRejectedValue(new TypeError("offline")) })
 

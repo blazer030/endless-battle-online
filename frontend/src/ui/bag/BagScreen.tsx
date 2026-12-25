@@ -529,197 +529,213 @@ export const BagScreen = ({
         } as CSSProperties
       }
     >
-      <BackButton label="城鎮" onClick={onBack} />
-      <div className="bag__money" aria-label="持有金錢">
-        <img src={purse} alt="" />
-        <b>{data === null ? "" : formatNumber(data.character.money)}</b>
-      </div>
-      {/* 批次賣出時上半部只供參考，點不到也走不進去 */}
-      <div className="bag__upper" inert={batching}>
-        <h2 className="bag__title">
-          <i />
-          <span>裝備</span>
-          <i />
-        </h2>
+      {/* 批次確認視窗開著時，背後的控制項點不到也走不進去 */}
+      <div className="bag__controls" inert={batching && batchDialogOpen}>
+        <BackButton label="城鎮" onClick={onBack} />
+        <div className="bag__money" aria-label="持有金錢">
+          <img src={purse} alt="" />
+          <b>{data === null ? "" : formatNumber(data.character.money)}</b>
+        </div>
+        {/* 批次賣出時上半部只供參考，點不到也走不進去 */}
+        <div className="bag__upper" inert={batching}>
+          <h2 className="bag__title">
+            <i />
+            <span>裝備</span>
+            <i />
+          </h2>
 
-        {dollSlots.map((slot) => {
-          const worn = data === null ? null : equippedIn(data.inventory, slot)
-          const label = categoryLabel(slot)
-          return (
-            <button
-              key={slot}
-              type="button"
-              className={`bag__slot bag__slot--${slot.toLowerCase()}`}
-              aria-label={`${label}：${worn === null ? "空" : worn.item.name}`}
-              disabled={worn === null}
-              onClick={() => pick({ from: "slot", slot })}
-            >
-              <span
-                className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
-                style={iconStyle(slot)}
-                data-inactive={worn !== null && !worn.active}
+          {dollSlots.map((slot) => {
+            const worn = data === null ? null : equippedIn(data.inventory, slot)
+            const label = categoryLabel(slot)
+            return (
+              <button
+                key={slot}
+                type="button"
+                className={`bag__slot bag__slot--${slot.toLowerCase()}`}
+                aria-label={`${label}：${worn === null ? "空" : worn.item.name}`}
+                disabled={worn === null}
+                onClick={() => pick({ from: "slot", slot })}
               >
-                {worn !== null && <CellContent item={worn.item} />}
-              </span>
-              <small>{label}</small>
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          className={`bag__supply${isPicked({ from: "slot", slot: "Supply" }) ? " bag__supply--picked" : ""}`}
-          aria-label="補給欄"
-          disabled={supply === null}
-          onClick={() => pick({ from: "slot", slot: "Supply" })}
+                <span
+                  className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
+                  style={iconStyle(slot)}
+                  data-inactive={worn !== null && !worn.active}
+                >
+                  {worn !== null && <CellContent item={worn.item} />}
+                </span>
+                <small>{label}</small>
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            className={`bag__supply${isPicked({ from: "slot", slot: "Supply" }) ? " bag__supply--picked" : ""}`}
+            aria-label="補給欄"
+            disabled={supply === null}
+            onClick={() => pick({ from: "slot", slot: "Supply" })}
+          >
+            <span className="bag__supply-picture" style={iconStyle("Consumable")}>
+              {supply !== null && <CellContent item={supply.item} showHoles={false} />}
+            </span>
+            <span className="bag__supply-text">
+              <small>補給</small>
+              <b>
+                {data === null
+                  ? ""
+                  : supply === null
+                    ? "（空）"
+                    : `${supply.item.name} ×${supply.quantity}`}
+              </b>
+            </span>
+          </button>
+          <StatsPanel
+            stats={previewStats ?? stats}
+            changes={
+              stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null
+            }
+            overDetails={detailOpen && view !== null}
+          />
+        </div>
+
+        <div className="bag__tray" aria-hidden="true" />
+        {batch === null || shown === null ? (
+          <button
+            type="button"
+            className="bag__batch"
+            disabled={data === null}
+            onClick={startBatch}
+          >
+            批次賣出
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="bag__batch"
+            disabled={selectableTargets(shown.items).length === 0}
+            onClick={() => setBatch(toggleAll(batch, shown.items))}
+          >
+            {isEveryTargetSelected(batch, shown.items) ? "全不選" : "全選"}
+          </button>
+        )}
+        {tagHints.top && (
+          <div
+            className="bag__tags-arrow bag__tags-arrow--up"
+            aria-hidden="true"
+            data-testid="tags-up"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24">
+              <path d="M5 9l7 7 7-7" />
+            </svg>
+          </div>
+        )}
+        {tagHints.bottom && (
+          <div
+            className="bag__tags-arrow bag__tags-arrow--down"
+            aria-hidden="true"
+            data-testid="tags-down"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24">
+              <path d="M5 9l7 7 7-7" />
+            </svg>
+          </div>
+        )}
+        <div
+          ref={tagsRef}
+          className="bag__tags"
+          role="tablist"
+          aria-label="道具分類"
+          onScroll={onTagsScroll}
+          {...hintAttributes(tagHints)}
         >
-          <span className="bag__supply-picture" style={iconStyle("Consumable")}>
-            {supply !== null && <CellContent item={supply.item} showHoles={false} />}
-          </span>
-          <span className="bag__supply-text">
-            <small>補給</small>
-            <b>
-              {data === null
-                ? ""
-                : supply === null
-                  ? "（空）"
-                  : `${supply.item.name} ×${supply.quantity}`}
-            </b>
-          </span>
-        </button>
-        <StatsPanel
-          stats={previewStats ?? stats}
-          changes={
-            stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null
-          }
-          overDetails={detailOpen && view !== null}
+          {itemCategories.map(({ id, label }) => {
+            const selectedCells =
+              data === null || batch === null
+                ? 0
+                : selectedCellCount(batch, bagSlotsOf(data.inventory, id).items)
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                className="bag__tag"
+                style={iconStyle(id)}
+                aria-selected={category === id}
+                onClick={() => chooseCategory(id)}
+              >
+                {label}
+                {selectedCells > 0 && <span className="bag__tag-count">{selectedCells}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <SortSlip
+          category={category}
+          sort={sort}
+          open={sortOpen && data !== null}
+          disabled={data === null}
+          onToggle={() => {
+            setSortOpen((open) => !open)
+            setNotice(null)
+          }}
+          onClose={() => setSortOpen(false)}
+          onChoose={chooseSort}
         />
-      </div>
 
-      <div className="bag__tray" aria-hidden="true" />
-      {batch === null || shown === null ? (
-        <button type="button" className="bag__batch" disabled={data === null} onClick={startBatch}>
-          批次賣出
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="bag__batch"
-          disabled={selectableTargets(shown.items).length === 0}
-          onClick={() => setBatch(toggleAll(batch, shown.items))}
-        >
-          {isEveryTargetSelected(batch, shown.items) ? "全不選" : "全選"}
-        </button>
-      )}
-      {tagHints.top && (
         <div
-          className="bag__tags-arrow bag__tags-arrow--up"
-          aria-hidden="true"
-          data-testid="tags-up"
+          ref={gridRef}
+          className="bag__grid"
+          style={iconStyle(category)}
+          data-testid="bag-grid"
+          onScroll={onGridScroll}
+          {...hintAttributes(gridHints)}
         >
-          <svg width="12" height="12" viewBox="0 0 24 24">
-            <path d="M5 9l7 7 7-7" />
-          </svg>
+          {cells.map((cell, index) =>
+            cell.kind === "item" && batch !== null ? (
+              <BatchCell
+                key={cell.item.inventoryId}
+                item={cell.item}
+                selected={batch.has(cell.item.inventoryId)}
+                onToggle={() => setBatch(toggleCell(batch, cell.item))}
+              />
+            ) : cell.kind === "item" ? (
+              <button
+                key={cell.item.inventoryId}
+                type="button"
+                className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
+                aria-label={cell.item.name}
+                data-locked={lockedIds.has(cell.item.inventoryId)}
+                onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
+              >
+                <CellContent item={cell.item} />
+              </button>
+            ) : cell.kind === "empty" ? (
+              <button
+                key={`empty-${index}`}
+                type="button"
+                className="bag-cell bag-cell--empty"
+                aria-label="空格"
+                disabled
+              />
+            ) : (
+              <button
+                key="expand"
+                type="button"
+                className="bag-cell bag-cell--expand"
+                aria-label={`擴充${categoryLabel(category)}欄`}
+                onClick={openExpansion}
+              >
+                +
+              </button>
+            ),
+          )}
         </div>
-      )}
-      {tagHints.bottom && (
-        <div
-          className="bag__tags-arrow bag__tags-arrow--down"
-          aria-hidden="true"
-          data-testid="tags-down"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24">
-            <path d="M5 9l7 7 7-7" />
-          </svg>
-        </div>
-      )}
-      <div
-        ref={tagsRef}
-        className="bag__tags"
-        role="tablist"
-        aria-label="道具分類"
-        onScroll={onTagsScroll}
-        {...hintAttributes(tagHints)}
-      >
-        {itemCategories.map(({ id, label }) => {
-          const selectedCells =
-            data === null || batch === null
-              ? 0
-              : selectedCellCount(batch, bagSlotsOf(data.inventory, id).items)
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              className="bag__tag"
-              style={iconStyle(id)}
-              aria-selected={category === id}
-              onClick={() => chooseCategory(id)}
-            >
-              {label}
-              {selectedCells > 0 && <span className="bag__tag-count">{selectedCells}</span>}
-            </button>
-          )
-        })}
-      </div>
-      <SortSlip
-        category={category}
-        sort={sort}
-        open={sortOpen && data !== null}
-        disabled={data === null}
-        onToggle={() => {
-          setSortOpen((open) => !open)
-          setNotice(null)
-        }}
-        onClose={() => setSortOpen(false)}
-        onChoose={chooseSort}
-      />
-
-      <div
-        ref={gridRef}
-        className="bag__grid"
-        style={iconStyle(category)}
-        data-testid="bag-grid"
-        onScroll={onGridScroll}
-        {...hintAttributes(gridHints)}
-      >
-        {cells.map((cell, index) =>
-          cell.kind === "item" && batch !== null ? (
-            <BatchCell
-              key={cell.item.inventoryId}
-              item={cell.item}
-              selected={batch.has(cell.item.inventoryId)}
-              onToggle={() => setBatch(toggleCell(batch, cell.item))}
-            />
-          ) : cell.kind === "item" ? (
-            <button
-              key={cell.item.inventoryId}
-              type="button"
-              className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
-              aria-label={cell.item.name}
-              data-locked={lockedIds.has(cell.item.inventoryId)}
-              onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
-            >
-              <CellContent item={cell.item} />
-            </button>
-          ) : cell.kind === "empty" ? (
-            <button
-              key={`empty-${index}`}
-              type="button"
-              className="bag-cell bag-cell--empty"
-              aria-label="空格"
-              disabled
-            />
-          ) : (
-            <button
-              key="expand"
-              type="button"
-              className="bag-cell bag-cell--expand"
-              aria-label={`擴充${categoryLabel(category)}欄`}
-              onClick={openExpansion}
-            >
-              +
-            </button>
-          ),
+        {batch !== null && (
+          <BatchSaleBar
+            quantity={batchTotal.quantity}
+            money={batchTotal.money}
+            onCancel={leaveBatch}
+            onSell={() => setBatchDialogOpen(true)}
+          />
         )}
       </div>
       {data !== null && (
@@ -756,14 +772,6 @@ export const BagScreen = ({
           growth={growth}
           onCancel={() => setExpansionOpen(false)}
           onExpand={() => void expand()}
-        />
-      )}
-      {batch !== null && (
-        <BatchSaleBar
-          quantity={batchTotal.quantity}
-          money={batchTotal.money}
-          onCancel={leaveBatch}
-          onSell={() => setBatchDialogOpen(true)}
         />
       )}
       {batch !== null && batchDialogOpen && (
