@@ -185,6 +185,31 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.True(draft.GetProperty("valid").GetBoolean());
     }
 
+    // 缺陷：草稿的戰士缺 magicWeights 時，存檔回成功、草稿卻仍缺那一組，載入檢查不過。存檔後草稿應該有效
+    [Fact]
+    public async Task Saving_a_job_whose_draft_lacks_a_weight_set_leaves_a_valid_draft()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        (await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken)).EnsureSuccessStatusCode();
+        var path = Path.Combine(directories.Draft, "jobs.json");
+        var text = await File.ReadAllTextAsync(path, CancellationToken);
+        const string MagicWeights = "\"magicWeights\": {}, ";
+        var at = text.IndexOf(MagicWeights, text.IndexOf("\"id\": \"warrior\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, text.Remove(at, MagicWeights.Length), CancellationToken);
+        var before = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
+        Assert.False(before.GetProperty("valid").GetBoolean());
+
+        var reread = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", reread, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var after = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
+        Assert.True(after.GetProperty("valid").GetBoolean());
+    }
+
     // 規格 admin-console「A side without damage cannot be chosen」：魔法權重全 0 又選兩面時不寫草稿，回報 damage.normalAttack
     [Fact]
     public async Task Normal_attack_on_a_side_without_damage_is_refused()

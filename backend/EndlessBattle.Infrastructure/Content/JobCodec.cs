@@ -32,8 +32,11 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         };
     }
 
+    // 缺一組權重時讀起來和空的一組相同，但內容載入會拒絕，所以不沿用原本的寫法，兩組都寫出來
     private static JsonNode DamageNode(JobRecord record, JsonNode? existing) =>
-        existing is not null && ToDamageRecord(existing) == record.Damage ? existing.DeepClone() : FromDamageRecord(record.Damage);
+        existing?["physicalWeights"] is not null && existing["magicWeights"] is not null && ToDamageRecord(existing) == record.Damage
+            ? existing.DeepClone()
+            : FromDamageRecord(record.Damage);
 
     private static JsonObject FromDamageRecord(JobDamageRecord damage)
     {

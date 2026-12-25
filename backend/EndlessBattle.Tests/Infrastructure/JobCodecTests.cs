@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Infrastructure.Content;
 
@@ -78,6 +79,24 @@ public class JobCodecTests
         var record = codec.Read(files).Single(job => job.Id == "warrior");
 
         Assert.Null(record.Damage.NormalAttack);
+    }
+
+    // 缺陷：草稿缺一組權重時讀成四個 0，寫回去卻原樣保留缺欄位的 damage，內容載入會拒絕；寫回時要補上空的那一組
+    [Theory]
+    [InlineData("magicWeights", "warrior", "\"magicWeights\": {}, ")]
+    [InlineData("magicWeights", "warrior", "\"magicWeights\": {}, ", "\"magicWeights\": null, ")]
+    [InlineData("physicalWeights", "sorcerer", "\"physicalWeights\": {}, ")]
+    public void JobCodec_MissingDamageWeightsAreWrittenBackEmpty(string field, string jobId, string written, string replacement = "")
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        var text = files["jobs.json"];
+        var at = text.IndexOf(written, text.IndexOf($"{{\"id\": \"{jobId}\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        files["jobs.json"] = string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + written.Length));
+
+        var saved = JsonNode.Parse(codec.Write(codec.Read(files), files)["jobs.json"])!["jobs"]!.AsArray().Single(job => job!["id"]!.GetValue<string>() == jobId);
+
+        Assert.Equal("{}", saved!["damage"]![field]?.ToJsonString());
     }
 
     [Fact]
