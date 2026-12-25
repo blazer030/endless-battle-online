@@ -24,7 +24,7 @@ The game frontend's job texts SHALL have an entry for `job-18` with the English 
 
 - **GIVEN** a character with 戰士 proficiency level 3 and 術士 proficiency level 0
 - **WHEN** the player opens 元素劍士's detail
-- **THEN** `轉職條件` shows ✓ `戰士熟練度 Lv 3` and ✕ `術士熟練度 Lv 3`, the button is disabled with `還有 1 項條件未達成`, and `前一階職業` shows 戰士's row
+- **THEN** `轉職條件` shows ✓ `戰士熟練度 Lv 3` and ✕ `術士熟練度 Lv 3`, the button is disabled with only ✕ `術士熟練度 Lv 3` listed below it, and `前一階職業` shows 戰士's row
 
 #### Scenario: 元素劍士 is on the advancement routes of 戰士 and 術士
 

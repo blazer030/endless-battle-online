@@ -7,7 +7,7 @@ The job list SHALL slide in from the right over the whole stage (0.35 seconds) a
 #### Scenario: Opens on the current tier
 
 - **WHEN** a 劍士 presses "轉職"
-- **THEN** the list shows `CLASS II・正式` with the eight Class II jobs and 劍士 tagged `現職`
+- **THEN** the list shows `CLASS II・正式` with the ten Class II jobs and 劍士 tagged `現職`
 
 #### Scenario: Locked Class II job
 
