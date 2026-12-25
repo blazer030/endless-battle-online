@@ -8,17 +8,17 @@ The second-tier job 格鬥家 (`job-15`): its name, the skills it teaches, its m
 
 ### Requirement: job-15 is 格鬥家 and teaches three skills
 
-The job `job-15` of the released content SHALL be named 格鬥家; its tier, parent, growth, damage settings, combat weights, bonuses, proficiency costs, proficiency level bonuses and proficiency requirements SHALL stay as they were. The job text of the game for `job-15` SHALL have the English name `Fighter` and a one-sentence description that names 格鬥家 and does not contain 武術家. The job–skill relation SHALL pair `job-15` with exactly `skill-761`, `skill-762` and `skill-763`. Its mastery skill SHALL stay `skill-610`. The skills `skill-254`, `skill-261`, `skill-267`, `skill-273`, `skill-444`, `skill-464` and `skill-550` SHALL stay in the released content unchanged, SHALL stay usable by monsters that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it. The old `skill-261` 流星拳 and `skill-227` 心眼 SHALL stay separate skills from the new `skill-761` 流星拳 and `skill-762` 心眼.
+The job `job-15` of the released content SHALL be named 格鬥家; its tier, parent, growth, damage settings, combat weights, bonuses, proficiency costs and proficiency level bonuses SHALL stay as they were. Its proficiency requirements SHALL be `job-8` (盜賊) at level 3 and then `job-6` (戰士) at level 3, in this order. The job text of the game for `job-15` SHALL have the English name `Fighter` and a description that does not contain 武術家. The job–skill relation SHALL pair `job-15` with exactly `skill-761`, `skill-762` and `skill-763`. Its mastery skill SHALL stay `skill-610`. The skills `skill-254`, `skill-261`, `skill-267`, `skill-273`, `skill-444`, `skill-464` and `skill-550` SHALL stay in the released content unchanged, SHALL stay usable by monsters that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it. The old `skill-261` 流星拳 and `skill-227` 心眼 SHALL stay separate skills from the new `skill-761` 流星拳 and `skill-762` 心眼.
 
 #### Scenario: The job list shows 格鬥家
 
 - **WHEN** the player requests the job list with the released content
-- **THEN** `job-15` is named 格鬥家, has the parent `job-8`, requires 盜賊 at proficiency level 3 and nothing else, and lists the skills 流星拳, 心眼 and 鐵布衫 and the mastery skill 氣貫
+- **THEN** `job-15` is named 格鬥家, has the parent `job-8`, requires 盜賊 at proficiency level 3 and 戰士 at proficiency level 3, in this order, and lists the skills 流星拳, 心眼 and 鐵布衫 and the mastery skill 氣貫
 
 #### Scenario: The job detail shows the new English name
 
 - **WHEN** the game reads its job text for `job-15`
-- **THEN** the English name is `Fighter` and the description contains 格鬥家
+- **THEN** the English name is `Fighter` and the description does not contain 武術家
 
 #### Scenario: Old skills stay learned
 
@@ -28,143 +28,90 @@ The job `job-15` of the released content SHALL be named 格鬥家; its tier, par
 
 
 <!-- @trace
-source: tier-two-fighter
-updated: 2026-12-20
+source: mixed-job-requirements
+updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleArmorSubstitutionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterLandingTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - README.md
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WhileBuffedRestoreTests.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/content/skills.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/content/monster-skills.json
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterExistingPartsTests.cs
-  - backend/content/monsters.json
-  - backend/balance-baseline/report.json
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - backend/EndlessBattle.Tests/Domain/Battle/BardPartsBothSidesTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/content/missions.json
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageToSkillPointsTests.cs
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ShortenCooldownTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/OwnSideTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/game/battleEvents.ts
-  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/content/jobs.json
+  - admin/src/content/jobs/JobFormModal.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/game/jobTexts.ts
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - frontend/src/game/statBreakdown.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/journalSlide.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/statDetail.ts
+  - frontend/src/ui/character/SkillsPage.tsx
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/ui/character/useJournalSlide.ts
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/game/jobPages.ts
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/src/api/characterData.ts
+  - admin/src/api/schema.ts
 tests:
+  - admin/src/report/ReportPage.test.tsx
   - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/game/journalSlide.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/skills.test.ts
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
   - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/test/setup.ts
+  - frontend/src/game/bagStats.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/jobPages.test.ts
 -->
 
 ---
