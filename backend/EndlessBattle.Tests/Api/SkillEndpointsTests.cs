@@ -185,6 +185,35 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(burst.TryGetProperty("reasons", out _));
     }
 
+    // 規格 skill-learning「Skill level detail rows」、job-change「Job list carries each job's skills」：
+    // 連擊有兩個效果，數值列一個效果一列，職業清單是同一份；摘要仍接成一句
+    [Fact]
+    public async Task Rows_CarryOneRowPerEffect()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var characterId = await CharacterIdAsync(factory, client);
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("combo", 1), CancellationToken);
+        }
+
+        var overview = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+        var jobs = await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken);
+
+        string[] expected = ["Role 攻擊", "Trigger 機率 40%", "Cost SP 5", "Effect 物理連擊 2 次，1 回合", "Effect 自己物理傷害 -1%，1 回合", "Cooldown 4 回合"];
+        Assert.Equal(expected, RowsOf(ById(overview.GetProperty("jobs"), "jobId", "thief").GetProperty("skills")[0]));
+        Assert.Equal(expected, RowsOf(ById(jobs, "id", "thief").GetProperty("skills")[0].GetProperty("levels")[0]));
+        Assert.Equal(
+            "機率 40%｜消耗 SP 5｜物理連擊 2 次，1 回合、自己物理傷害 -1%，1 回合｜冷卻 4 回合",
+            ById(overview.GetProperty("skills"), "id", "combo").GetProperty("summary").GetString());
+
+        static JsonElement ById(JsonElement list, string key, string id) =>
+            list.EnumerateArray().Single(entry => entry.GetProperty(key).GetString() == id);
+        static IEnumerable<string> RowsOf(JsonElement level) =>
+            level.GetProperty("rows").EnumerateArray().Select(row => $"{row.GetProperty("kind").GetString()} {row.GetProperty("text").GetString()}");
+    }
+
     // 規格 skill-learning「Learning the first level」：新戰士 2000 錢、沒有熟練度紀錄，burst Lv1 要 500 錢 → Lv1、剩 1500、熟練度不變
     [Fact]
     public async Task 學第一級只扣金幣()

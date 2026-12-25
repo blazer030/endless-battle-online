@@ -7065,7 +7065,8 @@
           "Cost",
           "Effect",
           "Cooldown",
-          "Role"
+          "Role",
+          "Timing"
         ]
       },
       "SkillDetailRowResponse": {

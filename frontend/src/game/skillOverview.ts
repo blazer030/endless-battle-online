@@ -57,8 +57,8 @@ export type Skill = {
   readonly next: SkillNextLevel | null
 }
 
-// 角色頁技能卡的一列數值：發動、消耗、效果、冷卻（列名由畫面決定）
-export const skillDetailKinds = ["Role", "Trigger", "Cost", "Effect", "Cooldown"] as const
+// 技能一級的一列數值：類型、整招的時機、發動、消耗、效果（一個效果一列）、冷卻；怎麼排由畫面決定
+export const skillDetailKinds = ["Role", "Timing", "Trigger", "Cost", "Effect", "Cooldown"] as const
 export type SkillDetailKind = (typeof skillDetailKinds)[number]
 export type SkillDetailRow = { readonly kind: SkillDetailKind; readonly text: string }
 

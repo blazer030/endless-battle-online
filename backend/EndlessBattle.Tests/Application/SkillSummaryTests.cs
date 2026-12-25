@@ -213,7 +213,7 @@ public class SkillSummaryTests
             with { Strikes = strikes };
 
         Assert.Equal($"機率 40%｜{line}、對手物理護甲 -10%，3 回合｜冷卻 2 回合", SkillSummary.Of(level));
-        Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+        Assert.Equal([line, "對手物理護甲 -10%，3 回合"], EffectRows(level));
     }
 
     private static StrikeModifier ModifierOf(StrikeModifierKind kind, double? percent = null, double? amount = null, int? chance = null) => new(kind, percent, amount, chance);
@@ -312,8 +312,8 @@ public class SkillSummaryTests
             with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with { OnHit = [armorBreak] }] };
 
         Assert.Equal(
-            "造成 100% 物理傷害、命中後 對手物理護甲 -20%，3 回合、全部命中後 自己物理傷害 +50%（機率 50%），3 回合",
-            SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+            ["造成 100% 物理傷害", "命中後 對手物理護甲 -20%，3 回合", "全部命中後 自己物理傷害 +50%（機率 50%），3 回合"],
+            EffectRows(level));
     }
 
     // 規格 skill-effects「Effect text describes the new parts」的表：任一下暴擊後不進入冷卻
@@ -323,7 +323,7 @@ public class SkillSummaryTests
         var level = Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeCritical }], cooldown: 4)
             with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 95, 2, DamageType.Physical)] };
 
-        Assert.EndsWith("、任一下暴擊後 不進入冷卻", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+        Assert.Equal("任一下暴擊後 不進入冷卻", EffectRows(level).Last());
     }
 
     // 規格 skill-strikes「Effects on hit of several entries」：兩筆以上時寫第幾筆；任一下命中後的前綴
@@ -339,8 +339,8 @@ public class SkillSummaryTests
             };
 
         Assert.Equal(
-            "造成 80% 物理傷害，再造成 120% 物理傷害、第 2 筆命中後 對手無法行動 機率 30%，1 回合、任一下命中後 對手物理傷害 -10%，2 回合",
-            SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+            ["造成 80% 物理傷害，再造成 120% 物理傷害", "第 2 筆命中後 對手無法行動 機率 30%，1 回合", "任一下命中後 對手物理傷害 -10%，2 回合"],
+            EffectRows(level));
     }
 
     // 四項能力來源各寫自己的能力名稱（精神在上面的例子表）
@@ -364,6 +364,56 @@ public class SkillSummaryTests
 
         Assert.Equal("造成 150% 物理傷害的真實傷害", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
         Assert.Equal("機率 40%｜造成 150% 物理傷害的真實傷害｜冷卻 2 回合", SkillSummary.Of(level));
+    }
+
+    private static IEnumerable<string> EffectRows(SkillLevel level, SkillRole role = SkillRole.Attack, SkillTiming timing = SkillTiming.BeforeAttack) =>
+        SkillSummary.RowsOf(level, role, timing).Where(row => row.Kind == SkillDetailKind.Effect).Select(row => row.Text);
+
+    // 規格 skill-learning「Skill level detail rows」的情境：一個效果一列，摘要仍用「、」接
+    [Fact]
+    public void RowsOf_EachEffectIsItsOwnRow()
+    {
+        var level = Level([], [],
+            [new DamageReductionEffect(SkillAttackKind.Physical, 8, Rounds: 0), new DamageReductionEffect(SkillAttackKind.Physical, 8, Rounds: 0) { WhileHitPointsBelow = 30 }]);
+
+        Assert.Equal(
+            [
+                new SkillDetailRow(SkillDetailKind.Trigger, "常駐"),
+                new SkillDetailRow(SkillDetailKind.Effect, "受到的物理傷害 -8%"),
+                new SkillDetailRow(SkillDetailKind.Effect, "HP 低於 30% 時 受到的物理傷害 -8%"),
+            ],
+            SkillSummary.RowsOf(level, SkillRole.Support));
+        Assert.Equal("常駐｜受到的物理傷害 -8%、HP 低於 30% 時 受到的物理傷害 -8%", SkillSummary.Of(level));
+    }
+
+    [Fact]
+    public void RowsOf_StrikeAndOnHitEffectAreTwoRows()
+    {
+        var armorBreak = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 2);
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [], cooldown: 2)
+            with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 120, 1, DamageType.Physical) with { OnHit = [armorBreak] }] };
+
+        Assert.Equal(["造成 120% 物理傷害", "命中後 對手物理護甲 -10%，2 回合"], EffectRows(level));
+    }
+
+    [Fact]
+    public void RowsOf_TimingIsItsOwnRow()
+    {
+        var level = Level([], [], [new RestoreEffect(SkillResource.SkillPoints, null, 1, Rounds: 0)]);
+
+        Assert.Equal(
+            ["Timing 魔法命中後", "Trigger 常駐", "Effect 回復 SP 傷害×1%"],
+            SkillSummary.RowsOf(level, SkillRole.Support, SkillTiming.AfterMagicHit).Select(row => $"{row.Kind} {row.Text}"));
+        Assert.Equal("常駐｜魔法命中後 回復 SP 傷害×1%", SkillSummary.Of(level, SkillTiming.AfterMagicHit));
+    }
+
+    // 一個效果自己文字裡的「、」不拆
+    [Fact]
+    public void RowsOf_CommaInsideOneEffectStaysInItsRow()
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [new NextHitEffect(20, AlwaysCritical: true)]);
+
+        Assert.Equal(["下一擊傷害 +20%、必定暴擊"], EffectRows(level));
     }
 
     private static readonly IReadOnlyList<SkillDefinition> RealSkills =
@@ -454,9 +504,7 @@ public class SkillSummaryTests
     {
         var level = Level([], [], [new RestoreEffect(SkillResource.SkillPoints, null, 2, Rounds: 0) { CriticalMultiplier = 2 }]);
 
-        Assert.Equal(
-            new SkillDetailRow(SkillDetailKind.Effect, "魔法命中後 回復 SP 傷害×2%（暴擊時 ×2）"),
-            SkillSummary.RowsOf(level, SkillRole.Support, SkillTiming.AfterMagicHit).Single(row => row.Kind == SkillDetailKind.Effect));
+        Assert.Equal(["回復 SP 傷害×2%（暴擊時 ×2）"], EffectRows(level, SkillRole.Support, SkillTiming.AfterMagicHit));
         Assert.EndsWith("魔法命中後 回復 SP 傷害×2%（暴擊時 ×2）", SkillSummary.Of(level, SkillTiming.AfterMagicHit));
     }
 
@@ -609,8 +657,8 @@ public class SkillSummaryTests
     // 規格「魔力盾 at level 10」：三個效果照順序、都 4 回合
     [Fact]
     public void Mana_shield_at_level_ten_is_written_out() =>
-        Assert.Equal("受到的物理傷害改用魔法護甲計算，4 回合、受到的魔法傷害 -10%，4 回合、受到的傷害 50% 改扣 SP，4 回合",
-            EffectText(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [],
+        Assert.Equal(["受到的物理傷害改用魔法護甲計算，4 回合", "受到的魔法傷害 -10%，4 回合", "受到的傷害 50% 改扣 SP，4 回合"],
+            EffectRows(Level([new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new ArmorSubstitutionEffect(DamageType.Physical, SkillArmor.MagicArmor, 4), new DamageReductionEffect(SkillAttackKind.Magic, 10, Rounds: 4), new DamageToSkillPointsEffect(50, 4)]),
                 SkillRole.Support));
 
@@ -629,8 +677,8 @@ public class SkillSummaryTests
     // 規格 skill-strikes「An effect can shorten the skill's cooldown」的「Summary line」
     [Fact]
     public void A_shorten_cooldown_is_written_after_its_when() =>
-        Assert.Equal("2 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%",
-            EffectText(Meteor(new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }), SkillRole.Attack));
+        Assert.Equal(["2 回合後造成 400% 魔法傷害", "任一下暴擊後 冷卻縮短 50%"],
+            EffectRows(Meteor(new ShortenCooldownEffect(50) { When = SkillEffectWhen.AnyStrikeCritical }), SkillRole.Attack));
 
     // 規格 skill-effects「Effect text describes the elemental swordsman parts」的例表：每一列一句
     public static TheoryData<SkillCondition?, SkillEffect, string> ElementalSwordsmanPartTexts => new()

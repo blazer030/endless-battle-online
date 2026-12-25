@@ -4,15 +4,16 @@ using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Skills;
 
-// 數值列的種類；列名（發動、消耗、效果、冷卻）由前端決定
-public enum SkillDetailKind { Trigger, Cost, Effect, Cooldown, Role }
+// 數值列的種類；怎麼排、寫什麼名稱由前端決定
+public enum SkillDetailKind { Trigger, Cost, Effect, Cooldown, Role, Timing }
 
 public sealed record SkillDetailRow(SkillDetailKind Kind, string Text);
 
 // 技能頁與戰鬥紀錄用的效果文字，由每級的條件、消耗、效果產生；description 是另外寫的技能說明，與效果無關
 public static class SkillSummary
 {
-    // 角色頁技能卡的數值列：類型（常駐不列）、發動（沒條件寫常駐）、消耗（沒有就不列）、效果、冷卻（0 不列）；同一列多項用「、」接
+    // 技能一級的數值列：類型（常駐不列）、整招的時機（魔法命中後、普通攻擊命中後才列）、發動（沒條件寫常駐）、消耗（沒有就不列）、
+    // 效果（一個效果一列）、冷卻（0 不列）；條件、消耗有多項時在同一列用「、」接
     public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level, SkillRole role, SkillTiming timing = SkillTiming.BeforeAttack)
     {
         var rows = new List<SkillDetailRow>();
@@ -21,13 +22,18 @@ public static class SkillSummary
             rows.Add(new SkillDetailRow(SkillDetailKind.Role, role == SkillRole.Attack ? "攻擊" : "輔助"));
         }
 
+        if (TimingText(timing) is { } timingText)
+        {
+            rows.Add(new SkillDetailRow(SkillDetailKind.Timing, timingText));
+        }
+
         rows.Add(new SkillDetailRow(SkillDetailKind.Trigger, level.Conditions is [] ? "常駐" : string.Join("、", level.Conditions.Select(Condition))));
         if (level.Costs is not [])
         {
             rows.Add(new SkillDetailRow(SkillDetailKind.Cost, string.Join("、", level.Costs.Select(CostText))));
         }
 
-        rows.Add(new SkillDetailRow(SkillDetailKind.Effect, EffectsText(level, timing)));
+        rows.AddRange(EffectTexts(level).Select(text => new SkillDetailRow(SkillDetailKind.Effect, text)));
         if (level.Cooldown > 0)
         {
             rows.Add(new SkillDetailRow(SkillDetailKind.Cooldown, $"{level.Cooldown} 回合"));
@@ -87,7 +93,8 @@ public static class SkillSummary
         cost.PercentOfCurrent is { } share ? $"目前值×{Number(share)}%" + (cost.Maximum is { } maximum ? $"（最多 {maximum}）" : "")
         : cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
-    private static string EffectsText(SkillLevel level, SkillTiming timing) =>
+    // 效果接成一段文字，時機寫在最前面（摘要與後台的效果預覽）
+    public static string EffectsText(SkillLevel level, SkillTiming timing) =>
         (TimingText(timing) is { } text ? $"{text} " : "") + string.Join("、", EffectTexts(level));
 
     // 整招在命中後才發動的時機；其他時機不寫

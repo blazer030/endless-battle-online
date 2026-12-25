@@ -35,6 +35,27 @@ public sealed class SkillPreviewTextTests
         Assert.Equal(new SkillPreview(null, "第 3 級的 DefenseElement 的 excludeDisadvantaged 只能和 element Random 一起寫"), preview);
     }
 
+    // 遊戲裡一個效果一列、時機另外一列；預覽仍是一段文字
+    [Fact]
+    public void SkillPreview_EffectTextIsUnchangedWithSeveralEffects()
+    {
+        var level = LevelWith() with
+        {
+            Strikes = null,
+            Conditions = [],
+            Cooldown = 0,
+            Effects =
+            [
+                new RestoreEffectRecord { Resource = SkillResource.SkillPoints, PercentOfDamage = 1, Rounds = 0 },
+                new StatChangeEffectRecord { Target = SkillTarget.Caster, Stat = SkillStat.MagicDamage, Percent = 5, Rounds = 2 },
+            ],
+        };
+
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.AfterMagicHit, Level = level });
+
+        Assert.Equal(new SkillPreview("魔法命中後 回復 SP 傷害×1%、自己魔法傷害 +5%，2 回合", null), preview);
+    }
+
     // 規格 skill-effects「The tamer parts are refused where they are not supported」：預覽回和載入相同的問題（新效果種類的紀錄在任務 1.10 才有，這裡用已有紀錄的寫法）
     [Fact]
     public void A_tamer_part_problem_is_reported()

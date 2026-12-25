@@ -394,3 +394,15 @@ test("JobChoiceConverter_MissingGrowthNamesThePath", () => {
     "job.growth.spirit",
   )
 })
+
+// 規格 skill-learning「Skill level detail rows」：整招的時機獨立一列
+test("SkillOverviewConverter_AcceptsTheTimingRow", () => {
+  const job = overviewDto.jobs[0]
+  const rows = [
+    { kind: "Timing", text: "魔法命中後" },
+    { kind: "Trigger", text: "常駐" },
+  ]
+  const dto = { ...overviewDto, jobs: [{ ...job, skills: [{ ...job.skills[0], rows }] }] }
+
+  expect(SkillOverviewConverter.toVo(dto).jobs[0].skills[0].rows).toEqual(rows)
+})

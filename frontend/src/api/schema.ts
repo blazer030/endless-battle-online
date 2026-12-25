@@ -3788,7 +3788,7 @@ export interface components {
             contentOrder: number;
         };
         /** @enum {unknown} */
-        SkillDetailKind: "Trigger" | "Cost" | "Effect" | "Cooldown" | "Role";
+        SkillDetailKind: "Trigger" | "Cost" | "Effect" | "Cooldown" | "Role" | "Timing";
         SkillDetailRowResponse: {
             kind: components["schemas"]["SkillDetailKind"];
             text: string;

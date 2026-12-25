@@ -43,7 +43,6 @@ public static class SkillPreviewText
             return new SkillPreview(null, $"第 {record.Level} 級{problem}");
         }
 
-        var effects = SkillSummary.RowsOf(level, request.Role, request.Timing).Single(row => row.Kind == SkillDetailKind.Effect);
-        return new SkillPreview(effects.Text, null);
+        return new SkillPreview(SkillSummary.EffectsText(level, request.Timing), null);
     }
 }
