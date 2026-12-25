@@ -1472,22 +1472,21 @@ Every skill event of an adventure response SHALL carry `role`, the role of the s
 ---
 ### Requirement: The character reports its dominant attack kind
 
-Every game API response that returns the character SHALL carry `dominantAttackKind`, `Physical` or `Magic`, computed in the Domain from the damage settings of the character's job: `Physical` when the job's `normalAttack` is `Physical`; `Magic` when it is `Magic`; when it is `Both`, the side whose multiplier is larger, and `Physical` when `physicalMultiplier` and `magicMultiplier` are equal.
+Every game API response that returns the character SHALL carry `dominantAttackKind`, `Physical` or `Magic`, computed in the Domain from the damage settings of the character's job: `Physical` when the job's `normalAttack` is `Physical`; `Magic` when it is `Magic`; when it is `Both`, the side whose weights add up to more, and `Physical` when the two sums are equal. A response that carries a job's damage settings SHALL carry `physicalWeights` and `magicWeights` (each with `strength`, `intelligence`, `agility` and `spirit`) and SHALL NOT carry `weights`, `physicalMultiplier` or `magicMultiplier`.
 
 #### Scenario: Dominant attack kind by job
 
 ##### Example: the jobs of the official content
 
-| Job | `normalAttack` | `physicalMultiplier` | `magicMultiplier` | `dominantAttackKind` |
+| Job | `normalAttack` | Sum of physical weights | Sum of magic weights | `dominantAttackKind` |
 | --- | --- | --- | --- | --- |
-| 戰士 (`job-6`) | Physical | 1 | 0.5 | Physical |
-| 騎士 (`job-11`) | Physical | 0.9 | 0.5 | Physical |
-| 術士 (`job-7`) | Magic | 0.5 | 1 | Magic |
-| 祈禱師 (`job-13`) | Magic | 0.5 | 0.9 | Magic |
-| 格鬥家 (`job-15`) | Both | 1 | 0.1 | Physical |
-| 馴獸師 (`job-17`) | Both | 0.6 | 0.4 | Physical |
-| 元素劍士 (`job-18`) | Both | 0.6 | 0.6 | Physical |
-| 吟遊詩人 (`job-16`) | Both | 0.3 | 0.7 | Magic |
+| 戰士 (`job-6`) | Physical | 1.6 | 0.8 | Physical |
+| 格鬥家 (`job-15`) | Physical | 1.7 | 0.8 | Physical |
+| 馴獸師 (`job-17`) | Physical | 1.6 | 0.7 | Physical |
+| 術士 (`job-7`) | Magic | 0.8 | 1.6 | Magic |
+| 吟遊詩人 (`job-16`) | Magic | 0.6 | 1.7 | Magic |
+| 元素劍士 (`job-18`) | Both | 1.2 | 1.2 | Physical |
+| a job with physical weights strength 0.3 and magic weights spirit 0.7 | Both | 0.3 | 0.7 | Magic |
 
 - **WHEN** the dominant attack kind of that job is computed
 - **THEN** it is as in the table
@@ -1496,3 +1495,79 @@ Every game API response that returns the character SHALL carry `dominantAttackKi
 
 - **WHEN** a signed-in client whose character is a 術士 requests its character
 - **THEN** the response has `dominantAttackKind` `Magic`
+
+<!-- @trace
+source: split-damage-weights
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - frontend/src/game/jobTexts.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - frontend/src/api/schema.ts
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/create/JobBook.css
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/statDetail.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - frontend/src/game/statBreakdown.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - frontend/src/api/inventoryData.ts
+  - admin/src/content/jobs/JobConverter.ts
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+tests:
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/test/fixtures.ts
+-->
