@@ -2619,7 +2619,7 @@ public class JsonGameContentTests
     }
 
     // 規格「Every official place drops its own egg」：每個地點剛好一顆自己的蛋、dropRarity 112、排第一，怪物都不掉蛋；
-    // 只有怪物重做過的地點（規格 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters、doom-kingdom-monsters）另外有併進來的舊怪掉落，都不是裝備
+    // 只有怪物重做過的地點（規格 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters、doom-kingdom-monsters、restricted-zone-monsters）另外有併進來的舊怪掉落，都不是裝備
     [Fact]
     public void Official_places_drop_only_their_own_egg()
     {
@@ -2632,7 +2632,7 @@ public class JsonGameContentTests
             Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
             Assert.Single(place.Drops, IsEgg);
         });
-        Assert.All([17, 18, 19, 20], placeId => Assert.Single(content.GetPlace(placeId).Drops));
+        Assert.All([18, 19, 20], placeId => Assert.Single(content.GetPlace(placeId).Drops));
         Assert.Equal(
             content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
             content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());

@@ -38,7 +38,7 @@ public class WogImportTests
 
     // 各地點重做後移出的舊一般怪與全域怪不死小白；任務、任務怪、NPC 與帶任務前置的配方整類移出，不列編號（規格 magic-kingdom-monsters「The official content has no mission」）
     private static readonly string[] RemovedMonsters =
-        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192", .. WildFrontierRemovedMonsters, .. DoomKingdomRemovedMonsters];
+        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192", .. WildFrontierRemovedMonsters, .. DoomKingdomRemovedMonsters, .. RestrictedZoneRemovedMonsters];
 
     // 規格 wild-frontier-monsters：依地點分行
     private static IEnumerable<string> WildFrontierRemovedMonsters =>
@@ -56,6 +56,11 @@ public class WogImportTests
             32, 46, 52, 54, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 108, 109, 110, 191, 270, 399, 402, 405,
             196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 235, 252,
             413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428 }.Select(number => $"monster-{number}");
+
+    // 規格 restricted-zone-monsters：依地點分行
+    private static IEnumerable<string> RestrictedZoneRemovedMonsters =>
+        new[] {
+            341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 380 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
