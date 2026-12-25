@@ -11,4 +11,4 @@
 ## 3. 驗證
 
 - [ ] 3.1 [after: 2.1] 實機：只有術士熟練度 Lv 3 的角色看祈禱師——職業清單標 `條件未達`、職業詳情的轉職條件列出術士 ✓ 與樂手 ✕、轉職鈕停用；樂手的進階路線出現騎士與祈禱師、戰士的進階路線出現格鬥家，四個一階職業的進階路線各四個；騎士詳情的前一階職業是戰士、樂手兩列，點了各自開到那個職業
-- [ ] 3.2 [after: 1.2, 1.3, 3.1] `./scripts/check.sh` 通過
+- [ ] 3.2 [after: 1.2, 1.3, 3.1] `./scripts/check.sh` 通過；這個變更要在 character-journal-slide 之前封存（照「跟 character-journal-slide 的順序」），實作 character-journal-slide 時以它差異規格裡同步過的「Job detail」為準
