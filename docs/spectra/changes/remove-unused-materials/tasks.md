@@ -6,7 +6,7 @@
 
 ## 2. 移除內容
 
-- [ ] 2.1 [after: 1.3] 照 design「刪除名單是這 113 項」「掉落表直接拿掉該筆，其他筆不動」「連帶移除三條配方，保留 recipe-172」「三本心得書一起移除」移除內容：`items.json` 少 113 筆；地點的掉落表拿掉指到名單的項目（怪物的掉落若還有指到的也拿掉）；`recipes.json` 少 recipe-163、recipe-171、recipe-173。驗證：1.3 的測試轉綠、1.2 的結構檢查仍綠、內容檔的 diff 只有刪除（照 design 的 Implementation Contract 確認），`dotnet test` 全綠。
+- [ ] 2.1 [after: 1.3] 照 design「刪除名單是這 113 項」「掉落表直接拿掉該筆，其他筆不動」「連帶移除三條配方，保留 recipe-172」「三本心得書一起移除」移除內容：`items.json` 少 113 筆；地點的掉落表拿掉指到名單的項目（怪物的掉落若還有指到的也拿掉）；`recipes.json` 少 recipe-163、recipe-171、recipe-173。同一個 commit 照 design「gaps.md 記下移出的紀錄」更新 `docs/research/wog45/gaps.md`，並符合 `magic-kingdom-monsters`「The official content has no mission」改寫後的條文（design「魔法王國「道具都留著」的條文加例外」）。驗證：1.3 的測試轉綠、1.2 的結構檢查仍綠、內容檔的 diff 只有刪除（照 design 的 Implementation Contract 確認），`dotnet test` 全綠。
 - [ ] 2.2 [after: 2.1] 規格 `bag-screen`「Item details」的情境「A material」：若前端或後端有測試用「舞者心得書LV1」驗這個情境，換成測試自己的假材料或「木材」。驗證：`cd frontend && pnpm check` 通過。
 
 ## 3. 存檔

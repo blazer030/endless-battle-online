@@ -27,7 +27,7 @@
 ### Modified Capabilities
 
 - `central-continent-monsters`: 「Place drop tables carry the old drops」改成只寫結構並加例外。
-- `magic-kingdom-monsters`: 「Place drop tables of the magic kingdom carry the old drops that are not equipment」改成只寫結構並加例外。
+- `magic-kingdom-monsters`: 「Place drop tables of the magic kingdom carry the old drops that are not equipment」改成只寫結構並加例外。「The official content has no mission」的「道具都留著」加例外、拿掉配方筆數。
 - `wild-frontier-monsters`: 「Drops of the removed monsters stay obtainable in their place」加例外。
 - `doom-kingdom-monsters`: 「Drops of the removed doom kingdom monsters stay obtainable in their place」加例外。
 - `restricted-zone-monsters`: 「Drops of the removed restricted zone monsters stay obtainable in their place」加例外。
@@ -40,5 +40,6 @@
 - Affected code:
   - Modified: backend/content/items.json, backend/content/world.json, backend/content/recipes.json
   - New: backend/db/dml 下一支 migration
+  - Modified: docs/research/wog45/gaps.md
   - Modified（測試）: backend/EndlessBattle.Tests/Content/CentralContinentOldDrops.json, backend/EndlessBattle.Tests/Content/MagicKingdomOldDrops.json, backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs, backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs, backend/EndlessBattle.Tests/Content/WogImportTests.cs, backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs, backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs，以及驗證「留下的心得書不能使用」的測試
   - 不動：遊戲規則程式、API、前端與 admin 的程式、內容圖清單

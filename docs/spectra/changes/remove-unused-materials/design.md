@@ -173,7 +173,16 @@
 | `Infrastructure/JsonGameContentTests.cs` 對三本心得書的斷言 | 改成「24 個代號都不是道具」 |
 | 驗「留下的書不能使用」「交付任務收心得書」的測試 | 前者刪掉；後者若是用測試內容驗交付規則就留著 |
 | `Infrastructure/JsonGameContentTests.cs`「正式內容沒有心得書種類」裡查 item-1859、item-1860 在靜止之城掉落的斷言（禁區變更時加的） | 刪掉，併進「24 個代號都不是道具」 |
+| `Content/WogImportTests.cs` 的 `Imported_CountsMatchSourceMinusGaps` 用「原版筆數 − gaps.md 列的筆數」核對道具與配方 | 照「不釘筆數」刪掉「道具」「配方」兩個案例（EBO-dev 開工前試刪時發現，主 session 同意） |
 | `Infrastructure/MigrationTests.cs` 用 item-429 當任意代號 | 那是舊 migration 的測試，資料庫裡的字串而已，不用動 |
+
+### gaps.md 記下移出的紀錄
+
+主 session 的決定（EBO-dev 提議）。`docs/research/wog45/gaps.md` 加一節「沒有用途的材料移出的紀錄」，列出 113 項的代號與名稱、三條配方，寫明原因是沒有配方或規則使用；「道具」那一節「1855、1859、1860 轉成材料」的那一行更正成三本後來也移出。做法比照前面幾節「怪物重做移出的紀錄」。
+
+### 魔法王國「道具都留著」的條文加例外
+
+主 session 的決定（EBO-dev 開工前發現）。`magic-kingdom-monsters`「The official content has no mission」原本寫只有被移除的任務、任務怪或配方給的道具都留在 `items.json`，情境還寫正式內容有 170 條配方；名單裡正好有這種道具，配方也會變 167 條。這次加上例外，並照「規格不列內容筆數」拿掉 170。
 
 ### 排在禁區變更封存之後
 
