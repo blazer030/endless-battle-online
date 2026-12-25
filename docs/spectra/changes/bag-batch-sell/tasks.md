@@ -27,5 +27,5 @@
 - [x] 5.1 取消 500 筆上限（規格 bag-actions 已改；design「全部成功或全部不賣」下的說明）：移除 `Shop.MaxBatchSales` 與對應的拒絕，刪掉測試裡 501 筆那一項；空清單與重複編號仍是 `REQUEST_INVALID`。先把 `SellBatch_EmptyDuplicateOrOversized_IsRequestInvalid` 改名並改成只測空與重複，另加一條 `SellBatch_ManyEntries_IsAllowed`（600 筆都合規 → 沒有拒絕原因）。
 - [x] 5.2 [after: 5.1] 一次請求的背包扣除一起寫入：Application 的背包介面多一個「一次更新多格數量、移除多格」的操作，`SellBatchAsync` 只呼叫它一次，Infrastructure 的實作讀一次、存一次。先寫用 Testcontainers 的失敗測試：賣三格（一格賣光、兩格部分）後背包內容正確；並在 Application 測試斷言批次賣出對背包只有一次寫入呼叫。單件賣出的行為不變。
 - [x] 5.3 批次確認視窗開著時，背後的格子、分類吊牌、「全選」與底列滑鼠鍵盤都碰不到（規格 bag-screen「The controls behind the dialog cannot change the selection」）。先寫失敗測試 `BatchDialog_ControlsBehindAreInert`（比照 `AdventureScreen_SettingsOpen_ControlsBehindAreInert`）；失敗彈窗要仍然按得掉。
-- [ ] 5.4 [after: 5.2, 5.3] `./scripts/check.sh` exit code 0。
+- [x] 5.4 [after: 5.2, 5.3] `./scripts/check.sh` exit code 0。
 
