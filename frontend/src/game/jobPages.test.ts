@@ -115,7 +115,7 @@ const rowIn = (situation: Situation, id: string) => {
   const jobs = jobsFor(situation)
   const job = jobs.find((candidate) => candidate.id === id)
   if (job === undefined) throw new Error(id)
-  return jobRow(job, characterFor(situation))
+  return jobRow(job, jobs, characterFor(situation))
 }
 
 const detailIn = (situation: Situation, id: string) => {
@@ -164,6 +164,71 @@ describe("jobTiers", () => {
   })
 })
 
+// 假資料：id、主能力、熟練度條件要的職業
+const chipsAmong = (
+  jobs: readonly (readonly [id: string, mainStat: JobChoiceVo["mainStat"], requires: string[]])[],
+  id: string,
+) => {
+  const choices = jobs.map(([jobId, mainStat, requires]) =>
+    makeJobChoice({
+      id: jobId,
+      mainStat,
+      eligible: true,
+      proficiencyRequirements: requires.map((required) => ({
+        jobId: required,
+        name: required,
+        level: 3,
+        currentLevel: 3,
+        met: true,
+      })),
+    }),
+  )
+  const job = choices.find((candidate) => candidate.id === id)!
+  return jobRow(job, choices, makeCharacter()).chips.map(({ text }) => text)
+}
+
+// 規格 character-screen「Job list」：自己的主能力，再來是熟練度條件裡各職業的能力，不重複、最多兩個
+describe("jobRow 的能力標籤", () => {
+  const firstTier = [
+    ["warrior", "strength", []],
+    ["sorcerer", "intelligence", []],
+    ["minstrel", "spirit", []],
+  ] as const satisfies Parameters<typeof chipsAmong>[0]
+  const knight = ["knight", "strength", ["warrior", "minstrel"]] as [string, "strength", string[]]
+
+  it("條件要求兩個一階職業：主能力加另一個職業的", () => {
+    expect(chipsAmong([...firstTier, knight], "knight")).toEqual(["力量", "精神"])
+  })
+
+  it("單線職業只有一個", () => {
+    expect(chipsAmong([...firstTier, ["sword", "strength", ["warrior"]]], "sword")).toEqual([
+      "力量",
+    ])
+  })
+
+  it("只要求一個複合職業的上階職業沿用它的兩個", () => {
+    const jobs = [...firstTier, knight, ["paladin", "strength", ["knight"]] as typeof knight]
+
+    expect(chipsAmong(jobs, "paladin")).toEqual(["力量", "精神"])
+  })
+
+  it("最多兩個", () => {
+    expect(
+      chipsAmong([...firstTier, ["all", "strength", ["sorcerer", "minstrel"]]], "all"),
+    ).toEqual(["力量", "智力"])
+  })
+
+  it("條件指到不存在的職業時略過，互相指向時不會無限遞迴", () => {
+    const jobs = [
+      ["one", "strength", ["missing", "two"]],
+      ["two", "agility", ["one"]],
+    ] as const satisfies Parameters<typeof chipsAmong>[0]
+
+    expect(chipsAmong(jobs, "one")).toEqual(["力量", "敏捷"])
+    expect(chipsAmong(jobs, "two")).toEqual(["敏捷", "力量"])
+  })
+})
+
 describe("jobRow", () => {
   // 規格 character-screen「Job list」例子表 row tags and chips
   it.each([
@@ -207,7 +272,7 @@ describe("jobRow", () => {
     const [, dual] = jobs
     if (dual === undefined) throw new Error("dual")
 
-    expect(jobRow(dual, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
+    expect(jobRow(dual, jobs, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
       "術士 Lv 3",
       "戰士 Lv 3",
     ])
@@ -239,7 +304,7 @@ describe("jobRow", () => {
     const jobs = jobsFor(veteranWarrior)
     const [warrior] = jobs
     if (warrior === undefined) throw new Error("warrior")
-    const row = jobRow(warrior, makeCharacter({ level: 162, jobId: "job-6", sex: 2 }))
+    const row = jobRow(warrior, jobs, makeCharacter({ level: 162, jobId: "job-6", sex: 2 }))
 
     expect(row.english).toBe("Warrior")
     expect(row.portraitKey).toBe("job-6-female")
@@ -261,7 +326,9 @@ describe("jobRow", () => {
     const [, berserker] = jobs
     if (berserker === undefined) throw new Error("berserker")
 
-    expect(jobRow(berserker, makeCharacter()).chips.map((chip) => chip.text)).toEqual(["力量"])
+    expect(jobRow(berserker, jobs, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
+      "力量",
+    ])
   })
 })
 

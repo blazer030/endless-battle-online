@@ -150,7 +150,32 @@ const unmetChipsOf = (job: JobChoiceVo): JobChip[] =>
     .slice(0, 2)
     .map((text) => ({ text, unmet: true }))
 
-export const jobRow = (job: JobChoiceVo, character: CharacterVo): JobRow => {
+// 自己的主能力，再來是熟練度條件裡各職業的能力（照內容順序往下找）；看過的職業不再找，條件互相指向也會停
+const statsOf = (
+  job: JobChoiceVo,
+  jobs: readonly JobChoiceVo[],
+  seen: Set<string>,
+): JobChoiceVo["mainStat"][] => {
+  seen.add(job.id)
+  return [
+    job.mainStat,
+    ...job.proficiencyRequirements.flatMap(({ jobId }) => {
+      const required = seen.has(jobId) ? undefined : jobs.find(({ id }) => id === jobId)
+      return required === undefined ? [] : statsOf(required, jobs, seen)
+    }),
+  ]
+}
+
+const statChipsOf = (job: JobChoiceVo, jobs: readonly JobChoiceVo[]): JobChip[] =>
+  [...new Set(statsOf(job, jobs, new Set()))]
+    .slice(0, 2)
+    .map((stat) => ({ text: statLabel(stat), unmet: false }))
+
+export const jobRow = (
+  job: JobChoiceVo,
+  jobs: readonly JobChoiceVo[],
+  character: CharacterVo,
+): JobRow => {
   const locked = isLocked(job)
   return {
     id: job.id,
@@ -160,7 +185,7 @@ export const jobRow = (job: JobChoiceVo, character: CharacterVo): JobRow => {
     bustOffset: bustOffset(job.id, character.sex),
     proficiency: proficiencyGauge(job),
     tag: tagOf(job),
-    chips: locked ? unmetChipsOf(job) : [{ text: statLabel(job.mainStat), unmet: false }],
+    chips: locked ? unmetChipsOf(job) : statChipsOf(job, jobs),
     current: job.current,
     locked,
   }
@@ -379,13 +404,15 @@ export const jobDetail = (
                     (requirement) => requirement.jobId === job.id,
                   ),
               )
-              .map((candidate) => jobRow(candidate, character)),
+              .map((candidate) => jobRow(candidate, jobs, character)),
           }
         : {
             kind: "conditions",
             title: "轉職條件",
             conditions,
-            previous: previousJobsOf(job, jobs).map((candidate) => jobRow(candidate, character)),
+            previous: previousJobsOf(job, jobs).map((candidate) =>
+              jobRow(candidate, jobs, character),
+            ),
           },
   }
 }
