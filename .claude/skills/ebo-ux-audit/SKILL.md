@@ -53,6 +53,7 @@ UX_AUDIT_ACCOUNT="$W/account.json" node .claude/skills/ebo-ux-audit/scripts/cdp.
 - 捲動只用 `wheel`。`scrollIntoView` 會把舞台橫向捲走；CDP 的滑鼠滾輪事件在無頭模式會卡住。
 - 填表單用 `fill` 或先用 `eval` 對欄位 `focus()`；點擊聚焦後直接 `type` 可能沒進去。
 - 其他 session 改前端檔案時 Vite 會整頁重載，畫面回到城鎮。
+- 量反應時間不要用「等下一格畫面」（requestAnimationFrame）：無頭或背景的瀏覽器可能每秒只更新一格，會量成約 1 秒。改量 DOM 實際改變的時間（`eval` 裡用 MutationObserver 或輪詢文字）與 Network 的請求耗時，並寫明是本機數字。
 - 每一步操作後截圖看一眼再往下走；過場類要看到實際出現的元素，只看文字會漏。
 
 ## 走哪些地方
