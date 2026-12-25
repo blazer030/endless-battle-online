@@ -771,6 +771,35 @@
         }
       }
     },
+    "/api/shop/sell-batch": {
+      "post": {
+        "tags": [
+          "Shop"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/forge/refine": {
       "post": {
         "tags": [
@@ -6904,6 +6933,23 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SellBatchRequest": {
+        "required": [
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SellRequest"
+            }
           }
         }
       },

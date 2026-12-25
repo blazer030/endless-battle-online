@@ -63,4 +63,51 @@ public class ShopTests
         Assert.Equal(["NOT_FOR_SALE"], Shop.CanSell(TestItems.Entry(1, "medal"), medal, 1));
         Assert.Equal(["NOT_FOR_SALE"], Shop.CanSell(TestItems.Entry(1, "medal"), medal, 0));
     }
+
+    private static readonly Dictionary<string, ItemDefinition> BatchItems = new[]
+    {
+        TestItems.Consumable("potion") with { Price = 20 },
+        TestItems.Equipment("wooden-sword") with { Price = 15 },
+        TestItems.Item("ore", ItemCategory.Material) with { Price = 5 },
+        TestItems.Item("medal", ItemCategory.Medal) with { Price = 8 },
+    }.ToDictionary(item => item.Id);
+
+    // 1：30 個藥、2：木劍、3：7 個礦、4：勳章；5 是身上的木劍
+    private static readonly InventoryEntry[] BatchBag =
+        [TestItems.Entry(1, "potion", 30), TestItems.Entry(2, "wooden-sword"), TestItems.Entry(3, "ore", 7), TestItems.Entry(4, "medal")];
+
+    private static IReadOnlyList<string> BatchReasons(params Sale[] sales) =>
+        Shop.CanSellBatch(sales, BatchBag, [TestItems.Entry(5, "wooden-sword")], id => BatchItems[id]);
+
+    // 規格 bag-actions「money is floored per entry」：100＋7＋17，不是加總後的 125
+    [Fact]
+    public void SellBatch_TotalIsFlooredPerEntry()
+    {
+        Sale[] sales = [new(1, 10), new(2, 1), new(3, 7)];
+
+        Assert.Empty(BatchReasons(sales));
+        Assert.Equal(124, Shop.SellPriceOfBatch(sales, BatchBag, id => BatchItems[id]));
+    }
+
+    // 照請求裡的順序，只回第一筆不合的代碼
+    [Fact]
+    public void SellBatch_FirstRefusedEntryDecidesTheReasons()
+    {
+        Assert.Equal(["NOT_FOR_SALE"], BatchReasons(new(1, 10), new(4, 1)));
+        Assert.Equal(["NOT_FOR_SALE"], BatchReasons(new(4, 1), new(1, 31)));
+        Assert.Equal(["INVALID_QUANTITY"], BatchReasons(new(1, 31), new(4, 1)));
+        Assert.Equal(["INVALID_QUANTITY"], BatchReasons(new Sale(2, 2)));
+        Assert.Equal(["EQUIPPED"], BatchReasons(new(5, 1), new(999, 1)));
+        Assert.Equal(["ITEM_NOT_FOUND"], BatchReasons(new(999, 1), new(5, 1)));
+    }
+
+    [Fact]
+    public void SellBatch_EmptyDuplicateOrOversized_IsRequestInvalid()
+    {
+        Assert.Equal(["REQUEST_INVALID"], BatchReasons());
+        Assert.Equal(["REQUEST_INVALID"], BatchReasons(new(1, 10), new(1, 5)));
+        Assert.Equal(["REQUEST_INVALID"], BatchReasons([.. Enumerable.Range(1, 501).Select(id => new Sale(id, 1))]));
+        // 500 筆可以送：這裡擋下的是第 5 筆（裝備中），不是筆數
+        Assert.Equal(["EQUIPPED"], BatchReasons([.. Enumerable.Range(1, 500).Where(id => id != 4).Append(501).Select(id => new Sale(id, 1))]));
+    }
 }

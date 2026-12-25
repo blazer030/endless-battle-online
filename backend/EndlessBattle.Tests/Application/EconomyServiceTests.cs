@@ -249,4 +249,50 @@ public class EconomyServiceTests
         Assert.Equal(character, await ReloadAsync());
         Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
     }
+
+    // 規格 bag-actions「Selling several items at once」：100＋7＋17，賣完的格子拿掉、沒賣完的扣數量
+    [Fact]
+    public async Task SellBatchAsync_SellsEveryEntryAndAddsTheMoney()
+    {
+        var character = await AddCharacterAsync();
+        var supply = await GiveAsync(character, "test-supply", 30);
+        var sword = await GiveAsync(character, "test-wooden-sword");
+        var ore = await GiveAsync(character, "test-cheap-ore", 7);
+
+        var view = await shop.SellBatchAsync(AccountId, [new(supply, 10), new(sword, 1), new(ore, 7)], CancellationToken);
+
+        Assert.Equal(2124, (await ReloadAsync()).Money);
+        Assert.Equal([("test-supply", 20)], view.Bag.SelectMany(bag => bag.Items).Select(item => (item.Entry.ItemId, item.Entry.Quantity)));
+    }
+
+    [Fact]
+    public async Task SellBatchAsync_OneRefusedEntry_ChangesNothing()
+    {
+        var character = await AddCharacterAsync();
+        var supply = await GiveAsync(character, "test-supply", 30);
+        var medal = await GiveAsync(character, "test-medal-a");
+        var bag = await inventory.ListAsync(character.Id, CancellationToken);
+
+        Assert.Equal(["NOT_FOR_SALE"], await ReasonsAsync(() => shop.SellBatchAsync(AccountId, [new(supply, 10), new(medal, 1)], CancellationToken)));
+
+        Assert.Equal(character, await ReloadAsync());
+        Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
+    }
+
+    // 角色寫入（版本鎖與賣得的錢）失敗：整批回滾
+    [Fact]
+    public async Task SellBatchAsync_RollsBackBagWhenCharacterWriteFails()
+    {
+        var character = await AddCharacterAsync();
+        var supply = await GiveAsync(character, "test-supply", 30);
+        var sword = await GiveAsync(character, "test-wooden-sword");
+        var bag = await inventory.ListAsync(character.Id, CancellationToken);
+        characters.FailNextUpdate = true;
+
+        await Assert.ThrowsAsync<ConflictException>(() => shop.SellBatchAsync(AccountId, [new(supply, 10), new(sword, 1)], CancellationToken));
+
+        Assert.Equal("rollback", unitOfWork.Log[^1]);
+        Assert.Equal(character, await ReloadAsync());
+        Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
+    }
 }

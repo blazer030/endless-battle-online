@@ -634,6 +634,9 @@ public sealed record BuyRequest(string? ItemId, int? Quantity);
 
 public sealed record SellRequest(long? InventoryId, int? Quantity);
 
+// 每筆和 SellRequest 相同；全部成功或全部不賣
+public sealed record SellBatchRequest(IReadOnlyList<SellRequest?>? Sales);
+
 // UseSafeStone 省略時為 false
 public sealed record RefineRequest(long? InventoryId, long? StoneInventoryId, bool? UseSafeStone);
 

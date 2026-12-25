@@ -287,6 +287,80 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(moneyBefore, await MoneyAsync(client));
     }
 
+    // 規格 bag-actions「Selling three kinds in one request」
+    [Fact]
+    public async Task SellBatch_三種道具一次賣出()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var supply = await GiveAsync(characterId, "test-supply", 30);
+        var sword = await GiveAsync(characterId, "test-wooden-sword");
+        var ore = await GiveAsync(characterId, "test-cheap-ore", 7);
+
+        var inventory = await ReadAsync(await SellBatchAsync(client, (supply, 10), (sword, 1), (ore, 7)));
+
+        Assert.Equal([("test-supply", 20)], BagItems(inventory));
+        Assert.Equal(2124, await MoneyAsync(client));
+    }
+
+    // 規格 bag-actions「One refused entry refuses the whole request」
+    [Fact]
+    public async Task SellBatch_一筆不合整批不賣()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var supply = await GiveAsync(characterId, "test-supply", 30);
+        var medal = await GiveAsync(characterId, "test-medal-a");
+
+        Assert.Equal(["NOT_FOR_SALE"], await ReasonsOf400Async(await SellBatchAsync(client, (supply, 10), (medal, 1))));
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+        Assert.Equal([("test-supply", 30), ("test-medal-a", 1)], BagItems(inventory));
+        Assert.Equal(2000, await MoneyAsync(client));
+    }
+
+    // 規格 bag-actions「batch refusals」的每一列，另加欄位不全的項目
+    [Fact]
+    public async Task SellBatch_整批層級的拒絕()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var supply = await GiveAsync(characterId, "test-supply", 30);
+        var sword = await GiveAsync(characterId, "test-wooden-sword");
+        var equipped = await GiveAsync(characterId, "test-wooden-sword");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = equipped }, CancellationToken));
+
+        Task<HttpResponseMessage> Send(string body) => client.PostAsync(
+            "/api/shop/sell-batch", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), CancellationToken);
+        async Task RefusesAsync(string reason, Task<HttpResponseMessage> response) => Assert.Equal([reason], await ReasonsOf400Async(await response));
+
+        await RefusesAsync("REQUEST_INVALID", Send("{}"));
+        await RefusesAsync("REQUEST_INVALID", Send("""{"sales":[]}"""));
+        await RefusesAsync("REQUEST_INVALID", Send("""{"sales":[null]}"""));
+        await RefusesAsync("REQUEST_INVALID", Send($$"""{"sales":[{"inventoryId":{{supply}}}]}"""));
+        await RefusesAsync("REQUEST_INVALID", Send("""{"sales":[{"quantity":1}]}"""));
+        await RefusesAsync("REQUEST_INVALID", SellBatchAsync(client, (supply, 1), (supply, 2)));
+        await RefusesAsync("REQUEST_INVALID", SellBatchAsync(client, [.. Enumerable.Range(1, 501).Select(index => (999000L + index, 1))]));
+        await RefusesAsync("EQUIPPED", SellBatchAsync(client, (equipped, 1)));
+        await RefusesAsync("ITEM_NOT_FOUND", SellBatchAsync(client, (999999, 1)));
+        await RefusesAsync("INVALID_QUANTITY", SellBatchAsync(client, (supply, 31)));
+        await RefusesAsync("INVALID_QUANTITY", SellBatchAsync(client, (sword, 2)));
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+        Assert.Equal([("test-wooden-sword", 1), ("test-supply", 30)], BagItems(inventory));
+        Assert.Equal(2000, await MoneyAsync(client));
+    }
+
+    private static Task<HttpResponseMessage> SellBatchAsync(HttpClient client, params (long InventoryId, int Quantity)[] sales) =>
+        client.PostAsJsonAsync(
+            "/api/shop/sell-batch",
+            new { sales = sales.Select(sale => new { inventoryId = sale.InventoryId, quantity = sale.Quantity }) },
+            CancellationToken);
+
+    private static IEnumerable<(string?, int)> BagItems(JsonElement inventory) =>
+        inventory.GetProperty("bag").EnumerateArray().SelectMany(bag => bag.GetProperty("items").EnumerateArray())
+            .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32()));
+
     // 銀行已拿掉：存款、提領都 404
     [Theory]
     [InlineData("/api/bank/deposit")]
@@ -325,6 +399,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("GET", "/api/shop/1")]
     [InlineData("POST", "/api/shop/buy")]
     [InlineData("POST", "/api/shop/sell")]
+    [InlineData("POST", "/api/shop/sell-batch")]
     public async Task Economy_RequiresAuthentication(string method, string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);

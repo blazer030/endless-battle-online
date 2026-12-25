@@ -58,29 +58,33 @@ public sealed class ShopService(
         }, cancellationToken);
 
     public Task<InventoryView> SellAsync(long accountId, long inventoryId, int quantity, CancellationToken cancellationToken) =>
+        SellBatchAsync(accountId, [new Sale(inventoryId, quantity)], cancellationToken);
+
+    // 全部成功或全部不賣
+    public Task<InventoryView> SellBatchAsync(long accountId, IReadOnlyList<Sale> sales, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
             var character = await FindCharacterAsync(accountId, cancellationToken);
             var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
-            var entry = state.Bag.FirstOrDefault(candidate => candidate.Id == inventoryId)
-                ?? throw (state.Loadout.Equipped.Values.Any(equipped => equipped.Id == inventoryId)
-                    ? new InputValidationException("請先卸下這件裝備", [ErrorCodes.Equipped])
-                    : new InputValidationException("背包裡沒有這件道具", [ErrorCodes.ItemNotFound]));
-            var item = content.GetItem(entry.ItemId);
-            var reasons = Shop.CanSell(entry, item, quantity);
+            var reasons = Shop.CanSellBatch(sales, state.Bag, [.. state.Loadout.Equipped.Values], content.GetItem);
             if (reasons.Count > 0)
             {
                 throw new InputValidationException("無法出售", reasons);
             }
 
-            await characters.UpdateAsync(character with { Money = character.Money + Shop.SellPrice(item, quantity) }, cancellationToken);
-            if (quantity < entry.Quantity)
+            var income = Shop.SellPriceOfBatch(sales, state.Bag, content.GetItem);
+            await characters.UpdateAsync(character with { Money = character.Money + income }, cancellationToken);
+            foreach (var (inventoryId, quantity) in sales)
             {
-                await inventory.UpdateQuantityAsync(character.Id, entry.Id, entry.Quantity - quantity, cancellationToken);
-            }
-            else
-            {
-                await inventory.RemoveAsync(character.Id, entry.Id, cancellationToken);
+                var left = state.Bag.First(entry => entry.Id == inventoryId).Quantity - quantity;
+                if (left > 0)
+                {
+                    await inventory.UpdateQuantityAsync(character.Id, inventoryId, left, cancellationToken);
+                }
+                else
+                {
+                    await inventory.RemoveAsync(character.Id, inventoryId, cancellationToken);
+                }
             }
 
             return await inventoryService.GetAsync(accountId, cancellationToken);

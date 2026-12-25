@@ -3,6 +3,7 @@ using EndlessBattle.Api.Auth;
 using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Economy;
+using EndlessBattle.Domain.Economy;
 using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -41,6 +42,15 @@ public static class ShopEndpoints
             var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id");
             var quantity = request.Quantity ?? throw RequestErrors.Invalid("缺少數量");
             return TypedResults.Ok(InventoryEndpoints.ToResponse(await service.SellAsync(user.GetAccountId(), inventoryId, quantity, cancellationToken)));
+        });
+
+        shop.MapPost("/sell-batch", async (SellBatchRequest request, ClaimsPrincipal user, ShopService service, CancellationToken cancellationToken) =>
+        {
+            var sales = request.Sales ?? throw RequestErrors.Invalid("缺少要賣的道具");
+            var entries = sales.Select(sale => new Sale(
+                sale?.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id"),
+                sale.Quantity ?? throw RequestErrors.Invalid("缺少數量"))).ToList();
+            return TypedResults.Ok(InventoryEndpoints.ToResponse(await service.SellBatchAsync(user.GetAccountId(), entries, cancellationToken)));
         });
 
         return app;

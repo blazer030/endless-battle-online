@@ -40,6 +40,8 @@
     {"id": "test-swift-boots", "name": "測試疾行靴", "category": "Foot", "bonus": {"physicalArmor": 20}, "requires": {"agility": 50}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
     {"id": "test-strong-sword", "name": "測試力量之劍", "category": "Weapon", "bonus": {"strength": 5, "physicalAttack": 8}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
     {"id": "test-great-sword", "name": "測試巨劍", "category": "Weapon", "bonus": {"physicalAttack": 20}, "requires": {"strength": 50}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
-    {"id": "item-1859", "name": "舞者心得書LV1", "category": "Material", "price": 8, "shopLevel": 1, "shopSellable": false}
+    {"id": "item-1859", "name": "舞者心得書LV1", "category": "Material", "price": 8, "shopLevel": 1, "shopSellable": false},
+    {"id": "test-wooden-sword", "name": "測試木劍", "category": "Weapon", "bonus": {"physicalAttack": 1}, "holes": 0, "refineMax": 0, "price": 15, "shopLevel": 1, "shopSellable": false},
+    {"id": "test-cheap-ore", "name": "測試鐵礦", "category": "Material", "price": 5, "shopLevel": 1, "shopSellable": false}
   ]
 }
