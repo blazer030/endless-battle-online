@@ -46,3 +46,30 @@
 | 3 | 24 | none |
 | 4 | 26 | none |
 | 5 | 30 | `Stun` chance 50, rounds 1 |
+
+### Requirement: Mastery skills of the tier-one jobs
+
+`skill-601` 不屈 SHALL be a passive support skill with no conditions, no costs and one `Endure` effect with `uses` 1. `skill-602` 魔力奔流 SHALL be an active support skill with timing `BeforeAttack`, the condition `Chance` 100, no costs, cooldown 10 and one `FreeSkillPoints` effect of 3 rounds. `skill-603` 先機 SHALL be a passive support skill with no conditions, no costs and one `ActsFirst` effect. `skill-604` SHALL be named 合奏 and SHALL be a passive support skill with no conditions, no costs and one `BuffAmplify` effect of percent 10. None of the four SHALL keep an effect it had before this change.
+
+#### Scenario: 不屈 saves the 戰士 once
+
+- **GIVEN** a character with `skill-601` equipped and 50 HP
+- **WHEN** a hit of 300 damage lands on the character, and later in the same battle a hit of 300 damage lands again
+- **THEN** the character has 1 HP after the first hit and 0 HP after the second
+
+#### Scenario: 魔力奔流 makes skills free
+
+- **GIVEN** a character with `skill-602` and `skill-701` equipped
+- **WHEN** `skill-602` is activated in round 1 and `skill-701` is activated in round 2
+- **THEN** activating `skill-701` spends 0 SP
+
+#### Scenario: 先機 acts first
+
+- **WHEN** a character with `skill-603` equipped fights a monster without `ActsFirst`
+- **THEN** the character acts first in every round
+
+#### Scenario: 合奏 strengthens 祝福之曲
+
+- **GIVEN** a 樂手 with spirit 100, `skill-604` and `skill-707` at level 1 equipped
+- **WHEN** 祝福之曲 is lasting and no other activated support skill is
+- **THEN** each round restores 165 HP
