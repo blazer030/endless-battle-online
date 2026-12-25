@@ -42,7 +42,7 @@ public class HexerJobTests
         Assert.Equal(new JobCriticalDamage(150, 140), job.CriticalDamage);
         Assert.Equal([new JobBonus(JobBonusTarget.Intelligence, JobBonusKind.Percent, 10), new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 5)], job.Bonuses);
         Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
-        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Intelligence, JobBonusKind.Flat, 15), 5), job.ProficiencyLevelBonuses);
+        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Intelligence, JobBonusKind.Flat, 15), 5), job.ProficiencyLevelBonuses.Select(entry => entry.Bonus));
         Assert.Equal("skill-614", job.MasterySkillId);
     }
 

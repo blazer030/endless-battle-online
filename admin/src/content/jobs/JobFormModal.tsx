@@ -124,6 +124,10 @@ const jobFromValues = (values: JobFormValues): JobVo => {
     ...values,
     id: values.id.trim(),
     parentJobId: values.parentJobId === "" ? null : values.parentJobId,
+    proficiencyLevelBonuses: values.proficiencyLevelBonuses.map((bonus, index) => ({
+      ...bonus,
+      level: index + 1,
+    })),
     masterySkillId: values.masterySkillId === "" ? null : values.masterySkillId,
     startingHealthPoints: firstTier ? values.startingHealthPoints : null,
     startingManaPoints: firstTier ? values.startingManaPoints : null,

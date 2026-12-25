@@ -9,7 +9,8 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
   parentJobId: null,
   proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
   proficiencyRequirements: [],
-  proficiencyLevelBonuses: Array.from({ length: 5 }, () => ({
+  proficiencyLevelBonuses: Array.from({ length: 5 }, (_, index) => ({
+    level: index + 1,
     target: "Strength" as const,
     kind: "Flat" as const,
     value: 10,

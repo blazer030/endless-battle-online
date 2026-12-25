@@ -1837,7 +1837,7 @@ public class AdventureSimulatorTests
         var plain = Warrior with { ProficiencyLevelCosts = [400, 400, 400, 400, 400] };
         var rewarding = plain with
         {
-            ProficiencyLevelBonuses = Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 500), 5).ToList(),
+            ProficiencyLevelBonuses = Enumerable.Range(1, 5).Select(level => new JobLevelBonus(level, new(JobBonusTarget.Strength, JobBonusKind.Percent, 500))).ToList(),
         };
         AdventureRun RunAs(JobDefinition job) => AdventureSimulator.Run(
             Hero() with { Experience = 999 }, job, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(25), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null);

@@ -168,7 +168,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             .Select(requirement => new JobProficiencyRequirementRecord { JobId = requirement.JobId, Level = requirement.Level })
             .ToList(),
         ProficiencyLevelBonuses = entry.ProficiencyLevelBonuses
-            .Select((bonus, index) => ToBonusRecord(bonus, $"職業 {entry.Id} 的等級獎勵第 {index + 1} 筆"))
+            .Select((bonus, index) => ToLevelBonusRecord(bonus, $"職業 {entry.Id} 的等級獎勵第 {index + 1} 筆"))
             .ToList(),
         MasterySkillId = entry.MasterySkillId,
         StatRequirements = entry.StatRequirements
@@ -204,6 +204,17 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     private static BonusEntry ToBonusEntry(JobBonusRecord bonus) =>
         new() { Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = bonus.Value };
 
+    private static JobLevelBonusRecord ToLevelBonusRecord(LevelBonusEntry bonus, string label) => new()
+    {
+        Level = bonus.Level,
+        Target = ContentFileJson.ToEnum<JobBonusTarget>(bonus.Target, $"{label}的 target"),
+        Kind = ContentFileJson.ToEnum<JobBonusKind>(bonus.Kind, $"{label}的 kind"),
+        Value = bonus.Value,
+    };
+
+    private static LevelBonusEntry ToLevelBonusEntry(JobLevelBonusRecord bonus) =>
+        new() { Level = bonus.Level, Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = bonus.Value };
+
     private static JobEntry ToEntry(JobRecord record) => new()
     {
         Id = record.Id,
@@ -214,7 +225,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         ProficiencyRequirements = record.ProficiencyRequirements
             .Select(requirement => new ProficiencyRequirementEntry { JobId = requirement.JobId, Level = requirement.Level })
             .ToList(),
-        ProficiencyLevelBonuses = record.ProficiencyLevelBonuses.Select(ToBonusEntry).ToList(),
+        ProficiencyLevelBonuses = record.ProficiencyLevelBonuses.Select(ToLevelBonusEntry).ToList(),
         MasterySkillId = record.MasterySkillId,
         StatRequirements = record.StatRequirements
             .Select(requirement => new StatRequirementEntry { Stat = ContentFileJson.FromStat(requirement.Stat), Minimum = requirement.Minimum })
@@ -257,7 +268,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required IReadOnlyList<ProficiencyRequirementEntry> ProficiencyRequirements { get; init; }
 
-        public required IReadOnlyList<BonusEntry> ProficiencyLevelBonuses { get; init; }
+        public required IReadOnlyList<LevelBonusEntry> ProficiencyLevelBonuses { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MasterySkillId { get; init; }
@@ -294,6 +305,17 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     private sealed record BonusEntry
     {
+        public required string Target { get; init; }
+
+        public required string Kind { get; init; }
+
+        public required int Value { get; init; }
+    }
+
+    private sealed record LevelBonusEntry
+    {
+        public required int Level { get; init; }
+
         public required string Target { get; init; }
 
         public required string Kind { get; init; }

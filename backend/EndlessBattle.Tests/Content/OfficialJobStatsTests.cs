@@ -190,7 +190,7 @@ public class OfficialJobStatsTests
     [Fact]
     public void RatingLevelBonusesAreTen() =>
         Assert.All(
-            Content.AllJobs.SelectMany(job => job.ProficiencyLevelBonuses).Where(bonus => bonus.Kind == JobBonusKind.Flat && Ratings.Contains(bonus.Target)),
+            Content.AllJobs.SelectMany(job => job.ProficiencyLevelBonuses).Select(entry => entry.Bonus).Where(bonus => bonus.Kind == JobBonusKind.Flat && Ratings.Contains(bonus.Target)),
             bonus => Assert.Equal(10, bonus.Value));
 
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」的「The official content」：
@@ -199,7 +199,7 @@ public class OfficialJobStatsTests
     [Fact]
     public void Load_OfficialJobsCarryLevelBonuses()
     {
-        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Flat, 10), 5), Content.GetJob("job-6").ProficiencyLevelBonuses);
+        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Flat, 10), 5), Content.GetJob("job-6").ProficiencyLevelBonuses.Select(entry => entry.Bonus));
         Assert.All(Content.AllJobs, job => Assert.Equal(5, job.ProficiencyLevelBonuses.Count));
     }
 

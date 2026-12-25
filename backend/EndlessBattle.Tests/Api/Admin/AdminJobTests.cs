@@ -297,7 +297,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 規格 content-draft「Job records carry level bonuses and the mastery skill」：戰士的五筆等級獎勵與奧義
+    // 規格 content-draft「Job records carry level bonuses and the mastery skill」：戰士的等級獎勵（每筆帶 level）與奧義
     [Fact]
     public async Task GetJob_CarriesLevelBonusesAndMasterySkill()
     {
@@ -306,14 +306,16 @@ public class AdminJobTests(MySqlDatabaseFixture database)
 
         var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
 
-        var bonus = """{"target":"Strength","kind":"Flat","value":10}""";
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse($"[{bonus},{bonus},{bonus},{bonus},{bonus}]"), warrior!["proficiencyLevelBonuses"]));
+        var official = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(BackendPaths.BackendDirectory, "content", "jobs.json"), CancellationToken))!["jobs"]!
+            .AsArray().Single(job => job!["id"]!.GetValue<string>() == "job-6")!;
+        Assert.True(JsonNode.DeepEquals(official["proficiencyLevelBonuses"], warrior!["proficiencyLevelBonuses"]));
+        Assert.Contains(warrior["proficiencyLevelBonuses"]!.AsArray(), bonus => bonus!["level"]!.GetValue<int>() == 5);
         Assert.Equal("skill-601", warrior["masterySkillId"]!.GetValue<string>());
     }
 
-    // 同一條需求「Four level bonuses」：不寫草稿，回報 proficiencyLevelBonuses
+    // 同一條需求「A level without a bonus」：不寫草稿，回報 proficiencyLevelBonuses
     [Fact]
-    public async Task PutJob_FourLevelBonusesAreRefused()
+    public async Task PutJob_ALevelWithoutABonusIsRefused()
     {
         using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
         await using var factory = new EndlessBattleApiFactory(database);

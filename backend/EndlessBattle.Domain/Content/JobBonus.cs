@@ -33,9 +33,6 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
 {
     public const int MinimumPercent = -100;
 
-    // 熟練度 Lv 1～5 各一筆等級獎勵
-    public const int LevelBonusCount = 5;
-
     // 內容載入與後台存檔共用：值不能是 0、百分比最低 −100、暴擊傷害只能用固定值、同一個 target 只能一筆。Index 從 0 數
     public static JobBonusProblem? FindProblem(IReadOnlyList<JobBonus> bonuses)
     {
@@ -55,27 +52,7 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
         return null;
     }
 
-    // 等級獎勵（規格 job-mastery-rewards），內容載入與後台存檔共用：剛好五筆，值的規則同補正，同一個 target 可以重複。
-    // 筆數不對時 Index 是 null
-    public static JobBonusProblem? FindLevelBonusProblem(IReadOnlyList<JobBonus> bonuses)
-    {
-        if (bonuses.Count != LevelBonusCount)
-        {
-            return new(null, $"必須剛好 {LevelBonusCount} 筆");
-        }
-
-        for (var index = 0; index < bonuses.Count; index++)
-        {
-            if (ValueProblem(bonuses[index]) is { } message)
-            {
-                return new(index, message);
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ValueProblem(JobBonus bonus)
+    internal static string? ValueProblem(JobBonus bonus)
     {
         if (bonus.Value == 0)
         {
@@ -88,6 +65,45 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
         }
 
         return bonus.Kind == JobBonusKind.Percent && bonus.Value < MinimumPercent ? $"的百分比不能低於 {MinimumPercent}" : null;
+    }
+}
+
+// 熟練度等級獎勵：熟練度等級到 Level（1～5）就生效，同一級可以有多筆（規格 job-mastery-rewards）
+public sealed record JobLevelBonus(int Level, JobBonus Bonus)
+{
+    public const int MaximumLevel = ProficiencyRequirement.LevelCount;
+
+    // 內容載入與後台存檔共用：照 level 由小到大排、每一級至少一筆、同一級裡同一個 target 只能一筆，值的規則同補正。
+    // 缺等級時 Index 是 null
+    public static JobBonusProblem? FindProblem(IReadOnlyList<JobLevelBonus> bonuses)
+    {
+        for (var index = 0; index < bonuses.Count; index++)
+        {
+            var (level, bonus) = bonuses[index];
+            if (level is < 1 or > MaximumLevel)
+            {
+                return new(index, $"的 level 必須在 1～{MaximumLevel}");
+            }
+
+            if (index > 0 && level < bonuses[index - 1].Level)
+            {
+                return new(index, "的 level 必須由小到大排");
+            }
+
+            if (JobBonus.ValueProblem(bonus) is { } message)
+            {
+                return new(index, message);
+            }
+
+            if (bonuses.Take(index).Any(earlier => earlier.Level == level && earlier.Bonus.Target == bonus.Target))
+            {
+                return new(index, $"的 target {bonus.Target} 在 Lv {level} 重複");
+            }
+        }
+
+        return Enumerable.Range(1, MaximumLevel).Where(level => bonuses.All(bonus => bonus.Level != level)).ToList() is [var missing, ..]
+            ? new(null, $"必須每個等級都有，缺 Lv {missing}")
+            : null;
     }
 }
 

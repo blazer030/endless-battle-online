@@ -30,6 +30,9 @@ export type JobBonusVo = {
   readonly value: number
 }
 
+// 熟練度等級到 level 就生效
+export type JobLevelBonusVo = JobBonusVo & { readonly level: number }
+
 export type JobProficiencyRequirementVo = {
   readonly jobId: string
   readonly level: number
@@ -42,7 +45,7 @@ type JobVoParams = {
   parentJobId: string | null
   proficiencyLevelCosts: readonly number[]
   proficiencyRequirements: readonly JobProficiencyRequirementVo[]
-  proficiencyLevelBonuses: readonly JobBonusVo[]
+  proficiencyLevelBonuses: readonly JobLevelBonusVo[]
   masterySkillId: string | null
   statRequirements: readonly JobStatRequirementVo[]
   mainStat: ContentStatValue
@@ -66,8 +69,8 @@ export class JobVo {
   readonly proficiencyLevelCosts: readonly number[]
   // 轉職條件：每筆一個職業與熟練度等級
   readonly proficiencyRequirements: readonly JobProficiencyRequirementVo[]
-  // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效
-  readonly proficiencyLevelBonuses: readonly JobBonusVo[]
+  // 熟練度 Lv 1～5 的等級獎勵，照等級由小到大，一級至少一筆
+  readonly proficiencyLevelBonuses: readonly JobLevelBonusVo[]
   // 奧義技能；沒有是 null
   readonly masterySkillId: string | null
   readonly statRequirements: readonly JobStatRequirementVo[]

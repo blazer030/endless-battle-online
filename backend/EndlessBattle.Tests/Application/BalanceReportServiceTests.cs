@@ -37,7 +37,7 @@ public class BalanceReportServiceTests
             foreach (var job in root["jobs"]!.AsArray())
             {
                 job!["proficiencyLevelBonuses"] = new JsonArray(
-                    [.. Enumerable.Range(0, 5).Select(_ => new JsonObject { ["target"] = "Strength", ["kind"] = "Flat", ["value"] = 5000 })]);
+                    [.. Enumerable.Range(1, 5).Select(level => new JsonObject { ["level"] = level, ["target"] = "Strength", ["kind"] = "Flat", ["value"] = 5000 })]);
             }
         });
 

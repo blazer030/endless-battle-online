@@ -45,7 +45,7 @@ public class TierTwoTamerContentTests
         Assert.Equal(new JobCriticalDamage(150, 130), job.CriticalDamage);
         Assert.Equal([new JobBonus(JobBonusTarget.Spirit, JobBonusKind.Percent, 10), new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 5)], job.Bonuses);
         Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
-        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.StatusResistance, JobBonusKind.Flat, 10), 5), job.ProficiencyLevelBonuses);
+        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.StatusResistance, JobBonusKind.Flat, 10), 5), job.ProficiencyLevelBonuses.Select(entry => entry.Bonus));
         Assert.Equal("skill-612", job.MasterySkillId);
     }
 

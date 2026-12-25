@@ -1928,12 +1928,9 @@ public sealed class JsonGameContent : IGameContent
             entry.Start is { HealthPoints: { } health, ManaPoints: { } mana } ? new JobStartingValues(health, mana) : null,
             ToJobDamage(entry.Id, entry.Damage))
         {
-            Bonuses = ToJobBonuses(entry.Id, "補正", entry.Bonuses ?? [], JobBonus.FindProblem),
-            ProficiencyLevelBonuses = ToJobBonuses(
-                entry.Id,
-                "等級獎勵",
-                entry.ProficiencyLevelBonuses ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelBonuses"),
-                JobBonus.FindLevelBonusProblem),
+            Bonuses = ToJobBonuses(entry.Id, entry.Bonuses ?? []),
+            ProficiencyLevelBonuses = ToLevelBonuses(
+                entry.Id, entry.ProficiencyLevelBonuses ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelBonuses")),
             MasterySkillId = entry.MasterySkillId,
             CombatWeights = ToCombatWeights(entry.Id, entry.CombatWeights),
             CriticalDamage = ToCriticalDamage(entry.Id, entry.CriticalDamage),
@@ -1943,39 +1940,56 @@ public sealed class JsonGameContent : IGameContent
         };
     }
 
-    // 補正與等級獎勵共用：錯誤訊息指出職業與第幾筆（從 1 數）；值的規則在 JobBonus 的 FindProblem／FindLevelBonusProblem
-    private static IReadOnlyList<JobBonus> ToJobBonuses(
-        string jobId, string label, IReadOnlyList<JobBonusEntry> entries, Func<IReadOnlyList<JobBonus>, JobBonusProblem?> findProblem)
+    // 錯誤訊息指出職業與第幾筆（從 1 數）；規則在 JobBonus.FindProblem 與 JobLevelBonus.FindProblem
+    private static IReadOnlyList<JobBonus> ToJobBonuses(string jobId, IReadOnlyList<JobBonusEntry> entries)
     {
-        GameContentException Problem(int? index, string message) =>
-            new(index is { } at ? $"職業 {jobId} 的{label}第 {at + 1} 筆{message}" : $"職業 {jobId} 的{label}{message}");
+        var label = $"職業 {jobId} 的補正";
+        var bonuses = entries.Select((entry, index) => ToJobBonus($"{label}第 {index + 1} 筆", entry.Target, entry.Kind, entry.Value)).ToList();
+        ThrowIfProblem(label, JobBonus.FindProblem(bonuses));
+        return bonuses;
+    }
 
+    private static IReadOnlyList<JobLevelBonus> ToLevelBonuses(string jobId, IReadOnlyList<JobLevelBonusEntry> entries)
+    {
+        var label = $"職業 {jobId} 的等級獎勵";
         var bonuses = entries.Select((entry, index) =>
         {
-            // 只認名稱，不認數字字串
-            if (!Enum.GetNames<JobBonusTarget>().Contains(entry.Target))
-            {
-                throw Problem(index, $"的 target 無法辨識：{entry.Target}");
-            }
-
-            if (!Enum.GetNames<JobBonusKind>().Contains(entry.Kind))
-            {
-                throw Problem(index, $"的 kind 無法辨識：{entry.Kind}");
-            }
-
-            if (entry.Value != Math.Truncate(entry.Value) || Math.Abs(entry.Value) > int.MaxValue)
-            {
-                throw Problem(index, $"的值必須是整數：{entry.Value}");
-            }
-
-            return new JobBonus(Enum.Parse<JobBonusTarget>(entry.Target), Enum.Parse<JobBonusKind>(entry.Kind), (int)entry.Value);
+            var name = $"{label}第 {index + 1} 筆";
+            return entry.Level is { } level && level == Math.Truncate(level) && Math.Abs(level) <= int.MaxValue
+                ? new JobLevelBonus((int)level, ToJobBonus(name, entry.Target, entry.Kind, entry.Value))
+                : throw new GameContentException($"{name}的 level 必須是整數：{entry.Level}");
         }).ToList();
-        if (findProblem(bonuses) is { } problem)
+        ThrowIfProblem(label, JobLevelBonus.FindProblem(bonuses));
+        return bonuses;
+    }
+
+    private static JobBonus ToJobBonus(string name, string target, string kind, double value)
+    {
+        // 只認名稱，不認數字字串
+        if (!Enum.GetNames<JobBonusTarget>().Contains(target))
         {
-            throw Problem(problem.Index, problem.Message);
+            throw new GameContentException($"{name}的 target 無法辨識：{target}");
         }
 
-        return bonuses;
+        if (!Enum.GetNames<JobBonusKind>().Contains(kind))
+        {
+            throw new GameContentException($"{name}的 kind 無法辨識：{kind}");
+        }
+
+        if (value != Math.Truncate(value) || Math.Abs(value) > int.MaxValue)
+        {
+            throw new GameContentException($"{name}的值必須是整數：{value}");
+        }
+
+        return new JobBonus(Enum.Parse<JobBonusTarget>(target), Enum.Parse<JobBonusKind>(kind), (int)value);
+    }
+
+    private static void ThrowIfProblem(string label, JobBonusProblem? problem)
+    {
+        if (problem is not null)
+        {
+            throw new GameContentException(problem.Index is { } index ? $"{label}第 {index + 1} 筆{problem.Message}" : $"{label}{problem.Message}");
+        }
     }
 
     private const int MinimumStability = JobDamage.MinimumStability;
@@ -2271,7 +2285,7 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<JobBonusEntry>? Bonuses,
         IReadOnlyList<int>? ProficiencyLevelCosts,
         IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements,
-        IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses,
+        IReadOnlyList<JobLevelBonusEntry>? ProficiencyLevelBonuses,
         string? MasterySkillId,
         Dictionary<string, DamageWeightsEntry>? CombatWeights,
         CriticalDamageEntry? CriticalDamage);
@@ -2283,6 +2297,9 @@ public sealed class JsonGameContent : IGameContent
 
     // 值先讀成 double，才能擋下非整數
     private sealed record JobBonusEntry(string Target, string Kind, double Value);
+
+    // Level 沒寫是 null，也先讀成 double 才能擋下非整數
+    private sealed record JobLevelBonusEntry(double? Level, string Target, string Kind, double Value);
 
     private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability, string? NormalAttack);
 

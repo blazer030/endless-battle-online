@@ -11,7 +11,7 @@ import {
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
 import { jobBonusKinds, jobBonusTargets } from "./jobBonuses"
 import { combatWeightRows, type JobCombatWeightsVo, type StatWeightsVo } from "./jobCombatWeights"
-import { JobVo, normalAttacks, type JobBonusVo } from "./JobVo"
+import { JobVo, normalAttacks, type JobBonusVo, type JobLevelBonusVo } from "./JobVo"
 
 const bonusTargetValues = jobBonusTargets.map(({ value }) => value)
 const bonusKindValues = jobBonusKinds.map(({ value }) => value)
@@ -26,6 +26,11 @@ const parseBonus = (item: unknown, itemPath: string): JobBonusVo => {
     value: parseNumber(bonus.value, `${itemPath}.value`),
   }
 }
+
+const parseLevelBonus = (item: unknown, itemPath: string): JobLevelBonusVo => ({
+  level: parseNumber(parseObject(item, itemPath).level, `${itemPath}.level`),
+  ...parseBonus(item, itemPath),
+})
 
 const parseStatWeights = (value: unknown, path: string): StatWeightsVo => {
   const weights = parseObject(value, path)
@@ -80,7 +85,7 @@ export const JobConverter = {
       proficiencyLevelBonuses: parseArray(
         dto.proficiencyLevelBonuses,
         `${path}.proficiencyLevelBonuses`,
-        parseBonus,
+        parseLevelBonus,
       ),
       masterySkillId: parseNullableString(dto.masterySkillId ?? null, `${path}.masterySkillId`),
       statRequirements: parseArray(

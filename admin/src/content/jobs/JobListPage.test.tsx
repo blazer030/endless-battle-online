@@ -367,13 +367,13 @@ describe("JobListPage", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
-    const strengthTen = { target: "Strength", kind: "Flat", value: 10 }
+    const strengthTen = (level: number) => ({ level, target: "Strength", kind: "Flat", value: 10 })
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
-      strengthTen,
-      strengthTen,
-      { target: "Agility", kind: "Percent", value: 3 },
-      strengthTen,
-      strengthTen,
+      strengthTen(1),
+      strengthTen(2),
+      { level: 3, target: "Agility", kind: "Percent", value: 3 },
+      strengthTen(4),
+      strengthTen(5),
     ])
   })
 

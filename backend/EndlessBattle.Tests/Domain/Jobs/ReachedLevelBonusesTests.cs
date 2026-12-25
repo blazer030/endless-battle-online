@@ -39,7 +39,7 @@ public class ReachedLevelBonusesTests
         new(id, id, 1, null, [], BaseStat.Strength, Growth, null, Damage)
         {
             ProficiencyLevelCosts = [4000, 6000, 9000, 13000, 18000],
-            ProficiencyLevelBonuses = levelBonuses,
+            ProficiencyLevelBonuses = levelBonuses.Select((bonus, index) => new JobLevelBonus(index + 1, bonus)).ToList(),
         };
 
     // 4,000＋6,000＝10,000 點是 Lv 2；4,000＋6,000＋9,000＝19,000 點是 Lv 3；50,000 點是 Lv 5
@@ -57,6 +57,26 @@ public class ReachedLevelBonusesTests
     [MemberData(nameof(Table))]
     public void ReachedLevelBonuses_FollowTheTable(JobProficiency[] proficiency, JobBonus[] expected) =>
         Assert.Equal(expected, ReachedLevelBonuses.Of(proficiency, id => Jobs.Single(job => job.Id == id)));
+
+    // 同一張例子表最後兩列：Lv 5 有兩筆時，Lv 4 拿到前四級的四筆、Lv 5 六筆全拿
+    [Theory]
+    [InlineData(32_000, 4)]
+    [InlineData(50_000, 6)]
+    public void ReachedLevelBonuses_TakeEveryEntryUpToTheLevel(long points, int expected)
+    {
+        JobLevelBonus[] entries =
+        [
+            new(1, new(JobBonusTarget.Strength, JobBonusKind.Percent, 1)),
+            new(2, new(JobBonusTarget.Intelligence, JobBonusKind.Percent, 1)),
+            new(3, new(JobBonusTarget.Strength, JobBonusKind.Percent, 2)),
+            new(4, new(JobBonusTarget.Intelligence, JobBonusKind.Percent, 2)),
+            new(5, new(JobBonusTarget.Strength, JobBonusKind.Percent, 2)),
+            new(5, new(JobBonusTarget.Intelligence, JobBonusKind.Percent, 2)),
+        ];
+        var job = Job("two-in-one-level", []) with { ProficiencyLevelBonuses = entries };
+
+        Assert.Equal(entries.Take(expected).Select(entry => entry.Bonus), ReachedLevelBonuses.Of([new("two-in-one-level", points)], _ => job));
+    }
 
     // 規格 job-mastery-rewards「A job at proficiency level 5 grants its mastery skill」：Lv 5（50,000 點）才會，當作已學 Lv 1；沒有奧義的職業不算
     [Theory]

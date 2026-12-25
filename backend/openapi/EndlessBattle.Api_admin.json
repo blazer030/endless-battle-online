@@ -2739,6 +2739,31 @@
           }
         }
       },
+      "JobLevelBonusRecord": {
+        "required": [
+          "level",
+          "target",
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobBonusKind"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "JobProficiencyRequirementRecord": {
         "required": [
           "jobId",
@@ -2806,7 +2831,7 @@
           "proficiencyLevelBonuses": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/JobBonusRecord"
+              "$ref": "#/components/schemas/JobLevelBonusRecord"
             }
           },
           "masterySkillId": {

@@ -134,15 +134,17 @@ test("ExportImport_ProficiencyLevelCostsAndRequirementsRoundTrip", async () => {
   expect(await content("jobs.json")).toBe(jobs.replace('"level": 2}', '"level": 4}'))
 })
 
-// 熟練度獎勵與奧義（job-mastery-rewards）：等級獎勵拆成子表、奧義是一格 id（沒有的職業維持沒有）；
+// 熟練度獎勵與奧義（job-mastery-rewards）：等級獎勵拆成子表（一級可以兩筆、百分比可以一位小數）、奧義是一格 id（沒有的職業維持沒有）；
 // 一級、不花錢的奧義技能在技能工作表來回也不變；改了子表的值只改那一列
 test("ExportImport_LevelBonusesAndMasterySkillRoundTrip", async () => {
-  const bonus = (target: string, kind: string, value: number) =>
-    `{"target": "${target}", "kind": "${kind}", "value": ${value}}`
+  const bonus = (level: number, target: string, kind: string, value: number) =>
+    `{"level": ${level}, "target": "${target}", "kind": "${kind}", "value": ${value}}`
   const jobs =
     '{\n  "jobs": [\n' +
-    `    {"id": "job-6", "name": "戰士", "proficiencyLevelBonuses": [${bonus("Strength", "Flat", 10)}, ${bonus("Strength", "Flat", 10)}, ${bonus("PhysicalArmor", "Percent", 2)}, ${bonus("Strength", "Flat", 10)}, ${bonus("Hit", "Flat", 100)}], "masterySkillId": "skill-601"},\n` +
-    `    {"id": "job-7", "name": "術士", "proficiencyLevelBonuses": [${bonus("Intelligence", "Flat", 10)}, ${bonus("Intelligence", "Flat", 10)}, ${bonus("Intelligence", "Flat", 10)}, ${bonus("Intelligence", "Flat", 10)}, ${bonus("Intelligence", "Flat", 10)}]}\n` +
+    `    {"id": "job-6", "name": "戰士", "proficiencyLevelBonuses": [${bonus(1, "Strength", "Flat", 10)}, ${bonus(2, "Strength", "Percent", 1.5)}, ${bonus(3, "PhysicalArmor", "Percent", 2)}, ${bonus(4, "Strength", "Flat", 10)}, ${bonus(5, "Hit", "Flat", 100)}, ${bonus(5, "Strength", "Percent", 2)}], "masterySkillId": "skill-601"},
+` +
+    `    {"id": "job-7", "name": "術士", "proficiencyLevelBonuses": [${bonus(1, "Intelligence", "Flat", 10)}, ${bonus(2, "Intelligence", "Flat", 10)}, ${bonus(3, "Intelligence", "Flat", 10)}, ${bonus(4, "Intelligence", "Flat", 10)}, ${bonus(5, "Intelligence", "Flat", 10)}]}
+` +
     "  ]\n}\n"
   const skills =
     '{\n  "skills": [\n' +
@@ -158,13 +160,13 @@ test("ExportImport_LevelBonusesAndMasterySkillRoundTrip", async () => {
   expect(await content("skills.json")).toBe(skills)
 
   const levelBonuses = tables.find((table) => table.name === "jobs.proficiencyLevelBonuses")!
-  expect(levelBonuses.rows).toHaveLength(10)
+  expect(levelBonuses.rows).toHaveLength(11)
   levelBonuses.rows[2]![levelBonuses.headers.indexOf("value")] = 3
   await writeFile(join(root, "out.xlsx"), await writeWorkbook(tables))
   expect(await run("import", "out.xlsx")).toBe(0)
 
   expect(await content("jobs.json")).toBe(
-    jobs.replace(bonus("PhysicalArmor", "Percent", 2), bonus("PhysicalArmor", "Percent", 3)),
+    jobs.replace(bonus(3, "PhysicalArmor", "Percent", 2), bonus(3, "PhysicalArmor", "Percent", 3)),
   )
 })
 

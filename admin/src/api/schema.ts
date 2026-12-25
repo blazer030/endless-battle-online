@@ -1894,6 +1894,14 @@ export interface components {
             maxHealthPoints: components["schemas"]["ContentRange"];
             maxManaPoints: components["schemas"]["ContentRange"];
         };
+        JobLevelBonusRecord: {
+            /** Format: int32 */
+            level: number;
+            target: components["schemas"]["JobBonusTarget"];
+            kind: components["schemas"]["JobBonusKind"];
+            /** Format: int32 */
+            value: number;
+        };
         JobProficiencyRequirementRecord: {
             jobId: string;
             /** Format: int32 */
@@ -1907,7 +1915,7 @@ export interface components {
             parentJobId: null | string;
             proficiencyLevelCosts: number[];
             proficiencyRequirements: components["schemas"]["JobProficiencyRequirementRecord"][];
-            proficiencyLevelBonuses: components["schemas"]["JobBonusRecord"][];
+            proficiencyLevelBonuses: components["schemas"]["JobLevelBonusRecord"][];
             masterySkillId?: null | string;
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];
             mainStat: components["schemas"]["ContentStat"];

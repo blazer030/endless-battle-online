@@ -45,8 +45,8 @@ public class ElementalSwordsmanJobTests
         Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
         Assert.Equal(
             [JobBonusTarget.Strength, JobBonusTarget.Intelligence, JobBonusTarget.Strength, JobBonusTarget.Intelligence, JobBonusTarget.Strength],
-            job.ProficiencyLevelBonuses.Select(bonus => bonus.Target));
-        Assert.All(job.ProficiencyLevelBonuses, bonus => Assert.Equal((JobBonusKind.Flat, 15), (bonus.Kind, bonus.Value)));
+            job.ProficiencyLevelBonuses.Select(entry => entry.Bonus.Target));
+        Assert.All(job.ProficiencyLevelBonuses, entry => Assert.Equal((JobBonusKind.Flat, 15), (entry.Bonus.Kind, entry.Bonus.Value)));
         Assert.Equal("skill-613", job.MasterySkillId);
     }
 

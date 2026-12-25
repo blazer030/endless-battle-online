@@ -116,7 +116,7 @@ public sealed class JobService(
                 Skills = content.SkillsOf(job.Id).Select(skill => ToSkill(skill, levels.GetValueOrDefault(skill.Id))).ToList(),
                 Bonuses = job.Bonuses,
                 LevelBonuses = job.ProficiencyLevelBonuses
-                    .Select((bonus, index) => new JobOptionLevelBonus(index + 1, bonus, proficiency.Level >= index + 1))
+                    .Select(entry => new JobOptionLevelBonus(entry.Level, entry.Bonus, proficiency.Level >= entry.Level))
                     .ToList(),
                 MasterySkill = job.MasterySkillId is { } masteryId
                     ? ToMasterySkill(content.GetSkill(masteryId), proficiency.Level >= Domain.Jobs.MasterySkill.MasteryLevel)

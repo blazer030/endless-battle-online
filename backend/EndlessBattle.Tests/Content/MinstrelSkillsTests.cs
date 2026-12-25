@@ -18,8 +18,8 @@ public class MinstrelSkillsTests
     // 改名前 jobs.json 的 job-16 除了 name 以外的內容（2026-12-18 抽出）：成長、補正、權重、轉職條件、parentId、masterySkillId 都不變
     private const string SettingsBeforeTheRename = """
         {"id": "job-16", "tier": 2, "parentId": "job-9", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": [{"jobId": "job-9", "level": 3}],
-         "proficiencyLevelBonuses": [{"target": "Evasion", "kind": "Flat", "value": 10}, {"target": "Evasion", "kind": "Flat", "value": 10}, {"target": "Evasion", "kind": "Flat", "value": 10},
-         {"target": "Evasion", "kind": "Flat", "value": 10}, {"target": "Evasion", "kind": "Flat", "value": 10}], "masterySkillId": "skill-611", "statRequirements": [], "mainStat": "Spirit",
+         "proficiencyLevelBonuses": [{"level": 1, "target": "Evasion", "kind": "Flat", "value": 10}, {"level": 2, "target": "Evasion", "kind": "Flat", "value": 10}, {"level": 3, "target": "Evasion", "kind": "Flat", "value": 10},
+         {"level": 4, "target": "Evasion", "kind": "Flat", "value": 10}, {"level": 5, "target": "Evasion", "kind": "Flat", "value": 10}], "masterySkillId": "skill-611", "statRequirements": [], "mainStat": "Spirit",
          "growth": {"strength": [0, 1], "intelligence": [1, 2], "agility": [2, 2], "spirit": [3, 5], "healthPoints": [30, 50], "manaPoints": [8, 12]},
          "damage": {"weights": {"spirit": 1.1, "agility": 0.6}, "physicalMultiplier": 0.3, "magicMultiplier": 0.7, "stability": 70, "normalAttack": "Both"},
          "combatWeights": {"hit": {"agility": 1}, "evasion": {"agility": 0.8, "spirit": 0.35}, "physicalCritical": {"agility": 1}, "magicCritical": {"intelligence": 1},

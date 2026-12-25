@@ -19,8 +19,8 @@ public sealed record JobRecord : IContentRecord
     // 轉職條件：每筆一個職業與熟練度等級；沒有條件是空清單
     public required IReadOnlyList<JobProficiencyRequirementRecord> ProficiencyRequirements { get; init; }
 
-    // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效
-    public required IReadOnlyList<JobBonusRecord> ProficiencyLevelBonuses { get; init; }
+    // 熟練度 Lv 1～5 的等級獎勵，照等級由小到大，一級至少一筆
+    public required IReadOnlyList<JobLevelBonusRecord> ProficiencyLevelBonuses { get; init; }
 
     // 奧義技能的 id；沒有是 null
     public string? MasterySkillId { get; init; }
@@ -81,6 +81,18 @@ public sealed record JobDamageWeightsRecord
 // 名稱同內容檔：target、kind 是 JobBonusTarget、JobBonusKind 的名稱，value 是整數
 public sealed record JobBonusRecord
 {
+    public required JobBonusTarget Target { get; init; }
+
+    public required JobBonusKind Kind { get; init; }
+
+    public required int Value { get; init; }
+}
+
+// 等級獎勵：熟練度等級到 Level 就生效，其他欄位同補正
+public sealed record JobLevelBonusRecord
+{
+    public required int Level { get; init; }
+
     public required JobBonusTarget Target { get; init; }
 
     public required JobBonusKind Kind { get; init; }

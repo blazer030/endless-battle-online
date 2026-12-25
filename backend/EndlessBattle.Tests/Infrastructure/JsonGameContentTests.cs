@@ -214,9 +214,12 @@ public class JsonGameContentTests
 
     private const string ValidCriticalDamage = """{ "physical": 150, "magic": 130 }""";
 
-    private const string ValidLevelBonus = """{ "target": "Strength", "kind": "Flat", "value": 10 }""";
+    private const string ValidFourLevelBonuses =
+        """{ "level": 1, "target": "Strength", "kind": "Flat", "value": 10 }, { "level": 2, "target": "Strength", "kind": "Flat", "value": 10 }, { "level": 3, "target": "Strength", "kind": "Flat", "value": 10 }, { "level": 4, "target": "Strength", "kind": "Flat", "value": 10 }""";
 
-    private const string ValidLevelBonuses = $"[{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}]";
+    private const string ValidLastLevelBonus = """{ "level": 5, "target": "Strength", "kind": "Flat", "value": 10 }""";
+
+    private const string ValidLevelBonuses = $"[{ValidFourLevelBonuses}, {ValidLastLevelBonus}]";
 
     private const string ValidWarrior =
         $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "criticalDamage": {{ValidCriticalDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
@@ -396,34 +399,38 @@ public class JsonGameContentTests
         Assert.Equal([new ProficiencyRequirement("warrior", 3)], berserker.ProficiencyRequirements);
     }
 
-    // 規格 job-mastery-rewards「Jobs define five level bonuses and an optional mastery skill」：五筆照順序讀進來，同一個目標可以重複
+    // 規格 job-mastery-rewards「Jobs define five level bonuses and an optional mastery skill」：照順序讀進來，一級可以有兩筆，不同等級的目標可以重複
     [Fact]
     public void Load_ReadsLevelBonusesInOrder()
     {
-        var bonuses = """[{ "target": "Agility", "kind": "Flat", "value": 5 }, { "target": "Evasion", "kind": "Flat", "value": 50 }, { "target": "Agility", "kind": "Percent", "value": 3 }, { "target": "Evasion", "kind": "Flat", "value": 50 }, { "target": "Agility", "kind": "Percent", "value": 3 }]""";
+        var bonuses = """[{ "level": 1, "target": "Agility", "kind": "Flat", "value": 5 }, { "level": 2, "target": "Evasion", "kind": "Flat", "value": 50 }, { "level": 3, "target": "Agility", "kind": "Percent", "value": 3 }, { "level": 4, "target": "Evasion", "kind": "Flat", "value": 50 }, { "level": 5, "target": "Agility", "kind": "Percent", "value": 3 }, { "level": 5, "target": "Evasion", "kind": "Percent", "value": 2 }]""";
         var warrior = ValidWarrior.Replace(ValidLevelBonuses, bonuses, StringComparison.Ordinal);
 
         var loaded = LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior");
 
         Assert.Equal(
             [
-                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Flat, 5),
-                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
-                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
-                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
-                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
+                new JobLevelBonus(1, new(JobBonusTarget.Agility, JobBonusKind.Flat, 5)),
+                new JobLevelBonus(2, new(JobBonusTarget.Evasion, JobBonusKind.Flat, 50)),
+                new JobLevelBonus(3, new(JobBonusTarget.Agility, JobBonusKind.Percent, 3)),
+                new JobLevelBonus(4, new(JobBonusTarget.Evasion, JobBonusKind.Flat, 50)),
+                new JobLevelBonus(5, new(JobBonusTarget.Agility, JobBonusKind.Percent, 3)),
+                new JobLevelBonus(5, new(JobBonusTarget.Evasion, JobBonusKind.Percent, 2)),
             ],
             loaded.ProficiencyLevelBonuses);
     }
 
-    // 同一條需求的例子表「rejected job content」前五列：訊息要指出是哪個職業
+    // 同一條需求的例子表「rejected job content」的等級獎勵部分：訊息要指出是哪個職業
     [Theory]
-    [InlineData($"\"proficiencyLevelBonuses\": {ValidLevelBonuses}, ", $"\"proficiencyLevelBonuses\": [{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}], ")]
+    [InlineData($", {ValidLastLevelBonus}]", "]")]
     [InlineData($"\"proficiencyLevelBonuses\": {ValidLevelBonuses}, ", "")]
-    [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Flat", "value": 0 }]""")]
-    [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Percent", "value": -101 }]""")]
-    [InlineData($"{ValidLevelBonus}]", """{ "target": "Luck", "kind": "Flat", "value": 10 }]""")]
-    [InlineData($"{ValidLevelBonus}]", """{ "target": "MagicCriticalDamage", "kind": "Percent", "value": 10 }]""")]
+    [InlineData(ValidLastLevelBonus, """{ "target": "Strength", "kind": "Flat", "value": 10 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 6, "target": "Strength", "kind": "Flat", "value": 10 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5.5, "target": "Strength", "kind": "Flat", "value": 10 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Flat", "value": 0 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Strength", "kind": "Percent", "value": -101 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "Luck", "kind": "Flat", "value": 10 }""")]
+    [InlineData(ValidLastLevelBonus, """{ "level": 5, "target": "MagicCriticalDamage", "kind": "Percent", "value": 10 }""")]
     public void Load_RejectsInvalidLevelBonuses(string valid, string invalid)
     {
         var berserker = ValidBerserker.Replace(valid, invalid, StringComparison.Ordinal);
