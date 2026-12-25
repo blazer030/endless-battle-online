@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, test } from "vitest"
 import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
@@ -7,7 +7,9 @@ import {
   bonusText,
   categoryLabel,
   comparisonBaseline,
+  batchSaleFailureText,
   failureText,
+  isStaleSale,
   holeMarks,
   itemCategories,
   itemTitle,
@@ -238,6 +240,23 @@ describe("reasonText", () => {
   it("uses the shared error text for an unknown code", () => {
     expect(reasonText("SOMETHING_NEW")).toBe("發生錯誤，請稍後再試")
   })
+})
+
+// 規格 bag-screen「Batch sale dialog」：背包和伺服器對不上時換一句，其他照舊
+test("BatchSaleFailureText_ChangedStacksGetTheirOwnText", () => {
+  expect(batchSaleFailureText(["ITEM_NOT_FOUND"])).toBe("道具數量已變動")
+  expect(batchSaleFailureText(["SOMETHING_NEW", "INVALID_QUANTITY"])).toBe("道具數量已變動")
+  expect(batchSaleFailureText(["EQUIPPED", "INVALID_QUANTITY"])).toBe("請先卸下這件裝備")
+  expect(batchSaleFailureText(["SOMETHING_NEW"])).toBe("連線失敗")
+  expect(batchSaleFailureText(null)).toBe("連線失敗")
+  expect(failureText(["INVALID_QUANTITY"])).toBe("數量不正確")
+})
+
+test("IsStaleSale_OnlyMissingItemsAndWrongQuantities", () => {
+  expect(isStaleSale(["ITEM_NOT_FOUND"])).toBe(true)
+  expect(isStaleSale(["INVALID_QUANTITY"])).toBe(true)
+  expect(isStaleSale(["EQUIPPED"])).toBe(false)
+  expect(isStaleSale(null)).toBe(false)
 })
 
 describe("failureText", () => {

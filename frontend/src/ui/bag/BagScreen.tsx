@@ -17,6 +17,20 @@ import {
   type SortPreferences,
   type SortStorage,
 } from "../../game/bag"
+import {
+  batchSales,
+  batchTotals,
+  isEveryTargetSelected,
+  noSelection,
+  reconcileSelection,
+  saleRows,
+  selectableTargets,
+  selectedCellCount,
+  setSaleQuantity,
+  toggleAll,
+  toggleCell,
+  type BatchSelection,
+} from "../../game/batchSale"
 import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
 import { noticeText, type Notice } from "../../game/bagText"
 import type { AdventureOfflineVo, LevelUpReport } from "../../game/battleEvents"
@@ -30,11 +44,13 @@ import { formatNumber } from "../../game/format"
 import type { InactiveConfirmAction } from "../../game/inactiveConfirm"
 import {
   bagSlotsOf,
+  batchSaleFailureText,
   categoryLabel,
   equippedIn,
   failureText,
   comparisonBaseline,
   isEquipment,
+  isStaleSale,
   itemCategories,
   meetsRequirements,
   sellPrice,
@@ -57,6 +73,9 @@ import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
+import { BatchCell } from "./BatchCell"
+import { BatchSaleBar } from "./BatchSaleBar"
+import { BatchSaleDialog } from "./BatchSaleDialog"
 import { CellContent } from "./BagCell"
 import { ChestResultPopup } from "./ChestResultPopup"
 import { categoryIcons } from "./categoryIcons"
@@ -72,7 +91,14 @@ import "./BagScreen.css"
 
 export type BagScreenApi = Pick<
   ApiClient,
-  "getInventory" | "getMyCharacter" | "equip" | "unequip" | "useItem" | "sell" | "expandBag"
+  | "getInventory"
+  | "getMyCharacter"
+  | "equip"
+  | "unequip"
+  | "useItem"
+  | "sell"
+  | "sellBatch"
+  | "expandBag"
 >
 
 type Props = {
@@ -121,6 +147,8 @@ const previewOf = (view: DetailView | null): StatsPreview => {
   return view.worn ? { unequip: view.item } : { equip: view.item }
 }
 type Load = BagData | "failed" | null
+
+const reasonsOf = (error: unknown) => (error instanceof ApiError ? error.reasons : null)
 
 const iconStyle = (category: ItemCategory) =>
   ({ "--ic": `url(${categoryIcons[category]})` }) as CSSProperties
@@ -171,6 +199,9 @@ export const BagScreen = ({
   const [saleOpen, setSaleOpen] = useState(false)
   const [expansionOpen, setExpansionOpen] = useState(false)
   const [growth, setGrowth] = useState<ExpansionGrowth | null>(null)
+  // 批次賣出模式選中的格子；null＝平常
+  const [batch, setBatch] = useState<BatchSelection | null>(null)
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false)
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const closeFailure = useCallback(() => setFailure(null), [])
@@ -200,8 +231,9 @@ export const BagScreen = ({
   }, [notice])
   const data = load !== null && load !== "failed" ? load : null
   const shown = data === null ? null : bagSlotsOf(data.inventory, category)
-  // 換分類、讀完、擴充、道具數或舞台高度變了：可捲的高度會變，捲動提示要重算
-  const hintTrigger = `${stage.height}|${category}|${shown?.capacity ?? "waiting"}|${shown?.items.length ?? 0}`
+  const batching = batch !== null
+  // 換分類、讀完、擴充、道具數、進出批次模式或舞台高度變了：可捲的高度會變，捲動提示要重算
+  const hintTrigger = `${stage.height}|${category}|${shown?.capacity ?? "waiting"}|${shown?.items.length ?? 0}|${batching}`
   const {
     ref: tagsRef,
     hints: tagHints,
@@ -264,7 +296,9 @@ export const BagScreen = ({
   const sort = sortFor(preferences, category)
   const cells = gridCells(
     shown === null ? null : { capacity: shown.capacity, items: sortItems(shown.items, sort) },
-  )
+  ).filter((cell) => !batching || cell.kind !== "expand")
+  const batchRows = data === null || batch === null ? [] : saleRows(batch, data.inventory)
+  const batchTotal = batchTotals(batchRows)
   const closeDetail = () => setDetailOpen(false)
   // 再點同一格（或同一欄）關掉
   const pick = (next: Selection) => {
@@ -284,11 +318,23 @@ export const BagScreen = ({
     closeDetail()
   }
 
+  const startBatch = () => {
+    closeDetail()
+    setSortOpen(false)
+    setNotice(null)
+    setBatch(noSelection)
+  }
+  const leaveBatch = () => {
+    setBatch(null)
+    setBatchDialogOpen(false)
+  }
+
   // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。
   // 成功交回 send 的結果（呼叫端可直接取回應的其他欄位）、失敗交回 null；announce 為 false 時不跳提示（擴充視窗自己回饋）
   const perform = async <Sent extends { inventory: InventoryVo; notice: Notice }>(
     send: () => Promise<Sent>,
     announce = true,
+    describeFailure = failureText,
   ): Promise<Sent | null> => {
     setNotice(null)
     const outcome = await feedback.run(async () => {
@@ -297,7 +343,7 @@ export const BagScreen = ({
       return { sent, character }
     })
     if (!outcome.ok) {
-      setFailure(failureText(outcome.error instanceof ApiError ? outcome.error.reasons : null))
+      setFailure(describeFailure(reasonsOf(outcome.error)))
       return null
     }
     const { sent, character } = outcome.value
@@ -321,6 +367,38 @@ export const BagScreen = ({
       notice: { kind: "sell", item, quantity, money: sellPrice(item.price, quantity) },
     }))
     if (sold !== null) setSaleOpen(false)
+  }
+
+  // 被拒絕是因為背包和伺服器對不上時，重讀背包並修正選取；其他失敗選取原樣留著
+  const sellBatch = async () => {
+    let reloaded: InventoryVo | null = null
+    const sold = await perform(
+      async () => {
+        try {
+          return {
+            inventory: await api.sellBatch(batchSales(batchRows)),
+            notice: { kind: "sellBatch" as const, ...batchTotal },
+          }
+        } catch (error) {
+          if (isStaleSale(reasonsOf(error))) reloaded = await api.getInventory().catch(() => null)
+          throw error
+        }
+      },
+      true,
+      batchSaleFailureText,
+    )
+    if (sold !== null) {
+      leaveBatch()
+      return
+    }
+    if (reloaded === null) return
+    const inventory: InventoryVo = reloaded
+    setLoad((current) =>
+      current === null || current === "failed" ? current : { ...current, inventory },
+    )
+    const remaining = batch === null ? noSelection : reconcileSelection(batch, inventory)
+    setBatch(remaining)
+    if (remaining.size === 0) setBatchDialogOpen(false)
   }
 
   const tickets = data === null ? null : expansionTickets(data.inventory)
@@ -440,7 +518,7 @@ export const BagScreen = ({
 
   return (
     <div
-      className={`bag${data === null ? " bag--waiting" : ""}`}
+      className={`bag${data === null ? " bag--waiting" : ""}${batching ? " bag--batch" : ""}`}
       aria-label="背包"
       style={
         {
@@ -456,63 +534,82 @@ export const BagScreen = ({
         <img src={purse} alt="" />
         <b>{data === null ? "" : formatNumber(data.character.money)}</b>
       </div>
-      <h2 className="bag__title">
-        <i />
-        <span>裝備</span>
-        <i />
-      </h2>
+      {/* 批次賣出時上半部只供參考，點不到也走不進去 */}
+      <div className="bag__upper" inert={batching}>
+        <h2 className="bag__title">
+          <i />
+          <span>裝備</span>
+          <i />
+        </h2>
 
-      {dollSlots.map((slot) => {
-        const worn = data === null ? null : equippedIn(data.inventory, slot)
-        const label = categoryLabel(slot)
-        return (
-          <button
-            key={slot}
-            type="button"
-            className={`bag__slot bag__slot--${slot.toLowerCase()}`}
-            aria-label={`${label}：${worn === null ? "空" : worn.item.name}`}
-            disabled={worn === null}
-            onClick={() => pick({ from: "slot", slot })}
-          >
-            <span
-              className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
-              style={iconStyle(slot)}
-              data-inactive={worn !== null && !worn.active}
+        {dollSlots.map((slot) => {
+          const worn = data === null ? null : equippedIn(data.inventory, slot)
+          const label = categoryLabel(slot)
+          return (
+            <button
+              key={slot}
+              type="button"
+              className={`bag__slot bag__slot--${slot.toLowerCase()}`}
+              aria-label={`${label}：${worn === null ? "空" : worn.item.name}`}
+              disabled={worn === null}
+              onClick={() => pick({ from: "slot", slot })}
             >
-              {worn !== null && <CellContent item={worn.item} />}
-            </span>
-            <small>{label}</small>
-          </button>
-        )
-      })}
-      <button
-        type="button"
-        className={`bag__supply${isPicked({ from: "slot", slot: "Supply" }) ? " bag__supply--picked" : ""}`}
-        aria-label="補給欄"
-        disabled={supply === null}
-        onClick={() => pick({ from: "slot", slot: "Supply" })}
-      >
-        <span className="bag__supply-picture" style={iconStyle("Consumable")}>
-          {supply !== null && <CellContent item={supply.item} showHoles={false} />}
-        </span>
-        <span className="bag__supply-text">
-          <small>補給</small>
-          <b>
-            {data === null
-              ? ""
-              : supply === null
-                ? "（空）"
-                : `${supply.item.name} ×${supply.quantity}`}
-          </b>
-        </span>
-      </button>
-      <StatsPanel
-        stats={previewStats ?? stats}
-        changes={stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null}
-        overDetails={detailOpen && view !== null}
-      />
+              <span
+                className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
+                style={iconStyle(slot)}
+                data-inactive={worn !== null && !worn.active}
+              >
+                {worn !== null && <CellContent item={worn.item} />}
+              </span>
+              <small>{label}</small>
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          className={`bag__supply${isPicked({ from: "slot", slot: "Supply" }) ? " bag__supply--picked" : ""}`}
+          aria-label="補給欄"
+          disabled={supply === null}
+          onClick={() => pick({ from: "slot", slot: "Supply" })}
+        >
+          <span className="bag__supply-picture" style={iconStyle("Consumable")}>
+            {supply !== null && <CellContent item={supply.item} showHoles={false} />}
+          </span>
+          <span className="bag__supply-text">
+            <small>補給</small>
+            <b>
+              {data === null
+                ? ""
+                : supply === null
+                  ? "（空）"
+                  : `${supply.item.name} ×${supply.quantity}`}
+            </b>
+          </span>
+        </button>
+        <StatsPanel
+          stats={previewStats ?? stats}
+          changes={
+            stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null
+          }
+          overDetails={detailOpen && view !== null}
+        />
+      </div>
 
       <div className="bag__tray" aria-hidden="true" />
+      {batch === null || shown === null ? (
+        <button type="button" className="bag__batch" disabled={data === null} onClick={startBatch}>
+          批次賣出
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="bag__batch"
+          disabled={selectableTargets(shown.items).length === 0}
+          onClick={() => setBatch(toggleAll(batch, shown.items))}
+        >
+          {isEveryTargetSelected(batch, shown.items) ? "全不選" : "全選"}
+        </button>
+      )}
       {tagHints.top && (
         <div
           className="bag__tags-arrow bag__tags-arrow--up"
@@ -543,19 +640,26 @@ export const BagScreen = ({
         onScroll={onTagsScroll}
         {...hintAttributes(tagHints)}
       >
-        {itemCategories.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            className="bag__tag"
-            style={iconStyle(id)}
-            aria-selected={category === id}
-            onClick={() => chooseCategory(id)}
-          >
-            {label}
-          </button>
-        ))}
+        {itemCategories.map(({ id, label }) => {
+          const selectedCells =
+            data === null || batch === null
+              ? 0
+              : selectedCellCount(batch, bagSlotsOf(data.inventory, id).items)
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className="bag__tag"
+              style={iconStyle(id)}
+              aria-selected={category === id}
+              onClick={() => chooseCategory(id)}
+            >
+              {label}
+              {selectedCells > 0 && <span className="bag__tag-count">{selectedCells}</span>}
+            </button>
+          )
+        })}
       </div>
       <SortSlip
         category={category}
@@ -579,7 +683,14 @@ export const BagScreen = ({
         {...hintAttributes(gridHints)}
       >
         {cells.map((cell, index) =>
-          cell.kind === "item" ? (
+          cell.kind === "item" && batch !== null ? (
+            <BatchCell
+              key={cell.item.inventoryId}
+              item={cell.item}
+              selected={batch.has(cell.item.inventoryId)}
+              onToggle={() => setBatch(toggleCell(batch, cell.item))}
+            />
+          ) : cell.kind === "item" ? (
             <button
               key={cell.item.inventoryId}
               type="button"
@@ -645,6 +756,22 @@ export const BagScreen = ({
           growth={growth}
           onCancel={() => setExpansionOpen(false)}
           onExpand={() => void expand()}
+        />
+      )}
+      {batch !== null && (
+        <BatchSaleBar
+          quantity={batchTotal.quantity}
+          money={batchTotal.money}
+          onCancel={leaveBatch}
+          onSell={() => setBatchDialogOpen(true)}
+        />
+      )}
+      {batch !== null && batchDialogOpen && (
+        <BatchSaleDialog
+          rows={batchRows}
+          onQuantityChange={(item, quantity) => setBatch(setSaleQuantity(batch, item, quantity))}
+          onCancel={() => setBatchDialogOpen(false)}
+          onConfirm={() => void sellBatch()}
         />
       )}
       {notice !== null && (

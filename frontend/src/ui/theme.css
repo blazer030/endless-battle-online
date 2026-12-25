@@ -441,6 +441,13 @@
   --bag-expand: #c9a464;
   --bag-expand-hover: #f0cf8a;
   --bag-waiting-rgb: 74 52 18;
+  --bag-batch-text: #f0ddb4;
+  --bag-batch-text-rgb: 240 221 180;
+  --bag-batch-dark: #2a1b0e;
+  --bag-gold-light: #f6dfa8;
+  --bag-gold-dark: #d0a254;
+  --bag-gold-rim: #fff2d0;
+  --bag-tag-count-ring: #5a3a14;
   /* 開箱結果彈窗（證書紙） */
   --bag-box-rule: #b08850;
   --bag-box-list-rgb: 255 250 238;

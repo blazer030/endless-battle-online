@@ -289,6 +289,11 @@ describe("noticeText", () => {
       "賣出 鐵劍，獲得 1,000 金錢",
     ],
     [
+      "批次賣出（規格範例）",
+      { kind: "sellBatch" as const, quantity: 12, money: 1307 },
+      "賣出 12 件，獲得 1,307 金錢",
+    ],
+    [
       "擴充",
       { kind: "expand" as const, category: "Consumable" as const, added: 5, capacity: 25 },
       "道具欄 +5 格，共 25 格",

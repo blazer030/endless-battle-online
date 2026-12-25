@@ -379,6 +379,10 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   await client.useItem(9)
   await client.buy("wooden-sword", 1)
   await client.sell(7, 2)
+  await client.sellBatch([
+    { inventoryId: 7, quantity: 1 },
+    { inventoryId: 8, quantity: 23 },
+  ])
   await client.expandBag(70, "Consumable")
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
@@ -394,6 +398,16 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
     ["POST", "/api/inventory/use", { inventoryId: 9 }],
     ["POST", "/api/shop/buy", { itemId: "wooden-sword", quantity: 1 }],
     ["POST", "/api/shop/sell", { inventoryId: 7, quantity: 2 }],
+    [
+      "POST",
+      "/api/shop/sell-batch",
+      {
+        sales: [
+          { inventoryId: 7, quantity: 1 },
+          { inventoryId: 8, quantity: 23 },
+        ],
+      },
+    ],
     ["POST", "/api/inventory/expand", { inventoryId: 70, category: "Consumable" }],
   ])
 })

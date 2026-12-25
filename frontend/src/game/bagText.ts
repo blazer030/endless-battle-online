@@ -191,6 +191,7 @@ export type Notice =
       readonly quantity: number
       readonly money: number
     }
+  | { readonly kind: "sellBatch"; readonly quantity: number; readonly money: number }
   | {
       readonly kind: "expand"
       readonly category: ItemCategory
@@ -223,6 +224,8 @@ export const noticeText = (notice: Notice): string => {
       return `已卸下 ${notice.item.name}`
     case "sell":
       return `賣出 ${notice.item.name}${notice.quantity > 1 ? ` ×${notice.quantity}` : ""}，獲得 ${formatNumber(notice.money)} 金錢`
+    case "sellBatch":
+      return `賣出 ${formatNumber(notice.quantity)} 件，獲得 ${formatNumber(notice.money)} 金錢`
     case "expand":
       return `${categoryLabel(notice.category)}欄 +${notice.added} 格，共 ${notice.capacity} 格`
   }

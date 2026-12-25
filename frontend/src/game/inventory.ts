@@ -532,8 +532,23 @@ export const reasonText = (code: string) => knownReasonText(code) ?? errorText(c
 
 const ConnectionFailedText = "連線失敗"
 
+const firstKnownReason = (reasons: readonly string[] | null) =>
+  reasons?.find((code) => knownReasonText(code) !== undefined)
+
 // 失敗彈窗的字（規格 action-feedback）：reasons 為 null 表示沒連到伺服器；只取第一個認得的原因，都不認得也算連線失敗
 export const failureText = (reasons: readonly string[] | null) => {
-  const known = reasons?.map(knownReasonText).find((text) => text !== undefined)
-  return known ?? ConnectionFailedText
+  const code = firstKnownReason(reasons)
+  return code === undefined ? ConnectionFailedText : reasonText(code)
 }
+
+const staleSaleReasons: ReadonlySet<string | undefined> = new Set([
+  "ITEM_NOT_FOUND",
+  "INVALID_QUANTITY",
+])
+
+// 批次賣出被拒絕是因為手上的背包和伺服器對不上：要重讀背包
+export const isStaleSale = (reasons: readonly string[] | null) =>
+  staleSaleReasons.has(firstKnownReason(reasons))
+
+export const batchSaleFailureText = (reasons: readonly string[] | null) =>
+  isStaleSale(reasons) ? "道具數量已變動" : failureText(reasons)

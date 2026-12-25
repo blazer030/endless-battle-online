@@ -90,6 +90,7 @@ const createFakeApi = (
   getShopGoods: vi.fn(),
   buy: vi.fn(),
   sell: vi.fn(),
+  sellBatch: vi.fn(),
   expandBag: vi.fn(),
   refine: vi.fn(),
   socket: vi.fn(),

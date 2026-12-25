@@ -3,15 +3,22 @@ import type { ReactNode } from "react"
 type Props = {
   label: string
   title: string
+  // 有清單的視窗用寬版
+  wide?: boolean
   onCancel: () => void
   children: ReactNode
 }
 
 // 背包頁的確認視窗（賣出、擴充）：遮罩點了等於取消
-export const BagDialog = ({ label, title, onCancel, children }: Props) => (
+export const BagDialog = ({ label, title, wide = false, onCancel, children }: Props) => (
   <>
     <div className="bag-dialog__backdrop" data-testid="dialog-backdrop" onClick={onCancel} />
-    <section className="bag-dialog" role="dialog" aria-modal="true" aria-label={label}>
+    <section
+      className={`bag-dialog${wide ? " bag-dialog--wide" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+    >
       <h3>{title}</h3>
       {children}
     </section>
