@@ -17,7 +17,7 @@ Each of the 40 monsters SHALL hold its level 1 values in its monster record, der
 
 ### Requirement: Encounter rows and recommended levels of the magic kingdom
 
-Each of places 2, 8, 12 and 15 SHALL cover five levels starting at its base level: 21 for place 2, 24 for place 8, 27 for place 12 and 30 for place 15, so neighbouring places share two levels. Every encounter row of sub-place k (1 to 4) of such a place SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level. A monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. The `recommended` levels in `world.json` SHALL stay 21 to 25 for place 2, 26 to 30 for place 8, 31 to 35 for place 12 and 36 to 40 for place 15: they are the levels of the character, and SHALL NOT be derived from the levels of the monsters. The names and order of the sub-places and every other place SHALL stay as they are. This specification SHALL NOT list the encounter rows; which monster is met in which sub-place is content.
+Each of places 2, 8, 12 and 15 SHALL cover five levels starting at its base level: 21 for place 2, 22 for place 8, 23 for place 12 and 24 for place 15, so neighbouring places share four levels. Every encounter row of sub-place k (1 to 4) of such a place SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level. A monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. The `recommended` levels in `world.json` SHALL stay 21 to 25 for place 2, 26 to 30 for place 8, 31 to 35 for place 12 and 36 to 40 for place 15: they are the levels of the character, and SHALL NOT be derived from the levels of the monsters. The names and order of the sub-places and every other place SHALL stay as they are. This specification SHALL NOT list the encounter rows; which monster is met in which sub-place is content.
 
 #### Scenario: Levels per sub-place
 
@@ -29,9 +29,9 @@ Each of places 2, 8, 12 and 15 SHALL cover five levels starting at its base leve
 | Place | Recommended | Sub-place 1 | Sub-place 2 | Sub-place 3 | Sub-place 4 |
 | --- | --- | --- | --- | --- | --- |
 | 2 | 21 to 25 | 21 to 22 | 22 to 23 | 23 to 24 | 24 to 25 |
-| 8 | 26 to 30 | 24 to 25 | 25 to 26 | 26 to 27 | 27 to 28 |
-| 12 | 31 to 35 | 27 to 28 | 28 to 29 | 29 to 30 | 30 to 31 |
-| 15 | 36 to 40 | 30 to 31 | 31 to 32 | 32 to 33 | 33 to 34 |
+| 8 | 26 to 30 | 22 to 23 | 23 to 24 | 24 to 25 | 25 to 26 |
+| 12 | 31 to 35 | 23 to 24 | 24 to 25 | 25 to 26 | 26 to 27 |
+| 15 | 36 to 40 | 24 to 25 | 25 to 26 | 26 to 27 | 27 to 28 |
 
 #### Scenario: A monster in two sub-places is stronger in the later one
 
