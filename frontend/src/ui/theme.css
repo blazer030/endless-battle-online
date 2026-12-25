@@ -750,6 +750,18 @@ body {
   background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom)) fixed;
   color: var(--text);
   font-family: var(--font-ui);
+  /* 整個遊戲不能圈選、全選，長按不跳系統選單 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 輸入欄位照常選字、貼上 */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 #root {
