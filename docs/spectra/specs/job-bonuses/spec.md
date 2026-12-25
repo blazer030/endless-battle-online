@@ -8,7 +8,7 @@ Job bonuses let each job adjust a character's stats, battle ratings and armor, a
 
 ### Requirement: Jobs define bonuses
 
-Job content SHALL be able to give each job a list `bonuses`; a job without the list has no bonuses. Each entry SHALL have a `target`, a `kind` and a `value`. `target` SHALL be one of `Strength`, `Intelligence`, `Agility`, `Spirit`, `Hit`, `Evasion`, `PhysicalCritical`, `MagicCritical`, `PhysicalCriticalResistance`, `MagicCriticalResistance`, `MagicResistance`, `StatusResistance`, `PhysicalArmor`, `MagicArmor`, `PhysicalCriticalDamage` and `MagicCriticalDamage`. `kind` SHALL be `Percent` or `Flat`, and SHALL be `Flat` for the two critical damage targets, whose value is in percentage points (see "Jobs define their critical damage" in the `combat-stat-weights` capability). `value` SHALL be an integer other than 0; negative values SHALL be accepted; a `Percent` value SHALL be at least −100. A job SHALL have at most one entry per target. Loading SHALL fail, naming the job and the entry, when a target or kind is unknown, a value is 0 or not an integer, a percent is below −100, a critical damage target has kind `Percent`, or a target appears twice.
+Job content SHALL be able to give each job a list `bonuses`; a job without the list has no bonuses. Each entry SHALL have a `target`, a `kind` and a `value`. `target` SHALL be one of `Strength`, `Intelligence`, `Agility`, `Spirit`, `Hit`, `Evasion`, `PhysicalCritical`, `MagicCritical`, `PhysicalCriticalResistance`, `MagicCriticalResistance`, `MagicResistance`, `StatusResistance`, `PhysicalArmor`, `MagicArmor`, `PhysicalCriticalDamage`, `MagicCriticalDamage` and `DamageOverTime`. `kind` SHALL be `Percent` or `Flat`; it SHALL be `Flat` for the two critical damage targets, whose value is in percentage points (see "Jobs define their critical damage" in the `combat-stat-weights` capability), and SHALL be `Percent` for `DamageOverTime`. `value` SHALL be a number other than 0; negative values SHALL be accepted. A `Flat` value SHALL be an integer. A `Percent` value SHALL have at most one decimal and SHALL be at least −100. A job SHALL have at most one entry per target. Loading SHALL fail, naming the job and the entry, when a target or kind is unknown, a value is 0, a `Flat` value is not an integer, a `Percent` value has more than one decimal or is below −100, a critical damage target has kind `Percent`, `DamageOverTime` has kind `Flat`, or a target appears twice.
 
 #### Scenario: A job without bonuses loads
 
@@ -20,128 +20,16 @@ Job content SHALL be able to give each job a list `bonuses`; a job without the l
 | Entry | Result |
 | --- | --- |
 | `{ "target": "Strength", "kind": "Percent", "value": 10 }` | loads |
+| `{ "target": "Strength", "kind": "Percent", "value": 1.5 }` | loads |
 | `{ "target": "Evasion", "kind": "Flat", "value": -30 }` | loads |
+| `{ "target": "DamageOverTime", "kind": "Percent", "value": 2 }` | loads |
 | `{ "target": "Luck", "kind": "Percent", "value": 10 }` | loading fails |
 | `{ "target": "Strength", "kind": "Percent", "value": 0 }` | loading fails |
+| `{ "target": "Strength", "kind": "Percent", "value": 1.25 }` | loading fails |
+| `{ "target": "Strength", "kind": "Flat", "value": 1.5 }` | loading fails |
 | `{ "target": "Spirit", "kind": "Percent", "value": -101 }` | loading fails |
+| `{ "target": "DamageOverTime", "kind": "Flat", "value": 5 }` | loading fails |
 | two entries with target `Agility` | loading fails |
-
-
-<!-- @trace
-source: combat-stat-weights
-updated: 2026-12-09
-code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - admin/src/report/ReportPage.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
-  - backend/content/skills.json
-  - admin/src/content/jobs/jobBonuses.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
-  - admin/src/api/report.ts
-  - admin/src/content/jobs/jobCombatWeights.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - admin/src/report/JobAbilitiesSection.tsx
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/debugMode.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
--->
 
 ---
 ### Requirement: Job bonuses adjust stats, ratings and armor
@@ -1015,3 +903,47 @@ tests:
   - frontend/src/test/fixtures.ts
   - frontend/src/ui/bag/BagScreen.test.tsx
 -->
+
+---
+### Requirement: A percent with one decimal is applied as written
+
+The `Percent` values that apply to one target SHALL be summed with their decimals and the sum SHALL be applied once, as the requirement "Job bonuses adjust stats, ratings and armor" defines; the result SHALL be rounded half away from zero, computed in decimal arithmetic so that a result ending in exactly .5 is rounded away from zero. The responses that report a bonus value or a percent sum (the job list, the inventory's bonus lists and the stat breakdown) SHALL report it as a number with at most one decimal. The game frontend's own bonus calculation SHALL give the same results.
+
+#### Scenario: Two level bonuses with decimals
+
+- **GIVEN** a character whose strength before bonuses is 200, with no job bonus on strength and reached level bonuses `Strength` `Percent` 1 and `Strength` `Percent` 1.5
+- **WHEN** its values are computed
+- **THEN** its adjusted strength is 205
+
+##### Example: applying a percent sum
+
+| Value before the percent | Percent sum | Result |
+| --- | --- | --- |
+| 200 | 2.5 | 205 |
+| 100 | 2.5 | 103 |
+| 130 | 2.5 | 133 |
+| 50 | 1.5 | 51 |
+| 200 | 10 | 220 |
+
+---
+### Requirement: Damage over time bonuses strengthen the character's own damage over time
+
+The sum of the `Percent` values of the `DamageOverTime` entries among a character's current job bonuses and reached level bonuses SHALL be added to the percent sum of the character's `DamageOverTimeBoost` skill effects in force (see "Strengthening damage over time" in the `skill-effects` capability), and SHALL be applied wherever that sum is applied: every tick of damage over time dealt by the character's own skills is multiplied by 1 + (the combined sum ÷ 100) before the resistance rate and rounding. The bonus SHALL NOT change the damage over time dealt by the skills of the character's pet or mercenary, and SHALL NOT appear in the stat breakdown.
+
+#### Scenario: A level bonus alone
+
+- **GIVEN** a character whose reached level bonuses are `DamageOverTime` `Percent` 2 and `DamageOverTime` `Percent` 4, with no `DamageOverTimeBoost` in force, whose skill deals a damage over time tick of 100 against an opponent that does not resist it
+- **WHEN** the tick is dealt
+- **THEN** the opponent loses 106 HP
+
+#### Scenario: Together with a skill boost
+
+- **GIVEN** the same character with a `DamageOverTimeBoost` of `percent` 15 in force
+- **WHEN** the tick is dealt
+- **THEN** the opponent loses 121 HP
+
+#### Scenario: The pet's damage over time is not changed
+
+- **GIVEN** a character with reached level bonuses `DamageOverTime` `Percent` 6 whose pet's skill deals a damage over time tick of 100
+- **WHEN** the pet's tick is dealt
+- **THEN** the opponent loses 100 HP

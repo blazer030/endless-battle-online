@@ -728,7 +728,7 @@ tests:
 
 - **GIVEN** a 樂手 with spirit 100, 500 of 1000 HP and `skill-707` at level 1 equipped
 - **WHEN** the skill is activated in round 2 and the battle lasts to round 6
-- **THEN** the 樂手 is restored 30 HP at the start of each of rounds 3, 4 and 5 and nothing at the start of round 6
+- **THEN** the 樂手 is restored 150 HP at the start of each of rounds 3, 4 and 5 and nothing at the start of round 6
 
 #### Scenario: 祝福之曲 is not used at high HP
 
@@ -737,9 +737,9 @@ tests:
 
 #### Scenario: 祝福之曲 restores the pet when the pet is lower
 
-- **GIVEN** a 樂手 with spirit 100 at 1000 of 1000 HP whose pet is on the field at 700 of 1000 HP, with `skill-707` at level 1 equipped
+- **GIVEN** a 樂手 with spirit 100 at 1000 of 1000 HP whose pet is on the field at 400 of 1000 HP, with `skill-707` at level 1 equipped
 - **WHEN** the skill is activated in round 2 and the battle lasts to round 6
-- **THEN** the pet is restored 30 HP at the start of each of rounds 3, 4 and 5 and the 樂手 is restored nothing
+- **THEN** the pet is restored 150 HP at the start of each of rounds 3, 4 and 5 and the 樂手 is restored nothing
 
 #### Scenario: 迴響 at level 1
 
@@ -751,11 +751,11 @@ tests:
 
 | Level | SP cost | Cooldown | HP restored each round | Rounds |
 | --- | --- | --- | --- | --- |
-| 1 | 15 | 7 | spirit × 0.30 | 3 |
-| 2 | 17 | 7 | spirit × 0.38 | 3 |
-| 3 | 19 | 7 | spirit × 0.45 | 3 |
-| 4 | 21 | 7 | spirit × 0.53 | 3 |
-| 5 | 24 | 7 | spirit × 0.65 | 4 |
+| 1 | 15 | 7 | spirit × 1.50 | 3 |
+| 2 | 17 | 7 | spirit × 1.75 | 3 |
+| 3 | 19 | 7 | spirit × 2.00 | 3 |
+| 4 | 21 | 7 | spirit × 2.25 | 3 |
+| 5 | 24 | 7 | spirit × 2.50 | 4 |
 
 ##### Example: 迴響 by level
 
@@ -766,45 +766,6 @@ tests:
 | 3 | 24 | none |
 | 4 | 26 | none |
 | 5 | 30 | `Stun` chance 50, rounds 1 |
-
-<!-- @trace
-source: ally-target-heals
-updated: 2026-12-21
-code:
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - admin/src/content/skills/SkillConditionCostFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
-  - backend/content/skills.json
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - admin/src/content/skills/SkillConverter.ts
-tests:
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/skills/SkillConditionCost.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
--->
 
 ---
 ### Requirement: Mastery skills of the tier-one jobs
@@ -832,105 +793,7 @@ tests:
 
 - **GIVEN** a 樂手 with spirit 100, `skill-604` and `skill-707` at level 1 equipped
 - **WHEN** 祝福之曲 is lasting and no other activated support skill is
-- **THEN** each round restores 33 HP
-
-
-<!-- @trace
-source: tier-one-job-skills
-updated: 2026-12-12
-code:
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - tools/assets/src/process.ts
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - frontend/src/assets/character/skill-disc-active.webp
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/skills.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/content/skills/SkillConditionCostFields.tsx
-  - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/content/job-skills.json
-  - docs/art/prompts/demo/SkillIcons.md
-  - frontend/src/api/adventureData.ts
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/assets/character/skill-disc-passive.webp
-  - frontend/src/ui/Mastery.css
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/api/schema.ts
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/adventure/AdventureStatus.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/character/JobPages.css
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/content/skills.json
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/JobDetail.tsx
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/game/battleLog.ts
-tests:
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - admin/src/content/skills/SkillConditionCost.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - tools/content-sheet/src/cli.test.ts
--->
+- **THEN** each round restores 165 HP
 
 ---
 ### Requirement: The twelve skills have icons
