@@ -186,7 +186,7 @@ export type JobSkillCard = {
   readonly levelText: string
   readonly description: string
   readonly prerequisite: string | null
-  // 等級條一開始停的等級：目前等級，沒學過是 1
+  // 等級條一開始停的等級：目前等級（不超過級數），沒學過是 1
   readonly startLevel: number
   // 第 N 級在 N - 1，只標比前一級多出來的
   readonly levels: readonly SkillInformation[]
@@ -287,7 +287,7 @@ const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({
     skill.prerequisite === null
       ? null
       : prerequisiteText(skill.prerequisite.name, skill.prerequisite.level),
-  startLevel: Math.max(1, skill.level),
+  startLevel: Math.max(1, Math.min(skill.level, skill.levels.length)),
   levels: skill.levels.map(({ rows }, index) =>
     index === 0
       ? skillInformation(rows)

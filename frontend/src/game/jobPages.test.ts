@@ -454,6 +454,14 @@ describe("jobDetail", () => {
     expect(card?.prerequisite).toBeNull()
   })
 
+  // 內容把上限調低後，角色存的等級可能比上限高
+  it("等級條的起始等級不超過技能的級數", () => {
+    const lowered = { ...burst, maxLevel: 5, level: 6, levels: burst.levels.slice(0, 5) }
+    const job = makeJobChoice({ skills: [lowered] })
+
+    expect(jobDetail(job, [job], makeCharacter()).skills[0].startLevel).toBe(5)
+  })
+
   it("沒學的技能寫未學・最高 Lv M，前置技能寫在最上面", () => {
     const [, card] = detailIn(veteranWarrior, "job-6").skills
 

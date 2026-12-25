@@ -1025,6 +1025,14 @@ test("JobDetail_AnUnlearnedSkillStartsOnLevelOne", async () => {
   expect(effectLines()).toEqual(["受到的物理傷害 -2%"])
 })
 
+// 存的等級比上限高（內容調低過上限）：停在最高級，列最高級的效果
+test("JobDetail_ALevelAboveTheMaximumStartsOnTheLastLevel", async () => {
+  await openIronWall(6)
+
+  expect(levelSlider()).toHaveAttribute("aria-valuetext", "Lv 5 / 5")
+  expect(effectLines()[0]).toBe("受到的物理傷害 -8%")
+})
+
 // 只有一級的技能沒有等級條
 test("JobDetail_AOneLevelSkillHasNoSlider", async () => {
   const oneLevel = { ...ironWall(1), maxLevel: 1, levels: ironWall(1).levels.slice(0, 1) }

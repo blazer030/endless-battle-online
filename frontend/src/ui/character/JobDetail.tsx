@@ -90,7 +90,7 @@ const JobSkill = ({ card, open, onToggle }: SkillProps) => {
               onChange={setLevel}
             />
           )}
-          <SkillInformation information={card.levels[level - 1] ?? card.levels[0]} dark />
+          <SkillInformation information={card.levels[level - 1]} dark />
         </div>
       </div>
     </div>
