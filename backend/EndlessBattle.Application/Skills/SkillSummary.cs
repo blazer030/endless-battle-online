@@ -87,18 +87,23 @@ public static class SkillSummary
         cost.PercentOfCurrent is { } share ? $"目前值×{Number(share)}%" + (cost.Maximum is { } maximum ? $"（最多 {maximum}）" : "")
         : cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
-    // 有出手時，出手的說明排在其他效果之前，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
-    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴；魔法命中後、普通攻擊命中後的技能整段以時機開頭
     private static string EffectsText(SkillLevel level, SkillTiming timing) =>
-        timing switch
-        {
-            SkillTiming.AfterMagicHit => "魔法命中後 ",
-            SkillTiming.AfterNormalAttackHit => "普通攻擊命中後 ",
-            _ => "",
-        }
-        + string.Join("、", (level.Strikes.Count > 0 ? [DelayPrefix(level.StrikeDelayRounds) + StrikesText(level.Strikes)] : Enumerable.Empty<string>())
+        (TimingText(timing) is { } text ? $"{text} " : "") + string.Join("、", EffectTexts(level));
+
+    // 整招在命中後才發動的時機；其他時機不寫
+    private static string? TimingText(SkillTiming timing) => timing switch
+    {
+        SkillTiming.AfterMagicHit => "魔法命中後",
+        SkillTiming.AfterNormalAttackHit => "普通攻擊命中後",
+        _ => null,
+    };
+
+    // 一級的效果，一個效果一段：有出手時整段出手排最前面，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
+    //「Effect text describes adjustments and triggered effects」），再來是各個等級效果；有 when 的效果在原位加前綴
+    private static IEnumerable<string> EffectTexts(SkillLevel level) =>
+        (level.Strikes.Count > 0 ? [DelayPrefix(level.StrikeDelayRounds) + StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
-            .Concat(level.Effects.Select(effect => OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
+            .Concat(level.Effects.Select(effect => OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect)));
 
     // 出手延後落下的一級（規格 skill-strikes「A level's strikes can be delayed」）：「2 回合後造成 400% 魔法傷害」
     private static string DelayPrefix(int? delay) => delay is { } rounds ? $"{rounds} 回合後" : "";
