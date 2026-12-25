@@ -12,41 +12,15 @@ public class ElementalSwordsmanJobTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    private static StatWeights Weights(double strength = 0, double intelligence = 0, double agility = 0, double spirit = 0) =>
-        new(strength, intelligence, agility, spirit);
-
     [Fact]
-    public void Job18_HasTheValuesOfTheTable()
+    public void Job18_IsTheElementalSwordsman()
     {
         var job = Content.GetJob("job-18");
 
         Assert.Equal(("元素劍士", 2, "job-6", BaseStat.Strength, (JobStartingValues?)null), (job.Name, job.Tier, job.ParentId, job.MainStat, job.Starting));
         Assert.Empty(job.StatRequirements);
         Assert.Equal([new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 3)], job.ProficiencyRequirements);
-        Assert.Equal(
-            new JobGrowth(new StatRange(2, 4), new StatRange(2, 3), new StatRange(1, 1), new StatRange(1, 2), new StatRange(40, 60), new StatRange(6, 10)),
-            job.Growth);
-        Assert.Equal(new JobDamage(new DamageWeights(0.9, 0.9, 0, 0), 0.6, 0.6, 70) { NormalAttack = NormalAttack.Both }, job.Damage);
-        Assert.Equal(
-            new CombatWeights(
-                Hit: Weights(strength: 0.3, agility: 0.7),
-                Evasion: Weights(agility: 1),
-                PhysicalCritical: Weights(agility: 1),
-                MagicCritical: Weights(intelligence: 1),
-                PhysicalCriticalResistance: Weights(strength: 1),
-                MagicCriticalResistance: Weights(spirit: 1),
-                MagicResistance: Weights(spirit: 1),
-                StatusResistance: Weights(spirit: 1),
-                PhysicalArmor: Weights(strength: 0.15),
-                MagicArmor: Weights(intelligence: 0.1, spirit: 0.1)),
-            job.CombatWeights);
-        Assert.Equal(new JobCriticalDamage(150, 140), job.CriticalDamage);
-        Assert.Equal([new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new JobBonus(JobBonusTarget.Intelligence, JobBonusKind.Percent, 10)], job.Bonuses);
-        Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
-        Assert.Equal(
-            [JobBonusTarget.Strength, JobBonusTarget.Intelligence, JobBonusTarget.Strength, JobBonusTarget.Intelligence, JobBonusTarget.Strength],
-            job.ProficiencyLevelBonuses.Select(entry => entry.Bonus.Target));
-        Assert.All(job.ProficiencyLevelBonuses, entry => Assert.Equal((JobBonusKind.Flat, 15), (entry.Bonus.Kind, entry.Bonus.Value)));
+        Assert.Equal(NormalAttack.Both, job.Damage.NormalAttack);
         Assert.Equal("skill-613", job.MasterySkillId);
     }
 

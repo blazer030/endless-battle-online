@@ -242,11 +242,11 @@ public class TierOneJobSkillsTests
 
     // 規格「樂手 skills」祝福之曲的表：HP 低於 80% 才發動、SP 消耗、冷卻 7、每回合回復 HP 精神 × 倍率
     [Theory]
-    [InlineData(1, 15, "RestoreOverTime HitPoints Spirit×0.3 3 rounds to Ally")]
-    [InlineData(2, 17, "RestoreOverTime HitPoints Spirit×0.38 3 rounds to Ally")]
-    [InlineData(3, 19, "RestoreOverTime HitPoints Spirit×0.45 3 rounds to Ally")]
-    [InlineData(4, 21, "RestoreOverTime HitPoints Spirit×0.53 3 rounds to Ally")]
-    [InlineData(5, 24, "RestoreOverTime HitPoints Spirit×0.65 4 rounds to Ally")]
+    [InlineData(1, 15, "RestoreOverTime HitPoints Spirit×1.5 3 rounds to Ally")]
+    [InlineData(2, 17, "RestoreOverTime HitPoints Spirit×1.75 3 rounds to Ally")]
+    [InlineData(3, 19, "RestoreOverTime HitPoints Spirit×2 3 rounds to Ally")]
+    [InlineData(4, 21, "RestoreOverTime HitPoints Spirit×2.25 3 rounds to Ally")]
+    [InlineData(5, 24, "RestoreOverTime HitPoints Spirit×2.5 4 rounds to Ally")]
     public void Blessing_levels_follow_the_table(int number, int skillPoints, string effects)
     {
         var level = Content.GetSkill("skill-707").LevelAt(number);
@@ -298,7 +298,7 @@ public class TierOneJobSkillsTests
     }
 
     // 規格「祝福之曲 at level 1」：精神 100、1000 HP 的樂手第 1 回合被打掉 350（850 → 500）、第 2 回合發動，
-    // 第 3、4、5 回合開頭各回 30，第 6 回合沒有。擲骰：第 1 回合怪物先攻、打中不暴擊，之後一律 0.99（雙方都落空）
+    // 第 3、4、5 回合開頭各回 150，第 6 回合沒有。擲骰：第 1 回合怪物先攻、打中不暴擊，之後一律 0.99（雙方都落空）
     [Fact]
     public void Blessing_at_level_one()
     {
@@ -307,11 +307,11 @@ public class TierOneJobSkillsTests
         var outcome = WogBattle.Run(Musician(850), hitter, [Equip("skill-707", 1)], new ScriptedRandom(0.99, 0.99, 0.5, 0.5));
 
         Assert.Equal([2], RoundsUsed(outcome, "skill-707").Take(1));
-        Assert.Equal([(3, 30), (4, 30), (5, 30)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
+        Assert.Equal([(3, 150), (4, 150), (5, 150)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
     }
 
     // 規格「祝福之曲 restores the pet when the pet is lower」：寵物每場滿血開打，第 1 回合登場、有動，怪物打牠 300 → 700／1000；
-    // 第 2 回合（寵物 70%、樂手 1000／1000）發動，第 3、4、5 回合開頭各回寵物 30，樂手沒被回復。擲骰一律 0.5：都打中、不暴擊，寵物 70% 以下照擲
+    // 第 2 回合（寵物 70%、樂手 1000／1000）發動，第 3、4、5 回合開頭各回寵物 150，樂手沒被回復。擲骰一律 0.5：都打中、不暴擊，寵物 70% 以下照擲
     [Fact]
     public void Blessing_restores_the_pet_when_the_pet_is_lower()
     {
@@ -337,7 +337,7 @@ public class TierOneJobSkillsTests
             }
         }
 
-        Assert.Equal([(3, 30), (4, 30), (5, 30)], petTicks.Where(tick => tick.Round <= 6));
+        Assert.Equal([(3, 150), (4, 150), (5, 150)], petTicks.Where(tick => tick.Round <= 6));
     }
 
     // 規格「祝福之曲 is not used at high HP」：HP 80% 以上不發動、不扣 SP（擲骰一律 0.99：雙方都落空，HP 不變）
@@ -468,7 +468,7 @@ public class TierOneJobSkillsTests
         Assert.All(firstAttackers, side => Assert.Equal(CombatSide.Player, side));
     }
 
-    // 規格「合奏 strengthens 祝福之曲」：同「祝福之曲 at level 1」的戰鬥再裝上合奏，每回合回 33（30 × 1.1）
+    // 規格「合奏 strengthens 祝福之曲」：同「祝福之曲 at level 1」的戰鬥再裝上合奏，每回合回 165（150 × 1.1）
     [Fact]
     public void Ensemble_strengthens_the_blessing()
     {
@@ -477,11 +477,11 @@ public class TierOneJobSkillsTests
         var outcome = WogBattle.Run(Musician(850), hitter, [Equip("skill-707", 1), new EquippedSkill(Content.GetSkill("skill-604"), 1, Slot: 2)],
             new ScriptedRandom(0.99, 0.99, 0.5, 0.5));
 
-        Assert.Equal([(3, 33), (4, 33), (5, 33)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
+        Assert.Equal([(3, 165), (4, 165), (5, 165)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
     }
 
-    // 缺陷：常駐的迴響追加出手後不算發動中的輔助技能，合奏只放大祝福之曲一招（30 × 1.1 = 33，不是 30 × 1.2 = 36）。
-    // 擲骰一律 0.5：雙方每回合都打中，樂手第 1 回合普通攻擊打中就觸發迴響，之後祝福之曲每回合開頭的回復仍是 33
+    // 缺陷：常駐的迴響追加出手後不算發動中的輔助技能，合奏只放大祝福之曲一招（150 × 1.1 = 165，不是 150 × 1.2 = 180）。
+    // 擲骰一律 0.5：雙方每回合都打中，樂手第 1 回合普通攻擊打中就觸發迴響，之後祝福之曲每回合開頭的回復仍是 165
     [Fact]
     public void Ensemble_does_not_count_the_always_on_echo()
     {
@@ -500,6 +500,6 @@ public class TierOneJobSkillsTests
         var firstHeal = outcome.Events.First(battleEvent => battleEvent is SkillEvent { Lasting: true, SkillId: "skill-707" });
         Assert.Contains(outcome.Events.TakeWhile(battleEvent => battleEvent != firstHeal),
             battleEvent => battleEvent is SkillEvent { SkillId: "skill-708", TriggerKind: SkillTriggerKind.FollowUp });
-        Assert.All(heals, heal => Assert.Equal(33, heal.Heal));
+        Assert.All(heals, heal => Assert.Equal(165, heal.Heal));
     }
 }
