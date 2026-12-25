@@ -36,6 +36,6 @@
 
 ## 9. 主 session 驗收（不交 EBO-dev）
 
-- [ ] 9.1 [after: 8.3] 主 session 用腳本核對內容檔（design「規格只寫結構，名單與數值留在這份設計」）：38 隻怪的名稱與 Lv 1 數值、50 列遭遇列、40 列技能列、23 招技能每一級的數值、四隻稀有怪的掉落、四個地點的掉落表、解放目標與建議等級，都和 design 的表逐項相同；規格「A later place never has a lower level 1 baseline」的基準表與情境「The restricted zone continues the sequence」用同一支腳本核對；拿動工前的 commit 對現在的內容核對規格「Drops of the removed restricted zone monsters stay obtainable in their place」的「Nothing the removed monsters dropped is lost」（每一種道具都還在原地點、每場平均掉落率不變）。驗證：腳本輸出零差異，有差異就交回 EBO-dev。
-- [ ] 9.2 [after: 9.1] 主 session 實機確認（design 的 Implementation Contract「做完之後觀察得到的行為」）：地圖上四個地點的建議等級；在四個地點各冒險到遇見該分區的新怪、名牌等級在區間內、戰報出現新技能名稱、先到者每回合先出手、怪物顯示佔位圖與通用戰鬥圖而沒有破圖；解放任務的目標是無臉礦工。驗證：逐項截圖確認。
-- [ ] 9.3 [after: 9.2] 主 session 在最新的 HEAD 重跑 `./scripts/check.sh`，exit code 0。
+- [x] 9.1 [after: 8.3] 主 session 用腳本核對內容檔（design「規格只寫結構，名單與數值留在這份設計」）：38 隻怪的名稱與 Lv 1 數值、50 列遭遇列、40 列技能列、23 招技能每一級的數值、四隻稀有怪的掉落、四個地點的掉落表、解放目標與建議等級，都和 design 的表逐項相同；規格「A later place never has a lower level 1 baseline」的基準表與情境「The restricted zone continues the sequence」用同一支腳本核對；拿動工前的 commit 對現在的內容核對規格「Drops of the removed restricted zone monsters stay obtainable in their place」的「Nothing the removed monsters dropped is lost」（每一種道具都還在原地點、每場平均掉落率不變）。驗證：腳本輸出零差異，有差異就交回 EBO-dev。
+- [x] 9.2 [after: 9.1] 主 session 實機確認（design 的 Implementation Contract「做完之後觀察得到的行為」）：地圖上四個地點的建議等級；在四個地點各冒險到遇見該分區的新怪、名牌等級在區間內、戰報出現新技能名稱、先到者每回合先出手、怪物顯示佔位圖與通用戰鬥圖而沒有破圖；解放任務的目標是無臉礦工。驗證：逐項截圖確認。
+- [x] 9.3 [after: 9.2] 主 session 在最新的 HEAD 重跑 `./scripts/check.sh`，exit code 0。

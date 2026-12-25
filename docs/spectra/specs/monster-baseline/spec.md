@@ -8,13 +8,13 @@ How the level 1 values of the monsters are laid out from place to place: each pl
 
 ### Requirement: A later place never has a lower level 1 baseline
 
-The places from place 2 試鍊洞窟 onward SHALL each have one level 1 baseline of four numbers: health points, damage, armour and stat. The starting point SHALL be 76.25 health points, 20.66 damage, 10.68 armour and 16.20 stat. The places are taken area by area in the order 2 試鍊洞窟, 8 幻獸森林, 12 天空之城, 15 最果之島 (the magic kingdom), then 4 迷霧森林, 11 無淵洞窟, 16 冷峰寒地, 9 星落河谷 (the wild frontier), then 10 灼熱荒漠, 5 古代遺跡, 6 久遠戰場, 14 失落古船, 21 血之魔域 (the doom kingdom). The baseline of the first place of the magic kingdom SHALL be the starting point multiplied by 1.05, and the baseline of the first place of every later area SHALL be 1.5 times the baseline of the first place of the area before it. Inside an area of p places, the baseline of the i-th place (i from 1) SHALL be the baseline of its first place multiplied by 1.25 to the power of (i − 1) ÷ (p − 1), so the last place of an area has 1.25 times the baseline of its first place. Every later place therefore has a higher baseline than the place before it, and a monster of a later place is never weaker than a monster of the same role in an earlier place met at the same level. A place or an area added after these SHALL continue the same sequence.
+The places from place 2 試鍊洞窟 onward SHALL each have one level 1 baseline of four numbers: health points, damage, armour and stat. The starting point SHALL be 76.25 health points, 20.66 damage, 10.68 armour and 16.20 stat. The places are taken area by area in the order 2 試鍊洞窟, 8 幻獸森林, 12 天空之城, 15 最果之島 (the magic kingdom), then 4 迷霧森林, 11 無淵洞窟, 16 冷峰寒地, 9 星落河谷 (the wild frontier), then 10 灼熱荒漠, 5 古代遺跡, 6 久遠戰場, 14 失落古船, 21 血之魔域 (the doom kingdom), then 17 廢棄洞窟, 18 日沒碉堡, 19 靜止之城, 20 黑曜神廟 (the restricted zone). The baseline of the first place of the magic kingdom SHALL be the starting point multiplied by 1.05, and the baseline of the first place of every later area SHALL be 1.5 times the baseline of the first place of the area before it. Inside an area of p places, the baseline of the i-th place (i from 1) SHALL be the baseline of its first place multiplied by 1.25 to the power of (i − 1) ÷ (p − 1), so the last place of an area has 1.25 times the baseline of its first place. Every later place therefore has a higher baseline than the place before it, and a monster of a later place is never weaker than a monster of the same role in an earlier place met at the same level. A place or an area added after these SHALL continue the same sequence.
 
 The level 1 values of a monster of these places SHALL be the baseline of its place multiplied by the multipliers of the monster's role: its main damage from the damage baseline and its other damage half of that, its two armours from the armour baseline, its four stats from the stat baseline, and a rare monster's health points multiplied by a further 2.2. `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `strength`, `intelligence`, `agility` and `spirit` SHALL be rounded to one decimal place; `healthPoints`, `hit`, `evasion` and `physicalCritical` SHALL be rounded to whole numbers. The level a monster is met at SHALL be chosen after its level 1 values, and SHALL NOT be used to derive them.
 
 #### Scenario: Baselines rise from place to place
 
-- **WHEN** the baselines of the thirteen places are computed
+- **WHEN** the baselines of the seventeen places are computed
 - **THEN** they are the values of the example, each higher than the one before
 
 ##### Example: baselines
@@ -34,6 +34,10 @@ The level 1 values of a monster of these places SHALL be the baseline of its pla
 | 11 | 6 久遠戰場 | 201.40 | 54.57 | 28.21 | 42.79 |
 | 12 | 14 失落古船 | 212.96 | 57.70 | 29.83 | 45.24 |
 | 13 | 21 血之魔域 | 225.18 | 61.01 | 31.54 | 47.84 |
+| 14 | 17 廢棄洞窟 | 270.21 | 73.21 | 37.85 | 57.41 |
+| 15 | 18 日沒碉堡 | 291.08 | 78.87 | 40.77 | 61.84 |
+| 16 | 19 靜止之城 | 313.55 | 84.96 | 43.92 | 66.62 |
+| 17 | 20 黑曜神廟 | 337.76 | 91.52 | 47.31 | 71.76 |
 
 #### Scenario: A monster with no role multiplier holds the baseline
 
@@ -52,3 +56,9 @@ The level 1 values of a monster of these places SHALL be the baseline of its pla
 - **GIVEN** `monster-1094` 妖魔戰士 of place 11 and `monster-1139` 遺跡黑衛 of place 5, both ordinary monsters that attack physically and whose roles have no multiplier
 - **WHEN** the official content is loaded
 - **THEN** `monster-1139` has 190 `healthPoints`, 51.6 `physicalDamage`, 25.8 `magicDamage`, 26.7 in each armour and 40.5 in each of the four stats, each higher than that of `monster-1094`
+
+#### Scenario: The restricted zone continues the sequence
+
+- **GIVEN** `monster-1139` 遺跡黑衛 of place 5 and `monster-1194` 停步的衛兵 of place 19, both ordinary monsters that attack physically and whose roles have no multiplier
+- **WHEN** the official content is loaded
+- **THEN** `monster-1194` has 314 `healthPoints`, 85 `physicalDamage`, 42.5 `magicDamage`, 43.9 in each armour and 66.6 in each of the four stats, each higher than that of `monster-1139`, and the health point baseline of place 17 is 1.5 times that of place 10

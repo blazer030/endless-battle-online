@@ -8,18 +8,12 @@ Generate the official game content from the recovered WOG 4.5 data, list the ori
 
 ### Requirement: Official content comes from the WOG 4.5 records
 
-The official content files in `backend/content/` SHALL be the only source of the game's content and SHALL be edited directly; no script SHALL regenerate them from `docs/research/wog45/data/*.json`, from which they were first imported. Records that came from the original data SHALL use ids of the form `<kind>-<original id>` (`monster-1`, `item-660`, `job-6`, `skill-<id of level 1 row>`, `recipe-1`, `honour-1`, `mercenary-1`). Item variants that share a name SHALL remain separate records. The ordinary monsters of places 1, 3, 7 and 13 are the exception: they SHALL be the redesigned monsters of the `central-continent-monsters` capability instead of the original records, and the original ordinary monsters of those places SHALL NOT be in the official content. The same SHALL hold for places 2, 8, 12 and 15 and the redesigned monsters of the `magic-kingdom-monsters` capability, and the original global monster 192 不死小白 SHALL NOT be in the official content. The same SHALL hold for places 4, 11, 16 and 9 and the redesigned monsters of the `wild-frontier-monsters` capability, and for places 10, 5, 6, 14 and 21 and the redesigned monsters of the `doom-kingdom-monsters` capability. The original missions, regular and daily, the monsters that belong to a mission, the NPCs and the recipes with a mission prerequisite SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no mission」). The drops of an imported monster SHALL be the drops of its original record that are not equipment (capability `equipment-drops`).
+The official content files in `backend/content/` SHALL be the only source of the game's content and SHALL be edited directly; no script SHALL regenerate them from `docs/research/wog45/data/*.json`, from which they were first imported. Records that came from the original data SHALL use ids of the form `<kind>-<original id>` (`monster-1`, `item-660`, `job-6`, `skill-<id of level 1 row>`, `recipe-1`, `honour-1`, `mercenary-1`). Item variants that share a name SHALL remain separate records. The ordinary monsters of places 1, 3, 7 and 13 are the exception: they SHALL be the redesigned monsters of the `central-continent-monsters` capability instead of the original records, and the original ordinary monsters of those places SHALL NOT be in the official content. The same SHALL hold for places 2, 8, 12 and 15 and the redesigned monsters of the `magic-kingdom-monsters` capability, and the original global monster 192 不死小白 SHALL NOT be in the official content. The same SHALL hold for places 4, 11, 16 and 9 and the redesigned monsters of the `wild-frontier-monsters` capability, and for places 10, 5, 6, 14 and 21 and the redesigned monsters of the `doom-kingdom-monsters` capability, and for places 17, 18, 19 and 20 and the redesigned monsters of the `restricted-zone-monsters` capability, so no monster of the official content is an original record. The original missions, regular and daily, the monsters that belong to a mission, the NPCs and the recipes with a mission prerequisite SHALL NOT be in the official content either (capability `magic-kingdom-monsters`, 「The official content has no mission」). The drops of an imported monster SHALL be the drops of its original record that are not equipment (capability `equipment-drops`).
 
-#### Scenario: A regular monster keeps its original values
+#### Scenario: No monster of the official content is an original record
 
 - **WHEN** the official content is loaded
-- **THEN** each imported monster still in the content has the hit points, attack, defence and element of its original record and those of its original drops that are not equipment, and can be met at level 1 in the place and sub-places of its original record
-
-##### Example: giant snail
-
-- **GIVEN** the original monster 349 蝸牛巨獸 with level 62, hp 4410, element 風, place 17, sub-place 濕漉岩壁, a drop of item 645 能源魔石LV1 with topr 200 and four drops of equipment
-- **WHEN** the official content is loaded
-- **THEN** monster `monster-349` is named 蝸牛巨獸 with hp 4410, element 5 and the single drop of `item-645` with topr 200, and `encounters.json` has it in place 17, sub-place 2 (濕漉岩壁 is sub-place 2 of 廢棄洞窟) at levels 1 to 1
+- **THEN** every monster has an id number of 1001 or above, the original monsters 349 蝸牛巨獸 and 384 黑曜神靈 are not in it, and place 17 sub-place 1 has only monsters from `monster-1174` to `monster-1183`
 
 #### Scenario: Item variants stay separate
 
@@ -87,7 +81,7 @@ The official content SHALL load without errors after every import.
 
 - **GIVEN** the original monster 398 黑曜勇者 with a drop of the item 2277 that was not imported
 - **WHEN** the import runs
-- **THEN** `monster-398` is imported without that drop, and `gaps.md` lists the drop under monster 398
+- **THEN** `gaps.md` lists the drop under monster 398, although `monster-398` has since left the official content
 
 #### Scenario: A weapon with a skill that was not imported is listed
 
@@ -126,7 +120,7 @@ The official content SHALL load without errors after every import.
 ---
 ### Requirement: Custom content without an original counterpart is kept
 
-Custom content for which the original data has nothing comparable SHALL be kept with its existing id, and every kept record SHALL appear in the "kept custom content" section of `gaps.md` with its reason. This SHALL cover `inn.json`, and the areas, recommended levels and starting place in `world.json`. The 43 monsters `monster-1001` to `monster-1043` and the 11 skills `skill-1001` to `skill-1011` of the `central-continent-monsters` capability SHALL be kept custom content and SHALL appear in that section with their reason, although their ids have the form of imported ids. The same SHALL hold for the 40 monsters `monster-1044` to `monster-1083` and the 19 skills `skill-1012` to `skill-1030` of the `magic-kingdom-monsters` capability, and for the 40 monsters `monster-1084` to `monster-1123` and the 15 skills `skill-1031` to `skill-1045` of the `wild-frontier-monsters` capability, and for the 50 monsters `monster-1124` to `monster-1173` and the 19 skills `skill-1046` to `skill-1064` of the `doom-kingdom-monsters` capability. Other custom items, monsters and mercenaries SHALL be kept only when a current feature needs them and no original record fills the same role. All other custom content SHALL be removed. The official content SHALL NOT include a `champion.json`, and the game SHALL load without one.
+Custom content for which the original data has nothing comparable SHALL be kept with its existing id, and every kept record SHALL appear in the "kept custom content" section of `gaps.md` with its reason. This SHALL cover `inn.json`, and the areas, recommended levels and starting place in `world.json`. The 43 monsters `monster-1001` to `monster-1043` and the 11 skills `skill-1001` to `skill-1011` of the `central-continent-monsters` capability SHALL be kept custom content and SHALL appear in that section with their reason, although their ids have the form of imported ids. The same SHALL hold for the 40 monsters `monster-1044` to `monster-1083` and the 19 skills `skill-1012` to `skill-1030` of the `magic-kingdom-monsters` capability, and for the 40 monsters `monster-1084` to `monster-1123` and the 15 skills `skill-1031` to `skill-1045` of the `wild-frontier-monsters` capability, and for the 50 monsters `monster-1124` to `monster-1173` and the 19 skills `skill-1046` to `skill-1064` of the `doom-kingdom-monsters` capability, and for the 38 monsters `monster-1174` to `monster-1211` and the 23 skills `skill-1065` to `skill-1087` of the `restricted-zone-monsters` capability. Other custom items, monsters and mercenaries SHALL be kept only when a current feature needs them and no original record fills the same role. All other custom content SHALL be removed. The official content SHALL NOT include a `champion.json`, and the game SHALL load without one.
 
 #### Scenario: Inn stays unchanged
 
@@ -164,34 +158,20 @@ Custom content for which the original data has nothing comparable SHALL be kept 
 - **WHEN** `gaps.md` is read after the `doom-kingdom-monsters` change
 - **THEN** its kept custom content section lists `monster-1124` to `monster-1173` and `skill-1046` to `skill-1064` with the reason that the doom kingdom's monsters were redesigned
 
+#### Scenario: The restricted zone monsters are listed as kept custom content
+
+- **WHEN** `gaps.md` is read after the `restricted-zone-monsters` change
+- **THEN** its kept custom content section lists `monster-1174` to `monster-1211` and `skill-1065` to `skill-1087` with the reason that the restricted zone's monsters were redesigned
+
 ---
 ### Requirement: Monster and weapon skills are imported
 
-The import SHALL write the original skills of each imported monster that is still in the content to `monster-skills.json` with the imported skill id, level and original rate, and SHALL write each imported weapon's original skill to its `weaponSkill`. The level SHALL follow the rows of the skill's name, so a skill imported with a single level SHALL use level 1. When the skill's `Chance` is not the default `min(100, 30 + 10 × level)`, the written rate SHALL be `max(1, round(rate × Chance / 100))`, and `gaps.md` SHALL record the conversion. When a monster lists the same skill twice, only the row with the higher level SHALL be written and `gaps.md` SHALL list the other row. A monster skill row with no rate SHALL NOT be written and SHALL be listed in `gaps.md`. 假死 SHALL be imported with its default `Chance` and a `Stun` effect with the description's chance and `chanceByStat` intelligence 5.
+No original monster is in the official content any more (capability `restricted-zone-monsters`), so `monster-skills.json` SHALL hold no row that came from an original record, and `gaps.md` SHALL keep what it lists about the skills of the original monsters. The import SHALL write each imported weapon's original skill to its `weaponSkill`, with the imported skill id, level and original rate. The level SHALL follow the rows of the skill's name, so a skill imported with a single level SHALL use level 1. When the skill's `Chance` is not the default `min(100, 30 + 10 × level)`, the written rate SHALL be `max(1, round(rate × Chance / 100))`, and `gaps.md` SHALL record the conversion. 假死 SHALL be imported with its default `Chance` and a `Stun` effect with the description's chance and `chanceByStat` intelligence 5.
 
-#### Scenario: A monster's skill is imported
+#### Scenario: gaps.md keeps its notes on the skills of the original monsters
 
-- **GIVEN** the original monster 349 蝸牛巨獸 with the skill 魔甲之樂 Lv2 at rate 10
-- **WHEN** the import runs
-- **THEN** `monster-skills.json` has the row `monster-349`, `skill-51`, level 2, rate 10, and `gaps.md` does not list that skill
-
-#### Scenario: A series skill uses level 1
-
-- **GIVEN** the original monster 364 智慧之腦 with the skill 魔劍-水 Lv2 at rate 8, where 魔劍-水 is imported with one level
-- **WHEN** the import runs
-- **THEN** `monster-skills.json` has the row `monster-364`, `skill-192`, level 1, rate 8
-
-#### Scenario: A repeated skill keeps the higher level
-
-- **GIVEN** the original monster 351 涅克羅曼薩 with 祝福之曲 Lv3 at rate 12 and 祝福之曲 Lv1 at rate 12
-- **WHEN** the import runs
-- **THEN** `monster-skills.json` has 祝福之曲 once for `monster-351`, at level 3 with rate 12, and `gaps.md` lists 祝福之曲 Lv1 rate 12 under monster 351
-
-#### Scenario: A monster skill with no rate is listed, not written
-
-- **GIVEN** an original monster 349 蝸牛巨獸 whose skill 魔甲之樂 Lv2 has no rate
-- **WHEN** the import runs
-- **THEN** `monster-skills.json` has no row for `monster-349`, and `gaps.md` lists 魔甲之樂 Lv2 under monster 349 with the reason that it has no rate
+- **WHEN** `docs/research/wog45/gaps.md` is read
+- **THEN** it still lists 祝福之曲 Lv1 rate 12 under monster 351, as before the original monsters left the content
 
 #### Scenario: A weapon's skill is imported
 
@@ -208,25 +188,24 @@ The import SHALL write the original skills of each imported monster that is stil
 #### Scenario: 假死 is imported
 
 - **WHEN** the import runs
-- **THEN** `skills.json` has 假死 with 7 levels, level 1 has `Chance` 40, 9 SP cost and a `Stun` effect with chance 2, `chanceByStat` intelligence 5 and 1 round, no job teaches it while the monsters that list it keep it, and `gaps.md` no longer lists 假死 as not imported
+- **THEN** `skills.json` has 假死 with 7 levels, level 1 has `Chance` 40, 9 SP cost and a `Stun` effect with chance 2, `chanceByStat` intelligence 5 and 1 round, no job teaches it and no monster lists it, and `gaps.md` no longer lists 假死 as not imported
 
-#### Scenario: Every imported monster's skills are written
+#### Scenario: No monster skill row comes from an original record
 
-- **WHEN** `JsonGameContent.Load` reads `backend/content` after the import
-- **THEN** every row of `monster-skills.json` for a monster with an original id comes from that monster's original rows, one row for each original row with a rate except the repeated ones, and the monsters removed from the content have no row
+- **WHEN** `JsonGameContent.Load` reads `backend/content`
+- **THEN** every row of `monster-skills.json` names a monster whose id number is 1001 or above
 
 ---
 ### Requirement: Missions, monsters and recipes use the extended rules
 
 The official content SHALL hold none of the original missions, regular or daily, none of the original monsters that belong to a mission, none of the original NPCs and none of `recipe-174` to `recipe-196`, the 23 recipes with a mission prerequisite (capability `magic-kingdom-monsters`, 「The official content has no mission」). What the import wrote for those records from the original data (several kill targets, pet objectives, skill conditions, NPCs with a cleaned message, mission monsters that are not a kill target, recipe prerequisites, pet rewards) is therefore not in the official content; the rules for such records stay with the `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites` capabilities, and `gaps.md` SHALL keep what it lists about the original missions, monsters and recipes. The official content SHALL have no mission with `requiredSkill`, no mission with a pet reward and no recipe with `requiredMissionId`.
 
-Every other original monster SHALL be imported except 287 (a place that is not on the map) and except the ordinary monsters that the `central-continent-monsters`, `magic-kingdom-monsters`, `wild-frontier-monsters` and `doom-kingdom-monsters` capabilities remove; a monster whose original record has no sub-places SHALL have an encounter row in each sub-place of its place, or one row without a sub-place when its place has none. Every other original recipe SHALL be imported. The original values of content already imported SHALL NOT change, apart from the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier, and `gaps.md` SHALL list the original multipliers as not imported.
+No other original monster SHALL be in the official content either: the monsters of every place are the redesigned monsters of the `central-continent-monsters`, `magic-kingdom-monsters`, `wild-frontier-monsters`, `doom-kingdom-monsters` and `restricted-zone-monsters` capabilities. Every other original recipe SHALL be imported. The original values of content already imported SHALL NOT change, apart from the equipment drops that the `equipment-drops` capability removes. A pet reward's `level` SHALL be a pet level from 1 to 200 rather than the original ability multiplier, and `gaps.md` SHALL list the original multipliers as not imported.
 
-#### Scenario: Monsters without sub-places are imported
+#### Scenario: No original monster is in the official content
 
-- **GIVEN** the original monster 384 黑曜神靈 in place 20, a place without sub-places
-- **WHEN** the import runs
-- **THEN** `monster-384` is in `monsters.json` and `encounters.json` has one row for it, in place 20 and without a sub-place
+- **WHEN** `JsonGameContent.Load` reads `backend/content`
+- **THEN** the content has no monster whose id number is below 1001, and the rows of place 20, the place without sub-places, name only `monster-1204` to `monster-1211`
 
 #### Scenario: The records of the original missions are not in the official content
 
