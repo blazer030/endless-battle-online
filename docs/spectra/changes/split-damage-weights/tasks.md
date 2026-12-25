@@ -10,7 +10,7 @@
 ## 2. 換數字與普通攻擊（行為性）
 
 - [ ] 2.1 [after: 1.6] `backend/content/jobs.json` 十四個職業換成規格「Jobs define how damage is built」的表（照「本行那一邊不動，另一邊換能力」「改成單面的三個職業」）；格鬥家、馴獸師普通攻擊改 Physical、吟遊詩人改 Magic（規格「A normal attack strikes with the sides the job names」）
-- [ ] 2.2 [after: 2.1] 跑後端全部測試；因正式內容數字或兩面普攻而失敗的測試回報主 session，不要只改數字了事。其他規格例子（「Hit compares a hit value with an evasion value」「Attack events carry one entry per part」、skill-strikes 的無出手攻擊技能、character-stats「Battle values come from stats, equipment and the stored maximums」、balance-report「Job abilities comparison」、job-bonuses「Job bonuses adjust stats, ratings and armor」）對應的測試照新寫法更新，規則不變
+- [ ] 2.2 [after: 2.1] 跑後端全部測試；因正式內容數字或兩面普攻而失敗的測試回報主 session，不要只改數字了事。其他規格例子（「Hit compares a hit value with an evasion value」「Attack events carry one entry per part」、skill-strikes「A strike replaces the normal attack of that action」的無出手攻擊技能、character-stats「Battle values come from stats, equipment and the stored maximums」、balance-report「Job abilities comparison」、job-bonuses「Job bonuses adjust stats, ratings and armor」）對應的測試照新寫法更新，規則不變
 - [ ] 2.3 [after: 2.1] 跑平衡報告，把十四個職業與 1.1 存底的對照寫在回報裡；另外列出格鬥家、吟遊詩人、馴獸師、樂手的技能中依賴被拿掉的普攻部分或另一邊傷害的（技能 id、效果、改前改後大概差多少），只回報不改
 - [ ] 2.4 [after: 2.1] 核對「兩面普攻不超過同階單面職業」：把元素劍士與同階單面職業的數字寫在回報裡
 
