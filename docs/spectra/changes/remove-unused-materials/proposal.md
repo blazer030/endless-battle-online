@@ -9,7 +9,7 @@
 - 移除三條產物是這些道具的合成配方：recipe-163 聖者之車、recipe-171 翡翠小瓶、recipe-173 光之粉。
 - 三本先前因任務而保留的心得書（item-1855、item-1859、item-1860）一起移除：任務已全數移除，保留的理由不在了。
 - 既有存檔的背包裡若有這些道具，用 migration 刪掉，不補償。
-- 規格：兩條列出掉落表內容的條文（中央大陸、魔法王國）改成只寫結構；四條「舊掉落都還拿得到」的條文加上「內容已經沒有的道具除外」。
+- 規格：兩條列出掉落表內容的條文（中央大陸、魔法王國）改成只寫結構；五條「舊掉落都還拿得到」的條文加上「內容已經沒有的道具除外」。
 
 ## Non-Goals
 
@@ -30,14 +30,15 @@
 - `magic-kingdom-monsters`: 「Place drop tables of the magic kingdom carry the old drops that are not equipment」改成只寫結構並加例外。
 - `wild-frontier-monsters`: 「Drops of the removed monsters stay obtainable in their place」加例外。
 - `doom-kingdom-monsters`: 「Drops of the removed doom kingdom monsters stay obtainable in their place」加例外。
+- `restricted-zone-monsters`: 「Drops of the removed restricted zone monsters stay obtainable in their place」加例外。
 - `item-use`: 「No item gives proficiency or skill points」改成 24 本心得書都不在內容裡。
 - `bag-screen`: 「Item details」的材料情境換一個例子。
 
 ## Impact
 
-- Affected specs: 新增 unused-materials；修改 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters、doom-kingdom-monsters、item-use、bag-screen。restricted-zone-monsters 封存後還要補一條（見 design 的 Migration Plan）。
+- Affected specs: 新增 unused-materials；修改 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters、doom-kingdom-monsters、restricted-zone-monsters、item-use、bag-screen。
 - Affected code:
-  - Modified: backend/content/items.json, backend/content/world.json, backend/content/monsters.json, backend/content/recipes.json
+  - Modified: backend/content/items.json, backend/content/world.json, backend/content/recipes.json
   - New: backend/db/dml 下一支 migration
   - Modified（測試）: backend/EndlessBattle.Tests/Content/CentralContinentOldDrops.json, backend/EndlessBattle.Tests/Content/MagicKingdomOldDrops.json, backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs, backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs, backend/EndlessBattle.Tests/Content/WogImportTests.cs, backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs, backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs，以及驗證「留下的心得書不能使用」的測試
   - 不動：遊戲規則程式、API、前端與 admin 的程式、內容圖清單

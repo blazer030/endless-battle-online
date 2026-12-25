@@ -144,7 +144,7 @@
 
 ### 掉落表直接拿掉該筆，其他筆不動
 
-主 session 的決定。每筆掉落各自擲（地點掉落表的每一筆都是獨立的 1 ÷ dropRarity），拿掉一筆不影響其他筆，所以不重算、不重排。動工當下內容裡指到名單的掉落有多少筆就拿多少筆：2026-12-25 的 HEAD 是地點 43 筆、怪物 2 筆（monster-374 無聲鬥士的 item-1859、monster-375 月光皇族的 item-1860）。禁區變更（restricted-zone-monsters）完成後，這兩隻怪已經移除，牠們的掉落會併進靜止之城的地點掉落表，日沒碉堡的表也有 item-479；一樣拿掉。實作時以「正式內容裡沒有任何掉落指到名單」為準，不以筆數為準。
+主 session 的決定。每筆掉落各自擲（地點掉落表的每一筆都是獨立的 1 ÷ dropRarity），拿掉一筆不影響其他筆，所以不重算、不重排。禁區變更封存後（2026-12-26 的 HEAD）主 session 用腳本重算：指到名單的掉落是地點 45 筆、怪物 0 筆（禁區的舊怪已移除，舞者心得書與獸師心得書併進了靜止之城的地點掉落表，日沒碉堡的表有火藥成分配合表）。實作時以「正式內容裡沒有任何掉落指到名單」為準，不以筆數為準。
 
 ### 連帶移除三條配方，保留 recipe-172
 
@@ -172,11 +172,12 @@
 | `Content/WogImportTests.cs` 用 時空碎片、狂氣之星 當樣本的斷言 | 換成內容還有的道具，或改用測試自己的假資料 |
 | `Infrastructure/JsonGameContentTests.cs` 對三本心得書的斷言 | 改成「24 個代號都不是道具」 |
 | 驗「留下的書不能使用」「交付任務收心得書」的測試 | 前者刪掉；後者若是用測試內容驗交付規則就留著 |
+| `Infrastructure/JsonGameContentTests.cs`「正式內容沒有心得書種類」裡查 item-1859、item-1860 在靜止之城掉落的斷言（禁區變更時加的） | 刪掉，併進「24 個代號都不是道具」 |
 | `Infrastructure/MigrationTests.cs` 用 item-429 當任意代號 | 那是舊 migration 的測試，資料庫裡的字串而已，不用動 |
 
 ### 排在禁區變更封存之後
 
-主 session 的決定。restricted-zone-monsters 正在改同一批內容檔與測試，這個變更等它封存後才開工。
+主 session 的決定。restricted-zone-monsters 改的是同一批內容檔與測試，已在 2026-12-26 封存；這份提案已對照封存後的規格與內容重看過，並補上禁區掉落條文的例外。
 
 ## Implementation Contract
 
@@ -195,9 +196,8 @@
 
 ## Migration Plan
 
-1. restricted-zone-monsters 封存。
-2. 主 session 用 `/spectra-ingest` 補一條 `restricted-zone-monsters` 的 MODIFIED（「Drops of the removed restricted zone monsters stay obtainable in their place」加同樣的例外），並重新對一次名單與當下的內容。
-3. 交 EBO-dev 實作。部署到 NAS 時 migration 會跟著跑；部署仍要使用者另外決定。
+1. restricted-zone-monsters 已封存，`restricted-zone-monsters` 掉落條文的例外已補進這個變更。
+2. 交 EBO-dev 實作。部署到 NAS 時 migration 會跟著跑；部署仍要使用者另外決定。
 
 ## Open Questions
 
