@@ -550,7 +550,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
 
         Assert.Equal(
-            """{"weights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"physicalMultiplier":1,"magicMultiplier":0}""",
+            """{"physicalWeights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"magicWeights":{"strength":0,"intelligence":0,"agility":0,"spirit":0}}""",
             inventory.GetProperty("jobDamage").GetRawText());
     }
 

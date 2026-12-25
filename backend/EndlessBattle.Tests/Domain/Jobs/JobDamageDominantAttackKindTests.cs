@@ -17,10 +17,10 @@ public class JobDamageDominantAttackKindTests
     [InlineData(NormalAttack.Both, 0.6, 0.4, AttackKind.Physical)]
     [InlineData(NormalAttack.Both, 0.6, 0.6, AttackKind.Physical)]
     [InlineData(NormalAttack.Both, 0.3, 0.7, AttackKind.Magic)]
-    public void DominantAttackKind_FollowsTheNormalAttackThenTheLargerMultiplier(
-        NormalAttack normalAttack, double physicalMultiplier, double magicMultiplier, AttackKind expected)
+    public void DominantAttackKind_FollowsTheNormalAttackThenTheLargerWeightTotal(
+        NormalAttack normalAttack, double physicalWeight, double magicWeight, AttackKind expected)
     {
-        var damage = new JobDamage(new DamageWeights(1, 0, 0, 0), physicalMultiplier, magicMultiplier, 70) { NormalAttack = normalAttack };
+        var damage = new JobDamage(new StatWeights(physicalWeight, 0, 0, 0), new StatWeights(0, magicWeight, 0, 0), 70) { NormalAttack = normalAttack };
 
         Assert.Equal(expected, damage.DominantAttackKind);
     }

@@ -394,11 +394,11 @@ public class RoundResolverTests
         Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 1), Assert.Single(result.Parts));
     }
 
-    // 規格 skill-strikes：判定面的追加傷害與不分種類的追加傷害整份加進來（不分種類的不照加乘拆），另一面的不加
+    // 規格 skill-strikes：判定面的追加傷害與不分種類的追加傷害整份加進來（不分種類的不照權重拆），另一面的不加
     [Fact]
     public void Bonus_damage_of_the_judged_side_or_Any_is_added_whole()
     {
-        var minstrel = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
+        var minstrel = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalWeightTotal = 0.3, MagicWeightTotal = 0.7 };
         var skills = new BattleModifiers(BonusDamage: 100, PhysicalBonusDamage: 30, MagicBonusDamage: 50);
 
         var result = RoundResolver.SkillHit(minstrel, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
@@ -620,7 +620,7 @@ public class RoundResolverTests
     [Fact]
     public void Strike_GivesOnlyThePhysicalShareOfAnyBonusWhenOnlyPhysicalStrikes()
     {
-        var beastTamer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.6, MagicMultiplier = 0.4 };
+        var beastTamer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalWeightTotal = 0.6, MagicWeightTotal = 0.4 };
 
         var result = RoundResolver.Strike(beastTamer, Fighter(), [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0),
             new BattleModifiers(BonusDamage: 100), anyBonusKinds: [AttackKind.Physical, AttackKind.Magic]);

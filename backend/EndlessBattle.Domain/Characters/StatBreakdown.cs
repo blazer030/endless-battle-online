@@ -41,8 +41,8 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
         var damage = CombatFormulas.Damage(adjusted, job.Damage, bonus.Attack, bonus.MagicAttack);
         return new StatBreakdown(
             [.. stats, .. ratings, .. armor],
-            ToDamage(damage, damage.Physical, job.Damage.PhysicalMultiplier, bonus.Attack, job.Damage.Stability),
-            ToDamage(damage, damage.Magic, job.Damage.MagicMultiplier, bonus.MagicAttack, job.Damage.Stability));
+            ToDamage(damage.Physical, adjusted, job.Damage.PhysicalWeights, bonus.Attack, job.Damage.Stability),
+            ToDamage(damage.Magic, adjusted, job.Damage.MagicWeights, bonus.MagicAttack, job.Damage.Stability));
     }
 
     // 權重大於 0 的能力，照力量、智力、敏捷、精神
@@ -58,8 +58,8 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
             adjustment.JobPercent, adjustment.ProficiencyPercent, adjustment.Result, adjustment.Floored);
     }
 
-    private static DamageBreakdown? ToDamage(DamageProfile damage, DamageRange? range, double multiplier, int equipmentAttack, int stability) =>
-        range is null ? null : new DamageBreakdown(damage.Terms, damage.Base, multiplier, equipmentAttack, range.Maximum, stability, range.Minimum);
+    private static DamageBreakdown? ToDamage(DamageRange? range, BaseStats adjusted, StatWeights weights, int equipmentAttack, int stability) =>
+        range is null ? null : new DamageBreakdown(TermsOf(adjusted, weights), weights.Of(adjusted), equipmentAttack, range.Maximum, stability, range.Minimum);
 }
 
 // Base：能力是自己的點數、戰鬥值與護甲是 Terms 乘積的和四捨五入；Terms 是權重大於 0 的能力×權重（能力是空的）；
@@ -77,11 +77,10 @@ public sealed record StatBreakdownValue(
     int Value,
     bool Floored);
 
-// BaseDamage 是各項能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
+// Terms 是那一邊權重大於 0 的能力；BaseDamage 是各項能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
 public sealed record DamageBreakdown(
     IReadOnlyList<DamageTerm> Terms,
     double BaseDamage,
-    double Multiplier,
     int EquipmentAttack,
     int Maximum,
     int Stability,

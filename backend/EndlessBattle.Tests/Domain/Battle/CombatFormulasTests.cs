@@ -8,87 +8,67 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // 規格 combat-formulas 的例子，數字照規格
 public class CombatFormulasTests
 {
-    private static JobDamage Job(double strength, double intelligence, double agility, double spirit, double physical, double magic, int stability) =>
-        new(new DamageWeights(strength, intelligence, agility, spirit), physical, magic, stability);
+    private static readonly JobDamage Warrior = new(new StatWeights(1.2, 0, 0.4, 0), new StatWeights(0, 0.6, 0, 0.2), 75);
 
+    // 規格「A physical job」：物理 140 × 1.5 ＝ 210、下限 158；魔法 12 ＋ 6 ＝ 18、下限 14
     [Fact]
-    public void Damage_OfAWarriorWithASword()
+    public void Damage_uses_each_sides_own_weights()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 50, 0), Job(1.2, 0, 0.4, 0, 1, 0, 75), physicalAttack: 50, magicAttack: 0);
+        var damage = CombatFormulas.Damage(new BaseStats(100, 20, 50, 30), Warrior, physicalAttack: 50, magicAttack: 0);
 
-        Assert.Equal(140, damage.Base, 6);
-        Assert.Equal(new DamageRange(158, 210), damage.Physical);
-        Assert.Null(damage.Magic);
+        Assert.Equal(new DamageProfile(new DamageRange(158, 210), new DamageRange(14, 18)), damage);
     }
 
+    // 規格「Strength does not raise magic damage」
     [Fact]
-    public void Damage_OfAMinstrelWithoutEquipment()
+    public void Strength_does_not_raise_magic_damage()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(0, 0, 50, 100), Job(0, 0, 0.6, 1.1, 0.3, 0.7, 70), physicalAttack: 0, magicAttack: 0);
+        var damage = CombatFormulas.Damage(new BaseStats(200, 20, 50, 30), Warrior, physicalAttack: 50, magicAttack: 0);
 
-        Assert.Equal(140, damage.Base, 6);
-        Assert.Equal(new DamageRange(29, 42), damage.Physical);
-        Assert.Equal(new DamageRange(69, 98), damage.Magic);
+        Assert.Equal(390, damage.Physical!.Maximum);
+        Assert.Equal(18, damage.Magic!.Maximum);
     }
 
+    // 規格「元素劍士 without equipment」
     [Fact]
-    public void Damage_OfAMartialArtistAddsASmallMagicPart()
+    public void Damage_of_a_job_that_strikes_with_both_sides()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 100, 0), Job(0.8, 0, 0.9, 0, 1, 0.1, 75), physicalAttack: 0, magicAttack: 0);
+        var job = new JobDamage(new StatWeights(1, 0, 0.2, 0), new StatWeights(0, 1, 0, 0.2), 70);
 
-        Assert.Equal(170, damage.Base, 6);
-        Assert.Equal(new DamageRange(128, 170), damage.Physical);
-        Assert.Equal(new DamageRange(13, 17), damage.Magic);
+        var damage = CombatFormulas.Damage(new BaseStats(100, 80, 50, 50), job, physicalAttack: 0, magicAttack: 0);
+
+        Assert.Equal(new DamageProfile(new DamageRange(77, 110), new DamageRange(63, 90)), damage);
     }
 
+    // 規格「A stat can count toward both sides」：精神兩邊都算
     [Fact]
-    public void Damage_OfAKnightIsBelowItsBaseDamage()
+    public void A_stat_can_count_toward_both_sides()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 0, 50), Job(1.2, 0, 0, 0.3, 0.9, 0, 85), physicalAttack: 0, magicAttack: 0);
+        var job = new JobDamage(new StatWeights(1.1, 0, 0, 0.3), new StatWeights(0, 0.3, 0, 0.6), 85);
 
-        Assert.Equal(135, damage.Base, 6);
-        Assert.Equal(new DamageRange(104, 122), damage.Physical);
-        Assert.Null(damage.Magic);
+        var damage = CombatFormulas.Damage(new BaseStats(100, 20, 0, 50), job, physicalAttack: 0, magicAttack: 0);
+
+        Assert.Equal(new DamageProfile(new DamageRange(106, 125), new DamageRange(31, 36)), damage);
     }
 
-    // 規格「A physical job」：戰士魔法加乘 0.5，基礎 140 → 魔法 53～70
+    // 規格「A side without weights」：沒有那一種傷害
     [Fact]
-    public void Warrior_has_magic_damage_from_the_half_multiplier()
+    public void A_side_without_weights_gives_no_damage_of_that_kind()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 50, 0), Job(1.2, 0, 0.4, 0, 1, 0.5, 75), physicalAttack: 50, magicAttack: 0);
-
-        Assert.Equal(new DamageRange(158, 210), damage.Physical);
-        Assert.Equal(new DamageRange(53, 70), damage.Magic);
-    }
-
-    // 規格「A defensive job deals less than its base damage」：騎士魔法加乘 0.5，基礎 135 → 魔法 58～68
-    [Fact]
-    public void Knight_has_magic_damage_from_the_half_multiplier()
-    {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 0, 50), Job(1.2, 0, 0, 0.3, 0.9, 0.5, 85), physicalAttack: 0, magicAttack: 0);
-
-        Assert.Equal(new DamageRange(104, 122), damage.Physical);
-        Assert.Equal(new DamageRange(58, 68), damage.Magic);
-    }
-
-    // 規格「A job with a multiplier of 0」：沒有那一種傷害
-    [Fact]
-    public void Multiplier_of_zero_gives_no_damage_of_that_kind()
-    {
-        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 50, 0), Job(1.2, 0, 0.4, 0, 1, 0, 75), physicalAttack: 0, magicAttack: 0);
+        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 0, 0), new JobDamage(new StatWeights(1, 0, 0, 0), StatWeights.None, 75), physicalAttack: 0, magicAttack: 50);
 
         Assert.NotNull(damage.Physical);
         Assert.Null(damage.Magic);
     }
 
-    // 魔法那一份乘魔法攻擊的倍率，物理那一份不受影響
+    // 魔法那一份乘魔法攻擊的倍率，不看物理攻擊
     [Fact]
     public void Damage_MagicPartUsesTheMagicAttack()
     {
-        var damage = CombatFormulas.Damage(new BaseStats(0, 100, 0, 50), Job(0, 1.3, 0, 0.3, 0, 1, 70), physicalAttack: 500, magicAttack: 100);
+        var damage = CombatFormulas.Damage(
+            new BaseStats(0, 100, 0, 50), new JobDamage(StatWeights.None, new StatWeights(0, 1.3, 0, 0.3), 70), physicalAttack: 500, magicAttack: 100);
 
-        Assert.Null(damage.Physical);
-        Assert.Equal(new DamageRange(203, 290), damage.Magic);
+        Assert.Equal(new DamageProfile(null, new DamageRange(203, 290)), damage);
     }
 
     [Theory]

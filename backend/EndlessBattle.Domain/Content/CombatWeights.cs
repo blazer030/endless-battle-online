@@ -7,6 +7,9 @@ public sealed record StatWeights(double Strength, double Intelligence, double Ag
 {
     public static readonly StatWeights None = new(0, 0, 0, 0);
 
+    // 四個權重的合計
+    public double Total => Strength + Intelligence + Agility + Spirit;
+
     // 四項能力各乘權重的和（還沒四捨五入）
     public double Of(BaseStats stats) => stats.Strength * Strength + stats.Intelligence * Intelligence + stats.Agility * Agility + stats.Spirit * Spirit;
 

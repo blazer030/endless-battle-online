@@ -6,7 +6,7 @@ namespace EndlessBattle.Tests.Support;
 public static class TestJobs
 {
     // 正式內容戰士的傷害設定
-    public static JobDamage WarriorDamage { get; } = new(new DamageWeights(1.2, 0, 0.4, 0), 1, 0, 75);
+    public static JobDamage WarriorDamage { get; } = new(new StatWeights(1.2, 0, 0.4, 0), StatWeights.None, 75);
 
     // 只有傷害設定與補正有意義的職業，給數值計算的測試用
     public static JobDefinition Warrior { get; } = WithDamage(WarriorDamage);

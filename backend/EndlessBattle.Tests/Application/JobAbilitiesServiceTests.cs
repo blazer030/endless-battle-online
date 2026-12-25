@@ -18,8 +18,8 @@ public class JobAbilitiesServiceTests
     [Fact]
     public void SameStats_UnderTwoJobs()
     {
-        var jobA = Job("a", new JobDamage(new DamageWeights(1.2, 0, 0.4, 0), 1, 0, 75), new StatWeights(0.3, 0, 0.7, 0), new StatWeights(0.2, 0, 0, 0));
-        var jobB = Job("b", new JobDamage(new DamageWeights(0.6, 0, 1, 0), 1, 0, 65), new StatWeights(0, 0, 1, 0), new StatWeights(0, 0, 0.12, 0))
+        var jobA = Job("a", new JobDamage(new StatWeights(1.2, 0, 0.4, 0), StatWeights.None, 75), new StatWeights(0.3, 0, 0.7, 0), new StatWeights(0.2, 0, 0, 0));
+        var jobB = Job("b", new JobDamage(new StatWeights(0.6, 0, 1, 0), StatWeights.None, 65), new StatWeights(0, 0, 1, 0), new StatWeights(0, 0, 0.12, 0))
             with
             {
                 Bonuses = [new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 10)],

@@ -184,11 +184,10 @@ export type EquippedItem = {
   readonly active: boolean
 }
 
-// 目前職業的傷害設定（權重、物理加乘、魔法加乘），背包預覽換裝後的傷害用
+// 目前職業的傷害設定（物理、魔法各一組權重），背包預覽換裝後的傷害用
 export type JobDamage = {
-  readonly weights: BaseStats
-  readonly physicalMultiplier: number
-  readonly magicMultiplier: number
+  readonly physicalWeights: BaseStats
+  readonly magicWeights: BaseStats
 }
 
 // 職業的戰鬥能力權重（/api/inventory 的 combatWeights）：八個戰鬥值與兩種護甲，各是四項能力的權重，沒用的能力是 0

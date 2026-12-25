@@ -38,8 +38,8 @@ public static class CombatBridge
             MagicCriticalDamage = derived.MagicCriticalDamage,
             DamageOverTimePercent = JobBonusRules.DamageOverTimePercent(job.Bonuses, levelBonuses),
             Stability = job.Damage.Stability,
-            PhysicalMultiplier = job.Damage.PhysicalMultiplier,
-            MagicMultiplier = job.Damage.MagicMultiplier,
+            PhysicalWeightTotal = job.Damage.PhysicalWeights.Total,
+            MagicWeightTotal = job.Damage.MagicWeights.Total,
             NormalAttack = job.Damage.NormalAttack,
         };
     }

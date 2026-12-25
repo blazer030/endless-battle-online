@@ -482,7 +482,6 @@ const jobAbilities = (jobId: string, name: string, hit: number): JobAbilities =>
         { stat: "agility", value: 100, weight: 0.4, product: 40 },
       ],
       baseDamage: 160,
-      multiplier: 1,
       equipmentAttack: 0,
       maximum: 160,
       stability: 75,
@@ -545,7 +544,7 @@ describe("ReportPage job abilities", () => {
       .map((line) => line.textContent)
     expect(texts).toContain("命中：力量 100 × 0.3 ＋ 敏捷 100 × 0.7 = 100")
     expect(texts).toContain(
-      "物理傷害：力量 100 × 1.2 ＋ 敏捷 100 × 0.4 = 160，× 加乘 1 ＋ 裝備 0 → 上限 160；穩定度 75% → 下限 120",
+      "物理傷害：力量 100 × 1.2 ＋ 敏捷 100 × 0.4 = 160，＋ 裝備 0 → 上限 160；穩定度 75% → 下限 120",
     )
   })
 })

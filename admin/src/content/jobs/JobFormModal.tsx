@@ -91,9 +91,8 @@ const blankJobValues: JobFormValues = {
   startingHealthPoints: null,
   startingManaPoints: null,
   damage: {
-    weights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
-    physicalMultiplier: 1,
-    magicMultiplier: 0,
+    physicalWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
+    magicWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
     stability: 70,
     normalAttack: "Physical",
   },
@@ -118,7 +117,11 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   manaGrowth: { ...job.manaGrowth },
   startingHealthPoints: job.startingHealthPoints,
   startingManaPoints: job.startingManaPoints,
-  damage: { ...job.damage, weights: { ...job.damage.weights } },
+  damage: {
+    ...job.damage,
+    physicalWeights: { ...job.damage.physicalWeights },
+    magicWeights: { ...job.damage.magicWeights },
+  },
   combatWeights: job.combatWeights,
   criticalDamage: job.criticalDamage,
   bonuses: job.bonuses.map((bonus) => ({ ...bonus })),
@@ -509,45 +512,56 @@ function GrowthTable() {
   )
 }
 
-// 權重與加乘可以有小數；穩定度是傷害下限佔上限的百分比
-const damageInputs: readonly {
-  name: NamePath
-  label: string
-  min: number
-  max?: number
-  precision?: number
-}[] = [
-  ...contentStats.map(({ key, label }) => ({ name: ["damage", "weights", key], label, min: 0 })),
-  { name: ["damage", "physicalMultiplier"], label: "物理加乘", min: 0 },
-  { name: ["damage", "magicMultiplier"], label: "魔法加乘", min: 0 },
-  { name: ["damage", "stability"], label: "穩定度", min: 1, max: 100, precision: 0 },
-]
+const damageRows = [
+  { key: "physicalWeights", label: "物理傷害" },
+  { key: "magicWeights", label: "魔法傷害" },
+] as const
 
+// 物理、魔法傷害各一列、四項能力各一欄（0 以上，可以有小數）；穩定度是傷害下限佔上限的百分比
 function DamageSection() {
   return (
     <section aria-label="傷害">
       <Form.Item label="傷害">
-        <Row gutter={[12, 8]}>
-          {damageInputs.map(({ name, label, min, max, precision }) => (
-            <Col key={label} span={6}>
-              <Typography.Text
-                type="secondary"
-                style={{ display: "block", fontSize: 12, marginBottom: 2 }}
-              >
-                {label}
-              </Typography.Text>
-              <Form.Item name={name} noStyle rules={[requiredNumber(label)]}>
-                <InputNumber
-                  aria-label={label}
-                  min={min}
-                  max={max}
-                  precision={precision}
-                  step={precision === 0 ? 1 : 0.1}
-                  style={{ width: "100%" }}
-                />
-              </Form.Item>
+        <WeightHeader />
+        {damageRows.map((row) => (
+          <Row key={row.key} gutter={[8, 4]} wrap={false} style={{ marginBottom: 4 }}>
+            <Col flex="120px" style={{ lineHeight: "32px" }}>
+              {row.label}
             </Col>
-          ))}
+            {contentStats.map((stat) => {
+              const label = `${row.label} ${stat.label}`
+              return (
+                <Col key={stat.key} flex="1">
+                  <Form.Item
+                    name={["damage", row.key, stat.key]}
+                    noStyle
+                    rules={[requiredNumber(label)]}
+                  >
+                    <InputNumber aria-label={label} min={0} step={0.1} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              )
+            })}
+          </Row>
+        ))}
+        <Row gutter={12} style={{ marginTop: 8 }}>
+          <Col span={6}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: "block", fontSize: 12, marginBottom: 2 }}
+            >
+              穩定度
+            </Typography.Text>
+            <Form.Item name={["damage", "stability"]} noStyle rules={[requiredNumber("穩定度")]}>
+              <InputNumber
+                aria-label="穩定度"
+                min={1}
+                max={100}
+                precision={0}
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
           <Col span={6}>
             <Typography.Text
               type="secondary"
@@ -575,30 +589,35 @@ const normalAttackChoices: { value: NormalAttack; label: string }[] = [
   { value: "Both", label: "兩面" },
 ]
 
-const weightStatColumns = contentStats
+// 權重表的欄名：四項能力
+function WeightHeader() {
+  return (
+    <Row gutter={[8, 4]} wrap={false}>
+      <Col flex="120px" />
+      {contentStats.map(({ key, label }) => (
+        <Col key={key} flex="1">
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {label}
+          </Typography.Text>
+        </Col>
+      ))}
+    </Row>
+  )
+}
 
 // 十個戰鬥值與護甲各一列、四項能力各一欄（0～5，間隔 0.05）；護甲不能用的能力停用；兩個暴擊傷害（100～300%）
 function CombatWeightsSection() {
   return (
     <section aria-label="戰鬥能力">
       <Form.Item label="戰鬥能力權重">
-        <Row gutter={[8, 4]} wrap={false}>
-          <Col flex="120px" />
-          {weightStatColumns.map(({ key, label }) => (
-            <Col key={key} flex="1">
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {label}
-              </Typography.Text>
-            </Col>
-          ))}
-        </Row>
+        <WeightHeader />
         {combatWeightRows.map((row) => (
           <Form.Item key={row.key} noStyle>
             <Row gutter={[8, 4]} wrap={false} style={{ marginBottom: 4 }}>
               <Col flex="120px" style={{ lineHeight: "32px" }}>
                 {row.label}
               </Col>
-              {weightStatColumns.map((stat) => (
+              {contentStats.map((stat) => (
                 <Col key={stat.key} flex="1">
                   <WeightInput
                     weightKey={row.key}

@@ -310,7 +310,7 @@ public static class RoundResolver
         return elementMultiplier;
     }
 
-    // 不分種類的追加傷害：只分給一份時全給那一份；分給兩份時照物理、魔法加乘的比例分，魔法拿剩下的
+    // 不分種類的追加傷害：只分給一份時全給那一份；分給兩份時照物理、魔法權重合計的比例分，魔法拿剩下的
     private static int AnyKindShare(CombatantState attacker, IReadOnlyList<AttackKind> splitKinds, AttackKind kind, int bonusDamage)
     {
         if (splitKinds.Count < 2 || bonusDamage == 0)
@@ -318,7 +318,7 @@ public static class RoundResolver
             return bonusDamage;
         }
 
-        var physical = DerivedStatsRound(bonusDamage * attacker.PhysicalMultiplier / (attacker.PhysicalMultiplier + attacker.MagicMultiplier));
+        var physical = DerivedStatsRound(bonusDamage * attacker.PhysicalWeightTotal / (attacker.PhysicalWeightTotal + attacker.MagicWeightTotal));
         return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 

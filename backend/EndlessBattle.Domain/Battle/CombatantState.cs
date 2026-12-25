@@ -71,10 +71,10 @@ public sealed record CombatantState(
     // 普通攻擊打哪一面：角色照職業；怪物與直接建立的狀態是 null，玩家這一方打有傷害數字的面
     public NormalAttack? NormalAttack { get; init; }
 
-    // 不分種類的追加傷害照兩個加乘的比例分給兩份
-    public double PhysicalMultiplier { get; init; } = 1;
+    // 不分種類的追加傷害照職業兩組權重合計的比例分給兩份
+    public double PhysicalWeightTotal { get; init; } = 1;
 
-    public double MagicMultiplier { get; init; } = 1;
+    public double MagicWeightTotal { get; init; } = 1;
 
     // 怪物每場都從滿 HP／SP 開始；兩份的上限是資料的物理、魔法傷害，下限照穩定度。
     // monster 是放大到 level 後的樣子；level 給依等級成長的技能用

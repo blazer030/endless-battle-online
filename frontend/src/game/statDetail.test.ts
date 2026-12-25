@@ -41,7 +41,6 @@ const physical: DamageBreakdown = {
     { stat: "agility", value: 171, weight: 0.4, product: 68.4 },
   ],
   baseDamage: 584.4000000000001,
-  multiplier: 1,
   equipmentAttack: 30,
   maximum: 760,
   stability: 75,
@@ -335,42 +334,13 @@ describe("statDetailSections", () => {
     ])
   })
 
-  it("職業倍率不是 1 時列出倍率並寫進上限", () => {
-    const breakdown = breakdownWith(
-      {},
-      {
-        physicalDamage: {
-          terms: [
-            { stat: "strength", value: 411, weight: 1.2, product: 493.2 },
-            { stat: "spirit", value: 168, weight: 0.3, product: 50.4 },
-          ],
-          baseDamage: 543.6,
-          multiplier: 0.9,
-          equipmentAttack: 30,
-          maximum: 636,
-          stability: 85,
-          minimum: 541,
-        },
-      },
-    )
-
-    expect(linesOf(breakdown, "物理傷害").slice(2)).toEqual([
-      "基礎傷害　543.6",
-      "職業倍率　×0.9",
-      "裝備物理攻擊　+30%",
-      "上限 543.6 × 0.9 × 130%　636",
-      "下限 636 × 穩定度 85%　541",
-    ])
-  })
-
-  it("倍率 1 又沒有攻擊時上限只寫基礎傷害", () => {
+  it("沒有裝備攻擊時上限只寫基礎傷害", () => {
     const breakdown = breakdownWith(
       {},
       {
         physicalDamage: {
           terms: [{ stat: "strength", value: 83, weight: 1.2, product: 99.6 }],
           baseDamage: 107.6,
-          multiplier: 1,
           equipmentAttack: 0,
           maximum: 108,
           stability: 75,

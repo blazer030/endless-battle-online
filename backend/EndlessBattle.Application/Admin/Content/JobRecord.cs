@@ -51,31 +51,17 @@ public sealed record JobRecord : IContentRecord
     public string RecordId => Id;
 }
 
-// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比，1～100）
+// 傷害設定：物理、魔法各一組四項能力的權重（互相獨立）、穩定度（下限佔上限的百分比，1～100）
 public sealed record JobDamageRecord
 {
-    public required JobDamageWeightsRecord Weights { get; init; }
+    public required JobStatWeightsRecord PhysicalWeights { get; init; }
 
-    public required double PhysicalMultiplier { get; init; }
-
-    public required double MagicMultiplier { get; init; }
+    public required JobStatWeightsRecord MagicWeights { get; init; }
 
     public required int Stability { get; init; }
 
     // 普通攻擊打哪一面；檔案沒寫或寫錯時是 null，存檔會被 JobDamageCheck 擋下
     public NormalAttack? NormalAttack { get; init; }
-}
-
-// 沒有權重的能力是 0
-public sealed record JobDamageWeightsRecord
-{
-    public required double Strength { get; init; }
-
-    public required double Intelligence { get; init; }
-
-    public required double Agility { get; init; }
-
-    public required double Spirit { get; init; }
 }
 
 // 名稱同內容檔：target、kind 是 JobBonusTarget、JobBonusKind 的名稱；百分比的 value 可以寫到一位小數

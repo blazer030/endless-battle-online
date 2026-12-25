@@ -35,27 +35,12 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     private static JsonNode DamageNode(JobRecord record, JsonNode? existing) =>
         existing is not null && ToDamageRecord(existing) == record.Damage ? existing.DeepClone() : FromDamageRecord(record.Damage);
 
-    // 沒有權重的能力不寫
     private static JsonObject FromDamageRecord(JobDamageRecord damage)
     {
-        var weights = new JsonObject();
-        foreach (var (name, weight) in new[]
-                 {
-                     ("strength", damage.Weights.Strength), ("intelligence", damage.Weights.Intelligence), ("agility", damage.Weights.Agility),
-                     ("spirit", damage.Weights.Spirit),
-                 })
-        {
-            if (weight != 0)
-            {
-                weights[name] = weight;
-            }
-        }
-
         var node = new JsonObject
         {
-            ["weights"] = weights,
-            ["physicalMultiplier"] = damage.PhysicalMultiplier,
-            ["magicMultiplier"] = damage.MagicMultiplier,
+            ["physicalWeights"] = FromStatWeightsRecord(damage.PhysicalWeights),
+            ["magicWeights"] = FromStatWeightsRecord(damage.MagicWeights),
             ["stability"] = damage.Stability,
         };
         if (damage.NormalAttack is { } normalAttack)
@@ -80,32 +65,44 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         var node = new JsonObject();
         foreach (var (key, stat) in weights.ByKey())
         {
-            var stats = new JsonObject();
-            foreach (var (name, weight) in new[] { ("strength", stat.Strength), ("intelligence", stat.Intelligence), ("agility", stat.Agility), ("spirit", stat.Spirit) })
-            {
-                if (weight != 0)
-                {
-                    stats[name] = weight;
-                }
-            }
-
-            node[key] = stats;
+            node[key] = FromStatWeightsRecord(stat);
         }
 
         return node;
     }
 
+    // 沒有權重的能力不寫
+    private static JsonObject FromStatWeightsRecord(JobStatWeightsRecord weights)
+    {
+        var node = new JsonObject();
+        foreach (var (name, weight) in new[]
+                 {
+                     ("strength", weights.Strength), ("intelligence", weights.Intelligence), ("agility", weights.Agility), ("spirit", weights.Spirit),
+                 })
+        {
+            if (weight != 0)
+            {
+                node[name] = weight;
+            }
+        }
+
+        return node;
+    }
+
+    // 沒寫的能力是 0
+    private static JobStatWeightsRecord ToStatWeightsRecord(JsonNode? weights)
+    {
+        double Number(string stat) => weights?[stat]?.GetValue<double>() ?? 0;
+        return new JobStatWeightsRecord
+        {
+            Strength = Number("strength"), Intelligence = Number("intelligence"), Agility = Number("agility"), Spirit = Number("spirit"),
+        };
+    }
+
     // 沒寫的鍵與能力都是 0，存檔會被 JobCombatWeightsCheck 擋下
     private static JobCombatWeightsRecord ToCombatWeightsRecord(JsonNode? weights)
     {
-        JobStatWeightsRecord Of(string key)
-        {
-            double Number(string stat) => weights?[key]?[stat]?.GetValue<double>() ?? 0;
-            return new JobStatWeightsRecord
-            {
-                Strength = Number("strength"), Intelligence = Number("intelligence"), Agility = Number("agility"), Spirit = Number("spirit"),
-            };
-        }
+        JobStatWeightsRecord Of(string key) => ToStatWeightsRecord(weights?[key]);
 
         return new JobCombatWeightsRecord
         {
@@ -136,27 +133,16 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     // 檔案沒寫傷害設定時全是 0，存檔會被 JobDamageCheck 擋下
-    private static JobDamageRecord ToDamageRecord(JsonNode? damage)
-    {
-        double Number(JsonNode? node) => node?.GetValue<double>() ?? 0;
-        var weights = damage?["weights"];
-        return new JobDamageRecord
+    private static JobDamageRecord ToDamageRecord(JsonNode? damage) =>
+        new()
         {
-            Weights = new JobDamageWeightsRecord
-            {
-                Strength = Number(weights?["strength"]),
-                Intelligence = Number(weights?["intelligence"]),
-                Agility = Number(weights?["agility"]),
-                Spirit = Number(weights?["spirit"]),
-            },
-            PhysicalMultiplier = Number(damage?["physicalMultiplier"]),
-            MagicMultiplier = Number(damage?["magicMultiplier"]),
-            Stability = (int)Number(damage?["stability"]),
+            PhysicalWeights = ToStatWeightsRecord(damage?["physicalWeights"]),
+            MagicWeights = ToStatWeightsRecord(damage?["magicWeights"]),
+            Stability = (int)(damage?["stability"]?.GetValue<double>() ?? 0),
             // 不是字串（例如手改草稿寫成數字）也當成沒寫，交給存檔與草稿檢查回報，不在讀的時候丟例外
             NormalAttack = damage?["normalAttack"] is JsonValue value && value.TryGetValue<string>(out var name)
                 && ContentFileJson.TryToEnum<NormalAttack>(name, out var normalAttack) ? normalAttack : null,
         };
-    }
 
     private static JobRecord ToRecord(JobEntry entry) => new()
     {

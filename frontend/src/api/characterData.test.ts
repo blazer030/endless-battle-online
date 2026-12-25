@@ -167,7 +167,6 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
       { stat: "agility", value: 171, weight: 0.4, product: 68.4 },
     ],
     baseDamage: 584.4,
-    multiplier: 1,
     equipmentAttack: 30,
     maximum: 760,
     stability: 75,

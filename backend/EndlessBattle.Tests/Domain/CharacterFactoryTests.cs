@@ -117,7 +117,7 @@ public class CharacterFactoryTests
     }
 
     // TestCharacters.Default（戰士）：Base (12,12,12,10)、基礎上限 350／91 → 基礎傷害 12×1.2＋12×0.4＝19.2，物理 14～19、
-    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始；穩定度與兩個加乘照職業；沒有屬性；
+    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始；穩定度與兩組權重的合計照職業；沒有屬性；
     // 預設權重：命中、迴避、物理暴擊＝敏捷 12，魔法暴擊＝智力 12，物理暴擊抵抗＝力量 12，其餘＝精神 10
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
@@ -131,8 +131,8 @@ public class CharacterFactoryTests
             {
                 EntryRatings = new BattleRatings(12, 12, 12, 12, 12, 10, 10, 10),
                 Stability = 75,
-                PhysicalMultiplier = 1,
-                MagicMultiplier = 0,
+                PhysicalWeightTotal = TestJobs.WarriorDamage.PhysicalWeights.Total,
+                MagicWeightTotal = 0,
                 NormalAttack = NormalAttack.Physical,
             },
             combatant);
@@ -155,8 +155,8 @@ public class CharacterFactoryTests
                 EntryRatings = new BattleRatings(17, 17, 17, 13, 14, 16, 16, 16),
                 ArmorPenetration = 15,
                 Stability = 75,
-                PhysicalMultiplier = 1,
-                MagicMultiplier = 0,
+                PhysicalWeightTotal = TestJobs.WarriorDamage.PhysicalWeights.Total,
+                MagicWeightTotal = 0,
                 NormalAttack = NormalAttack.Physical,
             },
             combatant);
@@ -172,7 +172,7 @@ public class CharacterFactoryTests
         var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Intelligence = 5 });
         var monster = new CombatantState(
             HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(0), MagicDamage: Damage.Fixed(0), PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
-        var magicOnly = new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), PhysicalMultiplier: 0, MagicMultiplier: 1, Stability: 70);
+        var magicOnly = new JobDamage(StatWeights.None, new StatWeights(0, 1.3, 0, 0.3), Stability: 70);
 
         var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, TestJobs.WithDamage(magicOnly), [], bonus), monster, new ScriptedRandom(0.99, 0.5, 0.20));
 

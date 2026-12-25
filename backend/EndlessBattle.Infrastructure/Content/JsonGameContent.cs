@@ -1988,7 +1988,9 @@ public sealed class JsonGameContent : IGameContent
     private const int MinimumStability = JobDamage.MinimumStability;
     private const int MaximumStability = JobDamage.MaximumStability;
 
-    // 規則在 JobDamage.FindProblem；這裡只多檢查欄位有沒有寫
+    private static readonly HashSet<string> RemovedDamageKeys = new(StringComparer.OrdinalIgnoreCase) { "weights", "physicalMultiplier", "magicMultiplier" };
+
+    // 規則在 JobDamage.FindProblem；這裡只多檢查欄位有沒有寫、有沒有舊欄位
     private static JobDamage ToJobDamage(string jobId, DamageEntry? entry)
     {
         void Require([DoesNotReturnIf(false)] bool condition, string message)
@@ -2000,21 +2002,30 @@ public sealed class JsonGameContent : IGameContent
         }
 
         Require(entry is not null, "缺少傷害設定（damage）");
-        var weights = entry.Weights;
-        Require(weights?.UnknownKeys is null or { Count: 0 },
-            $"的 damage.weights 只能有 strength、intelligence、agility、spirit：{string.Join("、", weights?.UnknownKeys?.Keys ?? Enumerable.Empty<string>())}");
-        var values = new DamageWeights(weights?.Strength ?? 0, weights?.Intelligence ?? 0, weights?.Agility ?? 0, weights?.Spirit ?? 0);
-        Require(entry is { PhysicalMultiplier: not null, MagicMultiplier: not null, Stability: not null },
-            "的 damage 缺少 physicalMultiplier、magicMultiplier 或 stability");
-        var problem = JobDamage.FindProblem(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
+        // 舊格式的欄位還在就失敗，免得被默默忽略
+        var removed = (entry.UnknownKeys?.Keys ?? Enumerable.Empty<string>()).Where(RemovedDamageKeys.Contains).ToList();
+        Require(removed.Count == 0, $"的 damage 不能再有 {string.Join("、", removed)}，改用 physicalWeights、magicWeights");
+
+        StatWeights Weights(string field, DamageWeightsEntry? weights)
+        {
+            Require(weights is not null, $"的 damage 缺少 {field}");
+            Require(weights.UnknownKeys is null or { Count: 0 },
+                $"的 damage.{field} 只能有 strength、intelligence、agility、spirit：{string.Join("、", weights.UnknownKeys?.Keys ?? Enumerable.Empty<string>())}");
+            return new StatWeights(weights.Strength, weights.Intelligence, weights.Agility, weights.Spirit);
+        }
+
+        var physicalWeights = Weights("physicalWeights", entry.PhysicalWeights);
+        var magicWeights = Weights("magicWeights", entry.MagicWeights);
+        Require(entry.Stability is not null, "的 damage 缺少 stability");
+        var problem = JobDamage.FindProblem(physicalWeights, magicWeights, entry.Stability.Value);
         Require(problem is null, $"的 damage.{problem?.Field} {problem?.Message}");
         // 只認名稱，不認數字字串
         Require(ContentFileJson.TryToEnum<NormalAttack>(entry.NormalAttack, out var normalAttack),
             $"的 damage.normalAttack 必須是 {string.Join("、", Enum.GetNames<NormalAttack>())}：{entry.NormalAttack}");
-        var normalAttackProblem = JobDamage.FindNormalAttackProblem(normalAttack, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value);
+        var normalAttackProblem = JobDamage.FindNormalAttackProblem(normalAttack, physicalWeights, magicWeights);
         Require(normalAttackProblem is null, $"的 damage.{normalAttackProblem?.Field} {normalAttackProblem?.Message}");
 
-        return new JobDamage(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value) { NormalAttack = normalAttack };
+        return new JobDamage(physicalWeights, magicWeights, entry.Stability.Value) { NormalAttack = normalAttack };
     }
 
     // 規則在 CombatWeights.FindProblem；這裡只多檢查有沒有寫、權重裡有沒有不是能力的鍵
@@ -2293,7 +2304,7 @@ public sealed class JsonGameContent : IGameContent
     // Level 由 ContentFileJson.ToInteger 檢查，跟後台的 JobCodec 接受同樣的寫法
     private sealed record JobLevelBonusEntry(JsonElement? Level, string Target, string Kind, decimal Value);
 
-    private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability, string? NormalAttack);
+    private sealed record DamageEntry(DamageWeightsEntry? PhysicalWeights, DamageWeightsEntry? MagicWeights, int? Stability, string? NormalAttack) : StatKeysEntry;
 
     // 沒寫的權重是 0
     private sealed record DamageWeightsEntry(double Strength, double Intelligence, double Agility, double Spirit) : StatKeysEntry;

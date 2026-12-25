@@ -133,7 +133,6 @@ const damageRow = (
 ): StatDetailRow => {
   const ceiling = [
     oneDecimal(damage.baseDamage),
-    ...(damage.multiplier === 1 ? [] : [String(damage.multiplier)]),
     ...(damage.equipmentAttack === 0 ? [] : [`${100 + damage.equipmentAttack}%`]),
   ]
   return {
@@ -143,7 +142,6 @@ const damageRow = (
     lines: [
       ...damage.terms.map(termLine),
       line("基礎傷害", oneDecimal(damage.baseDamage), "subtotal"),
-      ...(damage.multiplier === 1 ? [] : [line("職業倍率", `×${damage.multiplier}`)]),
       ...(damage.equipmentAttack === 0
         ? []
         : [line(attackName, signed(damage.equipmentAttack, "%"))]),

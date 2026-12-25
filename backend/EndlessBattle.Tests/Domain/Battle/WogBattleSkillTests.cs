@@ -1273,7 +1273,7 @@ public class WogBattleSkillTests
         var multiHit = TestSkills.Battle("multi-hit", "連擊", SkillPreset.MultiHit);
         var bonusStrike = TestSkills.Battle("bonus-strike", "附加傷", SkillPreset.BonusDamage, rounds: 1);
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0);
-        var player = Player() with { MagicDamage = Damage.Fixed(100), Spirit = 250, PhysicalMultiplier = 0.6, MagicMultiplier = 0.4 };
+        var player = Player() with { MagicDamage = Damage.Fixed(100), Spirit = 250, PhysicalWeightTotal = 0.6, MagicWeightTotal = 0.4 };
 
         var outcome = WogBattle.Run(player, Monster(), [Equip(multiHit, level: 1), Equip(bonusStrike, level: 5, slot: 2)], random);
 

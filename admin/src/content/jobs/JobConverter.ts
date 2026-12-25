@@ -53,7 +53,6 @@ export const JobConverter = {
   toVo(dto: JobDto, path = "job"): JobVo {
     const growth = parseObject(dto.growth, `${path}.growth`)
     const damage = parseObject(dto.damage, `${path}.damage`)
-    const weights = parseObject(damage.weights, `${path}.damage.weights`)
     const rangeAt = (value: unknown, rangePath: string) => {
       const range = parseObject(value, rangePath)
       return {
@@ -111,17 +110,8 @@ export const JobConverter = {
       startingManaPoints:
         parseOptionalNumber(dto.startingManaPoints, `${path}.startingManaPoints`) ?? null,
       damage: {
-        weights: {
-          strength: parseNumber(weights.strength, `${path}.damage.weights.strength`),
-          intelligence: parseNumber(weights.intelligence, `${path}.damage.weights.intelligence`),
-          agility: parseNumber(weights.agility, `${path}.damage.weights.agility`),
-          spirit: parseNumber(weights.spirit, `${path}.damage.weights.spirit`),
-        },
-        physicalMultiplier: parseNumber(
-          damage.physicalMultiplier,
-          `${path}.damage.physicalMultiplier`,
-        ),
-        magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
+        physicalWeights: parseStatWeights(damage.physicalWeights, `${path}.damage.physicalWeights`),
+        magicWeights: parseStatWeights(damage.magicWeights, `${path}.damage.magicWeights`),
         stability: parseNumber(damage.stability, `${path}.damage.stability`),
         normalAttack:
           damage.normalAttack === undefined || damage.normalAttack === null
@@ -171,7 +161,11 @@ export const JobConverter = {
       },
       startingHealthPoints: vo.startingHealthPoints,
       startingManaPoints: vo.startingManaPoints,
-      damage: { ...vo.damage, weights: { ...vo.damage.weights } },
+      damage: {
+        ...vo.damage,
+        physicalWeights: { ...vo.damage.physicalWeights },
+        magicWeights: { ...vo.damage.magicWeights },
+      },
       combatWeights: {
         hit: { ...vo.combatWeights.hit },
         evasion: { ...vo.combatWeights.evasion },

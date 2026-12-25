@@ -26,9 +26,8 @@ const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97, jobId
 
 // 測試戰士：力量 1.2＋敏捷 0.4，只打物理
 const warriorDamage: JobDamage = {
-  weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
-  physicalMultiplier: 1,
-  magicMultiplier: 0,
+  physicalWeights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+  magicWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
 }
 
 // 規格例子的戰士權重：命中＝力量 0.3＋敏捷 0.7、物理護甲＝力量 0.2、魔法護甲＝精神 0.1，其他同 agilityAndSpiritCombatWeights
@@ -84,7 +83,7 @@ const inventory = makeInventory([], {
   ],
 })
 
-// 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物理傷害＝(20×1.2＋12×0.4)×(1＋10÷100)＝31.68 → 32，魔法加乘 0 是 0；
+// 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物理傷害＝(20×1.2＋12×0.4)×(1＋10÷100)＝31.68 → 32，魔法沒有權重是 0；
 // 預設權重沒有基本護甲，護甲只看裝備；戰鬥值＝有效能力×權重＋裝備：敏捷 12 → 12、精神 9 → 9、異常狀態抵抗再加頭盔 15；
 // HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
@@ -139,6 +138,30 @@ describe("statsWith", () => {
       hit: "up",
       evasion: "same",
     })
+  })
+
+  // 規格 combat-formulas「Strength does not raise magic damage」：物理、魔法各用自己的權重。
+  // 智力 9×0.6＋精神 9×0.2＝7.2 → 7；力量 +10 只動物理
+  test("BagStats_EachSideUsesItsOwnWeights", () => {
+    const bothSides = makeInventory([], {
+      ...inventory,
+      jobDamage: {
+        ...warriorDamage,
+        magicWeights: { strength: 0, intelligence: 0.6, agility: 0, spirit: 0.2 },
+      },
+    })
+    const ring = makeItem({
+      inventoryId: 6,
+      category: "Accessory",
+      bonus: bonusOf({ strength: 10 }),
+    })
+
+    const current = statsWith(base, bothSides, null)
+    const preview = statsWith(base, bothSides, { equip: ring })
+
+    expect(current.magicDamage).toBe(7)
+    expect(preview.magicDamage).toBe(7)
+    expect(preview.physicalDamage).toBeGreaterThan(current.physicalDamage)
   })
 
   test("換上空欄位的裝備只加不減", () => {

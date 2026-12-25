@@ -1,6 +1,6 @@
 import type { ContentStatKey, ContentStatValue } from "../shared/stats"
 import type { JobBonusKind, JobBonusTarget } from "./jobBonuses"
-import type { JobCombatWeightsVo, JobCriticalDamageVo } from "./jobCombatWeights"
+import type { JobCombatWeightsVo, JobCriticalDamageVo, StatWeightsVo } from "./jobCombatWeights"
 
 export type JobGrowthRowVo = {
   readonly stat: ContentStatKey
@@ -15,11 +15,10 @@ export type JobStatRequirementVo = { readonly stat: ContentStatValue; readonly m
 export const normalAttacks = ["Physical", "Magic", "Both"] as const
 export type NormalAttack = (typeof normalAttacks)[number]
 
-// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比）、普通攻擊打哪一面（檔案沒寫時 null）
+// 傷害設定：物理、魔法各一組四項能力的權重（互相獨立）、穩定度（下限佔上限的百分比）、普通攻擊打哪一面（檔案沒寫時 null）
 export type JobDamageVo = {
-  readonly weights: Readonly<Record<ContentStatKey, number>>
-  readonly physicalMultiplier: number
-  readonly magicMultiplier: number
+  readonly physicalWeights: StatWeightsVo
+  readonly magicWeights: StatWeightsVo
   readonly stability: number
   readonly normalAttack: NormalAttack | null
 }

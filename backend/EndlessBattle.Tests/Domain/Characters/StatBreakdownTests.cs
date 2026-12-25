@@ -124,26 +124,27 @@ public class StatBreakdownTests
         Assert.Equal([new DamageTerm(BaseStat.Strength, 430, 1.2), new DamageTerm(BaseStat.Agility, 171, 0.4)], physical.Terms);
         Assert.Equal(584.4, physical.BaseDamage, 9);
         Assert.Equal([516.0, 68.4], physical.Terms.Select(term => Math.Round(term.Product, 9)));
-        Assert.Equal((1.0, 30, 760, 75, 570), (physical.Multiplier, physical.EquipmentAttack, physical.Maximum, physical.Stability, physical.Minimum));
+        Assert.Equal((30, 760, 75, 570), (physical.EquipmentAttack, physical.Maximum, physical.Stability, physical.Minimum));
         Assert.Null(breakdown.MagicDamage);
     }
 
-    // Example「damage of a job that strikes both ways」：385 × 1.1 ＋ 270 × 0.6 ＝ 585.5；
-    // 物理 585.5 × 0.3 × 1.2 ＝ 210.78 → 211、下限 148；魔法 585.5 × 0.7 × 1.35 ＝ 553.30 → 553、下限 387
+    // Example「damage of a job that strikes both ways」：物理 385 × 0.5 ＋ 270 × 0.3 ＝ 273.5，× 1.2 ＝ 328.2 → 328、下限 230；
+    // 魔法 385 × 1 ＋ 200 × 0.6 ＝ 505，× 1.35 ＝ 681.75 → 682、下限 477
     [Fact]
     public void Breakdown_DamageOfAJobThatStrikesBothWays()
     {
-        var minstrel = TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 0, 0.6, 1.1), 0.3, 0.7, 70));
-        var character = Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 10, Agility: 270, Spirit: 385) };
+        var bothWays = TestJobs.WithDamage(new JobDamage(new StatWeights(0, 0, 0.3, 0.5), new StatWeights(0, 0.6, 0, 1), 70));
+        var character = Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 200, Agility: 270, Spirit: 385) };
         var equipment = new EquipmentBonus(StatBonus.Zero with { Attack = 20, MagicAttack = 35 });
 
-        var breakdown = StatBreakdown.From(character, minstrel, [], equipment);
+        var breakdown = StatBreakdown.From(character, bothWays, [], equipment);
 
-        Assert.Equal([new DamageTerm(BaseStat.Agility, 270, 0.6), new DamageTerm(BaseStat.Spirit, 385, 1.1)], breakdown.PhysicalDamage!.Terms);
-        Assert.Equal(585.5, breakdown.PhysicalDamage.BaseDamage, 9);
-        Assert.Equal(585.5, breakdown.MagicDamage!.BaseDamage, 9);
-        Assert.Equal((0.3, 20, 211, 148), (breakdown.PhysicalDamage.Multiplier, breakdown.PhysicalDamage.EquipmentAttack, breakdown.PhysicalDamage.Maximum, breakdown.PhysicalDamage.Minimum));
-        Assert.Equal((0.7, 35, 553, 387), (breakdown.MagicDamage.Multiplier, breakdown.MagicDamage.EquipmentAttack, breakdown.MagicDamage.Maximum, breakdown.MagicDamage.Minimum));
+        Assert.Equal([new DamageTerm(BaseStat.Agility, 270, 0.3), new DamageTerm(BaseStat.Spirit, 385, 0.5)], breakdown.PhysicalDamage!.Terms);
+        Assert.Equal([new DamageTerm(BaseStat.Intelligence, 200, 0.6), new DamageTerm(BaseStat.Spirit, 385, 1)], breakdown.MagicDamage!.Terms);
+        Assert.Equal(273.5, breakdown.PhysicalDamage.BaseDamage, 9);
+        Assert.Equal(505, breakdown.MagicDamage.BaseDamage, 9);
+        Assert.Equal((20, 328, 230), (breakdown.PhysicalDamage.EquipmentAttack, breakdown.PhysicalDamage.Maximum, breakdown.PhysicalDamage.Minimum));
+        Assert.Equal((35, 682, 477), (breakdown.MagicDamage.EquipmentAttack, breakdown.MagicDamage.Maximum, breakdown.MagicDamage.Minimum));
     }
 
     // 明細的每個結果都等於角色資料用的同一份計算：
@@ -161,7 +162,7 @@ public class StatBreakdownTests
             new EquipmentBonus(StatBonus.Zero with { Strength = 21, Attack = 30, Defense = 25, MagicDefense = 6, Hit = 40, StatusResistance = 15 })),
         ["magic"] = (
             Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 280, Agility: 40, Spirit: 120) },
-            TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), 0, 1, 70)) with
+            TestJobs.WithDamage(new JobDamage(StatWeights.None, new StatWeights(0, 1.3, 0, 0.3), 70)) with
             {
                 Bonuses = [new(JobBonusTarget.Intelligence, JobBonusKind.Percent, 10), new(JobBonusTarget.MagicArmor, JobBonusKind.Percent, 5)],
             },

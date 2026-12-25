@@ -29,9 +29,8 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
   startingHealthPoints: 350,
   startingManaPoints: 60,
   damage: {
-    weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
-    physicalMultiplier: 1,
-    magicMultiplier: 0,
+    physicalWeights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+    magicWeights: { strength: 0, intelligence: 0.6, agility: 0, spirit: 0.2 },
     stability: 75,
     normalAttack: "Physical",
   },
@@ -75,9 +74,8 @@ export const jobs = [
     id: "job-15",
     name: "格鬥家",
     damage: {
-      weights: { strength: 0.8, intelligence: 0, agility: 0.8, spirit: 0 },
-      physicalMultiplier: 1,
-      magicMultiplier: 0.5,
+      physicalWeights: { strength: 0.8, intelligence: 0, agility: 0.8, spirit: 0 },
+      magicWeights: { strength: 0, intelligence: 0.5, agility: 0, spirit: 0 },
       stability: 70,
       normalAttack: "Both",
     },

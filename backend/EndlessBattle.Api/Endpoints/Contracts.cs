@@ -387,13 +387,13 @@ public sealed record StatBreakdownValueResponse(
 
 // BaseDamage 是各項調整後能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
 public sealed record DamageBreakdownResponse(
-    IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, double Multiplier, int EquipmentAttack, int Maximum, int Stability, int Minimum)
+    IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, int EquipmentAttack, int Maximum, int Stability, int Minimum)
 {
     public static DamageBreakdownResponse? From(DamageBreakdown? damage) => damage is null
         ? null
         : new DamageBreakdownResponse(
             damage.Terms.Select(DamageTermResponse.From).ToList(),
-            damage.BaseDamage, damage.Multiplier, damage.EquipmentAttack, damage.Maximum, damage.Stability, damage.Minimum);
+            damage.BaseDamage, damage.EquipmentAttack, damage.Maximum, damage.Stability, damage.Minimum);
 }
 
 // Product 是 Value×Weight（不捨入）；傷害各項的和是 BaseDamage，戰鬥值與護甲各項的和四捨五入是 Base
@@ -503,16 +503,12 @@ public sealed record InventoryResponse(
     IReadOnlyList<JobBonusResponse> JobBonuses,
     IReadOnlyList<JobBonusResponse> ProficiencyLevelBonuses);
 
-// 目前職業的傷害設定（不含穩定度：背包只預覽上限）
-public sealed record JobDamageResponse(DamageWeightsResponse Weights, double PhysicalMultiplier, double MagicMultiplier)
+// 目前職業的傷害設定（不含穩定度：背包只預覽上限）：物理、魔法各一組權重
+public sealed record JobDamageResponse(StatWeightsResponse PhysicalWeights, StatWeightsResponse MagicWeights)
 {
-    public static JobDamageResponse From(JobDamage damage) => new(
-        new DamageWeightsResponse(damage.Weights.Strength, damage.Weights.Intelligence, damage.Weights.Agility, damage.Weights.Spirit),
-        damage.PhysicalMultiplier,
-        damage.MagicMultiplier);
+    public static JobDamageResponse From(JobDamage damage) =>
+        new(StatWeightsResponse.From(damage.PhysicalWeights), StatWeightsResponse.From(damage.MagicWeights));
 }
-
-public sealed record DamageWeightsResponse(double Strength, double Intelligence, double Agility, double Spirit);
 
 // 四項能力各自的權重，職業沒用的能力是 0
 public sealed record StatWeightsResponse(double Strength, double Intelligence, double Agility, double Spirit)

@@ -27,7 +27,7 @@ public class AdventureSimulatorTests
 
     private static readonly JobDefinition Warrior = new(
         "warrior", "戰士", Tier: 1, ParentId: null, StatRequirements: [], BaseStat.Strength,
-        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalMultiplier = 4 });
+        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalWeights = new StatWeights(4.8, 0, 1.6, 0) });
 
     private static MonsterDefinition Monster(
         string id, int hp = 100, int at = 10, int df = 1, int meet = 0) =>

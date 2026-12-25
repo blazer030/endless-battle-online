@@ -172,7 +172,6 @@ const toDamageBreakdown = (value: unknown, path: string): DamageBreakdown | null
   return {
     terms: parseArray(dto.terms, `${path}.terms`, toDamageTerm),
     baseDamage: parseNumber(dto.baseDamage, `${path}.baseDamage`),
-    multiplier: parseNumber(dto.multiplier, `${path}.multiplier`),
     equipmentAttack: parseNumber(dto.equipmentAttack, `${path}.equipmentAttack`),
     maximum: parseNumber(dto.maximum, `${path}.maximum`),
     stability: parseNumber(dto.stability, `${path}.stability`),

@@ -257,7 +257,6 @@ export const statBreakdown = StatBreakdownVo.create({
   physicalDamage: {
     terms: [{ stat: "strength", value: 430, weight: 1.2, product: 516 }],
     baseDamage: 516,
-    multiplier: 1,
     equipmentAttack: 30,
     maximum: 671,
     stability: 75,

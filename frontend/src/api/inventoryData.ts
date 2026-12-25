@@ -245,9 +245,8 @@ const toCombatWeights = (value: unknown, path: string): CombatWeights => {
 const toJobDamage = (value: unknown, path: string): JobDamage => {
   const dto = parseObject(value, path)
   return {
-    weights: toBaseStats(dto.weights, `${path}.weights`),
-    physicalMultiplier: parseNumber(dto.physicalMultiplier, `${path}.physicalMultiplier`),
-    magicMultiplier: parseNumber(dto.magicMultiplier, `${path}.magicMultiplier`),
+    physicalWeights: toBaseStats(dto.physicalWeights, `${path}.physicalWeights`),
+    magicWeights: toBaseStats(dto.magicWeights, `${path}.magicWeights`),
   }
 }
 

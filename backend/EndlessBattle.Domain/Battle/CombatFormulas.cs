@@ -18,14 +18,10 @@ public sealed record DamageRange(int Minimum, int Maximum)
         : CombatFormulas.Range(Math.Max(0, Maximum + amount), stability);
 }
 
-// 基礎傷害與兩份的上下限；加乘是 0 的那一份是 null，代表不打那一種
-// Terms 是權重不是 0 的能力，照力量、智力、敏捷、精神；Base 是各項能力×權重的和（不捨入）
-public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRange? Magic)
-{
-    public IReadOnlyList<DamageTerm> Terms { get; init; } = [];
-}
+// 兩份的上下限；權重全是 0 的那一份是 null，代表沒有那種傷害
+public sealed record DamageProfile(DamageRange? Physical, DamageRange? Magic);
 
-// Product 是能力×權重（不捨入），各項的和就是 DamageProfile.Base
+// Product 是能力×權重（不捨入）
 public sealed record DamageTerm(BaseStat Stat, int Value, double Weight)
 {
     public double Product => Value * Weight;
@@ -61,28 +57,10 @@ public static class CombatFormulas
     public const double MagicResistanceScale = 40;
     public const double ResistedMagicDamage = 0.5;
 
-    public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
-    {
-        var weights = job.Weights;
-        var baseDamage = effectiveStats.Strength * weights.Strength
-            + effectiveStats.Intelligence * weights.Intelligence
-            + effectiveStats.Agility * weights.Agility
-            + effectiveStats.Spirit * weights.Spirit;
-        DamageTerm[] terms =
-        [
-            new(BaseStat.Strength, effectiveStats.Strength, weights.Strength),
-            new(BaseStat.Intelligence, effectiveStats.Intelligence, weights.Intelligence),
-            new(BaseStat.Agility, effectiveStats.Agility, weights.Agility),
-            new(BaseStat.Spirit, effectiveStats.Spirit, weights.Spirit),
-        ];
-        return new DamageProfile(
-            baseDamage,
-            Part(baseDamage, job.PhysicalMultiplier, physicalAttack, job.Stability),
-            Part(baseDamage, job.MagicMultiplier, magicAttack, job.Stability))
-        {
-            Terms = terms.Where(term => term.Weight != 0).ToList(),
-        };
-    }
+    // 規格「A character's damage comes from its job, stats and equipment」：兩份各用自己的權重，不共用基礎傷害
+    public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack) => new(
+        Part(effectiveStats, job.PhysicalWeights, physicalAttack, job.Stability),
+        Part(effectiveStats, job.MagicWeights, magicAttack, job.Stability));
 
     // 暴擊不擲骰，取上限×暴擊傷害（百分比：攻方的暴擊傷害加上技能加的百分點，最低 100）
     public static int RollPart(DamageRange range, bool critical, double criticalDamage, IRandomSource random)
@@ -182,15 +160,8 @@ public static class CombatFormulas
     // 觸發時，那一份魔法傷害在減傷之後再乘 50%，至少 1
     public static int ResistMagic(int damage) => Math.Max(1, Round(damage * ResistedMagicDamage));
 
-    private static DamageRange? Part(double baseDamage, double multiplier, int equipmentAttack, int stability)
-    {
-        if (multiplier <= 0)
-        {
-            return null;
-        }
-
-        return Range(Round(baseDamage * multiplier * (1 + equipmentAttack / 100.0)), stability);
-    }
+    private static DamageRange? Part(BaseStats effectiveStats, StatWeights weights, int equipmentAttack, int stability) =>
+        weights.Total <= 0 ? null : Range(Round(weights.Of(effectiveStats) * (1 + equipmentAttack / 100.0)), stability);
 
     // 下限＝上限×穩定度
     public static DamageRange Range(int maximum, int stability) => new(Round(maximum * stability / 100.0), maximum);

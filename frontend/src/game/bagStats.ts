@@ -16,20 +16,22 @@ export type StatsBase = Pick<
   "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints" | "jobId"
 >
 
-// 傷害上限＝(各能力×權重的和)×加乘×(1＋裝備攻擊÷100)，加乘是 0 的那一份是 0
-const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
-  multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
+// 四項能力各乘權重的和（不捨入）
+const weightedSum = (stats: BaseStats, weights: BaseStats) =>
+  stats.strength * weights.strength +
+  stats.intelligence * weights.intelligence +
+  stats.agility * weights.agility +
+  stats.spirit * weights.spirit
+
+// 傷害上限＝(各能力×那一邊權重的和)×(1＋裝備攻擊÷100)；權重全是 0 的那一份是 0
+const damageMaximum = (stats: BaseStats, weights: BaseStats, equipmentAttack: number) =>
+  roundLikeServer(weightedSum(stats, weights) * (1 + equipmentAttack / 100))
 
 type StatsRules = Pick<InventoryVo, "jobDamage" | "combatWeights"> & BonusSources
 
-// 四項能力各乘權重的和，整個和四捨五入一次（同後端 BattleRatings.FromStats、DerivedStats.BaseArmorOf）
+// 整個和四捨五入一次（同後端 BattleRatings.FromStats、DerivedStats.BaseArmorOf）
 const weighted = (stats: BaseStats, weights: BaseStats) =>
-  roundLikeServer(
-    stats.strength * weights.strength +
-      stats.intelligence * weights.intelligence +
-      stats.agility * weights.agility +
-      stats.spirit * weights.spirit,
-  )
+  roundLikeServer(weightedSum(stats, weights))
 
 // 同後端：能力＝裸點＋有效裝備，再套職業補正；傷害、戰鬥值與基本護甲用補正後的能力。
 // 戰鬥值＝能力×現職權重＋裝備，再套該項補正；護甲＝基本護甲（能力×護甲權重）＋裝備，再套補正；
@@ -39,10 +41,7 @@ const statsFrom = (
   rules: StatsRules,
   bonus: StatBonus,
 ): CharacterStats => {
-  const {
-    jobDamage: { weights, physicalMultiplier, magicMultiplier },
-    combatWeights,
-  } = rules
+  const { jobDamage, combatWeights } = rules
   const effective = adjustedStats(
     {
       strength: base.strength + bonus.strength,
@@ -52,17 +51,12 @@ const statsFrom = (
     },
     rules,
   )
-  const baseDamage =
-    effective.strength * weights.strength +
-    effective.intelligence * weights.intelligence +
-    effective.agility * weights.agility +
-    effective.spirit * weights.spirit
   const fromStats = (key: CombatWeightKey) => weighted(effective, combatWeights[key])
   const adjust = (value: number, target: JobBonusTarget) => applyJobBonus(value, target, rules)
   return {
     ...effective,
-    physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
-    magicDamage: damageMaximum(baseDamage, magicMultiplier, bonus.magicAttack),
+    physicalDamage: damageMaximum(effective, jobDamage.physicalWeights, bonus.attack),
+    magicDamage: damageMaximum(effective, jobDamage.magicWeights, bonus.magicAttack),
     physicalArmor: adjust(fromStats("physicalArmor") + bonus.defense, "PhysicalArmor"),
     magicArmor: adjust(fromStats("magicArmor") + bonus.magicDefense, "MagicArmor"),
     hit: adjust(fromStats("hit") + bonus.hit, "Hit"),

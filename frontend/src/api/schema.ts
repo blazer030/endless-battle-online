@@ -2771,8 +2771,6 @@ export interface components {
             terms: components["schemas"]["DamageTermResponse"][];
             /** Format: double */
             baseDamage: number;
-            /** Format: double */
-            multiplier: number;
             /** Format: int32 */
             equipmentAttack: number;
             /** Format: int32 */
@@ -2793,16 +2791,6 @@ export interface components {
         };
         /** @enum {unknown} */
         DamageType: "Physical" | "Magic" | "True";
-        DamageWeightsResponse: {
-            /** Format: double */
-            strength: number;
-            /** Format: double */
-            intelligence: number;
-            /** Format: double */
-            agility: number;
-            /** Format: double */
-            spirit: number;
-        };
         DrillRequest: {
             /** Format: int64 */
             inventoryId: null | number;
@@ -3042,11 +3030,8 @@ export interface components {
         /** @enum {unknown} */
         JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "DamageOverTime";
         JobDamageResponse: {
-            weights: components["schemas"]["DamageWeightsResponse"];
-            /** Format: double */
-            physicalMultiplier: number;
-            /** Format: double */
-            magicMultiplier: number;
+            physicalWeights: components["schemas"]["StatWeightsResponse"];
+            magicWeights: components["schemas"]["StatWeightsResponse"];
         };
         JobGrowthResponse: {
             strength: components["schemas"]["GrowthRangeResponse"];

@@ -27,11 +27,10 @@ export type DamageTerm = {
   readonly product: number
 }
 
-// baseDamage 是各項能力×權重的和（不捨入）；maximum、minimum 是戰鬥用的傷害範圍
+// terms 是那一邊的權重；baseDamage 是各項能力×權重的和（不捨入）；maximum、minimum 是戰鬥用的傷害範圍
 export type DamageBreakdown = {
   readonly terms: readonly DamageTerm[]
   readonly baseDamage: number
-  readonly multiplier: number
   readonly equipmentAttack: number
   readonly maximum: number
   readonly stability: number

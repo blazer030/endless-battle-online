@@ -332,9 +332,8 @@ export const makeInventory = (
     bonus: emptyBonus,
     // 測試戰士的傷害設定
     jobDamage: {
-      weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
-      physicalMultiplier: 1,
-      magicMultiplier: 0,
+      physicalWeights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+      magicWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
     },
     combatWeights: agilityAndSpiritCombatWeights,
     jobBonuses: [],

@@ -1643,7 +1643,6 @@
         "required": [
           "terms",
           "baseDamage",
-          "multiplier",
           "equipmentAttack",
           "maximum",
           "stability",
@@ -1658,10 +1657,6 @@
             }
           },
           "baseDamage": {
-            "type": "number",
-            "format": "double"
-          },
-          "multiplier": {
             "type": "number",
             "format": "double"
           },
@@ -2648,23 +2643,17 @@
       },
       "JobDamageRecord": {
         "required": [
-          "weights",
-          "physicalMultiplier",
-          "magicMultiplier",
+          "physicalWeights",
+          "magicWeights",
           "stability"
         ],
         "type": "object",
         "properties": {
-          "weights": {
-            "$ref": "#/components/schemas/JobDamageWeightsRecord"
+          "physicalWeights": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
           },
-          "physicalMultiplier": {
-            "type": "number",
-            "format": "double"
-          },
-          "magicMultiplier": {
-            "type": "number",
-            "format": "double"
+          "magicWeights": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
           },
           "stability": {
             "type": "integer",
@@ -2679,33 +2668,6 @@
                 "$ref": "#/components/schemas/NormalAttack"
               }
             ]
-          }
-        }
-      },
-      "JobDamageWeightsRecord": {
-        "required": [
-          "strength",
-          "intelligence",
-          "agility",
-          "spirit"
-        ],
-        "type": "object",
-        "properties": {
-          "strength": {
-            "type": "number",
-            "format": "double"
-          },
-          "intelligence": {
-            "type": "number",
-            "format": "double"
-          },
-          "agility": {
-            "type": "number",
-            "format": "double"
-          },
-          "spirit": {
-            "type": "number",
-            "format": "double"
           }
         }
       },

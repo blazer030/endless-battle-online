@@ -11,7 +11,7 @@ public class ReachedLevelBonusesTests
 {
     private static readonly JobGrowth Growth = new(new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1));
 
-    private static readonly JobDamage Damage = new(new DamageWeights(1, 0, 0, 0), 1, 0, 70);
+    private static readonly JobDamage Damage = new(new StatWeights(1, 0, 0, 0), StatWeights.None, 70);
 
     private static readonly JobBonus StrengthTen = new(JobBonusTarget.Strength, JobBonusKind.Flat, 10);
 

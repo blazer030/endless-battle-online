@@ -94,7 +94,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 規格「Read a job's damage settings」：吟遊詩人的權重精神 1.1、敏捷 0.6，物理加乘 0.3、魔法加乘 0.7、穩定度 70；改了穩定度只寫那一個職業
+    // 規格「Read a job's damage settings」：吟遊詩人的物理、魔法兩組權重與穩定度 70；改了穩定度只寫那一個職業
     [Fact]
     public async Task AdminJob_ReadsAndSavesDamageSettings()
     {
@@ -106,7 +106,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""{"weights":{"strength":0,"intelligence":0,"agility":0.6,"spirit":1.1},"physicalMultiplier":0.3,"magicMultiplier":0.7,"stability":70,"normalAttack":"Both"}"""),
+            JsonNode.Parse("""{"physicalWeights":{"strength":0,"intelligence":0,"agility":0.18,"spirit":0.33},"magicWeights":{"strength":0,"intelligence":0,"agility":0.42,"spirit":0.77},"stability":70,"normalAttack":"Both"}"""),
             minstrel!["damage"]));
 
         minstrel["damage"]!["stability"] = 80;
@@ -185,7 +185,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.True(draft.GetProperty("valid").GetBoolean());
     }
 
-    // 規格 admin-console「A side without damage cannot be chosen」：魔法加乘 0 又選兩面時不寫草稿，回報 damage.normalAttack
+    // 規格 admin-console「A side without damage cannot be chosen」：魔法權重全 0 又選兩面時不寫草稿，回報 damage.normalAttack
     [Fact]
     public async Task Normal_attack_on_a_side_without_damage_is_refused()
     {
@@ -193,7 +193,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var fighter = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-15", CancellationToken);
-        fighter!["damage"]!["magicMultiplier"] = 0;
+        fighter!["damage"]!["magicWeights"] = JsonNode.Parse("""{"strength":0,"intelligence":0,"agility":0,"spirit":0}""");
         fighter["damage"]!["normalAttack"] = "Both";
 
         var response = await client.PutAsJsonAsync("/admin/content/jobs/job-15", fighter, CancellationToken);

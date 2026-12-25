@@ -1609,8 +1609,6 @@ export interface components {
             terms: components["schemas"]["DamageTermResponse"][];
             /** Format: double */
             baseDamage: number;
-            /** Format: double */
-            multiplier: number;
             /** Format: int32 */
             equipmentAttack: number;
             /** Format: int32 */
@@ -1867,24 +1865,11 @@ export interface components {
             magic: number;
         };
         JobDamageRecord: {
-            weights: components["schemas"]["JobDamageWeightsRecord"];
-            /** Format: double */
-            physicalMultiplier: number;
-            /** Format: double */
-            magicMultiplier: number;
+            physicalWeights: components["schemas"]["JobStatWeightsRecord"];
+            magicWeights: components["schemas"]["JobStatWeightsRecord"];
             /** Format: int32 */
             stability: number;
             normalAttack?: null | components["schemas"]["NormalAttack"];
-        };
-        JobDamageWeightsRecord: {
-            /** Format: double */
-            strength: number;
-            /** Format: double */
-            intelligence: number;
-            /** Format: double */
-            agility: number;
-            /** Format: double */
-            spirit: number;
         };
         JobGrowthRecord: {
             strength: components["schemas"]["ContentRange"];

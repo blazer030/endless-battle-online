@@ -48,7 +48,7 @@ const valueLine = (value: BreakdownValue) => {
 }
 
 const damageLine = (label: string, damage: DamageBreakdown) =>
-  `${label}：${termsText(damage.terms)} = ${number(damage.baseDamage)}，× 加乘 ${number(damage.multiplier)} ＋ 裝備 ${damage.equipmentAttack} → 上限 ${damage.maximum}；穩定度 ${damage.stability}% → 下限 ${damage.minimum}`
+  `${label}：${termsText(damage.terms)} = ${number(damage.baseDamage)}，＋ 裝備 ${damage.equipmentAttack} → 上限 ${damage.maximum}；穩定度 ${damage.stability}% → 下限 ${damage.minimum}`
 
 // 展開一個職業時列出的帳目：每個值一行，再加上會打的傷害各一行
 export const breakdownLines = (breakdown: Breakdown): string[] => [

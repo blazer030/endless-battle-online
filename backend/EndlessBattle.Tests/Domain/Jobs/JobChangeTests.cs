@@ -12,7 +12,7 @@ public class JobChangeTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly JobGrowth Growth = new(new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1));
 
-    private static readonly JobDamage Damage = new(new DamageWeights(1.5, 0, 0.3, 0), 1, 0, 55);
+    private static readonly JobDamage Damage = new(new StatWeights(1.5, 0, 0.3, 0), StatWeights.None, 55);
 
     private static readonly int[] LevelCosts = [4000, 6000, 9000, 13000, 18000];
 

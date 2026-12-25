@@ -138,12 +138,12 @@ describe("JobListPage", () => {
     await userEvent.type(input, value)
   }
 
-  // 規格「Edit a job's damage settings」：只改力量權重與穩定度，其他傷害設定不變
+  // 規格「Edit a job's damage settings」：只改物理的力量權重與穩定度，其他傷害設定（含魔法權重）不變
   it("JobForm_EditsDamageSettings", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-6")
 
-    await setDamage(dialog, "力量", "1.3")
+    await setDamage(dialog, "物理傷害 力量", "1.3")
     await setDamage(dialog, "穩定度", "80")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
@@ -151,12 +151,12 @@ describe("JobListPage", () => {
     const damage = jobDto().damage
     expect(lastPut(calls).damage).toEqual({
       ...damage,
-      weights: { ...damage.weights, strength: 1.3 },
+      physicalWeights: { ...damage.physicalWeights, strength: 1.3 },
       stability: 80,
     })
   })
 
-  // 規格 admin-console「Changing a job's normal attack」：格鬥家從兩面改成物理，其他傷害設定不變
+  // 規格 admin-console「Changing a job's normal attack」：兩面的職業改成物理，其他傷害設定不變
   it("JobForm_ChangesTheNormalAttack", async () => {
     const calls = renderJobs({ "PUT /admin/content/jobs/job-15": savedStatus })
     const dialog = await openEdit("job-15")
@@ -177,34 +177,38 @@ describe("JobListPage", () => {
     const calls = renderJobs({
       "PUT /admin/content/jobs/job-15": respond(400, {
         field: "damage.normalAttack",
-        message: "指到的面加乘必須大於 0",
+        message: "指到的面權重不能全是 0",
       }),
     })
     const dialog = await openEdit("job-15")
 
-    await setDamage(dialog, "魔法加乘", "0")
+    await setDamage(dialog, "魔法傷害 智力", "0")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
-    expect(lastPut(calls).damage).toMatchObject({ magicMultiplier: 0, normalAttack: "Both" })
+    expect(lastPut(calls).damage).toMatchObject({
+      magicWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
+      normalAttack: "Both",
+    })
     const choice = within(damageSection(dialog)).getByRole("combobox", { name: "普通攻擊" })
     await waitFor(() =>
-      expect(choice.closest(".ant-form-item")).toHaveTextContent("指到的面加乘必須大於 0"),
+      expect(choice.closest(".ant-form-item")).toHaveTextContent("指到的面權重不能全是 0"),
     )
   })
 
-  // 規格「The multipliers are independent」
-  it("JobForm_SavesIndependentMultipliers", async () => {
+  // 規格「The two sides are independent」；也沒有加乘欄位
+  it("JobForm_SavesIndependentSides", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-6")
 
-    await setDamage(dialog, "物理加乘", "1")
-    await setDamage(dialog, "魔法加乘", "0.1")
+    await setDamage(dialog, "物理傷害 敏捷", "0.4")
+    await setDamage(dialog, "魔法傷害 敏捷", "0")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
-    expect(lastPut(calls).damage.physicalMultiplier).toBe(1)
-    expect(lastPut(calls).damage.magicMultiplier).toBe(0.1)
+    expect(lastPut(calls).damage.physicalWeights.agility).toBe(0.4)
+    expect(lastPut(calls).damage.magicWeights.agility).toBe(0)
+    expect(within(damageSection(dialog)).queryByLabelText(/加乘/)).not.toBeInTheDocument()
   })
 
   it("edits the starting HP and SP of a first-tier job only", async () => {

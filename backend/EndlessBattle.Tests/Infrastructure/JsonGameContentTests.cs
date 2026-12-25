@@ -204,7 +204,7 @@ public class JsonGameContentTests
         """{ "strength": [2, 3], "intelligence": [0, 1], "agility": [1, 2], "spirit": [0, 1], "healthPoints": [40, 60], "manaPoints": [2, 4] }""";
 
     private const string ValidDamage =
-        """{ "weights": { "strength": 1.2, "agility": 0.4 }, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75, "normalAttack": "Physical" }""";
+        """{ "physicalWeights": { "strength": 1.2, "agility": 0.4 }, "magicWeights": {}, "stability": 75, "normalAttack": "Physical" }""";
 
     private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
 
@@ -283,36 +283,40 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
-        JobDamage Damage(double strength, double intelligence, double agility, double spirit, double physical, double magic, int stability, NormalAttack normalAttack) =>
-            new(new DamageWeights(strength, intelligence, agility, spirit), physical, magic, stability) { NormalAttack = normalAttack };
+        JobDamage Damage(StatWeights physical, StatWeights magic, int stability, NormalAttack normalAttack) =>
+            new(physical, magic, stability) { NormalAttack = normalAttack };
 
         var expected = new Dictionary<string, JobDamage>
         {
-            ["job-6"] = Damage(1.2, 0, 0.4, 0, 1, 0.5, 75, NormalAttack.Physical),
-            ["job-7"] = Damage(0, 1.3, 0, 0.3, 0.5, 1, 70, NormalAttack.Magic),
-            ["job-8"] = Damage(0.6, 0, 1.0, 0, 1, 0.5, 65, NormalAttack.Physical),
-            ["job-9"] = Damage(0, 0.6, 0, 1.0, 0.5, 1, 70, NormalAttack.Magic),
-            ["job-10"] = Damage(1.5, 0, 0.3, 0, 1, 0.5, 55, NormalAttack.Physical),
-            ["job-11"] = Damage(1.2, 0, 0, 0.3, 0.9, 0.5, 85, NormalAttack.Physical),
-            ["job-12"] = Damage(0, 1.6, 0, 0.2, 0.5, 1, 65, NormalAttack.Magic),
-            ["job-13"] = Damage(0, 1.1, 0, 0.6, 0.5, 0.9, 80, NormalAttack.Magic),
-            ["job-14"] = Damage(0.5, 0, 1.2, 0, 1, 0.5, 60, NormalAttack.Physical),
-            ["job-15"] = Damage(0.8, 0, 0.9, 0, 1, 0.1, 75, NormalAttack.Both),
-            ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70, NormalAttack.Both),
-            ["job-17"] = Damage(0, 0, 0.8, 0.9, 0.6, 0.4, 70, NormalAttack.Both),
-            ["job-18"] = Damage(0.9, 0.9, 0, 0, 0.6, 0.6, 70, NormalAttack.Both),
-            ["job-19"] = Damage(0, 1.2, 0.4, 0, 0.5, 1, 70, NormalAttack.Magic),
+            ["job-6"] = Damage(new(1.2, 0, 0.4, 0), new(0.6, 0, 0.2, 0), 75, NormalAttack.Physical),
+            ["job-7"] = Damage(new(0, 0.65, 0, 0.15), new(0, 1.3, 0, 0.3), 70, NormalAttack.Magic),
+            ["job-8"] = Damage(new(0.6, 0, 1, 0), new(0.3, 0, 0.5, 0), 65, NormalAttack.Physical),
+            ["job-9"] = Damage(new(0, 0.3, 0, 0.5), new(0, 0.6, 0, 1), 70, NormalAttack.Magic),
+            ["job-10"] = Damage(new(1.5, 0, 0.3, 0), new(0.75, 0, 0.15, 0), 55, NormalAttack.Physical),
+            ["job-11"] = Damage(new(1.08, 0, 0, 0.27), new(0.6, 0, 0, 0.15), 85, NormalAttack.Physical),
+            ["job-12"] = Damage(new(0, 0.8, 0, 0.1), new(0, 1.6, 0, 0.2), 65, NormalAttack.Magic),
+            ["job-13"] = Damage(new(0, 0.55, 0, 0.3), new(0, 0.99, 0, 0.54), 80, NormalAttack.Magic),
+            ["job-14"] = Damage(new(0.5, 0, 1.2, 0), new(0.25, 0, 0.6, 0), 60, NormalAttack.Physical),
+            ["job-15"] = Damage(new(0.8, 0, 0.9, 0), new(0.08, 0, 0.09, 0), 75, NormalAttack.Both),
+            ["job-16"] = Damage(new(0, 0, 0.18, 0.33), new(0, 0, 0.42, 0.77), 70, NormalAttack.Both),
+            ["job-17"] = Damage(new(0, 0, 0.48, 0.54), new(0, 0, 0.32, 0.36), 70, NormalAttack.Both),
+            ["job-18"] = Damage(new(0.54, 0.54, 0, 0), new(0.54, 0.54, 0, 0), 70, NormalAttack.Both),
+            ["job-19"] = Damage(new(0, 0.6, 0.2, 0), new(0, 1.2, 0.4, 0), 70, NormalAttack.Magic),
         };
 
         Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));
     }
 
-    // 缺少傷害設定、權重全 0、兩個加乘都 0、加乘或權重是負數、穩定度不在 1～100 都載入失敗並指出職業
+    // 缺少傷害設定、兩組權重全 0、權重是負數、少一組、穩定度不在 1～100、還帶著舊欄位都載入失敗並指出職業
     [Theory]
     [InlineData("\"damage\": {{DAMAGE}}, ", "")]
     [InlineData("\"strength\": 1.2, \"agility\": 0.4", "\"strength\": 0")]
-    [InlineData("\"physicalMultiplier\": 1", "\"physicalMultiplier\": 0")]
-    [InlineData("\"physicalMultiplier\": 1", "\"physicalMultiplier\": -0.1")]
+    [InlineData("\"magicWeights\": {}, ", "")]
+    [InlineData("\"magicWeights\": {}", "\"magicWeights\": { \"spirit\": -0.1 }")]
+    [InlineData("\"magicWeights\": {}", "\"magicWeights\": { \"luck\": 1 }")]
+    [InlineData("\"stability\": 75", "\"stability\": 75, \"physicalMultiplier\": 1")]
+    [InlineData("\"stability\": 75", "\"stability\": 75, \"magicMultiplier\": 0")]
+    [InlineData("\"stability\": 75", "\"stability\": 75, \"weights\": {}")]
     [InlineData("\"agility\": 0.4", "\"agility\": -0.4")]
     [InlineData("\"stability\": 75", "\"stability\": 0")]
     [InlineData("\"stability\": 75", "\"stability\": 101")]
@@ -324,13 +328,13 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
     }
 
-    // 規格 combat-formulas「A job with an invalid normal attack is rejected」：缺少、不是三個值之一、指到加乘 0 的面都載入失敗並指出職業
+    // 規格 combat-formulas「A job with an invalid normal attack is rejected」：缺少、不是三個值之一、指到權重全 0 的面都載入失敗並指出職業
     [Theory]
     [InlineData(", \"normalAttack\": \"Physical\"", "")]
     [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Ranged\"")]
     [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Both\"")]
-    [InlineData("\"physicalMultiplier\": 1, \"magicMultiplier\": 0", "\"physicalMultiplier\": 0, \"magicMultiplier\": 1")]
-    [InlineData("\"physicalMultiplier\": 1, \"magicMultiplier\": 0, \"stability\": 75, \"normalAttack\": \"Physical\"", "\"physicalMultiplier\": 0, \"magicMultiplier\": 1, \"stability\": 75, \"normalAttack\": \"Both\"")]
+    [InlineData("\"physicalWeights\": { \"strength\": 1.2, \"agility\": 0.4 }, \"magicWeights\": {}", "\"physicalWeights\": {}, \"magicWeights\": { \"spirit\": 1 }")]
+    [InlineData("\"physicalWeights\": { \"strength\": 1.2, \"agility\": 0.4 }, \"magicWeights\": {}, \"stability\": 75, \"normalAttack\": \"Physical\"", "\"physicalWeights\": {}, \"magicWeights\": { \"spirit\": 1 }, \"stability\": 75, \"normalAttack\": \"Both\"")]
     public void Job_with_an_invalid_normal_attack_is_rejected(string valid, string invalid)
     {
         var warrior = ValidWarrior.Replace(valid, invalid, StringComparison.Ordinal);

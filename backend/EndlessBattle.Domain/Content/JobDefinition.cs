@@ -65,60 +65,51 @@ public sealed record ProficiencyRequirement(string JobId, int Level)
 // Index 是第幾筆條件（從 0 數），門檻的問題沒有
 public sealed record ProficiencyProblem(string Field, string Message, int? Index = null);
 
-// 職業的傷害設定：四項能力各乘權重後加總是基礎傷害；物理加乘與魔法加乘互相獨立（一般相加是 1，可以附帶一點另一種，或偏防守而小於 1）；
+// 職業的傷害設定：物理、魔法傷害各用自己的一組能力權重，互相獨立，全是 0 就是沒有那種傷害；
 // 穩定度是傷害下限佔上限的百分比（1～100）
-public sealed record DamageWeights(double Strength, double Intelligence, double Agility, double Spirit);
-
-public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier, double MagicMultiplier, int Stability)
+public sealed record JobDamage(StatWeights PhysicalWeights, StatWeights MagicWeights, int Stability)
 {
     public const int MinimumStability = 1;
     public const int MaximumStability = 100;
 
-    // 內容檔必填；程式裡直接建的職業打加乘大於 0 的面
-    public NormalAttack NormalAttack { get; init; } = PhysicalMultiplier > 0 && MagicMultiplier > 0
+    // 內容檔必填；程式裡直接建的職業打有權重的面
+    public NormalAttack NormalAttack { get; init; } = PhysicalWeights.Total > 0 && MagicWeights.Total > 0
         ? NormalAttack.Both
-        : PhysicalMultiplier > 0 ? NormalAttack.Physical : NormalAttack.Magic;
+        : PhysicalWeights.Total > 0 ? NormalAttack.Physical : NormalAttack.Magic;
 
-    // 職業偏哪一邊（規格 game-api-contract「The character reports its dominant attack kind」）
+    // 職業偏哪一邊（規格 game-api-contract「The character reports its dominant attack kind」）：兩面時比權重合計，相等取物理。
+    // 差距小於 1e-9 當成相等：同樣的權重換個順序相加會有浮點誤差
     public AttackKind DominantAttackKind =>
-        NormalAttack == NormalAttack.Magic || (NormalAttack == NormalAttack.Both && MagicMultiplier > PhysicalMultiplier)
+        NormalAttack == NormalAttack.Magic || (NormalAttack == NormalAttack.Both && MagicWeights.Total - PhysicalWeights.Total > 1e-9)
             ? AttackKind.Magic
             : AttackKind.Physical;
 
-    // 內容載入與後台存檔共用：普通攻擊指到的面加乘要大於 0。Field 是 damage 底下的欄位名
-    public static JobDamageProblem? FindNormalAttackProblem(NormalAttack normalAttack, double physicalMultiplier, double magicMultiplier)
+    // 內容載入與後台存檔共用：普通攻擊指到的面要有權重。Field 是 damage 底下的欄位名
+    public static JobDamageProblem? FindNormalAttackProblem(NormalAttack normalAttack, StatWeights physicalWeights, StatWeights magicWeights)
     {
-        var physicalMissing = normalAttack is NormalAttack.Physical or NormalAttack.Both && physicalMultiplier <= 0;
-        var magicMissing = normalAttack is NormalAttack.Magic or NormalAttack.Both && magicMultiplier <= 0;
-        return physicalMissing || magicMissing ? new("normalAttack", "指到的面加乘必須大於 0") : null;
+        var physicalMissing = normalAttack is NormalAttack.Physical or NormalAttack.Both && physicalWeights.Total <= 0;
+        var magicMissing = normalAttack is NormalAttack.Magic or NormalAttack.Both && magicWeights.Total <= 0;
+        return physicalMissing || magicMissing ? new("normalAttack", "指到的面權重不能全是 0") : null;
     }
 
-    // 內容載入與後台存檔共用：權重與加乘都不能是負數；權重不能全 0、兩個加乘不能都是 0，否則這個職業打不出傷害。Field 是 damage 底下的欄位名
-    public static JobDamageProblem? FindProblem(DamageWeights weights, double physicalMultiplier, double magicMultiplier, int stability)
+    // 內容載入與後台存檔共用：權重不能是負數；兩組不能都全是 0，否則這個職業打不出傷害。Field 是 damage 底下的欄位名
+    public static JobDamageProblem? FindProblem(StatWeights physicalWeights, StatWeights magicWeights, int stability)
     {
-        double[] all = [weights.Strength, weights.Intelligence, weights.Agility, weights.Spirit];
-        if (all.Any(weight => weight < 0))
+        if (HasNegative(physicalWeights) || HasNegative(magicWeights))
         {
-            return new("weights", "不能是負數");
+            return new(HasNegative(physicalWeights) ? "physicalWeights" : "magicWeights", "不能是負數");
         }
 
-        if (!all.Any(weight => weight > 0))
+        if (physicalWeights.Total == 0 && magicWeights.Total == 0)
         {
-            return new("weights", "不能全是 0");
-        }
-
-        if (physicalMultiplier < 0 || magicMultiplier < 0)
-        {
-            return new(physicalMultiplier < 0 ? "physicalMultiplier" : "magicMultiplier", "必須是 0 以上");
-        }
-
-        if (physicalMultiplier == 0 && magicMultiplier == 0)
-        {
-            return new("physicalMultiplier", "與 magicMultiplier 不能都是 0");
+            return new("physicalWeights", "與 magicWeights 不能都全是 0");
         }
 
         return stability is < MinimumStability or > MaximumStability ? new("stability", $"必須在 {MinimumStability}～{MaximumStability}") : null;
     }
+
+    private static bool HasNegative(StatWeights weights) =>
+        weights.Strength < 0 || weights.Intelligence < 0 || weights.Agility < 0 || weights.Spirit < 0;
 }
 
 public sealed record JobDamageProblem(string Field, string Message);
