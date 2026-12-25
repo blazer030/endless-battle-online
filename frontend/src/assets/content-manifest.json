@@ -3337,6 +3337,966 @@
         ]
       }
     },
+    "monster-battle-sprites/monster-1124": {
+      "file": "monster-battle-sprites/monster-1124.767992fd39b3.webp",
+      "original": "monster-battle-sprites/monster-1124.bb6484c02644.png",
+      "sprite": {
+        "cellWidth": 455,
+        "cellHeight": 407,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9361,
+        "idleHeight": 306,
+        "frameReach": [
+          [161.5, 121.5],
+          [150.5, 143.5],
+          [153.5, 133.5],
+          [107.5, 214.5],
+          [170.5, 180.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1125": {
+      "file": "monster-battle-sprites/monster-1125.5fe0acd6eedd.webp",
+      "original": "monster-battle-sprites/monster-1125.6fc202496224.png",
+      "sprite": {
+        "cellWidth": 456,
+        "cellHeight": 343,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9359,
+        "hover": 45,
+        "idleHeight": 306,
+        "frameReach": [
+          [134, 70],
+          [216, 95],
+          [124, 97],
+          [67, 187],
+          [131, 193]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1126": {
+      "file": "monster-battle-sprites/monster-1126.9ce55b5af65b.webp",
+      "original": "monster-battle-sprites/monster-1126.107767b184ba.png",
+      "sprite": {
+        "cellWidth": 470,
+        "cellHeight": 395,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9139,
+        "hover": 30,
+        "idleHeight": 328,
+        "frameReach": [
+          [159, 181],
+          [124, 194],
+          [177, 184],
+          [126, 223],
+          [202, 204]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1127": {
+      "file": "monster-battle-sprites/monster-1127.f828f261a5a2.webp",
+      "original": "monster-battle-sprites/monster-1127.69c766f37855.png",
+      "sprite": {
+        "cellWidth": 543,
+        "cellHeight": 417,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9424,
+        "idleHeight": 369,
+        "frameReach": [
+          [207.5, 208.5],
+          [257.5, 222.5],
+          [212.5, 211.5],
+          [192.5, 219.5],
+          [243.5, 245.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1128": {
+      "file": "monster-battle-sprites/monster-1128.9bf97f4d3047.webp",
+      "original": "monster-battle-sprites/monster-1128.930ad422d501.png",
+      "sprite": {
+        "cellWidth": 390,
+        "cellHeight": 374,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9412,
+        "idleHeight": 321,
+        "frameReach": [
+          [116, 99],
+          [183, 142],
+          [126, 136],
+          [153, 140],
+          [152, 170]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1129": {
+      "file": "monster-battle-sprites/monster-1129.d1daad59519f.webp",
+      "original": "monster-battle-sprites/monster-1129.bb9ac3faae62.png",
+      "sprite": {
+        "cellWidth": 472,
+        "cellHeight": 388,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9407,
+        "idleHeight": 315,
+        "frameReach": [
+          [123, 124],
+          [218, 141],
+          [120, 147],
+          [168, 133],
+          [84, 224]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1130": {
+      "file": "monster-battle-sprites/monster-1130.c64a72eb3643.webp",
+      "original": "monster-battle-sprites/monster-1130.b0e2a474dbff.png",
+      "sprite": {
+        "cellWidth": 431,
+        "cellHeight": 367,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9346,
+        "idleHeight": 331,
+        "frameReach": [
+          [153.5, 143.5],
+          [202.5, 144.5],
+          [113.5, 108.5],
+          [142.5, 175.5],
+          [174.5, 189.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1131": {
+      "file": "monster-battle-sprites/monster-1131.9d052490dcd0.webp",
+      "original": "monster-battle-sprites/monster-1131.fc093193e709.png",
+      "sprite": {
+        "cellWidth": 497,
+        "cellHeight": 373,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.933,
+        "idleHeight": 330,
+        "frameReach": [
+          [150.5, 169.5],
+          [234.5, 175.5],
+          [157.5, 171.5],
+          [167.5, 217.5],
+          [215.5, 224.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1132": {
+      "file": "monster-battle-sprites/monster-1132.cc2152610f37.webp",
+      "original": "monster-battle-sprites/monster-1132.68130e0d1749.png",
+      "sprite": {
+        "cellWidth": 440,
+        "cellHeight": 394,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9365,
+        "idleHeight": 356,
+        "frameReach": [
+          [139, 141],
+          [188, 135],
+          [134, 148],
+          [119, 142],
+          [206, 208]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1133": {
+      "file": "monster-battle-sprites/monster-1133.57ad7b754ca9.webp",
+      "original": "monster-battle-sprites/monster-1133.101bdfa2759a.png",
+      "sprite": {
+        "cellWidth": 772,
+        "cellHeight": 443,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9436,
+        "idleHeight": 404,
+        "frameReach": [
+          [182, 179],
+          [372, 101],
+          [252, 196],
+          [202, 264],
+          [215, 310]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1134": {
+      "file": "monster-battle-sprites/monster-1134.c8443e7ba109.webp",
+      "original": "monster-battle-sprites/monster-1134.3cb797f45098.png",
+      "sprite": {
+        "cellWidth": 443,
+        "cellHeight": 391,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9412,
+        "idleHeight": 320,
+        "frameReach": [
+          [104.5, 115.5],
+          [209.5, 128.5],
+          [125.5, 138.5],
+          [170.5, 149.5],
+          [143.5, 173.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1135": {
+      "file": "monster-battle-sprites/monster-1135.be45af557217.webp",
+      "original": "monster-battle-sprites/monster-1135.45ff344ad496.png",
+      "sprite": {
+        "cellWidth": 473,
+        "cellHeight": 371,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9353,
+        "idleHeight": 331,
+        "frameReach": [
+          [157.5, 164.5],
+          [223.5, 145.5],
+          [123.5, 152.5],
+          [141.5, 188.5],
+          [168.5, 196.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1136": {
+      "file": "monster-battle-sprites/monster-1136.9db351c00336.webp",
+      "original": "monster-battle-sprites/monster-1136.4d0ff8723ae7.png",
+      "sprite": {
+        "cellWidth": 576,
+        "cellHeight": 391,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9386,
+        "idleHeight": 335,
+        "frameReach": [
+          [170, 173],
+          [249, 183],
+          [204, 211],
+          [144, 257],
+          [207, 275]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1137": {
+      "file": "monster-battle-sprites/monster-1137.ed1387a905f3.webp",
+      "original": "monster-battle-sprites/monster-1137.91ba75820f58.png",
+      "sprite": {
+        "cellWidth": 459,
+        "cellHeight": 359,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9359,
+        "idleHeight": 310,
+        "frameReach": [
+          [147.5, 147.5],
+          [215.5, 175.5],
+          [119.5, 138.5],
+          [112.5, 217.5],
+          [161.5, 188.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1138": {
+      "file": "monster-battle-sprites/monster-1138.38a82ad7117e.webp",
+      "original": "monster-battle-sprites/monster-1138.fbbdbe5df888.png",
+      "sprite": {
+        "cellWidth": 442,
+        "cellHeight": 412,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9466,
+        "idleHeight": 376,
+        "frameReach": [
+          [160, 153],
+          [183, 154],
+          [129, 149],
+          [103, 208],
+          [207, 208]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1139": {
+      "file": "monster-battle-sprites/monster-1139.96499efa0a01.webp",
+      "original": "monster-battle-sprites/monster-1139.7d18343b2344.png",
+      "sprite": {
+        "cellWidth": 473,
+        "cellHeight": 427,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9461,
+        "idleHeight": 330,
+        "frameReach": [
+          [110.5, 120.5],
+          [224.5, 184.5],
+          [116.5, 137.5],
+          [117.5, 201.5],
+          [174.5, 178.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1140": {
+      "file": "monster-battle-sprites/monster-1140.af1c635cf3ac.webp",
+      "original": "monster-battle-sprites/monster-1140.dbe55210078f.png",
+      "sprite": {
+        "cellWidth": 670,
+        "cellHeight": 461,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9458,
+        "idleHeight": 339,
+        "frameReach": [
+          [214, 215],
+          [321, 189],
+          [243, 252],
+          [181, 316],
+          [260, 261]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1141": {
+      "file": "monster-battle-sprites/monster-1141.b482270759a1.webp",
+      "original": "monster-battle-sprites/monster-1141.385f39afc6af.png",
+      "sprite": {
+        "cellWidth": 668,
+        "cellHeight": 344,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9244,
+        "idleHeight": 304,
+        "frameReach": [
+          [190, 200],
+          [321, 100],
+          [176, 206],
+          [187, 206],
+          [190, 262]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1142": {
+      "file": "monster-battle-sprites/monster-1142.b279b829979a.webp",
+      "original": "monster-battle-sprites/monster-1142.9fd3109194bf.png",
+      "sprite": {
+        "cellWidth": 373,
+        "cellHeight": 327,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9113,
+        "hover": 50,
+        "idleHeight": 275,
+        "frameReach": [
+          [107.5, 112.5],
+          [160.5, 116.5],
+          [122.5, 125.5],
+          [54.5, 174.5],
+          [130.5, 134.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1143": {
+      "file": "monster-battle-sprites/monster-1143.7e332b140b6c.webp",
+      "original": "monster-battle-sprites/monster-1143.ac1b75415f23.png",
+      "sprite": {
+        "cellWidth": 557,
+        "cellHeight": 521,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9559,
+        "idleHeight": 404,
+        "frameReach": [
+          [156.5, 177.5],
+          [213.5, 211.5],
+          [150.5, 211.5],
+          [135.5, 264.5],
+          [198.5, 235.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1144": {
+      "file": "monster-battle-sprites/monster-1144.35f7c123e735.webp",
+      "original": "monster-battle-sprites/monster-1144.6b08461ea67a.png",
+      "sprite": {
+        "cellWidth": 568,
+        "cellHeight": 387,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9406,
+        "idleHeight": 320,
+        "frameReach": [
+          [174, 175],
+          [264, 173],
+          [142, 160],
+          [118, 271],
+          [192, 220]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1145": {
+      "file": "monster-battle-sprites/monster-1145.489be0c53e24.webp",
+      "original": "monster-battle-sprites/monster-1145.894d86eac2ef.png",
+      "sprite": {
+        "cellWidth": 484,
+        "cellHeight": 404,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9381,
+        "idleHeight": 316,
+        "frameReach": [
+          [113, 96],
+          [230, 113],
+          [112, 96],
+          [129, 165],
+          [171, 171]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1146": {
+      "file": "monster-battle-sprites/monster-1146.d28fb7780e9c.webp",
+      "original": "monster-battle-sprites/monster-1146.a9e12e08c33b.png",
+      "sprite": {
+        "cellWidth": 494,
+        "cellHeight": 386,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9404,
+        "idleHeight": 350,
+        "frameReach": [
+          [155, 157],
+          [187, 183],
+          [199, 198],
+          [185, 166],
+          [187, 234]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1147": {
+      "file": "monster-battle-sprites/monster-1147.50e57eb642fd.webp",
+      "original": "monster-battle-sprites/monster-1147.1434f5194ce1.png",
+      "sprite": {
+        "cellWidth": 443,
+        "cellHeight": 547,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9598,
+        "idleHeight": 321,
+        "frameReach": [
+          [163.5, 151.5],
+          [151.5, 190.5],
+          [152.5, 168.5],
+          [209.5, 141.5],
+          [183.5, 136.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1148": {
+      "file": "monster-battle-sprites/monster-1148.f19a08d42ff8.webp",
+      "original": "monster-battle-sprites/monster-1148.cfc42b8badcf.png",
+      "sprite": {
+        "cellWidth": 389,
+        "cellHeight": 413,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9467,
+        "idleHeight": 311,
+        "frameReach": [
+          [103.5, 113.5],
+          [150.5, 121.5],
+          [107.5, 123.5],
+          [77.5, 182.5],
+          [165.5, 173.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1149": {
+      "file": "monster-battle-sprites/monster-1149.9f6dbdbceb10.webp",
+      "original": "monster-battle-sprites/monster-1149.809414151fd2.png",
+      "sprite": {
+        "cellWidth": 561,
+        "cellHeight": 442,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9457,
+        "idleHeight": 396,
+        "frameReach": [
+          [215.5, 214.5],
+          [267.5, 187.5],
+          [190.5, 216.5],
+          [173.5, 204.5],
+          [231.5, 241.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1150": {
+      "file": "monster-battle-sprites/monster-1150.438c07bd4c08.webp",
+      "original": "monster-battle-sprites/monster-1150.8d46f98ff0ee.png",
+      "sprite": {
+        "cellWidth": 454,
+        "cellHeight": 463,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9352,
+        "hover": 45,
+        "idleHeight": 331,
+        "frameReach": [
+          [137, 116],
+          [173, 207],
+          [159, 140],
+          [105, 193],
+          [161, 214]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1151": {
+      "file": "monster-battle-sprites/monster-1151.70472f34c7f9.webp",
+      "original": "monster-battle-sprites/monster-1151.e691e7d23f51.png",
+      "sprite": {
+        "cellWidth": 569,
+        "cellHeight": 556,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.955,
+        "idleHeight": 340,
+        "frameReach": [
+          [154.5, 141.5],
+          [193.5, 271.5],
+          [154.5, 124.5],
+          [240.5, 159.5],
+          [180.5, 267.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1152": {
+      "file": "monster-battle-sprites/monster-1152.e0184fe6ec15.webp",
+      "original": "monster-battle-sprites/monster-1152.9d119711eaf7.png",
+      "sprite": {
+        "cellWidth": 478,
+        "cellHeight": 401,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9426,
+        "idleHeight": 321,
+        "frameReach": [
+          [100, 158],
+          [185, 173],
+          [107, 178],
+          [116, 227],
+          [127, 187]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1153": {
+      "file": "monster-battle-sprites/monster-1153.99d6ee8d8cab.webp",
+      "original": "monster-battle-sprites/monster-1153.9d7cf4078bab.png",
+      "sprite": {
+        "cellWidth": 556,
+        "cellHeight": 443,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9436,
+        "idleHeight": 405,
+        "frameReach": [
+          [154, 192],
+          [222, 190],
+          [190, 213],
+          [174, 216],
+          [220, 265]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1154": {
+      "file": "monster-battle-sprites/monster-1154.cd530dffa81f.webp",
+      "original": "monster-battle-sprites/monster-1154.e38f6322608f.png",
+      "sprite": {
+        "cellWidth": 428,
+        "cellHeight": 378,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9392,
+        "idleHeight": 330,
+        "frameReach": [
+          [166, 176],
+          [196, 178],
+          [168, 174],
+          [168, 184],
+          [199, 201]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1155": {
+      "file": "monster-battle-sprites/monster-1155.53c69ab86168.webp",
+      "original": "monster-battle-sprites/monster-1155.2e19efdd666f.png",
+      "sprite": {
+        "cellWidth": 678,
+        "cellHeight": 467,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9486,
+        "idleHeight": 330,
+        "frameReach": [
+          [125, 152],
+          [326, 127],
+          [129, 148],
+          [155, 186],
+          [199, 191]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1156": {
+      "file": "monster-battle-sprites/monster-1156.b6026be8d859.webp",
+      "original": "monster-battle-sprites/monster-1156.1611658890d1.png",
+      "sprite": {
+        "cellWidth": 586,
+        "cellHeight": 366,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9372,
+        "hover": 40,
+        "idleHeight": 330,
+        "frameReach": [
+          [148, 104],
+          [208, 115],
+          [149, 139],
+          [60, 281],
+          [193, 199]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1157": {
+      "file": "monster-battle-sprites/monster-1157.d605cbc0628d.webp",
+      "original": "monster-battle-sprites/monster-1157.9de1398a6f04.png",
+      "sprite": {
+        "cellWidth": 403,
+        "cellHeight": 361,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9363,
+        "idleHeight": 325,
+        "frameReach": [
+          [119.5, 139.5],
+          [173.5, 133.5],
+          [118.5, 119.5],
+          [118.5, 187.5],
+          [153.5, 189.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1158": {
+      "file": "monster-battle-sprites/monster-1158.21537da0f81d.webp",
+      "original": "monster-battle-sprites/monster-1158.8bbd3adf4270.png",
+      "sprite": {
+        "cellWidth": 591,
+        "cellHeight": 553,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9548,
+        "idleHeight": 350,
+        "frameReach": [
+          [171.5, 191.5],
+          [211.5, 215.5],
+          [246.5, 168.5],
+          [146.5, 282.5],
+          [227.5, 225.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1159": {
+      "file": "monster-battle-sprites/monster-1159.af15f08f3cd0.webp",
+      "original": "monster-battle-sprites/monster-1159.0f3cc7549e56.png",
+      "sprite": {
+        "cellWidth": 457,
+        "cellHeight": 407,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.941,
+        "hover": 40,
+        "idleHeight": 309,
+        "frameReach": [
+          [200.5, 209.5],
+          [157.5, 215.5],
+          [198.5, 206.5],
+          [172.5, 209.5],
+          [191.5, 214.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1160": {
+      "file": "monster-battle-sprites/monster-1160.2fa350ca8c64.webp",
+      "original": "monster-battle-sprites/monster-1160.9959243d412d.png",
+      "sprite": {
+        "cellWidth": 568,
+        "cellHeight": 418,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9426,
+        "idleHeight": 370,
+        "frameReach": [
+          [161, 168],
+          [226, 163],
+          [166, 173],
+          [162, 209],
+          [175, 271]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1161": {
+      "file": "monster-battle-sprites/monster-1161.6f396b59d673.webp",
+      "original": "monster-battle-sprites/monster-1161.346ed4d61150.png",
+      "sprite": {
+        "cellWidth": 543,
+        "cellHeight": 358,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.933,
+        "hover": 30,
+        "idleHeight": 321,
+        "frameReach": [
+          [189.5, 103.5],
+          [258.5, 115.5],
+          [173.5, 127.5],
+          [162.5, 166.5],
+          [185.5, 212.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1162": {
+      "file": "monster-battle-sprites/monster-1162.060d8d3f191f.webp",
+      "original": "monster-battle-sprites/monster-1162.c150fcbf6a21.png",
+      "sprite": {
+        "cellWidth": 575,
+        "cellHeight": 373,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9383,
+        "hover": 45,
+        "idleHeight": 331,
+        "frameReach": [
+          [156.5, 81.5],
+          [275.5, 111.5],
+          [196.5, 111.5],
+          [108.5, 158.5],
+          [155.5, 201.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1163": {
+      "file": "monster-battle-sprites/monster-1163.b89a1abfe7e6.webp",
+      "original": "monster-battle-sprites/monster-1163.fd2aeb5e8844.png",
+      "sprite": {
+        "cellWidth": 750,
+        "cellHeight": 586,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9573,
+        "idleHeight": 399,
+        "frameReach": [
+          [217, 216],
+          [362, 232],
+          [183, 181],
+          [315, 214],
+          [237, 233]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1164": {
+      "file": "monster-battle-sprites/monster-1164.ca2b91c603ee.webp",
+      "original": "monster-battle-sprites/monster-1164.6890fa2201b5.png",
+      "sprite": {
+        "cellWidth": 417,
+        "cellHeight": 399,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9398,
+        "idleHeight": 330,
+        "frameReach": [
+          [124.5, 153.5],
+          [195.5, 163.5],
+          [150.5, 125.5],
+          [160.5, 140.5],
+          [188.5, 194.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1165": {
+      "file": "monster-battle-sprites/monster-1165.321fe1c5e700.webp",
+      "original": "monster-battle-sprites/monster-1165.f3d5be70c452.png",
+      "sprite": {
+        "cellWidth": 603,
+        "cellHeight": 466,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9442,
+        "hover": 40,
+        "idleHeight": 350,
+        "frameReach": [
+          [136.5, 108.5],
+          [288.5, 95.5],
+          [120.5, 112.5],
+          [82.5, 206.5],
+          [210.5, 211.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1166": {
+      "file": "monster-battle-sprites/monster-1166.4ac5251d3f75.webp",
+      "original": "monster-battle-sprites/monster-1166.f75797975a20.png",
+      "sprite": {
+        "cellWidth": 560,
+        "cellHeight": 381,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9239,
+        "idleHeight": 328,
+        "frameReach": [
+          [170, 211],
+          [195, 267],
+          [166, 203],
+          [170, 187],
+          [240, 241]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1167": {
+      "file": "monster-battle-sprites/monster-1167.65ccec75069e.webp",
+      "original": "monster-battle-sprites/monster-1167.5cc4541137c7.png",
+      "sprite": {
+        "cellWidth": 580,
+        "cellHeight": 418,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9354,
+        "idleHeight": 345,
+        "frameReach": [
+          [153, 162],
+          [277, 179],
+          [172, 158],
+          [235, 205],
+          [154, 269]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1168": {
+      "file": "monster-battle-sprites/monster-1168.1b869ad82c97.webp",
+      "original": "monster-battle-sprites/monster-1168.5302efae3535.png",
+      "sprite": {
+        "cellWidth": 563,
+        "cellHeight": 408,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9436,
+        "idleHeight": 341,
+        "frameReach": [
+          [163.5, 178.5],
+          [268.5, 162.5],
+          [120.5, 174.5],
+          [116.5, 216.5],
+          [147.5, 264.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1169": {
+      "file": "monster-battle-sprites/monster-1169.f9ccd937e57c.webp",
+      "original": "monster-battle-sprites/monster-1169.1046b0162324.png",
+      "sprite": {
+        "cellWidth": 483,
+        "cellHeight": 497,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9497,
+        "idleHeight": 375,
+        "frameReach": [
+          [173.5, 145.5],
+          [196.5, 200.5],
+          [149.5, 162.5],
+          [122.5, 228.5],
+          [219.5, 182.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1170": {
+      "file": "monster-battle-sprites/monster-1170.9cebe76a0458.webp",
+      "original": "monster-battle-sprites/monster-1170.7ba838106890.png",
+      "sprite": {
+        "cellWidth": 516,
+        "cellHeight": 428,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9463,
+        "idleHeight": 351,
+        "frameReach": [
+          [117, 127],
+          [246, 154],
+          [116, 222],
+          [162, 199],
+          [173, 215]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1171": {
+      "file": "monster-battle-sprites/monster-1171.77260a8ff1c1.webp",
+      "original": "monster-battle-sprites/monster-1171.72b013460bb8.png",
+      "sprite": {
+        "cellWidth": 437,
+        "cellHeight": 526,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9563,
+        "idleHeight": 330,
+        "frameReach": [
+          [126.5, 137.5],
+          [195.5, 152.5],
+          [123.5, 157.5],
+          [121.5, 205.5],
+          [186.5, 181.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1172": {
+      "file": "monster-battle-sprites/monster-1172.b1bcf387c091.webp",
+      "original": "monster-battle-sprites/monster-1172.d1cf927429ed.png",
+      "sprite": {
+        "cellWidth": 557,
+        "cellHeight": 424,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9387,
+        "hover": 30,
+        "idleHeight": 370,
+        "frameReach": [
+          [150.5, 124.5],
+          [265.5, 95.5],
+          [151.5, 164.5],
+          [55.5, 245.5],
+          [224.5, 220.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1173": {
+      "file": "monster-battle-sprites/monster-1173.b56cde1fb4b0.webp",
+      "original": "monster-battle-sprites/monster-1173.fdb265df94a5.png",
+      "sprite": {
+        "cellWidth": 620,
+        "cellHeight": 611,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9591,
+        "idleHeight": 416,
+        "frameReach": [
+          [210, 202],
+          [296, 171],
+          [208, 206],
+          [182, 227],
+          [250, 251]
+        ]
+      }
+    },
     "monsters/monster-1001": {
       "file": "monsters/monster-1001.a7cd859435c2.webp",
       "original": "monsters/monster-1001.97a5091f14b9.png"
@@ -3828,6 +4788,206 @@
     "monsters/monster-1123": {
       "file": "monsters/monster-1123.80072bdb5b3f.webp",
       "original": "monsters/monster-1123.a355209550b1.png"
+    },
+    "monsters/monster-1124": {
+      "file": "monsters/monster-1124.9e6564ee7a15.webp",
+      "original": "monsters/monster-1124.4d7ff87e84b7.png"
+    },
+    "monsters/monster-1125": {
+      "file": "monsters/monster-1125.1e6393952a9f.webp",
+      "original": "monsters/monster-1125.7926b725e25f.png"
+    },
+    "monsters/monster-1126": {
+      "file": "monsters/monster-1126.d3b9aa1c9680.webp",
+      "original": "monsters/monster-1126.824224232624.png"
+    },
+    "monsters/monster-1127": {
+      "file": "monsters/monster-1127.9eef8c31d4dc.webp",
+      "original": "monsters/monster-1127.972adf2cde19.png"
+    },
+    "monsters/monster-1128": {
+      "file": "monsters/monster-1128.2be88b898fee.webp",
+      "original": "monsters/monster-1128.0d7525791d40.png"
+    },
+    "monsters/monster-1129": {
+      "file": "monsters/monster-1129.66f317316799.webp",
+      "original": "monsters/monster-1129.74c72e00af20.png"
+    },
+    "monsters/monster-1130": {
+      "file": "monsters/monster-1130.32f8ada14ab5.webp",
+      "original": "monsters/monster-1130.a5c4093ef41c.png"
+    },
+    "monsters/monster-1131": {
+      "file": "monsters/monster-1131.f8d9583e70a4.webp",
+      "original": "monsters/monster-1131.7b7a3c2a587f.png"
+    },
+    "monsters/monster-1132": {
+      "file": "monsters/monster-1132.e61fd26ae29f.webp",
+      "original": "monsters/monster-1132.c0c800e0f733.png"
+    },
+    "monsters/monster-1133": {
+      "file": "monsters/monster-1133.2a4f5290c565.webp",
+      "original": "monsters/monster-1133.473cf8555f34.png"
+    },
+    "monsters/monster-1134": {
+      "file": "monsters/monster-1134.20258a1a1a99.webp",
+      "original": "monsters/monster-1134.72d9cee533e5.png"
+    },
+    "monsters/monster-1135": {
+      "file": "monsters/monster-1135.2d950b8a5f49.webp",
+      "original": "monsters/monster-1135.be78ddcac41d.png"
+    },
+    "monsters/monster-1136": {
+      "file": "monsters/monster-1136.71eec1893833.webp",
+      "original": "monsters/monster-1136.45fb9fbe56d0.png"
+    },
+    "monsters/monster-1137": {
+      "file": "monsters/monster-1137.d1df07a607d8.webp",
+      "original": "monsters/monster-1137.e2619b6d69da.png"
+    },
+    "monsters/monster-1138": {
+      "file": "monsters/monster-1138.34239e3a64c1.webp",
+      "original": "monsters/monster-1138.d01b3f7396aa.png"
+    },
+    "monsters/monster-1139": {
+      "file": "monsters/monster-1139.bc00caf5c402.webp",
+      "original": "monsters/monster-1139.001f15f24002.png"
+    },
+    "monsters/monster-1140": {
+      "file": "monsters/monster-1140.7099b3489cb2.webp",
+      "original": "monsters/monster-1140.b1f978743903.png"
+    },
+    "monsters/monster-1141": {
+      "file": "monsters/monster-1141.fa598da988fc.webp",
+      "original": "monsters/monster-1141.0bcde48bb9fd.png"
+    },
+    "monsters/monster-1142": {
+      "file": "monsters/monster-1142.6b3fa4f098d8.webp",
+      "original": "monsters/monster-1142.acc68ad6bd84.png"
+    },
+    "monsters/monster-1143": {
+      "file": "monsters/monster-1143.c8f7419912ea.webp",
+      "original": "monsters/monster-1143.f241bc76ce97.png"
+    },
+    "monsters/monster-1144": {
+      "file": "monsters/monster-1144.6b0e84cf2687.webp",
+      "original": "monsters/monster-1144.c08fa6f98b35.png"
+    },
+    "monsters/monster-1145": {
+      "file": "monsters/monster-1145.f9f089002624.webp",
+      "original": "monsters/monster-1145.c4c7e5a50ef2.png"
+    },
+    "monsters/monster-1146": {
+      "file": "monsters/monster-1146.f10f43c69ad1.webp",
+      "original": "monsters/monster-1146.d3d0cafd96ce.png"
+    },
+    "monsters/monster-1147": {
+      "file": "monsters/monster-1147.3b8c95760835.webp",
+      "original": "monsters/monster-1147.0159da4a4ba9.png"
+    },
+    "monsters/monster-1148": {
+      "file": "monsters/monster-1148.a3a4f52d50fa.webp",
+      "original": "monsters/monster-1148.df0bd85364c5.png"
+    },
+    "monsters/monster-1149": {
+      "file": "monsters/monster-1149.e94a8f5b7348.webp",
+      "original": "monsters/monster-1149.9ee28c39ce2e.png"
+    },
+    "monsters/monster-1150": {
+      "file": "monsters/monster-1150.fae08fca74df.webp",
+      "original": "monsters/monster-1150.c5f8ae3cafd2.png"
+    },
+    "monsters/monster-1151": {
+      "file": "monsters/monster-1151.905c8dd5c5e4.webp",
+      "original": "monsters/monster-1151.1ce7fd26e7de.png"
+    },
+    "monsters/monster-1152": {
+      "file": "monsters/monster-1152.0aa7675b2bf4.webp",
+      "original": "monsters/monster-1152.ebd6f3b0adfb.png"
+    },
+    "monsters/monster-1153": {
+      "file": "monsters/monster-1153.6b3d39a800d6.webp",
+      "original": "monsters/monster-1153.8a601be4230f.png"
+    },
+    "monsters/monster-1154": {
+      "file": "monsters/monster-1154.5c3a4599552b.webp",
+      "original": "monsters/monster-1154.89d4254b3b2f.png"
+    },
+    "monsters/monster-1155": {
+      "file": "monsters/monster-1155.afb2e3dc287c.webp",
+      "original": "monsters/monster-1155.42b2893fb4c5.png"
+    },
+    "monsters/monster-1156": {
+      "file": "monsters/monster-1156.722722c21305.webp",
+      "original": "monsters/monster-1156.1f66971ed994.png"
+    },
+    "monsters/monster-1157": {
+      "file": "monsters/monster-1157.fa4f7b6af6f7.webp",
+      "original": "monsters/monster-1157.c7bccdfbeb36.png"
+    },
+    "monsters/monster-1158": {
+      "file": "monsters/monster-1158.085469d47008.webp",
+      "original": "monsters/monster-1158.c83b0317d8f2.png"
+    },
+    "monsters/monster-1159": {
+      "file": "monsters/monster-1159.6d752d7dcc84.webp",
+      "original": "monsters/monster-1159.c2fa5f93c306.png"
+    },
+    "monsters/monster-1160": {
+      "file": "monsters/monster-1160.2b0fe381bd70.webp",
+      "original": "monsters/monster-1160.b723a05ba0ef.png"
+    },
+    "monsters/monster-1161": {
+      "file": "monsters/monster-1161.71da546c9e97.webp",
+      "original": "monsters/monster-1161.186db5608e62.png"
+    },
+    "monsters/monster-1162": {
+      "file": "monsters/monster-1162.9a6fd74cfa62.webp",
+      "original": "monsters/monster-1162.2bc6ffd07aad.png"
+    },
+    "monsters/monster-1163": {
+      "file": "monsters/monster-1163.9224fdada44d.webp",
+      "original": "monsters/monster-1163.ccc80f2fa484.png"
+    },
+    "monsters/monster-1164": {
+      "file": "monsters/monster-1164.e518fd07f7c5.webp",
+      "original": "monsters/monster-1164.ce950e04d810.png"
+    },
+    "monsters/monster-1165": {
+      "file": "monsters/monster-1165.972c3a5a1618.webp",
+      "original": "monsters/monster-1165.b298468fb9cd.png"
+    },
+    "monsters/monster-1166": {
+      "file": "monsters/monster-1166.8ca960598886.webp",
+      "original": "monsters/monster-1166.5f34158153ab.png"
+    },
+    "monsters/monster-1167": {
+      "file": "monsters/monster-1167.a90e3620cb39.webp",
+      "original": "monsters/monster-1167.0d5d6f8d0155.png"
+    },
+    "monsters/monster-1168": {
+      "file": "monsters/monster-1168.04a8e4e69879.webp",
+      "original": "monsters/monster-1168.b67a2bbb0f63.png"
+    },
+    "monsters/monster-1169": {
+      "file": "monsters/monster-1169.dfae9e5bd3b7.webp",
+      "original": "monsters/monster-1169.bad70f5126c1.png"
+    },
+    "monsters/monster-1170": {
+      "file": "monsters/monster-1170.b7eb2d7bef68.webp",
+      "original": "monsters/monster-1170.f2e33b369850.png"
+    },
+    "monsters/monster-1171": {
+      "file": "monsters/monster-1171.e168eb002d28.webp",
+      "original": "monsters/monster-1171.47d3eae2a67a.png"
+    },
+    "monsters/monster-1172": {
+      "file": "monsters/monster-1172.c9e14cb12480.webp",
+      "original": "monsters/monster-1172.3725f8ed4596.png"
+    },
+    "monsters/monster-1173": {
+      "file": "monsters/monster-1173.25ead6675dab.webp",
+      "original": "monsters/monster-1173.a390c0108137.png"
     },
     "portraits/job-10-female": {
       "file": "portraits/job-10-female.ddea386f91db.webp",
