@@ -1,4 +1,7 @@
+using System.Text.Json;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -40,5 +43,105 @@ public class DoomKingdomStructureTests
         Assert.All(Content.AllJobs, job => Assert.DoesNotContain(Content.SkillsOf(job.Id), skill => SkillIds.Contains(skill.Id)));
         Assert.All(Content.AllJobs, job => Assert.DoesNotContain(job.MasterySkillId, SkillIds));
         Assert.DoesNotContain(Content.AllItems, item => item.WeaponSkill is { } weaponSkill && SkillIds.Contains(weaponSkill.SkillId));
+    }
+
+    // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）、分區 1 最低的怪物等級與地點的建議等級（角色的等級，和怪物的等級無關）
+    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel, LevelRange Recommended)> Redesigned = new()
+    {
+        [10] = (1124, 31, new(61, 65)),
+    };
+
+    public static TheoryData<int> Places => [.. Redesigned.Keys];
+
+    private static IReadOnlyList<string> MonsterIdsOf(int placeId) =>
+        [.. Enumerable.Range(Redesigned[placeId].FirstMonster, 10).Select(number => $"monster-{number}")];
+
+    private static IEnumerable<EncounterRow> RowsOf(int placeId) => Content.AllEncounters.Where(row => row.PlaceId == placeId);
+
+    // 規格「Ten monsters per place」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Ten_monsters_per_place(int placeId)
+    {
+        var ids = MonsterIdsOf(placeId);
+
+        Assert.Equal(ids, RowsOf(placeId).Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
+        Assert.All(Content.AllEncounters.Where(row => ids.Contains(row.MonsterId)), row => Assert.Equal(placeId, row.PlaceId));
+        Assert.All(ids, id => Assert.Equal((null, null), (Content.GetMonster(id).MissionId, Content.GetMonster(id).StatedHatchable)));
+    }
+
+    // 規格「One rare monster per place」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void One_rare_monster_per_place(int placeId)
+    {
+        var monsters = MonsterIdsOf(placeId).Select(Content.GetMonster).ToList();
+
+        Assert.Equal(MonsterRarity.Rare, monsters[^1].StatedRarity);
+        Assert.True(monsters[^1].Meet > 0);
+        Assert.All(monsters.SkipLast(1), monster => Assert.Equal((null, 0), (monster.StatedRarity, monster.Meet)));
+    }
+
+    // 規格「Levels per sub-place」：分區 k 是基準＋k−1 到基準＋k，相鄰分區重疊一級
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Levels_per_sub_place(int placeId)
+    {
+        var baseLevel = Redesigned[placeId].BaseLevel;
+        var rows = RowsOf(placeId).ToList();
+
+        Assert.All(rows, row => Assert.Equal((baseLevel + row.SubPlace!.Value - 1, baseLevel + row.SubPlace.Value), (row.MinimumLevel, row.MaximumLevel)));
+        Assert.All(Enumerable.Range(1, 4), subPlace => Assert.True(rows.Count(row => row.SubPlace == subPlace) >= 3, $"分區 {subPlace} 不到三隻"));
+        Assert.Equal(rows.Count, rows.Select(row => (row.SubPlace, row.MonsterId)).Distinct().Count());
+    }
+
+    // 規格「Levels per sub-place」的建議等級
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Recommended_levels(int placeId) =>
+        Assert.Equal(Redesigned[placeId].Recommended, Content.GetPlace(placeId).Recommended);
+
+    // 規格「Rows of the doom kingdom monsters」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Rows_of_the_doom_kingdom_monsters(int placeId)
+    {
+        var taught = Content.AllJobs.SelectMany(job => Content.SkillsOf(job.Id)).Select(skill => skill.Id).ToHashSet();
+        var skills = MonsterIdsOf(placeId).SelectMany(id => Content.GetMonster(id).Skills).ToList();
+
+        Assert.NotEmpty(skills);
+        Assert.All(skills, equipped =>
+        {
+            Assert.Equal(1, equipped.Level);
+            Assert.InRange(equipped.Skill.LevelAt(1).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent, 1, 100);
+            Assert.True(int.Parse(equipped.Skill.Id["skill-".Length..]) >= 1001, equipped.Skill.Id);
+            Assert.DoesNotContain(equipped.Skill.Id, taught);
+        });
+    }
+
+    // 規格「Shape of the drop tables」
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Shape_of_the_drop_tables(int placeId)
+    {
+        var drops = Content.GetPlace(placeId).Drops;
+        var monsters = MonsterIdsOf(placeId).Select(Content.GetMonster).ToList();
+
+        Assert.Equal(new DropEntry($"region-egg-{placeId}", 112), drops[0]);
+        Assert.True(drops.Count > 1);
+        Assert.Equal(drops.Count, drops.Select(drop => drop.ItemId).Distinct().Count());
+        Assert.DoesNotContain(drops, drop => EquipmentDropsTests.IsEquipment(drop.ItemId));
+        Assert.All(monsters.SkipLast(1), monster => Assert.Empty(monster.Drops));
+        Assert.NotEmpty(monsters[^1].Drops);
+    }
+
+    // 規格「Merged drop rarity」的例子：三隻怪，其中兩隻掉同一種道具（500、1000）→ 3 ÷ 0.003 = 1000
+    [Fact]
+    public void Merged_drop_rarity()
+    {
+        static JsonElement[][] Drops(string json) => JsonSerializer.Deserialize<JsonElement[][]>(json)!;
+        var place = new OldPlace([new OldMonster("a", Drops("""[["item", 500]]""")), new OldMonster("b", Drops("""[["item", 1000]]""")), new OldMonster("c", [])], []);
+
+        Assert.Equal([new DropEntry("item", 1000)], place.MergedDrops(_ => true));
     }
 }

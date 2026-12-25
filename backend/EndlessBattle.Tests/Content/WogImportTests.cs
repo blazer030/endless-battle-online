@@ -38,7 +38,7 @@ public class WogImportTests
 
     // 各地點重做後移出的舊一般怪與全域怪不死小白；任務、任務怪、NPC 與帶任務前置的配方整類移出，不列編號（規格 magic-kingdom-monsters「The official content has no mission」）
     private static readonly string[] RemovedMonsters =
-        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192", .. WildFrontierRemovedMonsters];
+        [.. CentralContinentMonstersTests.RemovedOrdinaryMonsterIds, .. MagicKingdomMonstersTests.RemovedOrdinaryMonsterIds, "monster-192", .. WildFrontierRemovedMonsters, .. DoomKingdomRemovedMonsters];
 
     // 規格 wild-frontier-monsters：依地點分行
     private static IEnumerable<string> WildFrontierRemovedMonsters =>
@@ -47,6 +47,11 @@ public class WogImportTests
             149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 187, 188, 335, 337,
             299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312,
             123, 129, 131, 132, 133, 134, 135, 136, 137, 184, 185, 186, 340 }.Select(number => $"monster-{number}");
+
+    // 規格 doom-kingdom-monsters：依地點分行
+    private static IEnumerable<string> DoomKingdomRemovedMonsters =>
+        new[] {
+            141, 142, 143, 144, 145, 146, 147, 148, 159, 165, 228, 290, 323, 327 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
