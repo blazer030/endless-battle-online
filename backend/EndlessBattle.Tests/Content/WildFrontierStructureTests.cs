@@ -48,10 +48,10 @@ public class WildFrontierStructureTests
     // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）、分區 1 最低的怪物等級與地點的建議等級（角色的等級，和怪物的等級無關）
     private static readonly Dictionary<int, (int FirstMonster, int BaseLevel, LevelRange Recommended)> Redesigned = new()
     {
-        [4] = (1084, 33, new(41, 45)),
-        [11] = (1094, 36, new(46, 50)),
-        [16] = (1104, 39, new(51, 55)),
-        [9] = (1114, 42, new(56, 60)),
+        [4] = (1084, 26, new(41, 45)),
+        [11] = (1094, 27, new(46, 50)),
+        [16] = (1104, 28, new(51, 55)),
+        [9] = (1114, 29, new(56, 60)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
