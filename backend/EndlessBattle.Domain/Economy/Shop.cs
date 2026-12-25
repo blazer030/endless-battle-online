@@ -7,9 +7,6 @@ public static class Shop
 {
     public const int MaxBuyQuantity = 99;
 
-    // 遠高於背包全部分類的格數，只是不讓一次請求無限大
-    public const int MaxBatchSales = 500;
-
     public static long BuyCost(ItemDefinition item, int quantity) => item.Price * quantity;
 
     // 鑲嵌與精鍊不計入，也不補償
@@ -52,13 +49,13 @@ public static class Shop
         return valid ? [] : [ErrorCodes.InvalidQuantity];
     }
 
-    // 整批先看請求本身：空的、超過 MaxBatchSales 筆、同一格出現兩次是 REQUEST_INVALID；
+    // 整批先看請求本身：空的、同一格出現兩次是 REQUEST_INVALID；
     // 再照順序逐筆看，回第一筆不合的原因：裝備中 EQUIPPED、不在背包 ITEM_NOT_FOUND，其餘同 CanSell
     public static IReadOnlyList<string> CanSellBatch(
         IReadOnlyList<Sale> sales, IReadOnlyList<InventoryEntry> bag, IReadOnlyCollection<InventoryEntry> equipped,
         Func<string, ItemDefinition> itemOf)
     {
-        if (sales.Count is 0 or > MaxBatchSales || sales.DistinctBy(sale => sale.InventoryId).Count() < sales.Count)
+        if (sales.Count == 0 || sales.DistinctBy(sale => sale.InventoryId).Count() < sales.Count)
         {
             return [ErrorCodes.RequestInvalid];
         }

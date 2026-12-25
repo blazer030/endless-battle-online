@@ -102,12 +102,18 @@ public class ShopTests
     }
 
     [Fact]
-    public void SellBatch_EmptyDuplicateOrOversized_IsRequestInvalid()
+    public void SellBatch_EmptyOrDuplicate_IsRequestInvalid()
     {
         Assert.Equal(["REQUEST_INVALID"], BatchReasons());
         Assert.Equal(["REQUEST_INVALID"], BatchReasons(new(1, 10), new(1, 5)));
-        Assert.Equal(["REQUEST_INVALID"], BatchReasons([.. Enumerable.Range(1, 501).Select(id => new Sale(id, 1))]));
-        // 500 筆可以送：這裡擋下的是第 5 筆（裝備中），不是筆數
-        Assert.Equal(["EQUIPPED"], BatchReasons([.. Enumerable.Range(1, 500).Where(id => id != 4).Append(501).Select(id => new Sale(id, 1))]));
+    }
+
+    // 背包擴充沒有上限，筆數也不設上限
+    [Fact]
+    public void SellBatch_ManyEntries_IsAllowed()
+    {
+        var bag = Enumerable.Range(1, 600).Select(id => TestItems.Entry(id, "ore", 7)).ToList();
+
+        Assert.Empty(Shop.CanSellBatch([.. bag.Select(entry => new Sale(entry.Id, 7))], bag, [], id => BatchItems[id]));
     }
 }

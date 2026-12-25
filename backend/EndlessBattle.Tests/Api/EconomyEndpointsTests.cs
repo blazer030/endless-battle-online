@@ -340,7 +340,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         await RefusesAsync("REQUEST_INVALID", Send($$"""{"sales":[{"inventoryId":{{supply}}}]}"""));
         await RefusesAsync("REQUEST_INVALID", Send("""{"sales":[{"quantity":1}]}"""));
         await RefusesAsync("REQUEST_INVALID", SellBatchAsync(client, (supply, 1), (supply, 2)));
-        await RefusesAsync("REQUEST_INVALID", SellBatchAsync(client, [.. Enumerable.Range(1, 501).Select(index => (999000L + index, 1))]));
         await RefusesAsync("EQUIPPED", SellBatchAsync(client, (equipped, 1)));
         await RefusesAsync("ITEM_NOT_FOUND", SellBatchAsync(client, (999999, 1)));
         await RefusesAsync("INVALID_QUANTITY", SellBatchAsync(client, (supply, 31)));
