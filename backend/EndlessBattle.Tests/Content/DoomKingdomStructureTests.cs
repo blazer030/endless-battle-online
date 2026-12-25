@@ -49,6 +49,7 @@ public class DoomKingdomStructureTests
     private static readonly Dictionary<int, (int FirstMonster, int BaseLevel, LevelRange Recommended)> Redesigned = new()
     {
         [10] = (1124, 31, new(61, 65)),
+        [5] = (1134, 32, new(66, 70)),
     };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];

@@ -15,7 +15,7 @@
 
 ## 4. 古代遺跡：Lv 32～36
 
-- [ ] 4.1 [after: 3.1] 地點 5 換成 monster-1134～1143，做法與 3.1 相同（不含解放目標）：加 10 隻怪、15 列遭遇列、8 列技能列、建議等級 66～70；移除 14 隻舊怪與牠們的遭遇列、技能列；monster-1143 帶指定舊稀有怪的掉落，其餘併進地點 5 的掉落表。先在 `DoomKingdomStructureTests` 開地點 5 的案例（先紅）再改內容；`RemovedMonsters` 與排除地點跟著加。規格「A later place never has a lower level 1 baseline」改過的基準表與新增的情境「The doom kingdom continues the sequence」（monster-1139 遺跡黑衛）：這條規格現在沒有測試（2026-12-25 查過測試專案），照「正式內容只留結構檢查」不新增釘數值的測試，由主 session 在 9.1 用腳本核對，回報列為「沒有測試、由主 session 核對」。驗證：地點 5 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 260、410、246。
+- [x] 4.1 [after: 3.1] 地點 5 換成 monster-1134～1143，做法與 3.1 相同（不含解放目標）：加 10 隻怪、15 列遭遇列、8 列技能列、建議等級 66～70；移除 14 隻舊怪與牠們的遭遇列、技能列；monster-1143 帶指定舊稀有怪的掉落，其餘併進地點 5 的掉落表。先在 `DoomKingdomStructureTests` 開地點 5 的案例（先紅）再改內容；`RemovedMonsters` 與排除地點跟著加。規格「A later place never has a lower level 1 baseline」改過的基準表與新增的情境「The doom kingdom continues the sequence」（monster-1139 遺跡黑衛）：這條規格現在沒有測試（2026-12-25 查過測試專案），照「正式內容只留結構檢查」不新增釘數值的測試，由主 session 在 9.1 用腳本核對，回報列為「沒有測試、由主 session 核對」。驗證：地點 5 的結構檢查綠、`dotnet test` 全綠；腳本重算的掉落表和 design 的清單逐項相同；筆數是 260、410、246。
 
 ## 5. 久遠戰場：Lv 33～37
 

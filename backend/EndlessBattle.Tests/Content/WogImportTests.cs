@@ -51,7 +51,8 @@ public class WogImportTests
     // 規格 doom-kingdom-monsters：依地點分行
     private static IEnumerable<string> DoomKingdomRemovedMonsters =>
         new[] {
-            141, 142, 143, 144, 145, 146, 147, 148, 159, 165, 228, 290, 323, 327 }.Select(number => $"monster-{number}");
+            141, 142, 143, 144, 145, 146, 147, 148, 159, 165, 228, 290, 323, 327,
+            13, 40, 41, 42, 43, 44, 45, 53, 55, 65, 66, 67, 190, 225 }.Select(number => $"monster-{number}");
 
     private static List<JsonElement> SourceRecords(string fileName)
     {
