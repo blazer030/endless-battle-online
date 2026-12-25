@@ -14,11 +14,11 @@
 
 ## 3. 內容
 
-- [ ] 3.1 照設計「十四個職業的補正與熟練度獎勵」與「咒術師的魔法暴擊看智力與敏捷」改 backend/content/jobs.json。驗證：內容載入成功；主 session 用腳本逐項比對設計的表。 [after: 2.3, 2.4]
-- [ ] 3.2 照設計「樂手的祝福之曲提高每回合的回復量」改 `skill-707` 五級的比例（規格「樂手 skills」）；依規格「樂手 skills」情境的新回復量更新對應測試。
-- [ ] 3.3 照設計「測試不釘正式內容的職業數值」與「規格不再列職業的數值表」：釘住正式內容職業補正、等級獎勵、權重數字的測試改成結構檢查（含規格「job-19 is 咒術師 and requires 術士 and 盜賊」「job-18 is 元素劍士, a second-tier job of 戰士 and 術士」對應的測試）；規則另有假資料測試的不重複。 [after: 3.1]
-- [ ] 3.4 重算平衡報告基準（backend/balance-baseline/report.json），把與現有基準的差異（各職業勝率、每秒傷害的變化）回報主 session。 [after: 3.1, 3.2]
-- [ ] 3.5 規格「Jobs define combat weights」拿掉「正式內容的補正不得以戰鬥值為目標、戰鬥值的固定等級獎勵一律 10」之後，刪掉釘住這兩點的測試（`NoJobBonusTargetsARating`、`RatingLevelBonusesAreTen`）；規格「Mastery skills of the tier-one jobs」合奏情境的回復量照新比例更新對應測試。 [after: 3.1, 3.2]
+- [x] 3.1 照設計「十四個職業的補正與熟練度獎勵」與「咒術師的魔法暴擊看智力與敏捷」改 backend/content/jobs.json。驗證：內容載入成功；主 session 用腳本逐項比對設計的表。 [after: 2.3, 2.4]
+- [x] 3.2 照設計「樂手的祝福之曲提高每回合的回復量」改 `skill-707` 五級的比例（規格「樂手 skills」）；依規格「樂手 skills」情境的新回復量更新對應測試。
+- [x] 3.3 照設計「測試不釘正式內容的職業數值」與「規格不再列職業的數值表」：釘住正式內容職業補正、等級獎勵、權重數字的測試改成結構檢查（含規格「job-19 is 咒術師 and requires 術士 and 盜賊」「job-18 is 元素劍士, a second-tier job of 戰士 and 術士」對應的測試）；規則另有假資料測試的不重複。 [after: 3.1]
+- [x] 3.4 重算平衡報告基準（backend/balance-baseline/report.json），把與現有基準的差異（各職業勝率、每秒傷害的變化）回報主 session。 [after: 3.1, 3.2]
+- [x] 3.5 規格「Jobs define combat weights」拿掉「正式內容的補正不得以戰鬥值為目標、戰鬥值的固定等級獎勵一律 10」之後，刪掉釘住這兩點的測試（`NoJobBonusTargetsARating`、`RatingLevelBonusesAreTen`）；規格「Mastery skills of the tier-one jobs」合奏情境的回復量照新比例更新對應測試。 [after: 3.1, 3.2]
 
 ## 4. 驗收
 
