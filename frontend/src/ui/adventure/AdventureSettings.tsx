@@ -17,7 +17,7 @@ import "./AdventureSettings.css"
 type Props = {
   api: Pick<ApiClient, "updateSettings">
   character: CharacterVo
-  // 存設定前先把到現在為止的戰鬥結算完，回應由輪詢照常排進播放佇列
+  // 關閉時存設定前先把到現在為止的戰鬥結算完，回應由輪詢照常排進播放佇列
   settle: () => Promise<void>
   onCharacterChange: (character: CharacterVo) => void
   onClose: () => void
@@ -79,7 +79,7 @@ const Section = ({
   </div>
 )
 
-// 冒險設定：按一下就存（先結算、再送整份設定），失敗時退回按之前的值
+// 冒險設定：按 ＋／− 只改畫面，關閉時有改動才存一次（先結算、再送整份設定）；存失敗就不關，退回上次存好的值
 export const AdventureSettings = ({
   api,
   character,
@@ -87,31 +87,43 @@ export const AdventureSettings = ({
   onCharacterChange,
   onClose,
 }: Props) => {
-  const [settings, setSettings] = useState(character.settings)
+  const [saved] = useState(character.settings)
+  const [settings, setSettings] = useState(saved)
   const [failure, setFailure] = useState<string | null>(null)
   const feedback = useActionFeedback()
 
-  const save = async (next: Settings) => {
-    const before = settings
-    setSettings(next)
-    const outcome = await feedback.run(async () => {
-      await settle()
-      return api.updateSettings(next)
-    })
-    if (outcome.ok) {
-      setSettings(outcome.value.settings)
-      onCharacterChange(outcome.value)
+  const close = async () => {
+    const changed = (Object.keys(saved) as ThresholdKey[]).some(
+      (key) => settings[key] !== saved[key],
+    )
+    if (!changed) {
+      onClose()
       return
     }
-    setSettings(before)
+    const outcome = await feedback.run(async () => {
+      await settle()
+      return api.updateSettings(settings)
+    })
+    if (outcome.ok) {
+      onCharacterChange(outcome.value)
+      onClose()
+      return
+    }
+    setSettings(saved)
     setFailure(
       outcome.error instanceof ApiError ? settingsErrorMessage(outcome.error.reasons) : "連線失敗",
     )
   }
 
+  // 等回應時等待層擋住點擊，鍵盤由 unlessBusy 擋
+  const change = (next: Settings | null) =>
+    feedback.unlessBusy(() => {
+      if (next !== null) setSettings(next)
+    })
+
   return (
     <>
-      <AdventureSheet title="冒險設定" onClose={onClose}>
+      <AdventureSheet title="冒險設定" onClose={feedback.unlessBusy(() => void close())}>
         <div
           className="adventure-settings"
           style={
@@ -139,7 +151,7 @@ export const AdventureSettings = ({
                       className="adventure-settings__step"
                       aria-label={`${tag} 門檻減少`}
                       disabled={lower === null}
-                      onClick={() => lower !== null && void save(lower)}
+                      onClick={change(lower)}
                     >
                       {icon("M6 12h12")}
                     </button>
@@ -153,7 +165,7 @@ export const AdventureSettings = ({
                       className="adventure-settings__step"
                       aria-label={`${tag} 門檻增加`}
                       disabled={higher === null}
-                      onClick={() => higher !== null && void save(higher)}
+                      onClick={change(higher)}
                     >
                       {icon("M6 12h12M12 6v12")}
                     </button>
