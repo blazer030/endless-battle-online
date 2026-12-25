@@ -96,7 +96,7 @@ The 23 skills `skill-1065` to `skill-1087` SHALL exist in the official `skills.j
 
 The skill parts SHALL allow, for a monster as the caster and without any change to the rules of the parts, the uses below, each acting as the `skill-effects` and `skill-strikes` capabilities define it for any caster. Content that lists such a skill in `monster-skills.json` SHALL load.
 
-- A passive skill whose only effect is `ActsFirst`, listed with `rate` 100: the monster SHALL strike first in every round whatever the two agilities are, unless the character also has an `ActsFirst` in effect.
+- A passive skill whose only effect is `ActsFirst`, listed with `rate` 100: the monster SHALL strike first in every round whatever the two agilities are, unless the character also has an `ActsFirst` in effect. The `rate` of the row makes the skill one the monster casts again each round like its other skills, so each round's events carry the cast, and a round in which the monster is silenced — or in which the cast fails its roll because an effect lowered the monster's cast chance — SHALL fall back to the roll on the two agilities.
 - A `HitPointsBelow` condition beside the `Chance` condition: the monster SHALL cast the skill only while its hit points are below that share of its maximum.
 - A `Reflect` effect: while it lasts, every hit of the character that lands on the monster SHALL be followed by reflected damage on the character.
 - A `Cleanse` effect without a target: it SHALL remove that many reductions or lasting damages the character put on the monster.
@@ -107,6 +107,12 @@ The skill parts SHALL allow, for a monster as the caster and without any change 
 - **GIVEN** content built by the test with a monster of agility 1 whose `monster-skills.json` row names, at `rate` 100, a passive skill whose only effect is `ActsFirst`, and a character of agility 1000 without `ActsFirst`
 - **WHEN** a fight of several rounds is resolved
 - **THEN** the content loads, and in every round the monster's attack comes before the character's
+
+#### Scenario: Silence takes the passive away
+
+- **GIVEN** the same monster and character, and the character silences the monster for a round
+- **WHEN** that round is resolved
+- **THEN** the monster does not cast the passive and the first attacker is rolled on the two agilities, so the character of agility 1000 attacks first
 
 #### Scenario: A skill with a hit point condition waits
 

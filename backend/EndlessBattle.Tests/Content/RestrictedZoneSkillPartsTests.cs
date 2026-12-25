@@ -54,17 +54,30 @@ public class RestrictedZoneSkillPartsTests
         return rounds;
     }
 
+    private static IEnumerable<CombatSide> FirstAttackers(List<List<BattleEvent>> rounds) => rounds.Select(round => round.OfType<AttackEvent>().First().Attacker);
+
     // 規格「A monster with the passive strikes first」：怪物敏捷 1、角色 1000，每回合仍是怪物先出手；沒帶這招時是角色先
     [Fact]
     public void A_monster_with_the_passive_strikes_first()
     {
-        static IEnumerable<CombatSide> FirstAttackers(List<List<BattleEvent>> rounds) => rounds.Select(round => round.OfType<AttackEvent>().First().Attacker);
-
         var rounds = Rounds(Hero(agility: 1000), Wolf(agility: 1), Passive("""{"kind": "ActsFirst", "rounds": 0}"""));
 
         Assert.True(rounds.Count > 3);
         Assert.All(FirstAttackers(rounds), attacker => Assert.Equal(CombatSide.Monster, attacker));
         Assert.All(FirstAttackers(Rounds(Hero(agility: 1000), Wolf(agility: 1), [])), attacker => Assert.Equal(CombatSide.Player, attacker));
+    }
+
+    // 規格「Silence takes the passive away」：角色第 1 回合沉默怪物 1 回合，那一回合怪物放不出搶先、角色先出手；第 2 回合起又是怪物先
+    [Fact]
+    public void Silence_takes_the_passive_away()
+    {
+        var silence = new EquippedSkill(new SkillDefinition("silence", "沉默", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new SilenceEffect(100, 1)])]), 1, 1);
+
+        var rounds = Rounds(Hero(agility: 1000), Wolf(agility: 1), Passive("""{"kind": "ActsFirst", "rounds": 0}"""), silence).Take(4).ToList();
+
+        Assert.Equal([CombatSide.Player, CombatSide.Monster, CombatSide.Monster, CombatSide.Monster], FirstAttackers(rounds));
+        Assert.Equal([false, true, true, true], rounds.Select(round => round.Any(battleEvent => battleEvent is SkillEvent { SkillId: "wolf-skill" })));
     }
 
     // 規格「A skill with a hit point condition waits」：剩 80% 時不放，剩 40% 時放
