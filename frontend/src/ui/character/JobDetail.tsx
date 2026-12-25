@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react"
+import { Fragment, useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
 import {
   jobDetail,
@@ -89,7 +89,7 @@ const JobSkill = ({ card, open, onToggle }: SkillProps) => (
   </div>
 )
 
-// 熟練度獎勵五格：Lv、名稱（長的折兩行）、值；達到的格子亮
+// 熟練度獎勵五格：Lv、每筆獎勵的名稱（長的折兩行）與值；達到的格子亮
 const ProficiencyRewards = ({ cells }: { cells: readonly ProficiencyRewardCell[] }) => (
   <div className="job-rewards" role="group" aria-label="熟練度獎勵各級">
     {cells.map((cell) => (
@@ -97,16 +97,19 @@ const ProficiencyRewards = ({ cells }: { cells: readonly ProficiencyRewardCell[]
         key={cell.level}
         data-testid="proficiency-reward"
         data-reached={cell.reached || undefined}
-        data-sign={cell.positive ? "positive" : "negative"}
         className="job-rewards__cell"
       >
         <em>{cell.level}</em>
-        <i>
-          {cell.nameLines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </i>
-        <b>{cell.value}</b>
+        {cell.bonuses.map((bonus) => (
+          <Fragment key={bonus.nameLines.join("")}>
+            <i>
+              {bonus.nameLines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </i>
+            <b data-sign={bonus.positive ? "positive" : "negative"}>{bonus.value}</b>
+          </Fragment>
+        ))}
       </span>
     ))}
   </div>

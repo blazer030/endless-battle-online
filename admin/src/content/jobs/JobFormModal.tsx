@@ -46,8 +46,13 @@ type JobFormValues = {
   parentJobId: string
   proficiencyLevelCosts: number[]
   proficiencyRequirements: { jobId: string; level: number }[]
-  // 剛好五列，第 n 列是 Lv n 的等級獎勵
-  proficiencyLevelBonuses: { target: JobBonusTarget; kind: JobBonusKind; value: number }[]
+  // 照等級由小到大，一級可以有多列
+  proficiencyLevelBonuses: {
+    level: number
+    target: JobBonusTarget
+    kind: JobBonusKind
+    value: number
+  }[]
   // 空字串代表「無」
   masterySkillId: string
   statRequirements: { stat: ContentStatValue; minimum: number }[]
@@ -70,7 +75,8 @@ const blankJobValues: JobFormValues = {
   parentJobId: "",
   proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
   proficiencyRequirements: [],
-  proficiencyLevelBonuses: Array.from({ length: 5 }, () => ({
+  proficiencyLevelBonuses: Array.from({ length: 5 }, (_, index) => ({
+    level: index + 1,
     target: "Strength" as const,
     kind: "Flat" as const,
     value: 0,
@@ -124,10 +130,6 @@ const jobFromValues = (values: JobFormValues): JobVo => {
     ...values,
     id: values.id.trim(),
     parentJobId: values.parentJobId === "" ? null : values.parentJobId,
-    proficiencyLevelBonuses: values.proficiencyLevelBonuses.map((bonus, index) => ({
-      ...bonus,
-      level: index + 1,
-    })),
     masterySkillId: values.masterySkillId === "" ? null : values.masterySkillId,
     startingHealthPoints: firstTier ? values.startingHealthPoints : null,
     startingManaPoints: firstTier ? values.startingManaPoints : null,
@@ -135,7 +137,7 @@ const jobFromValues = (values: JobFormValues): JobVo => {
 }
 
 const levelCostLabels = ["Lv 1", "Lv 2", "Lv 3", "Lv 4", "Lv 5"] as const
-const requirementLevelChoices = levelCostLabels.map((label, index) => ({ value: index + 1, label }))
+const levelChoices = levelCostLabels.map((label, index) => ({ value: index + 1, label }))
 
 // 升到 Lv 1～5 各要的熟練度點數（不是累計值）
 function LevelCostInputs() {
@@ -190,7 +192,7 @@ function ProficiencyRequirementList({ choices }: { choices: ReturnType<typeof na
               <Form.Item name={[row.name, "level"]} noStyle>
                 <Select
                   aria-label={`條件等級 ${index + 1}`}
-                  options={requirementLevelChoices}
+                  options={levelChoices}
                   style={{ width: 90 }}
                 />
               </Form.Item>
@@ -356,47 +358,71 @@ function BonusList() {
   )
 }
 
-// 熟練度 Lv 1～5 各一列的等級獎勵；對象與方式的選項同職業補正
-function LevelBonusInputs() {
+// 熟練度獎勵：每列一個等級與獎勵，同一級可以有多列；改等級後照等級重排，列的順序就是存檔與 API 錯誤指的順序。
+// 對象與方式的選項同職業補正
+function LevelBonusList() {
+  const form = Form.useFormInstance<JobFormValues>()
+  const sortByLevel = () => {
+    const rows: JobFormValues["proficiencyLevelBonuses"] =
+      form.getFieldValue("proficiencyLevelBonuses")
+    form.setFieldValue(
+      "proficiencyLevelBonuses",
+      rows.toSorted((left, right) => left.level - right.level),
+    )
+  }
   return (
-    <section aria-label="熟練度獎勵">
-      <Form.Item label="熟練度獎勵">
-        {levelCostLabels.map((label, index) => (
-          <Space key={label} align="start" style={{ display: "flex", marginBottom: 8 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: "inline-block", width: 40, lineHeight: "32px" }}
-            >
-              {label}
-            </Typography.Text>
-            <Form.Item
-              name={["proficiencyLevelBonuses", index, "target"]}
-              style={{ marginBottom: 0 }}
-            >
-              <Select
-                aria-label={`等級獎勵對象 ${label}`}
-                virtual={false}
-                options={[...jobBonusTargets]}
-                style={{ width: 140 }}
+    <Form.List name="proficiencyLevelBonuses">
+      {(rows, { add, remove }, { errors }) => (
+        <Form.Item label="熟練度獎勵">
+          {rows.map((row, index) => (
+            <Space key={row.key} align="start" style={{ display: "flex", marginBottom: 8 }}>
+              <Form.Item name={[row.name, "level"]} style={{ marginBottom: 0 }}>
+                <Select
+                  aria-label={`等級獎勵等級 ${index + 1}`}
+                  options={levelChoices}
+                  onChange={sortByLevel}
+                  style={{ width: 90 }}
+                />
+              </Form.Item>
+              <Form.Item name={[row.name, "target"]} style={{ marginBottom: 0 }}>
+                <Select
+                  aria-label={`等級獎勵對象 ${index + 1}`}
+                  virtual={false}
+                  options={[...jobBonusTargets]}
+                  style={{ width: 140 }}
+                />
+              </Form.Item>
+              <BonusKindSelect
+                name={[row.name, "kind"]}
+                list="proficiencyLevelBonuses"
+                index={row.name}
+                label={`等級獎勵方式 ${index + 1}`}
               />
-            </Form.Item>
-            <BonusKindSelect
-              name={["proficiencyLevelBonuses", index, "kind"]}
-              list="proficiencyLevelBonuses"
-              index={index}
-              label={`等級獎勵方式 ${label}`}
-            />
-            <Form.Item
-              name={["proficiencyLevelBonuses", index, "value"]}
-              style={{ marginBottom: 0 }}
-              rules={[requiredNumber(`${label} 的值`)]}
-            >
-              <InputNumber aria-label={`等級獎勵值 ${label}`} precision={0} />
-            </Form.Item>
-          </Space>
-        ))}
-      </Form.Item>
-    </section>
+              <Form.Item
+                name={[row.name, "value"]}
+                style={{ marginBottom: 0 }}
+                rules={[requiredNumber("獎勵的值")]}
+              >
+                <InputNumber aria-label={`等級獎勵值 ${index + 1}`} precision={0} />
+              </Form.Item>
+              <Button
+                aria-label={`刪除等級獎勵 ${index + 1}`}
+                icon={<DeleteOutlined />}
+                onClick={() => remove(row.name)}
+              />
+            </Space>
+          ))}
+          <Button
+            onClick={() =>
+              add({ level: levelChoices.length, target: "Strength", kind: "Flat", value: null })
+            }
+          >
+            新增熟練度獎勵
+          </Button>
+          <Form.ErrorList errors={errors} />
+        </Form.Item>
+      )}
+    </Form.List>
   )
 }
 
@@ -653,7 +679,7 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
       <DamageSection />
       <CombatWeightsSection />
       <BonusList />
-      <LevelBonusInputs />
+      <LevelBonusList />
       <MasterySkillSelect />
     </>
   )
@@ -671,7 +697,7 @@ const combatWeightFieldOf = (apiField: string): NamePath | null => {
   return ["combatWeights", row.key, stat]
 }
 
-// API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上，權重標在那一格
+// API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上、缺等級標在整個清單，權重標在那一格
 const jobFieldNameOf = (apiField: string): NamePath | null => {
   if (apiField === "masterySkillId") return ["masterySkillId"]
   if (apiField === "damage.normalAttack") return ["damage", "normalAttack"]
@@ -679,7 +705,8 @@ const jobFieldNameOf = (apiField: string): NamePath | null => {
     return apiField.split(".")
   }
   if (apiField.startsWith("combatWeights.")) return combatWeightFieldOf(apiField)
-  const levelBonus = /^proficiencyLevelBonuses\[(\d)\]$/.exec(apiField)
+  if (apiField === "proficiencyLevelBonuses") return ["proficiencyLevelBonuses"]
+  const levelBonus = /^proficiencyLevelBonuses\[(\d+)\]$/.exec(apiField)
   return levelBonus === null ? null : ["proficiencyLevelBonuses", Number(levelBonus[1]), "value"]
 }
 

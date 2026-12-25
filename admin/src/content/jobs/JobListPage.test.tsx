@@ -351,23 +351,21 @@ describe("JobListPage", () => {
     expect(lastPut(calls).proficiencyLevelCosts).toEqual([3000, 6000, 9000, 13000, 18000])
   })
 
-  // 規格 admin-console「Saving level bonuses」：Lv 3 改成敏捷、百分比、3，其他四列不變
+  const strengthTen = (level: number) => ({ level, target: "Strength", kind: "Flat", value: 10 })
+
+  // 規格 admin-console「Saving level bonuses」：Lv 3 那一列改成敏捷、百分比，其他列不變
   it("JobForm_SavesLevelBonuses", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-6")
 
-    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 Lv 3" }), "敏捷")
-    await chooseOption(
-      within(dialog).getByRole("combobox", { name: "等級獎勵方式 Lv 3" }),
-      "百分比",
-    )
-    const value = within(dialog).getByRole("spinbutton", { name: "等級獎勵值 Lv 3" })
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 3" }), "敏捷")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵方式 3" }), "百分比")
+    const value = within(dialog).getByRole("spinbutton", { name: "等級獎勵值 3" })
     await userEvent.clear(value)
     await userEvent.type(value, "3")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
-    const strengthTen = (level: number) => ({ level, target: "Strength", kind: "Flat", value: 10 })
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
       strengthTen(1),
       strengthTen(2),
@@ -375,6 +373,53 @@ describe("JobListPage", () => {
       strengthTen(4),
       strengthTen(5),
     ])
+  })
+
+  // 「A refusal from the API for either field SHALL be shown at that field」：缺等級的錯誤沒有指哪一列，標在清單底下
+  it("JobForm_ShowsAMissingLevelAtTheLevelBonuses", async () => {
+    const message = "等級獎勵必須每個等級都有，缺 Lv 5"
+    renderJobs({
+      "PUT /admin/content/jobs/job-6": respond(400, { field: "proficiencyLevelBonuses", message }),
+    })
+    const dialog = await openEdit("job-6")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除等級獎勵 5" }))
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    const add = within(dialog).getByRole("button", { name: "新增熟練度獎勵" })
+    await waitFor(() => expect(add.closest(".ant-form-item")).toHaveTextContent(message))
+  })
+
+  // 規格 admin-console「Adding a second bonus to a level」：新增一列 Lv 5 智力 +2%，送出六筆、最後兩筆是 Lv 5
+  it("JobForm_AddsASecondBonusToALevel", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增熟練度獎勵" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵等級 6" }), "Lv 5")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 6" }), "智力")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵方式 6" }), "百分比")
+    await userEvent.type(within(dialog).getByRole("spinbutton", { name: "等級獎勵值 6" }), "2")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
+      ...[1, 2, 3, 4, 5].map(strengthTen),
+      { level: 5, target: "Intelligence", kind: "Percent", value: 2 },
+    ])
+  })
+
+  // 同一條需求「in ascending order of level」：把第一列改成 Lv 5 再存，照等級排；刪掉的列不送
+  it("JobForm_SavesLevelBonusesInOrderOfLevel", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除等級獎勵 5" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵等級 1" }), "Lv 5")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).proficiencyLevelBonuses).toEqual([2, 3, 4, 5].map(strengthTen))
   })
 
   // 規格 admin-console「Clearing the mastery skill」：選「無」存成 null；選單列出內容裡的技能名稱
@@ -397,7 +442,7 @@ describe("JobListPage", () => {
   // API 拒絕時，錯誤顯示在對應的欄位底下
   it.each([
     ["masterySkillId", "奧義 skill-2 不能列在 job-skills", "奧義"],
-    ["proficiencyLevelBonuses[1]", "Lv 2 的值不能是 0", "等級獎勵值 Lv 2"],
+    ["proficiencyLevelBonuses[1]", "等級獎勵第 2 筆的值不能是 0", "等級獎勵值 2"],
   ])("JobForm_ShowsTheRefusalOf %s At The Field", async (field, message, label) => {
     renderJobs({
       "PUT /admin/content/jobs/job-6": respond(400, { field, message }),
@@ -472,8 +517,8 @@ describe("JobListPage", () => {
     await userEvent.type(within(dialog).getByLabelText("名稱"), "新職業")
     await userEvent.type(within(dialog).getByLabelText("起始 HP"), "300")
     await userEvent.type(within(dialog).getByLabelText("起始 SP"), "50")
-    for (const label of ["Lv 1", "Lv 2", "Lv 3", "Lv 4", "Lv 5"]) {
-      const value = within(dialog).getByLabelText(`等級獎勵值 ${label}`)
+    for (const row of [1, 2, 3, 4, 5]) {
+      const value = within(dialog).getByLabelText(`等級獎勵值 ${row}`)
       await userEvent.clear(value)
       await userEvent.type(value, "5")
     }

@@ -1190,7 +1190,7 @@
   color: var(--job-bonus-positive);
 }
 
-.job-rewards__cell[data-reached][data-sign="negative"] b {
+.job-rewards__cell[data-reached] b[data-sign="negative"] {
   color: var(--job-bonus-negative);
 }
 

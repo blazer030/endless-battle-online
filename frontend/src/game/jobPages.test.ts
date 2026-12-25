@@ -524,10 +524,8 @@ describe("jobDetail 熟練度獎勵", () => {
     expect(detail.proficiencyRewards).toEqual(
       [1, 2, 3, 4, 5].map((level) => ({
         level: `Lv ${level}`,
-        nameLines: ["力量"],
-        value: "+10",
-        positive: true,
         reached: level <= 3,
+        bonuses: [{ nameLines: ["力量"], value: "+10", positive: true }],
       })),
     )
     expect(detail.mastery).toEqual({
@@ -565,6 +563,29 @@ describe("jobDetail 熟練度獎勵", () => {
     expect(detail.mastery).toBeNull()
   })
 
+  // 規格「A level with two bonuses」：仍是五格，Lv 5 那格照回應的順序有兩組名稱與值
+  it("一級兩筆：同一格列出兩筆", () => {
+    const detail = detailOf(
+      makeJobChoice({
+        proficiencyLevelBonuses: [
+          ...strengthTen(5).slice(0, 4),
+          { target: "Strength", kind: "Percent", value: 2, level: 5, reached: true },
+          { target: "Intelligence", kind: "Percent", value: 2, level: 5, reached: true },
+        ],
+      }),
+    )
+
+    expect(detail.proficiencyRewards).toHaveLength(5)
+    expect(detail.proficiencyRewards[4]).toEqual({
+      level: "Lv 5",
+      reached: true,
+      bonuses: [
+        { nameLines: ["力量"], value: "+2%", positive: true },
+        { nameLines: ["智力"], value: "+2%", positive: true },
+      ],
+    })
+  })
+
   // Example「cell text」：超過四個字的名稱四字後折行
   it.each([
     ["Strength", "Flat", 10, ["力量"], "+10", true],
@@ -580,10 +601,8 @@ describe("jobDetail 熟練度獎勵", () => {
 
     expect(detail.proficiencyRewards[0]).toEqual({
       level: "Lv 1",
-      nameLines,
-      value: text,
-      positive,
       reached: false,
+      bonuses: [{ nameLines, value: text, positive }],
     })
   })
 })

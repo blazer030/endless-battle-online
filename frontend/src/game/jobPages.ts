@@ -204,12 +204,17 @@ export type JobPath =
       readonly parent: JobRow | null
     }
 
-export type ProficiencyRewardCell = {
-  readonly level: string
+export type ProficiencyReward = {
   readonly nameLines: readonly string[]
   readonly value: string
   readonly positive: boolean
+}
+
+// 一級一格，那一級有幾筆獎勵就列幾筆
+export type ProficiencyRewardCell = {
+  readonly level: string
   readonly reached: boolean
+  readonly bonuses: readonly ProficiencyReward[]
 }
 
 export type MasteryCard = {
@@ -287,13 +292,21 @@ const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({
 // 名稱超過四個字時四字後折行（異常狀態／抵抗）
 const nameLinesOf = (name: string) => (name.length > 4 ? [name.slice(0, 4), name.slice(4)] : [name])
 
-const proficiencyRewardOf = (bonus: JobLevelBonus): ProficiencyRewardCell => ({
-  level: `Lv ${bonus.level}`,
+const proficiencyRewardOf = (bonus: JobLevelBonus): ProficiencyReward => ({
   nameLines: nameLinesOf(jobBonusLabels[bonus.target]),
   value: jobBonusText(bonus),
   positive: bonus.value > 0,
-  reached: bonus.reached,
 })
+
+const proficiencyRewardCells = (bonuses: readonly JobLevelBonus[]): ProficiencyRewardCell[] =>
+  [...new Set(bonuses.map(({ level }) => level))].map((level) => {
+    const ofLevel = bonuses.filter((bonus) => bonus.level === level)
+    return {
+      level: `Lv ${level}`,
+      reached: ofLevel.every(({ reached }) => reached),
+      bonuses: ofLevel.map(proficiencyRewardOf),
+    }
+  })
 
 const masteryCardOf = (skill: JobMasterySkill): MasteryCard => ({
   id: skill.id,
@@ -335,7 +348,7 @@ export const jobDetail = (
     growth: growthCells(job, "–"),
     bonuses: jobBonusCells(job.bonuses),
     button: buttonOf(job, conditions.filter((condition) => !condition.met).length),
-    proficiencyRewards: job.proficiencyLevelBonuses.map(proficiencyRewardOf),
+    proficiencyRewards: proficiencyRewardCells(job.proficiencyLevelBonuses),
     mastery: job.masterySkill === null ? null : masteryCardOf(job.masterySkill),
     skills: job.skills.map(skillCardOf),
     path:
