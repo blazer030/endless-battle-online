@@ -91,7 +91,10 @@ for (let i = 0; i < args.length; ) {
       fs.writeFileSync(file, JSON.stringify({ user: "uxaudit" + randomBytes(3).toString("hex"), pass: randomBytes(9).toString("base64url") + "aA1!" }), { mode: 0o600 })
     }
     const cred = JSON.parse(fs.readFileSync(file, "utf8"))
-    await evaluate(`document.querySelectorAll('input')[${n}].focus()`); await sleep(150)
+    // 密碼只填進可用的密碼欄、帳號不填進密碼欄，而且要確定焦點真的在那一欄，否則不填（避免密碼出現在看得見的欄位與截圖裡）
+    const focused = await evaluate(`(() => { const e = document.querySelectorAll('input')[${n}]; if (!e || e.disabled || (e.type === 'password') !== ${which === "pass"}) return false; e.focus(); return document.activeElement === e })()`)
+    if (focused !== true) { console.log(`FILL 失敗：第 ${n} 個 input 不是可用的${which === "pass" ? "密碼" : "帳號"}欄`); process.exit(1) }
+    await sleep(150)
     await send("Input.insertText", { text: cred[which] }); await sleep(150)
   }
   else if (cmd === "list") {

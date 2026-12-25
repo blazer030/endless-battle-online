@@ -4,7 +4,7 @@
 
 The settings gear SHALL open the "冒險設定" sheet with five thresholds: 自動用藥 HP and SP, 自動住宿 HP and SP, and 逃跑 HP. Each threshold SHALL have a minus and a plus button that change it by 5, snapping a value that is not a multiple of 5 to the next multiple in that direction, within −1 to 100 for the potion and rest thresholds (the step below 0 is −1, and the step above −1 is 0) and 0 to 100 for the escape threshold. The value SHALL read "N%" except: −1 reads "略過"; a potion threshold of 0 reads "不用藥" and of 100 reads "未滿"; an escape threshold of 0 reads "不逃跑". The sheet SHALL NOT offer an attack method. The sheet SHALL have no save button, no unsaved marker and no explanatory text.
 
-A press SHALL change the shown value at once and SHALL NOT send any request. Closing the sheet (the × button or the dark area outside it) SHALL save once when any of the five shown values differs from the values saved when the sheet opened: the screen SHALL first request an advance so the battles up to that moment are queued for playing, then send the whole settings with the shown values, and the sheet SHALL stay on screen until the answer arrives. On success the sheet SHALL close. On failure the sheet SHALL stay open, every threshold SHALL return to the last saved value and the failure popup SHALL show. Closing the sheet when no shown value differs SHALL close it at once without any request. The rest thresholds are the same setting the inn screen edits.
+A press SHALL change the shown value at once and SHALL NOT send any request. Closing the sheet (the × button or the dark area outside it) SHALL save once when any of the five shown values differs from the values saved when the sheet opened: the screen SHALL first request an advance so the battles up to that moment are queued for playing, then send the whole settings with the shown values, and the sheet SHALL stay on screen until the answer arrives. On success the sheet SHALL close. On failure the sheet SHALL stay open, every threshold SHALL return to the last saved value and the failure popup SHALL show. Closing the sheet when no shown value differs SHALL close it at once without any request. While the sheet is open, no control behind it (the location bar, the town button, the skill slots, the settings gear) SHALL be operable by pointer or by keyboard, so the sheet can only be left through its own close controls. The rest thresholds are the same setting the inn screen edits.
 
 #### Scenario: Stepping a threshold
 
@@ -46,6 +46,11 @@ A press SHALL change the shown value at once and SHALL NOT send any request. Clo
 
 - **WHEN** the player presses plus then minus on 自動住宿 HP at 30 and clicks the dark area outside the sheet
 - **THEN** the sheet closes at once, no advance is requested and no settings are sent
+
+#### Scenario: The controls behind the sheet cannot discard a change
+
+- **WHEN** the player steps 自動住宿 HP from 30 to 35 and, without closing the sheet, moves keyboard focus with Tab and presses Enter
+- **THEN** focus never reaches the location bar, the town button or a skill slot, the sheet is still open and 自動住宿 HP still reads "35%"
 
 #### Scenario: A failed save reverts
 
