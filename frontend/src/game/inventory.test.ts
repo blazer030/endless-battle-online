@@ -269,11 +269,11 @@ describe("isUsable", () => {
     expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(true)
   })
 
-  // 規格 Item details：留下來的三本心得書是材料，不能使用
-  it("材料心得書不能從背包使用", () => {
-    expect(
-      isUsable(makeItem({ category: "Material", consumable: "None", name: "舞者心得書" })),
-    ).toBe(false)
+  // 規格 bag-screen「A material」：材料不能使用
+  it("材料不能從背包使用", () => {
+    expect(isUsable(makeItem({ category: "Material", consumable: "None", name: "木材" }))).toBe(
+      false,
+    )
   })
 
   // 擴充券要在分類最後的「＋」格用，不從「使用」
