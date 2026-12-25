@@ -10,8 +10,14 @@ import {
 import { jobBonusCells, jobBonusLabels, jobBonusText, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
-import { detailLabels, portraitOffset } from "./characterScreen"
+import { portraitOffset } from "./characterScreen"
 import { proficiencyGauge, proficiencyLevelText, type ProficiencyGauge } from "./proficiency"
+import {
+  milestoneLevels,
+  skillInformation,
+  skillInformationWithAdditions,
+  type SkillInformation,
+} from "./skillInformation"
 import type { JobChoiceSkill, JobChoiceVo, JobLevelBonus, JobMasterySkill } from "./skillOverview"
 import { jobReasonText, prerequisiteText } from "./skills"
 import { statLabel } from "./stats"
@@ -171,12 +177,6 @@ export const jobSealKey = (job: JobChoiceVo, jobs: readonly JobChoiceVo[]) => {
   return ancestor.id
 }
 
-export type JobSkillLine = {
-  readonly level: number
-  readonly text: string
-  readonly current: boolean
-}
-
 export type JobSkillCard = {
   readonly id: string
   readonly name: string
@@ -186,7 +186,12 @@ export type JobSkillCard = {
   readonly levelText: string
   readonly description: string
   readonly prerequisite: string | null
-  readonly lines: readonly JobSkillLine[]
+  // 等級條一開始停的等級：目前等級，沒學過是 1
+  readonly startLevel: number
+  // 第 N 級在 N - 1，只標比前一級多出來的
+  readonly levels: readonly SkillInformation[]
+  // 等級條上標出來的等級
+  readonly milestones: readonly number[]
 }
 
 export type JobButton = {
@@ -226,7 +231,7 @@ export type MasteryCard = {
   readonly statusText: string
   readonly mastered: boolean
   readonly description: string
-  readonly rows: readonly { readonly label: string; readonly text: string }[]
+  readonly information: SkillInformation
 }
 
 export type JobDetail = {
@@ -282,11 +287,13 @@ const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({
     skill.prerequisite === null
       ? null
       : prerequisiteText(skill.prerequisite.name, skill.prerequisite.level),
-  lines: skill.levels.map((level) => ({
-    level: level.level,
-    text: level.rows.map((row) => row.text).join("｜"),
-    current: level.level === skill.level,
-  })),
+  startLevel: Math.max(1, skill.level),
+  levels: skill.levels.map(({ rows }, index) =>
+    index === 0
+      ? skillInformation(rows)
+      : skillInformationWithAdditions(rows, skill.levels[index - 1].rows),
+  ),
+  milestones: milestoneLevels(skill.levels),
 })
 
 // 名稱超過四個字時四字後折行（異常狀態／抵抗）
@@ -317,7 +324,7 @@ const masteryCardOf = (skill: JobMasterySkill): MasteryCard => ({
   statusText: skill.mastered ? "已習得" : "未習得・熟練度 Lv Max",
   mastered: skill.mastered,
   description: skill.description,
-  rows: skill.rows.map((row) => ({ label: detailLabels[row.kind], text: row.text })),
+  information: skillInformation(skill.rows),
 })
 
 const buttonOf = (job: JobChoiceVo, unmet: number): JobButton => {

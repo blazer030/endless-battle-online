@@ -1072,53 +1072,22 @@
 }
 
 .job-skill__more-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-height: 0;
   overflow: hidden;
   padding: 0 12px;
 }
 
 .job-skill--open .job-skill__more-inner {
-  padding-bottom: 10px;
+  padding-bottom: 12px;
 }
 
 .job-skill__prerequisite {
-  margin: 0 0 2px;
+  margin: 0;
   font-size: 12px;
   color: var(--job-prerequisite);
-}
-
-.job-skill__levels {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.job-skill__level-line {
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 8px;
-  padding: 6px 0;
-  border-top: 1px dashed rgb(var(--job-rim-rgb) / 0.28);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--job-frame-soft);
-}
-
-.job-skill__level-line b {
-  font-family: var(--font-number);
-  font-size: 12px;
-  color: var(--job-english);
-}
-
-.job-skill__level--current {
-  color: var(--job-level-current);
-}
-
-.job-skill__level--current b {
-  color: var(--job-level-current-number);
 }
 
 /* 熟練度獎勵：同成長與補正的深色金框卡，五欄、五格同高；各格一筆時值貼底，有格子多筆時靠上 */
@@ -1199,18 +1168,17 @@
   color: var(--job-bonus-negative);
 }
 
-/* 奧義卡：不能展開，數值列一直顯示 */
+/* 奧義卡：不能展開，資訊一直顯示 */
 .job-mastery {
   margin-top: 8px;
-  padding-bottom: 6px;
 }
 
 .job-mastery__head {
   cursor: default;
 }
 
-.job-mastery__rows {
-  padding: 0 12px;
+.job-mastery__information {
+  padding: 0 12px 11px;
 }
 
 .job-mastery__got {

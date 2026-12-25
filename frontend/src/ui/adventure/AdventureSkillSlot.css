@@ -1,7 +1,7 @@
-/* 技能欄位：深色金框卡，目前這一格是金邊、右邊「卸下」；候選卡依職業分組 */
+/* 技能欄位：深色金框卡，目前這一格是金邊、名稱那一行右端「卸下」；候選卡依職業分組 */
 .adventure-skill-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   box-sizing: border-box;
@@ -67,13 +67,19 @@ button.adventure-skill-card:not(:disabled):active {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
 }
 
 .adventure-skill-card__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 7px;
+  min-height: 22px;
+}
+
+/* 目前這一格：有沒有「卸下」都一樣高 */
+.adventure-skill-card--current .adventure-skill-card__head {
+  min-height: 32px;
 }
 
 .adventure-skill-card__head b {
@@ -91,14 +97,21 @@ button.adventure-skill-card:not(:disabled):active {
     0 2px 4px rgb(var(--shade-rgb) / 0.3);
 }
 
-.adventure-skill-card__mastery {
-  align-self: center;
-}
-
 .adventure-skill-card__head small {
   font-family: var(--font-number);
   font-size: 11px;
   color: var(--adventure-skill-card-soft);
+}
+
+.adventure-skill-card__role {
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  color: var(--job-active-text);
+  background: rgb(var(--job-active-rgb) / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(var(--job-active-ring-rgb) / 0.45);
 }
 
 .adventure-skill-card__where {
@@ -112,19 +125,9 @@ button.adventure-skill-card:not(:disabled):active {
   background: var(--adventure-skill-card-where);
 }
 
-.adventure-skill-card__description {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--adventure-skill-card-description);
-}
-
-.adventure-skill-card__rows {
-  font-size: 11px;
-  color: var(--adventure-skill-card-soft);
-}
-
 .popup__button.adventure-skill-card__unequip {
   flex: 0 0 auto;
+  margin-left: auto;
   min-height: 32px;
   padding: 0 12px;
   font-size: 13px;

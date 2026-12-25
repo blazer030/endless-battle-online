@@ -11,6 +11,8 @@ import { hasContentArt } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
+import { SkillInformation } from "../skills/SkillInformation"
+import { SkillLevelSlider } from "../skills/SkillLevelSlider"
 import { JobBar, JobRowButton } from "./JobRowButton"
 import "../Mastery.css"
 
@@ -34,60 +36,66 @@ type Props = {
 
 type SkillProps = { card: JobSkillCard; open: boolean; onToggle: () => void }
 
-// 職業技能卡：點開列 Lv 1～最高每一級的數值，目前等級那行亮；有前置技能的寫在最上面
-const JobSkill = ({ card, open, onToggle }: SkillProps) => (
-  <div className={`job-skill${open ? " job-skill--open" : ""}`}>
-    <button
-      type="button"
-      className="job-skill__toggle"
-      aria-label={card.name}
-      aria-expanded={open}
-      onClick={onToggle}
-    >
-      <span
-        className={`job-skill__disc job-skill__disc--${card.slotType === "Active" ? "active" : "passive"}`}
+// 職業技能卡：點開用等級條選一級，只列那一級的資訊；有前置技能的寫在最上面
+const JobSkill = ({ card, open, onToggle }: SkillProps) => {
+  const [level, setLevel] = useState(card.startLevel)
+  // 每次展開都從目前等級開始
+  const toggle = () => {
+    if (!open) setLevel(card.startLevel)
+    onToggle()
+  }
+  return (
+    <div className={`job-skill${open ? " job-skill--open" : ""}`}>
+      <button
+        type="button"
+        className="job-skill__toggle"
+        aria-label={card.name}
+        aria-expanded={open}
+        onClick={toggle}
       >
-        <ContentImage category="skills" assetKey={card.icon ?? card.id} alt="" />
-      </span>
-      <span className="job-skill__body">
-        <span className="job-skill__head">
-          <b>{card.name}</b>
-          <span
-            className={`job-skill__badge job-skill__badge--${card.slotType === "Active" ? "active" : "passive"}`}
-          >
-            {card.typeLabel}
-          </span>
+        <span
+          className={`job-skill__disc job-skill__disc--${card.slotType === "Active" ? "active" : "passive"}`}
+        >
+          <ContentImage category="skills" assetKey={card.icon ?? card.id} alt="" />
         </span>
-        <span className="job-skill__level">{card.levelText}</span>
-        <span className="job-skill__description">{card.description}</span>
-      </span>
-      <span className="job-skill__caret" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </span>
-    </button>
-    <div className="job-skill__more" aria-hidden={!open || undefined} inert={!open}>
-      <div className="job-skill__more-inner">
-        {card.prerequisite !== null && (
-          <p className="job-skill__prerequisite">{card.prerequisite}</p>
-        )}
-        <ol className="job-skill__levels" aria-label={`${card.name}每級數值`}>
-          {card.lines.map((line) => (
-            <li
-              key={line.level}
-              aria-label={`Lv ${line.level}`}
-              className={`job-skill__level-line${line.current ? " job-skill__level--current" : ""}`}
+        <span className="job-skill__body">
+          <span className="job-skill__head">
+            <b>{card.name}</b>
+            <span
+              className={`job-skill__badge job-skill__badge--${card.slotType === "Active" ? "active" : "passive"}`}
             >
-              <b>Lv {line.level}</b>
-              <span>{line.text}</span>
-            </li>
-          ))}
-        </ol>
+              {card.typeLabel}
+            </span>
+          </span>
+          <span className="job-skill__level">{card.levelText}</span>
+          <span className="job-skill__description">{card.description}</span>
+        </span>
+        <span className="job-skill__caret" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+      </button>
+      <div className="job-skill__more" aria-hidden={!open || undefined} inert={!open}>
+        <div className="job-skill__more-inner">
+          {card.prerequisite !== null && (
+            <p className="job-skill__prerequisite">{card.prerequisite}</p>
+          )}
+          {card.levels.length > 1 && (
+            <SkillLevelSlider
+              skillName={card.name}
+              level={level}
+              maxLevel={card.levels.length}
+              milestones={card.milestones}
+              onChange={setLevel}
+            />
+          )}
+          <SkillInformation information={card.levels[level - 1] ?? card.levels[0]} dark />
+        </div>
       </div>
     </div>
-  </div>
-)
+  )
+}
 
 // 熟練度獎勵五格：Lv、每筆獎勵的名稱（長的折兩行）與值；達到的格子亮
 const ProficiencyRewards = ({ cells }: { cells: readonly ProficiencyRewardCell[] }) => (
@@ -144,14 +152,9 @@ const MasterySkillCard = ({ card }: { card: MasteryCard }) => (
         <span className="job-skill__description">{card.description}</span>
       </span>
     </div>
-    <ul className="job-skill__levels job-mastery__rows" aria-label={`${card.name}數值`}>
-      {card.rows.map((row) => (
-        <li key={row.label} className="job-skill__level-line">
-          <b>{row.label}</b>
-          <span>{row.text}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="job-mastery__information">
+      <SkillInformation information={card.information} dark />
+    </div>
   </div>
 )
 

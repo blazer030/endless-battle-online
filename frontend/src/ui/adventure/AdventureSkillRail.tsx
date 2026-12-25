@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
 import { LongPressMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
+import { SkillInformation } from "../skills/SkillInformation"
 
 type Props = {
   seals: RailSeal[]
@@ -103,8 +104,8 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
           role="tooltip"
           style={{ "--tip-center": `${tip.center}px` } as CSSProperties}
         >
-          {`${tooltip.name}  ${tooltip.level}`}
-          <small>{tooltip.condition}</small>
+          <b>{`${tooltip.name}  ${tooltip.level}`}</b>
+          <SkillInformation information={tooltip.information} dark />
         </span>
       )}
     </div>

@@ -1,8 +1,9 @@
 import { useState } from "react"
-import { jobSwitcher, skillCard, type DetailLine } from "../../game/characterScreen"
+import { jobSwitcher, skillCard } from "../../game/characterScreen"
 import type { LearnableSkill, SkillJob } from "../../game/skillOverview"
 import { LearnConditionText } from "../../game/skills"
 import { ContentImage } from "../ContentImage"
+import { SkillInformation } from "../skills/SkillInformation"
 import "../Mastery.css"
 
 type Props = {
@@ -12,35 +13,11 @@ type Props = {
 }
 
 const Pips = ({ pips }: { pips: readonly boolean[] }) => (
-  <span className="skill-pips" aria-hidden="true">
+  <span className={`skill-pips${pips.length > 10 ? " skill-pips--small" : ""}`} aria-hidden="true">
     {pips.map((lit, index) => (
       <i key={index} className={lit ? "skill-pips__lit" : undefined} />
     ))}
   </span>
-)
-
-const Column = ({
-  title,
-  rows,
-  className = "",
-}: {
-  title: string | null
-  rows: readonly DetailLine[] | null
-  className?: string
-}) => (
-  <div className={`skill-card__column ${className}`}>
-    {title !== null && <h4>{title}</h4>}
-    {rows === null ? (
-      <div className="skill-card__none">尚未學習</div>
-    ) : (
-      rows.map((row) => (
-        <div key={row.label} className="skill-card__row">
-          <span>{row.label}</span>
-          <b className={row.changed ? "skill-card__value--changed" : undefined}>{row.text}</b>
-        </div>
-      ))
-    )}
-  </div>
 )
 
 const SkillCardView = ({
@@ -56,7 +33,6 @@ const SkillCardView = ({
 }) => {
   const card = skillCard(skill)
   const { footer } = card
-  const atMax = footer.kind === "max"
   return (
     <div className={`skill-card${open ? " skill-card--open" : ""}`}>
       <button type="button" className="skill-card__top" aria-expanded={open} onClick={onToggle}>
@@ -92,30 +68,14 @@ const SkillCardView = ({
       </button>
       {open && (
         <div className="skill-card__detail">
-          <div
-            className={`skill-card__columns${atMax || card.mastery ? " skill-card__columns--one" : ""}`}
-          >
-            {card.mastery ? (
-              <Column title={null} rows={card.currentRows} />
-            ) : atMax ? (
-              <Column
-                title={`目前 Lv ${skill.level}（最高）`}
-                rows={card.currentRows}
-                className="skill-card__column--max"
-              />
-            ) : (
-              <>
-                <Column
-                  title={skill.level === 0 ? "目前" : `目前 Lv ${skill.level}`}
-                  rows={card.currentRows}
-                />
-                <Column
-                  title={`下一級 Lv ${skill.level + 1}`}
-                  rows={card.nextRows}
-                  className="skill-card__column--next"
-                />
-              </>
+          <div className="skill-card__information">
+            {card.heading !== null && (
+              <h4>
+                {card.heading.from !== null && `${card.heading.from} → `}
+                <b>{card.heading.to}</b>
+              </h4>
             )}
+            <SkillInformation information={card.information} />
           </div>
           {footer.kind !== "none" && (
             <div className="skill-card__foot">

@@ -2,10 +2,11 @@ import type { LearnedPopup as LearnedPopupData } from "../../game/characterScree
 import type { LearnableSkill } from "../../game/skillOverview"
 import { ContentImage } from "../ContentImage"
 import { Popup } from "../feedback/Popup"
+import { SkillInformation } from "../skills/SkillInformation"
 
 type Props = { popup: LearnedPopupData; skill: LearnableSkill; onClose: () => void }
 
-// 升級成功／習得成功：技能圖示（滿級加「精通」章）、名字、等級、菱形、新等級的數值（跟上一級不同的綠字）
+// 升級成功／習得成功：技能圖示（滿級加「精通」章）、名字、等級、菱形、新等級的資訊（跟上一級比）
 export const LearnedPopup = ({ popup, skill, onClose }: Props) => (
   <Popup label={popup.title} className="learned-popup popup--certificate" onClose={onClose}>
     <h3 className="learned-popup__title">
@@ -35,13 +36,8 @@ export const LearnedPopup = ({ popup, skill, onClose }: Props) => (
         <i key={index} className={lit ? "skill-pips__lit" : undefined} />
       ))}
     </span>
-    <div className="learned-popup__rows">
-      {popup.rows.map((row) => (
-        <div key={row.label} className="skill-card__row">
-          <span>{row.label}</span>
-          <b className={row.changed ? "skill-card__value--changed" : undefined}>{row.text}</b>
-        </div>
-      ))}
+    <div className="learned-popup__information">
+      <SkillInformation information={popup.information} />
     </div>
   </Popup>
 )

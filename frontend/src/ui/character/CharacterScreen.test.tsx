@@ -950,21 +950,94 @@ test("DetailProficiencyAtLevelFive", async () => {
   expect(detail.querySelector(".job-bar--max")).not.toBeNull()
 })
 
-// 規格「Skill levels」
-test("ExpandingASkillShowsEveryLevel", async () => {
-  await renderCharacter()
+// 鐵壁：五級，Lv 5 多一條效果；沒有第一行
+const ironWall = (level: number) =>
+  burstChoiceSkill({
+    id: "skill-702",
+    name: "鐵壁",
+    slotType: "Passive",
+    maxLevel: 5,
+    level,
+    levels: [-2, -3, -4, -6, -8].map((percent, index) => ({
+      level: index + 1,
+      rows: [
+        { kind: "Trigger", text: "常駐" },
+        { kind: "Effect", text: `受到的物理傷害 ${percent}%` },
+        ...(index === 4
+          ? [{ kind: "Effect" as const, text: "HP 低於 30% 時 受到的物理傷害 -8%" }]
+          : []),
+      ],
+    })),
+  })
+const openIronWall = async (level: number) => {
+  const skills = { "job-6": [ironWall(level)] }
+  await renderCharacter({
+    api: createCharacterApi({ getJobs: vi.fn().mockResolvedValue(jobChoices({ skills })) }),
+  })
   openDetailOf("戰士")
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "鐵壁" }))
+}
+const levelSlider = () => within(jobDetailRegion()).getByRole("slider", { name: "鐵壁等級" })
+const effectLines = () =>
+  within(jobDetailRegion())
+    .getAllByTestId("skill-effect")
+    .map((line) => line.textContent)
 
-  const toggle = within(jobDetailRegion()).getByRole("button", { name: "爆氣" })
-  expect(toggle).toHaveTextContent("Lv 6 / 10")
-  fireEvent.click(toggle)
+// 規格「Skill levels」
+test("JobDetail_SliderStartsOnTheCurrentLevel", async () => {
+  await openIronWall(4)
 
-  expect(toggle).toHaveAttribute("aria-expanded", "true")
-  const levels = within(jobDetailRegion()).getAllByRole("listitem", { name: /^Lv \d+$/ })
-  expect(levels).toHaveLength(10)
-  expect(levels.filter((level) => level.classList.contains("job-skill__level--current"))).toEqual([
-    levels[5],
+  expect(levelSlider()).toHaveValue("4")
+  expect(levelSlider()).toHaveAttribute("aria-valuetext", "Lv 4 / 5")
+  expect(effectLines()).toEqual(["受到的物理傷害 -6%"])
+  const numbers = within(jobDetailRegion()).getByTestId("level-numbers")
+  expect([...numbers.children].map((number) => number.textContent)).toEqual(["1", "5"])
+  const dots = within(jobDetailRegion()).getAllByTestId("level-dot")
+  expect(dots.map((dot) => dot.dataset.milestone !== undefined)).toEqual([
+    false,
+    false,
+    false,
+    false,
+    true,
   ])
+})
+
+// 規格「Moving the slider」；收合再展開回到目前等級
+test("JobDetail_MovingTheSlider", async () => {
+  await openIronWall(4)
+
+  fireEvent.change(levelSlider(), { target: { value: "5" } })
+
+  expect(levelSlider()).toHaveAttribute("aria-valuetext", "Lv 5 / 5")
+  expect(effectLines()).toEqual(["受到的物理傷害 -8%", "新HP 低於 30% 時 受到的物理傷害 -8%"])
+
+  const toggle = within(jobDetailRegion()).getByRole("button", { name: "鐵壁" })
+  fireEvent.click(toggle)
+  fireEvent.click(toggle)
+  expect(levelSlider()).toHaveValue("4")
+})
+
+// 規格「A skill not learned starts on level 1」
+test("JobDetail_AnUnlearnedSkillStartsOnLevelOne", async () => {
+  await openIronWall(0)
+
+  expect(levelSlider()).toHaveValue("1")
+  expect(effectLines()).toEqual(["受到的物理傷害 -2%"])
+})
+
+// 只有一級的技能沒有等級條
+test("JobDetail_AOneLevelSkillHasNoSlider", async () => {
+  const oneLevel = { ...ironWall(1), maxLevel: 1, levels: ironWall(1).levels.slice(0, 1) }
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ skills: { "job-6": [oneLevel] } })),
+    }),
+  })
+  openDetailOf("戰士")
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "鐵壁" }))
+
+  expect(within(jobDetailRegion()).queryByRole("slider")).toBeNull()
+  expect(effectLines()).toEqual(["受到的物理傷害 -2%"])
 })
 
 // 「職業列表」回到列表，停在該職業的 Class
@@ -1341,31 +1414,27 @@ test("HexerSkillsWithoutIconsShowPlaceholders", async () => {
   }
 })
 
-// 規格 battle-turn-flow「Skill level detail rows」：明細第一列是類型，列名「類型」
-test("SkillsPage_ShowsTheRoleRow", async () => {
-  const warrior = warriorJob()
-  const combo = learnableSkill({
-    id: "skill-21",
-    name: "連擊",
-    rows: [{ kind: "Role", text: "攻擊" }, ...rows("機率 40%", "SP 8", "物理連擊 2 次，1 回合")],
-    next: null,
-  })
+// 規格「The tag carries the role」：類型寫在標籤，不寫進技能資訊
+test("SkillsPage_TagCarriesTheRole", async () => {
+  const role = (text: string) => [{ kind: "Role" as const, text }]
   await openSkills(
     createCharacterApi({
-      getSkills: vi
-        .fn()
-        .mockResolvedValue(
-          overviewWith([
-            warriorJob({ skills: [combo, ...warrior.skills.slice(1)] }),
-            sorcererJob(),
-          ]),
-        ),
+      getSkills: vi.fn().mockResolvedValue(
+        overviewWith([
+          warriorJob({
+            skills: [
+              learnableSkill({ id: "skill-701", name: "重斬", rows: role("攻擊") }),
+              learnableSkill({ rows: role("輔助") }),
+              learnableSkill({ id: "skill-702", name: "鐵壁", slotType: "Passive", rows: [] }),
+            ],
+          }),
+        ]),
+      ),
     }),
   )
+  const tagOf = (name: string) => cardOf(name).querySelector(".skill-card__type")?.textContent
 
-  fireEvent.click(within(skillsPanel()).getByRole("button", { name: /^連擊/ }))
-
-  expect(cardOf("連擊")).toHaveTextContent(/類型\s*攻擊/)
+  expect(["重斬", "爆氣", "鐵壁"].map(tagOf)).toEqual(["主動・攻擊", "主動・輔助", "被動"])
 })
 
 // 技能頁不出現「熟練度」
@@ -1390,17 +1459,18 @@ test("OneCardExpandedAtATime", async () => {
   expect(header("防禦心得")).toHaveAttribute("aria-expanded", "true")
 })
 
-// 兩欄數值：目前與下一級，變了的標出來；花費行
-test("CardShowsBothLevelColumns", async () => {
+// 規格「An expanded card compares with the next level」；花費行
+test("CardComparesWithTheNextLevel", async () => {
   await openSkills()
   fireEvent.click(within(skillsPanel()).getByRole("button", { name: /^爆氣/ }))
   const card = cardOf("爆氣")
 
   expect(card).toHaveTextContent("Lv 6/10")
-  expect(card).toHaveTextContent("目前 Lv 6")
-  expect(card).toHaveTextContent("下一級 Lv 7")
-  expect(within(card).getByText("機率 100%")).toHaveClass("skill-card__value--changed")
-  expect(within(card).getAllByText("SP 12")[1]).not.toHaveClass("skill-card__value--changed")
+  expect(within(card).getByRole("heading")).toHaveTextContent(/^Lv 6 → Lv 7$/)
+  expect(within(card).getByTestId("skill-facts")).toHaveTextContent(/^機率 90% → 100%消耗 SP 12$/)
+  expect(within(card).getByTestId("skill-effect")).toHaveTextContent(
+    /^自己物理傷害 \+6% → \+7%，3 回合$/,
+  )
   expect(card).toHaveTextContent("升級需要27,000 金錢")
   expect(card).not.toHaveTextContent("技能點")
   expect(within(card).getByRole("button", { name: "升級" })).toBeEnabled()
@@ -1413,7 +1483,10 @@ test("DisabledSealShowsReasons", async () => {
   const card = cardOf("嗜血")
 
   expect(card).toHaveTextContent("未習得")
-  expect(card).toHaveTextContent("尚未學習")
+  // 規格「A skill not learned shows level 1」
+  expect(within(card).getByRole("heading")).toHaveTextContent(/^Lv 1$/)
+  expect(within(card).getByTestId("skill-facts")).toHaveTextContent(/^發動 HP 低於 50%消耗 SP 10$/)
+  expect(card).not.toHaveTextContent(/→|新/)
   expect(within(card).getByRole("button", { name: "學習" })).toBeDisabled()
   expect(card).toHaveTextContent("前置技能：破滅一擊 Lv 3・金錢不足")
   expect(within(card).getByText("12,000 金錢")).toHaveClass("skill-card__cost--short")
@@ -1435,7 +1508,8 @@ test("MaxLevelShowsSeal", async () => {
 
   expect(card).toHaveTextContent("已達最高等級")
   expect(card).toHaveTextContent("精通")
-  expect(card).toHaveTextContent("目前 Lv 10（最高）")
+  expect(within(card).queryByRole("heading")).toBeNull()
+  expect(within(card).getByTestId("skill-facts")).toHaveTextContent(/^機率 90%消耗 SP 12$/)
   expect(within(card).queryByRole("button", { name: "升級" })).toBeNull()
 })
 
@@ -1496,6 +1570,10 @@ test("UpgradeShowsUpgradedPopup", async () => {
   const popup = screen.getByRole("dialog", { name: "升級成功" })
   expect(within(popup).getByLabelText("Lv 6 → Lv 7 / 10")).toBeInTheDocument()
   expect(popup).not.toHaveTextContent("精通")
+  // 規格「The upgrade popup compares the two levels」
+  expect(within(popup).getByTestId("skill-effect")).toHaveTextContent(
+    /^自己物理傷害 \+6% → \+7%，3 回合$/,
+  )
   expect(cardOf("爆氣")).toHaveTextContent("Lv 7/10")
   expect(api.learnSkill).toHaveBeenCalledWith("skill-1")
 })
@@ -2040,6 +2118,7 @@ test("JobDetail_ShowsProficiencyRewardsAndAnUnmasteredMasteryCard", async () => 
   ])
   const card = within(jobDetailRegion()).getByRole("group", { name: "奧義 血怒" })
   expect(card).toHaveTextContent("未習得・熟練度 Lv Max")
+  expect(within(card).getByTestId("skill-facts")).toHaveTextContent(/^機率 100%$/)
   expect(within(card).queryByRole("button")).toBeNull()
 })
 

@@ -13,6 +13,7 @@ import {
   validateLoadout,
 } from "./skills"
 import type { SlotDraft, SlotNumber } from "./skills"
+import { skillInformation } from "./skillInformation"
 import type { LearnableSkill, Skill, SkillOverviewVo } from "./skillOverview"
 
 const skill = (overrides: Partial<Skill>): Skill => ({
@@ -189,12 +190,26 @@ describe("skillRail", () => {
     expect(rail.map((seal) => seal.iconKey)).toEqual(["burst", "ruin", null, null, null])
   })
 
-  it("gives a filled seal a tooltip with the name, level and condition", () => {
+  // 規格 adventure-screen「Tooltip shows the skill information」：讀職業底下同一招的數值列
+  it("gives a filled seal a tooltip with the name, level and skill information", () => {
     const [first, second] = skillRail(railOverview([{ slot: 1, skillId: "burst" }]))
 
-    expect(first.tooltip).toEqual({ name: "爆氣", level: "Lv 3", condition: "發動率 30%" })
+    expect(first.tooltip).toEqual({
+      name: "爆氣",
+      level: "Lv 3",
+      information: skillInformation(learnable({}).rows ?? []),
+    })
     expect(first.mastery).toBe(false)
     expect(second.tooltip).toBeNull()
+  })
+
+  // 學過、但沒有職業教的技能不在 jobs 裡：把摘要當成一條效果
+  it("falls back to the summary for a skill no job teaches", () => {
+    const loaded = { ...railOverview([{ slot: 1, skillId: "burst" }]), jobs: [] }
+
+    expect(skillRail(loaded)[0].tooltip?.information).toEqual(
+      skillInformation([{ kind: "Effect", text: "發動率 30%" }]),
+    )
   })
 
   it("leaves every seal blank when the overview cannot be read", () => {
@@ -224,9 +239,8 @@ describe("slotSheet", () => {
             iconKey: "ruin",
             name: "破滅一擊",
             level: "Lv 2/10",
-            description: "提升物理傷害",
-            trigger: "機率 40%",
-            cost: "SP 5",
+            role: null,
+            information: skillInformation(learnable({}).rows ?? []),
             where: "欄位 2",
             mastery: false,
           },
@@ -235,6 +249,20 @@ describe("slotSheet", () => {
       { jobName: "劍士", cards: [expect.objectContaining({ name: "嗜血", where: null })] },
     ])
     expect(sheet.emptyText).toBeNull()
+  })
+
+  // 規格「The role tag on the cards」：被動沒有
+  it("tags active skills with their role", () => {
+    const role = { kind: "Role" as const, text: "攻擊" }
+    const roleIn = (slot: SlotNumber, slotType: "Active" | "Passive") => {
+      const [job] = railOverview([]).jobs
+      const skills = [learnable({ slotType, rows: [role] })]
+      const sheet = slotSheet({ ...railOverview([]), jobs: [{ ...job, skills }] }, slot)
+      return sheet.groups[0].cards[0].role
+    }
+
+    expect(roleIn(1, "Active")).toBe("攻擊")
+    expect(roleIn(4, "Passive")).toBeNull()
   })
 
   it.each([
@@ -316,7 +344,11 @@ describe("slotSheet", () => {
       label: "不屈",
       iconKey: "unbowed",
       mastery: true,
-      tooltip: { name: "不屈", level: "奧義", condition: "機率 40%｜SP 5｜物理傷害 +1%" },
+      tooltip: {
+        name: "不屈",
+        level: "奧義",
+        information: skillInformation(learnable({}).rows ?? []),
+      },
     })
   })
 

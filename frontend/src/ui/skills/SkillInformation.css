@@ -1,0 +1,100 @@
+/* 技能資訊區塊：紙底用深色字，深色卡加 --dark */
+.skill-information {
+  --information-label: var(--character-muted);
+  --information-value: var(--umber-deep);
+  --information-positive: var(--character-teal);
+  --information-earlier: var(--skill-information-earlier);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  letter-spacing: 0;
+  color: var(--information-value);
+}
+
+.skill-information--dark {
+  --information-label: var(--bag-meta);
+  --information-value: var(--bag-value);
+  --information-positive: var(--bonus-effect);
+  --information-earlier: var(--skill-information-earlier-light);
+}
+
+.skill-information__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 16px;
+}
+
+.skill-information__fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.skill-information__fact small {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--information-label);
+}
+
+.skill-information__fact b {
+  font-weight: 700;
+}
+
+.skill-information__effects {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.skill-information__effect {
+  position: relative;
+  padding-left: 13px;
+  overflow-wrap: anywhere;
+}
+
+.skill-information__effect::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--information-label);
+}
+
+.skill-information del {
+  text-decoration: none;
+  color: var(--information-earlier);
+}
+
+.skill-information__effect[data-status="removed"] > del {
+  text-decoration: line-through;
+}
+
+.skill-information__arrow {
+  color: var(--information-earlier);
+}
+
+.skill-information ins {
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--information-positive);
+}
+
+.skill-information em {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--information-positive);
+  box-shadow: inset 0 0 0 1px var(--information-positive);
+}

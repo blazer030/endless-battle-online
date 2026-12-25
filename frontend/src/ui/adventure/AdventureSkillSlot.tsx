@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import { SkillOverviewVo } from "../../game/skillOverview"
 import {
@@ -17,6 +17,7 @@ import { ContentImage } from "../ContentImage"
 import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
+import { SkillInformation } from "../skills/SkillInformation"
 import { AdventureSheet } from "./AdventureSheet"
 import "../Mastery.css"
 import "./AdventureSkillSlot.css"
@@ -38,7 +39,14 @@ const withSlots = (overview: SkillOverviewVo, drafts: SlotDraft[]) =>
     jobs: [...overview.jobs],
   })
 
-const CardBody = ({ card, passive }: { card: SlotCard; passive: boolean }) => (
+type CardBodyProps = {
+  card: SlotCard
+  passive: boolean
+  // 名稱那一行右端的按鈕（目前這一格的「卸下」）
+  action?: ReactNode
+}
+
+const CardBody = ({ card, passive, action }: CardBodyProps) => (
   <>
     <span
       className={`adventure-skill-card__seal${passive ? " adventure-skill-card__seal--passive" : ""}${card.mastery ? " adventure-skill-card__seal--mastery" : ""}`}
@@ -53,19 +61,16 @@ const CardBody = ({ card, passive }: { card: SlotCard; passive: boolean }) => (
         ) : (
           <small>{card.level}</small>
         )}
+        {card.role !== null && <span className="adventure-skill-card__role">{card.role}</span>}
         {card.where !== null && <span className="adventure-skill-card__where">{card.where}</span>}
+        {action}
       </span>
-      <span className="adventure-skill-card__description">{card.description}</span>
-      {(card.trigger !== null || card.cost !== null) && (
-        <span className="adventure-skill-card__rows">
-          {[card.trigger, card.cost].filter((text) => text !== null).join("・")}
-        </span>
-      )}
+      <SkillInformation information={card.information} dark />
     </span>
   </>
 )
 
-// 技能欄位：上方是這一格的技能與「卸下」，下面依職業列可以裝的技能；點了就存
+// 技能欄位：上方是這一格的技能，「卸下」在名稱那一行右端，下面依職業列可以裝的技能；點了就存
 export const AdventureSkillSlot = ({ api, overview, slot, onOverviewChange, onClose }: Props) => {
   const [failure, setFailure] = useState<string | null>(null)
   const feedback = useActionFeedback()
@@ -94,14 +99,19 @@ export const AdventureSkillSlot = ({ api, overview, slot, onOverviewChange, onCl
       <AdventureSheet title={sheet.title} onClose={onClose}>
         {sheet.current !== null && (
           <div className="adventure-skill-card adventure-skill-card--current">
-            <CardBody card={{ ...sheet.current, where: null }} passive={passive} />
-            <button
-              type="button"
-              className="popup__button popup__button--go adventure-skill-card__unequip"
-              onClick={() => void save(clearSlot(draftsFrom(overview), slot))}
-            >
-              卸下
-            </button>
+            <CardBody
+              card={{ ...sheet.current, where: null }}
+              passive={passive}
+              action={
+                <button
+                  type="button"
+                  className="popup__button popup__button--go adventure-skill-card__unequip"
+                  onClick={() => void save(clearSlot(draftsFrom(overview), slot))}
+                >
+                  卸下
+                </button>
+              }
+            />
           </div>
         )}
         {sheet.groups.map((group) => (

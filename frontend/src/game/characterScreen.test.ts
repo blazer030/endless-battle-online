@@ -14,6 +14,7 @@ import {
   skillCard,
 } from "./characterScreen"
 import { CreationOptionsVo } from "./creationOptions"
+import { comparedSkillInformation, skillInformation } from "./skillInformation"
 import type { LearnableSkill, SkillJob } from "./skillOverview"
 
 const options = CreationOptionsVo.create({
@@ -290,23 +291,43 @@ describe("characterScreen", () => {
     expect(card.typeLabel).toBe("被動")
   })
 
-  // 兩欄數值：列名、下一級跟目前不同的標記；未學時目前那欄是 null、下一級不標
-  it("skillCard_DetailColumns", () => {
-    const learned = skillCard(skill())
-    const unlearned = skillCard(skill({ level: 0, rows: null }))
+  // 規格「An expanded card compares with the next level」：標題寫兩級，資訊是下一級跟目前比
+  it("skillCard_ComparesWithTheNextLevel", () => {
+    const current = skill()
+    const card = skillCard(current)
 
-    expect(learned.currentRows).toEqual([
-      { label: "發動", text: "機率 90%", changed: false },
-      { label: "消耗", text: "SP 12", changed: false },
-      { label: "效果", text: "自己物理傷害 +6%，3 回合", changed: false },
-    ])
-    expect(learned.nextRows).toEqual([
-      { label: "發動", text: "機率 100%", changed: true },
-      { label: "消耗", text: "SP 12", changed: false },
-      { label: "效果", text: "自己物理傷害 +7%，3 回合", changed: true },
-    ])
-    expect(unlearned.currentRows).toBeNull()
-    expect(unlearned.nextRows?.every((row) => !row.changed)).toBe(true)
+    expect(card.heading).toEqual({ from: "Lv 6", to: "Lv 7" })
+    expect(card.information).toEqual(
+      comparedSkillInformation(current.next!.rows, current.rows ?? []),
+    )
+  })
+
+  // 規格「A skill not learned shows level 1」
+  it("skillCard_AnUnlearnedSkillShowsLevelOneAlone", () => {
+    const unlearned = skill({ level: 0, rows: null, next: { ...skill().next!, level: 1 } })
+    const card = skillCard(unlearned)
+
+    expect(card.heading).toEqual({ from: null, to: "Lv 1" })
+    expect(card.information).toEqual(skillInformation(unlearned.next!.rows))
+  })
+
+  it("skillCard_AtMaximumLevelShowsTheCurrentLevelAlone", () => {
+    const mastered = skill({ level: 10, next: null })
+    const card = skillCard(mastered)
+
+    expect(card.heading).toBeNull()
+    expect(card.information).toEqual(skillInformation(mastered.rows ?? []))
+  })
+
+  // 規格「The tag carries the role」：沒學過的從下一級的數值列讀
+  it("skillCard_TagCarriesTheRole", () => {
+    const withRole = [{ kind: "Role" as const, text: "輔助" }]
+
+    expect(skillCard(skill({ rows: withRole })).typeLabel).toBe("主動・輔助")
+    expect(
+      skillCard(skill({ level: 0, rows: null, next: { ...skill().next!, rows: withRole } }))
+        .typeLabel,
+    ).toBe("主動・輔助")
   })
 
   // 規格「Upgrade with the current job」「Learning a new skill」、升到滿級
@@ -326,7 +347,9 @@ describe("characterScreen", () => {
       levelText: "Lv 6 → Lv 7 / 10",
       mastered: false,
     })
-    expect(upgraded.rows.map((row) => row.changed)).toEqual([true, false, true])
+    expect(upgraded.information).toEqual(
+      comparedSkillInformation(after.rows ?? [], before.rows ?? []),
+    )
     expect(upgraded.pips.filter(Boolean)).toHaveLength(7)
     expect(learned).toMatchObject({
       title: "習得成功",
@@ -334,7 +357,9 @@ describe("characterScreen", () => {
       fromLevel: null,
       mastered: false,
     })
-    expect(learned.rows.every((row) => !row.changed)).toBe(true)
+    expect(learned.information).toEqual(
+      skillInformation(rows("機率 40%", "SP 2", "自己物理傷害 +1%，3 回合")),
+    )
     expect(mastered.mastered).toBe(true)
   })
 
@@ -417,8 +442,8 @@ describe("奧義卡", () => {
 
     expect(card.mastery).toBe(true)
     expect(card.pips).toEqual([])
-    expect(card.currentRows).toEqual([{ label: "效果", text: "物理傷害 +15%", changed: false }])
-    expect(card.nextRows).toBeNull()
+    expect(card.heading).toBeNull()
+    expect(card.information).toEqual(skillInformation(unyielding.rows ?? []))
     expect(card.footer).toEqual({ kind: "none" })
   })
 

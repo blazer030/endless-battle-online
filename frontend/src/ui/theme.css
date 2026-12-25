@@ -222,8 +222,6 @@
   --character-active-text: #8a4a14;
   --character-passive-text: #2f6a5a;
   --character-teal-rgb: 47 122 106;
-  --character-max-title: #a0601e;
-  --character-mastered: #b0322a;
   /* 職業列表與職業詳細（ui/character/Job*） */
   --job-text: #3a2c1c;
   --job-back: #6a5434;
@@ -308,9 +306,8 @@
   --job-card-light: #3a2716;
   --job-card-dark: #24170c;
   --job-skill-glow-rgb: 255 210 140;
-  --job-level-current: #fff6e2;
-  --job-level-current-number: #8fe0c8;
   --job-prerequisite: #c9b58e;
+  --job-level-current: #fff6e2;
   --job-active-rgb: 232 150 60;
   --job-active-text: #ffd9a0;
   --job-active-ring-rgb: 255 200 120;
@@ -694,7 +691,6 @@
   --adventure-skill-card-soft: #b8a27a;
   --adventure-skill-card-where: #e8c888;
   --adventure-skill-card-where-text: #2a1c0e;
-  --adventure-skill-card-description: #e3d3b2;
   --adventure-skill-slot-job: #5a4428;
   --adventure-skill-slot-empty: #7a6446;
   /* 離開期間摘要：標題、場數、勝敗格、段落列 */
@@ -728,6 +724,12 @@
   --temple-lock-sub: #7a6a58;
   --temple-progress: #8a7a68;
   --temple-stamp-shadow-rgb: 80 10 0;
+  /* 技能資訊：前一級的數字與拿掉的效果（紙底、深色卡），等級條的漸層 */
+  --skill-information-earlier: #8a7352;
+  --skill-information-earlier-light: #b39f7a;
+  --skill-level-fill-shade: #c08c3e;
+  --skill-level-thumb: #d9a85a;
+  --skill-level-thumb-shade: #8e5c22;
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;

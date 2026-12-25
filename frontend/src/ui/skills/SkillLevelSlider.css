@@ -1,0 +1,146 @@
+/* 等級條：條高 6、點擊區高 36、握把 24；--position 是 0～1，兩端各讓半個握把 */
+.skill-level__now {
+  font-family: var(--font-number);
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--bag-gold-light);
+}
+
+.skill-level__now small {
+  font-size: 12px;
+  color: var(--adventure-skill-card-soft);
+}
+
+.skill-level__bar {
+  position: relative;
+  height: 36px;
+}
+
+.skill-level__bar::before,
+.skill-level__bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 15px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.skill-level__bar::before {
+  right: 0;
+  background: rgb(var(--job-shadow-rgb) / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(var(--job-rim-rgb) / 0.4);
+}
+
+.skill-level__bar::after {
+  width: calc(12px + (100% - 24px) * var(--position));
+  background: linear-gradient(180deg, var(--bag-gold-light), var(--skill-level-fill-shade));
+}
+
+.skill-level__bar i,
+.skill-level__numbers span {
+  position: absolute;
+  left: calc(12px + (100% - 24px) * var(--position));
+}
+
+.skill-level__bar i {
+  z-index: 1;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgb(var(--bag-batch-text-rgb) / 0.55);
+  pointer-events: none;
+}
+
+.skill-level__bar i[data-milestone] {
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--bag-gold-rim) 0 22%,
+    var(--skill-level-thumb) 60%,
+    var(--skill-level-thumb-shade)
+  );
+  box-shadow: 0 1px 3px rgb(var(--job-shadow-rgb) / 0.45);
+}
+
+/* pan-y：手指從條上開始仍能上下捲頁 */
+.skill-level__bar input {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.skill-level__bar input::-webkit-slider-runnable-track {
+  height: 36px;
+  background: none;
+}
+
+.skill-level__bar input::-moz-range-track {
+  height: 36px;
+  background: none;
+}
+
+.skill-level__bar input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--bag-gold-rim) 0 22%,
+    var(--skill-level-thumb) 60%,
+    var(--skill-level-thumb-shade)
+  );
+  box-shadow: 0 1px 4px rgb(var(--job-shadow-rgb) / 0.45);
+}
+
+.skill-level__bar input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--bag-gold-rim) 0 22%,
+    var(--skill-level-thumb) 60%,
+    var(--skill-level-thumb-shade)
+  );
+  box-shadow: 0 1px 4px rgb(var(--job-shadow-rgb) / 0.45);
+}
+
+.skill-level__bar input:focus-visible {
+  outline: 1.5px solid var(--job-gold);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.skill-level__numbers {
+  position: relative;
+  height: 15px;
+  font-family: var(--font-number);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+  color: var(--adventure-skill-card-soft);
+}
+
+.skill-level__numbers span {
+  transform: translateX(-50%);
+}
+
+.skill-level__numbers span[data-milestone] {
+  color: var(--job-gold);
+}

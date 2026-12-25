@@ -905,7 +905,7 @@
   grid-template-columns: auto auto 1fr auto;
   grid-template-areas:
     "name name name type"
-    "level pips . .";
+    "level pips pips pips";
   align-items: center;
   column-gap: 6px;
   row-gap: 1px;
@@ -960,6 +960,16 @@
 
 .skill-pips i.skill-pips__lit {
   background-image: url("../../assets/character/level-pip-lit.webp");
+}
+
+/* 超過 10 級時縮小，仍排成一行 */
+.skill-pips--small {
+  gap: 1px;
+}
+
+.skill-pips--small i {
+  width: 8px;
+  height: 9px;
 }
 
 .skill-card__type {
@@ -1019,68 +1029,23 @@
   padding-top: 10px;
 }
 
-.skill-card__columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.skill-card__information {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 1px 2px 0;
 }
 
-.skill-card__columns--one {
-  grid-template-columns: 1fr;
-}
-
-.skill-card__column {
-  padding: 5px 9px 6px;
-  border-radius: 4px;
-  background: rgb(var(--character-column-rgb) / 0.35);
-  border: 1px solid rgb(var(--umber-rgb) / 0.35);
-}
-
-.skill-card__column h4 {
-  margin: 0 0 3px;
-  padding-bottom: 3px;
-  border-bottom: 1px dashed rgb(var(--umber-rgb) / 0.3);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
+.skill-card__information h4 {
+  margin: 0;
+  font-family: var(--font-number);
+  font-size: 13px;
+  font-weight: 700;
   color: var(--character-muted);
 }
 
-.skill-card__column--next h4 {
+.skill-card__information h4 b {
   color: var(--character-teal);
-}
-
-.skill-card__column--max h4 {
-  color: var(--character-max-title);
-}
-
-.skill-card__row {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px;
-  align-items: baseline;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--character-soft);
-}
-
-.skill-card__row b {
-  font-size: 13px;
-  font-weight: 700;
-  text-align: right;
-  overflow-wrap: anywhere;
-  color: var(--umber-deep);
-}
-
-.skill-card__row b.skill-card__value--changed {
-  color: var(--character-teal);
-}
-
-.skill-card__none {
-  font-size: 12px;
-  line-height: 19px;
-  color: var(--character-faint);
 }
 
 .skill-card__foot {
@@ -1152,9 +1117,9 @@
   flex: 0 0 auto;
   margin-right: 4px;
   padding: 3px 7px;
-  border: 2px double var(--character-mastered);
+  border: 2px double var(--character-short);
   border-radius: 4px;
-  color: var(--character-mastered);
+  color: var(--character-short);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -1247,13 +1212,25 @@
   height: 12px;
 }
 
-.learned-popup__rows {
+.learned-popup__information {
   margin: 10px 0 0;
   padding: 8px 10px;
   border-radius: 4px;
   text-align: left;
   background: rgb(var(--character-column-rgb) / 0.7);
   box-shadow: inset 0 0 0 1px rgb(var(--umber-rgb) / 0.3);
+}
+
+.learned-popup .skill-information {
+  gap: 6px;
+}
+
+.learned-popup .skill-information__facts {
+  column-gap: 9px;
+}
+
+.learned-popup .skill-information__fact {
+  gap: 4px;
 }
 
 /* 證書紙的邊框比舊羊皮紙寬 4，內距各少 4，內容位置不變 */

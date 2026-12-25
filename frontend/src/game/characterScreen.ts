@@ -2,14 +2,14 @@
 import type { CharacterVo, DerivedStats } from "./character"
 import type { CreationOptionsVo } from "./creationOptions"
 import { formatNumber } from "./format"
-import type {
-  JobChoiceVo,
-  LearnableSkill,
-  SkillDetailKind,
-  SkillDetailRow,
-  SkillJob,
-} from "./skillOverview"
+import type { JobChoiceVo, LearnableSkill, SkillJob } from "./skillOverview"
 import { proficiencyGauge, type ProficiencyGauge } from "./proficiency"
+import {
+  comparedSkillInformation,
+  skillInformation,
+  skillTypeLabel,
+  type SkillInformation,
+} from "./skillInformation"
 import { LearnConditionText, prerequisiteText } from "./skills"
 import { baseStatLabels } from "./stats"
 
@@ -153,33 +153,6 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
   }
 }
 
-export const detailLabels: Record<SkillDetailKind, string> = {
-  Role: "類型",
-  Timing: "發動",
-  Trigger: "發動",
-  Cost: "消耗",
-  Effect: "效果",
-  Cooldown: "冷卻",
-}
-
-export type DetailLine = {
-  readonly label: string
-  readonly text: string
-  readonly changed: boolean
-}
-
-// changed：跟前一份同種類的列文字不同（沒有前一份時都不標）
-const detailLines = (
-  rows: readonly SkillDetailRow[],
-  previous: readonly SkillDetailRow[] | null,
-): DetailLine[] =>
-  rows.map((row) => ({
-    label: detailLabels[row.kind],
-    text: row.text,
-    changed:
-      previous !== null && previous.find((before) => before.kind === row.kind)?.text !== row.text,
-  }))
-
 const pipsOf = (level: number, maxLevel: number) =>
   Array.from({ length: maxLevel }, (_, index) => index < level)
 
@@ -203,8 +176,10 @@ export type SkillCard = {
   readonly pips: readonly boolean[]
   readonly typeLabel: string
   readonly description: string
-  readonly currentRows: readonly DetailLine[] | null
-  readonly nextRows: readonly DetailLine[] | null
+  // 還能升的寫「from → to」，沒學過的只有 to；滿級與奧義沒有標題
+  readonly heading: { readonly from: string | null; readonly to: string } | null
+  // 學過的：下一級跟目前比；沒學過的：第一級；滿級與奧義：目前這一級
+  readonly information: SkillInformation
   readonly footer: SkillCardFooter
 }
 
@@ -220,15 +195,15 @@ const unmetReasons = (skill: LearnableSkill) => {
   return reasons.length === 0 ? null : reasons.join("・")
 }
 
-// 奧義：「奧義」章取代等級與菱形，只有唯一一級的數值列，沒有升級列
+// 奧義：「奧義」章取代等級與菱形，只有唯一一級的資訊，沒有升級列
 const masteryCard = (skill: LearnableSkill): SkillCard => ({
   mastery: true,
   levelText: "奧義",
   pips: [],
-  typeLabel: skill.slotType === "Active" ? "主動" : "被動",
+  typeLabel: skillTypeLabel(skill.slotType, skill.rows ?? []),
   description: skill.description === "" ? "（說明待補）" : skill.description,
-  currentRows: skill.rows === null ? null : detailLines(skill.rows, null),
-  nextRows: null,
+  heading: null,
+  information: skillInformation(skill.rows ?? []),
   footer: { kind: "none" },
 })
 
@@ -236,14 +211,21 @@ export const skillCard = (skill: LearnableSkill): SkillCard => {
   if (skill.mastery) return masteryCard(skill)
   const learned = skill.level > 0
   const { next } = skill
+  const shownRows = next?.rows ?? skill.rows ?? []
   return {
     mastery: false,
     levelText: learned ? `Lv ${skill.level}/${skill.maxLevel}` : "未習得",
     pips: pipsOf(skill.level, skill.maxLevel),
-    typeLabel: skill.slotType === "Active" ? "主動" : "被動",
+    typeLabel: skillTypeLabel(skill.slotType, skill.rows ?? shownRows),
     description: skill.description === "" ? "（說明待補）" : skill.description,
-    currentRows: skill.rows === null ? null : detailLines(skill.rows, null),
-    nextRows: next === null ? null : detailLines(next.rows, skill.rows),
+    heading:
+      next === null
+        ? null
+        : { from: learned ? `Lv ${skill.level}` : null, to: `Lv ${skill.level + 1}` },
+    information:
+      next === null || skill.rows === null
+        ? skillInformation(shownRows)
+        : comparedSkillInformation(shownRows, skill.rows),
     footer:
       next === null
         ? { kind: "max" }
@@ -269,10 +251,10 @@ export type LearnedPopup = {
   readonly maxLevel: number
   readonly mastered: boolean
   readonly pips: readonly boolean[]
-  readonly rows: readonly DetailLine[]
+  readonly information: SkillInformation
 }
 
-// 升級成功（舊 → 新）或習得成功（從 0 學到 1）；新等級的數值列，跟上一級不同的標出來
+// 升級成功（舊 → 新）或習得成功（從 0 學到 1）；新等級的資訊跟上一級比，習得時只列第一級
 export const learnedPopup = (before: LearnableSkill, after: LearnableSkill): LearnedPopup => {
   const learned = before.level === 0
   return {
@@ -286,7 +268,10 @@ export const learnedPopup = (before: LearnableSkill, after: LearnableSkill): Lea
     maxLevel: after.maxLevel,
     mastered: after.level >= after.maxLevel,
     pips: pipsOf(after.level, after.maxLevel),
-    rows: detailLines(after.rows ?? [], learned ? null : before.rows),
+    information:
+      before.rows === null
+        ? skillInformation(after.rows ?? [])
+        : comparedSkillInformation(after.rows ?? [], before.rows),
   }
 }
 

@@ -1,12 +1,7 @@
 import { knownErrorText } from "./errorText"
+import { skillInformation, type SkillInformation } from "./skillInformation"
 import { statLabel } from "./stats"
-import type {
-  LearnableSkill,
-  SkillDetailKind,
-  SkillOverviewVo,
-  SkillSlotCommand,
-  SkillType,
-} from "./skillOverview"
+import type { LearnableSkill, SkillOverviewVo, SkillSlotCommand, SkillType } from "./skillOverview"
 
 // 與後端 SkillLoadout 相同：1～3 主動欄、4～5 被動欄；兩種欄位都不限職業，規則相同、只差欄位
 export type SlotNumber = 1 | 2 | 3 | 4 | 5
@@ -50,7 +45,7 @@ type SlottableSkill = {
   readonly iconKey: string
   readonly slotType: SkillType
   readonly level: number
-  readonly condition: string
+  readonly information: SkillInformation
   readonly mastery: boolean
 }
 
@@ -58,6 +53,9 @@ const slottableSkill = (
   overview: SkillOverviewVo,
   skillId: string | null,
 ): SlottableSkill | undefined => {
+  const inJobs = overview.jobs
+    .flatMap((job) => job.skills)
+    .find((candidate) => candidate.id === skillId)
   const skill = overview.skills.find((candidate) => candidate.id === skillId)
   if (skill !== undefined)
     return {
@@ -65,19 +63,19 @@ const slottableSkill = (
       iconKey: iconKeyOf(skill),
       slotType: skill.slotType,
       level: skill.level,
-      condition: skill.summary ?? "",
+      // 沒有職業教的技能不在 jobs 裡，沒有數值列：把摘要當成一條效果
+      information: skillInformation(
+        inJobs?.rows ?? [{ kind: "Effect", text: skill.summary ?? "" }],
+      ),
       mastery: false,
     }
-  const mastery = overview.jobs
-    .flatMap((job) => job.skills)
-    .find((candidate) => candidate.mastery && candidate.id === skillId)
-  if (mastery === undefined) return undefined
+  if (inJobs === undefined || !inJobs.mastery) return undefined
   return {
-    name: mastery.name,
-    iconKey: iconKeyOf(mastery),
-    slotType: mastery.slotType,
-    level: mastery.level,
-    condition: (mastery.rows ?? []).map((row) => row.text).join("｜"),
+    name: inJobs.name,
+    iconKey: iconKeyOf(inJobs),
+    slotType: inJobs.slotType,
+    level: inJobs.level,
+    information: skillInformation(inJobs.rows ?? []),
     mastery: true,
   }
 }
@@ -155,14 +153,14 @@ export const slotFailureText = (reasons: readonly string[] | null) =>
     .find((text) => text !== undefined) ?? "連線失敗"
 
 // 技能列的一格：label 是技能名、空欄「空」，技能總覽讀不到時空白；iconKey 是技能圖示的鍵（空欄 null）；
-// 提示泡泡寫名稱、等級（奧義寫「奧義」）與技能總覽給的條件句（空欄沒有提示）；mastery 的印章用奧義框
+// 提示泡泡寫名稱、等級（奧義寫「奧義」）與學到那一級的技能資訊（空欄沒有提示）；mastery 的印章用奧義框
 export type RailSeal = {
   slot: SlotNumber
   skillId: string | null
   label: string
   iconKey: string | null
   mastery: boolean
-  tooltip: { name: string; level: string; condition: string } | null
+  tooltip: { name: string; level: string; information: SkillInformation } | null
 }
 
 const MasteryMark = "奧義"
@@ -184,7 +182,7 @@ export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
       tooltip: {
         name: skill.name,
         level: skill.mastery ? MasteryMark : `Lv ${skill.level}`,
-        condition: skill.condition,
+        information: skill.information,
       },
     }
   })
@@ -194,9 +192,9 @@ export type SlotCard = {
   iconKey: string
   name: string
   level: string
-  description: string
-  trigger: string | null
-  cost: string | null
+  // 攻擊／輔助；被動是 null
+  role: string | null
+  information: SkillInformation
   where: string | null
   // 奧義：level 寫「奧義」、圖示用奧義框
   mastery: boolean
@@ -209,9 +207,6 @@ export type SlotSheet = {
   emptyText: string | null
 }
 
-const rowText = (skill: LearnableSkill, kind: SkillDetailKind) =>
-  skill.rows?.find((row) => row.kind === kind)?.text ?? null
-
 const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard => {
   const placed = overview.slots.find((entry) => entry.skillId === skill.id)
   return {
@@ -219,9 +214,11 @@ const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard =>
     iconKey: iconKeyOf(skill),
     name: skill.name,
     level: skill.mastery ? MasteryMark : `Lv ${skill.level}/${skill.maxLevel}`,
-    description: skill.description,
-    trigger: rowText(skill, "Trigger"),
-    cost: rowText(skill, "Cost"),
+    role:
+      skill.slotType === "Active"
+        ? (skill.rows?.find((row) => row.kind === "Role")?.text ?? null)
+        : null,
+    information: skillInformation(skill.rows ?? []),
     where: placed === undefined ? null : `欄位 ${placed.slot}`,
     mastery: skill.mastery,
   }

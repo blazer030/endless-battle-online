@@ -145,7 +145,7 @@ test("AdventureSkillSlot_CandidatesMatchTheSlotType", async () => {
 
   const sheet = openSlot(1, "欄位 1・主動")
 
-  const current = sheet.getByRole("button", { name: "卸下" }).parentElement
+  const current = sheet.getByRole("button", { name: "卸下" }).closest(".adventure-skill-card")
   expect(current).toHaveTextContent("爆氣")
   // 目前這一格不再標「欄位 1」
   expect(current).not.toHaveTextContent("欄位 1")
@@ -303,10 +303,46 @@ test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
   const thirst = sheet.getByRole("button", { name: /嗜血/ })
   expect(thirst).toHaveTextContent("嗜血")
   expect(thirst).toHaveTextContent("Lv 1/5")
-  expect(thirst).toHaveTextContent("吸取生命")
-  expect(thirst).toHaveTextContent("機率 40%・SP 5")
-  expect(thirst).not.toHaveTextContent("物理傷害 +1%")
+  // 規格「A card shows the learned level」
+  expect(within(thirst).getByTestId("skill-facts")).toHaveTextContent(/^機率 40%消耗 SP 5$/)
+  expect(within(thirst).getByTestId("skill-effect")).toHaveTextContent(/^物理傷害 \+1%$/)
+  expect(thirst).not.toHaveTextContent("吸取生命")
   expect(sheet.getByRole("button", { name: /破滅一擊/ })).toHaveTextContent("Lv 2/10")
+})
+
+// 規格「The role tag on the cards」
+test("AdventureSkillSlot_TheRoleTagOnTheCards", async () => {
+  const withRole = (id: string, name: string, text: string) =>
+    learnable({ id, name, rows: [{ kind: "Role", text }] })
+  await renderAdventure({
+    getSkills: vi.fn().mockResolvedValue(
+      overview(
+        [],
+        [
+          {
+            jobId: "job-1",
+            jobName: "戰士",
+            tier: 1,
+            current: true,
+            skills: [
+              withRole("heavy-strike", "重斬", "攻擊"),
+              withRole("burst", "爆氣", "輔助"),
+              learnable({ id: "iron-wall", name: "鐵壁", slotType: "Passive" }),
+            ],
+          },
+        ],
+      ),
+    ),
+  })
+  const cardOf = (sheet: ReturnType<typeof within>, name: string) =>
+    sheet.getByRole("button", { name: new RegExp(name) })
+
+  const active = openSlot(1, "欄位 1・主動")
+  expect(within(cardOf(active, "重斬")).getByText("攻擊")).toBeInTheDocument()
+  expect(within(cardOf(active, "爆氣")).getByText("輔助")).toBeInTheDocument()
+
+  const passive = openSlot(4, "欄位 4・被動")
+  expect(within(cardOf(passive, "鐵壁")).queryByText(/^(攻擊|輔助)$/)).toBeNull()
 })
 
 // 戰士練滿後多了被動奧義 不屈，排在戰士那一組最後

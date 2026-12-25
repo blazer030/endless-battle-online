@@ -23,6 +23,7 @@ import {
   reward,
   world,
   fightOnEntry,
+  skillOverview,
 } from "./testing"
 import { formatNumber } from "../../game/format"
 import { LongPressMilliseconds } from "../../motion/timings"
@@ -396,16 +397,47 @@ test("AdventureSkillRail_StaysDark_WhenTheMonsterCasts", async () => {
   expect(seal(2)).not.toHaveClass("adventure-seal--glowing")
 })
 
-// 規格 Tooltip shows the condition
+// 規格 Tooltip shows the skill information
 test("AdventureSkillRail_HoverShowsTheTooltip", async () => {
-  await renderAdventure()
+  const ruin = skillOverview.skills[1]
+  await renderAdventure({
+    api: createAdventureApi({
+      getSkills: vi.fn().mockResolvedValue({
+        ...skillOverview,
+        jobs: [
+          {
+            jobId: "job-6",
+            jobName: "戰士",
+            tier: 1,
+            current: true,
+            skills: [
+              {
+                ...ruin,
+                mastery: false,
+                rows: [
+                  { kind: "Role", text: "攻擊" },
+                  { kind: "Trigger", text: "機率 100%" },
+                  { kind: "Cost", text: "SP 10" },
+                  { kind: "Effect", text: "造成 156% 物理傷害" },
+                  { kind: "Cooldown", text: "5 回合" },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    }),
+  })
 
   fireEvent.pointerEnter(seal(2), { pointerType: "mouse" })
 
   const tooltip = screen.getByRole("tooltip")
   expect(tooltip).toHaveTextContent("破滅一擊")
   expect(tooltip).toHaveTextContent("Lv 3")
-  expect(tooltip).toHaveTextContent("發動率 30%")
+  expect(within(tooltip).getByTestId("skill-facts")).toHaveTextContent(
+    /^機率 100%消耗 SP 10冷卻 5 回合$/,
+  )
+  expect(within(tooltip).getByTestId("skill-effect")).toHaveTextContent(/^造成 156% 物理傷害$/)
 
   fireEvent.pointerLeave(seal(2), { pointerType: "mouse" })
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()

@@ -274,26 +274,25 @@
   left: 0;
   transform: translateX(var(--tip-shift));
   box-sizing: border-box;
-  width: max-content;
-  max-width: min(260px, 100%);
-  padding: 5px 10px;
+  width: 228px;
+  padding: 8px 11px 9px;
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.4;
-  white-space: pre-wrap;
-  text-align: center;
+  text-align: left;
   pointer-events: none;
   color: var(--adventure-tip-text);
   background: rgb(var(--adventure-tip-rgb) / 0.94);
   box-shadow: 0 2px 6px rgb(var(--adventure-tip-shadow-rgb) / 0.3);
 }
 
-/* 條件：太長就換行 */
-.adventure-seal__tip small {
+.adventure-seal__tip > b {
   display: block;
-  font-size: 11px;
-  text-wrap: balance;
-  color: var(--bonus-title);
+  white-space: pre-wrap;
+}
+
+.adventure-seal__tip .skill-information {
+  margin-top: 3px;
 }
 
 .adventure-seal__tip::after {

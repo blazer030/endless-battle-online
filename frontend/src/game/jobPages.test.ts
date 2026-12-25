@@ -10,6 +10,7 @@ import {
   jobTiers,
   markCurrentJob,
 } from "./jobPages"
+import { skillInformation, skillInformationWithAdditions } from "./skillInformation"
 import type { JobChoiceVo } from "./skillOverview"
 
 const growth = (values: [number, number][]) => {
@@ -437,14 +438,18 @@ describe("jobDetail", () => {
     expect(detail.description).not.toBe("")
   })
 
-  // 規格 character-jobs：Skill levels
-  it("技能列每一級，目前等級那行亮", () => {
+  // 規格「Job detail」：等級條從目前等級開始，每一級只標比前一級多的
+  it("技能每一級一份資訊，從目前等級開始", () => {
     const [card] = detailIn(veteranWarrior, "job-6").skills
 
     expect(card?.levelText).toBe("Lv 6 / 10")
-    expect(card?.lines).toHaveLength(10)
-    expect(card?.lines.filter((line) => line.current).map((line) => line.level)).toEqual([6])
-    expect(card?.lines[0]?.text).toBe("機率 10%｜物理傷害 +5%")
+    expect(card?.startLevel).toBe(6)
+    expect(card?.levels).toEqual(
+      burst.levels.map(({ rows }, index) =>
+        skillInformationWithAdditions(rows, burst.levels[Math.max(0, index - 1)].rows),
+      ),
+    )
+    expect(card?.milestones).toEqual([])
     expect(card?.typeLabel).toBe("主動")
     expect(card?.prerequisite).toBeNull()
   })
@@ -456,7 +461,7 @@ describe("jobDetail", () => {
     expect(card?.prerequisite).toBe("前置技能：爆氣 Lv 3")
     expect(card?.typeLabel).toBe("被動")
     expect(card?.description).toBe("（說明待補）")
-    expect(card?.lines.some((line) => line.current)).toBe(false)
+    expect(card?.startLevel).toBe(1)
   })
 
   it("浮水印章用一階祖先的章、背景用自己的", () => {
@@ -537,10 +542,7 @@ describe("jobDetail 熟練度獎勵", () => {
       statusText: "未習得・熟練度 Lv Max",
       mastered: false,
       description: "練到極致的戰士",
-      rows: [
-        { label: "發動", text: "常駐" },
-        { label: "效果", text: "物理傷害 +15%" },
-      ],
+      information: skillInformation([{ kind: "Effect", text: "物理傷害 +15%" }]),
     })
   })
 
