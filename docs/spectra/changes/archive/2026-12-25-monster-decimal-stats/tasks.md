@@ -22,4 +22,4 @@
 
 ## 5. 主 session 驗收（不交 EBO-dev）
 
-- [ ] 5.1 [after: 4.2] 主 session 讀整個 commit 區間的 diff、在最新 HEAD 重跑 `./scripts/check.sh`；在後台把一隻測試用草稿怪物的物理傷害改成 3.5 存檔、確認草稿檔寫的是 3.5，再丟棄草稿（不發布）。
+- [x] 5.1 [after: 4.2] 主 session 讀整個 commit 區間的 diff、在最新 HEAD 重跑 `./scripts/check.sh`；在後台把一隻測試用草稿怪物的物理傷害改成 3.5 存檔、確認草稿檔寫的是 3.5，再丟棄草稿（不發布）。

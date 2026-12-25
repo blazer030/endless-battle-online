@@ -807,7 +807,7 @@ tests:
 ---
 ### Requirement: Monster records carry experience
 
-A monster record SHALL carry a required `experience` field, a non-negative integer, read from and written to the content file under that name. Saving a monster record without `experience` or with a negative value SHALL be rejected with an error whose `field` is `experience`.
+A monster record SHALL carry a required `experience` field, a non-negative number with at most one decimal place, read from and written to the content file under that name. Saving a monster record without `experience`, with a negative value or with a value that has more than one decimal place SHALL be rejected with an error whose `field` is `experience`.
 
 #### Scenario: Reading and saving a monster keeps its experience
 
@@ -818,58 +818,6 @@ A monster record SHALL carry a required `experience` field, a non-negative integ
 
 - **WHEN** the admin saves a monster record with `experience` −1
 - **THEN** the save is rejected with an error whose `field` is `experience`, and the draft is unchanged
-
-<!-- @trace
-source: fixed-monster-experience
-updated: 2026-12-10
-code:
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterExperienceCheck.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-tests:
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - tools/content-sheet/src/tables.test.ts
--->
 
 ---
 ### Requirement: Records carry the normal attack and the strike
@@ -3656,3 +3604,29 @@ tests:
   - frontend/src/api/companionData.test.ts
   - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
+
+---
+### Requirement: Monster level-1 values accept one decimal place
+
+A monster record's `healthPoints`, `manaPoints`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `strength`, `intelligence`, `agility`, `spirit`, `experience`, `money` and the eight optional battle ratings (`hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance`, `statusResistance`) SHALL be read from and written to the content file as numbers with at most one decimal place. Saving a monster record in which one of them has more than one decimal place SHALL be rejected with an error whose `field` is that field, and the draft SHALL be unchanged. A whole number SHALL be written without a decimal point, so reading and saving a record unchanged SHALL leave the draft file's bytes for that monster unchanged. `element`, `encounterRate`, `stability` and `armorPenetration` SHALL stay integers. The monster form of the admin console SHALL accept one decimal place in the inputs of these fields. The content sheet (`tools/content-sheet`) SHALL export these values as written and import them back without rounding.
+
+#### Scenario: A decimal value survives reading and saving
+
+- **WHEN** the admin reads a monster record whose content has `"physicalDamage": 3.5` and saves it unchanged
+- **THEN** the draft file still has `"physicalDamage": 3.5` for that monster and no other field changes
+
+#### Scenario: A whole number is written as before
+
+- **WHEN** the admin reads a monster record whose content has `"healthPoints": 100` and saves it unchanged
+- **THEN** the draft file has `"healthPoints": 100`, not `100.0`
+
+#### Scenario: Two decimal places are rejected
+
+- **WHEN** the admin saves a monster record with `physicalArmor` 2.15
+- **THEN** the save is rejected with an error whose `field` is `physicalArmor`, and the draft is unchanged
+
+#### Scenario: The content sheet keeps the decimal
+
+- **GIVEN** a monster whose `agility` is 2.7
+- **WHEN** the content is exported to a sheet and the sheet is imported back unchanged
+- **THEN** the monster's `agility` is 2.7 and the content files are unchanged

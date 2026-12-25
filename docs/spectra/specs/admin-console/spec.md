@@ -1454,7 +1454,7 @@ tests:
 ---
 ### Requirement: The monster form edits experience
 
-The monster form SHALL have a number input labelled 經驗 that accepts integers of 0 or more, shows the monster's current `experience` when editing, and is required when creating a monster. Saving SHALL send the value as the record's `experience`.
+The monster form SHALL have a number input labelled 經驗 that accepts numbers of 0 or more with at most one decimal place, shows the monster's current `experience` when editing, and is required when creating a monster. Saving SHALL send the value as the record's `experience`.
 
 #### Scenario: Changing a monster's experience
 
@@ -1465,58 +1465,6 @@ The monster form SHALL have a number input labelled 經驗 that accepts integers
 
 - **WHEN** the admin creates a monster and leaves 經驗 empty
 - **THEN** the form shows that the field is required and nothing is saved
-
-<!-- @trace
-source: fixed-monster-experience
-updated: 2026-12-10
-code:
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterExperienceCheck.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-tests:
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - tools/content-sheet/src/tables.test.ts
--->
 
 ---
 ### Requirement: The skill form edits the role
