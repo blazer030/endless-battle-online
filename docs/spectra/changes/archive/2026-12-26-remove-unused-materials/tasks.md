@@ -16,4 +16,4 @@
 ## 4. 收尾
 
 - [x] 4.1 [after: 3.1] 照 design「規格不再列掉落表內容」，五條改寫的條文各有對應的結構檢查且沒有殘留的內容斷言：`central-continent-monsters`「Place drop tables carry the old drops」、`magic-kingdom-monsters`「Place drop tables of the magic kingdom carry the old drops that are not equipment」的情境「Shape of the place drop tables」（蛋在第一筆、之後至少一筆、不重複、沒有裝備）；`wild-frontier-monsters`「Drops of the removed monsters stay obtainable in their place」、`doom-kingdom-monsters`「Drops of the removed doom kingdom monsters stay obtainable in their place」、`restricted-zone-monsters`「Drops of the removed restricted zone monsters stay obtainable in their place」既有的結構檢查仍綠。沒有測試還在比對這些掉落表的筆數、頭尾項目或掉落率總和。驗證：`./scripts/check.sh` exit 0。
-- [ ] 4.2 [after: 4.1] 主 session 驗收（依 design「排在禁區變更封存之後」的順序，這是整個變更的最後一步）：用腳本核對名單 113 項都不在內容、內容檔 diff 只有刪除、保留的 39 項與翡翠、億度鎔爐、顯影溶劑都還在；重跑 `./scripts/check.sh`；更新非裝備道具清單。
+- [x] 4.2 [after: 4.1] 主 session 驗收（依 design「排在禁區變更封存之後」的順序，這是整個變更的最後一步）：用腳本核對名單 113 項都不在內容、內容檔 diff 只有刪除、保留的 39 項與翡翠、億度鎔爐、顯影溶劑都還在；重跑 `./scripts/check.sh`；更新非裝備道具清單。

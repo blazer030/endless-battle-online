@@ -2252,32 +2252,18 @@ tests:
 ---
 ### Requirement: Place drop tables carry the old drops
 
-Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drops` and SHALL add one entry for every item that is not equipment (capability `equipment-drops`) that the removed ordinary monsters of that place dropped (the four monsters whose drops went to the rare monsters excepted), so that no such item loses its only drop source. The entries SHALL follow the order of those monsters in `monsters.json` before this change and of each monster's own drops, an item appearing once at its first position; the entries for equipment that these tables held before the `equipment-drops` capability SHALL NOT be in them, and the remaining entries SHALL keep their order and `dropRarity`. An entry's `dropRarity` SHALL be N divided by the sum of 1 ÷ `dropRarity` over every drop of that item among those monsters, rounded half away from zero, where N is the number of those monsters, so that the average chance per fight stays what it was.
+Each of places 1, 3, 7 and 13 SHALL keep its region egg entry first in its `drops` and SHALL add one entry for every item that is not equipment (capability `equipment-drops`) that the removed ordinary monsters of that place dropped (the four monsters whose drops went to the rare monsters excepted), so that no such item loses its only drop source. An item that the official content no longer holds (capability `unused-materials`) SHALL have no entry; removing it SHALL NOT change the other entries. The entries SHALL follow the order of those monsters in `monsters.json` before this change and of each monster's own drops, an item appearing once at its first position; the entries for equipment that these tables held before the `equipment-drops` capability SHALL NOT be in them, and the remaining entries SHALL keep their order and `dropRarity`. An entry's `dropRarity` SHALL be N divided by the sum of 1 ÷ `dropRarity` over every drop of that item among those monsters, rounded half away from zero, where N is the number of those monsters, so that the average chance per fight stays what it was.
 
-#### Scenario: Entries per place
+#### Scenario: Shape of the place drop tables
 
 - **WHEN** the official content is loaded
-- **THEN** each place has the number of entries below after its egg, starting and ending with the entries shown
-
-##### Example: place drop tables
-
-| Place | Monsters merged (N) | Entries after the egg | First entry | Second entry | Last entry | Sum of 1 ÷ dropRarity over the entries |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 中央平原 | 16 | 19 | `item-204` 錢包: 1440 | `item-1893` 綠精鍊石LV1: 6720 | `item-1883` 藍精鍊石LV1: 6720 | 0.00569 |
-| 3 黑暗沼澤 | 17 | 18 | `item-478` 嵐之詩集: 10625 | `item-468` 山之詩集: 10251 | `item-1863` 白精鍊石LV1: 7140 | 0.00373 |
-| 7 王者之路 | 26 | 24 | `item-562` 火焰龍蛋: 12740 | `item-1863` 白精鍊石LV1: 3640 | `item-1298` 人蔘: 5980 | 0.00314 |
-| 13 水晶之間 | 21 | 34 | `item-332` 水晶碎片: 9513 | `item-394` 陽光盒: 18900 | `item-1855` 魔導心得書LV1: 17850 | 0.00381 |
-
-#### Scenario: Every old drop that is not equipment still has a source in its place
-
-- **WHEN** the items that are not equipment among the drops of the 84 removed monsters are compared with the place tables and the rare monsters' drops
-- **THEN** each of those 82 items is in the drop table of every place where one of those monsters dropped it, or in the drops of that place's rare monster
+- **THEN** the `drops` of each of places 1, 3, 7 and 13 start with the place's own region egg followed by at least one other entry, no item appears twice in a place's drops and no entry is equipment
 
 #### Scenario: The ordinary monsters drop nothing themselves
 
 - **GIVEN** the player wins against `monster-1001` 香茅史萊姆 in place 1
 - **WHEN** the drops are rolled
-- **THEN** only the entries of place 1's drop table are rolled
+- **THEN** only the entries of that place's drop table are rolled
 
 ---
 ### Requirement: Pets of a removed species stay listed

@@ -305,53 +305,32 @@ V is the value that changes with the level; everything else is the same at every
 ---
 ### Requirement: Place drop tables of the magic kingdom carry the old drops that are not equipment
 
-Each of places 2, 8, 12 and 15 SHALL keep its region egg entry first in its `drops` and SHALL add one entry for every item that is not equipment (capability `equipment-drops`) that the removed ordinary monsters of that place dropped (the five monsters whose drops went to the rare monsters excepted), so that no such item loses its only drop source. The entries SHALL follow the order of those monsters in `monsters.json` before this change and of each monster's own drops, an item appearing once at its first position. An entry's `dropRarity` SHALL be N divided by the sum of 1 ÷ `dropRarity` over every drop of that item among those monsters, rounded half away from zero, where N is the number of those monsters, so that the average chance per fight stays what it was.
+Each of places 2, 8, 12 and 15 SHALL keep its region egg entry first in its `drops` and SHALL add one entry for every item that is not equipment (capability `equipment-drops`) that the removed ordinary monsters of that place dropped (the five monsters whose drops went to the rare monsters excepted), so that no such item loses its only drop source. An item that the official content no longer holds (capability `unused-materials`) SHALL have no entry; removing it SHALL NOT change the other entries. The entries SHALL follow the order of those monsters in `monsters.json` before this change and of each monster's own drops, an item appearing once at its first position. An entry's `dropRarity` SHALL be N divided by the sum of 1 ÷ `dropRarity` over every drop of that item among those monsters, rounded half away from zero, where N is the number of those monsters, so that the average chance per fight stays what it was.
 
-#### Scenario: Entries per place
+#### Scenario: Shape of the place drop tables
 
 - **WHEN** the official content is loaded
-- **THEN** each place has the entries below after its egg
-
-##### Example: place drop tables
-
-| Place | Monsters merged (N) | Entries after the egg | First entry | Second entry | Last entry | Sum of 1 ÷ dropRarity over the entries |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2 試鍊洞窟 | 11 | 12 | `item-464` 花之詩集: 6435 | `item-1913` 黃精鍊石LV1: 4620 | `item-184` 黃金: 891 | 0.00411 |
-| 8 幻獸森林 | 17 | 18 | `item-1223` 聖音魔石LV1: 3230 | `item-1195` 熱血魔石LV1: 3230 | `item-1913` 黃精鍊石LV1: 7140 | 0.00434 |
-| 12 天空之城 | 14 | 11 | `item-1903` 紅精鍊石LV1: 5880 | `item-1913` 黃精鍊石LV1: 5880 | `item-3306` 證明勳章: 420 | 0.00418 |
-| 15 最果之島 | 19 | 31 | `item-1254` 無懼之心: 24700 | `item-475` 炎之詩集: 3040 | `bag-expansion-ticket` 背包擴充券: 7030 | 0.00581 |
-
-##### Example: every entry
-
-- Place 2 試鍊洞窟: `item-464` 花之詩集: 6435, `item-1913` 黃精鍊石LV1: 4620, `item-581` 力量魔石LV1: 1760, `item-589` 生命魔石LV1: 1980, `item-467` 奇之詩集: 6633, `item-469` 異之詩集: 6633, `item-471` 春之詩集: 6831, `item-404` 止血草: 4455, `item-1893` 綠精鍊石LV1: 4620, `item-613` 奮起魔石LV1: 3080, `item-617` 冥想魔石LV1: 3080, `item-184` 黃金: 891.
-- Place 8 幻獸森林: `item-1223` 聖音魔石LV1: 3230, `item-1195` 熱血魔石LV1: 3230, `item-1211` 飄影魔石LV1: 3230, `item-1247` 萬物之源: 10200, `item-1239` 堅盾魔石LV1: 3230, `item-1923` 紫精鍊石LV1: 7140, `item-1243` 霧瀧魔石LV1: 3230, `item-1873` 黑精鍊石LV1: 3570, `item-1219` 絕色魔石LV1: 3400, `item-1235` 咒力魔石LV1: 3400, `item-1231` 魂殺魔石LV1: 3400, `item-1254` 無懼之心: 11390, `item-376` 巫女髮簪: 28900, `item-438` 160000HP回復劑: 1700, `item-393` 珍珠: 7140, `item-1285` 龍紋捲軸: 4250, `item-1337` 迷幻毒藥: 6120, `item-1913` 黃精鍊石LV1: 7140.
-- Place 12 天空之城: `item-1903` 紅精鍊石LV1: 5880, `item-1913` 黃精鍊石LV1: 5880, `item-3303` 戰神之矛: 4032, `item-1863` 白精鍊石LV1: 5880, `item-337` 瑪那樹葉: 13608, `item-3302` 光毛鱗: 4620, `item-338` 天堂羽毛: 15876, `item-3304` 天堂鳥肉: 4060, `item-3300` 黃昏之鑰: 4480, `item-3305` 聖物: 4550, `item-3306` 證明勳章: 420.
-- Place 15 最果之島: `item-1254` 無懼之心: 24700, `item-475` 炎之詩集: 3040, `item-621` 迅風魔石LV1: 2090, `item-561` 青綠果實: 8170, `item-1256` 龍之淚: 16340, `item-306` 鋼鐵: 22800, `item-1923` 紫精鍊石LV1: 3990, `item-343` 魔法染料: 13300, `item-1883` 藍精鍊石LV1: 2660, `item-633` 祝福魔石LV1: 3420, `item-527` 活性布料: 11970, `item-1257` 淵紅液體: 9500, `item-480` 新式火藥劑量表: 5320, `item-1913` 黃精鍊石LV1: 3990, `item-407` 暗之刃印記: 4750, `item-1258` 抓不住的光: 7790, `item-434` 空白書．絢雲: 8721, `item-565` 火樹精華: 8550, `item-373` 黏稠液體: 4370, `item-525` 密銀金屬礦石: 14706, `item-400` 月光花: 3800, `item-1873` 黑精鍊石LV1: 3990, `item-452` 五線譜: 24700, `item-358` 火藥: 7030, `item-537` 世界之水: 3800, `item-395` 黑暗盒: 32300, `item-1299` 世界樹之枝: 2850, `item-1287` 最果水源: 3800, `item-1300` 水之碎片: 3990, `item-1863` 白精鍊石LV1: 3990, `bag-expansion-ticket` 背包擴充券: 7030.
-
-#### Scenario: Every old drop that is not equipment still has a source in its place
-
-- **WHEN** the items that are not equipment among the drops of the 66 removed monsters are compared with the place tables and the rare monsters' drops
-- **THEN** each of those 72 items is in the drop table of every place where one of those monsters dropped it, or in the drops of that place's rare monster
+- **THEN** the `drops` of each of places 2, 8, 12 and 15 start with the place's own region egg followed by at least one other entry, no item appears twice in a place's drops and no entry is equipment
 
 #### Scenario: The ordinary monsters drop nothing themselves
 
 - **GIVEN** the player wins against `monster-1044` 燈影蝙蝠 in place 2
 - **WHEN** the drops are rolled
-- **THEN** only the entries of place 2's drop table are rolled
+- **THEN** only the entries of that place's drop table are rolled
 
 ---
 ### Requirement: The official content has no mission
 
 The official `missions.json` SHALL hold no mission: the 275 missions of the content of 2026-12-23, 267 regular and 8 daily, SHALL all be removed. Every monster that has a `missionId` SHALL be removed with them, 88 monsters of which 24 are NPCs, together with their 140 encounter rows and 132 monster skill rows, and so SHALL the 23 recipes `recipe-174` to `recipe-196`, whose `requiredMissionId` names a removed mission. The liberation missions of `world.json` are a different mechanism and SHALL stay.
 
-The rules of missions SHALL NOT change: accepting, abandoning and completing a mission, kill targets, pet objectives, prerequisites, daily missions with their pools and reset, mission monsters, NPCs and recipes that require a mission (capabilities `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites`) SHALL work as before with content that has such records, and the content files SHALL still accept them. The items that only the removed missions, mission monsters or recipes gave SHALL stay in `items.json`. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
+The rules of missions SHALL NOT change: accepting, abandoning and completing a mission, kill targets, pet objectives, prerequisites, daily missions with their pools and reset, mission monsters, NPCs and recipes that require a mission (capabilities `missions`, `mission-objectives`, `monster-encounters` and `recipe-prerequisites`) SHALL work as before with content that has such records, and the content files SHALL still accept them. The items that only the removed missions, mission monsters or recipes gave SHALL stay in `items.json`, except those the `unused-materials` capability later removed because nothing uses them. Saved mission records of removed missions SHALL stay in the database and SHALL be skipped as records of missions that are not in the content already are; no migration SHALL be added.
 
 Scenarios of other capabilities that name a mission, a mission monster or a recipe with a mission prerequisite by the id it had in the official content (for example `mission-1` in the `missions` capability) describe the rule for content that holds such a record; they are not statements about the official content.
 
 #### Scenario: No mission is left
 
 - **WHEN** the official content is loaded
-- **THEN** loading succeeds, the content has no mission, no monster has a `missionId` or is an NPC, no recipe has `requiredMissionId`, and the content has 170 recipes
+- **THEN** loading succeeds, the content has no mission, no monster has a `missionId` or is an NPC and no recipe has `requiredMissionId`
 
 ##### Example: records that are gone
 
