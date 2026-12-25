@@ -45,8 +45,14 @@ public class WildFrontierStructureTests
         Assert.DoesNotContain(Content.AllItems, item => item.WeaponSkill is { } weaponSkill && SkillIds.Contains(weaponSkill.SkillId));
     }
 
-    // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）與基準等級
-    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel)> Redesigned = new() { [4] = (1084, 41), [11] = (1094, 46), [16] = (1104, 51), [9] = (1114, 56) };
+    // 已換成新怪的地點 → 第一隻的編號（十隻連號，最後一隻是稀有怪）、分區 1 最低的怪物等級與地點的建議等級（角色的等級，和怪物的等級無關）
+    private static readonly Dictionary<int, (int FirstMonster, int BaseLevel, LevelRange Recommended)> Redesigned = new()
+    {
+        [4] = (1084, 41, new(41, 45)),
+        [11] = (1094, 46, new(46, 50)),
+        [16] = (1104, 51, new(51, 55)),
+        [9] = (1114, 56, new(56, 60)),
+    };
 
     public static TheoryData<int> Places => [.. Redesigned.Keys];
 
@@ -85,14 +91,18 @@ public class WildFrontierStructureTests
     public void Levels_per_sub_place(int placeId)
     {
         var baseLevel = Redesigned[placeId].BaseLevel;
-        var recommended = Content.GetPlace(placeId).Recommended;
         var rows = RowsOf(placeId).ToList();
 
-        Assert.Equal((baseLevel, baseLevel + 4), (recommended.Minimum, recommended.Maximum));
         Assert.All(rows, row => Assert.Equal((baseLevel + row.SubPlace!.Value - 1, baseLevel + row.SubPlace.Value), (row.MinimumLevel, row.MaximumLevel)));
         Assert.All(Enumerable.Range(1, 4), subPlace => Assert.True(rows.Count(row => row.SubPlace == subPlace) >= 3, $"分區 {subPlace} 不到三隻"));
         Assert.Equal(rows.Count, rows.Select(row => (row.SubPlace, row.MonsterId)).Distinct().Count());
     }
+
+    // 規格「Levels per sub-place」的建議等級
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Recommended_levels(int placeId) =>
+        Assert.Equal(Redesigned[placeId].Recommended, Content.GetPlace(placeId).Recommended);
 
     // 規格「Rows of the wild frontier monsters」
     [Theory]

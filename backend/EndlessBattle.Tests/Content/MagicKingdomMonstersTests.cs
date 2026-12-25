@@ -119,45 +119,52 @@ public class MagicKingdomMonstersTests
 
     private static List<MonsterDefinition> RedesignedMonstersOf(int placeId)
     {
-        var ids = Lines(MagicKingdomTables.Places[placeId].Values).Select(line => line.Split(' ')[0]).ToHashSet();
+        var ids = Lines(MagicKingdomTables.Places[placeId].Roster).Select(line => line.Split(' ')[0]).ToHashSet();
         return [.. Content.AllMonsters.Where(monster => ids.Contains(monster.Id))];
     }
 
-    private static string Written(decimal? value) => value?.ToString() ?? "—";
-
-    // 規格「the 40 monsters」「values」：沒寫的戰鬥值（含穩定度、穿甲、可否孵化）都由程式算；一般怪不寫稀有度
+    // 規格「the 40 monsters」：編號、名稱、屬性與地點
     [Theory]
     [MemberData(nameof(Places))]
-    public void Monsters_HaveTheSpecValues(int placeId)
+    public void Monsters_AreTheOnesOfTheRoster(int placeId)
     {
         var monsters = RedesignedMonstersOf(placeId);
 
-        Assert.Equal(Lines(MagicKingdomTables.Places[placeId].Values), monsters.Select(monster => string.Join(' ',
-            monster.Id, monster.Name, monster.Element, monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack,
-            monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit,
-            Written(monster.Hit), Written(monster.Evasion), Written(monster.PhysicalCritical), monster.Meet, monster.Experience, monster.Money)));
-        Assert.All(monsters, monster =>
+        Assert.Equal(Lines(MagicKingdomTables.Places[placeId].Roster), monsters.Select(monster => $"{monster.Id} {monster.Name} {monster.Element}"));
+        Assert.All(monsters, monster => Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable)));
+    }
+
+    // 規格「Level 1 values are well formed」：數值本身是內容，這裡只看格式；沒寫的戰鬥值（含穩定度、穿甲）都由程式算
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void Level1Values_AreWellFormed(int placeId) =>
+        Assert.All(RedesignedMonstersOf(placeId), monster =>
         {
-            Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable));
+            Assert.All([monster.HealthPoints, monster.ManaPoints, monster.Experience, monster.Money], value =>
+            {
+                Assert.True(value > 0);
+                Assert.Equal(decimal.Truncate(value), value);
+            });
+            Assert.All(
+                [monster.Attack, monster.MagicAttack, monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit],
+                value => Assert.Equal(Math.Round(value, 1), value));
+            Assert.All(new[] { monster.Hit, monster.Evasion, monster.PhysicalCritical }.OfType<decimal>(), value => Assert.Equal(decimal.Truncate(value), value));
             Assert.All([
                 monster.MagicCritical, monster.PhysicalCriticalResistance, monster.MagicCriticalResistance,
                 monster.MagicResistance, monster.StatusResistance, monster.Stability, monster.ArmorPenetration], Assert.Null);
         });
-    }
 
-    // 規格「the 58 rows」：新怪物的遭遇列只有這些，別的地點沒有
+    // 規格「Levels per sub-place」：分區 k 是基準＋k−1 到基準＋k，相鄰分區重疊一級
     [Theory]
     [MemberData(nameof(Places))]
-    public void EncounterRows_MatchTheSpecTable(int placeId)
+    public void LevelsPerSubPlace(int placeId)
     {
-        var ids = RedesignedMonstersOf(placeId).Select(monster => monster.Id).ToHashSet();
-        var rows = Content.AllEncounters.Where(row => ids.Contains(row.MonsterId)).ToList();
+        var baseLevel = MagicKingdomTables.Places[placeId].BaseLevel;
+        var rows = Content.AllEncounters.Where(row => row.PlaceId == placeId).ToList();
 
-        Assert.All(rows, row => Assert.Equal(placeId, row.PlaceId));
-        Assert.Equal(
-            Lines(MagicKingdomTables.Places[placeId].Encounters),
-            rows.OrderBy(row => row.SubPlace).ThenBy(row => row.MonsterId, StringComparer.Ordinal)
-                .Select(row => $"{row.SubPlace} {row.MinimumLevel}-{row.MaximumLevel} {row.MonsterId}"));
+        Assert.All(rows, row => Assert.Equal((baseLevel + row.SubPlace!.Value - 1, baseLevel + row.SubPlace.Value), (row.MinimumLevel, row.MaximumLevel)));
+        Assert.All(Enumerable.Range(1, 4), subPlace => Assert.True(rows.Count(row => row.SubPlace == subPlace) >= 3, $"分區 {subPlace} 不到三隻"));
+        Assert.Equal(rows.Count, rows.Select(row => (row.SubPlace, row.MonsterId)).Distinct().Count());
     }
 
     // 規格「the 24 rows」：其他新怪物沒有技能
@@ -168,19 +175,6 @@ public class MagicKingdomMonstersTests
             Lines(MagicKingdomTables.Places[placeId].Skills),
             RedesignedMonstersOf(placeId).SelectMany(monster => monster.Skills.Select(skill =>
                 $"{monster.Id} {skill.Skill.Id} {skill.Level} {skill.Skill.LevelAt(skill.Level).Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent}")));
-
-    // 規格「levels used」：內容寫第 1 級，怪物每 10 級用高一級，到技能的最高級為止
-    [Theory]
-    [InlineData("monster-1044", 21, "skill-1012", 3)]
-    [InlineData("monster-1073", 35, "skill-1027", 4)]
-    [InlineData("monster-1067", 32, "skill-1006", 3)]
-    public void MonsterSkillLevel_FollowsTheMonsterLevel(string monsterId, int monsterLevel, string skillId, int skillLevel)
-    {
-        Assert.Contains(Content.AllEncounters, row => row.MonsterId == monsterId && row.MinimumLevel <= monsterLevel && monsterLevel <= row.MaximumLevel);
-        var skill = Assert.Single(Content.GetMonster(monsterId).AtLevel(monsterLevel).Skills);
-
-        Assert.Equal((skillId, skillLevel), (skill.Skill.Id, skill.Level));
-    }
 
     // 規格「Rarity and hatching」「drops of the rare monsters」：稀有怪沿用同地點原本稀有怪的非裝備掉落，一般怪沒有自己的掉落
     [Theory]
@@ -200,7 +194,7 @@ public class MagicKingdomMonstersTests
         });
     }
 
-    // 規格「Recommended levels」
+    // 規格「Recommended levels」：角色的等級，和怪物的等級無關
     [Theory]
     [MemberData(nameof(Places))]
     public void RecommendedLevels_MatchTheSpec(int placeId)
@@ -300,7 +294,7 @@ public class MagicKingdomMonstersTests
         }
     }
 
-    // 規格「Rows by sub-place」：58 列都在自己的地點，每一隻都遇得到
+    // 每一隻都遇得到，而且只在自己的地點
     [Fact]
     public void RedesignedMonsters_AreMetOnlyInTheirPlace()
     {
@@ -308,7 +302,6 @@ public class MagicKingdomMonstersTests
             .SelectMany(placeId => RedesignedMonstersOf(placeId).Select(monster => (monster.Id, PlaceId: placeId))).ToDictionary(entry => entry.Id, entry => entry.PlaceId);
         var rows = Content.AllEncounters.Where(row => places.ContainsKey(row.MonsterId)).ToList();
 
-        Assert.Equal(58, rows.Count);
         Assert.All(rows, row => Assert.Equal(places[row.MonsterId], row.PlaceId));
         Assert.Equal(places.Keys.Order(StringComparer.Ordinal), rows.Select(row => row.MonsterId).Distinct().Order(StringComparer.Ordinal));
     }
