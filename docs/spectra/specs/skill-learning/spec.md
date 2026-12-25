@@ -404,7 +404,7 @@ tests:
 ---
 ### Requirement: Skill level detail rows
 
-Each level's detail rows SHALL be, in order: a `Role` row whose text is `攻擊` for an `Attack` skill and `輔助` for a `Support` skill, omitted when the level has no condition; a `Trigger` row whose text is the conditions joined by `、`, or `常駐` when the level has no condition; a `Cost` row whose text is the costs joined by `、` (`SP N`, `SP 最大值×N%`, `全部 SP`, `HP N`, `HP 最大值×N%`, `金錢 N`), omitted when the level has no cost; an `Effect` row whose text is the effects joined by `、`, written as in the skill summary; and a `Cooldown` row with `N 回合`, omitted when the cooldown is 0. Each row SHALL carry `kind` (`Role`, `Trigger`, `Cost`, `Effect` or `Cooldown`) and `text`; the client names the row.
+Each level's detail rows SHALL be, in order: a `Role` row whose text is `攻擊` for an `Attack` skill and `輔助` for a `Support` skill, omitted when the level has no condition; a `Timing` row whose text is `魔法命中後` for a skill with timing `AfterMagicHit` and `普通攻擊命中後` for timing `AfterNormalAttackHit`, omitted for every other timing; a `Trigger` row whose text is the conditions joined by `、`, or `常駐` when the level has no condition; a `Cost` row whose text is the costs joined by `、` (`SP N`, `SP 最大值×N%`, `全部 SP`, `HP N`, `HP 最大值×N%`, `金錢 N`), omitted when the level has no cost; one `Effect` row for each effect text of the level, in the order the skill summary writes them — the strikes of the level as one text, then each effect on hit, then each effect of the level — each written as in the skill summary but without the timing in front; and a `Cooldown` row with `N 回合`, omitted when the cooldown is 0. A `、` inside one effect's own text (`下一擊傷害 +20%、必定暴擊`) SHALL NOT split it into two rows. Each row SHALL carry `kind` (`Role`, `Timing`, `Trigger`, `Cost`, `Effect` or `Cooldown`) and `text`; the client names the row. The skill summary text SHALL stay as it was: the effects joined by `、` with the timing in front.
 
 #### Scenario: Rows of an active skill
 
@@ -414,7 +414,7 @@ Each level's detail rows SHALL be, in order: a `Role` row whose text is `攻擊`
 #### Scenario: Rows of a passive skill without conditions or costs
 
 - **WHEN** the rows of 華爾滋 (`skill-492`) level 1 are built
-- **THEN** they are a `Trigger` row `常駐` and an `Effect` row, with no `Role`, no `Cost` and no `Cooldown` row
+- **THEN** they are a `Trigger` row `常駐` and its `Effect` rows, with no `Role`, no `Timing`, no `Cost` and no `Cooldown` row
 
 #### Scenario: Cooldown row
 
@@ -426,65 +426,37 @@ Each level's detail rows SHALL be, in order: a `Role` row whose text is `攻擊`
 - **WHEN** the rows of a skill with role `Attack` are built
 - **THEN** the first row is `Role` `攻擊`
 
-#### Scenario: The skills screen names the role row
+#### Scenario: The skills screen shows the role in the tag
 
-- **WHEN** the skills screen shows a level whose rows start with `Role` `攻擊`
-- **THEN** the row is labelled "類型" and reads "攻擊", in the same style as the other detail rows
+- **WHEN** the skills screen shows an active skill whose rows start with `Role` `攻擊`
+- **THEN** the card's tag reads `主動・攻擊` and the expanded card has no line for the role
+
+#### Scenario: Each effect is its own row
+
+- **WHEN** the rows of a passive level with the effects `受到的物理傷害 -8%` and `HP 低於 30% 時 受到的物理傷害 -8%` are built
+- **THEN** they are `Trigger` `常駐`, `Effect` `受到的物理傷害 -8%` and `Effect` `HP 低於 30% 時 受到的物理傷害 -8%`, and the level's summary still joins the two with `、`
+
+#### Scenario: A strike and its effect on hit are two rows
+
+- **WHEN** the rows of a level with one strike of 120% physical damage and an effect on hit that lowers the opponent's physical armor by 10% for 2 rounds are built
+- **THEN** the strike is one `Effect` row and the effect on hit, starting with `命中後 `, is the next `Effect` row
+
+#### Scenario: The timing is its own row
+
+- **WHEN** the rows of a level-1 skill with timing `AfterMagicHit`, no condition and the effect `回復 SP 傷害×1%` are built
+- **THEN** they are `Timing` `魔法命中後`, `Trigger` `常駐` and `Effect` `回復 SP 傷害×1%`, and the summary still starts with `魔法命中後 `
+
+#### Scenario: A comma inside one effect stays in its row
+
+- **WHEN** the rows of a level whose only effect strengthens the next hit by 20% and makes it always critical are built
+- **THEN** there is one `Effect` row reading `下一擊傷害 +20%、必定暴擊`
 
 
 <!-- @trace
-source: battle-turn-flow
-updated: 2026-12-11
+source: skill-info-unified
+updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/balance-baseline/report.json
-  - docs/art/prompts/demo/Forge3DTrial.md
-  - frontend/src/game/characterScreen.ts
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - docs/art/prompts/demo/BattleMock.md
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-tests:
-  - frontend/src/api/skillData.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/assets/content-manifest.json
 -->
 
 ---
