@@ -1,6 +1,6 @@
 ## Purpose
 
-The redesigned monsters of the fifth and last area, 禁區 (area `restricted`: 廢棄洞窟, 日沒碉堡, 靜止之城 and 黑曜神廟): how many monsters each place has, at which levels they are met, how their monster-only skills are written, what leaves the official content with the monsters they replace and where the old drops go. It states the structure only; the roster and its values are data kept in the change's design. With it every monster of the official content is a redesigned one, and a character who finished the doom kingdom has places designed for levels 86 to 125.
+The redesigned monsters of the fifth and last area, 禁區 (area `restricted`: 廢棄洞窟, 日沒碉堡, 靜止之城 and 黑曜神廟): how many monsters each place has, at which levels they are met, how their monster-only skills are written, what leaves the official content with the monsters they replace and where the old drops go. It states the structure only; the roster and its values are data kept in the change's design. With it every monster of the official content is a redesigned one, and a character who finished the doom kingdom has places designed for levels 86 to 105.
 
 ## ADDED Requirements
 
@@ -34,7 +34,7 @@ In the official content the monsters with an encounter row in places 17, 18, 19 
 
 ### Requirement: Restricted zone monsters are met at levels 37 to 44
 
-Each of places 17, 18, 19 and 20 SHALL cover five levels starting at its base level: 37 for place 17, 38 for place 18, 39 for place 19 and 40 for place 20, so neighbouring places share four levels and the first place starts two levels above the base of the last place of the doom kingdom. Every encounter row of sub-place k (1 to 4) of places 17, 18 and 19 SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level; a monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. Place 20 has no sub-places: each of its monsters SHALL have exactly one row, without a sub-place, with `minimumLevel` 40 and `maximumLevel` 44. The `recommended` levels SHALL be 86 to 95 for place 17, 96 to 105 for place 18, 106 to 115 for place 19 and 116 to 125 for place 20: they are the levels of the character, each place covering ten of them, and SHALL NOT be derived from the levels of the monsters. The monster records SHALL hold the values of level 1, as the `monster-levels` and `monster-baseline` capabilities define.
+Each of places 17, 18, 19 and 20 SHALL cover five levels starting at its base level: 37 for place 17, 38 for place 18, 39 for place 19 and 40 for place 20, so neighbouring places share four levels and the first place starts two levels above the base of the last place of the doom kingdom. Every encounter row of sub-place k (1 to 4) of places 17, 18 and 19 SHALL have `minimumLevel` base + k − 1 and `maximumLevel` base + k, so neighbouring sub-places share one level; a monster SHALL have one row for each sub-place it appears in, and every sub-place SHALL have at least three monsters. Place 20 has no sub-places: each of its monsters SHALL have exactly one row, without a sub-place, with `minimumLevel` 40 and `maximumLevel` 44. The `recommended` levels SHALL be 86 to 90 for place 17, 91 to 95 for place 18, 96 to 100 for place 19 and 101 to 105 for place 20: they are the levels of the character and SHALL NOT be derived from the levels of the monsters. The monster records SHALL hold the values of level 1, as the `monster-levels` and `monster-baseline` capabilities define.
 
 #### Scenario: Levels per sub-place
 
@@ -45,10 +45,10 @@ Each of places 17, 18, 19 and 20 SHALL cover five levels starting at its base le
 
 | Place | Recommended | Sub-place 1 | Sub-place 2 | Sub-place 3 | Sub-place 4 | Rows without a sub-place |
 | --- | --- | --- | --- | --- | --- | --- |
-| 17 | 86 to 95 | 37 to 38 | 38 to 39 | 39 to 40 | 40 to 41 | none |
-| 18 | 96 to 105 | 38 to 39 | 39 to 40 | 40 to 41 | 41 to 42 | none |
-| 19 | 106 to 115 | 39 to 40 | 40 to 41 | 41 to 42 | 42 to 43 | none |
-| 20 | 116 to 125 | none | none | none | none | 40 to 44 |
+| 17 | 86 to 90 | 37 to 38 | 38 to 39 | 39 to 40 | 40 to 41 | none |
+| 18 | 91 to 95 | 38 to 39 | 39 to 40 | 40 to 41 | 41 to 42 | none |
+| 19 | 96 to 100 | 39 to 40 | 40 to 41 | 41 to 42 | 42 to 43 | none |
+| 20 | 101 to 105 | none | none | none | none | 40 to 44 |
 
 #### Scenario: A monster is met inside the levels of its sub-place
 
