@@ -113,7 +113,7 @@ public class PriestSkillsTests
     [Fact]
     public void Monsters_and_weapons_still_use_the_old_skills()
     {
-        Assert.Contains(Content.GetMonster("monster-202").Skills, skill => skill.Skill.Id == "skill-198");
+        Assert.Contains(Content.GetMonster("monster-364").Skills, skill => skill.Skill.Id == "skill-192");
         Assert.Equal("skill-209", Content.AllItems.Single(item => item.Id == "item-1831").WeaponSkill?.SkillId);
     }
 

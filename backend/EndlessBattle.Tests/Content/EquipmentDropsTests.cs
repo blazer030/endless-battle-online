@@ -29,9 +29,9 @@ public class EquipmentDropsTests
 
     // 規格「The other drops are unchanged」的例子表
     [Theory]
-    [InlineData("monster-32", "item-315:810")]
-    [InlineData("monster-13", "")]
-    [InlineData("monster-205", "item-389:1458 item-1257:620")]
+    [InlineData("monster-349", "item-645:200")]
+    [InlineData("monster-370", "")]
+    [InlineData("monster-375", "item-1231:220 item-344:770 item-1860:650")]
     public void NonEquipmentDrops_AreUnchanged(string monsterId, string drops) =>
         Assert.Equal(drops, string.Join(' ', Content.GetMonster(monsterId).Drops.Select(drop => $"{drop.ItemId}:{drop.Topr}")));
 

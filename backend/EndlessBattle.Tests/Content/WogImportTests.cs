@@ -127,15 +127,12 @@ public class WogImportTests
         Assert.Contains("| 325 | 背叛與憎恨(1) | needSkillId 324", Gaps);
     }
 
-    // 原版沒寫子地區的怪，地點的每個子地區各一列
+    // 原版沒寫子地區的怪：地點本身沒有子地區時是一列、不寫分區
     [Fact]
-    public void Import_WritesMonsterWithoutSubPlaces()
-    {
-        var rows = Content.AllEncounters.Where(row => row.MonsterId == "monster-399").ToList();
-        var place = Content.GetPlace(Assert.Single(rows.Select(row => row.PlaceId).Distinct()));
-
-        Assert.Equal(place.SubPlaces.Select(subPlace => (int?)subPlace.Index), rows.Select(row => row.SubPlace));
-    }
+    public void Import_WritesMonsterWithoutSubPlaces() =>
+        Assert.Equal(
+            [new EncounterRow(20, null, "monster-384", 1, 1)],
+            Content.AllEncounters.Where(row => row.MonsterId == "monster-384"));
 
     [Fact]
     public void Import_ListsNpcThatIsNotTarget()
@@ -204,13 +201,16 @@ public class WogImportTests
     [Fact]
     public void Monsters_KeepOriginalValues()
     {
-        var angel = Content.GetMonster("monster-32");
+        var snail = Content.GetMonster("monster-349");
 
-        Assert.Equal(("天使", 5526, 2), (angel.Name, angel.HealthPoints, angel.Element));
-        Assert.Equal([new DropEntry("item-315", 810)], angel.Drops);
+        Assert.Equal(("蝸牛巨獸", 5), (snail.Name, snail.Element));
         Assert.Equal(
-            [new EncounterRow(6, 1, "monster-32", 1, 1)],
-            Content.AllEncounters.Where(row => row.MonsterId == "monster-32"));
+            (4410, 1699, 290, 510, 320, 420, 360, 0),
+            (snail.HealthPoints, snail.ManaPoints, snail.Attack, snail.MagicAttack, snail.Defense, snail.MagicDefense, snail.Agility, snail.Meet));
+        Assert.Equal([new DropEntry("item-645", 200)], snail.Drops);
+        Assert.Equal(
+            [new EncounterRow(17, 2, "monster-349", 1, 1)],
+            Content.AllEncounters.Where(row => row.MonsterId == "monster-349"));
     }
 
     // 規格「The wild frontier's ordinary monsters are not original records」：59 隻都不在內容裡，迷霧森林第 1 分區只遇得到重做的怪
@@ -236,7 +236,7 @@ public class WogImportTests
 
         Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
         Assert.All(ImportedMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
-        Assert.Equal(318, Content.GetMonster("monster-32").Spirit);
+        Assert.Equal(558, Content.GetMonster("monster-349").Spirit);
     }
 
     // 原版等級或 HP 是 0 的紀錄都是 NPC 或任務怪，和任務一起移出；留下的怪物都打得了
@@ -259,12 +259,11 @@ public class WogImportTests
     [Fact]
     public void Import_MonsterSkills_MatchOriginal()
     {
-        Assert.Equal(("skill-71", 1, 7), Row(Assert.Single(Content.GetMonster("monster-32").Skills)));
-        // 魔盾-水 原版寫 Lv2，本作只有 1 級
-        Assert.Equal(("skill-198", 1, 6), Row(Assert.Single(Content.GetMonster("monster-202").Skills)));
-        Assert.Equal(("skill-235", 1, 8), Row(Assert.Single(Content.GetMonster("monster-205").Skills)));
-        Assert.Equal(("skill-1", 3, 17), Row(Assert.Single(Content.GetMonster("monster-190").Skills, skill => skill.Skill.Name == "爆氣")));
-        Assert.Contains("| 190 | 怒神像 | 技能 爆氣 Lv1 rate 12", Gaps);
+        Assert.Equal(("skill-51", 2, 10), Row(Assert.Single(Content.GetMonster("monster-349").Skills)));
+        // 魔劍-水 原版寫 Lv2，本作只有 1 級
+        Assert.Contains(("skill-192", 1, 8), Content.GetMonster("monster-364").Skills.Select(Row));
+        Assert.Equal(("skill-113", 3, 12), Row(Assert.Single(Content.GetMonster("monster-351").Skills, skill => skill.Skill.Name == "祝福之曲")));
+        Assert.Contains("| 351 | 涅克羅曼薩 | 技能 祝福之曲 Lv1 rate 12", Gaps);
     }
 
     [Fact]
@@ -285,7 +284,7 @@ public class WogImportTests
         Assert.DoesNotMatch(@"\| 1823 \| 爆氣火斧 \|", Gaps);
         Assert.DoesNotContain("爆氣 Lv2 rate 10", Gaps);
         Assert.Matches(@"\| 1834 \| 翼龍獸矛 \| 附帶技能 skillId 323、發動率 10", Gaps);
-        Assert.Matches(@"\| 426 \| 魔王史萊姆 \| 掉落 2277", Gaps);
+        Assert.Matches(@"\| 398 \| 黑曜勇者 \| 掉落 2277", Gaps);
     }
 
     [Fact]

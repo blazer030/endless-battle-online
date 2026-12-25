@@ -153,15 +153,15 @@ public class EncounterContentTests
     public void Test_content_has_twelve_rows() =>
         Assert.Equal(12, JsonGameContent.Load(TestContentDirectory).AllEncounters.Count);
 
-    // 規格 monster-levels「A converted monster」：天使（monster-32）剛好一列，地點 6 的分區 1、等級 1 到 1
+    // 規格 monster-levels「A converted monster」：蝸牛巨獸（monster-349）剛好一列，地點 17 的分區 2、等級 1 到 1
     [Fact]
     public void A_converted_monster()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
         Assert.Equal(
-            [new EncounterRow(6, 1, "monster-32", 1, 1)],
-            content.AllEncounters.Where(row => row.MonsterId == "monster-32"));
+            [new EncounterRow(17, 2, "monster-349", 1, 1)],
+            content.AllEncounters.Where(row => row.MonsterId == "monster-349"));
     }
 
     // 沒有遭遇清單，每個地點都遇不到怪，載入就擋下
