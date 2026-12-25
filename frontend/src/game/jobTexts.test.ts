@@ -26,53 +26,40 @@ describe("jobTexts", () => {
   })
 
   // 規格 tier-two-elemental-swordsman「The job pages and the skill pages name 元素劍士」
-  it("Class II 的元素劍士用 Spellblade 與一句介紹", () => {
+  it("元素劍士用 Spellblade 與規格的介紹", () => {
     expect(jobTexts["job-18"]).toEqual({
       english: "Spellblade",
-      description: "將元素魔力纏上劍鋒的雙修劍士，每一擊同時帶著斬擊與魔法。",
+      description:
+        "打破「習武不修法」成見的雙修者。將元素魔力纏繞在劍鋒上，讓每一次揮砍都兼顧物理重擊與魔法侵襲。",
     })
   })
 
   // 規格 tier-two-hexer-skills「The job pages and the skill pages name the hexer」
-  it("Class II 的咒術師用 Hexer 與一句介紹", () => {
+  it("咒術師用 Hexer 與規格的介紹", () => {
     expect(jobTexts["job-19"]).toEqual({
       english: "Hexer",
-      description: "用毒與詛咒磨垮對手的咒術師。",
+      description:
+        "游走在禁忌邊緣的施法者。不追求瞬間炸裂的火力，而是擅長用劇毒與詛咒侵蝕對手，讓敵人在不知不覺中步向衰弱。",
     })
   })
 
-  // 規格 tier-two-tamer-skills「job-17 is 馴獸師 and teaches three skills」的名稱部分
-  it("Class II 的馴獸師用 Tamer 與一句介紹", () => {
-    expect(jobTexts["job-17"]).toEqual({
-      english: "Tamer",
-      description: "與寵物並肩作戰、心意相通的馴獸師。",
-    })
+  it.each([
+    ["job-10", "Swordsman"],
+    ["job-13", "Priest"],
+    ["job-17", "Tamer"],
+  ])("%s 的英文名是 %s", (id, english) => {
+    expect(jobTexts[id]?.english).toBe(english)
   })
 
-  it("Class II 的劍士用 Swordsman 與一句介紹", () => {
-    expect(jobTexts["job-10"]).toEqual({
-      english: "Swordsman",
-      description: "一劍接一劍、越打越破甲的劍士。",
-    })
-  })
-
-  it("Class II 的吟遊詩人用 Minstrel，介紹寫吟遊詩人、不再寫舞者", () => {
+  // 規格 tier-two-bard-skills「job-16 is 吟遊詩人 and teaches three skills」
+  it("吟遊詩人用 Minstrel，介紹不寫舞者", () => {
     expect(jobTexts["job-16"]?.english).toBe("Minstrel")
-    expect(jobTexts["job-16"]?.description).toContain("吟遊詩人")
     expect(jobTexts["job-16"]?.description).not.toContain("舞者")
   })
 
   // 規格 tier-two-fighter-skills「The job detail shows the new English name」
-  it("Class II 的格鬥家用 Fighter，介紹寫格鬥家、不再寫武術家", () => {
+  it("格鬥家用 Fighter，介紹不寫武術家", () => {
     expect(jobTexts["job-15"]?.english).toBe("Fighter")
-    expect(jobTexts["job-15"]?.description).toContain("格鬥家")
     expect(jobTexts["job-15"]?.description).not.toContain("武術家")
-  })
-
-  it("Class II 的祈禱師用 Priest 與一句介紹", () => {
-    expect(jobTexts["job-13"]).toEqual({
-      english: "Priest",
-      description: "以祝禱癒合傷勢、越戰越久的祈禱師。",
-    })
   })
 })

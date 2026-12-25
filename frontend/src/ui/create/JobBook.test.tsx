@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
+import { jobTexts } from "../../game/jobTexts"
 import { contentArtCandidates } from "../../render/contentAssets"
 import { makeCreationOptions, makePublicJob, makePublicJobs } from "../../test/fixtures"
 import { user } from "../../test/user"
@@ -34,7 +35,7 @@ test("JobBook_ShowsRoleAndDescription", () => {
 
   const page = screen.getByRole("tabpanel", { name: "戰士" })
   expect(page).toHaveTextContent("近身前排，攻守兼備")
-  expect(page).toHaveTextContent("持劍披甲站在最前線，力量與 HP 都長得快，是最穩的物理職業。")
+  expect(page).toHaveTextContent(jobTexts["job-6"]!.description)
 })
 
 // 規格「Growth of 戰士」：六格依 HP、SP、力量、智力、敏捷、精神，兩端相同只寫 +N，主能力力量強調
