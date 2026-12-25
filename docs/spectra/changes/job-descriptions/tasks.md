@@ -1,6 +1,6 @@
 ## 1. 介紹文字
 
-- [ ] 1.1 先改 `frontend/src/game/jobTexts.test.ts`（照「測試只守規格要的事」）讓它因舊文字而失敗，再把 `jobTexts.ts` 十四個職業的 `description` 換成「介紹用成品的全文」的表（逐字比對 `skilldata.py` 的 `JOB_TEXT`）；英文名不動。規格：tier-two-hexer-skills 與 tier-two-elemental-swordsman 的文字表、tier-two-bard-skills「job-16 is 吟遊詩人…」的介紹不含舞者
+- [ ] 1.1 先改 `frontend/src/game/jobTexts.test.ts`（照「測試只守規格要的事」）讓它因舊文字而失敗，再把 `jobTexts.ts` 十四個職業的 `description` 換成「介紹用成品的全文」的表（逐字比對 `skilldata.py` 的 `JOB_TEXT`）；英文名不動。規格：「The job pages and the skill pages name the hexer」「The job pages and the skill pages name 元素劍士」的文字表、「job-16 is 吟遊詩人 and teaches three skills」的介紹不含舞者
 
 ## 2. 驗證
 
