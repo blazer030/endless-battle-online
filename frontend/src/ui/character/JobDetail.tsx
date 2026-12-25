@@ -329,10 +329,12 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
                       </li>
                     ))}
                   </ul>
-                  {path.parent !== null && (
+                  {path.previous.length > 0 && (
                     <>
                       <div className="job-detail__previous">前一階職業</div>
-                      <JobRowButton row={path.parent} onOpen={onOpenJob} />
+                      {path.previous.map((row) => (
+                        <JobRowButton key={row.id} row={row} onOpen={onOpenJob} />
+                      ))}
                     </>
                   )}
                 </div>

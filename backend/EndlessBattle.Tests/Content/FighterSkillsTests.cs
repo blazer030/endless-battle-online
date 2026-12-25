@@ -33,7 +33,7 @@ public class FighterSkillsTests
         var job = Content.GetJob("job-15");
 
         Assert.Equal(("格鬥家", 2, "job-8", "skill-610"), (job.Name, job.Tier, job.ParentId, job.MasterySkillId));
-        Assert.Equal([("job-8", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
+        Assert.Equal([("job-8", 3), ("job-6", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
         Assert.Equal("盜賊", Content.GetJob("job-8").Name);
         Assert.Equal(["skill-761", "skill-762", "skill-763"], Content.SkillsOf("job-15").Select(skill => skill.Id));
         Assert.Equal(["流星拳", "心眼", "鐵布衫"], Content.SkillsOf("job-15").Select(skill => skill.Name));

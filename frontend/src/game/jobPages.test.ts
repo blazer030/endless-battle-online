@@ -329,7 +329,7 @@ describe("jobDetail", () => {
     expect(detail.path.conditions).toEqual([
       { label: "戰士熟練度 Lv 3", value: "目前 Lv 2", met: false },
     ])
-    expect(detail.path.parent?.name).toBe("戰士")
+    expect(detail.path.previous.map(({ name }) => name)).toEqual(["戰士"])
   })
 
   // 規格「A met requirement at level 5」：要求的等級照寫數字，只有角色自己的 5 級寫 Lv Max
@@ -342,7 +342,7 @@ describe("jobDetail", () => {
     ])
   })
 
-  // 規格「Two requirements, one met」：前一階職業只放 parentId 的職業
+  // 規格「Two requirements, one met」
   it("兩個條件一個達成：一條 ✕ 一條 ✓，鈕下只列 ✕ 的", () => {
     const jobs = [
       ...jobsFor(veteranWarrior),
@@ -372,7 +372,32 @@ describe("jobDetail", () => {
     expect(detail.button.unmet).toEqual([
       { label: "術士熟練度 Lv 3", value: "目前 Lv 0", met: false },
     ])
-    expect(detail.path.parent?.name).toBe("術士")
+    expect(detail.path.previous.map(({ name }) => name)).toEqual(["術士", "戰士"])
+  })
+
+  // 規格「A job with two previous-tier jobs」：父職業第一，再來是條件裡的其他職業（照內容順序）
+  it("前一階職業：父職業排第一、每個職業一次、找不到的職業略過", () => {
+    const requirement = (jobId: string) => ({
+      jobId,
+      name: jobId,
+      level: 3,
+      currentLevel: 3,
+      met: true,
+    })
+    const jobs = [
+      ...jobsFor(veteranWarrior),
+      makeJobChoice({
+        id: "job-dual",
+        tier: 2,
+        parentId: "job-7",
+        proficiencyRequirements: ["job-missing", "job-6", "job-7", "job-6"].map(requirement),
+      }),
+    ]
+
+    const { path } = jobDetail(jobs.at(-1)!, jobs, characterFor(veteranWarrior))
+
+    if (path.kind !== "conditions") throw new Error("conditions")
+    expect(path.previous.map(({ name }) => name)).toEqual(["術士", "戰士"])
   })
 
   // 規格「Detail proficiency at level 5」

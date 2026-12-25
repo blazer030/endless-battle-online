@@ -207,7 +207,7 @@ export type JobPath =
       readonly kind: "conditions"
       readonly title: string
       readonly conditions: readonly JobCondition[]
-      readonly parent: JobRow | null
+      readonly previous: readonly JobRow[]
     }
 
 export type ProficiencyReward = {
@@ -335,13 +335,18 @@ const buttonOf = (job: JobChoiceVo, conditions: readonly JobCondition[]): JobBut
   return { text: "轉職", disabled: false, unmet: [] }
 }
 
+// 前一階職業：父職業第一，再來是熟練度條件裡的其他職業（照內容順序）；每個職業一次，找不到的略過
+const previousJobsOf = (job: JobChoiceVo, jobs: readonly JobChoiceVo[]) =>
+  [...new Set([job.parentId, ...job.proficiencyRequirements.map(({ jobId }) => jobId)])].flatMap(
+    (id) => jobs.find((candidate) => candidate.id === id) ?? [],
+  )
+
 export const jobDetail = (
   job: JobChoiceVo,
   jobs: readonly JobChoiceVo[],
   character: CharacterVo,
 ): JobDetail => {
   const conditions = conditionsOf(job, character)
-  const parent = jobs.find((candidate) => candidate.id === job.parentId)
   return {
     id: job.id,
     name: job.name,
@@ -380,7 +385,7 @@ export const jobDetail = (
             kind: "conditions",
             title: "轉職條件",
             conditions,
-            parent: parent === undefined ? null : jobRow(parent, character),
+            previous: previousJobsOf(job, jobs).map((candidate) => jobRow(candidate, character)),
           },
   }
 }

@@ -76,7 +76,7 @@ public class PriestSkillsTests
         var job = Content.GetJob("job-13");
 
         Assert.Equal(("祈禱師", 2, "job-7", "skill-608"), (job.Name, job.Tier, job.ParentId, job.MasterySkillId));
-        Assert.Equal([("job-7", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
+        Assert.Equal([("job-7", 3), ("job-9", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
         Assert.Equal("術士", Content.GetJob("job-7").Name);
         Assert.Equal(["skill-771", "skill-772", "skill-773"], Content.SkillsOf("job-13").Select(skill => skill.Id));
         Assert.Equal(["聖光", "治癒術", "默禱"], Content.SkillsOf("job-13").Select(skill => skill.Name));

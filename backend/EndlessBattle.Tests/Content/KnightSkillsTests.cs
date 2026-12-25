@@ -70,7 +70,7 @@ public class KnightSkillsTests
         var job = Content.GetJob("job-11");
 
         Assert.Equal(("騎士", 2, "job-6", "skill-606"), (job.Name, job.Tier, job.ParentId, job.MasterySkillId));
-        Assert.Equal([("job-6", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
+        Assert.Equal([("job-6", 3), ("job-9", 3)], job.ProficiencyRequirements.Select(requirement => (requirement.JobId, requirement.Level)));
         Assert.Equal(["skill-721", "skill-722", "skill-723"], Content.SkillsOf("job-11").Select(skill => skill.Id));
         Assert.Equal(["盾擊", "反擊", "凜然"], Content.SkillsOf("job-11").Select(skill => skill.Name));
         Assert.Equal("聖盾", Content.GetSkill(job.MasterySkillId!).Name);

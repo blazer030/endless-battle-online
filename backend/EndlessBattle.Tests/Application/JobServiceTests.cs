@@ -193,10 +193,10 @@ public class JobServiceTests
 
     private static readonly JsonGameContent FormalContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 劍士、job-11 騎士，都沒有能力需求）
+    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 劍士，都沒有能力需求）
     [Theory]
     [InlineData(162, "job-6", 50_000, "job-6", new[] { "SAME_JOB" })]
-    [InlineData(1, "job-7", 0, "job-11", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
+    [InlineData(1, "job-7", 0, "job-10", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
     [InlineData(5, "job-6", 18_999, "job-10", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
     [InlineData(162, "job-6", 50_000, "job-9999", new[] { "JOB_UNKNOWN" })]
     public async Task Change_RejectsInOrder(int level, string jobId, int warriorProficiency, string target, string[] reasons)

@@ -694,6 +694,12 @@ const conditionTextsIn = (detail: HTMLElement) =>
   within(within(detail).getByRole("list", { name: "轉職條件" }))
     .getAllByRole("listitem")
     .map((item) => item.textContent)
+// 「前一階職業」那一行下面的列
+const previousJobNamesIn = (detail: HTMLElement) =>
+  [...detail.querySelectorAll(".job-detail__previous ~ .job-row")].map((row) =>
+    row.getAttribute("aria-label"),
+  )
+
 const youngWarriorApi = () =>
   createCharacterApi({
     getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
@@ -776,8 +782,10 @@ test("TwoRequirementsOneMet", async () => {
   ])
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
   expect(unmetTextsIn(detail)).toEqual(["✕術士熟練度 Lv 3目前 Lv 0"])
-  expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
-  expect(within(detail).queryByRole("button", { name: "戰士" })).toBeNull()
+  expect(previousJobNamesIn(detail)).toEqual(["術士", "戰士"])
+
+  fireEvent.click(within(detail).getByRole("button", { name: "戰士" }))
+  expect(jobDetailRegion()).toHaveTextContent("Class I 見習")
 })
 
 // 正式內容的元素劍士（job-18）：上一階戰士，要戰士 Lv 3 與術士 Lv 3
@@ -865,7 +873,7 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
   }
 })
 
-// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、鈕下只列沒達成的、前一階職業是戰士
+// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、鈕下只列沒達成的、前一階職業是戰士與術士
 test("ElementalSwordsmanDetailListsBothConditions", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -888,11 +896,10 @@ test("ElementalSwordsmanDetailListsBothConditions", async () => {
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
   expect(unmetTextsIn(detail)).toEqual(["✕術士熟練度 Lv 3目前 Lv 0"])
   expect(detail).toHaveTextContent("前一階職業")
-  expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
-  expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
+  expect(previousJobNamesIn(detail)).toEqual(["戰士", "術士"])
 })
 
-// 規格同一份的「元素劍士 is on the advancement routes of 戰士 and 術士」：兩邊各一列，元素劍士的前一階職業仍是戰士
+// 規格同一份的「元素劍士 is on the advancement routes of 戰士 and 術士」：兩邊各一列，元素劍士的前一階職業是戰士與術士
 test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -910,8 +917,7 @@ test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   fireEvent.click(sorcererRoute[0]!)
   const detail = jobDetailRegion()
   expect(detail).toHaveTextContent("前一階職業")
-  expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
-  expect(within(detail).queryByRole("button", { name: "術士" })).toBeNull()
+  expect(previousJobNamesIn(detail)).toEqual(["戰士", "術士"])
 })
 
 // 正式內容的咒術師（job-19）：上一階術士，要術士 Lv 3 與盜賊 Lv 3
@@ -992,7 +998,7 @@ test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
   }
 })
 
-// 規格同一份的「咒術師 is on the advancement routes of 術士 and 盜賊」：兩邊各一列，咒術師的前一階職業是術士
+// 規格同一份的「咒術師 is on the advancement routes of 術士 and 盜賊」：兩邊各一列，咒術師的前一階職業是術士與盜賊
 test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -1010,11 +1016,10 @@ test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
   fireEvent.click(thiefRoute[0]!)
   const detail = jobDetailRegion()
   expect(detail).toHaveTextContent("前一階職業")
-  expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
-  expect(within(detail).queryByRole("button", { name: "盜賊" })).toBeNull()
+  expect(previousJobNamesIn(detail)).toEqual(["術士", "盜賊"])
 })
 
-// 規格 tier-two-tamer-skills「馴獸師 is on the advancement routes of 樂手 and 盜賊」：兩邊各一列，馴獸師的前一階職業是樂手
+// 規格 tier-two-tamer-skills「馴獸師 is on the advancement routes of 樂手 and 盜賊」：兩邊各一列，馴獸師的前一階職業是樂手與盜賊
 test("TamerIsOnTheMinstrelAndThiefRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({ getJobs: vi.fn().mockResolvedValue(jobChoices()) }),
@@ -1030,8 +1035,7 @@ test("TamerIsOnTheMinstrelAndThiefRoutes", async () => {
   fireEvent.click(thiefRoute[0]!)
   const detail = jobDetailRegion()
   expect(detail).toHaveTextContent("前一階職業")
-  expect(within(detail).getByRole("button", { name: "樂手" })).toBeInTheDocument()
-  expect(within(detail).queryByRole("button", { name: "盜賊" })).toBeNull()
+  expect(previousJobNamesIn(detail)).toEqual(["樂手", "盜賊"])
 })
 
 // 規格「Detail proficiency at level 5」：沒有數字、整條金色
