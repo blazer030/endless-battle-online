@@ -2,7 +2,7 @@
 
 ### Requirement: Skill effects are drawn on a layer over the stage
 
-The stage SHALL draw the effects of strikes and skills on one layer of its own, above the battle sprites and below the damage numbers, the skill names and every plate. The layer SHALL NOT receive presses, SHALL NOT draw outside the stage, and SHALL be empty while no effect is playing, between fights, while the hero rests and after the screen is left. The effects SHALL be drawn by code from parts (no image per skill). The adventure screen SHALL still create no Pixi `Application`.
+The stage SHALL draw the effects of strikes and skills on two layers of their own: a front layer above the battle sprites and below the damage numbers, the skill names and every plate, and a back layer behind the battle sprites and above the background. The back layer SHALL hold only the parts of support looks that belong behind the figure (the glow of `heal` and `power`, the rising lines of `power` and the backing of `ward`) and the casting aura; everything else SHALL be on the front layer. Neither layer SHALL receive presses or draw outside the stage, and both SHALL be empty while no effect is playing, between fights, while the hero rests and after the screen is left. The effects SHALL be drawn by code from parts (no image per skill). The adventure screen SHALL still create no Pixi `Application`.
 
 Which effect an event plays, where it starts and ends, and when each of its stages begins SHALL be computed without React, the DOM or a canvas, so it can be tested as data.
 
@@ -58,7 +58,7 @@ A look SHALL run from its source to its target. The target point SHALL be the bo
 
 Looks played by the monster SHALL be the mirror image, left to right, of the same look played by the hero or the pet; there SHALL be one drawing per look.
 
-A strike lands 225 milliseconds after its attack event, as "Hero poses" says. The delivery of a magic look SHALL travel from the event to that moment and its impact SHALL begin at that moment; the trail and the impact of a physical look SHALL begin at that moment. An impact SHALL be over 320 milliseconds after it begins. When no part of a kind hits, the look of that kind SHALL play without its impact. A `heavy` impact that hits SHALL also crack the ground under the target and shake the stage once; the shake SHALL be skipped when the player prefers reduced motion.
+A strike lands 225 milliseconds after its attack event, as "Hero poses" says. The delivery of a magic look SHALL travel from the event to that moment and its impact SHALL begin at that moment; the trail and the impact of a physical look SHALL begin at that moment, except a `shot` trail, which SHALL fly from the attacker's casting point starting 75 milliseconds after the event and reach the target at that moment. An impact SHALL be over 320 milliseconds after it begins. When no part of a kind hits, the look of that kind SHALL play without its impact. A `heavy` impact that hits SHALL also crack the ground under the target and shake the stage once; the shake SHALL be skipped when the player prefers reduced motion.
 
 A new strike SHALL NOT cut short the looks still playing.
 
@@ -110,7 +110,7 @@ A support skill that is not in the table SHALL play `power`, `arcane`, `orb` on 
 
 ### Requirement: Casting aura and dimming
 
-While the hero or the monster casts a skill as an action (a skill event with `caster` `Player` or `Monster`, not `lasting` and not `triggered`), the stage SHALL show two rings of light at the caster's feet with 12 motes rising from them, in the element of the skill's first look in the table (`arcane` for a skill not in the table), and SHALL darken the background behind the combatants by 0.28. Both SHALL last for the action (0.5 seconds); for an attack skill the darkening SHALL stay until the looks of the strikes carrying that `skillId` have finished. A normal attack SHALL show no aura and no darkening. A pet's cast SHALL show neither.
+While the hero or the monster casts a skill as an action (a skill event with `caster` `Player` or `Monster`, not `lasting` and not `triggered`), the stage SHALL show two rings of light at the caster's feet with 12 motes rising from them, in the element of the skill's magic look, or of its support look, in the table (`arcane` for a skill not in the table), and SHALL darken the background behind the combatants by 0.28. Both SHALL last for the action (0.5 seconds); for an attack skill the darkening SHALL stay until the looks of the strikes carrying that `skillId` have finished. A skill whose only look is a physical one SHALL show no aura and SHALL still darken the background. A skill whose strike lands in a later round SHALL darken the background only for the action it is cast in (0.5 seconds), and its strike landing later SHALL NOT darken it again. A normal attack SHALL show no aura and no darkening. A pet's cast SHALL show neither.
 
 #### Scenario: Aura and dimming by event
 
@@ -120,6 +120,8 @@ While the hero or the monster casts a skill as an action (a skill event with `ca
 | --- | --- | --- |
 | the hero casts an attack skill whose magic look is `fire`, then two strikes carrying its id | fire-coloured, for 0.5 seconds | darkened by 0.28 until the second strike's look has finished |
 | the monster casts a support skill | in its first look's element, at the monster's feet | darkened by 0.28 for 0.5 seconds |
+| the hero casts an attack skill that has only a physical look, then one strike carrying its id | none | darkened by 0.28 until the strike's look has finished |
+| the hero casts a skill whose strike lands two rounds later | in its magic look's element, for 0.5 seconds | darkened by 0.28 for 0.5 seconds, and not again when the strike lands |
 | the hero's normal attack | none | not darkened |
 | the pet casts a skill | none | not darkened |
 
