@@ -110,6 +110,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - `./scripts/check-api-types-test.sh` — 測試 API 文件與型別的檢查本身；會重複建置，`check.sh` 只在那兩支腳本有改動時才跑。
 - `docker compose up -d` — 啟動 MySQL 8.4 並用 Flyway 套用 migration（開發用，只有這兩個服務）。第一次先 `cp .env.example .env`：compose 沒有 `EBO_JWT_SIGNING_KEY` 會拒絕啟動，不會退回公開的預設值。
 - `./scripts/scaffold-db.sh` — 從資料庫重新產生 EF Core model。
+- `./scripts/check-test-rules.sh` — 檢查測試檔有沒有不該出現的寫法（例如讀正式內容 `backend/content`）。規則列在 `scripts/test-rules.tsv`，一列一條；發現別種不適合寫進測試的東西就加一列，寫檔時 hook 也會照這份擋。
 - `./scripts/clean-test-containers.sh` — 刪除測試殘留的 MySQL 容器（只刪 label `ebo.tests=true` 的）。
 - `cd backend && dotnet run --project EndlessBattle.Api` — 啟動 API。
 - `cd backend && dotnet test --filter-class "*SeededRandomTests"` — 只跑特定測試類別（xUnit v3 on Microsoft.Testing.Platform）。
@@ -132,7 +133,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - 新增 migration、重新產生 EF Core model → `ebo-db-change`
 - 發版（git flow）→ `ebo-release`
 
-硬規則另有 hook 把關（`.claude/hooks/`）：手改產生檔、改已 commit 的 migration、手改內容圖清單、印出金鑰檔內容、背景跑 `check.sh` 又接會蓋掉 exit code 的指令，都會被擋下；migration 出現 `DROP`／`TRUNCATE` 會先問使用者。
+硬規則另有 hook 把關（`.claude/hooks/`）：手改產生檔、改已 commit 的 migration、手改內容圖清單、測試檔寫進 `scripts/test-rules.tsv` 禁止的寫法、印出金鑰檔內容、背景跑 `check.sh` 又接會蓋掉 exit code 的指令，都會被擋下；migration 出現 `DROP`／`TRUNCATE` 會先問使用者。
 
 ## 開發流程
 
