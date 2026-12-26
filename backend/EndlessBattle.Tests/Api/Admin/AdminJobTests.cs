@@ -13,14 +13,14 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Jobs_UseCompleteFieldNames()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
 
-        var berserker = await client.GetFromJsonAsync<JsonElement>("/admin/content/jobs/job-10", CancellationToken);
-        var warrior = await client.GetFromJsonAsync<JsonElement>("/admin/content/jobs/job-6", CancellationToken);
+        var berserker = await client.GetFromJsonAsync<JsonElement>("/admin/content/jobs/berserker", CancellationToken);
+        var warrior = await client.GetFromJsonAsync<JsonElement>("/admin/content/jobs/warrior", CancellationToken);
 
-        Assert.Equal("job-6", berserker.GetProperty("parentJobId").GetString());
+        Assert.Equal("warrior", berserker.GetProperty("parentJobId").GetString());
         Assert.False(berserker.TryGetProperty("parentId", out _));
         Assert.Equal(JsonValueKind.Null, warrior.GetProperty("parentJobId").ValueKind);
         var strength = warrior.GetProperty("growth").GetProperty("strength");
@@ -32,10 +32,10 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Jobs_RecordCarriesMainStatHealthManaAndStartingValues()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
-        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/jobs/job-6", CancellationToken);
+        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/jobs/warrior", CancellationToken);
 
         var growth = warrior.GetProperty("growth");
         var health = growth.GetProperty("maxHealthPoints");
@@ -62,14 +62,14 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Jobs_SaveWritesOnlyThatJob()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
-        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
         warrior!["growth"]!["strength"] = new JsonObject { ["minimum"] = 2, ["maximum"] = 4 };
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-6", warrior, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
@@ -98,40 +98,43 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminJob_ReadsAndSavesDamageSettings()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
+        directories.EditOfficial("jobs.json", file =>
+            file["jobs"]!.AsArray().Single(job => (string?)job!["id"] == "bard")!["damage"] = JsonNode.Parse(
+                """{"physicalWeights": {"agility": 0.4, "spirit": 0.2}, "magicWeights": {"spirit": 1.1, "intelligence": 0.6}, "stability": 70, "normalAttack": "Magic"}"""));
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
 
-        var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
+        var minstrel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/bard", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(
             JsonNode.Parse("""{"physicalWeights":{"strength":0,"intelligence":0,"agility":0.4,"spirit":0.2},"magicWeights":{"strength":0,"intelligence":0.6,"agility":0,"spirit":1.1},"stability":70,"normalAttack":"Magic"}"""),
             minstrel!["damage"]));
 
         minstrel["damage"]!["stability"] = 80;
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", minstrel, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/bard", minstrel, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
         var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
-        Assert.Contains("\"id\": \"job-16\"", changed);
+        Assert.Contains("\"id\": \"bard\"", changed);
         Assert.Contains("\"stability\": 80", changed);
     }
 
-    // 規格 content-draft「A job's normal attack round-trips」：元素劍士的普通攻擊是兩面，不改就存檔那一行不變
+    // 規格 content-draft「A job's normal attack round-trips」：測試魔劍士的普通攻擊是兩面，不改就存檔那一行不變
     [Fact]
     public async Task Normal_attack_round_trips()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
 
-        var elementalSwordsman = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-18", CancellationToken);
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-18", elementalSwordsman, CancellationToken);
+        var spellblade = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/spellblade", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/spellblade", spellblade, CancellationToken);
 
-        Assert.Equal("Both", elementalSwordsman!["damage"]!["normalAttack"]!.GetValue<string>());
+        Assert.Equal("Both", spellblade!["damage"]!["normalAttack"]!.GetValue<string>());
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
     }
@@ -214,14 +217,14 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Normal_attack_on_a_side_without_damage_is_refused()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var fighter = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-15", CancellationToken);
+        var fighter = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/martialist", CancellationToken);
         fighter!["damage"]!["magicWeights"] = JsonNode.Parse("""{"strength":0,"intelligence":0,"agility":0,"spirit":0}""");
         fighter["damage"]!["normalAttack"] = "Both";
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-15", fighter, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/martialist", fighter, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -276,17 +279,17 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken));
     }
 
-    // 規格「Job record carries level costs and requirements」：劍士的門檻與「戰士 Lv 3」條件，沒有舊欄位
+    // 規格「Job record carries level costs and requirements」：測試劍士的門檻與「測試戰士 Lv 3」條件，沒有舊欄位
     [Fact]
     public async Task GetJob_CarriesLevelCostsAndRequirements()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
-        var berserker = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
+        var berserker = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/berserker", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("[4000, 6000, 9000, 13000, 18000]"), berserker!["proficiencyLevelCosts"]));
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""[{"jobId":"job-6","level":3}]"""), berserker["proficiencyRequirements"]));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""[{"jobId":"warrior","level":3}]"""), berserker["proficiencyRequirements"]));
         Assert.False(berserker.ContainsKey("unlockLevel"));
         Assert.False(berserker.ContainsKey("proficiencyRequired"));
     }
@@ -295,13 +298,13 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task PutJob_UnknownRequirementJobIsRefused()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
-        berserker!["proficiencyRequirements"] = new JsonArray(new JsonObject { ["jobId"] = "job-9999", ["level"] = 3 });
+        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/berserker", CancellationToken);
+        berserker!["proficiencyRequirements"] = new JsonArray(new JsonObject { ["jobId"] = "no-such-job", ["level"] = 3 });
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-10", berserker, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/berserker", berserker, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -313,13 +316,13 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task PutJob_FourLevelCostsAreRefused()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
+        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/berserker", CancellationToken);
         berserker!["proficiencyLevelCosts"] = new JsonArray(4000, 6000, 9000, 13000);
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-10", berserker, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/berserker", berserker, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -351,16 +354,16 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task GetJob_CarriesLevelBonusesAndMasterySkill()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
-        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
 
-        var official = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(BackendPaths.BackendDirectory, "content", "jobs.json"), CancellationToken))!["jobs"]!
-            .AsArray().Single(job => job!["id"]!.GetValue<string>() == "job-6")!;
+        var official = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken))!["jobs"]!
+            .AsArray().Single(job => job!["id"]!.GetValue<string>() == "warrior")!;
         Assert.True(JsonNode.DeepEquals(official["proficiencyLevelBonuses"], warrior!["proficiencyLevelBonuses"]));
         Assert.Contains(warrior["proficiencyLevelBonuses"]!.AsArray(), bonus => bonus!["level"]!.GetValue<int>() == 5);
-        Assert.Equal("skill-601", warrior["masterySkillId"]!.GetValue<string>());
+        Assert.Equal("warrior-mastery", warrior["masterySkillId"]!.GetValue<string>());
     }
 
     // 同一條需求「A percent with one decimal」：草稿寫 1.5
@@ -385,13 +388,13 @@ public class AdminJobTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task PutJob_ALevelWithoutABonusIsRefused()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
         warrior!["proficiencyLevelBonuses"]!.AsArray().RemoveAt(4);
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-6", warrior, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -399,17 +402,17 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 同一條需求「Mastery skill that a job teaches」：爆氣（skill-1）是戰士學得到的技能，不能當奧義
+    // 同一條需求「Mastery skill that a job teaches」：爆氣（burst）是戰士學得到的技能，不能當奧義
     [Fact]
     public async Task PutJob_MasterySkillTaughtByAJobIsRefused()
     {
-        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
-        warrior!["masterySkillId"] = "skill-1";
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        warrior!["masterySkillId"] = "burst";
 
-        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-6", warrior, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);

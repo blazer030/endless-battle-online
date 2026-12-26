@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using EndlessBattle.Infrastructure.Content;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace EndlessBattle.Tests.Support;
@@ -25,6 +27,15 @@ public sealed class AdminContentDirectories : IDisposable
 
     // 測試主機的平衡報告基準檔，不寫到 repo
     public string BaselineFile => Path.Combine(Root, "balance-baseline", "report.json");
+
+    // 改「正式內容」的一個檔案：照正式的格式寫回，才能逐位元組比對
+    public void EditOfficial(string fileName, Action<JsonNode> edit)
+    {
+        var path = Path.Combine(Official, fileName);
+        var file = JsonNode.Parse(File.ReadAllText(path))!;
+        edit(file);
+        File.WriteAllText(path, ContentFileFormatter.Format(file));
+    }
 
     // 指向這組資料夾、開啟 admin 的 API 主機；要讀主機內的服務時用它，只要送請求就用 CreateClient
     public WebApplicationFactory<Program> Configure(EndlessBattleApiFactory factory) =>

@@ -10,15 +10,30 @@ public class AdminItemTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static string OfficialContent => Path.Combine(BackendPaths.BackendDirectory, "content");
+    // 欄位都有值的武器（規格範例的數字）
+    private const string ExampleAxe = """
+        {"id": "example-axe", "name": "範例火斧", "category": "Weapon", "bonus": {"strength": 25, "agility": 13, "physicalAttack": 650, "physicalArmor": 11, "maxHealthPoints": 300}, "requires": {"strength": 590}, "holes": 2, "refineMax": 5, "price": 6, "shopLevel": 1, "shopSellable": false, "bound": true, "weaponSkill": {"skillId": "burst", "level": 2, "rate": 12}}
+        """;
+
+    // 地點 2 的蛋；測試內容的 test-pet-egg 是地點 1
+    private const string SecondEgg = """
+        {"id": "example-egg", "name": "範例的蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 1, "price": 100, "shopLevel": 1, "shopSellable": false, "eggPlaceId": 2}
+        """;
+
+    private static AdminContentDirectories DirectoriesWith(string item)
+    {
+        var directories = new AdminContentDirectories();
+        directories.EditOfficial("items.json", file => file["items"]!.AsArray().Add(JsonNode.Parse(item)));
+        return directories;
+    }
 
     [Fact]
     public async Task Items_UseCompleteFieldNames()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = DirectoriesWith(ExampleAxe);
         await using var factory = new EndlessBattleApiFactory(database);
 
-        var item = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/items/item-1823", CancellationToken);
+        var item = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/items/example-axe", CancellationToken);
 
         Assert.Equal("Weapon", item.GetProperty("category").GetString());
         Assert.Equal(650, item.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
@@ -32,11 +47,11 @@ public class AdminItemTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("item-2255", "elixir", "kind", "Experience")]
-    [InlineData("item-1863", "refine", "kind", "1")]
+    [InlineData("test-exp-elixir", "elixir", "kind", "Experience")]
+    [InlineData("test-refine-stone", "refine", "kind", "1")]
     public async Task Items_ExposeTheSectionOfTheirCategory(string id, string section, string field, string expected)
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
         var item = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>($"/admin/content/items/{id}", CancellationToken);
@@ -83,31 +98,31 @@ public class AdminItemTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Saved_weapon_has_no_element()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = DirectoriesWith(ExampleAxe);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/item-1823", CancellationToken);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/example-axe", CancellationToken);
         Assert.False(item!.ContainsKey("element"));
         item["bonus"]!["physicalAttack"] = 700;
 
-        var response = await client.PutAsJsonAsync("/admin/content/items/item-1823", item, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/items/example-axe", item, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken);
-        Assert.DoesNotContain("\"element\"", Assert.Single(draft, line => line.Contains("\"id\": \"item-1823\"")));
+        Assert.DoesNotContain("\"element\"", Assert.Single(draft, line => line.Contains("\"id\": \"example-axe\"")));
     }
 
     [Fact]
     public async Task Items_SaveWritesOnlyThatItem()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = DirectoriesWith(ExampleAxe);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "items.json"), CancellationToken);
-        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/item-1823", CancellationToken);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/example-axe", CancellationToken);
         item!["bonus"]!["physicalAttack"] = 700;
 
-        var response = await client.PutAsJsonAsync("/admin/content/items/item-1823", item, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/items/example-axe", item, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken);
@@ -236,14 +251,14 @@ public class AdminItemTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task AdminItem_RegionEggRoundTrips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = DirectoriesWith(SecondEgg);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllTextAsync(Path.Combine(directories.Official, "items.json"), CancellationToken);
-        var egg = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/region-egg-3", CancellationToken);
-        Assert.Equal(3, (int)egg!["eggPlaceId"]!);
+        var egg = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/example-egg", CancellationToken);
+        Assert.Equal(2, (int)egg!["eggPlaceId"]!);
 
-        var response = await client.PutAsJsonAsync("/admin/content/items/region-egg-3", egg, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/items/example-egg", egg, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken));
@@ -251,12 +266,12 @@ public class AdminItemTests(MySqlDatabaseFixture database)
 
     // 規格 content-draft「An egg without a place is refused」，以及別的道具帶地點、兩顆蛋同一個地點
     [Theory]
-    [InlineData("region-egg-3", "PetEgg", null)]
-    [InlineData("region-egg-3", "PetEgg", 4)]
-    [InlineData("item-2255", "Elixir", 3)]
+    [InlineData("example-egg", "PetEgg", null)]
+    [InlineData("example-egg", "PetEgg", 1)]
+    [InlineData("test-exp-elixir", "Elixir", 3)]
     public async Task AdminItem_RefusesAWrongEggPlace(string id, string kind, int? eggPlaceId)
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = DirectoriesWith(SecondEgg);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var item = await client.GetFromJsonAsync<JsonObject>($"/admin/content/items/{id}", CancellationToken);

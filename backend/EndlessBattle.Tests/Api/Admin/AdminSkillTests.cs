@@ -10,20 +10,17 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static string OfficialContent => Path.Combine(BackendPaths.BackendDirectory, "content");
-
     [Fact]
     public async Task Skills_UseCompleteFieldNames()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
-        var skill = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/skills/skill-1", CancellationToken);
+        var skill = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/skills/burst", CancellationToken);
 
         Assert.Equal("Active", skill.GetProperty("slotType").GetString());
         Assert.Equal("BeforeAttack", skill.GetProperty("timing").GetString());
-        // 爆氣已不是一階職業教的技能（規格 tier-one-job-skills），沒有職業關聯
-        Assert.Equal(0, skill.GetProperty("jobIds").GetArrayLength());
+        Assert.Equal(["warrior"], skill.GetProperty("jobIds").EnumerateArray().Select(job => job.GetString()));
         Assert.Equal(JsonValueKind.Null, skill.GetProperty("prerequisite").ValueKind);
         var level = skill.GetProperty("levels")[0];
         Assert.Equal(500, level.GetProperty("learningCost").GetInt32());
@@ -150,81 +147,43 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // job-17 教的 skill-783 改成 job-13 教：關聯檔只換那一列，技能檔只改那一筆
+    // 獸師教的 stun 改成武術家教：關聯檔只換那一列，技能檔只改那一筆
     [Fact]
     public async Task Skills_SaveJobsWithTheSkill()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "job-skills.json"), CancellationToken);
         var officialSkills = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-783", CancellationToken);
-        skill!["jobIds"] = new JsonArray("job-13");
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/stun", CancellationToken);
+        skill!["jobIds"] = new JsonArray("martialist");
         skill["name"] = "改名";
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-783", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/stun", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var rows = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "job-skills.json"), CancellationToken);
         var changedRow = Assert.Single(rows.Where((row, index) => row != officialRows[index]));
-        Assert.Equal("""    {"jobId": "job-13", "skillId": "skill-783"},""", changedRow);
+        Assert.Equal("""    {"jobId": "martialist", "skillId": "stun"},""", changedRow);
         var skills = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
         var changedSkill = Assert.Single(skills.Where((row, index) => row != officialSkills[index]));
         Assert.Contains("\"name\": \"改名\"", changedSkill);
     }
 
-    // 規格 content-draft「A skill without a strike round-trips」：正式的攻擊技能（連擊）沒有 strike 鍵，不改就存檔那一筆不變
+    // 規格 content-draft「A skill without a strike round-trips」：攻擊技能（連擊）沒有 strike 鍵，不改就存檔那一筆不變
     [Fact]
     public async Task Skill_without_a_strike_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
 
-        var combo = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-21", CancellationToken);
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-21", combo, CancellationToken);
+        var combo = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/combo", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/combo", combo, CancellationToken);
 
         Assert.All(combo!["levels"]!.AsArray(), level => Assert.False(level!.AsObject().ContainsKey("strikes")));
-        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the tamer parts」的 Round trip：馴獸師的四招讀出、原樣寫回，草稿與正式內容相同
-    [Theory]
-    [InlineData("skill-781")]
-    [InlineData("skill-782")]
-    [InlineData("skill-783")]
-    [InlineData("skill-612")]
-    public async Task Tamer_skills_round_trip(string skillId)
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-
-        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the ally parts」的 Round trip of the two skills：治癒術與祝福之曲讀出、原樣寫回，草稿與正式內容相同
-    [Theory]
-    [InlineData("skill-772")]
-    [InlineData("skill-707")]
-    public async Task Ally_skills_round_trip(string skillId)
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
@@ -309,10 +268,10 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Strike_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         var levels = skill!["levels"]!.AsArray();
         for (var index = 0; index < levels.Count; index++)
         {
@@ -323,12 +282,12 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
             levels[index]!["strikes"] = Strikes(StrikeNode(1, index == 0 ? "Physical" : null));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(1, "Physical")), saved!["levels"]![0]!["strikes"]));
         Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(1)), saved["levels"]![1]!["strikes"]));
         var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
@@ -339,21 +298,21 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Skill_with_two_strike_entries_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes(StrikeNode(2), StrikeNode(hits: null));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(2), StrikeNode(hits: null)), saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
     }
 
@@ -416,22 +375,22 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Strike_only_level_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["effects"] = new JsonArray();
             level["strikes"] = Strikes(StrikeNode(1));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         Assert.Empty(saved!["levels"]![0]!["effects"]!.AsArray());
     }
 
@@ -439,18 +398,18 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Strike_on_some_levels_only_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         skill!["levels"]![0]!["strikes"] = Strikes(StrikeNode(1));
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("levels", error.GetProperty("field").GetString());
-        Assert.Equal("技能 skill-147 的出手設定（strikes）必須每一級都有或都沒有", error.GetProperty("message").GetString());
+        Assert.Equal("技能 example-heavy-strike 的出手設定（strikes）必須每一級都有或都沒有", error.GetProperty("message").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
 
@@ -458,22 +417,22 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Invalid_strike_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         var levels = skill!["levels"]!.AsArray();
         for (var index = 0; index < levels.Count; index++)
         {
             levels[index]!["strikes"] = Strikes(StrikeNode(index == 0 ? 0 : 1));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("levels[0].strikes", error.GetProperty("field").GetString());
-        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）的 hits 必須至少 1", error.ToString());
+        Assert.Contains("技能 example-heavy-strike 第 1 級的出手設定（strikes）的 hits 必須至少 1", error.ToString());
         Assert.False(Directory.Exists(directories.Draft));
     }
 
@@ -481,10 +440,10 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Normal_attack_strike_with_a_hit_adjustment_is_accepted()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes(new JsonObject
@@ -493,7 +452,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
             });
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -522,19 +481,19 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Skill_with_modifiers_on_hit_and_when_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         AddStrikeAdjustments(skill!);
-        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var first = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
         Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
         var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
         var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
 
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
-        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", saved, CancellationToken);
 
         Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
         Assert.True(JsonNode.DeepEquals(skill!["levels"]![0]!["strikes"], saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
@@ -603,24 +562,24 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Reset_cooldown_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "ResetCooldown", ["when"] = "AnyStrikeCritical" });
             level["strikes"] = Strikes(StrikeNode(2));
         }
 
-        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var first = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
         Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
         var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
         var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
 
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
-        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", saved, CancellationToken);
 
         Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
         Assert.True(JsonNode.DeepEquals(skill["levels"]![0]!["effects"], saved!["levels"]![0]!["effects"]), saved["levels"]![0]!.ToJsonString());
@@ -650,23 +609,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Skill_without_the_new_fields_writes_no_keys()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes(StrikeNode(1));
         }
 
-        await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+        await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", saved, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        // 只看這一招：正式內容的其他技能（連擊 skill-705）有 when
+        // 只看這一招：測試內容的其他技能（夾擊）有 when
         var draft = (await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken))
-            .Single(line => line.Contains("\"id\": \"skill-147\""));
+            .Single(line => line.Contains("\"id\": \"example-heavy-strike\""));
         Assert.DoesNotContain("\"modifiers\"", draft);
         Assert.DoesNotContain("\"onHit\"", draft);
         Assert.DoesNotContain("\"when\"", draft);
@@ -681,10 +640,10 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [InlineData("unknown modifier kind")]
     public async Task Refused_strike_adjustment_records(string record)
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             var strike = record == "magic-judged HitRate" ? StrikeNode(1, "Magic") : StrikeNode(1);
@@ -714,7 +673,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
             }
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.False(Directory.Exists(directories.Draft));
@@ -724,19 +683,19 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Omitted_hits_count_as_one_toward_the_total()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes(StrikeNode(19), StrikeNode(null));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(19), StrikeNode(null)), saved!["levels"]![0]!["strikes"]));
     }
 
@@ -744,37 +703,37 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Empty_strikes_list_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes();
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("levels[0].strikes", error.GetProperty("field").GetString());
-        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）不能是空清單", error.ToString());
+        Assert.Contains("技能 example-heavy-strike 第 1 級的出手設定（strikes）不能是空清單", error.ToString());
         Assert.False(Directory.Exists(directories.Draft));
     }
 
     [Fact]
     public async Task Null_strike_entry_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = new JsonArray((JsonNode?)null);
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -786,22 +745,22 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Strikes_of_huge_hits_are_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         var levels = skill!["levels"]!.AsArray();
         for (var index = 0; index < levels.Count; index++)
         {
             levels[index]!["strikes"] = index == 0 ? Strikes(StrikeNode(int.MaxValue), StrikeNode(int.MaxValue)) : Strikes(StrikeNode(1));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("levels[0].strikes", error.GetProperty("field").GetString());
-        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）的總下數不能超過 20", error.ToString());
+        Assert.Contains("技能 example-heavy-strike 第 1 級的出手設定（strikes）的總下數不能超過 20", error.ToString());
         Assert.False(Directory.Exists(directories.Draft));
     }
 
@@ -858,23 +817,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Skill_point_growth_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-701", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-vital-snipe", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"]![0]!["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "DamagePerSkillPointSpent", ["percent"] = 1.4 });
         }
 
-        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-701", skill, CancellationToken);
+        var first = await client.PutAsJsonAsync("/admin/content/skills/example-vital-snipe", skill, CancellationToken);
         Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
         var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
         var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
 
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-701", CancellationToken);
-        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-701", saved, CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-vital-snipe", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/example-vital-snipe", saved, CancellationToken);
 
         Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
         Assert.Contains("\"modifiers\": [{\"kind\": \"DamagePerSkillPointSpent\", \"percent\": 1.4}]", draft);
@@ -1059,15 +1018,15 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
-    // 規格 content-draft「The new skills round-trip」：12 招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
+    // 規格 content-draft「The new skills round-trip」與各職業零件的 Round trip：範例技能逐一讀出、原樣寫回，草稿與發布後的 skills.json 都逐位元組相同
     [Fact]
-    public async Task The_tier_one_skills_round_trip()
+    public async Task Skills_with_every_part_round_trip()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-        string[] skillIds = [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(601, 4)).Select(number => $"skill-{number}")];
+        var skillIds = JsonNode.Parse(before)!["skills"]!.AsArray().Select(skill => (string)skill!["id"]!);
 
         foreach (var skillId in skillIds)
         {
@@ -1076,116 +1035,6 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
             Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
         }
 
-        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
-
-        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the swordsman parts」的 Round trip：劍士的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
-    [Fact]
-    public async Task The_swordsman_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-711", "skill-712", "skill-713", "skill-605" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
-        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
-
-        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the knight parts」的 Round trip：騎士的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
-    [Fact]
-    public async Task The_knight_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-721", "skill-722", "skill-723", "skill-606" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
-        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
-
-        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the assassin parts」的 Round trip：刺客的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
-    [Fact]
-    public async Task The_assassin_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-731", "skill-732", "skill-733", "skill-609" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
-        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
-
-        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
-    }
-
-    // 規格 admin-console：祈禱師的三招與神恩照原樣讀出、存回、發布後 skills.json 一個位元組都不變
-    [Fact]
-    public async Task The_priest_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-771", "skill-772", "skill-773", "skill-608" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
-        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
-
-        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
-    }
-
-    // 規格 content-draft「Skill records carry the bard parts」：吟遊詩人的三招與安可照原樣讀出、存回，草稿與正式內容相同，發布後 skills.json 一個位元組都不變
-    [Fact]
-    public async Task The_bard_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-751", "skill-752", "skill-753", "skill-611" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
         var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
 
@@ -1193,73 +1042,41 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
-    // 規格 content-draft「Skill records carry the fighter parts」的 Round trip：格鬥家的四招與斬鐵（skill-713）逐一讀出、原樣寫回，
-    // 草稿的 skills.json 與正式內容逐位元組相同；斬鐵的累加沒有 rounds 與 resetOnMiss
-    [Fact]
-    public async Task The_fighter_skills_round_trip()
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        foreach (var skillId in new[] { "skill-761", "skill-762", "skill-763", "skill-610", "skill-713" })
-        {
-            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        }
-
-        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
-        var armorPiercing = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-713", CancellationToken);
-        var stackings = armorPiercing!["levels"]!.AsArray()
-            .SelectMany(level => level!["effects"]!.AsArray())
-            .Select(effect => effect!["stacking"])
-            .OfType<JsonObject>()
-            .ToList();
-        Assert.NotEmpty(stackings);
-        Assert.All(stackings, stacking =>
-        {
-            Assert.False(stacking.ContainsKey("rounds"));
-            Assert.False(stacking.ContainsKey("resetOnMiss"));
-        });
-    }
-
-    // 規格 admin-console「Lengthen the opening of 奇襲」：skill-733 第 1 級兩個效果的 openingRounds 3 → 4，存檔後兩個都是 4
+    // 規格 admin-console「Lengthen the opening of 奇襲」：每個開場效果的 openingRounds 都改成 4，存檔後都是 4
     [Fact]
     public async Task The_opening_of_the_surprise_attack_can_be_lengthened()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-733", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-ambush", CancellationToken);
         foreach (var effect in skill!["levels"]![0]!["effects"]!.AsArray())
         {
             effect!["openingRounds"] = 4;
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-733", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-ambush", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-733", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-ambush", CancellationToken);
         Assert.All(saved!["levels"]![0]!["effects"]!.AsArray(), effect => Assert.Equal(4, effect!["openingRounds"]!.GetValue<int>()));
     }
 
-    // 規格 admin-console「Change the threshold of 要害狙擊」：skill-731 第 10 級的 DamageMultiplier 門檻 30 → 40
+    // 規格 admin-console「Change the threshold of 要害狙擊」：狙擊要害的 DamageMultiplier 門檻 30 → 40
     [Fact]
     public async Task The_threshold_of_the_vital_snipe_can_be_changed()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-731", CancellationToken);
-        skill!["levels"]![9]!["strikes"]![0]!["modifiers"]![1]!["opponentHitPointsBelow"] = 40;
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-vital-snipe", CancellationToken);
+        skill!["levels"]![0]!["strikes"]![0]!["modifiers"]![1]!["opponentHitPointsBelow"] = 40;
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-731", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-vital-snipe", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-731", CancellationToken);
-        Assert.Equal("""{"kind":"DamageMultiplier","percent":130,"opponentHitPointsBelow":40}""", saved!["levels"]![9]!["strikes"]![0]!["modifiers"]![1]!.ToJsonString());
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-vital-snipe", CancellationToken);
+        Assert.Equal("""{"kind":"DamageMultiplier","percent":130,"opponentHitPointsBelow":40}""", saved!["levels"]![0]!["strikes"]![0]!["modifiers"]![1]!.ToJsonString());
     }
 
     // 規格 content-draft「Skill records carry the assassin parts」：開場回合、必定命中／暴擊、斬殺，存進草稿、讀回、再存不變
@@ -1540,21 +1357,21 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("對手 HP 低於 40% 時傷害 ×1.3", preview.GetProperty("effects").GetString());
     }
 
-    // 規格 admin-console「The skill form edits the knight parts」：skill-722 第 9 級的反射加上 restore 3，存檔後的效果帶 restore
+    // 規格 admin-console「The skill form edits the knight parts」：沒有 restore 的反射加上 restore 3，存檔後的效果帶 restore
     [Fact]
     public async Task A_restore_can_be_added_to_a_reflect()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-722", CancellationToken);
-        skill!["levels"]![8]!["effects"]![0]!["restore"] = new JsonObject { ["percentOfMaximumHitPoints"] = 3 };
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-counter", CancellationToken);
+        skill!["levels"]![0]!["effects"]![0]!["restore"] = new JsonObject { ["percentOfMaximumHitPoints"] = 3 };
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-722", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-counter", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-722", CancellationToken);
-        Assert.Equal("""{"kind":"Reflect","percent":153,"rounds":4,"restore":{"percentOfMaximumHitPoints":3}}""", saved!["levels"]![8]!["effects"]![0]!.ToJsonString());
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-counter", CancellationToken);
+        Assert.Equal("""{"kind":"Reflect","percent":153,"rounds":4,"restore":{"percentOfMaximumHitPoints":3}}""", saved!["levels"]![0]!["effects"]![0]!.ToJsonString());
     }
 
     // 規格 content-draft「Skill records carry the knight parts」：反射（含 restore）與單次傷害上限，存進草稿、讀回、再存不變
@@ -1636,20 +1453,20 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("（每次反射回復最大 HP 3%）", preview.GetProperty("effects").GetString());
     }
 
-    // 規格 content-draft「A wrong part is rejected on write」：鐵壁第 1 級的減傷加上 whileHitPointsBelow 100 → 不寫草稿
+    // 規格 content-draft「A wrong part is rejected on write」：硬甲第 1 級的效果加上 whileHitPointsBelow 100 → 不寫草稿
     [Fact]
     public async Task A_wrong_health_point_threshold_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-702", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
         skill!["levels"]![0]!["effects"]![0]!["whileHitPointsBelow"] = 100;
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-702", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("skill-702 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.Contains("iron-skin 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
         Assert.False(Directory.Exists(directories.Draft));
     }
 
@@ -1657,22 +1474,22 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task Waiting_strike_entry_round_trips()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         JsonArray Waiting() => Strikes(StrikeNode(1), WithWhen(StrikeNode(1)));
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Waiting();
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
-        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         Assert.True(JsonNode.DeepEquals(Waiting(), saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
         Assert.Contains("\"when\": \"AllPreviousStrikesHit\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
@@ -1687,19 +1504,19 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task A_first_strike_entry_that_waits_is_refused()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/example-heavy-strike", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
             level!["strikes"] = Strikes(WithWhen(StrikeNode(1)), StrikeNode(1));
         }
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/example-heavy-strike", skill, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）的第一筆不能有 when", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.Contains("技能 example-heavy-strike 第 1 級的出手設定（strikes）的第一筆不能有 when", await response.Content.ReadAsStringAsync(CancellationToken));
         Assert.False(Directory.Exists(directories.Draft));
     }
 
@@ -1776,16 +1593,16 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     // 同一條規格的「A broken part is rejected」「The flag on a follow-up skill is rejected」：400、訊息點名技能與等級，草稿不變
     [Theory]
     [InlineData("iron-skin", "技能 iron-skin 第 1 級的效果 StatChange 的 stacking.maximum 至少要 1")]
-    [InlineData("skill-708", "技能 skill-708 第 1 級的出手設定（strikes）的時機是普通攻擊命中後，不能有 countsAsNormalAttack")]
+    [InlineData("example-echo", "技能 example-echo 第 1 級的出手設定（strikes）的時機是普通攻擊命中後，不能有 countsAsNormalAttack")]
     public async Task A_broken_fighter_part_is_rejected(string skillId, string message)
     {
-        using var directories = new AdminContentDirectories(skillId == "skill-708" ? OfficialContent : null);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
         foreach (var level in skill!["levels"]!.AsArray())
         {
-            if (skillId == "skill-708")
+            if (skillId == "example-echo")
             {
                 level!["strikes"]![0]!["countsAsNormalAttack"] = true;
             }
@@ -1993,38 +1810,18 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal((text, problem), (preview.GetProperty("effects").GetString(), preview.GetProperty("problem").GetString()));
     }
 
-    // 規格 content-draft「Skill records carry the mage parts」的讀出再寫回：正式內容的魔法連擊、魔力盾、專注、隕星經後台讀出寫回，內容檔逐字不變
+    // 規格 admin-console「The skill form edits the mage parts」：範例技能改過之後，預覽的文字
     [Theory]
-    [InlineData("skill-741")]
-    [InlineData("skill-742")]
-    [InlineData("skill-743")]
-    [InlineData("skill-607")]
-    public async Task Mage_skill_round_trips(string skillId)
+    [InlineData("example-meteor", "delay 3", "3 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%")]
+    [InlineData("example-mana-shield", "SP share 40", "受到的傷害 40% 改扣 SP，4 回合")]
+    [InlineData("example-barrage", "none", "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合")]
+    [InlineData("example-barrage", "shortened cooldown 30 after any hit", "任一下命中後 冷卻縮短 30%")]
+    public async Task Preview_writes_the_text_of_the_mage_skills(string skillId, string edit, string text)
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-
-        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-        var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
-
-        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
-        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
-    }
-
-    // 規格 admin-console「The skill form edits the mage parts」：正式內容的一級改過之後，預覽的文字
-    [Theory]
-    [InlineData("skill-607", 1, "delay 3", "3 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%")]
-    [InlineData("skill-742", 10, "SP share 40", "受到的傷害 40% 改扣 SP，4 回合")]
-    [InlineData("skill-741", 10, "none", "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合")]
-    [InlineData("skill-741", 1, "shortened cooldown 30 after any hit", "任一下命中後 冷卻縮短 30%")]
-    public async Task Preview_writes_the_text_of_the_mage_skills(string skillId, int levelNumber, string edit, string text)
-    {
-        using var directories = new AdminContentDirectories(OfficialContent);
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = directories.CreateClient(factory);
-        var request = await LevelPreviewOf(client, skillId, levelNumber);
+        var request = await LevelPreviewOf(client, skillId);
         var level = request["level"]!.AsObject();
         switch (edit)
         {
@@ -2060,20 +1857,20 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal("受到的魔法傷害改用物理護甲計算，3 回合", preview.GetProperty("effects").GetString());
     }
 
-    // 規格「The preview names a broken part」：五列各改正式內容的一級——預覽回問題、沒有文字；存檔 400、訊息點名技能與等級、草稿不變
+    // 規格「The preview names a broken part」：五列各改範例技能的一級——預覽回問題、沒有文字；存檔 400、訊息點名技能與等級、草稿不變
     [Theory]
-    [InlineData("skill-607", 1, "delay 11", "第 1 級的 strikeDelayRounds 必須是 1～10")]
-    [InlineData("skill-607", 1, "cooldown 1", "第 1 級的 strikeDelayRounds 不能大於冷卻")]
-    [InlineData("skill-742", 10, "SP share 100", "第 10 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
-    [InlineData("skill-742", 1, "the same armor", "第 1 級的 ArmorSubstitution 的 armor 必須是另一種護甲")]
-    [InlineData("skill-607", 1, "no when", "第 1 級的 ShortenCooldown 必須有 when")]
-    public async Task A_broken_mage_part_is_named_by_the_preview_and_refused(string skillId, int levelNumber, string edit, string problem)
+    [InlineData("example-meteor", "delay 11", "第 1 級的 strikeDelayRounds 必須是 1～10")]
+    [InlineData("example-meteor", "cooldown 1", "第 1 級的 strikeDelayRounds 不能大於冷卻")]
+    [InlineData("example-mana-shield", "SP share 100", "第 1 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99")]
+    [InlineData("example-mana-shield", "the same armor", "第 1 級的 ArmorSubstitution 的 armor 必須是另一種護甲")]
+    [InlineData("example-meteor", "no when", "第 1 級的 ShortenCooldown 必須有 when")]
+    public async Task A_broken_mage_part_is_named_by_the_preview_and_refused(string skillId, string edit, string problem)
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
-        var level = skill!["levels"]![levelNumber - 1]!.AsObject();
+        var level = skill!["levels"]![0]!.AsObject();
         var effects = level["effects"]!.AsArray();
         switch (edit)
         {
@@ -2108,15 +1905,15 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 後台讀出的技能的一級，照預覽的請求包起來
-    private async Task<JsonObject> LevelPreviewOf(HttpClient client, string skillId, int levelNumber)
+    // 後台讀出的技能的第 1 級，照預覽的請求包起來
+    private async Task<JsonObject> LevelPreviewOf(HttpClient client, string skillId)
     {
         var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
         return new JsonObject
         {
             ["role"] = skill!["role"]!.DeepClone(),
             ["timing"] = skill["timing"]!.DeepClone(),
-            ["level"] = skill["levels"]![levelNumber - 1]!.DeepClone(),
+            ["level"] = skill["levels"]![0]!.DeepClone(),
         };
     }
 

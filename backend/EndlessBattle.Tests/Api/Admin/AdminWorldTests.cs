@@ -10,39 +10,37 @@ public class AdminWorldTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static string OfficialContent => Path.Combine(BackendPaths.BackendDirectory, "content");
-
     [Fact]
     public async Task Places_UseCompleteFieldNames()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
         var place = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/places/1", CancellationToken);
 
         Assert.Equal(1, place.GetProperty("id").GetInt32());
-        Assert.Contains(place.GetProperty("subPlaceNames").EnumerateArray(), name => name.GetString() == "綠風草地");
+        Assert.Contains(place.GetProperty("subPlaceNames").EnumerateArray(), name => name.GetString() == "甲地");
         Assert.Equal(1, place.GetProperty("recommendedLevel").GetProperty("minimum").GetInt32());
-        Assert.Equal(5, place.GetProperty("recommendedLevel").GetProperty("maximum").GetInt32());
+        Assert.Equal(10, place.GetProperty("recommendedLevel").GetProperty("maximum").GetInt32());
         Assert.False(place.TryGetProperty("subPlaces", out _));
     }
 
     [Fact]
     public async Task Areas_ListPlaceIds()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
 
         var areas = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/areas", CancellationToken);
 
-        Assert.Equal(5, areas.GetArrayLength());
+        Assert.Equal(2, areas.GetArrayLength());
         Assert.True(areas[0].GetProperty("placeIds").GetArrayLength() > 0);
     }
 
     [Fact]
     public async Task Places_SavingKeepsAreasAndTheStartingPlace()
     {
-        using var directories = new AdminContentDirectories(OfficialContent);
+        using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "world.json"), CancellationToken);

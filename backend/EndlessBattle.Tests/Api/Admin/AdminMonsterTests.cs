@@ -10,8 +10,6 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static string OfficialContent => Path.Combine(BackendPaths.BackendDirectory, "content");
-
     private static string ReadDraft(AdminContentDirectories directories, string file) =>
         File.ReadAllText(Path.Combine(directories.Draft, file));
 
