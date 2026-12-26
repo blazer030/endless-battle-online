@@ -12,3 +12,6 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+
+// jsdom 沒有畫布
+HTMLCanvasElement.prototype.getContext = () => null

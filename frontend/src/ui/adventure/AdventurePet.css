@@ -12,11 +12,6 @@
   z-index: 1;
 }
 
-.adventure-stage:has(.adventure-pet[data-in-front="true"])
-  :is(.adventure-plate, .adventure-pet-bar) {
-  z-index: 2;
-}
-
 .adventure-shadow.adventure-shadow--pet {
   left: calc(var(--adventure-pet-x) - 24px);
   top: calc(var(--adventure-ground-line) - 10px);

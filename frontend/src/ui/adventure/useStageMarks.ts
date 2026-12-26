@@ -7,7 +7,13 @@ import { playOnMonster, restingMonster } from "../../game/monsterPose"
 import { playOnPet, restingPet } from "../../game/petPose"
 import { fighting, playOnFightEnd } from "../../game/fightEnd"
 import { bedAtOnce, bedShown, noBed, playOnBed, type RestBed } from "../../game/restBed"
-import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
+import { effectMilliseconds } from "../../game/skillEffects"
+import {
+  initialEffectState,
+  stageCuesForBatch,
+  stageEffectsForBatch,
+  type StageCue,
+} from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
   DamageLineStaggerMilliseconds,
@@ -19,6 +25,7 @@ import {
   StandOffSealMilliseconds,
 } from "../../motion/timings"
 import type { StageBed, StageMark, StageMotions } from "./AdventureStage"
+import type { PlayingEffect } from "./EffectLayer"
 
 // 出手與技能名留一個動作；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
@@ -54,10 +61,13 @@ const freshMotions = (): StageMotions => ({
 })
 
 // 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉；
-// 主角、怪物與寵物的動作、收場、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
-export const useStageMarks = (dominantAttackKind: AttackKind) => {
+// 主角、怪物與寵物的動作、收場、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊，
+// jobId 決定主角法術普攻的特效
+export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => {
   const [motions, setMotions] = useState(freshMotions)
   const [marks, setMarks] = useState<readonly StageMark[]>([])
+  const [effects, setEffects] = useState<readonly PlayingEffect[]>([])
+  const effectState = useRef(initialEffectState)
   // 主角的位置此刻是不是床；要等主角演完時，到點才換
   const [bed, setBed] = useState<StageBed>({ shown: false, fadesIn: true })
   const latestBed = useRef(noBed)
@@ -95,10 +105,27 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
       setMarks((current) => current.filter((mark) => mark.id !== id)),
     )
   }
+  // 特效各播各的，新的一下不切斷還在播的
+  const playEffects = (events: readonly BattleEvent[], startedAt: number) => {
+    const { state, cues } = stageEffectsForBatch(effectState.current, events, jobId)
+    effectState.current = state
+    if (cues.length === 0) return
+    const started = cues.map((cue): PlayingEffect => {
+      nextId.current += 1
+      return { id: nextId.current, cue, startedAt }
+    })
+    setEffects((current) => [...current, ...started])
+    for (const { id, cue } of started) {
+      later(effectMilliseconds(cue), () =>
+        setEffects((current) => current.filter((effect) => effect.id !== id)),
+      )
+    }
+  }
   // 一批的提示一起放上舞台；掉落的先後由 CSS 延後，計時器擠在一起時也不會同時飄起
   const show = (events: readonly BattleEvent[]) => {
     for (const cue of stageCuesForBatch(events, dominantAttackKind)) add(cue)
     const now = performance.now()
+    playEffects(events, now)
     changeBed(
       events.reduce((bed, event) => playOnBed(bed, event, now), latestBed.current),
       now,
@@ -121,6 +148,8 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     for (const timer of timers.current) clearTimeout(timer)
     timers.current.clear()
     setMarks([])
+    setEffects([])
+    effectState.current = initialEffectState
     const now = performance.now()
     const cleared = freshMotions()
     setMotions(resting ? { ...cleared, march: standingMarch(now) } : cleared)
@@ -138,5 +167,5 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     }))
     changeBed(resting ? bedAtOnce(now) : noBed, now)
   }
-  return { marks, motions, bed, show, clear, resume }
+  return { marks, effects, motions, bed, show, clear, resume }
 }

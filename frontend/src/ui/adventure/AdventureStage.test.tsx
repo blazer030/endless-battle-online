@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { BattleEvent } from "../../game/battleEvents"
@@ -16,7 +16,8 @@ import {
 import { useStageMarks } from "./useStageMarks"
 import { attack, encounter, heroSkill, levelUp, reward } from "./testing"
 
-const stage: { play: (events: readonly BattleEvent[]) => void } = { play: () => {} }
+const stage: { play: (events: readonly BattleEvent[]) => void; clear: (resting: boolean) => void } =
+  { play: () => {}, clear: () => {} }
 const play = (events: readonly BattleEvent[]) => stage.play(events)
 
 // 舞台上的掉落飄字：名稱與延後多久飄起
@@ -31,12 +32,17 @@ const afterIntervals = (count: number) => `${count * DropFloatIntervalMillisecon
 // 照冒險頁的接法：事件改舞台狀態，再排出一次性的提示
 const Harness = ({ heroKey }: { heroKey: string }) => {
   const [state, setState] = useState(initialStageState)
-  const { marks, motions, bed, show } = useStageMarks("Physical")
+  const hero = {
+    jobId: heroKey.replace(/-(fe)?male$/, ""),
+    sex: heroKey.endsWith("-female") ? 2 : 1,
+  }
+  const { marks, effects, motions, bed, show, clear } = useStageMarks("Physical", hero.jobId)
   useEffect(() => {
     stage.play = (events) => {
       setState((current) => events.reduce(applyToStage, current))
       show(events)
     }
+    stage.clear = clear
   })
   return (
     <AdventureStage
@@ -44,7 +50,8 @@ const Harness = ({ heroKey }: { heroKey: string }) => {
       marks={marks}
       motions={motions}
       bed={bed}
-      heroKey={heroKey}
+      effects={effects}
+      hero={hero}
       location={{ place: "中央平原", subPlace: "香茅綠地" }}
     />
   )
@@ -1216,5 +1223,51 @@ describe("AdventureStage", () => {
     expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
     expect(screen.queryByText(title)).not.toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  // 規格「Skill effects are drawn on a layer over the stage」：沒有特效在播時兩層都收起
+  describe("effect layers", () => {
+    const layersShown = () =>
+      [...document.querySelectorAll<HTMLCanvasElement>(".adventure-effects")].map(
+        ({ hidden }) => !hidden,
+      )
+
+    it("are shown only while an effect is playing", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      expect(layersShown()).toEqual([false, false])
+
+      act(() => play([attack()]))
+      expect(layersShown()).toEqual([true, true])
+
+      act(() => vi.advanceTimersByTime(544))
+      expect(layersShown()).toEqual([true, true])
+      act(() => vi.advanceTimersByTime(1))
+      expect(layersShown()).toEqual([false, false])
+    })
+
+    it("are empty at once when the stage is cleared", () => {
+      renderStage()
+      act(() => play([encounter(), attack()]))
+
+      act(() => stage.clear(false))
+
+      expect(layersShown()).toEqual([false, false])
+    })
+  })
+
+  // 規格「A new strike SHALL NOT cut short the looks still playing」
+  it("useStageMarks_KeepsTheLooksStillPlaying_WhenANewStrikeComes", () => {
+    const { result } = renderHook(() => useStageMarks("Physical", "job-6"))
+    const playing = () => result.current.effects.length
+    act(() => result.current.show([encounter(), attack()]))
+    act(() => vi.advanceTimersByTime(300))
+    act(() => result.current.show([attack()]))
+
+    expect(playing()).toBe(2)
+    act(() => vi.advanceTimersByTime(245))
+    expect(playing()).toBe(1)
+    act(() => vi.advanceTimersByTime(300))
+    expect(playing()).toBe(0)
   })
 })

@@ -19,7 +19,7 @@ import {
   PetHealMotesMilliseconds,
   PetIdleRoundBreathMilliseconds,
 } from "../../motion/timings"
-import { BattleSpriteFigure } from "./BattleSpriteFigure"
+import { BattleSpriteFigure, type Veil } from "./BattleSpriteFigure"
 import { useEachFrame } from "./useEachFrame"
 import type { LoadingSprite } from "./useBattleSprite"
 import "./AdventurePet.css"
@@ -64,12 +64,14 @@ export const PetFigure = ({
   state,
   motion,
   monsterX,
+  veilAt,
 }: {
   sprite: LoadingSprite
   name: string
   state: StageState
   motion: PetMotion
   monsterX: number
+  veilAt: (time: number) => Veil | null
 }) => {
   const placement = petPlacement(sprite.sheet)
   const shadow = useRef<HTMLElement>(null)
@@ -110,6 +112,7 @@ export const PetFigure = ({
           label={name}
           scale={placement.scale}
           poseAt={(_, now) => poseAt(now) ?? { ...still, opacity: 0 }}
+          veilAt={veilAt}
         />
         <i className="adventure-pet-sweat" />
       </div>

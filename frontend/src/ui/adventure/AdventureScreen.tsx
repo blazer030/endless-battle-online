@@ -18,7 +18,6 @@ import {
   stageAfterMove,
   type StageState,
 } from "../../game/stageModel"
-import { portraitKey } from "../../game/portrait"
 import { locationTitle, readyDescription, type CurrentAreaStars } from "../../game/world"
 import {
   LiberationReadyPulseMilliseconds,
@@ -197,12 +196,13 @@ export const AdventureScreen = ({
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能名發光
   const {
     marks,
+    effects,
     motions,
     bed,
     show,
     clear: clearMarks,
     resume: resumeMarks,
-  } = useStageMarks(shown.dominantAttackKind)
+  } = useStageMarks(shown.dominantAttackKind, shown.jobId)
   const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // 「已前往 …」膠囊
@@ -314,9 +314,10 @@ export const AdventureScreen = ({
         <AdventureStage
           state={stage}
           marks={marks}
+          effects={effects}
           motions={motions}
           bed={bed}
-          heroKey={portraitKey(shown.jobId, shown.sex)}
+          hero={{ jobId: shown.jobId, sex: shown.sex }}
           location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
         />
       ) : (

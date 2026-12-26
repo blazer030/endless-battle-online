@@ -5,6 +5,42 @@
   pointer-events: none;
 }
 
+/* 施放技能時壓暗背景：在所有人物後面，底邊漸淡、接到下方的色塊 */
+.adventure-dim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--adventure-picture-height);
+  background: linear-gradient(180deg, rgb(var(--effect-dim-rgb)) 85%, transparent);
+  opacity: 0;
+}
+
+/* 戰鬥特效的兩層畫布：後層照順序在戰鬥圖後；前層在戰鬥圖上（含跳到主角前面的寵物），
+   名牌、血條與其他字牌再上去，跳字與技能名更高 */
+.adventure-effects {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.adventure-effects--front {
+  z-index: 1;
+}
+
+.adventure-plate,
+.adventure-pet-bar,
+.adventure-pet-heal,
+.adventure-stun-plate,
+.adventure-potion,
+.adventure-level-up,
+.adventure-drops,
+.adventure-rest,
+.adventure-stand-off,
+.adventure-npc {
+  z-index: 2;
+}
+
 .adventure-shadow {
   position: absolute;
   top: calc(var(--adventure-ground-line) - 8px);
@@ -53,6 +89,13 @@
   opacity: 0;
   background-repeat: no-repeat;
   filter: brightness(0) invert(1);
+}
+
+/* 身影變淡時飄出的淡影：同一格 */
+.adventure-sprite__ghost {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
 }
 
 /* 只用來得知圖載入好了沒 */

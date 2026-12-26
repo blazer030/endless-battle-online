@@ -35,15 +35,20 @@ import {
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
+import { portraitKey } from "../../game/portrait"
 import { damagePushes } from "../../game/damagePushes"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
 import type { PetMotion } from "../../game/petPose"
 import type { March } from "../../game/march"
 import { fightShown, type FightEnd } from "../../game/fightEnd"
 import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
+import { effectFigures } from "../../game/skillEffects"
+import { skillEffectTable } from "../../game/skillEffectTable"
 import { PetBar, PetFigure, PetHeal, PetHitPlace } from "./AdventurePet"
-import { BattleSpriteFigure } from "./BattleSpriteFigure"
+import { BattleSpriteFigure, type Veil } from "./BattleSpriteFigure"
+import { EffectLayer, type PlayingEffect } from "./EffectLayer"
 import { useEachFrame } from "./useEachFrame"
+import { useEffectMotion } from "./useEffectMotion"
 import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
 import { DamageNumbers } from "./DamageNumbers"
 import "./AdventureStage.css"
@@ -62,13 +67,14 @@ export type StageMotions = {
 // 住宿的床：shown 時取代主角與影子；fadesIn 是 false 時直接出現、不淡入
 export type StageBed = { shown: boolean; fadesIn: boolean }
 
-// heroKey 是主角的戰鬥圖鍵（跟立繪同一套）；location 給住宿牌寫回到哪裡
+// hero 決定主角的戰鬥圖（鍵跟立繪同一套）與施法的出手點；location 給住宿牌寫回到哪裡
 type Props = {
   state: StageState
   marks: readonly StageMark[]
+  effects: readonly PlayingEffect[]
   motions: StageMotions
   bed: StageBed
-  heroKey: string
+  hero: { jobId: string; sex: number | null }
   location: Location
 }
 
@@ -201,12 +207,14 @@ const MonsterFigure = ({
   state,
   motion,
   hit,
+  veilAt,
 }: {
   sprite: LoadingSprite
   name: string
   state: StageState
   motion: MonsterMotion
   hit: StageMark | null
+  veilAt: (time: number) => Veil | null
 }) => {
   const shadow = useRef<HTMLElement>(null)
   const figure = useRef<HTMLDivElement>(null)
@@ -246,6 +254,7 @@ const MonsterFigure = ({
           sprite={sprite}
           label={name}
           poseAt={(sheet, now) => monsterPose(motion, state, sheet, now)}
+          veilAt={veilAt}
         />
       </div>
       <div ref={plate} className={`adventure-plate${defeated}`} role="group" aria-label={name}>
@@ -273,14 +282,20 @@ const MonsterFigure = ({
 
 // 舞台：背景由外層畫；這裡排主角、怪物與名牌，腳底貼地面線。
 // 主角、怪物與寵物的格與位移由姿勢模型算（game/heroPose、monsterPose、petPose）
-export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }: Props) => {
+export const AdventureStage = ({ state, marks, effects, motions, bed, hero, location }: Props) => {
   const { monsterId, monsterName, npc } = state
-  const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
+  const heroSprite = useBattleSprite("job-battle-sprites", portraitKey(hero.jobId, hero.sex))
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
   const petSprite = useBattleSprite("monster-battle-sprites", state.petMonsterId ?? "")
   // 名牌、跳字與怪物的技能名跟著怪物站的地方
   const monsterPlace = monsterPlacement(monsterSprite.sheet)
   const petPlace = petPlacement(petSprite.sheet)
+  const figures = effectFigures(skillEffectTable, {
+    hero,
+    heroSheet: heroSprite.sheet,
+    monsterSheet: monsterSprite.sheet,
+    petSheet: petSprite.sheet,
+  })
   const placement = {
     "--adventure-pet-x": `${petPlace.x}px`,
     "--adventure-pet-head-height": `${petPlace.headHeight}px`,
@@ -298,6 +313,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
     shadow.current.style.transform = `translateX(${dx}px)`
     shadow.current.style.opacity = String(opacity)
   })
+  const { stage, dim, veilOn } = useEffectMotion(effects)
   const [fightStays, setFightStays] = useState(true)
   useEachFrame((now) => setFightStays(fightShown(motions.fight, now)))
   // 怪物被主角或寵物打中，取最近的那一下
@@ -313,9 +329,12 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const drops = marks.filter((mark) => mark.cue.type === "drop")
   return (
     <div
+      ref={stage}
       className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}${bed.shown ? " adventure-stage--in-bed" : ""}${bed.fadesIn ? "" : " adventure-stage--bed-at-once"}`}
       style={{ ...durations, ...placement }}
     >
+      <div ref={dim} className="adventure-dim" />
+      <EffectLayer layer="back" effects={effects} figures={figures} />
       {/* 打倒主角的怪物演完最後一擊就消失 */}
       {monsterName !== null && (fightStays || !state.playerDown) && (
         <MonsterFigure
@@ -324,6 +343,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           state={state}
           motion={motions.monster}
           hit={monsterHit}
+          veilAt={veilOn("monster")}
         />
       )}
       <div className="adventure-awake">
@@ -346,6 +366,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           state={state}
           motion={motions.pet}
           monsterX={monsterPlace.x}
+          veilAt={veilOn("pet")}
         />
       )}
       <div className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}`}>
@@ -354,9 +375,11 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
             sprite={heroSprite}
             label="主角"
             poseAt={(_, now) => heroPose(motions.hero, state, monsterPlace.x, now, motions.march)}
+            veilAt={veilOn("hero")}
           />
         </div>
       </div>
+      <EffectLayer layer="front" effects={effects} figures={figures} />
       {state.petName !== null && <PetBar name={state.petName} state={state} motion={motions.pet} />}
       {marks.map(({ id, cue }) => {
         switch (cue.type) {
