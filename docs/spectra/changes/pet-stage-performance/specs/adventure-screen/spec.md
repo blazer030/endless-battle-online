@@ -67,15 +67,16 @@ The pet's frame, displacement, scale change and visibility SHALL be a function o
 | --- | --- |
 | Standing | Idle frame (0), breathing. |
 | Entrance (a pet-enter event not covered by the next two rows) | Idle frame falling onto the standing place from 140 above it, landing at 225 and settled by 500. |
-| Entrance straight into a guard (the event right after the pet-enter event has the same `atSeconds` and is an attack whose `target` is `Pet`, or a skill event with `opponent` `Pet`, damage, and neither `lasting` nor `triggered`) | The pet falls from 140 above the guard place (x 164, the hero's standing x + 60) instead of its standing place, landing at 200; the strike lands on it at 225; it stays until 310 and is back at its standing place by 500. Its bar is at the standing place from the start. |
+| Entrance straight into a guard (the event right after the pet-enter event has the same `atSeconds` and is an attack that is not `stunned` whose `target` is `Pet`, or a skill event with `opponent` `Pet`, damage, and neither `lasting` nor `triggered`) | The pet falls from 140 above the guard place (x 164, the hero's standing x + 60) instead of its standing place, landing at 200; the strike lands on it at 225; it stays until 310 and is back at its standing place by 500. Its bar is at the standing place from the start. |
 | Strike (an attack by the pet with a part that is not magic) | Crouching in place until 125; lunge frame (1) jumping to the monster's standing x − 78, there at 225 when the strike lands, held until 300; idle frame jumping back, home by 500. |
 | Cast (an attack by the pet whose parts are all magic) | Casting frame (2) in place for one action; the strike lands at 225. |
-| Guard (an attack whose `target` is `Pet`, or a monster's skill event with `opponent` `Pet`, damage, and neither `lasting` nor `triggered`) | Jumping to the guard place, there by 150, held until 310, back at the standing place by 500. When at least one part hits, the hit frame (3) with a white flash for 320 milliseconds from 225. |
+| Guard (an attack that is not `stunned` whose `target` is `Pet`, or a monster's skill event with `opponent` `Pet`, damage, and neither `lasting` nor `triggered`) | Jumping to the guard place, there by 150, held until 310, back at the standing place by 500. When at least one part hits, the hit frame (3) with a white flash for 320 milliseconds from 225. |
 | A `lasting` skill event with damage on the pet | The pet stays at its standing place and shows the hit frame for 320 milliseconds from the event. |
+| A `triggered` skill event with damage on the pet (damage reflected from the pet's own strike) | The pet does not jump to the guard place: the motion in progress goes on, the hit frame shows for 320 milliseconds from the event, and the number floats up over where the pet is. |
 | Idle for the round (a pet-idle event) | Idle frame flattened and greyed, on the ground, until the next round event. |
-| Fall (a pet-defeat event) | From the moment the defeating damage lands (225 after an attack event, at once for a `lasting` event): the hit frame, the down frame (4) from 150, fading from 330, gone by 600. The pet falls where it is and does not jump back. |
+| Fall (a pet-defeat event) | From the moment the defeating damage lands (225 after an attack event, at once for a `lasting` or `triggered` skill event): the hit frame, the down frame (4) from 150, fading from 330, gone by 600. The pet falls where it is and does not jump back. |
 
-A guard that begins while the pet is still on its way to the guard place or held there SHALL continue it: the pet stays for the further strike, which lands 225 after its own event, and returns after the last one. A guard that begins while the pet is already on its way back SHALL start again from where the pet is. A newer action of the pet SHALL otherwise replace the one in progress.
+A guard that begins while the pet is still on its way to the guard place or held there SHALL continue it: the pet stays for the further strike, which lands 225 after its own event, and returns after the last one. A guard that begins while the pet is already on its way back SHALL start again from where the pet is. A `stunned` attack whose `target` is `Pet` SHALL NOT move the pet. A newer action of the pet SHALL otherwise replace the one in progress.
 
 #### Scenario: An entrance
 
@@ -115,6 +116,17 @@ A guard that begins while the pet is still on its way to the guard place or held
 - **WHEN** a `lasting` skill event with `opponent` `Pet` and damage 12 is played
 - **THEN** the pet stays at its standing place, shows the hit frame for 320 milliseconds, and "12" floats up over the standing place
 
+#### Scenario: A stunned monster does not draw the pet out
+
+- **WHEN** the monster's attack with `stunned` true and `target` `Pet` is played
+- **THEN** the pet stays at its standing place in its idle frame
+
+#### Scenario: Reflected damage during the pet's strike
+
+- **GIVEN** the monster stands at x 292
+- **WHEN** the pet's physical attack is played and, with the same `atSeconds`, a `triggered` skill event with `opponent` `Pet` and damage 15
+- **THEN** the pet goes on to x 214 as in its strike, shows the hit frame for 320 milliseconds from the skill event, and "15" floats up over the pet and not over the guard place
+
 #### Scenario: A fall in front of the hero
 
 - **WHEN** the monster's attack with `target` `Pet` and `targetHealthPointsAfter` 0 is played, followed by the pet-defeat event
@@ -122,7 +134,7 @@ A guard that begins while the pet is still on its way to the guard place or held
 
 ### Requirement: A returned pet rises in a pillar of light
 
-When a pet-enter event comes right after a skill event whose `triggerKind` is `PetRevived`, the pet SHALL NOT fall in from above. Its fall SHALL be shortened to 450 milliseconds (down frame from 112, fading from 248, gone by 405 after the damage landed), and a pillar of light SHALL rise at the pet's standing place 300 milliseconds after the damage landed when the pet fell at the guard place, and 405 milliseconds after it when the pet fell at its standing place. The pet SHALL grow from nothing inside the pillar from 150 milliseconds after the pillar began, be full size at 375 and standing at 500, with the HP of the pet-enter event on its bar. The hero and the monster SHALL go on with their own actions meanwhile. When an action of the pet or on the pet begins before this is over, the rest SHALL be dropped and the pet SHALL be standing at its place at once.
+When a pet-enter event comes right after a skill event whose `triggerKind` is `PetRevived`, the pet SHALL NOT fall in from above. Its fall SHALL be shortened to 450 milliseconds (down frame from 112, fading from 248, gone by 405 after the damage landed), and a pillar of light SHALL rise at the pet's standing place 300 milliseconds after the damage landed when the pet fell away from its standing place (at the guard place, or out at the monster during its own strike), and 405 milliseconds after it when the pet fell at its standing place. The pet SHALL grow from nothing inside the pillar from 150 milliseconds after the pillar began, be full size at 375 and standing at 500, with the HP of the pet-enter event on its bar. The hero and the monster SHALL go on with their own actions meanwhile. When an action of the pet or on the pet begins before this is over, the rest SHALL be dropped and the pet SHALL be standing at its place at once.
 
 #### Scenario: A return after a fall at the guard place
 
