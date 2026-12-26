@@ -5,7 +5,8 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Forge;
 
-// 成敗先擲 r = rand(1, 100)，10n > r 失敗；成功後各能力依 Str、Smart、Life、Vit、Agi、Au、Be、At、Mat、Df、Mdf 的順序擲 rand(min, max)
+// 成敗先擲 r = rand(1, 100)，10n > r 失敗；成功後各能力依序擲 rand(min, max)，
+// 順序見規格 character-stats「Refine stones roll maximum HP and removed stat keys are refused」：力量、智力、敏捷、精神、物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限
 public class RefineTests
 {
     private static readonly ItemDefinition Sword = TestItems.Equipment("sword") with { RefineMax = 10 };

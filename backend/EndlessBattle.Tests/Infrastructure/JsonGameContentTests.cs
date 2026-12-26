@@ -827,7 +827,7 @@ public class JsonGameContentTests
         }
     }
 
-    // 規格 content-draft「Content files use complete names」：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
+    // 規格 character-stats「Refine stones roll maximum HP and removed stat keys are refused」：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithTheKeyAu => new()
     {
         { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
@@ -844,7 +844,7 @@ public class JsonGameContentTests
     public void Content_WithTheKeyAu_FailsToLoad(string monster, string job, string item, string offendingId) =>
         AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", $$"""{ "jobs": [{{job}}] }""", offendingId, itemsJson: $$"""{ "items": [{{item}}] }""");
 
-    // 規格 content-draft「Content files use complete names」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
+    // 規格 character-stats「Refine stones roll maximum HP and removed stat keys are refused」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithARemovedStatKey => new()
     {
         { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"physicalAttack\": 8, \"vit\": 3 }"), "blade" },
