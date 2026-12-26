@@ -37,7 +37,6 @@ The skill parts SHALL allow, for a monster as the caster and without any change 
 - **WHEN** the monster casts the skill
 - **THEN** the skill event is followed by three attack events, each computed from 45% of the monster's physical damage
 
----
 
 #### Scenario: A draining magic strike heals the monster
 
@@ -51,7 +50,6 @@ The skill parts SHALL allow, for a monster as the caster and without any change 
 - **WHEN** the monster casts the skill and the strike, 200 after armor, is resisted by the opponent's magic resistance and deals 100 damage
 - **THEN** the monster recovers 30 hit points
 
----
 
 #### Scenario: A monster with the passive strikes first
 
@@ -89,4 +87,3 @@ The skill parts SHALL allow, for a monster as the caster and without any change 
 - **WHEN** the monster casts each skill and the strikes land
 - **THEN** the first deals a physical part and a magic part, each reduced by the matching armour of the character, and 20% of the second's damage before armour is dealt without being reduced by armour
 
----
