@@ -7,7 +7,7 @@
 import re, sys
 
 COLOR = re.compile(r'#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|var\(--|\b(?:white|black)\b', re.I)
-CLEAR = re.compile(r'\btransparent\b|\bnone\b|#[0-9a-f]{6}00\b', re.I)
+CLEAR = re.compile(r'\btransparent\b|\bnone\b|#[0-9a-f]{6}00\b|#[0-9a-f]{3}0\b|\b(?:rgb|hsl)a?\((?:(?:[^,)]*,){3}|[^)]*/)\s*(?:0(?:\.0+)?|\.0+)%?\s*\)', re.I)
 
 
 def split_declarations(body):
