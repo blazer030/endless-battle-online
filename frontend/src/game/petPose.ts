@@ -148,9 +148,13 @@ const strikeAt = ({ from, lastImpact }: Action, elapsed: number): Moving | null 
   return back >= 1 ? null : { spot: leap(atMonster, home, easeInOut(back), 28), inFront }
 }
 
+// 施法格留到最後一下的事件後滿一個動作
+const castEnds = (lastImpact: number) =>
+  lastImpact - StrikeImpactDelayMilliseconds + AdventureActionMilliseconds
+
 // 站在原地施法；上一個動作還沒跳回站位時，起手的時候順便跳回去
-const castAt = ({ from }: Action, elapsed: number): Moving | null => {
-  if (elapsed >= AdventureActionMilliseconds) return null
+const castAt = ({ from, lastImpact }: Action, elapsed: number): Moving | null => {
+  if (elapsed >= castEnds(lastImpact)) return null
   return {
     spot: leap(from, home, easeInOut(progress(elapsed, 0, PetStrikeCrouchMilliseconds)), 0),
     inFront: false,
@@ -208,15 +212,15 @@ const withHit = (motion: PetMotion, landsAt: number): PetMotion => ({
   hits: [...motion.hits, landsAt],
 })
 
-const leavesOf = { strike: strikeLeaves, cast: strikeLeaves, guard: guardLeaves } as const
+const leavesOf = { strike: strikeLeaves, cast: castEnds, guard: guardLeaves } as const
 
-// 還在前往或停在那裡時再來一下就接著，不重新起跳；其他時候從牠現在的位置重新開始
+// 還在前往或停在那裡時再來同一種就接著，不重新起跳；其他時候從牠現在的位置重新開始
 const withAction = (motion: PetMotion, type: Action["type"], now: number): PetMotion => {
   const { movement } = motion
   const continues =
     movement !== null &&
     movement.type !== "entrance" &&
-    (movement.type === "guard") === (type === "guard") &&
+    movement.type === type &&
     now - movement.startsAt < leavesOf[movement.type](movement.lastImpact)
   if (continues) {
     const lastImpact = now - movement.startsAt + StrikeImpactDelayMilliseconds

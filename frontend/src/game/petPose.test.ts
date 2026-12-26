@@ -132,6 +132,29 @@ describe("寵物出手", () => {
     expect(poseAt(motion, 750)).toMatchObject({ frame: 0, x: 44, dy: 0 })
   })
 
+  const petCast = attack({ attacker: "Pet", target: "Monster", parts: [part("Magic")] })
+
+  it("魔法一下接著物理一下：重新起手撲出去，第二下命中時在怪物前面", () => {
+    const motion = played([0, petCast], [250, petStrike])
+
+    expect(poseAt(motion, 475)).toMatchObject({ frame: 1, x: 214 })
+    expect(poseAt(motion, 750)).toMatchObject({ frame: 0, x: 44 })
+  })
+
+  it("物理一下接著魔法一下：回到站位施法", () => {
+    const motion = played([0, petStrike], [250, petCast])
+
+    expect(poseAt(motion, 475)).toMatchObject({ frame: 2, x: 44 })
+  })
+
+  it("連續兩下魔法：施法格維持到最後一下的事件後 500 毫秒", () => {
+    const motion = played([0, petCast], [250, petCast])
+
+    for (const now of [225, 475, 749])
+      expect(poseAt(motion, now)).toMatchObject({ frame: 2, x: 44 })
+    expect(frameAt(motion, 750)).toBe(0)
+  })
+
   // 規格「The pet is drawn with its monster's battle sprite」：125～425 毫秒畫在主角前面
   it("撲出去的時候畫在主角前面", () => {
     const motion = played([0, petStrike])

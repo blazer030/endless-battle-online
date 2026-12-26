@@ -913,6 +913,19 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
   })
 
+  it("AdventureStage_ThePetLeapsAtTheMonster_WhenAStrikeFollowsItsCast", () => {
+    renderStage()
+    act(() => play([encounter(withPet), petEnter]))
+    loadSprites()
+
+    act(() => play([attack({ attacker: "Pet", target: "Monster", kind: "Magic" })]))
+    act(() => vi.advanceTimersByTime(250))
+    expect(frameOf("飛兔")).toBe("2")
+    act(() => play([attack({ attacker: "Pet", target: "Monster" })]))
+    act(() => vi.advanceTimersByTime(240))
+    expect(frameOf("飛兔")).toBe("1")
+  })
+
   // 規格「The pet's attack lost to a stun」「The pet's skill」：暈眩牌在寵物位置、不演出手；寵物自己回的 HP 是綠字
   it("AdventureStage_ShowsTheStunPlateAndTheHealAtThePet", () => {
     renderStage()
