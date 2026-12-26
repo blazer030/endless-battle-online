@@ -5,6 +5,7 @@ import {
   growthCells,
   growthStatKeys,
   type GrowthCell,
+  type GrowthStatKey,
   type JobProficiencyRequirement,
 } from "./jobBook"
 import { jobBonusCells, jobBonusLabels, jobBonusText, type JobBonusCell } from "./jobBonus"
@@ -150,12 +151,19 @@ const unmetChipsOf = (job: JobChoiceVo): JobChip[] =>
     .slice(0, 2)
     .map((text) => ({ text, unmet: true }))
 
+// 算能力標籤要用的職業資料；轉職頁與資訊頁的職業都有
+type StatChipSource = {
+  readonly id: string
+  readonly mainStat: GrowthStatKey
+  readonly proficiencyRequirements: readonly JobProficiencyRequirement[]
+}
+
 // 自己的主能力，再來是熟練度條件裡各職業的能力（照內容順序往下找）；看過的職業不再找，條件互相指向也會停
 const statsOf = (
-  job: JobChoiceVo,
-  jobs: readonly JobChoiceVo[],
+  job: StatChipSource,
+  jobs: readonly StatChipSource[],
   seen: Set<string>,
-): JobChoiceVo["mainStat"][] => {
+): GrowthStatKey[] => {
   seen.add(job.id)
   return [
     job.mainStat,
@@ -166,10 +174,14 @@ const statsOf = (
   ]
 }
 
+// 職業的能力標籤：不重複，最多兩項
+export const chipStatsOf = (
+  job: StatChipSource,
+  jobs: readonly StatChipSource[],
+): GrowthStatKey[] => [...new Set(statsOf(job, jobs, new Set()))].slice(0, 2)
+
 const statChipsOf = (job: JobChoiceVo, jobs: readonly JobChoiceVo[]): JobChip[] =>
-  [...new Set(statsOf(job, jobs, new Set()))]
-    .slice(0, 2)
-    .map((stat) => ({ text: statLabel(stat), unmet: false }))
+  chipStatsOf(job, jobs).map((stat) => ({ text: statLabel(stat), unmet: false }))
 
 export const jobRow = (
   job: JobChoiceVo,

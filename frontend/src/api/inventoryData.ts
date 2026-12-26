@@ -238,14 +238,14 @@ export const InventoryConverter = {
   },
 }
 
-const toCombatWeights = (value: unknown, path: string): CombatWeights => {
+export const toCombatWeights = (value: unknown, path: string): CombatWeights => {
   const dto = parseObject(value, path)
   return Object.fromEntries(
     combatWeightKeys.map((key) => [key, toBaseStats(dto[key], `${path}.${key}`)]),
   ) as CombatWeights
 }
 
-const toJobDamage = (value: unknown, path: string): JobDamage => {
+export const toJobDamage = (value: unknown, path: string): JobDamage => {
   const dto = parseObject(value, path)
   return {
     physicalWeights: toBaseStats(dto.physicalWeights, `${path}.physicalWeights`),

@@ -109,7 +109,7 @@ const toSkill = (value: unknown, path: string): Skill => {
   }
 }
 
-const toDetailRow = (value: unknown, path: string): SkillDetailRow => {
+export const toDetailRow = (value: unknown, path: string): SkillDetailRow => {
   const dto = parseObject(value, path)
   return {
     kind: parseOneOf(dto.kind, skillDetailKinds, `${path}.kind`),

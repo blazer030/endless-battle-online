@@ -57,16 +57,22 @@ public sealed class PublicJobService(IGameContent content)
         job.Name,
         job.Tier,
         job.ParentId,
-        job.StatRequirements.Select(requirement => new JobStatRequirementView(BaseStatCode.Of(requirement.Stat), requirement.Minimum)).ToList(),
+        StatRequirementsOf(job),
         BaseStatCode.Of(job.MainStat),
         GrowthOf(job.Growth),
         job.Starting?.MaxHealthPoints,
         job.Starting?.MaxManaPoints,
         content.SkillsOf(job.Id).Select(ToView).ToList(),
         job.Bonuses,
+        ProficiencyRequirementsOf(job, content));
+
+    public static IReadOnlyList<JobStatRequirementView> StatRequirementsOf(JobDefinition job) =>
+        job.StatRequirements.Select(requirement => new JobStatRequirementView(BaseStatCode.Of(requirement.Stat), requirement.Minimum)).ToList();
+
+    public static IReadOnlyList<JobRequirementView> ProficiencyRequirementsOf(JobDefinition job, IGameContent content) =>
         job.ProficiencyRequirements
             .Select(requirement => new JobRequirementView(requirement.JobId, content.GetJob(requirement.JobId).Name, requirement.Level))
-            .ToList());
+            .ToList();
 
     public static JobGrowthView GrowthOf(JobGrowth growth) => new(
         Range(growth.Strength),

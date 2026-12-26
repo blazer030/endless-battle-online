@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Adventure;
+using EndlessBattle.Application.Jobs;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Adventure;
@@ -999,7 +1000,10 @@ public sealed record PublicSettingsResponse(
     IReadOnlyList<OptionResponse> Sexes,
     IReadOnlyList<OptionResponse> Births);
 
-public sealed record GrowthRangeResponse(int Minimum, int Maximum);
+public sealed record GrowthRangeResponse(int Minimum, int Maximum)
+{
+    public static GrowthRangeResponse From(GrowthRangeView range) => new(range.Minimum, range.Maximum);
+}
 
 public sealed record JobGrowthResponse(
     GrowthRangeResponse Strength,
@@ -1007,10 +1011,23 @@ public sealed record JobGrowthResponse(
     GrowthRangeResponse Agility,
     GrowthRangeResponse Spirit,
     GrowthRangeResponse MaxHealthPoints,
-    GrowthRangeResponse MaxManaPoints);
+    GrowthRangeResponse MaxManaPoints)
+{
+    public static JobGrowthResponse From(JobGrowthView growth) => new(
+        GrowthRangeResponse.From(growth.Strength),
+        GrowthRangeResponse.From(growth.Intelligence),
+        GrowthRangeResponse.From(growth.Agility),
+        GrowthRangeResponse.From(growth.Spirit),
+        GrowthRangeResponse.From(growth.MaxHealthPoints),
+        GrowthRangeResponse.From(growth.MaxManaPoints));
+}
 
 // Stat 是 strength、intelligence、agility、spirit 之一
-public sealed record JobStatRequirementResponse(string Stat, int Minimum);
+public sealed record JobStatRequirementResponse(string Stat, int Minimum)
+{
+    public static IReadOnlyList<JobStatRequirementResponse> From(IReadOnlyList<JobStatRequirementView> requirements) =>
+        requirements.Select(requirement => new JobStatRequirementResponse(requirement.Stat, requirement.Minimum)).ToList();
+}
 
 public sealed record SkillLevelSummaryResponse(int Level, string Summary);
 
@@ -1039,7 +1056,11 @@ public sealed record PublicJobResponse(
     IReadOnlyList<JobRequirementResponse> ProficiencyRequirements);
 
 // 轉職條件：職業、它的名稱與需要的熟練度等級
-public sealed record JobRequirementResponse(string JobId, string Name, int Level);
+public sealed record JobRequirementResponse(string JobId, string Name, int Level)
+{
+    public static IReadOnlyList<JobRequirementResponse> From(IReadOnlyList<JobRequirementView> requirements) =>
+        requirements.Select(requirement => new JobRequirementResponse(requirement.JobId, requirement.Name, requirement.Level)).ToList();
+}
 
 public sealed record RebirthTierResponse(int Level, int Percent);
 

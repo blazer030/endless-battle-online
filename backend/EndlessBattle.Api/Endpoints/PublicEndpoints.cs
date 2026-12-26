@@ -26,15 +26,9 @@ public static class PublicEndpoints
         job.Name,
         job.Tier,
         job.ParentId,
-        job.StatRequirements.Select(requirement => new JobStatRequirementResponse(requirement.Stat, requirement.Minimum)).ToList(),
+        JobStatRequirementResponse.From(job.StatRequirements),
         job.MainStat,
-        new JobGrowthResponse(
-            ToResponse(job.Growth.Strength),
-            ToResponse(job.Growth.Intelligence),
-            ToResponse(job.Growth.Agility),
-            ToResponse(job.Growth.Spirit),
-            ToResponse(job.Growth.MaxHealthPoints),
-            ToResponse(job.Growth.MaxManaPoints)),
+        JobGrowthResponse.From(job.Growth),
         job.StartingHealthPoints,
         job.StartingManaPoints,
         job.Skills.Select(skill => new JobSkillResponse(
@@ -45,7 +39,5 @@ public static class PublicEndpoints
             skill.Prerequisite is { } prerequisite ? new SkillPrerequisiteResponse(prerequisite.SkillId, prerequisite.Name, prerequisite.Level) : null,
             skill.Levels.Select(level => new SkillLevelSummaryResponse(level.Level, level.Summary)).ToList())).ToList(),
         JobBonusResponse.From(job.Bonuses),
-        job.ProficiencyRequirements.Select(requirement => new JobRequirementResponse(requirement.JobId, requirement.Name, requirement.Level)).ToList());
-
-    private static GrowthRangeResponse ToResponse(GrowthRangeView range) => new(range.Minimum, range.Maximum);
+        JobRequirementResponse.From(job.ProficiencyRequirements));
 }
