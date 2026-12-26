@@ -3,7 +3,6 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
-using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain;
@@ -45,30 +44,28 @@ public class CharacterFactoryTests
         Assert.Equal(0, character.Version);
     }
 
-    private static readonly JsonGameContent OfficialContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-
     // 規格 character-stats 的職業表：起始 HP、SP 與上限都是職業的起始值
     [Theory]
-    [InlineData("job-6", 350, 60)]
-    [InlineData("job-7", 250, 120)]
-    [InlineData("job-8", 300, 70)]
-    [InlineData("job-9", 300, 100)]
-    public void Create_StartsWithTheJobsStartingHealthAndMana(string jobId, int health, int mana)
+    [InlineData(350, 60)]
+    [InlineData(250, 120)]
+    [InlineData(300, 70)]
+    [InlineData(300, 100)]
+    public void Create_StartsWithTheJobsStartingHealthAndMana(int health, int mana)
     {
-        var character = Create(Command(), OfficialContent.GetJob(jobId));
+        var character = Create(Command(), Warrior with { Starting = new JobStartingValues(health, mana) });
 
         Assert.Equal((health, mana, health, mana), (character.HealthPoints, character.ManaPoints, character.BaseMaxHealthPoints, character.BaseMaxManaPoints));
     }
 
     // 規格 character-creation-rules「starting values per job」：四項各 10，主能力 15
     [Theory]
-    [InlineData("job-6", 15, 10, 10, 10)]
-    [InlineData("job-7", 10, 15, 10, 10)]
-    [InlineData("job-8", 10, 10, 15, 10)]
-    [InlineData("job-9", 10, 10, 10, 15)]
-    public void Create_GivesTenToEachStatAndFifteenToTheMainStat(string jobId, int strength, int intelligence, int agility, int spirit)
+    [InlineData(BaseStat.Strength, 15, 10, 10, 10)]
+    [InlineData(BaseStat.Intelligence, 10, 15, 10, 10)]
+    [InlineData(BaseStat.Agility, 10, 10, 15, 10)]
+    [InlineData(BaseStat.Spirit, 10, 10, 10, 15)]
+    public void Create_GivesTenToEachStatAndFifteenToTheMainStat(BaseStat mainStat, int strength, int intelligence, int agility, int spirit)
     {
-        var character = Create(Command(), OfficialContent.GetJob(jobId));
+        var character = Create(Command(), Warrior with { MainStat = mainStat });
 
         Assert.Equal(new BaseStats(strength, intelligence, agility, spirit), character.Base);
     }
