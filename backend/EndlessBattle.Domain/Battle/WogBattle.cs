@@ -628,7 +628,7 @@ public static class WogBattle
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
                         anyBonusKinds: hitKinds, nextHit: nextHit);
-                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds, attacker.Caster.AttackSkillId);
                 if (reflectedDown)
                 {
                     break;
@@ -713,7 +713,7 @@ public static class WogBattle
             var (attacking, defending) = (ModifiersOf(pet, monsterFighter), ModifiersOf(monsterFighter, pet));
             var result = RoundResolver.SkillHit(attacking.AttackingAs(pet.Now), defending.DefendingAs(monsterFighter.Now), strike, random, attacking, defending, 0,
                 normalAttackKinds: NormalAttackKinds(pet), nextHit: pet.Caster.UseNextHit());
-            SettleHit(pet, monsterFighter, result, defending, Act(), executes: false);
+            SettleHit(pet, monsterFighter, result, defending, Act(), playerFighter.Caster.AttackSkillId, executes: false);
         }
 
         // 這一回合要落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：主角的、寵物的、怪物的，各自照發動的先後。
@@ -815,7 +815,7 @@ public static class WogBattle
                 var defending = ModifiersOf(defender, attacker);
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, pending.SkillPointsSpent, normalAttackKinds: hitKinds);
-                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds, equipped.Skill.Id);
                 if (reflectedDown)
                 {
                     return;
@@ -888,7 +888,7 @@ public static class WogBattle
                 var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.Now), defending.DefendingAs(defender.Now), strike, random,
                     attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
-                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, atSeconds);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, atSeconds, cast.Equipped.Skill.Id);
                 if (reflectedDown)
                 {
                     return true;
@@ -927,14 +927,14 @@ public static class WogBattle
 
         // 一下的結算，行動、延遲出手與追加出手共用：改扣 SP、扣 HP、記攻擊事件、處決、反射、低血回復，
         // 攻擊方沒被反射打倒、守方還站著時再看迴避後生效的效果。回傳扣掉改扣 SP 那一份之後的結果，與攻擊方是否被反射打倒
-        // executes：攻擊方的斬殺照常試（寵物補的一下不試）
-        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, bool executes = true)
+        // skillId：打出這一下的技能，普通攻擊是 null。executes：攻擊方的斬殺照常試（寵物補的一下不試）
+        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, string? skillId, bool executes = true)
         {
             var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
             result = result.Lowered(skillPointsLoss);
             Damage(defender, result.Damage);
             Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, result.Damage, result.ElementMultiplier, defender.HealthPoints)
-                { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss });
+                { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss, SkillId = skillId });
             if (executes)
             {
                 Execute(attacker, defender, result, atSeconds);

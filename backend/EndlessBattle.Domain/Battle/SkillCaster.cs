@@ -304,6 +304,10 @@ public sealed class SkillCaster
     public PetAssistEffect? AttackPetAssist =>
         attacking is { } equipped ? equipped.Skill.LevelAt(equipped.Level).Effects.OfType<PetAssistEffect>().FirstOrDefault(effect => effect.When is null) : null;
 
+    // 這次出手的每一下是哪一招打的；沒有發動攻擊技能、或那一招的出手延後才落下（這次照打普通攻擊）時 null
+    public string? AttackSkillId =>
+        attacking is { } equipped && equipped.Skill.LevelAt(equipped.Level).StrikeDelayRounds is null ? equipped.Skill.Id : null;
+
     // 這次出手的攻擊技能算出的 SP 消耗量；沒有發動攻擊技能時是 0
     public int AttackSkillPointsSpent => attacking is null ? 0 : attackSkillPointsSpent;
 

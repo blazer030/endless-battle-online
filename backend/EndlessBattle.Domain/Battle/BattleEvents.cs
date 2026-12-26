@@ -20,6 +20,11 @@ public sealed record EncounterEvent(
     string? PetName = null,
     string? PetMonsterId = null) : BattleEvent(AtSeconds)
 {
+    // 怪物與帶著的寵物的屬性（內容檔的定義），沒帶寵物時寵物的是 null；前端照它選普通攻擊的特效
+    public int MonsterElement { get; init; }
+
+    public int? PetElement { get; init; }
+
     // 帶著的寵物的等級、最大 HP 與是否在場（每場從場外開始，false）；沒帶寵物時都是 null
     public int? PetLevel { get; init; }
 
@@ -47,6 +52,10 @@ public sealed record AttackEvent(
     // 被打的一方改扣的 SP（規格 skill-effects「Taking a share of damage from SP」）；Damage 與 Parts 是扣 HP 的那一份，沒有改扣時 0
     public int TargetManaPointsLoss { get; init; }
 
+    // 這一下是哪一招技能打的（規格 game-api-contract「Attack events name the skill that struck」）：
+    // 這次出手發動的攻擊技能，或延後、追加出這一下的技能；普通攻擊與暈眩時 null
+    public string? SkillId { get; init; }
+
     // 各份逐一比對，不比清單的參照
     public bool Equals(AttackEvent? other) =>
         other is not null
@@ -58,9 +67,10 @@ public sealed record AttackEvent(
         && Target == other.Target
         && TargetHealthPointsAfter == other.TargetHealthPointsAfter
         && TargetManaPointsLoss == other.TargetManaPointsLoss
+        && SkillId == other.SkillId
         && Stunned == other.Stunned;
 
-    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, HashCode.Combine(Stunned, SkillId));
 }
 
 // Role 是這個技能的角色（內容檔的 role），持續效果與觸發的事件也帶
