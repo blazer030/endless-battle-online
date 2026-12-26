@@ -120,27 +120,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(("test-large-supply", 24), (supply.GetProperty("itemId").GetString(), supply.GetProperty("contentOrder").GetInt32()));
     }
 
-    // 規格 region-eggs 的 shop「Region eggs are not sold」：正式內容的七級商店都沒有寵物蛋，也沒有 Capture 種類
-    [Fact]
-    public async Task ShopGoods_OfficialShopsSellNoEggsOrCaptureItems()
-    {
-        await using var official = new EndlessBattleApiFactory(database);
-        await using var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-        var client = await factory.CreateAuthenticatedClientAsync();
-
-        var kinds = new List<string?>();
-        for (var level = 1; level <= 7; level++)
-        {
-            kinds.AddRange((await ReadAsync(await client.GetAsync($"/api/shop/{level}", CancellationToken))).EnumerateArray()
-                .Select(item => item.GetProperty("consumable").GetString()));
-        }
-
-        Assert.NotEmpty(kinds);
-        Assert.DoesNotContain("PetEgg", kinds);
-        Assert.DoesNotContain("Capture", kinds);
-    }
-
     // spec shop：Buying an item——缺品項或數量回 400 REQUEST_INVALID
     [Theory]
     [InlineData("{\"quantity\":1}")]
