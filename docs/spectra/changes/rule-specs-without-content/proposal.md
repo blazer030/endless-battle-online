@@ -10,12 +10,12 @@
 
 ## Proposed Solution
 
-規格差異由腳本從現行主規格產生（18 份規格、39 條修改、4 條移除），只做下面四種動作：
+規格差異由腳本從現行主規格產生（18 份規格、39 條修改、4 條移除、1 條新增），只做下面四種動作：
 
 1. **整條移除（4 條）**——整條都是一次性的轉換／匯入歷史，或照抄內容的編號清單：
    - bag-capacity「Earlier bag items become tickets」
    - battle-turn-flow「Existing skills carry a provisional role and cooldown」
-   - character-stats「Content written for the seven stats is converted by value」
+   - character-stats「Content written for the seven stats is converted by value」（其中仍有效的三條規則——精鍊石可擲 HP 上限、擲骰順序、載入拒絕已移除的能力鍵——原文搬到同一份規格的新條文「Refine stones roll maximum HP and removed stat keys are refused」）
    - skill-effects「Original skills are imported as combinations」
 2. **刪掉條文裡照抄內容的句子或表格**——職業成長表、職業傷害權重表與「只有 job-18 是 Both」、藥水的正式數值、已移除道具與配方的編號清單。規則本身（欄位要有什麼、載入器拒絕什麼）原文保留。
 3. **刪掉只斷言內容抄本的情境**——例如「Official jobs load with the table's values」「Only the new skills have strikes」「The official missions grant no skill for now」（列的是已移除任務的編號）。每條規則刪完仍至少留一個情境。

@@ -1,3 +1,14 @@
+## ADDED Requirements
+
+### Requirement: Refine stones roll maximum HP and removed stat keys are refused
+
+A refine stone SHALL be able to roll maximum HP. Random stones and refining SHALL roll in the order strength, intelligence, agility, spirit, attack, magic attack, defense, magic defense, maximum HP. Content loading SHALL fail, naming the record, when an item, job or monster uses `life`, `vit`, `be` or `au`, or a skill uses `charisma`, `vitality` or `faith`.
+
+#### Scenario: A removed key is refused
+
+- **WHEN** the content has an item whose bonus uses the key `vit`
+- **THEN** content loading fails and the error names that item
+
 ## MODIFIED Requirements
 
 ### Requirement: Jobs define the main stat and the HP and SP growth
@@ -24,4 +35,4 @@ Using a stat potion SHALL add the potion's strength, intelligence, agility and s
 
 **Reason**: One-time history of how the released content was converted or imported; it states what the content held at that time, not a rule of the game. The archived change keeps the record.
 
-**Migration**: None. Loading still refuses abbreviated and removed keys (capability `content-draft`, requirement "Content files use complete names").
+**Migration**: The rules it also held — refine stones roll maximum HP, the roll order, and loading refusing the removed stat keys — move unchanged to the new requirement "Refine stones roll maximum HP and removed stat keys are refused" of this capability.
