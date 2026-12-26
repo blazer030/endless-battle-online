@@ -60,7 +60,7 @@
 | `--cell` | secondary-50 10% | 面板裡的區塊、卡片、未選中的篩選鈕（滑過 20%、按下 30%） |
 | `--ln` | secondary-50 16% | 分隔線 |
 
-`src/ui/kit` 的元件外觀跟稿一致的直接用（滑桿：軌道 8px、鈕 22px、同樣的顏色，用 kit 的 `Slider`）；不一致的（分頁、篩選鈕、標籤、面板都是深色底的版本）寫在 `src/ui/info/`，不改 kit。
+`src/ui/kit` 的元件外觀跟稿一致的直接用；不一致的（分頁、篩選鈕、標籤、面板都是深色底的版本）寫在 `src/ui/info/`，不改 kit。技能等級的滑桿也是資訊頁自己的：kit 的 `Slider` 左右固定有 −／＋ 圓鈕、填色沒有金色，稿只有軌道（高 8、圓角 4、填色 tertiary-300、未填 secondary-50 22%）與握把（22px 圓、底 secondary-100、1px secondary-700 框），用原生 range 照稿做。
 
 ### 專屬的公開 API，不擴充 `/api/public/jobs`
 
