@@ -86,24 +86,26 @@
 
 背景用 `job-backgrounds`（跟角色頁轉職明細同一組），立繪用 `portraits` 的 `<職業 id>-male`／`-female`，技能圖示用 `skills`；缺圖顯示該類佔位圖。稿上的立繪是拼成大圖的縮圖，只為預覽。
 
-立繪不是整張圖置中，而是身體中心對齊正中間：每張往左移下表的百分比（立繪自己寬度的 %，負值是往右），清單的卡片與明細都套用。表以外的職業不位移。數值來自 `.design-work/work/infopage/center.json`。
+立繪不是整張圖置中，而是身體中心對齊正中間：每張往左移下表的百分比（立繪自己寬度的 %，負值是往右），清單的卡片與明細都套用。表以外的職業不位移。
+
+稿上的立繪是裁掉留白、以外框置中的縮圖（人高佔格子 98%），`.design-work/work/infopage/center.json` 的位移是照那些縮圖量的，不能套在正式圖上。下表是 EBO-dev 2026-12-27 用同一種量法（`center.py`：腳與軀幹橫向中心的平均）量 R2 上 28 張正式立繪的結果（記在共用筆記 `info-page-portrait-centers.md`）。正式圖人高約佔 92%，所以立繪的框比 Design Source 表的尺寸放大 98／92（約 1.065 倍：200→213、120→128、300→320、240→256），讓人物跟稿一樣大；放大後人物腳底的位置要跟稿對齊（靠下的距離照實際圖的留白調整）。
 
 | 職業 | 男 | 女 |
 | --- | --- | --- |
-| job-6 戰士 | -1.6 | 0.6 |
-| job-7 術士 | 3.5 | 5.4 |
-| job-8 盜賊 | -1.9 | 1.3 |
-| job-9 樂手 | 3.9 | -1.2 |
-| job-10 劍士 | 11.0 | 11.5 |
-| job-11 騎士 | 3.8 | 11.2 |
-| job-12 魔導師 | 3.5 | 3.0 |
-| job-13 祈禱師 | 4.8 | 4.2 |
-| job-14 刺客 | 2.1 | 6.6 |
-| job-15 格鬥家 | 1.1 | 0.8 |
-| job-16 吟遊詩人 | -0.5 | -2.1 |
-| job-17 馴獸師 | -8.1 | -6.2 |
-| job-18 元素劍士 | 10.6 | -4.9 |
-| job-19 咒術師 | 8.2 | 2.4 |
+| job-6 戰士 | -3.1 | -1.4 |
+| job-7 術士 | 0.8 | 1.0 |
+| job-8 盜賊 | -1.4 | -0.3 |
+| job-9 樂手 | -1.3 | -1.1 |
+| job-10 劍士 | -1.3 | 3.1 |
+| job-11 騎士 | 2.9 | 1.1 |
+| job-12 魔導師 | 2.1 | 0.7 |
+| job-13 祈禱師 | 1.2 | 1.2 |
+| job-14 刺客 | 1.9 | 2.8 |
+| job-15 格鬥家 | 0.9 | -1.0 |
+| job-16 吟遊詩人 | -2.4 | 1.0 |
+| job-17 馴獸師 | 0.8 | 0.5 |
+| job-18 元素劍士 | 3.5 | 0.9 |
+| job-19 咒術師 | 0.3 | 0.9 |
 
 明細的背景，樂手（job-9）左右各放大 12%、刺客（job-14）6%、術士（job-7）4%，蓋掉圖邊的留白（照稿）。
 
@@ -119,7 +121,7 @@
 
 - Source：設計成品「EBO 設計」Y1nSuzweihhZm9NQEbZSts，板子 InfoFit，版本 1798309703-a3d8（2026-12-27 使用者回「可以」）；電腦 1280 與手機 390 並排。規格另見共用筆記 `design-ui-tokens-tailwind-2026-12-26.md` 的「資訊頁」一節。
 - Cache：`.spectra/design-cache/info-page-jobs/InfoFit.dc.html`（2026-12-27 從 `.design-work/fit/src/InfoFit.dc.html` 複製；git 忽略）。檔案裡 `<style>` 是全部樣式——同一個選擇器出現多次時後面的蓋掉前面的，「新 UI」註解之後的是最後結果；`.d` 開頭是電腦版、`.m` 是手機版。資料（`__DATA__`）是寫稿當時的內容，只看結構。
-- 來源檔在 `.design-work/work/infopage/`：`style.css`、`build.py`（結構）、`logic.js`（狀態與網址）、`data.py`（每個欄位怎麼從內容算出來）、`center.json`（立繪位移）。
+- 來源檔在 `.design-work/work/infopage/`：`style.css`、`build.py`（結構）、`logic.js`（狀態與網址）、`data.py`（每個欄位怎麼從內容算出來）、`center.json`（稿上縮圖的立繪位移，正式圖不用這份）。
 - 看稿（在 `.design-work` 下，`S=../.claude/skills/ebo-canvas/scripts`）：`python3 $S/canvas.py play InfoFit -c fit/src -o info -s "this.startView = 'jobs'=>this.startView = 'job'" && python3 $S/canvas.py shot info --size 2210x1000 --wait 3500`。`startView` 可用 `jobs`（清單）、`grow`（每級成長）、`job`（劍士明細）、`job1`（一階）、`jobf`（女・元素劍士）。
 
 實作以快取檔的數值為準，不要目測。主要的值：

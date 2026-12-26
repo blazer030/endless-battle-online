@@ -1,7 +1,7 @@
 ## 1. 公開 API
 
-- [ ] 1.1 `GET /api/public/info/jobs` 不用 token 回每個職業的基本資料、傷害設定、戰鬥數值權重、暴擊傷害、熟練度各級需求與獎勵（規格 public-game-data「Public job data for the information page」）。先寫失敗測試（`EndlessBattle.Tests/Api`，用 `TestContent/`）：`Info_jobs_are_readable_without_a_token`、`A_job_carries_what_the_page_computes_from`、`Requirements_carry_the_job_name`，再在 Application 加資訊頁職業資料的整理、endpoint 只轉型別（design.md「專屬的公開 API，不擴充 `/api/public/jobs`」）。
-- [ ] 1.2 [after: 1.1] 同一個回應的 `skills`：職業教的技能照技能頁順序、奧義排最後且 `mastery` 為 true，每級有 `money` 與 `rows`（重用 `SkillSummary.RowsOf`，跟登入後技能頁同一份）。先寫 `Skills_end_with_the_mastery_skill`、`Skill_levels_carry_the_cost_and_the_information_rows`（rows 與技能頁服務對同一招同一級的結果相等）、`The_creation_job_list_is_unchanged`（`/api/public/jobs` 的欄位集合不變），再實作。`dotnet build` 產生 OpenAPI、`cd frontend && pnpm generate:api`；用正式內容量一次回應大小寫在回報裡，超過 500 KB 先回報。
+- [x] 1.1 `GET /api/public/info/jobs` 不用 token 回每個職業的基本資料、傷害設定、戰鬥數值權重、暴擊傷害、熟練度各級需求與獎勵（規格 public-game-data「Public job data for the information page」）。先寫失敗測試（`EndlessBattle.Tests/Api`，用 `TestContent/`）：`Info_jobs_are_readable_without_a_token`、`A_job_carries_what_the_page_computes_from`、`Requirements_carry_the_job_name`，再在 Application 加資訊頁職業資料的整理、endpoint 只轉型別（design.md「專屬的公開 API，不擴充 `/api/public/jobs`」）。
+- [x] 1.2 [after: 1.1] 同一個回應的 `skills`：職業教的技能照技能頁順序、奧義排最後且 `mastery` 為 true，每級有 `money` 與 `rows`（重用 `SkillSummary.RowsOf`，跟登入後技能頁同一份）。先寫 `Skills_end_with_the_mastery_skill`、`Skill_levels_carry_the_cost_and_the_information_rows`（rows 與技能頁服務對同一招同一級的結果相等）、`The_creation_job_list_is_unchanged`（`/api/public/jobs` 的欄位集合不變），再實作。`dotnet build` 產生 OpenAPI、`cd frontend && pnpm generate:api`；用正式內容量一次回應大小寫在回報裡，超過 500 KB 先回報。
 
 ## 2. 路由與外框
 
