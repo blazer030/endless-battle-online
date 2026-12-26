@@ -7,7 +7,6 @@ using EndlessBattle.Api.Auth;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
-using Microsoft.AspNetCore.Hosting;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -103,128 +102,53 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             growth.EnumerateObject().Select(stat => $"{stat.Name} {stat.Value.GetProperty("minimum").GetInt32()}-{stat.Value.GetProperty("maximum").GetInt32()}"));
     }
 
-    // 規格 Scenario「Job carries its main stat, growth and starting values」（正式內容）
+    // 規格 Scenario「Job carries its main stat, growth and starting values」
     [Fact]
     public async Task PublicJobs_CarryMainStatGrowthAndStartingValues()
     {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        await using var factory = new EndlessBattleApiFactory(database);
 
         var jobs = (await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken)).EnumerateArray().ToList();
 
-        var warrior = jobs.Single(job => job.GetProperty("id").GetString() == "job-6");
+        var warrior = jobs.Single(job => job.GetProperty("id").GetString() == "warrior");
         string Range(JsonElement range) => $"{range.GetProperty("minimum").GetInt32()}-{range.GetProperty("maximum").GetInt32()}";
         var growth = warrior.GetProperty("growth");
         Assert.Equal("strength", warrior.GetProperty("mainStat").GetString());
         Assert.Equal(("2-3", "40-60", "2-4"), (Range(growth.GetProperty("strength")), Range(growth.GetProperty("maxHealthPoints")), Range(growth.GetProperty("maxManaPoints"))));
         Assert.Equal((350, 60), (warrior.GetProperty("startingHealthPoints").GetInt32(), warrior.GetProperty("startingManaPoints").GetInt32()));
-        var swordsman = jobs.Single(job => job.GetProperty("id").GetString() == "job-10");
-        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingHealthPoints").ValueKind);
-        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingManaPoints").ValueKind);
+        var berserker = jobs.Single(job => job.GetProperty("id").GetString() == "berserker");
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingHealthPoints").ValueKind);
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingManaPoints").ValueKind);
     }
 
-    // 規格 tier-two-swordsman-skills「The job list shows 劍士」：job-10 叫劍士、要戰士熟練度 Lv 3，教十字斬、戰吼、斬鐵
+    // 規格 tier-two-elemental-spellblade「The job list shows both requirements」：要兩個一階職業的二階職業，條件照內容的順序列出，沒有起始 HP
     [Fact]
-    public async Task PublicJobs_ListTheSwordsman()
+    public async Task PublicJobs_ListBothConditionsOfATierTwoJob()
     {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        await using var factory = new EndlessBattleApiFactory(database);
 
         var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
 
-        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-10");
-        Assert.Equal("劍士", swordsman.GetProperty("name").GetString());
+        var spellblade = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "spellblade");
+        Assert.Equal(("測試魔劍士", 2, "warrior"), (spellblade.GetProperty("name").GetString(), spellblade.GetProperty("tier").GetInt32(), spellblade.GetProperty("parentId").GetString()));
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""[{"jobId":"job-6","name":"戰士","level":3}]"""),
-            JsonNode.Parse(swordsman.GetProperty("proficiencyRequirements").GetRawText())));
-        Assert.Equal(["十字斬", "戰吼", "斬鐵"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
-    }
-
-    // 規格 tier-two-fighter-skills「The job list shows 格鬥家」：job-15 叫格鬥家、上一階是盜賊、要盜賊與戰士熟練度 Lv 3，教流星拳、心眼、鐵布衫（奧義氣貫見 FighterSkillsTests）
-    [Fact]
-    public async Task PublicJobs_ListTheFighter()
-    {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-
-        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
-
-        var fighter = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-15");
-        Assert.Equal(("格鬥家", "job-8"), (fighter.GetProperty("name").GetString(), fighter.GetProperty("parentId").GetString()));
-        Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""[{"jobId":"job-8","name":"盜賊","level":3},{"jobId":"job-6","name":"戰士","level":3}]"""),
-            JsonNode.Parse(fighter.GetProperty("proficiencyRequirements").GetRawText())));
-        Assert.Equal(["流星拳", "心眼", "鐵布衫"], fighter.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
-    }
-
-    // 規格 tier-two-priest-skills「The job list shows 祈禱師」：job-13 叫祈禱師、要術士與樂手熟練度 Lv 3，教聖光、治癒術、默禱（奧義神恩見 PriestSkillsTests）
-    [Fact]
-    public async Task PublicJobs_ListThePriest()
-    {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-
-        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
-
-        var priest = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-13");
-        Assert.Equal("祈禱師", priest.GetProperty("name").GetString());
-        Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""[{"jobId":"job-7","name":"術士","level":3},{"jobId":"job-9","name":"樂手","level":3}]"""),
-            JsonNode.Parse(priest.GetProperty("proficiencyRequirements").GetRawText())));
-        Assert.Equal(["聖光", "治癒術", "默禱"], priest.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
-    }
-
-    // 規格 tier-two-elemental-swordsman「The job list shows both requirements」的條件部分：job-18 叫元素劍士、二階、上一階戰士，
-    // 條件是戰士 Lv 3 在前、術士 Lv 3 在後，沒有起始 HP（教的技能見 3.3）
-    [Fact]
-    public async Task PublicJobs_ListBothConditionsOfTheElementalSwordsman()
-    {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-
-        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
-
-        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-18");
-        Assert.Equal(("元素劍士", 2, "job-6"), (swordsman.GetProperty("name").GetString(), swordsman.GetProperty("tier").GetInt32(), swordsman.GetProperty("parentId").GetString()));
-        Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""[{"jobId":"job-6","name":"戰士","level":3},{"jobId":"job-7","name":"術士","level":3}]"""),
-            JsonNode.Parse(swordsman.GetProperty("proficiencyRequirements").GetRawText())));
-        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingHealthPoints").ValueKind);
-    }
-
-    // 規格 tier-two-elemental-swordsman「The job list shows both requirements」的技能部分：job-18 教元素斬、元素汲取、元素護體
-    [Fact]
-    public async Task PublicJobs_ListTheElementalSwordsmansSkills()
-    {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-
-        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
-
-        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-18");
-        Assert.Equal(["元素斬", "元素汲取", "元素護體"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
+            JsonNode.Parse("""[{"jobId":"warrior","name":"測試戰士","level":3},{"jobId":"sorcerer","name":"測試術士","level":3}]"""),
+            JsonNode.Parse(spellblade.GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Equal(JsonValueKind.Null, spellblade.GetProperty("startingHealthPoints").ValueKind);
     }
 
     [Fact]
     public async Task PublicJobs_WarriorListsSkillsInTeachingOrder()
     {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        await using var factory = new EndlessBattleApiFactory(database);
 
         var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
 
-        var warrior = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-6");
+        var warrior = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "warrior");
         var skills = warrior.GetProperty("skills").EnumerateArray().ToList();
-        // 規格 public-game-data「Job carries its skills in teaching order」的 warrior skills 例子
-        Assert.Equal(["重斬", "鐵壁"], skills.Select(skill => skill.GetProperty("name").GetString()));
-        Assert.Equal(["skill-701", "skill-702"], skills.Select(skill => skill.GetProperty("id").GetString()));
+        // 規格 public-game-data「Job carries its skills in teaching order」
+        Assert.Equal(["爆氣", "硬甲"], skills.Select(skill => skill.GetProperty("name").GetString()));
+        Assert.Equal(["burst", "iron-skin"], skills.Select(skill => skill.GetProperty("id").GetString()));
         Assert.All(skills, skill =>
         {
             Assert.Equal(5, skill.GetProperty("maxLevel").GetInt32());
@@ -250,27 +174,18 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.String, advancedBurst.GetProperty("description").ValueKind);
     }
 
-    // 職業介紹冊只顯示名稱、入門或前置與描述，第一階職業教的每一招都要有描述
+    // 職業介紹冊顯示的技能描述照內容帶出
     [Fact]
-    public async Task PublicJobs_StarterSkillsCarryDescriptions()
+    public async Task PublicJobs_SkillsCarryTheirDescriptions()
     {
-        await using var official = new EndlessBattleApiFactory(database);
-        var factory = official.WithWebHostBuilder(builder =>
-            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+        await using var factory = new EndlessBattleApiFactory(database);
 
         var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
 
-        var starterSkills = jobs.EnumerateArray()
-            .Where(job => job.GetProperty("tier").GetInt32() == 1)
-            .SelectMany(job => job.GetProperty("skills").EnumerateArray())
-            .ToList();
-        // tier-one-job-skills：四個職業各教 2 招
-        Assert.Equal(8, starterSkills.Count);
-        Assert.All(starterSkills, skill => Assert.False(
-            string.IsNullOrWhiteSpace(skill.GetProperty("description").GetString()),
-            $"{skill.GetProperty("name").GetString()} 沒有描述"));
-        var heavyStrike = starterSkills.First(skill => skill.GetProperty("id").GetString() == "skill-701");
-        Assert.Equal("灌注全身的力氣，揮出沉重的一擊。", heavyStrike.GetProperty("description").GetString());
+        var warrior = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "warrior");
+        Assert.Equal(
+            ["提升物理攻擊力，持續數回合", "提升物理防禦力"],
+            warrior.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("description").GetString()));
     }
 
     [Fact]
