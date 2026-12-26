@@ -35,7 +35,7 @@ public class ItemSourcesTests
             new HonourExchange("honour-3", "crest", null, 1, [new ItemQuantity("medal", 1)]),
             new HonourExchange("honour-4", "crest", null, 1, [new ItemQuantity("medal", 1)]),
         ],
-        [new Recipe("recipe-7", "ingot", 1, [("ore", 1)], 100), new Recipe("recipe-8", "ingot", 1, [("ore", 2)], 100)],
+        [new Recipe("recipe-7", "ingot", 1, [("ore", 1)], 100, 1000), new Recipe("recipe-8", "ingot", 1, [("ore", 2)], 100, 1000)],
         _ => levelBonus);
 
     private static ItemDefinition Item(string id) => TestItems.Item(id, ItemCategory.Material) with

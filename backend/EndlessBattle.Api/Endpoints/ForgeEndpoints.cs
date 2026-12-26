@@ -3,7 +3,6 @@ using EndlessBattle.Api.Auth;
 using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Forge;
-using EndlessBattle.Domain.Forge;
 
 namespace EndlessBattle.Api.Endpoints;
 
@@ -100,7 +99,7 @@ public static class ForgeEndpoints
             view.Result.RefineMax,
             ItemStoneResponse.From(view.Result.Stone)),
         view.Recipe.SuccessRate,
-        Synthesis.CostPerAttempt,
+        view.Recipe.Cost,
         view.RequiredMission is { } required
             ? new RecipeRequiredMissionResponse(required.Mission.Id, required.Mission.Title, required.Completed)
             : null);

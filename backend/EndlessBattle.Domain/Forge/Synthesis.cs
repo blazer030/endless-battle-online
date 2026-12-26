@@ -9,8 +9,6 @@ public sealed record SynthesisOutcome(int Successes, IReadOnlyList<(string ItemI
 
 public static class Synthesis
 {
-    public const long CostPerAttempt = 1000;
-
     // 原因代碼依序為 MISSION_INCOMPLETE、INVALID_QUANTITY、MISSING_MATERIALS、NOT_ENOUGH_MONEY、BAG_FULL，只回第一個。
     // bag 是整個背包（不含已裝備的列）。金錢與背包都以全部成功估算，避免擲完才發現付不出或放不下
     public static IReadOnlyList<string> Check(
@@ -28,7 +26,7 @@ public static class Synthesis
             return materials;
         }
 
-        if (CostPerAttempt * attempts > money)
+        if (recipe.Cost * attempts > money)
         {
             return [ErrorCodes.NotEnoughMoney];
         }
@@ -51,7 +49,7 @@ public static class Synthesis
             }
         }
 
-        return new SynthesisOutcome(successes, Consumed(recipe, attempts), CostPerAttempt * successes);
+        return new SynthesisOutcome(successes, Consumed(recipe, attempts), recipe.Cost * successes);
     }
 
     // 依背包順序從各格扣掉材料，回傳數量有變的格子（Quantity 為 0 表示整格用完）；呼叫端應先確認材料足夠

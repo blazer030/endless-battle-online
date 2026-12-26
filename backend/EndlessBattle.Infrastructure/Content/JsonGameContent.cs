@@ -32,6 +32,8 @@ public sealed class JsonGameContent : IGameContent
     private const int MaximumShopLevel = 7;
     private const int MaximumHoles = 4;
     private const int MaximumRefineLevel = 10;
+    // 內容配方每次成功收的錢；內容檔不能個別指定
+    private const long ContentRecipeCost = 1000;
     private const int MaximumBoxClass = 3;
     private const int MaximumStonesPerBox = 3;
     private const int MaximumRefineKind = 18;
@@ -2146,7 +2148,8 @@ public sealed class JsonGameContent : IGameContent
             entry.ResultItemId,
             entry.ResultQuantity,
             entry.Materials.Select(material => (material.ItemId, material.Quantity)).ToList(),
-            entry.SuccessRate) { RequiredMissionId = entry.RequiredMissionId };
+            entry.SuccessRate,
+            ContentRecipeCost) { RequiredMissionId = entry.RequiredMissionId };
 
     private static readonly string[] RemovedMonsterFields = ["level", "placeId", "subPlaces"];
 

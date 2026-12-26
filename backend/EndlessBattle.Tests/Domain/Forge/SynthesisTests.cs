@@ -7,7 +7,7 @@ namespace EndlessBattle.Tests.Domain.Forge;
 // 每次獨立擲 r = rand(1, 100)，r ≤ 成功率即成功；材料不論成敗都扣，金錢只算成功的次數
 public class SynthesisTests
 {
-    private static readonly Recipe OreSword = new("forge-sword", "sword", 1, [("ore", 3)], 70);
+    private static readonly Recipe OreSword = new("forge-sword", "sword", 1, [("ore", 3)], 70, 1000);
 
     private static double RollOf(int value) => (value - 0.5) / 100;
 
@@ -33,7 +33,7 @@ public class SynthesisTests
 
         Assert.Equal(2, outcome.Successes);
         Assert.Equal([("ore", 9)], outcome.MaterialsConsumed);
-        Assert.Equal(2 * Synthesis.CostPerAttempt, outcome.Cost);
+        Assert.Equal(2000, outcome.Cost);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class SynthesisTests
     [Fact]
     public void Synthesis_RequiredMissionNotCompleted_ReportsFirst()
     {
-        var locked = new Recipe("locked", "sword", 1, [("ore", 1)], 100) { RequiredMissionId = "mission-317" };
+        var locked = new Recipe("locked", "sword", 1, [("ore", 1)], 100, 1000) { RequiredMissionId = "mission-317" };
 
         // 材料也不夠：前置任務的原因排在最前面
         var reasons = Synthesis.Check(locked, 1, [], 100_000, BagExpansions.None, GetItem, completedMissionIds: new HashSet<string>());
@@ -106,7 +106,7 @@ public class SynthesisTests
     [Fact]
     public void Synthesis_RequiredMissionCompleted_ChecksTheRest()
     {
-        var locked = new Recipe("locked", "sword", 1, [("ore", 1)], 100) { RequiredMissionId = "mission-317" };
+        var locked = new Recipe("locked", "sword", 1, [("ore", 1)], 100, 1000) { RequiredMissionId = "mission-317" };
 
         var reasons = Synthesis.Check(locked, 1, [], 100_000, BagExpansions.None, GetItem, completedMissionIds: new HashSet<string> { "mission-317" });
 
