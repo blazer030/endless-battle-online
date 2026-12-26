@@ -106,6 +106,19 @@ export type MissionObjectives = {
   readonly ready: boolean
 }
 
+// 冒險結算帶的手邊委託；expiresAt 是每日任務的期限
+export type ActiveMission = {
+  readonly id: string
+  readonly title: string
+  readonly daily: boolean
+  readonly kills: readonly Pick<MissionKill, "monsterId" | "monsterName" | "count" | "progress">[]
+  readonly deliver: readonly Pick<MissionDeliver, "itemId" | "name" | "quantity" | "owned">[]
+  readonly deliverPet: MissionPet | null
+  readonly requiredSkill: Omit<MissionRequiredSkill, "learnedLevel"> | null
+  readonly ready: boolean
+  readonly expiresAt: Date | null
+}
+
 // firstDailyLevel 是內容裡每日任務的最低等級，沒有每日任務為 null
 type MissionBoardVoParams = {
   available: readonly Mission[]
