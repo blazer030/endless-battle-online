@@ -191,27 +191,27 @@ public class JobServiceTests
         Assert.Equal(2, (await equipment.GetAsync(character.Id, CancellationToken)).Equipped.Count);
     }
 
-    private static readonly JsonGameContent FormalContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+    // 劍士要求力量 60；熟練度的範例先滿足能力需求，只剩熟練度會擋
+    private static readonly BaseStats SwordsmanStats = new(Strength: 60, Intelligence: 12, Agility: 12, Spirit: 10);
 
-    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 劍士，都沒有能力需求）
+    // 規格 job-change 的拒絕原因範例
     [Theory]
-    [InlineData(162, "job-6", 50_000, "job-6", new[] { "SAME_JOB" })]
-    [InlineData(1, "job-7", 0, "job-10", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
-    [InlineData(5, "job-6", 18_999, "job-10", new[] { "PROFICIENCY_LEVEL_TOO_LOW:job-6" })]
-    [InlineData(162, "job-6", 50_000, "job-9999", new[] { "JOB_UNKNOWN" })]
+    [InlineData(162, "warrior", 50_000, "warrior", new[] { "SAME_JOB" })]
+    [InlineData(1, "sorcerer", 0, "berserker", new[] { "PROFICIENCY_LEVEL_TOO_LOW:warrior" })]
+    [InlineData(5, "warrior", 18_999, "berserker", new[] { "PROFICIENCY_LEVEL_TOO_LOW:warrior" })]
+    [InlineData(162, "warrior", 50_000, "job-9999", new[] { "JOB_UNKNOWN" })]
     public async Task Change_RejectsInOrder(int level, string jobId, int warriorProficiency, string target, string[] reasons)
     {
         var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = level, JobId = jobId }, CancellationToken);
+            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = level, JobId = jobId, Base = SwordsmanStats }, CancellationToken);
         if (warriorProficiency > 0)
         {
-            await proficiencies.AddAsync(character.Id, "job-6", warriorProficiency, CancellationToken);
+            await proficiencies.AddAsync(character.Id, "warrior", warriorProficiency, CancellationToken);
         }
 
         log.Clear();
-        var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
 
-        var exception = await Assert.ThrowsAsync<InputValidationException>(() => formal.ChangeAsync(AccountId, target, CancellationToken));
+        var exception = await Assert.ThrowsAsync<InputValidationException>(() => service.ChangeAsync(AccountId, target, CancellationToken));
 
         Assert.Equal(reasons, exception.Reasons);
         Assert.Empty(log);
@@ -223,13 +223,12 @@ public class JobServiceTests
     public async Task Change_SwitchesToAnAdvancedJob_WhenEligible()
     {
         var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = 5, JobId = "job-6" }, CancellationToken);
-        await proficiencies.AddAsync(character.Id, "job-6", 19_000, CancellationToken);
-        var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
+            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = 5, Base = SwordsmanStats }, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 19_000, CancellationToken);
 
-        var profile = await formal.ChangeAsync(AccountId, "job-10", CancellationToken);
+        var profile = await service.ChangeAsync(AccountId, "berserker", CancellationToken);
 
-        Assert.Equal("job-10", profile.Character.JobId);
+        Assert.Equal("berserker", profile.Character.JobId);
         Assert.Equal(5, profile.Character.Level);
     }
 
@@ -263,25 +262,24 @@ public class JobServiceTests
         Assert.Equal(0L, sorcerer.Proficiency.Points);
     }
 
-    // 規格 job-change「Skills of 戰士」：正式內容，重斬（skill-701）學到 3、鐵壁（skill-702）沒學；騎士的反擊前置重擊 3
+    // 規格 job-change「Skills of 戰士」：爆氣學到 3、硬甲沒學
     [Fact]
     public async Task List_CarriesJobSkillsWithLevels()
     {
-        var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-6" }, CancellationToken);
-        await skillBook.UpsertAsync(character.Id, new LearnedSkill("skill-701", 3), CancellationToken);
-        var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
+        var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
+        await skillBook.UpsertAsync(character.Id, new LearnedSkill("burst", 3), CancellationToken);
 
-        var options = await formal.ListAsync(AccountId, CancellationToken);
+        var options = await service.ListAsync(AccountId, CancellationToken);
 
-        var warrior = options.Single(option => option.Id == "job-6");
-        Assert.Equal(["skill-701", "skill-702"], warrior.Skills.Select(skill => skill.Id));
-        var heavyStrike = warrior.Skills[0];
-        Assert.Equal(("重斬", 5, 3, 5), (heavyStrike.Name, heavyStrike.MaxLevel, heavyStrike.Level, heavyStrike.Levels.Count));
-        Assert.Equal(Enumerable.Range(1, 5), heavyStrike.Levels.Select(level => level.Level));
-        Assert.Equal(SkillSummary.RowsOf(FormalContent.GetSkill("skill-701").LevelAt(3), SkillRole.Attack), heavyStrike.Levels[2].Rows);
-        Assert.Null(heavyStrike.Prerequisite);
-        var ironWall = warrior.Skills[1];
-        Assert.Equal((0, (JobOptionSkillPrerequisite?)null), (ironWall.Level, ironWall.Prerequisite));
+        var warrior = options.Single(option => option.Id == "warrior");
+        Assert.Equal(["burst", "iron-skin"], warrior.Skills.Select(skill => skill.Id));
+        var burst = warrior.Skills[0];
+        Assert.Equal(("爆氣", 5, 3, 5), (burst.Name, burst.MaxLevel, burst.Level, burst.Levels.Count));
+        Assert.Equal(Enumerable.Range(1, 5), burst.Levels.Select(level => level.Level));
+        Assert.Equal(SkillSummary.RowsOf(Content.GetSkill("burst").LevelAt(3), SkillRole.Support), burst.Levels[2].Rows);
+        Assert.Null(burst.Prerequisite);
+        var ironSkin = warrior.Skills[1];
+        Assert.Equal((0, (JobOptionSkillPrerequisite?)null), (ironSkin.Level, ironSkin.Prerequisite));
     }
 
     // 規格 job-change「Job list carries each job's skills」：測試內容的測試劍士（berserker）教的狂暴爆氣前置爆氣 Lv 3
@@ -296,19 +294,18 @@ public class JobServiceTests
         Assert.Equal(new JobOptionSkillPrerequisite("burst", "爆氣", 3), advancedBurst.Prerequisite);
     }
 
-    // 沒當過盜賊：盜賊照樣列出它教的每個技能，等級都是 0；學過的照實帶出
+    // 沒當過樂手：樂手照樣列出它教的每個技能，等級都是 0；學過的照實帶出
     [Fact]
     public async Task List_NeverHeldJobListsAllSkills()
     {
-        var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-6" }, CancellationToken);
-        var thiefSkills = FormalContent.SkillsOf("job-8");
-        await skillBook.UpsertAsync(character.Id, new LearnedSkill(thiefSkills[0].Id, 2), CancellationToken);
-        var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
+        var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
+        var bardSkills = Content.SkillsOf("bard");
+        await skillBook.UpsertAsync(character.Id, new LearnedSkill(bardSkills[0].Id, 2), CancellationToken);
 
-        var options = await formal.ListAsync(AccountId, CancellationToken);
+        var options = await service.ListAsync(AccountId, CancellationToken);
 
-        var thief = options.Single(option => option.Id == "job-8");
-        Assert.Equal(["skill-705", "skill-706"], thief.Skills.Select(skill => skill.Id));
-        Assert.Equal([2, 0], thief.Skills.Select(skill => skill.Level));
+        var bard = options.Single(option => option.Id == "bard");
+        Assert.Equal(["lullaby", "heal"], bard.Skills.Select(skill => skill.Id));
+        Assert.Equal([2, 0], bard.Skills.Select(skill => skill.Level));
     }
 }
