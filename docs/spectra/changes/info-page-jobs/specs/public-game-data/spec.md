@@ -15,9 +15,9 @@ The response SHALL NOT carry texts computed from the numbers (formulas, conditio
 
 #### Scenario: A job carries what the page computes from
 
-- **GIVEN** the test content, with a job whose physical weights are strength 1.2 and agility 0.4, whose magic weights are intelligence 0.6, whose stability is 75, whose proficiency level costs are 100, 200, 400, 800 and 1600 and whose only level bonus is strength +10 at level 5
+- **GIVEN** the test content, with a job whose physical weights are strength 1.2 and agility 0.4, whose magic weights are intelligence 0.6, whose stability is 75, whose proficiency level costs are 100, 200, 400, 800 and 1600 and whose level bonuses include strength +10 at level 5
 - **WHEN** a client requests `GET /api/public/info/jobs`
-- **THEN** that job has `damage.physicalWeights` `{ "strength": 1.2, "intelligence": 0, "agility": 0.4, "spirit": 0 }`, `damage.magicWeights.intelligence` 0.6, `damage.stability` 75, `proficiencyLevelCosts` `[100, 200, 400, 800, 1600]` and one `proficiencyLevelBonuses` entry at level 5
+- **THEN** that job has `damage.physicalWeights` `{ "strength": 1.2, "intelligence": 0, "agility": 0.4, "spirit": 0 }`, `damage.magicWeights.intelligence` 0.6, `damage.stability` 75, `proficiencyLevelCosts` `[100, 200, 400, 800, 1600]` and a `proficiencyLevelBonuses` entry with level 5, target strength and value 10
 
 #### Scenario: Requirements carry the job's name
 

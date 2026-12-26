@@ -97,7 +97,7 @@ Every view of the information page SHALL have a header with the game's name 無�
 
 `/info/jobs/<job id>` SHALL show that job's detail over the job list. At 768 pixels or more it SHALL be a window below the header with a close control outside its top right corner, and selecting the area outside the window SHALL close it; below 768 it SHALL fill the page under a title bar reading 職業 with the close control. While a detail is open the job list SHALL be hidden and SHALL NOT scroll; closing SHALL show the list again at the scroll position it was left at, with the address `/info/jobs` (keeping `?view=growth`). When the detail was reached from another detail, a back control SHALL be shown and SHALL return to the previous one; the control SHALL NOT be shown for a detail opened from the list or from its address.
 
-The top of the detail SHALL stay in place while the rest scrolls: the job's background image with the portrait standing in it and a 男｜女 switch that changes the portrait. Moving to another job, or back, SHALL return the scrolling part to its top. Below the top, in this order:
+The top of the detail SHALL stay in place while the rest scrolls: the job's background image with the portrait standing in it and a 男｜女 switch that changes the portrait. The top SHALL take at most half of the height available to the detail, so that the scrolling part can always be reached. While a detail is open the header's controls SHALL NOT take keyboard focus, and when a detail opened from the list is closed, focus SHALL return to the card or job name that opened it. Moving to another job, or back, SHALL return the scrolling part to its top. Below the top, in this order:
 
 1. The name, the English name, the tier as 一階, 二階 and so on, and the description.
 2. 基本 — 轉職條件: the change conditions as on the card, or 創角時可選 for a job with none; 主要能力: the job's stat chips joined by 、; 普通攻擊: 物理, 魔法 or 物理＋魔法; 職業補正: one entry per job bonus, with the names and signs the job detail of the game uses, joined by 、; and, for a first-tier job only, 起始 HP／SP as `<HP>／<SP>`.
@@ -114,6 +114,12 @@ A job without a portrait, a background or a skill icon in the manifest SHALL sho
 - **GIVEN** the job list scrolled down to the second tier
 - **WHEN** the visitor opens a second-tier job and then selects the close control
 - **THEN** the detail closes, the address is `/info/jobs` and the list is at the same scroll position
+
+#### Scenario: Focus returns to the opener
+
+- **GIVEN** the detail of 劍士 opened from its card
+- **WHEN** the visitor closes the detail
+- **THEN** the card of 劍士 has keyboard focus
 
 #### Scenario: Back through the jobs visited
 
