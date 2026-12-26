@@ -71,7 +71,8 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
   const backgroundInset = backgroundInsets[job.id]
   return (
     <>
-      <div className="relative h-[260px] flex-none overflow-hidden md:h-[320px]">
+      {/* 畫面矮時最多佔視窗一半，立繪跟著縮，下面才捲得到 */}
+      <div className="relative h-[min(260px,calc((100dvh-52px)/2))] flex-none overflow-hidden md:h-[min(320px,calc((100dvh-108px)/2))]">
         <div
           className="absolute -inset-[12px] mask-[linear-gradient(0deg,transparent_12px,black_100px)]"
           style={{ left: backgroundInset, right: backgroundInset }}
@@ -82,7 +83,7 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
         <JobPortrait
           jobId={job.id}
           sex={sex}
-          className="bottom-[10px] size-[256px] drop-shadow-[0_5px_5px_--alpha(var(--color-black)/40%)] md:bottom-[12px] md:size-[320px]"
+          className="bottom-[3.85%] aspect-square h-[calc(256/260*100%)] drop-shadow-[0_5px_5px_--alpha(var(--color-black)/40%)] md:bottom-[3.75%] md:h-full"
         />
         <SegmentedSwitch
           label="立繪性別"

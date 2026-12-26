@@ -6,9 +6,9 @@ import { focusRing } from "./classes"
 type Props = { tier: JobTier; jobs: readonly InfoJobVo[]; onOpen: (jobId: string) => void }
 
 const headers = ["力量", "智力", "敏捷", "精神", "HP", "SP"]
-// 手機表比畫面寬，左右捲時職業名留在左邊
+// 手機表比畫面寬，左右捲時職業名留在左邊；往左多鋪 2px 底色，畫面縮放時左緣才不會露出後面的字
 const firstColumn =
-  "text-left max-md:sticky max-md:left-0 max-md:z-1 max-md:bg-grey-900 max-md:pl-[4px] max-md:shadow-[inset_-1px_0_0_--alpha(var(--color-secondary-50)/16%)]"
+  "text-left max-md:sticky max-md:left-0 max-md:z-1 max-md:bg-grey-900 max-md:pl-[4px] max-md:shadow-[inset_-1px_0_0_--alpha(var(--color-secondary-50)/16%),-2px_0_0_var(--color-grey-900)]"
 const padding = "px-0 py-[12px] md:px-[12px] md:py-[10px]"
 const line = "border-0 border-b border-solid border-secondary-50/16"
 
@@ -37,6 +37,7 @@ export const GrowthTable = ({ tier, jobs, onOpen }: Props) => (
               <button
                 type="button"
                 className={`${plainButton} ${focusRing} -my-[10px] h-[44px] bg-transparent font-[inherit] font-bold whitespace-nowrap text-tertiary-100`}
+                data-job={job.id}
                 onClick={() => onOpen(job.id)}
               >
                 {job.name}
