@@ -1,8 +1,6 @@
-import { readdir, readFile } from "node:fs/promises"
-import { join } from "node:path"
-import { beforeAll, describe, expect, test } from "vitest"
+import { describe, expect, test } from "vitest"
 import { fromTables, TableError, toTables, type ContentFiles, type Table } from "./tables.ts"
-import { contentDirectory } from "./testing/paths.ts"
+import { sampleContent } from "./testing/sampleContent.ts"
 
 const tableOf = (tables: readonly Table[], name: string) => {
   const table = tables.find((candidate) => candidate.name === name)
@@ -27,50 +25,38 @@ const changedLines = (before: string, after: string) => {
   return after.split("\n").filter((line, index) => line !== old[index])
 }
 
-let realFiles: ContentFiles
-
-beforeAll(async () => {
-  const names = (await readdir(contentDirectory)).filter((name) => name.endsWith(".json"))
-  realFiles = new Map(
-    await Promise.all(
-      names.map(
-        async (name) => [name, await readFile(join(contentDirectory, name), "utf8")] as const,
-      ),
-    ),
-  )
-})
-
-describe("real content", () => {
+describe("whole content folder", () => {
   test("FromTables_UnchangedTablesReproduceEveryFileExactly", () => {
-    const files = fromTables(toTables(realFiles), realFiles)
+    const files = fromTables(toTables(sampleContent), sampleContent)
 
-    expect([...files.keys()].sort()).toEqual([...realFiles.keys()].sort())
-    for (const [name, text] of realFiles) expect(files.get(name), name).toBe(text)
+    expect([...files.keys()].sort()).toEqual([...sampleContent.keys()].sort())
+    for (const [name, text] of sampleContent) expect(files.get(name), name).toBe(text)
   })
 
   // 地點的掉落拆成子表，跟怪物的掉落一樣一列一個道具
-  // 每個地區都掉自己的地區蛋（pet-region-eggs）
   test("ToTables_PlaceDropsBecomeAChildTable", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const drops = tableOf(tables, "world.places.drops")
-    const row = rowWhere(drops, "itemId", "region-egg-1")
+    const row = rowWhere(drops, "itemId", "egg-1")
 
     expect(row[column(drops, "$parent")]).toBe("#1")
-    expect(row[column(drops, "itemId（名稱）")]).toBe("中央平原的蛋")
-    expect(row[column(drops, "dropRarity")]).toBe(112)
-    expect(fromTables(tables, realFiles).get("world.json")).toBe(realFiles.get("world.json"))
+    expect(row[column(drops, "itemId（名稱）")]).toBe("測試蛋甲")
+    expect(row[column(drops, "dropRarity")]).toBe(70)
+    expect(fromTables(tables, sampleContent).get("world.json")).toBe(
+      sampleContent.get("world.json"),
+    )
   })
 
   test("FromTables_ChangingAKillCountChangesOnlyThatStar", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const kills = tableOf(tables, "world.a.stars.liberation.kills")
-    rowWhere(kills, "$parent", "jungle/4")[column(kills, "count")] = 45
+    rowWhere(kills, "$parent", "hills/2")[column(kills, "count")] = 45
 
-    const after = JSON.parse(fromTables(tables, realFiles).get("world.json") ?? "")
+    const after = JSON.parse(fromTables(tables, sampleContent).get("world.json") ?? "")
 
-    const expected = JSON.parse(realFiles.get("world.json") ?? "")
-    const jungle = expected.areas.find((area: { id: string }) => area.id === "jungle")
-    jungle.stars[3].liberation.kills[0].count = 45
+    const expected = JSON.parse(sampleContent.get("world.json") ?? "")
+    const hills = expected.areas.find((area: { id: string }) => area.id === "hills")
+    hills.stars[1].liberation.kills[0].count = 45
     expect(after).toEqual(expected)
   })
 
@@ -78,15 +64,15 @@ describe("real content", () => {
     ["monsters.drops", "monsters.json"],
     ["world.places.drops", "world.json"],
   ])("FromTables_TypedLevelBoundsAreAddedToThatDropOnly (%s)", (name, file) => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const drops = tableOf(tables, name)
     const row = drops.rows[0]!
     row[column(drops, "minimumMonsterLevel")] = 15
     row[column(drops, "maximumMonsterLevel")] = 20
 
-    const after = fromTables(tables, realFiles).get(file) ?? ""
+    const after = fromTables(tables, sampleContent).get(file) ?? ""
 
-    const changed = changedLines(realFiles.get(file) ?? "", after)
+    const changed = changedLines(sampleContent.get(file) ?? "", after)
     expect(changed).toHaveLength(1)
     expect(changed[0]!.match(/"minimumMonsterLevel": 15, "maximumMonsterLevel": 20/g)).toHaveLength(
       1,
@@ -95,7 +81,7 @@ describe("real content", () => {
 
   // 規格 content-draft「The content sheet carries the liberation fields」：移除的 restricted 與 key 沒有欄位
   test("ToTables_PlacesAndItemsHaveNoRemovedColumns", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
 
     expect(tableOf(tables, "world.places").headers).not.toContain("restricted")
     expect(tableOf(tables, "items").headers.filter((header) => /^key\b/.test(header))).toEqual([])
@@ -103,47 +89,49 @@ describe("real content", () => {
 
   // 沒有原檔時欄位順序照工作表，值要完全一樣
   test("FromTables_WithoutTheCurrentFilesRebuildsTheSameValues", () => {
-    const files = fromTables(toTables(realFiles), new Map())
+    const files = fromTables(toTables(sampleContent), new Map())
 
-    for (const [name, text] of realFiles)
+    for (const [name, text] of sampleContent)
       expect(JSON.parse(files.get(name) ?? "null"), name).toStrictEqual(JSON.parse(text))
   })
 
   // 規格 content-draft「The content sheet carries the new fields」：沒有紀錄寫的欄位也有一欄
   test("ToTables_MonstersAndItemsHaveTheEggColumns", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const monsters = tableOf(tables, "monsters")
     const items = tableOf(tables, "items")
 
     expect(monsters.headers).toEqual(expect.arrayContaining(["rarity", "hatchable"]))
-    expect(rowWhere(items, "id", "region-egg-3")[column(items, "eggPlaceId")]).toBe(3)
+    expect(rowWhere(items, "id", "egg-2")[column(items, "eggPlaceId")]).toBe(2)
   })
 
   // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
   test("FromTables_ChangedCombatWeightRewritesOnlyThatJob", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const jobs = tableOf(tables, "jobs")
-    const warrior = rowWhere(jobs, "id", "job-6")
-    expect(warrior[column(jobs, "combatWeights.hit.strength")]).toBe(0.3)
-    expect(warrior[column(jobs, "criticalDamage.physical")]).toBe(150)
-    warrior[column(jobs, "combatWeights.hit.strength")] = 0.4
-    warrior[column(jobs, "criticalDamage.magic")] = 140
+    const swordsman = rowWhere(jobs, "id", "job-a")
+    expect(swordsman[column(jobs, "combatWeights.hit.strength")]).toBe(0.2)
+    expect(swordsman[column(jobs, "criticalDamage.physical")]).toBe(160)
+    swordsman[column(jobs, "combatWeights.hit.strength")] = 0.4
+    swordsman[column(jobs, "criticalDamage.magic")] = 140
 
-    const after = fromTables(tables, realFiles).get("jobs.json") ?? ""
+    const after = fromTables(tables, sampleContent).get("jobs.json") ?? ""
 
-    const changed = changedLines(realFiles.get("jobs.json") ?? "", after)
+    const changed = changedLines(sampleContent.get("jobs.json") ?? "", after)
     expect(changed).toHaveLength(1)
-    expect(changed[0]).toContain('"id": "job-6"')
-    expect(changed[0]).toContain('"hit": {"strength": 0.4, "agility": 0.7}')
-    expect(changed[0]).toContain('"criticalDamage": {"physical": 150, "magic": 140}')
+    expect(changed[0]).toContain('"id": "job-a"')
+    expect(changed[0]).toContain('"hit": {"strength": 0.4, "agility": 0.6}')
+    expect(changed[0]).toContain('"criticalDamage": {"physical": 160, "magic": 140}')
   })
 
   test("FromTables_IgnoresEditedNameColumns", () => {
-    const tables = toTables(realFiles)
+    const tables = toTables(sampleContent)
     const drops = tableOf(tables, "monsters.drops")
     for (const row of drops.rows) row[column(drops, "itemId（名稱）")] = "改過的名字"
 
-    expect(fromTables(tables, realFiles).get("monsters.json")).toBe(realFiles.get("monsters.json"))
+    expect(fromTables(tables, sampleContent).get("monsters.json")).toBe(
+      sampleContent.get("monsters.json"),
+    )
   })
 })
 

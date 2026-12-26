@@ -1,8 +1,6 @@
-import { readdir, readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { describe, expect, test } from "vitest"
 import { formatContentFile, parseContentFile } from "./contentFile.ts"
-import { contentDirectory } from "./testing/paths.ts"
+import { sampleContent } from "./testing/sampleContent.ts"
 
 describe("parseContentFile", () => {
   test("ParseContentFile_KeepsEachRecordsOriginalText", () => {
@@ -55,13 +53,8 @@ describe("formatContentFile", () => {
     )
   })
 
-  test("FormatContentFile_ReproducesEveryContentFile", async () => {
-    const names = (await readdir(contentDirectory)).filter((name) => name.endsWith(".json"))
-    expect(names.length).toBeGreaterThan(10)
-    for (const name of names) {
-      const text = await readFile(join(contentDirectory, name), "utf8")
-
+  test("FormatContentFile_ReproducesAnUnchangedFile", () => {
+    for (const [name, text] of sampleContent)
       expect(formatContentFile(parseContentFile(text).properties), name).toBe(text)
-    }
   })
 })

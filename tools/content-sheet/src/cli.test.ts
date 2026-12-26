@@ -1,9 +1,9 @@
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeEach, expect, test } from "vitest"
 import { runCli } from "./cli.ts"
-import { contentDirectory } from "./testing/paths.ts"
+import { sampleContent } from "./testing/sampleContent.ts"
 import { readWorkbook, writeWorkbook } from "./workbook.ts"
 
 const monsters =
@@ -77,19 +77,15 @@ test("ExportImport_KeepsOneDecimalPlace", async () => {
   )
 })
 
-// 正式內容的 13 個檔（含 encounters.json）經過試算表檔案匯出再匯入，逐字不變
-test("ExportImport_RealContentRoundTripsThroughTheWorkbook", { timeout: 120_000 }, async () => {
-  const names = (await readdir(contentDirectory)).filter((name) => name.endsWith(".json")).sort()
-  expect(names).toHaveLength(13)
-  expect(names).toContain("encounters.json")
-  await rm(join(root, "backend/content"), { recursive: true })
-  await cp(contentDirectory, join(root, "backend/content"), { recursive: true })
+// 每種寫法的內容檔（單一值、空清單、巢狀物件、多層子表、技能的各種零件）一起經過試算表檔案匯出再匯入，逐字不變
+test("ExportImport_WholeContentFolderRoundTripsThroughTheWorkbook", async () => {
+  for (const [name, text] of sampleContent)
+    await writeFile(join(root, "backend/content", name), text)
 
   expect(await run("export", "out.xlsx")).toBe(0)
   expect(await run("import", "out.xlsx")).toBe(0)
 
-  for (const name of names)
-    expect(await content(name), name).toBe(await readFile(join(contentDirectory, name), "utf8"))
+  for (const [name, text] of sampleContent) expect(await content(name), name).toBe(text)
   expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
 
@@ -352,21 +348,4 @@ test("Cli_UnknownCommandShowsUsage", async () => {
   expect(await run("upload")).toBe(1)
 
   expect(errors.join("\n")).toContain("用法")
-})
-
-// tier-one-job-skills：一轉技能與奧義的新零件（新時機、新效果、門檻、觸發、SP 比例消耗等）
-// 經試算表匯出再匯入，正式的技能檔與職業技能關聯檔逐字不變
-test("ExportImport_OfficialSkillsRoundTrip", async () => {
-  for (const name of ["skills.json", "job-skills.json"])
-    await writeFile(
-      join(root, "backend/content", name),
-      await readFile(join(contentDirectory, name), "utf8"),
-    )
-
-  await run("export", "out.xlsx")
-  expect(await run("import", "out.xlsx")).toBe(0)
-
-  for (const name of ["skills.json", "job-skills.json"])
-    expect(await content(name), name).toBe(await readFile(join(contentDirectory, name), "utf8"))
-  expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
