@@ -18,3 +18,23 @@ When another screen opens the map for a place and an optional sub place, the map
 
 - **WHEN** the player closes the map without pressing `前往`
 - **THEN** no adventure request other than the world list was made
+
+### Requirement: An offline report from the map is shown on entering the adventure
+
+The offline report carried by the response of a move, a star change or a liberation SHALL be handled exactly as the report carried by using an item (see "An offline report from using an item is shown on entering the adventure"): kept when it meets the conditions of the offline summary popup, discarded otherwise, replaced only by a longer one, and shown once, with its level-up popup, the next time the adventure screen is entered. This SHALL hold wherever the map was opened from, including the adventure screen itself.
+
+#### Scenario: Going to a place from the forge after eight hours away
+
+- **WHEN** the player returns after 8 hours, opens the map from the forge and presses `前往`, and the move's response carries an offline report of 8 hours with 900 battles
+- **THEN** the adventure screen opens and the offline summary popup shows that report once
+
+#### Scenario: Changing stars and closing the map
+
+- **WHEN** the player returns after 2 hours, opens the map from the forge, changes the stars of a continent whose response carries an offline report of 2 hours with battles, and closes the map
+- **THEN** no popup is shown at the forge, and the next time the adventure screen is entered the offline summary popup shows that report once
+
+#### Scenario: A short settlement is not kept
+
+- **WHEN** the map is opened from the adventure screen and a move's response carries an offline report of 3 seconds
+- **THEN** nothing is kept and no popup is shown for it
+

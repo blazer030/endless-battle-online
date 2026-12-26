@@ -996,6 +996,25 @@
         }
       }
     },
+    "/api/forge/refine-stones": {
+      "get": {
+        "tags": [
+          "Forge"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefineStonesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/forge/synthesize": {
       "post": {
         "tags": [
@@ -3281,6 +3300,39 @@
           }
         }
       },
+      "DropPlaceResponse": {
+        "required": [
+          "placeId",
+          "placeName",
+          "areaId",
+          "subPlace",
+          "recommendedMinimum"
+        ],
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "subPlace": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "recommendedMinimum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DropResponse": {
         "required": [
           "itemId",
@@ -3770,6 +3822,17 @@
           }
         }
       },
+      "HonourSourceResponse": {
+        "required": [
+          "exchangeId"
+        ],
+        "type": "object",
+        "properties": {
+          "exchangeId": {
+            "type": "string"
+          }
+        }
+      },
       "InnBookRequest": {
         "required": [
           "roomId"
@@ -4111,6 +4174,49 @@
           "seconds": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ItemSourcesResponse": {
+        "required": [
+          "drops",
+          "shop",
+          "honour",
+          "recipeId"
+        ],
+        "type": "object",
+        "properties": {
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DropPlaceResponse"
+            }
+          },
+          "shop": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShopSourceResponse"
+              }
+            ]
+          },
+          "honour": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HonourSourceResponse"
+              }
+            ]
+          },
+          "recipeId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6722,7 +6828,8 @@
         "required": [
           "itemId",
           "name",
-          "quantity"
+          "quantity",
+          "sources"
         ],
         "type": "object",
         "properties": {
@@ -6735,6 +6842,9 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/ItemSourcesResponse"
           }
         }
       },
@@ -6765,6 +6875,7 @@
           "resultCategory",
           "resultQuantity",
           "materials",
+          "result",
           "successRate",
           "costPerAttempt",
           "requiredMission"
@@ -6793,6 +6904,9 @@
               "$ref": "#/components/schemas/RecipeMaterialResponse"
             }
           },
+          "result": {
+            "$ref": "#/components/schemas/RecipeResultResponse"
+          },
           "successRate": {
             "type": "integer",
             "format": "int32"
@@ -6808,6 +6922,42 @@
               },
               {
                 "$ref": "#/components/schemas/RecipeRequiredMissionResponse"
+              }
+            ]
+          }
+        }
+      },
+      "RecipeResultResponse": {
+        "required": [
+          "bonus",
+          "requires",
+          "holes",
+          "refineMax",
+          "stone"
+        ],
+        "type": "object",
+        "properties": {
+          "bonus": {
+            "$ref": "#/components/schemas/StatBonusResponse"
+          },
+          "requires": {
+            "$ref": "#/components/schemas/EquipmentRequirementResponse"
+          },
+          "holes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refineMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stone": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemStoneResponse"
               }
             ]
           }
@@ -6868,6 +7018,59 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "RefineStoneResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "level",
+          "kind",
+          "refineRanges",
+          "drops"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refineRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefineRangeResponse"
+            }
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DropPlaceResponse"
+            }
+          }
+        }
+      },
+      "RefineStonesResponse": {
+        "required": [
+          "stones"
+        ],
+        "type": "object",
+        "properties": {
+          "stones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefineStoneResponse"
+            }
           }
         }
       },
@@ -7018,6 +7221,23 @@
           "contentOrder": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ShopSourceResponse": {
+        "required": [
+          "level",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

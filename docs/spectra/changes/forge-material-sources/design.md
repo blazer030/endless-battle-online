@@ -64,6 +64,10 @@
 
 稿寫「開冒險畫面＋地圖」。但冒險畫面一掛上就開始掛機，只是看一眼地點就會打起來，也跟「沒前往就回鐵舖」不合。所以只單獨開地圖；按了「前往」移動成功才進冒險畫面。這是主 session 的決定，使用者看提案時可以改。
 
+### 地圖上的結算也帶離開期間報告
+
+移動、換星數、解放都會先結算沒在看的那段時間，但回應不帶報告。以前地圖只從冒險畫面開，進場時已結算過所以沒事；現在可以從鐵舖直接開地圖，離開 8 小時回來先進鐵舖再按「前往」，那 8 小時照樣算進角色，摘要與升級彈窗卻不會出現（EBO-dev 讀程式發現，主 session 查證 `WorldService.SettleThenAsync` 與 `MoveResponse` 屬實）。做法沿用使用道具的規則：三支回應多帶 `offline`（形狀同 `POST /api/inventory/use` 的 `offline`），前端一律交給 `KeptOfflineReport`，下次進冒險畫面時跳。不在鐵舖或地圖上當場跳，避免同一份摘要有兩個出現的地方。這是主 session 的決定，使用者看結果時可以改。
+
 ### 到來源與回來都不經過城鎮
 
 `GameScreen` 要能記住「從鐵舖去了哪裡、回來要回到哪張卡」。鐵舖在離開期間怎麼保留狀態（留著不卸載，或記下帳簿、書籤、卡片、捲動位置再還原）由實作決定，結果要符合規格「Opening a source outside the forge」。同一時間只能有一個 Pixi `Application` 的硬規則照舊：鐵舖的帳簿用 Pixi，留著不卸載時要確認沒有兩個同時存在。
@@ -91,6 +95,8 @@
 - `GET /api/forge/recipes` 每筆多 `result`（`bonus`、`requires`、`holes`、`refineMax`、`stone`，沿用商店貨品與背包既有的回應型別）；每個材料多 `sources`：`drops`（`placeId`、`placeName`、`areaId`、`subPlace`、`recommendedMinimum`）、`shop`（`level`、`price`）或 null、`honour`（`exchangeId`）或 null、`recipeId` 或 null。
 - `GET /api/forge/refine-stones` → `stones`：`itemId`、`name`、`level`、`kind`、數值範圍（沿用背包精鍊石的型別）、`drops`。
 - 前端在 API 邊界轉成 VO；「前 3 個＋其他 N 處」、花費文字、精鍊卡沒有精鍊石時要列哪些列與順序，寫成 `src/game` 的純函式。
+
+- 移動、換星數、解放的回應多 `offline`（規格 `battle-pacing`「Moving, changing stars and liberating report the adventure they settled」），沿用 `OfflineReportResponse` 與結算摘要的既有型別。
 
 **失敗**
 

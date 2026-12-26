@@ -1428,6 +1428,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forge/refine-stones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefineStonesResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forge/synthesize": {
         parameters: {
             query?: never;
@@ -2795,6 +2830,16 @@ export interface components {
             /** Format: int64 */
             inventoryId: null | number;
         };
+        DropPlaceResponse: {
+            /** Format: int32 */
+            placeId: number;
+            placeName: string;
+            areaId: string;
+            /** Format: int32 */
+            subPlace: null | number;
+            /** Format: int32 */
+            recommendedMinimum: number;
+        };
         DropResponse: {
             itemId: string;
             name: string;
@@ -2929,6 +2974,9 @@ export interface components {
             exchanges: components["schemas"]["HonourExchangeResponse"][];
             hiredMercenaryName: null | string;
         };
+        HonourSourceResponse: {
+            exchangeId: string;
+        };
         InnBookRequest: {
             roomId: null | string;
         };
@@ -3012,6 +3060,12 @@ export interface components {
             multiplier: number;
             /** Format: int32 */
             seconds: number;
+        };
+        ItemSourcesResponse: {
+            drops: components["schemas"]["DropPlaceResponse"][];
+            shop: null | components["schemas"]["ShopSourceResponse"];
+            honour: null | components["schemas"]["HonourSourceResponse"];
+            recipeId: null | string;
         };
         ItemStoneResponse: {
             random: boolean;
@@ -3694,6 +3748,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             quantity: number;
+            sources: components["schemas"]["ItemSourcesResponse"];
         };
         RecipeRequiredMissionResponse: {
             id: string;
@@ -3708,11 +3763,21 @@ export interface components {
             /** Format: int32 */
             resultQuantity: number;
             materials: components["schemas"]["RecipeMaterialResponse"][];
+            result: components["schemas"]["RecipeResultResponse"];
             /** Format: int32 */
             successRate: number;
             /** Format: int64 */
             costPerAttempt: number;
             requiredMission: null | components["schemas"]["RecipeRequiredMissionResponse"];
+        };
+        RecipeResultResponse: {
+            bonus: components["schemas"]["StatBonusResponse"];
+            requires: components["schemas"]["EquipmentRequirementResponse"];
+            /** Format: int32 */
+            holes: number;
+            /** Format: int32 */
+            refineMax: number;
+            stone: null | components["schemas"]["ItemStoneResponse"];
         };
         /** @enum {unknown} */
         Recommendation: "Recommended" | "TooHard" | "TooEasy";
@@ -3729,6 +3794,19 @@ export interface components {
             /** Format: int64 */
             stoneInventoryId: null | number;
             useSafeStone: null | boolean;
+        };
+        RefineStoneResponse: {
+            itemId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            kind: number;
+            refineRanges: components["schemas"]["RefineRangeResponse"][];
+            drops: components["schemas"]["DropPlaceResponse"][];
+        };
+        RefineStonesResponse: {
+            stones: components["schemas"]["RefineStoneResponse"][];
         };
         RegisterResponse: {
             /** Format: int64 */
@@ -3771,6 +3849,12 @@ export interface components {
             amount: number;
             /** Format: int32 */
             contentOrder: number;
+        };
+        ShopSourceResponse: {
+            /** Format: int32 */
+            level: number;
+            /** Format: int64 */
+            price: number;
         };
         /** @enum {unknown} */
         SkillDetailKind: "Trigger" | "Cost" | "Effect" | "Cooldown" | "Role" | "Timing";

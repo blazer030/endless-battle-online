@@ -27,14 +27,17 @@
 - `forge-screen`: 配方卡、精鍊卡、結果彈窗的「下一次」、載入；新增材料來源按鈕與離開鐵舖去來源的規則。
 - `shop-screen`: 新增從鐵舖直接開到某件商品。
 - `honour-screen`: 新增從鐵舖直接開到某項兌換。
-- `adventure-screen`: 新增由別的畫面單獨打開地圖。
+- `adventure-screen`: 新增由別的畫面單獨打開地圖；地圖上的結算報告留到進冒險畫面時顯示。
+- `battle-pacing`: 移動、換星數、解放的回應帶離開期間報告。
 
 ## Impact
 
-- Affected specs: `forge`, `forge-screen`, `shop-screen`, `honour-screen`, `adventure-screen`
+- Affected specs: `forge`, `forge-screen`, `shop-screen`, `honour-screen`, `adventure-screen`, `battle-pacing`
 - Affected code:
   - Modified:
     - backend/EndlessBattle.Application/Forge/ForgeService.cs
+    - backend/EndlessBattle.Application/World/WorldService.cs
+    - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
     - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
     - backend/EndlessBattle.Api/Endpoints/Contracts.cs
     - backend/openapi/EndlessBattle.Api.json
