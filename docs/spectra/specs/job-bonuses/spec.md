@@ -89,11 +89,9 @@ code:
   - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
   - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/openapi/EndlessBattle.Api.json
   - backend/EndlessBattle.Domain/Content/CombatWeights.cs
   - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - frontend/src/game/jobTexts.ts
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
   - admin/src/content/jobs/testData.ts
@@ -103,8 +101,6 @@ code:
   - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -246,7 +242,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/Vitals.cs
   - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
@@ -277,7 +272,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Domain/Equipment/Loadout.cs
   - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
   - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
   - frontend/src/game/equipmentActivity.ts
@@ -438,7 +432,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/Vitals.cs
   - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
@@ -469,7 +462,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Domain/Equipment/Loadout.cs
   - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
   - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
   - frontend/src/game/equipmentActivity.ts
@@ -610,7 +602,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/Vitals.cs
   - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
@@ -641,7 +632,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Domain/Equipment/Loadout.cs
   - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
   - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
   - frontend/src/game/equipmentActivity.ts
@@ -781,7 +771,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/Vitals.cs
   - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
@@ -812,7 +801,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Domain/Equipment/Loadout.cs
   - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
   - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
   - frontend/src/game/equipmentActivity.ts

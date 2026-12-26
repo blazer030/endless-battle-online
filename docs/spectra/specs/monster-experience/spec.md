@@ -48,7 +48,6 @@ code:
   - admin/src/content/shared/DropList.tsx
   - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
   - admin/src/content/world/WorldConverter.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - CLAUDE.md
   - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
   - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
@@ -74,7 +73,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
   - backend/content/monsters.json
   - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/content/world/testData.ts
   - docs/art/prompts/demo/BattleCodex.md
   - admin/src/content/encounters/EncounterConverter.ts
@@ -85,7 +83,6 @@ code:
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
   - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
   - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
   - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
@@ -130,7 +127,6 @@ code:
   - frontend/src/ui/adventure/testing.ts
   - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
   - admin/src/content/monsters/MonsterListPage.tsx
   - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs

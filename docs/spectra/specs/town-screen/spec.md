@@ -290,7 +290,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
   - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
   - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
   - frontend/src/game/character.ts
@@ -390,7 +389,6 @@ code:
   - backend/EndlessBattle.Domain/Battle/WogBattle.cs
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
   - frontend/src/game/battleEvents.ts
@@ -425,7 +423,6 @@ code:
   - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
   - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
   - frontend/src/ui/create/flavor.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
   - frontend/src/ui/adventure/AdventureSettings.css
   - backend/EndlessBattle.Domain/Forge/Socket.cs
   - admin/src/content/items/itemFormValues.ts
@@ -455,7 +452,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
   - backend/EndlessBattle.Domain/Items/Buffs.cs
   - backend/EndlessBattle.Domain/Pets/PetBattle.cs
-  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
   - backend/EndlessBattle.Domain/Forge/Refine.cs
   - backend/EndlessBattle.Tests/TestContent/mercenaries.json
   - admin/src/content/monsters/testData.ts

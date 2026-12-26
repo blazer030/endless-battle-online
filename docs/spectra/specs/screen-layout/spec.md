@@ -69,7 +69,6 @@ code:
   - frontend/src/ui/title/TitleBackdrop.css
   - backend/content/skills.json
   - frontend/src/assets/title/sky-day.webp
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - frontend/src/assets/title/desk-edge.webp
   - frontend/src/ui/stage/StageFrame.css
   - frontend/src/assets/title/bookmark-bard.webp
@@ -200,7 +199,6 @@ code:
   - frontend/src/ui/title/TitleBackdrop.css
   - backend/content/skills.json
   - frontend/src/assets/title/sky-day.webp
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - frontend/src/assets/title/desk-edge.webp
   - frontend/src/ui/stage/StageFrame.css
   - frontend/src/assets/title/bookmark-bard.webp
@@ -330,7 +328,6 @@ code:
   - frontend/src/ui/title/TitleBackdrop.css
   - backend/content/skills.json
   - frontend/src/assets/title/sky-day.webp
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - frontend/src/assets/title/desk-edge.webp
   - frontend/src/ui/stage/StageFrame.css
   - frontend/src/assets/title/bookmark-bard.webp

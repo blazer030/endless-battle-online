@@ -43,7 +43,6 @@ source: pet-raising
 updated: 2026-12-22
 code:
   - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
   - backend/EndlessBattle.Domain/Pets/EggHatching.cs
@@ -51,7 +50,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetBonuses.cs
   - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
@@ -79,12 +77,10 @@ code:
   - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - README.md
   - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
   - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
@@ -123,7 +119,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
   - backend/EndlessBattle.Domain/Pets/PetRules.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
   - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
@@ -132,15 +127,11 @@ code:
   - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
   - backend/EndlessBattle.Tests/Support/TestPets.cs
   - backend/db/ddl/V000000037__add_pet_level_and_wins.sql
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
   - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/ui/companions/testing.ts
   - backend/content/skills.json
   - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
@@ -166,7 +157,6 @@ code:
   - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
   - backend/db/dml/V000000038__delete_pets_of_old_model.sql
   - frontend/src/game/missions.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
   - frontend/src/ui/character/CharacterScreen.tsx
   - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
   - backend/content/monster-skills.json
@@ -178,13 +168,11 @@ code:
   - frontend/src/game/companions.ts
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/db/ddl/V000000041__add_pet_growth_columns.sql
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/companions/CompanionsScreen.tsx
   - backend/content/encounters.json
   - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
@@ -208,12 +196,10 @@ code:
   - backend/EndlessBattle.Tests/TestContent/items.json
   - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
   - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Tests/Domain/Pets/PetBonusesTests.cs
   - frontend/src/api/schema.ts
   - backend/EndlessBattle.Domain/Pets/PetCapture.cs
   - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
   - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
   - backend/EndlessBattle.Application/Pets/PetService.cs
@@ -256,7 +242,6 @@ code:
   - admin/src/content/skills/SkillStrikeFields.tsx
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
   - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
@@ -283,7 +268,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/EndlessBattle.Domain/Pets/PetVigor.cs
   - frontend/src/ui/companions/CompanionsScreen.css
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
   - frontend/src/ui/character/JobChangedPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
@@ -297,7 +281,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - frontend/src/ui/companions/StablePage.tsx
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
   - backend/EndlessBattle.Application/Adventure/AdventureService.cs
   - admin/src/content/skills/skillEffectRows.ts
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
@@ -309,9 +292,7 @@ code:
   - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
   - backend/content/world.json
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
@@ -334,7 +315,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
   - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
   - admin/src/content/items/ItemConverter.ts
   - docs/research/wog45/gaps.md
   - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
@@ -343,7 +323,6 @@ code:
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
   - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
   - frontend/src/motion/timings.ts
@@ -355,13 +334,9 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/PetStrikeTests.cs
   - frontend/src/ui/adventure/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - docs/art/prompts/demo/SkillIcons.md
   - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
   - backend/db/dml/V000000036__remove_capture_items.sql
   - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
 tests:
@@ -402,7 +377,6 @@ tests:
   - frontend/src/ui/App.test.tsx
   - admin/src/content/items/ItemStoneRefineKey.test.tsx
   - frontend/src/game/bagText.test.ts
-  - frontend/src/test/honourContent.ts
   - frontend/src/game/characterScreen.test.ts
   - tools/content-sheet/src/tables.test.ts
   - frontend/src/ui/companions/CompanionsScreen.test.tsx
@@ -445,7 +419,6 @@ source: pet-raising
 updated: 2026-12-22
 code:
   - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
   - backend/EndlessBattle.Domain/Pets/EggHatching.cs
@@ -453,7 +426,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetBonuses.cs
   - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
@@ -481,12 +453,10 @@ code:
   - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - README.md
   - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
   - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
@@ -525,7 +495,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
   - backend/EndlessBattle.Domain/Pets/PetRules.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
   - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
@@ -534,15 +503,11 @@ code:
   - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
   - backend/EndlessBattle.Tests/Support/TestPets.cs
   - backend/db/ddl/V000000037__add_pet_level_and_wins.sql
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
   - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/ui/companions/testing.ts
   - backend/content/skills.json
   - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
@@ -568,7 +533,6 @@ code:
   - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
   - backend/db/dml/V000000038__delete_pets_of_old_model.sql
   - frontend/src/game/missions.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
   - frontend/src/ui/character/CharacterScreen.tsx
   - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
   - backend/content/monster-skills.json
@@ -580,13 +544,11 @@ code:
   - frontend/src/game/companions.ts
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/db/ddl/V000000041__add_pet_growth_columns.sql
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/companions/CompanionsScreen.tsx
   - backend/content/encounters.json
   - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
@@ -610,12 +572,10 @@ code:
   - backend/EndlessBattle.Tests/TestContent/items.json
   - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
   - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Tests/Domain/Pets/PetBonusesTests.cs
   - frontend/src/api/schema.ts
   - backend/EndlessBattle.Domain/Pets/PetCapture.cs
   - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
   - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
   - backend/EndlessBattle.Application/Pets/PetService.cs
@@ -658,7 +618,6 @@ code:
   - admin/src/content/skills/SkillStrikeFields.tsx
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
   - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
@@ -685,7 +644,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/EndlessBattle.Domain/Pets/PetVigor.cs
   - frontend/src/ui/companions/CompanionsScreen.css
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
   - frontend/src/ui/character/JobChangedPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
@@ -699,7 +657,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - frontend/src/ui/companions/StablePage.tsx
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
   - backend/EndlessBattle.Application/Adventure/AdventureService.cs
   - admin/src/content/skills/skillEffectRows.ts
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
@@ -711,9 +668,7 @@ code:
   - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
   - backend/content/world.json
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
@@ -736,7 +691,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
   - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
   - admin/src/content/items/ItemConverter.ts
   - docs/research/wog45/gaps.md
   - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
@@ -745,7 +699,6 @@ code:
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
   - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
   - frontend/src/motion/timings.ts
@@ -757,13 +710,9 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/PetStrikeTests.cs
   - frontend/src/ui/adventure/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - docs/art/prompts/demo/SkillIcons.md
   - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
   - backend/db/dml/V000000036__remove_capture_items.sql
   - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
 tests:
@@ -804,7 +753,6 @@ tests:
   - frontend/src/ui/App.test.tsx
   - admin/src/content/items/ItemStoneRefineKey.test.tsx
   - frontend/src/game/bagText.test.ts
-  - frontend/src/test/honourContent.ts
   - frontend/src/game/characterScreen.test.ts
   - tools/content-sheet/src/tables.test.ts
   - frontend/src/ui/companions/CompanionsScreen.test.tsx
@@ -870,7 +818,6 @@ source: pet-raising
 updated: 2026-12-22
 code:
   - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
   - backend/EndlessBattle.Domain/Pets/EggHatching.cs
@@ -878,7 +825,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetBonuses.cs
   - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
@@ -906,12 +852,10 @@ code:
   - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - README.md
   - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
   - backend/EndlessBattle.Domain/Missions/MissionDefinition.cs
@@ -950,7 +894,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
   - backend/EndlessBattle.Domain/Pets/PetRules.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
   - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
@@ -959,15 +902,11 @@ code:
   - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
   - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
   - backend/EndlessBattle.Tests/Support/TestPets.cs
   - backend/db/ddl/V000000037__add_pet_level_and_wins.sql
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
   - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/ui/companions/testing.ts
   - backend/content/skills.json
   - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
@@ -993,7 +932,6 @@ code:
   - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
   - backend/db/dml/V000000038__delete_pets_of_old_model.sql
   - frontend/src/game/missions.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
   - frontend/src/ui/character/CharacterScreen.tsx
   - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
   - backend/content/monster-skills.json
@@ -1005,13 +943,11 @@ code:
   - frontend/src/game/companions.ts
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/db/ddl/V000000041__add_pet_growth_columns.sql
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/companions/CompanionsScreen.tsx
   - backend/content/encounters.json
   - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
@@ -1035,12 +971,10 @@ code:
   - backend/EndlessBattle.Tests/TestContent/items.json
   - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
   - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Tests/Domain/Pets/PetBonusesTests.cs
   - frontend/src/api/schema.ts
   - backend/EndlessBattle.Domain/Pets/PetCapture.cs
   - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
   - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
   - backend/EndlessBattle.Application/Pets/PetService.cs
@@ -1083,7 +1017,6 @@ code:
   - admin/src/content/skills/SkillStrikeFields.tsx
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
   - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
@@ -1110,7 +1043,6 @@ code:
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/EndlessBattle.Domain/Pets/PetVigor.cs
   - frontend/src/ui/companions/CompanionsScreen.css
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
   - frontend/src/ui/character/JobChangedPopup.tsx
   - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
@@ -1124,7 +1056,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - frontend/src/ui/companions/StablePage.tsx
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
   - backend/EndlessBattle.Application/Adventure/AdventureService.cs
   - admin/src/content/skills/skillEffectRows.ts
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
@@ -1136,9 +1067,7 @@ code:
   - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
   - backend/content/world.json
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
@@ -1161,7 +1090,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
   - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
   - admin/src/content/items/ItemConverter.ts
   - docs/research/wog45/gaps.md
   - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
@@ -1170,7 +1098,6 @@ code:
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
   - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
   - frontend/src/motion/timings.ts
@@ -1182,13 +1109,9 @@ code:
   - backend/EndlessBattle.Tests/Domain/Battle/PetStrikeTests.cs
   - frontend/src/ui/adventure/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - docs/art/prompts/demo/SkillIcons.md
   - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
   - backend/db/dml/V000000036__remove_capture_items.sql
   - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
 tests:
@@ -1229,7 +1152,6 @@ tests:
   - frontend/src/ui/App.test.tsx
   - admin/src/content/items/ItemStoneRefineKey.test.tsx
   - frontend/src/game/bagText.test.ts
-  - frontend/src/test/honourContent.ts
   - frontend/src/game/characterScreen.test.ts
   - tools/content-sheet/src/tables.test.ts
   - frontend/src/ui/companions/CompanionsScreen.test.tsx
@@ -1305,7 +1227,6 @@ Content loading SHALL fail with a `GameContentException` that names the mission 
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -1313,7 +1234,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -1351,7 +1271,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -1464,7 +1383,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -1481,7 +1399,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -1530,7 +1447,6 @@ Each adventure fight the character wins while carrying a pet SHALL count one win
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -1538,7 +1454,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -1576,7 +1491,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -1689,7 +1603,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -1706,7 +1619,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -1743,7 +1655,6 @@ A carried pet whose last feeding or hunger was more than 900 seconds ago SHALL g
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -1751,7 +1662,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -1789,7 +1699,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -1902,7 +1811,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -1919,7 +1827,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -1955,7 +1862,6 @@ Every pet that existed before this change SHALL be deleted when the change is de
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -1963,7 +1869,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -2001,7 +1906,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -2114,7 +2018,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -2131,7 +2034,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -2150,4 +2052,65 @@ tests:
   - frontend/src/api/inventoryData.test.ts
   - frontend/src/test/fixtures.ts
   - frontend/src/game/battleEvents.test.ts
+-->
+
+---
+### Requirement: Pets of a species that is no longer in the content stay listed
+
+A saved pet whose species is no longer in the content SHALL stay in the database. The pet overview SHALL list it without stats and with an entry chance of 0 and SHALL NOT fail, and an adventure SHALL treat a carried pet of such a species as no pet, as it already does.
+
+#### Scenario: The pet overview with a removed species
+
+- **GIVEN** a character with a carried pet whose species id is not in the content
+- **WHEN** the pet overview is requested
+- **THEN** the request succeeds and that pet is listed with null stats
+
+<!-- @trace
+source: drop-content-listing-specs
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - scripts/test-rules.tsv
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/DeliveryMissionContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - admin/src/content/items/itemsOfEveryShape.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/EquipmentDropTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - admin/src/content/skills/partSkills.ts
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/api/schema.ts
+  - admin/src/content/skills/skillsOfEveryShape.ts
+tests:
+  - tools/content-sheet/src/cli.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/jobTexts.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - tools/content-sheet/src/contentFile.test.ts
 -->

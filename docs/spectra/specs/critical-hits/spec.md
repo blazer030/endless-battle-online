@@ -35,7 +35,6 @@ The battle stage SHALL mark a critical hit only through its damage number, and S
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -43,7 +42,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -81,7 +79,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -194,7 +191,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -211,7 +207,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -258,7 +253,6 @@ The battle log SHALL use the word 暴擊 for a critical hit of the player, of a 
 source: pet-battle-revamp
 updated: 2026-12-15
 code:
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - backend/db/ddl/V000000039__drop_pet_ability_columns.sql
   - backend/openapi/EndlessBattle.Api_admin.json
   - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
@@ -266,7 +260,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - admin/src/api/schema.ts
   - frontend/src/game/battleEvents.ts
   - admin/src/content/monsters/monsterFormValues.ts
@@ -304,7 +297,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
   - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
   - backend/content/honour-shop.json
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - admin/src/content/monsters/MonsterVo.ts
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
@@ -417,7 +409,6 @@ code:
   - frontend/src/ui/adventure/useStageMarks.ts
   - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/api/adventureData.ts
   - tools/content-sheet/src/tables.ts
   - frontend/src/game/bagText.ts
@@ -434,7 +425,6 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - frontend/src/game/companions.test.ts
   - frontend/src/api/companionData.test.ts
-  - frontend/src/test/honourContent.ts
   - admin/src/content/monsters/MonsterConverter.test.ts
   - frontend/src/game/pets.test.ts
   - admin/src/content/monsters/MonsterListPage.test.tsx
@@ -496,7 +486,6 @@ code:
   - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
   - frontend/src/ui/create/art.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Battle/ElementTable.cs
   - frontend/src/assets/title/element-poison.webp
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs

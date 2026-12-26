@@ -710,7 +710,6 @@ code:
   - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
   - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
   - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
@@ -722,10 +721,8 @@ code:
   - backend/content/missions.json
   - admin/src/content/skills/SkillStrikeFields.tsx
   - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/content/job-skills.json
   - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/content/skills/SkillEffectFields.tsx
   - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
   - docs/art/prompts/demo/BattleGeminiToCodex.md
@@ -741,8 +738,6 @@ code:
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/content/encounters.json
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
   - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
@@ -751,7 +746,6 @@ code:
   - admin/src/content/skills/SkillConverter.ts
   - backend/openapi/EndlessBattle.Api.json
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
   - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
   - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs

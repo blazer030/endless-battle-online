@@ -74,16 +74,11 @@ source: monster-traits
 updated: 2026-12-26
 code:
   - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/balance-baseline/report.json
   - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Content/MonsterValueFormat.cs
-  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
-  - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
   - backend/content/monsters.json
   - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
 -->

@@ -99,7 +99,6 @@ code:
   - admin/src/content/world/PlaceListPage.tsx
   - frontend/src/api/worldData.ts
   - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - frontend/src/api/adventureData.ts
   - frontend/src/ui/adventure/AdventureMap.css
   - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
@@ -146,7 +145,6 @@ code:
   - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
   - backend/EndlessBattle.Domain/Items/ItemCategory.cs
   - frontend/src/assets/adventure/star-off.webp
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
   - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
   - backend/EndlessBattle.Domain/World/AreaStarRules.cs
   - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
@@ -224,7 +222,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
   - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
   - backend/EndlessBattle.Domain/World/AreaDefinition.cs
   - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
   - frontend/src/assets/adventure/star-next.webp
@@ -248,7 +245,6 @@ code:
   - admin/src/content/encounters/EncounterListPage.tsx
   - admin/src/content/monsters/MonsterVo.ts
   - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - frontend/src/ui/honour/testing.ts
   - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
   - backend/EndlessBattle.Domain/World/MonsterPool.cs

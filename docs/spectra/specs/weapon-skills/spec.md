@@ -65,7 +65,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
   - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - frontend/src/ui/BagScreen.tsx
@@ -78,7 +77,6 @@ code:
   - backend/content/skills.json
   - frontend/src/api/schema.ts
   - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
   - README.md
 tests:
   - frontend/src/test/fixtures.ts
@@ -150,7 +148,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
   - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - frontend/src/ui/BagScreen.tsx
@@ -163,7 +160,6 @@ code:
   - backend/content/skills.json
   - frontend/src/api/schema.ts
   - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
   - README.md
 tests:
   - frontend/src/test/fixtures.ts
@@ -228,7 +224,6 @@ code:
   - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
   - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - frontend/src/ui/BagScreen.tsx
@@ -241,7 +236,6 @@ code:
   - backend/content/skills.json
   - frontend/src/api/schema.ts
   - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
   - README.md
 tests:
   - frontend/src/test/fixtures.ts

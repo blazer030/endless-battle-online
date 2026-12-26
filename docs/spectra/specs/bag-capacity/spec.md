@@ -90,7 +90,6 @@ code:
   - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
   - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
   - backend/content/missions.json
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - frontend/src/api/schema.ts
   - frontend/src/ui/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
@@ -113,7 +112,6 @@ code:
   - frontend/src/api/characterData.ts
   - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/game/character.ts
   - backend/content/recipes.json
 tests:
@@ -209,7 +207,6 @@ code:
   - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
   - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
   - backend/content/missions.json
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - frontend/src/api/schema.ts
   - frontend/src/ui/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
@@ -232,7 +229,6 @@ code:
   - frontend/src/api/characterData.ts
   - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/game/character.ts
   - backend/content/recipes.json
 tests:
@@ -347,7 +343,6 @@ code:
   - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
   - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
   - backend/content/missions.json
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
   - frontend/src/api/schema.ts
   - frontend/src/ui/AdventureScreen.tsx
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
@@ -370,7 +365,6 @@ code:
   - frontend/src/api/characterData.ts
   - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
   - frontend/src/game/character.ts
   - backend/content/recipes.json
 tests:

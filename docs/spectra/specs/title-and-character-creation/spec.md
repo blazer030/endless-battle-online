@@ -151,7 +151,6 @@ code:
   - frontend/src/ui/title/TitleBackdrop.css
   - backend/content/skills.json
   - frontend/src/assets/title/sky-day.webp
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - frontend/src/assets/title/desk-edge.webp
   - frontend/src/ui/stage/StageFrame.css
   - frontend/src/assets/title/bookmark-bard.webp
@@ -295,7 +294,6 @@ code:
   - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
   - frontend/src/ui/create/art.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Battle/ElementTable.cs
   - frontend/src/assets/title/element-poison.webp
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
@@ -560,7 +558,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/Vitals.cs
   - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
@@ -591,7 +588,6 @@ code:
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
   - backend/EndlessBattle.Domain/Equipment/Loadout.cs
   - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
   - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
   - frontend/src/game/equipmentActivity.ts

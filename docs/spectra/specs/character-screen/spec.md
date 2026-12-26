@@ -175,11 +175,8 @@ code:
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/assets/content-manifest.json
@@ -188,7 +185,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/api/schema.ts
   - admin/src/content/jobs/JobConverter.ts
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -285,7 +281,6 @@ code:
   - frontend/src/ui/bag/testing.ts
   - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
   - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - backend/EndlessBattle.Tests/Support/TestSkills.cs
   - frontend/src/api/characterData.ts
   - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
@@ -319,10 +314,8 @@ code:
   - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
   - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
   - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
   - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Content/JobBonus.cs
   - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
   - backend/EndlessBattle.Tests/Support/SkillPreset.cs
@@ -333,7 +326,6 @@ code:
   - admin/src/api/report.ts
   - admin/src/content/jobs/jobCombatWeights.ts
   - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
   - backend/balance-baseline/report.json
   - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
@@ -483,11 +475,8 @@ code:
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/assets/content-manifest.json
@@ -496,7 +485,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/api/schema.ts
   - admin/src/content/jobs/JobConverter.ts
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -684,11 +672,8 @@ code:
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/assets/content-manifest.json
@@ -697,7 +682,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/api/schema.ts
   - admin/src/content/jobs/JobConverter.ts
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -817,7 +801,6 @@ code:
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
   - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - frontend/src/ui/character/JobList.tsx
   - frontend/src/ui/character/SkillsPage.tsx
   - frontend/src/ui/theme.css
@@ -827,7 +810,6 @@ code:
   - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/character/JobDetail.tsx
   - frontend/src/game/journalSlide.ts
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
   - frontend/src/game/inventory.ts
@@ -842,7 +824,6 @@ code:
   - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
   - frontend/src/game/jobPages.ts
   - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - backend/EndlessBattle.Domain/Content/JobDefinition.cs
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
   - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
@@ -855,7 +836,6 @@ code:
   - frontend/src/ui/character/useJournalSlide.ts
   - admin/src/content/jobs/JobFormModal.tsx
   - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/content/jobs.json
   - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
@@ -1025,11 +1005,8 @@ code:
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/assets/content-manifest.json
@@ -1038,7 +1015,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/api/schema.ts
   - admin/src/content/jobs/JobConverter.ts
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -1234,11 +1210,9 @@ code:
   - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
   - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
   - backend/openapi/EndlessBattle.Api.json
   - backend/EndlessBattle.Domain/Content/CombatWeights.cs
   - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - frontend/src/game/jobTexts.ts
   - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
   - admin/src/content/jobs/testData.ts
@@ -1248,8 +1222,6 @@ code:
   - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
@@ -1397,7 +1369,6 @@ code:
   - frontend/src/ui/character/SkillsPage.tsx
   - tools/assets/src/process.ts
   - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - frontend/src/assets/character/skill-disc-active.webp
   - frontend/src/ui/adventure/AdventureSkillSlot.css
   - frontend/src/game/skills.ts
@@ -1426,7 +1397,6 @@ code:
   - frontend/src/assets/character/skill-disc-passive.webp
   - frontend/src/ui/Mastery.css
   - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/api/schema.ts
   - backend/balance-baseline/report.json
@@ -1438,7 +1408,6 @@ code:
   - frontend/src/assets/content-manifest.json
   - frontend/src/ui/adventure/AdventureStatus.css
   - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
   - frontend/src/ui/adventure/testing.ts
   - frontend/src/ui/theme.css
   - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
@@ -1453,7 +1422,6 @@ code:
   - backend/EndlessBattle.Tests/TestContent/skills.json
   - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
   - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Domain/Battle/WogBattle.cs
   - backend/content/skills.json
   - frontend/src/game/battleEvents.ts
@@ -1610,11 +1578,8 @@ code:
   - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/testing.ts
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
   - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
   - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/assets/content-manifest.json
@@ -1623,7 +1588,6 @@ code:
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
   - frontend/src/api/inventoryData.ts
   - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
   - admin/src/api/schema.ts
   - admin/src/content/jobs/JobConverter.ts
   - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs

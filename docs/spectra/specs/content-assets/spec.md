@@ -138,7 +138,6 @@ code:
   - tools/assets/src/preview.ts
   - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
   - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
   - docs/art/prompts/demo/JobTierTwo.md
   - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
@@ -148,7 +147,6 @@ code:
   - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
   - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
   - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs

@@ -80,7 +80,6 @@ code:
   - frontend/src/ui/create/flavor.ts
   - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
   - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
   - backend/EndlessBattle.Application/Honour/HonourService.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
@@ -189,7 +188,6 @@ code:
   - admin/src/content/items/testData.ts
   - frontend/src/game/character.ts
   - backend/EndlessBattle.Domain/Progression/LevelUp.cs
-  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
   - frontend/src/game/stats.ts
   - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
   - frontend/src/game/pets.ts
@@ -197,7 +195,6 @@ code:
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
   - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
   - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
   - frontend/src/ui/bag/BagScreen.tsx
   - backend/EndlessBattle.Infrastructure/Persistence/EnhancementJson.cs
   - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
@@ -213,7 +210,6 @@ code:
   - frontend/src/game/errorText.ts
   - frontend/src/ui/create/CreateScreen.css
   - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
   - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
@@ -321,7 +317,6 @@ code:
   - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
   - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
   - frontend/src/ui/create/art.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
   - backend/EndlessBattle.Domain/Battle/ElementTable.cs
   - frontend/src/assets/title/element-poison.webp
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
