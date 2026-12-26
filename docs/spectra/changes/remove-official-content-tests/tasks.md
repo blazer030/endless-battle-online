@@ -1,0 +1,24 @@
+這個變更只動測試與測試規則，沒有產品行為變動。補測試照 TDD 一次一條；每一項結束時 `dotnet test`（或該專案的 `pnpm check`）全綠。新寫的測試一律用假資料（TestContent、Support 的輔助或測試內自建）。
+
+## 1. 後端 Content 資料夾
+
+- [ ] 1.1 盤點：`backend/EndlessBattle.Tests/Content/` 裡跑戰鬥或冒險模擬的測試檔（提案時查到 20 個：Assassin、Fighter、Knight、Mage、Minstrel、Priest、Swordsman、TierOneJob 的 SkillsTests，ElementalSwordsman 的 JobTests 與 SkillsBattleTests，Hexer、MagicKingdom、Tamer 的 SkillsBattleTests，TamerRevive、TamerSkillScenario，DoomKingdom、RestrictedZone、WildFrontier 的 SkillPartsTests，EquipmentDrops、MagicKingdomMonsters），逐個測試寫出它實際驗的規則（哪個技能零件、條件或結算行為）以及該規則現有的假資料測試在哪；列成清單回報主 session，沒有對應的標出來。這一項不刪檔
+- [ ] 1.2 補測試：1.1 標出沒有假資料測試的規則，各補一條用假資料的測試（放在該規則所屬的 Domain／Application 測試檔），補完即綠代表規則本來就對；若是紅的，停下來回報主 session [after: 1.1]
+- [ ] 1.3 刪除 `backend/EndlessBattle.Tests/Content/` 整個資料夾；資料夾外引用到它的型別一併處理；`dotnet test` 全綠 [after: 1.2]
+
+## 2. admin
+
+- [ ] 2.1 `SkillEffect.test.tsx`、`SkillStrike.test.tsx`、`ItemStoneRefineKey.test.tsx` 的「正式內容都能來回轉換」改成測試內自建的假資料，每一種效果、打擊、精鍊鍵的寫法至少一筆；刪 `admin/src/test/officialContent.ts`；`cd admin && pnpm check` 通過
+
+## 3. frontend
+
+- [ ] 3.1 `frontend/src/game/jobTexts.test.ts`、`frontend/src/ui/companions/HallPage.test.tsx`、`frontend/src/test/honourContent.ts`（與 `honour.test.ts`）手抄的正式內容改成自建的假資料；只在核對「文字與正式內容一致」的斷言刪掉，驗規則或顯示邏輯的留下；`cd frontend && pnpm check` 通過
+
+## 4. tools/content-sheet
+
+- [ ] 4.1 `cli.test.ts`、`tables.test.ts`、`contentFile.test.ts` 改成在暫存資料夾自建假的內容檔，不讀 repo 的 `backend/content`，不釘檔案數或正式內容的數值；匯出再匯入逐字相同、匯入被拒等行為的測試保留；`cd tools/content-sheet && pnpm check` 通過
+
+## 5. 測試規則與收尾
+
+- [ ] 5.1 `scripts/test-rules.tsv`：後端規則的例外只留 `Infrastructure/JsonGameContentTests.cs`；前端後台規則拿掉全部例外；新增一條 tools 的規則，擋下從測試讀 repo 的 `backend/content`（寫法以 4.1 改完前的讀法為準，並確認 `tools/assets` 現有測試不會被誤擋）；`./scripts/check-test-rules.sh` exit 0，並用 `--text` 各試一個會被擋的寫法 [after: 1.3, 2.1, 3.1, 4.1]
+- [ ] 5.2 `./scripts/check.sh` exit code 0 [after: 5.1]
