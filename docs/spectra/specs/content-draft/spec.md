@@ -3423,3 +3423,308 @@ A monster record's `healthPoints`, `manaPoints`, `physicalDamage`, `magicDamage`
 - **GIVEN** a monster whose `agility` is 2.7
 - **WHEN** the content is exported to a sheet and the sheet is imported back unchanged
 - **THEN** the monster's `agility` is 2.7 and the content files are unchanged
+
+---
+### Requirement: Reading an unreadable draft is refused, not a server error
+
+When a draft file holds a value its kind's record cannot represent, every admin read of that kind (the list and a single record) SHALL respond 409 with `reason` `invalidDraft` and a non-empty `error` carrying the parse or loader message. It SHALL NOT respond 500. `GET /admin/draft` SHALL keep reporting such a draft as `valid: false` with the message.
+
+#### Scenario: A skill with an unknown element
+
+- **GIVEN** a draft whose `skills.json` has a skill with `element` set to `Light`
+- **WHEN** the admin requests `GET /admin/content/skills`
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`
+
+#### Scenario: A single record of the same kind
+
+- **GIVEN** the same draft
+- **WHEN** the admin requests one skill by id
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`
+
+#### Scenario: A value of the wrong type
+
+- **GIVEN** a draft whose `jobs.json` has a job with `damage.stability` written as a string
+- **WHEN** the admin requests `GET /admin/content/jobs`
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`
+
+#### Scenario: A missing field
+
+- **GIVEN** a draft whose `missions.json` has a mission without `title`
+- **WHEN** the admin requests `GET /admin/content/missions`
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`
+
+#### Scenario: Other kinds stay readable
+
+- **GIVEN** the same draft
+- **WHEN** the admin requests `GET /admin/content/items`
+- **THEN** the response is 200 with the items
+
+
+<!-- @trace
+source: small-defects-batch
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - scripts/test-rules.tsv
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+tests:
+  - admin/src/content/shared/invalidDraft.test.tsx
+-->
+
+---
+### Requirement: Writing while the draft is unreadable is refused, not a server error
+
+When a write (create, update or delete) has to read a draft file that holds a value its kind's record cannot represent — the kind being written, or another kind a save check reads — the response SHALL be 409 with `reason` `invalidDraft` and a non-empty `error` carrying the parse or loader message. It SHALL NOT respond 500, and the draft files SHALL be left unchanged.
+
+#### Scenario: Writing the unreadable kind
+
+- **GIVEN** a draft whose `skills.json` has a skill with `element` set to `Light`
+- **WHEN** the admin updates or creates a skill
+- **THEN** each response is 409 with `reason` `invalidDraft` and a non-empty `error`, and `skills.json` in the draft is unchanged
+
+#### Scenario: Deleting from an unreadable kind
+
+- **GIVEN** a draft whose `encounters.json` holds a value an encounter record cannot represent
+- **WHEN** the admin deletes an encounter
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`, and `encounters.json` in the draft is unchanged
+
+#### Scenario: Another kind the check reads is unreadable
+
+- **GIVEN** the same draft
+- **WHEN** the admin saves a monster
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`
+
+
+<!-- @trace
+source: small-defects-batch
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - scripts/test-rules.tsv
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+tests:
+  - admin/src/content/shared/invalidDraft.test.tsx
+-->
+
+---
+### Requirement: Saving a job writes only the current damage keys
+
+Writing a job record SHALL write its `damage` with only the current keys (`physicalWeights`, `magicWeights`, `stability` and, when set, `normalAttack`). A removed key (`weights`, `physicalMultiplier`, `magicMultiplier`) present in the draft before the write SHALL NOT remain afterwards.
+
+#### Scenario: A draft job that still carries a removed key
+
+- **GIVEN** a draft job whose `damage` has `physicalWeights`, `magicWeights`, `stability` and also `weights`
+- **WHEN** the admin saves that job without changing any value
+- **THEN** the job's `damage` in the draft has no `weights`, and the draft loads as valid
+
+<!-- @trace
+source: small-defects-batch
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - scripts/test-rules.tsv
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+tests:
+  - admin/src/content/shared/invalidDraft.test.tsx
+-->
