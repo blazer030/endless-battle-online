@@ -190,14 +190,8 @@ public sealed class MissionService(
         return updated;
     }
 
-    private async Task<MissionBoardView> BoardAsync(Character character, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var records = await missions.ListAsync(character.Id, cancellationToken);
-        var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
-        var carried = (await pets.ListAsync(character.Id, cancellationToken)).FirstOrDefault(pet => pet.Carried);
-        var learned = await skillBook.ListAsync(character.Id, cancellationToken);
-        return MissionBoard.Build(character, content.AllMissions, records, Delivery.Owned(state.Bag), now, carried?.MonsterId, learned);
-    }
+    private Task<MissionBoardView> BoardAsync(Character character, DateTimeOffset now, CancellationToken cancellationToken) =>
+        MissionBoardReader.LoadAsync(missions, inventory, equipment, pets, skillBook, content, character, now, cancellationToken);
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
