@@ -650,7 +650,12 @@ export const skillsOfEveryShape = [
             source: "PhysicalDamage",
             percent: 2,
             damageType: "Physical",
-            modifiers: [{ kind: "AlwaysCritical" }],
+            modifiers: [
+              { kind: "AlwaysCritical" },
+              { kind: "AlwaysHit" },
+              { kind: "HitRate", amount: -5 },
+              { kind: "CriticalChance", amount: 6, chance: 50 },
+            ],
           },
           {
             source: "PhysicalDamage",

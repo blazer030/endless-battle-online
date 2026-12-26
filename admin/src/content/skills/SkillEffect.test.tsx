@@ -2,8 +2,16 @@ import { waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, findOption, visibleOptions } from "../../test/antd"
-import { readOfficialContent } from "../../test/officialContent"
-import { SkillConverter, type SkillDto } from "./SkillConverter"
+import {
+  chanceWeakening,
+  criticalChain,
+  delayedStrike,
+  lowHitPointsGuard,
+  manaShield,
+  petAssist,
+  petBond,
+} from "./partSkills"
+import { SkillConverter } from "./SkillConverter"
 import { skillFromValues, skillToValues } from "./skillFormValues"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
 import { skillsOfEveryShape } from "./skillsOfEveryShape"
@@ -303,22 +311,23 @@ describe("skill level effects of the ally parts", () => {
 })
 
 describe("skill level effects of the tier-one parts", () => {
-  // 規格「Setting a low-HP condition」：鐵壁第 5 級第二筆減傷的 HP 門檻 30 → 40，其他不變
-  it("sets the low-HP threshold of 鐵壁 and changes nothing else", async () => {
-    const wall = officialSkills().find((skill) => skill.id === "skill-702")!
-    const calls = renderSkillPage([wall])
-    const dialog = await openSkillEdit("skill-702")
+  // 規格「Setting a low-HP condition」：第 2 級第二筆減傷的 HP 門檻 30 → 40，其他不變
+  it("sets the low-HP threshold and changes nothing else", async () => {
+    const calls = renderSkillPage([lowHitPointsGuard], {
+      "PUT /admin/content/skills/skill-901": { exists: true, valid: true, error: null },
+    })
+    const dialog = await openSkillEdit("skill-901")
 
-    await userEvent.click(within(dialog).getByText("第 5 級"))
+    await userEvent.click(within(dialog).getByText("第 2 級"))
     const level = within(dialog).getByTestId("active-level")
     expect(within(level).getByLabelText("效果 2 HP 低於")).toHaveValue("30")
     await setNumber(level, "效果 2 HP 低於", "40")
     await saveSkill(dialog, calls)
 
-    const expected = structuredClone(wall) as unknown as {
+    const expected = structuredClone(lowHitPointsGuard) as unknown as {
       levels: { effects: Record<string, unknown>[] }[]
     }
-    expected.levels[4].effects[1].whileHitPointsBelow = 40
+    expected.levels[1].effects[1].whileHitPointsBelow = 40
     expect(lastSkillPut(calls)).toEqual(expected)
   })
 
@@ -1075,54 +1084,6 @@ describe("skill level effects of the assassin parts", () => {
 })
 
 // 內容檔的欄位轉成 API 的欄位，轉換規則獨立於 Converter：等級的兩個欄位改名、能力與基準的列舉字首大寫、補上關聯表
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-type FilePart = Record<string, unknown> & {
-  stat?: string
-  scaling?: { basis: string; ratio: number }[]
-}
-
-const partToApi = (part: FilePart) => ({
-  ...part,
-  ...(part.stat === undefined ? {} : { stat: capitalize(part.stat) }),
-  ...(part.scaling === undefined
-    ? {}
-    : { scaling: part.scaling.map((row) => ({ ...row, basis: capitalize(row.basis) })) }),
-})
-
-type FileLevel = {
-  level: number
-  money: number
-  cooldown: number
-  conditions: FilePart[]
-  costs: FilePart[]
-  effects: FilePart[]
-}
-
-type FileSkill = Omit<SkillDto, "levels" | "jobIds" | "prerequisite"> & {
-  levels: FileLevel[]
-  prerequisite?: SkillDto["prerequisite"]
-}
-
-function officialSkills(): SkillDto[] {
-  const { skills } = readOfficialContent("skills.json") as { skills: FileSkill[] }
-  const { jobSkills } = readOfficialContent("job-skills.json") as {
-    jobSkills: { jobId: string; skillId: string }[]
-  }
-  return skills.map((skill) => ({
-    ...skill,
-    prerequisite: skill.prerequisite ?? null,
-    jobIds: jobSkills.filter((row) => row.skillId === skill.id).map((row) => row.jobId),
-    levels: skill.levels.map(({ money, ...level }) => ({
-      ...level,
-      learningCost: money,
-      conditions: level.conditions.map(partToApi),
-      costs: level.costs.map(partToApi),
-      effects: level.effects.map(partToApi),
-    })),
-  })) as unknown as SkillDto[]
-}
-
 // 規格 admin-console「The skill form edits the bard parts」與 content-draft「Skill records carry the bard parts」
 describe("skill level effects of the bard parts", () => {
   const previewing = (expected: unknown[], text: string) => ({
@@ -1427,7 +1388,7 @@ describe("skill level effects of the bard parts", () => {
 })
 
 // 規格 admin-console「The skill form edits the mage parts」與 content-draft「Skill records carry the mage parts」：
-// 隕星、魔法連擊、魔力盾用正式內容；預覽由後台產生，這裡依送出的一級回文字或問題
+// 技能用假資料；預覽由後台產生，這裡依送出的一級回文字或問題
 describe("skill form of the mage parts", () => {
   type PreviewEffect = Record<string, unknown>
   type PreviewLevel = {
@@ -1438,8 +1399,7 @@ describe("skill form of the mage parts", () => {
   }
   type PreviewAnswer = string | { problem: string } | null
 
-  const mageIds = ["skill-607", "skill-741", "skill-742"]
-  const official = (id: string) => officialSkills().find((skill) => skill.id === id)!
+  const mageSkills = [delayedStrike, criticalChain, manaShield]
 
   // 認不得的一級回「其他」
   const previewRoute = (answer: (level: PreviewLevel) => PreviewAnswer) => ({
@@ -1454,18 +1414,15 @@ describe("skill form of the mage parts", () => {
   })
 
   const renderMage = (answer: (level: PreviewLevel) => PreviewAnswer = () => null) =>
-    renderSkillPage(
-      officialSkills().filter((skill) => mageIds.includes(skill.id)),
-      {
-        ...Object.fromEntries(
-          mageIds.map((id) => [
-            `PUT /admin/content/skills/${id}`,
-            { exists: true, valid: true, error: null },
-          ]),
-        ),
-        ...previewRoute(answer),
-      },
-    )
+    renderSkillPage(mageSkills, {
+      ...Object.fromEntries(
+        mageSkills.map((skill) => [
+          `PUT /admin/content/skills/${skill.id}`,
+          { exists: true, valid: true, error: null },
+        ]),
+      ),
+      ...previewRoute(answer),
+    })
 
   // 打開技能、切到那一級，回傳那一級的區塊（每一級都掛著，沒選到的只是隱藏）
   const openLevel = async (id: string, level: number) => {
@@ -1478,9 +1435,6 @@ describe("skill form of the mage parts", () => {
 
   const expectPreview = (level: HTMLElement, text: string) =>
     waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
-
-  const effectNumber = (id: string, level: number, kind: string) =>
-    official(id).levels[level - 1]!.effects.findIndex((effect) => effect.kind === kind) + 1
 
   const hasEffect = (level: PreviewLevel, expected: PreviewEffect) =>
     level.effects.some((effect) =>
@@ -1498,10 +1452,10 @@ describe("skill form of the mage parts", () => {
     )
 
   // 規格「Lengthen the delay of 隕星」
-  it("lengthens the delay of 隕星 and previews the text", async () => {
-    const text = "3 回合後造成 400% 魔法傷害、任一下暴擊後 冷卻縮短 50%"
+  it("lengthens the delay and previews the text", async () => {
+    const text = "3 回合後造成 300% 魔法傷害、任一下暴擊後 冷卻縮短 50%"
     const calls = renderMage((level) => (level.strikeDelayRounds === 3 ? text : null))
-    const { dialog, level } = await openLevel("skill-607", 1)
+    const { dialog, level } = await openLevel("skill-911", 1)
 
     expect(within(level).getByLabelText("延後回合")).toHaveValue("2")
     await setNumber(level, "延後回合", "3")
@@ -1513,7 +1467,7 @@ describe("skill form of the mage parts", () => {
 
   it("sends no delay when it is cleared", async () => {
     const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-607", 1)
+    const { dialog, level } = await openLevel("skill-911", 1)
 
     await userEvent.clear(within(level).getByLabelText("延後回合"))
     await saveSkill(dialog, calls)
@@ -1522,19 +1476,18 @@ describe("skill form of the mage parts", () => {
   })
 
   // 規格「Change the SP share of 魔力盾」
-  it("changes the SP share of 魔力盾 and previews the text", async () => {
-    const share = effectNumber("skill-742", 10, "DamageToSkillPoints")
+  it("changes the SP share and previews the text", async () => {
     const text = "受到的傷害 40% 改扣 SP，4 回合"
     const calls = renderMage((level) =>
       hasEffect(level, { kind: "DamageToSkillPoints", percent: 40 }) ? text : null,
     )
-    const { dialog, level } = await openLevel("skill-742", 10)
+    const { dialog, level } = await openLevel("skill-913", 2)
 
-    await setNumber(level, `效果 ${share} 百分比`, "40")
+    await setNumber(level, "效果 2 百分比", "40")
 
     await expectPreview(level, text)
     await saveSkill(dialog, calls)
-    expect(lastSkillPut(calls).levels[9]!.effects[share - 1]).toEqual({
+    expect(lastSkillPut(calls).levels[1]!.effects[1]).toEqual({
       kind: "DamageToSkillPoints",
       percent: 40,
       rounds: 4,
@@ -1571,10 +1524,10 @@ describe("skill form of the mage parts", () => {
   })
 
   // 規格「Make an entry wait for critical hits」
-  it("shows the second entry of 魔法連擊 waiting for critical hits and previews the sentence", async () => {
-    const text = "造成 4 次 75% 魔法傷害，全部暴擊後再造成 75% 魔法傷害、自己魔法暴擊 +25%，1 回合"
+  it("shows the second entry waiting for critical hits and previews the sentence", async () => {
+    const text = "造成 3 次 60% 魔法傷害，全部暴擊後再造成 60% 魔法傷害"
     renderMage((level) => (level.strikes?.[1]?.when === "AllPreviousStrikesCritical" ? text : null))
-    const { level } = await openLevel("skill-741", 10)
+    const { level } = await openLevel("skill-912", 1)
     const second = within(level).getByRole("group", { name: "出手 2" })
 
     expect(
@@ -1608,10 +1561,10 @@ describe("skill form of the mage parts", () => {
 
   // 規格「Open and save without a change」：送出的和讀到的相同，預覽和打開時相同
   it.each([
-    ["skill-607", 1],
-    ["skill-742", 10],
+    ["skill-911", 1],
+    ["skill-913", 2],
   ])("saves %s unchanged", async (id, levelNumber) => {
-    const read = official(id)
+    const read = mageSkills.find((skill) => skill.id === id)!
     const calls = renderMage((level) =>
       canonical(level) === canonical(read.levels[levelNumber - 1]) ? "原本的文字" : null,
     )
@@ -1626,7 +1579,7 @@ describe("skill form of the mage parts", () => {
   it.each([
     [
       "a delay of 11",
-      "skill-607",
+      "skill-911",
       1,
       async (level: HTMLElement) => setNumber(level, "延後回合", "11"),
       (level: PreviewLevel) => level.strikeDelayRounds === 11,
@@ -1634,7 +1587,7 @@ describe("skill form of the mage parts", () => {
     ],
     [
       "a cooldown of 1 under a delay of 2",
-      "skill-607",
+      "skill-911",
       1,
       async (level: HTMLElement) => setNumber(level, "冷卻", "1"),
       (level: PreviewLevel) => level.cooldown === 1 && level.strikeDelayRounds === 2,
@@ -1642,20 +1595,15 @@ describe("skill form of the mage parts", () => {
     ],
     [
       "an SP share of 100",
-      "skill-742",
-      10,
-      async (level: HTMLElement) =>
-        setNumber(
-          level,
-          `效果 ${effectNumber("skill-742", 10, "DamageToSkillPoints")} 百分比`,
-          "100",
-        ),
+      "skill-913",
+      2,
+      async (level: HTMLElement) => setNumber(level, "效果 2 百分比", "100"),
       (level: PreviewLevel) => hasEffect(level, { kind: "DamageToSkillPoints", percent: 100 }),
-      "第 10 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99",
+      "第 2 級的 DamageToSkillPoints 的 percent 必須大於 0、最多 99",
     ],
     [
       "the same armor",
-      "skill-742",
+      "skill-913",
       1,
       async (level: HTMLElement) =>
         chooseOption(within(level).getByRole("combobox", { name: "效果 1 護甲" }), "物理護甲"),
@@ -1665,7 +1613,7 @@ describe("skill form of the mage parts", () => {
     ],
     [
       "a shortened cooldown without a timing",
-      "skill-607",
+      "skill-911",
       1,
       async (level: HTMLElement) =>
         chooseOption(within(level).getByRole("combobox", { name: "效果 1 生效時機" }), "發動時"),
@@ -1685,7 +1633,7 @@ describe("skill form of the mage parts", () => {
   // 規格「Changing the kind drops the old fields」
   it("drops the armor fields after changing the kind", async () => {
     const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-742", 1)
+    const { dialog, level } = await openLevel("skill-913", 1)
 
     await chooseOption(within(level).getByRole("combobox", { name: "效果 1 種類" }), "傷害改扣 SP")
     await setNumber(level, "效果 1 百分比", "40")
@@ -1700,15 +1648,14 @@ describe("skill form of the mage parts", () => {
 
   // 整數欄位存成整數；改扣 SP 的百分比可以有小數
   it("keeps decimals only in the SP share", async () => {
-    const share = effectNumber("skill-742", 10, "DamageToSkillPoints")
     const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-742", 10)
+    const { dialog, level } = await openLevel("skill-913", 2)
 
-    await setNumber(level, `效果 ${share} 百分比`, "40.5")
-    await setNumber(level, `效果 ${share} 回合`, "3.6")
+    await setNumber(level, "效果 2 百分比", "40.5")
+    await setNumber(level, "效果 2 回合", "3.6")
     await saveSkill(dialog, calls)
 
-    expect(lastSkillPut(calls).levels[9]!.effects[share - 1]).toEqual({
+    expect(lastSkillPut(calls).levels[1]!.effects[1]).toEqual({
       kind: "DamageToSkillPoints",
       percent: 40.5,
       rounds: 4,
@@ -1717,7 +1664,7 @@ describe("skill form of the mage parts", () => {
 
   it("sends whole numbers for the delay and the shortened cooldown", async () => {
     const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-607", 1)
+    const { dialog, level } = await openLevel("skill-911", 1)
 
     await setNumber(level, "延後回合", "2.6")
     await setNumber(level, "效果 1 百分比", "30.4")
@@ -2063,39 +2010,36 @@ describe("skill level effects of the hexer parts", () => {
     expect(visibleOptions()).not.toContain("強化持續傷害")
   })
 
-  // 規格 admin-console「Change the skill chance of 虛弱印記」：skill-802 第 10 級的技能發動機率改成 −40%，存檔與預覽都照新的數字
-  it("ChangesTheSkillChanceOf虛弱印記", async () => {
+  // 規格 admin-console「Change the skill chance of 虛弱印記」：第 2 級的技能發動機率改成 −40%，存檔與預覽都照新的數字
+  it("ChangesTheSkillChance", async () => {
     const weakened = {
       kind: "StatChange",
       target: "Opponent",
       stat: "SkillActivationChance",
       percent: -40,
-      rounds: 5,
+      rounds: 2,
     }
-    const text = "對手技能發動機率 -40%，5 回合"
-    const calls = renderSkillPage(
-      officialSkills().filter((skill) => skill.id === "skill-802"),
-      {
-        "PUT /admin/content/skills/skill-802": saved,
-        "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
-          effects: body.level.effects.some(
-            (effect) => JSON.stringify(effect) === JSON.stringify(weakened),
-          )
-            ? text
-            : "其他",
-          problem: null,
-        }),
-      },
-    )
-    const dialog = await openSkillEdit("skill-802")
-    await userEvent.click(within(dialog).getByText("第 10 級"))
+    const text = "對手技能發動機率 -40%，2 回合"
+    const calls = renderSkillPage([chanceWeakening], {
+      "PUT /admin/content/skills/skill-904": saved,
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects: body.level.effects.some(
+          (effect) => JSON.stringify(effect) === JSON.stringify(weakened),
+        )
+          ? text
+          : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit("skill-904")
+    await userEvent.click(within(dialog).getByText("第 2 級"))
     const level = within(dialog).getByTestId("active-level")
 
-    await setNumber(level, "效果 4 百分比", "-40")
+    await setNumber(level, "效果 2 百分比", "-40")
 
     await waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
     await saveSkill(dialog, calls)
-    expect(lastSkillPut(calls).levels[9]!.effects[3]).toEqual(weakened)
+    expect(lastSkillPut(calls).levels[1]!.effects[1]).toEqual(weakened)
   })
 
   // 同一條需求：技能發動機率只能用百分比、不能累加（與載入時相同）
@@ -2171,7 +2115,7 @@ describe("skill level effects of the hexer parts", () => {
 
 describe("skill level effects of the tamer parts", () => {
   const saved = { exists: true, valid: true, error: null }
-  const tamerIds = ["skill-781", "skill-782", "skill-783"]
+  const tamerSkills = [petAssist, petBond]
   const previewing = (match: (effects: Record<string, unknown>[]) => boolean, text: string) => ({
     "POST /admin/content/skills/preview": (body: {
       level: { effects: Record<string, unknown>[] }
@@ -2181,13 +2125,12 @@ describe("skill level effects of the tamer parts", () => {
     }),
   })
   const renderTamer = (route: Record<string, unknown> = {}) =>
-    renderSkillPage(
-      officialSkills().filter((skill) => tamerIds.includes(skill.id)),
-      {
-        ...Object.fromEntries(tamerIds.map((id) => [`PUT /admin/content/skills/${id}`, saved])),
-        ...route,
-      },
-    )
+    renderSkillPage(tamerSkills, {
+      ...Object.fromEntries(
+        tamerSkills.map((skill) => [`PUT /admin/content/skills/${skill.id}`, saved]),
+      ),
+      ...route,
+    })
   const openLevel = async (id: string, level: number) => {
     const dialog = await openSkillEdit(id)
     if (level > 1) {
@@ -2265,11 +2208,11 @@ describe("skill level effects of the tamer parts", () => {
   })
 
   // 規格 admin-console「Raise the pet's damage of 默契」
-  it("raises the pet's damage of 默契 and previews the text", async () => {
+  it("raises the pet's damage and previews the text", async () => {
     const raised = (effects: Record<string, unknown>[]) =>
       effects.every((effect) => effect.target === "Pet" && effect.percent === 12)
     const calls = renderTamer(previewing(raised, "寵物物理傷害 +12%、寵物魔法傷害 +12%"))
-    const { dialog, level } = await openLevel("skill-783", 1)
+    const { dialog, level } = await openLevel("skill-922", 1)
 
     await setNumber(level, "效果 1 百分比", "12")
     await setNumber(level, "效果 2 百分比", "12")
@@ -2285,13 +2228,13 @@ describe("skill level effects of the tamer parts", () => {
   })
 
   // 規格 admin-console「Add the bonus to 夾擊」
-  it("adds the bonus to 夾擊 and previews the text", async () => {
+  it("adds the bonus to a pet assist and previews the text", async () => {
     const bonus = { petHitPointsAbove: 50, percent: 30 }
-    const text = "寵物補一下 116%（必定命中、寵物 HP 高於 50% 時傷害 +30%）"
+    const text = "寵物補一下 60%（必定命中、寵物 HP 高於 50% 時傷害 +30%）"
     const calls = renderTamer(
       previewing((effects) => JSON.stringify(effects[0]?.bonus) === JSON.stringify(bonus), text),
     )
-    const { dialog, level } = await openLevel("skill-781", 9)
+    const { dialog, level } = await openLevel("skill-921", 1)
 
     await setNumber(level, "效果 1 加成寵物 HP 高於", "50")
     await setNumber(level, "效果 1 加成百分比", "30")
@@ -2302,26 +2245,26 @@ describe("skill level effects of the tamer parts", () => {
       ),
     )
     await saveSkill(dialog, calls)
-    expect(lastSkillPut(calls).levels[8]!.effects[0]).toEqual({
+    expect(lastSkillPut(calls).levels[0]!.effects[0]).toEqual({
       kind: "PetAssist",
-      percent: 116,
+      percent: 60,
       alwaysHit: true,
       bonus,
       rounds: 0,
     })
   })
 
-  it("drops the bonus of 夾擊 when it is cleared", async () => {
+  it("drops the bonus of a pet assist when it is cleared", async () => {
     const calls = renderTamer()
-    const { dialog, level } = await openLevel("skill-781", 10)
+    const { dialog, level } = await openLevel("skill-921", 2)
 
     await userEvent.clear(within(level).getByLabelText("效果 1 加成寵物 HP 高於"))
     await userEvent.clear(within(level).getByLabelText("效果 1 加成百分比"))
     await saveSkill(dialog, calls)
 
-    expect(lastSkillPut(calls).levels[9]!.effects[0]).toEqual({
+    expect(lastSkillPut(calls).levels[1]!.effects[0]).toEqual({
       kind: "PetAssist",
-      percent: 120,
+      percent: 65,
       alwaysHit: true,
       rounds: 0,
     })

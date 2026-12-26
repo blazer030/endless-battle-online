@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
-import { readOfficialContent } from "../../test/officialContent"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
+import { layeredPoison, twoSidedSlash } from "./partSkills"
 import { SkillConverter, type SkillDto } from "./SkillConverter"
 import { skillFromValues, skillToValues } from "./skillFormValues"
 import { skillDto, skillLevel } from "./testData"
@@ -45,23 +45,6 @@ const setNumber = async (scope: HTMLElement, label: string, value: string) => {
   const input = within(scope).getByLabelText(label)
   await userEvent.clear(input)
   await userEvent.type(input, value)
-}
-
-// 正式內容的一個技能：file 是內容檔裡的樣子，released 是後台讀到的樣子（沒有前置、不掛職業）
-const releasedSkill = (id: string) => {
-  const { skills } = readOfficialContent("skills.json") as {
-    skills: (Omit<SkillDto, "levels" | "jobIds" | "prerequisite"> & {
-      levels: (Omit<SkillDto["levels"][number], "learningCost"> & { money: number })[]
-    })[]
-  }
-  const file = skills.find((skill) => skill.id === id)!
-  const released: SkillDto = {
-    ...file,
-    prerequisite: null,
-    jobIds: [],
-    levels: file.levels.map(({ money, ...level }) => ({ ...level, learningCost: money })),
-  }
-  return { file, released }
 }
 
 describe("skill level strikes", () => {
@@ -661,23 +644,22 @@ describe("skill level strikes of the tier-one parts", () => {
     expect(within(reopened).getByLabelText("魔法倍率")).toHaveValue("120")
   })
 
-  // 規格 content-draft「A two-sided strike round-trips」：正式內容的元素斬在 StrictMode 下（開發時 admin 的跑法）打開，
+  // 規格 content-draft「A two-sided strike round-trips」：兩面出手的技能在 StrictMode 下（開發時 admin 的跑法）打開，
   // 兩個倍率都在，原樣存回的出手不變
-  it("SkillForm_KeepsTheReleasedTwoSidedStrikesUnderStrictMode", async () => {
-    const { file, released } = releasedSkill("skill-791")
+  it("SkillForm_KeepsTheTwoSidedStrikesUnderStrictMode", async () => {
     const calls = renderSkillPage(
-      [released],
-      { "PUT /admin/content/skills/skill-791": { exists: true, valid: true, error: null } },
+      [twoSidedSlash],
+      { "PUT /admin/content/skills/skill-902": { exists: true, valid: true, error: null } },
       { strictMode: true },
     )
-    const dialog = await openSkillEdit("skill-791")
+    const dialog = await openSkillEdit("skill-902")
     const first = entry(activeLevel(dialog), 1)
 
-    expect(within(first).getByLabelText("物理倍率")).toHaveValue("90")
-    expect(within(first).getByLabelText("魔法倍率")).toHaveValue("90")
+    expect(within(first).getByLabelText("物理倍率")).toHaveValue("70")
+    expect(within(first).getByLabelText("魔法倍率")).toHaveValue("85")
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels.map((level) => level.strikes)).toEqual(
-      file.levels.map((level) => level.strikes),
+      twoSidedSlash.levels.map((level) => level.strikes),
     )
   })
 
@@ -874,15 +856,15 @@ describe("skill strikes of the hexer parts", () => {
   const saved = { exists: true, valid: true, error: null }
   const layered = {
     kind: "DamageOverTime",
-    scaling: [{ basis: "MagicDamage", ratio: 0.1 }],
-    rounds: 4,
+    scaling: [{ basis: "MagicDamage", ratio: 0.2 }],
+    rounds: 3,
   }
 
-  // 規格 admin-console「Raise the layer limit of 施毒」：skill-801 第 1 級的層數上限 5 改 6，存檔的效果與預覽都照新的上限
-  it("RaisesTheLayerLimitOf施毒", async () => {
-    const text = "命中後 每層每回合造成 魔法傷害×10% 傷害，4 回合（每次 1 層，最多 6 層）"
-    const calls = renderSkillPage([releasedSkill("skill-801").released], {
-      "PUT /admin/content/skills/skill-801": saved,
+  // 規格 admin-console「Raise the layer limit of 施毒」：第 1 級的層數上限 5 改 6，存檔的效果與預覽都照新的上限
+  it("RaisesTheLayerLimit", async () => {
+    const text = "命中後 每層每回合造成 魔法傷害×20% 傷害，3 回合（每次 1 層，最多 6 層）"
+    const calls = renderSkillPage([layeredPoison], {
+      "PUT /admin/content/skills/skill-903": saved,
       "POST /admin/content/skills/preview": (body: {
         level: { strikes?: { onHit?: { layers?: { maximum: number } }[] }[] }
       }) => ({
@@ -890,7 +872,7 @@ describe("skill strikes of the hexer parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit("skill-801")
+    const dialog = await openSkillEdit("skill-903")
     const level = activeLevel(dialog)
 
     await setNumber(entry(level, 1), "命中後效果 1 層數上限", "6")
@@ -923,22 +905,21 @@ describe("skill strikes of the hexer parts", () => {
     expect(lastSkillPut(calls).levels[0]!.strikes![0]!.onHit).toEqual([layered])
   })
 
-  // 後台在 StrictMode 下（開發時 admin 的跑法）打開正式的 skill-801：layers 兩個數字都在，原樣存回的出手和內容檔相同
-  it("SkillForm_KeepsTheReleasedLayersUnderStrictMode", async () => {
-    const { file, released } = releasedSkill("skill-801")
+  // 後台在 StrictMode 下（開發時 admin 的跑法）打開疊層的技能：layers 兩個數字都在，原樣存回的出手和讀到的相同
+  it("SkillForm_KeepsTheLayersUnderStrictMode", async () => {
     const calls = renderSkillPage(
-      [released],
-      { "PUT /admin/content/skills/skill-801": saved },
+      [layeredPoison],
+      { "PUT /admin/content/skills/skill-903": saved },
       { strictMode: true },
     )
-    const dialog = await openSkillEdit("skill-801")
+    const dialog = await openSkillEdit("skill-903")
     const first = entry(activeLevel(dialog), 1)
 
     expect(within(first).getByLabelText("命中後效果 1 每次層數")).toHaveValue("1")
     expect(within(first).getByLabelText("命中後效果 1 層數上限")).toHaveValue("5")
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels.map((level) => level.strikes)).toEqual(
-      file.levels.map((level) => level.strikes),
+      layeredPoison.levels.map((level) => level.strikes),
     )
   })
 })

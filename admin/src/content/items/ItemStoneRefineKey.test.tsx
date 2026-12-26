@@ -2,8 +2,7 @@ import { within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption } from "../../test/antd"
-import { readOfficialContent } from "../../test/officialContent"
-import { ItemConverter, type ItemDto } from "./ItemConverter"
+import { ItemConverter } from "./ItemConverter"
 import { itemFromValues, itemToValues } from "./itemFormValues"
 import {
   lastItemBody,
@@ -12,6 +11,7 @@ import {
   renderItemPage,
   saveItem,
 } from "../../test/itemTestPage"
+import { itemsOfEveryShape } from "./itemsOfEveryShape"
 import { itemDto, items, stats } from "./testData"
 
 afterEach(() => {
@@ -175,117 +175,21 @@ describe("ItemFormModal materials and medals", () => {
   })
 })
 
-// 內容檔的欄位轉成 API 的欄位；轉換規則獨立於 Converter
-type FileRecord = Record<string, unknown>
-
-const fileStatNames: Record<string, string> = {
-  strength: "strength",
-  intelligence: "intelligence",
-  agility: "agility",
-  spirit: "spirit",
-  physicalAttack: "physicalAttack",
-  magicAttack: "magicAttack",
-  physicalArmor: "physicalArmor",
-  magicArmor: "magicArmor",
-  maxHealthPoints: "maxHealthPoints",
-}
-
-const statsFromFile = (values: unknown) =>
-  values === undefined
-    ? undefined
-    : stats(
-        Object.fromEntries(
-          Object.entries(values as FileRecord).map(([key, value]) => [fileStatNames[key], value]),
-        ),
-      )
-
-function requiresFromFile(values: unknown) {
-  if (values === undefined) {
-    return undefined
-  }
-  const file = values as FileRecord
-  return {
-    strength: file.strength ?? 0,
-    intelligence: file.intelligence ?? 0,
-    agility: file.agility ?? 0,
-    spirit: file.spirit ?? 0,
-  }
-}
-
-function refineFromFile(values: unknown) {
-  if (values === undefined) {
-    return undefined
-  }
-  const { level, kind, ...ranges } = values as FileRecord
-  return {
-    level,
-    kind,
-    ...Object.fromEntries(
-      Object.entries(ranges).map(([key, range]) => {
-        const [minimum, maximum] = range as number[]
-        return [fileStatNames[key], { minimum, maximum }]
-      }),
-    ),
-  }
-}
-
-function itemFromFile(file: FileRecord): ItemDto {
-  const stone = file.stone as FileRecord | undefined
-  const skill = file.weaponSkill as FileRecord | undefined
-  const dto = {
-    id: file.id,
-    name: file.name,
-    category: file.category,
-    consumableKind: file.consumable,
-    bonus: statsFromFile(file.bonus),
-    supplyHitPoints: file.supplyHealthPoints,
-    supplySkillPoints: file.supplyManaPoints,
-    amount: file.amount,
-    requires: requiresFromFile(file.requires),
-    holes: file.holes,
-    refineMax: file.refineMax,
-    price: file.price,
-    shopLevel: file.shopLevel,
-    shopSellable: file.shopSellable,
-    bound: file.bound === true,
-    refine: refineFromFile(file.refine),
-    stone: stone && {
-      random: stone.random,
-      fixed: statsFromFile(stone.fixed),
-      minimum: statsFromFile(stone.min),
-      maximum: statsFromFile(stone.max),
-      boxClass: stone.boxClass,
-    },
-    elixir: file.elixir,
-    weaponSkill: skill && {
-      skillId: skill.skillId,
-      level: skill.level,
-      activationRate: skill.rate,
-    },
-  }
-  return JSON.parse(JSON.stringify(dto)) as ItemDto
-}
-
-describe("official item content", () => {
-  const officialItems = () =>
-    (readOfficialContent("items.json") as { items: FileRecord[] }).items.map(itemFromFile)
-
-  it("goes through the converter unchanged for every item", () => {
-    const dtos = officialItems()
-
-    expect(dtos).not.toHaveLength(0)
-    for (const dto of dtos) {
+// 每種欄位組合都來回一次；用假資料，不讀正式內容
+describe("item round trips", () => {
+  it.each(itemsOfEveryShape.map((dto) => [dto.name, dto] as const))(
+    "goes through the converter unchanged: %s",
+    (_name, dto) => {
       expect(JSON.parse(JSON.stringify(ItemConverter.toDto(ItemConverter.toVo(dto))))).toEqual(dto)
-    }
-  })
+    },
+  )
 
-  it("goes through the form values unchanged for every item", () => {
-    for (const dto of officialItems()) {
-      const vo = ItemConverter.toVo(dto)
+  it.each(itemsOfEveryShape.map((dto) => [dto.name, dto] as const))(
+    "goes through the form values unchanged: %s",
+    (_name, dto) => {
+      const values = itemToValues(ItemConverter.toVo(dto))
 
-      expect(
-        JSON.parse(JSON.stringify(ItemConverter.toDto(itemFromValues(itemToValues(vo))))),
-      ).toEqual(dto)
-    }
-  })
+      expect(JSON.parse(JSON.stringify(ItemConverter.toDto(itemFromValues(values))))).toEqual(dto)
+    },
+  )
 })
