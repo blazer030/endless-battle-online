@@ -7,7 +7,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 新手安全規則：起始子地區的每隻非任務怪，最大單擊都不能超過最弱新角色 HP 的一半
+// 新手安全規則：起始子地區的每隻非任務怪，在那裡遇得到的最高等級，最大單擊都不能超過最弱新角色 HP 的一半
 public class BalanceTests
 {
     private const int FarthestRoll = 100;
@@ -63,13 +63,12 @@ public class BalanceTests
             Content.StartingPlaceId,
             Content.StartingSubPlace,
             FarthestRoll)
-            .Select(candidate => candidate.Monster)
-            .Where(monster => monster.MissionId is null)
+            .Where(candidate => candidate.Monster.MissionId is null)
             .ToList();
         Assert.NotEmpty(candidates);
 
         var tooStrong = candidates
-            .Select(monster => (monster.Id, Hit: HighestSingleHit(monster, reference)))
+            .Select(candidate => (candidate.Monster.Id, Hit: HighestSingleHit(candidate.Monster.AtLevel(candidate.MaximumLevel), reference)))
             .Where(entry => entry.Hit > reference.MaxHealthPoints / 2)
             .Select(entry => $"{entry.Id} 最大單擊 {entry.Hit}")
             .ToList();

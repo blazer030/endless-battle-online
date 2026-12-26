@@ -133,25 +133,11 @@ public class MagicKingdomMonstersTests
         Assert.All(monsters, monster => Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable)));
     }
 
-    // 規格「Level 1 values are well formed」：數值本身是內容，這裡只看格式；沒寫的戰鬥值（含穩定度、穿甲）都由程式算
+    // 規格「Level 1 values are well formed」：數值本身是內容，這裡只看格式；沒寫的戰鬥值都由程式算
     [Theory]
     [MemberData(nameof(Places))]
     public void Level1Values_AreWellFormed(int placeId) =>
-        Assert.All(RedesignedMonstersOf(placeId), monster =>
-        {
-            Assert.All([monster.HealthPoints, monster.ManaPoints, monster.Experience, monster.Money], value =>
-            {
-                Assert.True(value > 0);
-                Assert.Equal(decimal.Truncate(value), value);
-            });
-            Assert.All(
-                [monster.Attack, monster.MagicAttack, monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit],
-                value => Assert.Equal(Math.Round(value, 1), value));
-            Assert.All(new[] { monster.Hit, monster.Evasion, monster.PhysicalCritical }.OfType<decimal>(), value => Assert.Equal(decimal.Truncate(value), value));
-            Assert.All([
-                monster.MagicCritical, monster.PhysicalCriticalResistance, monster.MagicCriticalResistance,
-                monster.MagicResistance, monster.StatusResistance, monster.Stability, monster.ArmorPenetration], Assert.Null);
-        });
+        Assert.All(RedesignedMonstersOf(placeId), MonsterValueFormat.AssertWellFormed);
 
     // 規格「Levels per sub-place」：分區 k 是基準＋k−1 到基準＋k，相鄰分區重疊一級
     [Theory]

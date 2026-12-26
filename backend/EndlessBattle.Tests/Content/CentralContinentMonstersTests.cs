@@ -119,31 +119,19 @@ public class CentralContinentMonstersTests
 
     private static List<MonsterDefinition> RedesignedMonstersOf(int placeId)
     {
-        var ids = Lines(CentralContinentTables.Places[placeId].Values).Select(line => line.Split(' ')[0]).ToHashSet();
+        var ids = Lines(CentralContinentTables.Places[placeId].Encounters).Select(line => line.Split(' ')[^1]).ToHashSet();
         return [.. Content.AllMonsters.Where(monster => ids.Contains(monster.Id))];
     }
 
-    private static string Written(decimal? value) => value?.ToString() ?? "—";
-
-    // 規格「the 43 monsters」「values」：沒寫的戰鬥值（含穩定度、穿甲、可否孵化）都由程式算；一般怪不寫稀有度
+    // 規格「Level 1 values of the central continent monsters」：數值本身是內容，這裡只看格式；沒寫的戰鬥值都由程式算
     [Theory]
     [MemberData(nameof(Places))]
-    public void Monsters_HaveTheSpecValues(int placeId)
-    {
-        var monsters = RedesignedMonstersOf(placeId);
-
-        Assert.Equal(Lines(CentralContinentTables.Places[placeId].Values), monsters.Select(monster => string.Join(' ',
-            monster.Id, monster.Name, monster.Element, monster.HealthPoints, monster.ManaPoints, monster.Attack, monster.MagicAttack,
-            monster.Defense, monster.MagicDefense, monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit,
-            Written(monster.Evasion), Written(monster.PhysicalCritical), monster.Meet, monster.Experience, monster.Money)));
-        Assert.All(monsters, monster =>
+    public void Level1Values_AreWellFormed(int placeId) =>
+        Assert.All(RedesignedMonstersOf(placeId), monster =>
         {
             Assert.Equal((null, false, null), (monster.MissionId, monster.Npc, monster.StatedHatchable));
-            Assert.All([
-                monster.Hit, monster.MagicCritical, monster.PhysicalCriticalResistance, monster.MagicCriticalResistance,
-                monster.MagicResistance, monster.StatusResistance, monster.Stability, monster.ArmorPenetration], Assert.Null);
+            MonsterValueFormat.AssertWellFormed(monster);
         });
-    }
 
     // 規格「the 62 rows」：新怪物的遭遇列只有這些，別的地點沒有
     [Theory]
