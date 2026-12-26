@@ -60,6 +60,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
   - `src/motion/timings.ts` — 動畫時長、輪詢間隔等常數。
   - `src/render` — Pixi 繪製（翻書、帳簿、立繪）、內容圖查找（`contentAssets.ts`）與用色（`palette.ts`）。
   - `src/ui` — React 畫面與 `theme.css`。
+  - `src/ui/kit` — 共用元件（按鈕、頂列、面板、分頁、標籤、滑桿、對話框等），新頁面與改版頁面用這裡的；`pnpm storybook` 可以逐個看。
   - `src/test/setup.ts` — Vitest＋Testing Library 設定。
 - `admin` — 內容後台，Vite + React + TypeScript + Refine + Ant Design，pnpm 管理；獨立專案，不與 `frontend` 共用套件。
 - `tools/assets` — 圖片匯入工具（TypeScript、sharp），pnpm 管理；獨立專案。內容圖轉檔、上傳 R2、維護清單，見 `docs/art/README.md`。
@@ -90,6 +91,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
    - 頁面底色變數：`--bg-top`、`--bg-bottom`、`--text`（`body` 的底色與文字）、`--white`；`Palette` 只對應這四個。
    - 畫面色彩變數：`--paper`、`--paper-light`、`--ink`、`--umber-deep`、`--umber`、`--umber-mid`、`--umber-faded`、`--wood`、`--wood-deep`、`--seal-red`、`--error-red`、`--brass`、`--amber`；陰影與壓暗用 RGB 三元組 `--shade-rgb`、`--umber-rgb`、`--glow-rgb`、`--ink-rgb`、`--night-rgb`（`rgb(var(--shade-rgb) / .55)`）；舞台外背景 `--stage-backdrop`。
    - 字型變數：`--font-ui`、`--font-serif`、`--font-number`、`--font-script`。
+   - 新頁面與共用元件的顏色用 `theme.css` 的八組色票（`--color-<組>-<階>`）與對應的 Tailwind 類別，不寫死色碼、不用上面舊的畫面色彩變數；舊頁面照舊。
 4. 字型（Google Fonts）：介面用 Noto Sans TC 400／500／700／900；標題用 Noto Serif TC 700／900（中文）與 Cinzel 500／700（拉丁與數字），新畫面的英文副標用 Great Vibes；妖怪名牌用 Noto Serif TC 700。
 5. 遊戲狀態只存在 `src/game/` 的純 TS 物件；React state 與 Pixi 物件都不持有權威狀態。`src/game/` 不得 import React、Pixi、GSAP 或 `src/api/` 以外的瀏覽器 API。
 6. 同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`。
@@ -118,6 +120,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - `cd backend && dotnet test --filter-class "*SeededRandomTests"` — 只跑特定測試類別（xUnit v3 on Microsoft.Testing.Platform）。
 - `cd frontend && pnpm dev` — 啟動前端（`/api`、`/openapi` proxy 到 `http://localhost:5062`；`host: true`，同一個 Wi-Fi 的手機可連）。
 - `cd frontend && pnpm check` — eslint、prettier 檢查、`tsc -b`、vitest。
+- `cd frontend && pnpm storybook` — 啟動 Storybook（`http://localhost:6006`），看 `src/ui/kit` 的共用元件。
 - `cd frontend && pnpm generate:api` — 從 `backend/openapi/EndlessBattle.Api.json`（`dotnet build` 時產生）重新產生 `src/api/schema.ts`，不用啟動 API。
 - `cd admin && pnpm dev` — 啟動內容後台（`http://localhost:5174`；`/admin`、`/openapi` proxy 到 `http://localhost:5062`，API 要以 Development 執行才有 admin 路由）。
 - `cd admin && pnpm check` — admin 的 eslint、prettier 檢查、`tsc -b`、vitest。
