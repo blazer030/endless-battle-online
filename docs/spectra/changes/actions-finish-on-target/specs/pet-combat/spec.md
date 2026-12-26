@@ -35,3 +35,31 @@ This capability defines no effect that forces the monster's target; a skill effe
 - **GIVEN** a pet on the field whose vigor roll failed this round
 - **WHEN** the monster attacks
 - **THEN** every hit has `target` `Player`
+
+### Requirement: A pet at 0 HP leaves the fight
+
+When the pet's HP reaches 0 a pet-defeat event SHALL be recorded at the time of that damage — when the damage was a hit of an action, after the last hit of that action and at that hit's time, the hits left in the action landing on the pet at 0 HP first (capability `battle-turn-flow`, requirement "An action is thrown in full at the target it began with") — the pet SHALL leave the field and SHALL NOT enter again in that fight — unless a `PetRevive` effect of the hero returns it at once (capability `skill-effects`, requirement "Returning a fallen pet"), which changes only that the pet is on the field again with the HP that effect gives — every lasting effect it cast SHALL stop at once, and every effect the monster has on it SHALL stop at once (the monster's skill keeps its cooldown and what it does to the monster itself). This SHALL hold whatever brought the pet to 0 HP — a hit, a skill's damage or damage over time at the start of a round. The fight SHALL go on. The hero falling SHALL lose the fight whether or not the pet is standing. The monster falling to the pet's damage SHALL win the fight exactly as falling to the hero's does, with the same rewards.
+
+#### Scenario: The pet falls and the fight goes on
+
+- **GIVEN** a pet with 30 HP that acts this round
+- **WHEN** the monster's hit of 80 after armor lands on it
+- **THEN** the pet is at 0 HP, a pet-defeat event is recorded, and from the next round on no entry roll and no vigor roll is made
+
+#### Scenario: Poison brings the pet down at the start of a round
+
+- **GIVEN** a pet on the field with 20 HP under a monster's damage over time of 25
+- **WHEN** the next round begins
+- **THEN** a skill event of the monster with `lasting` true and `opponent` `Pet` is recorded, then a pet-defeat event, the fight goes on, and no entry roll and no vigor roll is made in that round
+
+#### Scenario: The pet wins the fight
+
+- **GIVEN** a monster with 20 HP left
+- **WHEN** the pet's hit of 50 after armor lands
+- **THEN** the monster's defeat is recorded, the player wins, and the reward is the same as for a win by the hero
+
+#### Scenario: The hero falls while the pet stands
+
+- **GIVEN** a pet on the field at full HP
+- **WHEN** the hero's HP reaches 0
+- **THEN** the fight is lost

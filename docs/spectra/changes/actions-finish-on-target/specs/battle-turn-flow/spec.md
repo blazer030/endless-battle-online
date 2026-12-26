@@ -6,7 +6,7 @@ Every hit of one action — the hits of a normal attack, every entry and hit of 
 
 A hit thrown at a target at 0 HP SHALL be resolved like any other hit: it SHALL be rolled for hit, evasion, critical and magic resistance, its damage SHALL be worked out as usual and recorded in its attack event, and the target's HP SHALL stay 0. Everything the hit gives its attacker SHALL work as on a standing target, from the damage of the hit and not from the HP the target had left: a restore of a share of the damage, `onHit` effects, layers, extensions, effects that wait for the strikes to be done, and follow-up skills.
 
-A combatant at 0 HP SHALL do nothing further: it SHALL NOT reflect, endure, be rescued, or answer a hit in any way, and no effect SHALL execute it.
+A combatant at 0 HP SHALL do nothing further: it SHALL NOT reflect, endure, be rescued, or answer a hit in any way, and no effect SHALL execute it. Its effects that answer a hit SHALL NOT work either: a `DamageToSkillPoints` effect SHALL NOT move any of the damage to its SP, so the hit's damage is the whole amount, and its evade trigger SHALL NOT start on a miss.
 
 The fall SHALL be settled when the action is over: the defeat event of the hero or the monster, or the pet-defeat event and what follows it (a `PetRevive`, capability `skill-effects`), SHALL be recorded after the last hit of the action, at that hit's battle time, and the fight SHALL end, or the monster's target SHALL change to the hero (capability `pet-combat`), only then.
 
@@ -35,6 +35,12 @@ An action SHALL still stop when its attacker reaches 0 HP — a reflection can f
 - **GIVEN** a hero with a `Reflect` in force and 50 HP, and a monster whose attack has three hits of 80 after armor
 - **WHEN** the monster attacks
 - **THEN** no hit is reflected: the first leaves the hero at 0 HP and the other two land on a hero at 0 HP
+
+#### Scenario: A fallen target pays nothing with its SP
+
+- **GIVEN** a monster with 100 HP and a `DamageToSkillPoints` of 50 percent in force, and a hero whose attack skill has 2 hits of 8000 each that land
+- **WHEN** the hero acts
+- **THEN** the second attack event has damage 8000 and the monster's SP does not change at that hit
 
 #### Scenario: The attacker falls to a reflection
 

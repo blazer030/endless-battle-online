@@ -73,7 +73,7 @@ The flag SHALL behave the same in a monster's skill and in a pet's skill; the hi
 - **WHEN** both hits of the first entry land and a follow-up hit thrown between them misses
 - **THEN** the second entry is thrown
 
-#### Scenario: A follow-up that fells the defender ends the action
+#### Scenario: A follow-up that fells the defender does not end the action
 
 - **GIVEN** an attack skill with one entry of 5 hits with `countsAsNormalAttack` true and a follow-up skill of the caster
 - **WHEN** the follow-up hit after the second hit leaves the monster at 0 HP
@@ -97,7 +97,7 @@ The flag SHALL behave the same in a monster's skill and in a pet's skill; the hi
 - **WHEN** a hit of an entry with `countsAsNormalAttack` true lands
 - **THEN** the effect's remaining rounds go up by 1
 
-#### Scenario: A monster's follow-up that fells the pet does not end the action
+#### Scenario: A monster's follow-up that fells the pet stays on the pet
 
 - **GIVEN** a monster whose target of the round is the pet, with an always-on skill of timing `AfterNormalAttackHit` and an attack skill with one entry of 3 hits with `countsAsNormalAttack` true
 - **WHEN** the follow-up hit after the first hit leaves the pet at 0 HP
@@ -162,3 +162,179 @@ The flag SHALL behave the same in a monster's skill and in a pet's skill; the hi
 
 - **WHEN** the summary is generated for the entries of a row
 - **THEN** the strike line is the text of the row
+
+### Requirement: A level's strikes can be delayed
+
+A level that has strikes SHALL accept an optional `strikeDelayRounds`, an integer from 1 to 10. A level without the field SHALL behave as before this requirement existed.
+
+When a level with `strikeDelayRounds` N is activated in round R, the skill event SHALL be recorded, the costs paid and the cooldown started as for any attack skill, and the strikes SHALL NOT be thrown in that action: as an exception to 「A strike replaces the normal attack of that action」, the action SHALL go on as the action of an attack skill whose level has no strikes, so the caster makes the attack of its normal attack, and the level's effects without `when` SHALL come into force at the activation as those of a level without strikes do. That attack belongs to an action in which an attack skill activated: as with any attack skill whose level has no strikes, its hits SHALL NOT count as a normal attack — no skill of timing `AfterNormalAttackHit` is tried and no effect with `trigger` `NormalAttackHit` comes into force — and no other attack skill SHALL be tried in that action. The caster SHALL act as usual in the rounds that follow.
+
+While the strikes of an activation are waiting to land, the same skill SHALL NOT activate again: when it is tried it SHALL be skipped as a skill on cooldown is — no condition checked, no random number drawn, no cost paid — and the next attack skill SHALL be tried.
+
+The strikes SHALL be thrown at the beginning of round R + N, in step 2 of the round order (capability `battle-turn-flow`) after the restores over rounds and before the countdown of step 3: the player's pending strikes first, then the pet's, then the monster's; pending strikes of several skills of one combatant SHALL be thrown in the order the skills were activated. Every entry and every hit SHALL be resolved as a hit of a skill's strike is resolved in an action — source, judged side, hit and critical, adjustments, `when` of an entry, defense, magic resistance, `DamageReduction`, `DamageCap`, `onHit` effects, skills that follow a magic hit, `stacking`, `extension`, `Reflect`, `Execute`, `Endure` and the `Rescue` check after each hit (capability `skill-effects`, 「Restoring once when HP falls low」) — with the values both combatants have at that moment. Because the landing comes before the countdown, an effect of either side whose last round was round R + N − 1 SHALL still apply to the delayed hits and SHALL NOT apply to the hits made later in round R + N. A `DamagePerSkillPointSpent` adjustment SHALL use the SP paid at the activation. The strikes of one skill that are landing SHALL be thrown in full at their target even when it is brought to 0 HP on the way (capability `battle-turn-flow`, requirement "An action is thrown in full at the target it began with"); when the player or the monster is at 0 HP after them the battle SHALL end, and the pending strikes of other skills SHALL NOT be thrown. The battle SHALL end at once when a `Reflect` brings the caster to 0 HP. A pet brought to 0 HP by a monster's delayed strikes SHALL take the remaining hits of those strikes and SHALL then leave the fight without ending the battle, as it does under damage over time; the monster's other pending strikes that were waiting for the pet SHALL be thrown at the player.
+
+The delayed strikes are not an action: they SHALL be thrown also when the caster is stunned or silenced at that moment, SHALL NOT count as a normal attack, SHALL NOT be followed by a skill that follows a normal attack, and a `GuaranteedStrike` in force SHALL neither apply to them nor be used up by them.
+
+As an exception to 「Level effects can wait for the strikes」 and 「An effect can keep the skill off cooldown」, the level's effects with `when` — `ResetCooldown` and `ShortenCooldown` included — SHALL be decided after the last delayed hit thrown, not after the action of the activation, and a `Restore` by percentage of damage SHALL use the sum of the damage of the delayed hits that landed. An effect that comes into force at the landing, from an `onHit` list or from a `when`, SHALL last for its `rounds` counted from the round of the landing, as 「Triggered effects last their rounds」 counts them from the current round. From the landing on, the level SHALL count as lasting as a level activated in the round of the landing does (the largest `rounds` among its effects with `when` and its `onHit` effects, whether or not they were triggered, and at least 1), so the skill SHALL NOT activate again in the round of the landing.
+
+The player's and the pet's delayed strikes SHALL be thrown at the monster. A monster's delayed strikes SHALL be thrown at the combatant that was its target in the round of the activation; when that was the pet and the pet has left the fight, they SHALL be thrown at the player. A pet that leaves the fight SHALL lose its pending strikes. Pending strikes SHALL be dropped when the battle ends before they are due.
+
+The landing SHALL be recorded as a skill event of the skill with `triggered` true and `triggerKind` `Delayed`, followed by one attack event for each hit thrown, and SHALL take one action of battle time.
+
+Content loading SHALL fail with a `GameContentException` that names the skill and the level when `strikeDelayRounds` is below 1 or above 10, is on a level without strikes, is on a skill whose timing is `AfterNormalAttackHit`, or is greater than the level's cooldown. Content loading SHALL accept a `ResetCooldown` or a `ShortenCooldown` effect in a level with `strikeDelayRounds`. Saving a draft in the admin and the admin's effect preview SHALL apply the same checks. The strike line of the effect summary SHALL begin with `<N> 回合後` for such a level.
+
+#### Scenario: The strikes land two rounds later
+
+- **GIVEN** a player with magic damage 100 to 100 whose attack skill has `Chance` 100, cooldown 10, `strikeDelayRounds` 2 and one entry `MagicDamage` 400% `Magic`, and a monster with magic armor 0 that survives
+- **WHEN** rounds 1 to 3 run and the delayed hit is neither critical nor resisted
+- **THEN** round 1 has the skill event of the activation followed by the player's attack, round 2 has the player's normal attack and no event of the skill, and round 3 has, right after the round event and before any potion, a skill event with `triggerKind` `Delayed` followed by an attack event of 400 damage, and later the player's normal attack
+
+#### Scenario: The attack of the activation is not a normal attack
+
+- **GIVEN** a player with an always-on skill of timing `AfterNormalAttackHit` and an attack skill with `strikeDelayRounds` 2 and `Chance` 100 in slot 1, and a second attack skill with `Chance` 100 in slot 2
+- **WHEN** the delayed skill activates in round 1 and the player's attack lands in rounds 1 and 2
+- **THEN** round 1 has no skill event with `triggerKind` `FollowUp` and no event of the slot 2 skill, and round 2 has the slot 2 skill's event
+
+#### Scenario: The same skill waits for its strikes to land
+
+- **GIVEN** a player with an always-on `ReduceCooldown` `Attack` 5 on `NormalAttackHit` and one attack skill with `Chance` 100, cooldown 3 and `strikeDelayRounds` 3, activated in round 1, whose normal attack lands in round 2
+- **WHEN** rounds 3 and 4 run
+- **THEN** in round 3 the skill does not activate, pays no cost, and the player makes a normal attack; the strikes land at the beginning of round 4; and the skill activates again at the player's action of round 5
+
+#### Scenario: Order at the beginning of the round
+
+- **GIVEN** a player's damage over time and restore over rounds in force, and the player's delayed strikes due in this round
+- **WHEN** the round begins
+- **THEN** the damage-over-time skill event is recorded first, the restore's skill event second and the `Delayed` skill event third
+
+#### Scenario: Two skills due in the same round
+
+- **GIVEN** a player whose slot 1 attack skill with `strikeDelayRounds` 2 failed its `Chance` roll in round 1 and activated in round 2, and whose slot 2 attack skill with `strikeDelayRounds` 3 activated in round 1
+- **WHEN** round 4 begins
+- **THEN** the `Delayed` skill event of the slot 2 skill and its attack events are recorded before those of the slot 1 skill
+
+#### Scenario: The landing can end the battle
+
+- **GIVEN** a monster with 300 HP and the player's delayed hit of 400 after armor due in this round
+- **WHEN** the round begins
+- **THEN** the monster's defeat is recorded after the attack event and no later step of the round runs
+
+#### Scenario: A reflection of the landing can fell the caster
+
+- **GIVEN** a player at 50 HP with physical armor 0 whose delayed physical hit of 400 before armor is due in this round, and a monster with 1000 HP and a `Reflect` of 100 percent in force
+- **WHEN** the round begins
+- **THEN** the attack event is followed by the monster's `Reflected` skill event, the player's defeat is recorded and no later step of the round runs
+
+#### Scenario: A monster's landing that fells the pet
+
+- **GIVEN** a monster whose delayed strikes of 2 hits were activated while its target was the pet, and a pet that the first hit brings to 0 HP
+- **WHEN** the round in which they are due begins
+- **THEN** the second hit is thrown at the pet at 0 HP, the pet's defeat is recorded after it, the battle goes on, and the later steps of the round run
+
+#### Scenario: A delayed hit sets off the opponent's rescue
+
+- **GIVEN** a monster with maximum HP 1000 at 300 HP holding an always-on `Rescue` below 25 percent that restores 40 percent with `uses` 1, and a player's delayed strikes of 2 hits of 100 after armor each due in this round
+- **WHEN** the round begins
+- **THEN** the first attack event leaves the monster at 200 HP, the monster's `Rescued` skill event with heal 400 follows it, and the second attack event leaves the monster at 500 HP
+
+#### Scenario: A battle that ends first drops the strikes
+
+- **GIVEN** a player who activated the skill in round 1 and defeats the monster in round 2
+- **WHEN** the next battle starts
+- **THEN** no `Delayed` skill event is recorded in either battle
+
+#### Scenario: A stunned or silenced caster's strikes still land
+
+##### Example: the caster's state in the round the strikes are due
+
+| State | Delayed strikes |
+| --- | --- |
+| stunned in that round | thrown |
+| silenced in that round | thrown |
+| neither | thrown |
+
+- **WHEN** the round of a row begins
+- **THEN** the strikes are thrown as the row says
+
+#### Scenario: A guaranteed strike is neither applied nor used up
+
+- **GIVEN** a player holding an always-on `GuaranteedStrike` with both values true, whose delayed hit judged as physical is due in round 3, against a monster the player's physical hits would always miss, and the monster's physical hit missed the player in round 2 after the player's action
+- **WHEN** round 3 runs
+- **THEN** the delayed hit misses, and the player's normal attack of round 3 lands as a critical
+
+#### Scenario: No skill follows a delayed hit
+
+- **GIVEN** a player with an always-on skill of timing `AfterNormalAttackHit` whose delayed hit lands at the beginning of round 3
+- **WHEN** round 3 begins
+- **THEN** no skill event with `triggerKind` `FollowUp` is recorded before the player's action of round 3
+
+#### Scenario: Effects that wait are decided at the landing
+
+- **GIVEN** a level with `strikeDelayRounds` 2, one entry and a `StatChange` on the opponent's physical armor of −20 percent with `rounds` 2 and `when` `AnyStrikeHit`, activated in round 1
+- **WHEN** the delayed hit lands in round 3
+- **THEN** the effect is not in force in rounds 1 and 2, is in force for the hits made later in round 3 and for those of round 4, and is not in force in round 5
+
+#### Scenario: An effect on hit of a delayed entry
+
+- **GIVEN** a level with `strikeDelayRounds` 2 and one entry of 2 hits whose `onHit` lowers the opponent's magic armor by 20 percent with `rounds` 1, activated in round 1
+- **WHEN** both delayed hits land in round 3
+- **THEN** the second delayed hit and the caster's attack of round 3 are computed against the lowered armor, and the caster's attack of round 4 is not
+
+#### Scenario: The values of the landing round are used
+
+- **GIVEN** a player with magic damage 100 to 100 who activates a level with `strikeDelayRounds` 2 and one entry `MagicDamage` 400% in round 1, and a support skill that raises the caster's magic damage by 50% for 3 rounds whose `Chance` roll fails in round 1 and passes in round 2
+- **WHEN** the delayed hit lands in round 3 without a critical
+- **THEN** its damage before armor is 600
+
+#### Scenario: An effect in its last round still counts at the landing
+
+- **GIVEN** a monster whose `DamageReduction` of 50 percent with `rounds` 2 was activated in round 1, and a player whose delayed hit of 400 after armor is due in round 3
+- **WHEN** round 3 runs
+- **THEN** the delayed hit deals 200, and the player's hit later in round 3 is not reduced
+
+#### Scenario: The SP paid at the activation is used
+
+- **GIVEN** a player with magic damage 100 to 100 whose level costs 50 SP and has `strikeDelayRounds` 2 and one entry `MagicDamage` 100% with `DamagePerSkillPointSpent` 1, activated in round 1, and whose SP changes in round 2
+- **WHEN** the delayed hit lands in round 3 without a critical
+- **THEN** its damage before armor is 150
+
+#### Scenario: The monster's target
+
+##### Example: a monster's delayed strikes activated while its target was the pet
+
+| The pet when the strikes are due | Thrown at |
+| --- | --- |
+| still in the fight | the pet |
+| has left the fight | the player |
+
+- **WHEN** the strikes are due
+- **THEN** they are thrown at the combatant of the row
+
+#### Scenario: A pet that falls loses its pending strikes
+
+- **GIVEN** a pet whose carried skill has `strikeDelayRounds` 2, activated in round 1
+- **WHEN** the pet falls in round 2
+- **THEN** no `Delayed` skill event of the pet is recorded in round 3
+
+#### Scenario: Load checks
+
+##### Example: levels
+
+| Level | Result |
+| --- | --- |
+| strikes, cooldown 10, `strikeDelayRounds` 2 | loads |
+| strikes, cooldown 2, `strikeDelayRounds` 2 | loads |
+| strikes, cooldown 4, `strikeDelayRounds` 2 and `ResetCooldown` with `when` `AnyStrikeCritical` | loads |
+| strikes, cooldown 1, `strikeDelayRounds` 2 | refused |
+| strikes, `strikeDelayRounds` 0 | refused |
+| strikes, `strikeDelayRounds` 11 | refused |
+| no strikes, `strikeDelayRounds` 2 | refused |
+| a skill with timing `AfterNormalAttackHit`, `strikeDelayRounds` 1 | refused |
+
+- **WHEN** the content is loaded with the level of a row
+- **THEN** the result is as the row says, and a refusal names the skill and the level
+
+#### Scenario: Summary line
+
+- **WHEN** the summary is generated for a level with `strikeDelayRounds` 2 and one entry `MagicDamage` 400% `Magic`
+- **THEN** the strike line is `2 回合後造成 400% 魔法傷害`

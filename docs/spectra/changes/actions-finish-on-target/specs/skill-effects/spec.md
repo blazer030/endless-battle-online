@@ -86,7 +86,7 @@ What the pet itself has against falling SHALL come first: a pet left at 1 HP by 
 
 - **GIVEN** a hero with an always-on `PetRevive` of 1 use and 30 percent, and a pet with maximum HP 1000 that is the monster's target
 - **WHEN** the first of the monster's three hits brings the pet to 0 HP
-- **THEN** the events after that hit are a pet-defeat event, the hero's skill event with `triggerKind` `PetRevived` and a pet-enter event with `healthPoints` 300, the second and third hits have `target` `Player`, and the pet does not strike in that round
+- **THEN** the second and third hits have `target` `Pet` and leave it at 0 HP, the events after the third hit are a pet-defeat event, the hero's skill event with `triggerKind` `PetRevived` and a pet-enter event with `healthPoints` 300, and the pet does not strike in that round
 
 #### Scenario: Vigor is rolled in the next round
 
@@ -141,3 +141,56 @@ What the pet itself has against falling SHALL come first: a pet left at 1 HP by 
 - **GIVEN** a pet on the field brought to 0 HP by a monster's damage over time at the start of a round, and a hero with a `PetRevive` use left
 - **WHEN** that round goes on
 - **THEN** the pet returns, and the pet step of that same round makes a vigor roll for it
+
+### Requirement: The pet strikes along with an attack skill
+
+An effect of kind `PetAssist` SHALL have `percent`, a number greater than 0 and at most 10000, an optional `alwaysHit`, an optional `bonus` with `petHitPointsAbove` (1 to 99) and `percent` (greater than 0), and `rounds` 0. When the hero's attack skill of that level has thrown its strikes, the effects waiting for the strikes have been settled, and the hero has not fallen, a pet that was on the field when the skill activated and is still on the field SHALL throw one extra hit at the monster, inside the hero's action.
+
+The extra hit SHALL be resolved as one hit of a strike entry of source `NormalAttack` at `percent`, thrown by the pet: its side is chosen the way the pet's normal attack chooses it, and hit, critical, damage, element, armor and magic resistance SHALL come from the pet's own abilities and effects against the monster. With `alwaysHit` true the hit SHALL be resolved as with the strike adjustment `AlwaysHit`. With `bonus`, when the pet's HP × 100 is above `petHitPointsAbove` × its maximum HP at that moment, the hit's multiplier SHALL be `percent` × (100 + `bonus.percent`) ÷ 100, applied to the damage before armor in one step with one rounding.
+
+The extra hit SHALL NOT be the pet's action: no vigor roll and no stun roll SHALL be made for it, it SHALL be thrown in a round in which the pet is skipped, the pet's attack skills SHALL NOT be tried for it, and a pet that acts in that round SHALL still make its own strike after the hero's action. It SHALL be recorded as an attack event with attacker `Pet` and target `Monster` and SHALL take one action of battle time, as a strike of the pet does. For the monster it SHALL be a hit like any other — a reflection of the monster falls on the pet, the monster's damage cap and endurance apply, the monster's evade trigger starts on a physical miss — its damage SHALL count toward the damage dealt, and the monster falling to it SHALL win the fight. It SHALL be thrown even when the hero's strikes have already brought the monster to 0 HP, being part of the hero's action (capability `battle-turn-flow`, requirement "An action is thrown in full at the target it began with"). It SHALL NOT trigger any skill or effect of the pet (after-hit skills, follow-ups, layers, executions) and SHALL NOT count as a hit of the hero (no `onHit`, no count for `when`, no extension, no layer, no normal-attack trigger).
+
+#### Scenario: The pet adds its hit
+
+- **GIVEN** a hero's attack skill with one strike and a `PetAssist` of 80, and a pet on the field with physical damage 100 to 100 and no magic damage
+- **WHEN** the skill activates against a monster with physical armor 0 and the pet's hit lands without a critical
+- **THEN** after the hero's attack event an attack event with attacker `Pet` is recorded and the monster loses 80 HP to it
+
+#### Scenario: A skipped pet still adds its hit
+
+- **GIVEN** a pet on the field whose vigor roll failed in this round, and a hero's attack skill with a `PetAssist` that activates
+- **WHEN** the round runs
+- **THEN** exactly one attack event with attacker `Pet` is recorded in that round, right after the hero's strikes, and the monster's hits of that round are resolved against the hero
+
+#### Scenario: A pet that acts hits twice
+
+- **GIVEN** a pet that acts in this round and a hero's attack skill with a `PetAssist` that activates
+- **WHEN** nobody falls
+- **THEN** two attack events with attacker `Pet` are recorded after the hero's strikes: the extra hit, then the pet's own strike
+
+#### Scenario: The bonus looks at the pet's HP
+
+##### Example: `PetAssist` 120 with bonus above 50 of 30 percent, pet physical damage 100 to 100, no critical
+
+| The pet's HP | Damage before armor |
+| --- | --- |
+| 600 of 1000 | 156 |
+| 500 of 1000 | 120 |
+| 100 of 1000 | 120 |
+
+#### Scenario: A sure hit
+
+- **GIVEN** a `PetAssist` with `alwaysHit` true and a monster whose evasion makes every physical hit miss
+- **WHEN** the pet's extra hit is physical
+- **THEN** it lands
+
+#### Scenario: No pet on the field
+
+- **GIVEN** a scripted random source and a hero's attack skill with a `PetAssist`, with the pet off the field, fallen, or brought onto the field by a `PetEntry` of the same activation
+- **WHEN** the skill activates
+- **THEN** no attack event with attacker `Pet` is recorded for the extra hit and no random number is consumed for it
+
+#### Scenario: The monster falls to the hero's strike
+
+- **WHEN** the hero's strike brings the monster to 0 HP
+- **THEN** the pet still throws its extra hit at the monster at 0 HP, and the monster's defeat is recorded after it
