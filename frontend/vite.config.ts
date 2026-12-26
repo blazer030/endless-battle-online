@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
 import { slimContentManifestPlugin } from "./vite-plugins/slimContentManifest.ts"
@@ -5,7 +6,7 @@ import { slimContentManifestPlugin } from "./vite-plugins/slimContentManifest.ts
 const apiTarget = "http://localhost:5062"
 
 export default defineConfig({
-  plugins: [react(), slimContentManifestPlugin()],
+  plugins: [react(), tailwindcss(), slimContentManifestPlugin()],
   server: {
     host: true,
     proxy: {
