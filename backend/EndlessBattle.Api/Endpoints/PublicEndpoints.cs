@@ -12,6 +12,8 @@ public static class PublicEndpoints
 
         group.MapGet("/jobs", (PublicJobService service) => TypedResults.Ok(service.GetAll().Select(ToResponse).ToList()));
 
+        group.MapGet("/info/jobs", (InfoJobService service) => TypedResults.Ok(service.GetAll().Select(InfoJobResponse.From).ToList()));
+
         group.MapGet("/settings", () => TypedResults.Ok(new PublicSettingsResponse(
             CharacterOptions.Sexes.Select(ToResponse).ToList(),
             CharacterOptions.Births.Select(ToResponse).ToList())));

@@ -303,3 +303,6 @@ export const EffectDimOutMilliseconds = 120
 // 重擊命中時舞台震多久、上下多少（舞台 px）
 export const EffectShakeMilliseconds = 160
 export const EffectShakeDistance = 2
+// 資訊頁：打開明細時清單淡出、關掉淡入；按鈕底色變化
+export const InfoListFadeMilliseconds = 200
+export const InfoPressMilliseconds = 100

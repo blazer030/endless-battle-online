@@ -941,7 +941,5 @@ textarea {
 }
 
 #root {
-  max-width: 480px;
   min-height: 100dvh;
-  margin: 0 auto;
 }

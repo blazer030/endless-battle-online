@@ -218,6 +218,149 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         }
     }
 
+    // 規格 public-game-data「Public job data for the information page」
+    [Fact]
+    public async Task Info_jobs_are_readable_without_a_token()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var response = await factory.CreateClient().GetAsync("/api/public/info/jobs", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var jobs = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).EnumerateArray();
+        Assert.Equal(
+            ["warrior", "sorcerer", "berserker", "thief", "bard", "martialist", "beastmaster", "spellblade", "sentinel"],
+            jobs.Select(job => job.GetProperty("id").GetString()));
+    }
+
+    private static async Task<JsonElement> InfoJobAsync(EndlessBattleApiFactory factory, string jobId) =>
+        (await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/info/jobs", CancellationToken))
+            .EnumerateArray().Single(job => job.GetProperty("id").GetString() == jobId);
+
+    private static void AssertJson(string expected, JsonElement actual) =>
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(actual.GetRawText())), actual.GetRawText());
+
+    // 規格 Scenario「A job carries what the page computes from」；內容規則要求每一級都有獎勵，1～4 級放別的能力
+    [Fact]
+    public async Task A_job_carries_what_the_page_computes_from()
+    {
+        var content = EditedTestContent.Load(("jobs.json", file =>
+        {
+            var warrior = file["jobs"]!.AsArray().Single(job => job!["id"]!.GetValue<string>() == "warrior")!;
+            warrior["damage"]!["magicWeights"] = JsonNode.Parse("""{"intelligence":0.6}""");
+            warrior["proficiencyLevelCosts"] = JsonNode.Parse("[100,200,400,800,1600]");
+            foreach (var bonus in warrior["proficiencyLevelBonuses"]!.AsArray().Take(4))
+            {
+                bonus!["target"] = "Hit";
+            }
+        }));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = content };
+
+        var job = await InfoJobAsync(factory, "warrior");
+
+        AssertJson(
+            """
+            {
+              "physicalWeights": { "strength": 1.2, "intelligence": 0, "agility": 0.4, "spirit": 0 },
+              "magicWeights": { "strength": 0, "intelligence": 0.6, "agility": 0, "spirit": 0 },
+              "stability": 75,
+              "normalAttack": "Physical"
+            }
+            """,
+            job.GetProperty("damage"));
+        AssertJson("[100,200,400,800,1600]", job.GetProperty("proficiencyLevelCosts"));
+        AssertJson(
+            """{ "level": 5, "target": "Strength", "kind": "Flat", "value": 10 }""",
+            Assert.Single(job.GetProperty("proficiencyLevelBonuses").EnumerateArray(), bonus => bonus.GetProperty("level").GetInt32() == 5));
+        AssertJson("""{ "physical": 150, "magic": 130 }""", job.GetProperty("criticalDamage"));
+        AssertJson("""{ "strength": 0.2, "intelligence": 0, "agility": 0, "spirit": 0 }""", job.GetProperty("combatWeights").GetProperty("physicalArmor"));
+        Assert.Equal(10, job.GetProperty("combatWeights").EnumerateObject().Count());
+        Assert.Equal(("測試戰士", 1, "strength"), (job.GetProperty("name").GetString(), job.GetProperty("tier").GetInt32(), job.GetProperty("mainStat").GetString()));
+        Assert.Equal((350, 60), (job.GetProperty("startingHealthPoints").GetInt32(), job.GetProperty("startingManaPoints").GetInt32()));
+        AssertJson("""{ "minimum": 40, "maximum": 60 }""", job.GetProperty("growth").GetProperty("maxHealthPoints"));
+        Assert.Equal(JsonValueKind.Array, job.GetProperty("bonuses").ValueKind);
+    }
+
+    // 規格 Scenario「Requirements carry the job's name」
+    [Fact]
+    public async Task Requirements_carry_the_job_name()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var berserker = await InfoJobAsync(factory, "berserker");
+
+        AssertJson("""[{ "jobId": "warrior", "name": "測試戰士", "level": 3 }]""", berserker.GetProperty("proficiencyRequirements"));
+        AssertJson("""[{ "stat": "strength", "minimum": 60 }]""", berserker.GetProperty("statRequirements"));
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingHealthPoints").ValueKind);
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingManaPoints").ValueKind);
+        AssertJson("[]", (await InfoJobAsync(factory, "warrior")).GetProperty("proficiencyRequirements"));
+    }
+
+    // 規格 Scenario「Skills end with the mastery skill」
+    [Fact]
+    public async Task Skills_end_with_the_mastery_skill()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var warrior = await InfoJobAsync(factory, "warrior");
+
+        Assert.Equal(
+            [("burst", false), ("iron-skin", false), ("warrior-mastery", true)],
+            warrior.GetProperty("skills").EnumerateArray().Select(skill => (skill.GetProperty("id").GetString(), skill.GetProperty("mastery").GetBoolean())));
+        // 沒有奧義的職業只有教的技能
+        Assert.Equal(["combo"], (await InfoJobAsync(factory, "thief")).GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("id").GetString()));
+    }
+
+    // 規格 Scenario「Skill levels carry the cost and the information rows」：跟登入後的技能頁比
+    [Fact]
+    public async Task Skill_levels_carry_the_cost_and_the_information_rows()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(ApiClientExtensions.NewUsername()[..12]))).EnsureSuccessStatusCode();
+        var pageSkill = (await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken))
+            .GetProperty("jobs")[0].GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "burst");
+
+        var burst = (await InfoJobAsync(factory, "warrior")).GetProperty("skills")[0];
+
+        var levels = burst.GetProperty("levels").EnumerateArray().ToList();
+        Assert.Equal([1, 2, 3, 4, 5], levels.Select(level => level.GetProperty("level").GetInt32()));
+        // 還沒學的技能，技能頁的下一級就是 Lv 1
+        var next = pageSkill.GetProperty("next");
+        AssertJson(next.GetProperty("rows").GetRawText(), levels[0].GetProperty("rows"));
+        Assert.Equal(next.GetProperty("money").GetInt64(), levels[0].GetProperty("money").GetInt64());
+        // 其餘各級：技能頁升級後顯示的列同樣來自 SkillSummary
+        var definition = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent")).GetSkill("burst");
+        Assert.Equal(
+            definition.Levels.Select(level => (level.Money, string.Join("|", SkillSummary.RowsOf(level, definition.Role, definition.Timing).Select(row => $"{row.Kind} {row.Text}")))),
+            levels.Select(level => (
+                level.GetProperty("money").GetInt64(),
+                string.Join("|", level.GetProperty("rows").EnumerateArray().Select(row => $"{row.GetProperty("kind").GetString()} {row.GetProperty("text").GetString()}")))));
+        Assert.Equal(
+            ("爆氣", "Active", "提升物理攻擊力，持續數回合", 5),
+            (burst.GetProperty("name").GetString(), burst.GetProperty("type").GetString(), burst.GetProperty("description").GetString(), burst.GetProperty("maxLevel").GetInt32()));
+        Assert.True(burst.TryGetProperty("icon", out _));
+    }
+
+    // 規格 Scenario「The creation job list is unchanged」
+    [Fact]
+    public async Task The_creation_job_list_is_unchanged()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        Assert.All(jobs.EnumerateArray(), job => Assert.Equal(
+            [
+                "id", "name", "tier", "parentId", "statRequirements", "mainStat", "growth", "startingHealthPoints", "startingManaPoints", "skills",
+                "bonuses", "proficiencyRequirements",
+            ],
+            job.EnumerateObject().Select(field => field.Name)));
+        Assert.Equal(
+            ["id", "name", "description", "maxLevel", "prerequisite", "levels"],
+            jobs[0].GetProperty("skills")[0].EnumerateObject().Select(field => field.Name));
+    }
+
     private static IEnumerable<string> Options(JsonElement settings, string name) =>
         settings.GetProperty(name).EnumerateArray().Select(option => $"{option.GetProperty("id").GetInt32()}:{option.GetProperty("name").GetString()}");
 

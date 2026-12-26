@@ -46,6 +46,28 @@
         }
       }
     },
+    "/api/public/info/jobs": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InfoJobResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/settings": {
       "get": {
         "tags": [
@@ -4053,6 +4075,224 @@
           }
         }
       },
+      "InfoJobDamageResponse": {
+        "required": [
+          "physicalWeights",
+          "magicWeights",
+          "stability",
+          "normalAttack"
+        ],
+        "type": "object",
+        "properties": {
+          "physicalWeights": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "magicWeights": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "normalAttack": {
+            "$ref": "#/components/schemas/NormalAttack"
+          }
+        }
+      },
+      "InfoJobLevelBonusResponse": {
+        "required": [
+          "level",
+          "target",
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobBonusKind"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "InfoJobResponse": {
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "statRequirements",
+          "proficiencyRequirements",
+          "mainStat",
+          "growth",
+          "startingHealthPoints",
+          "startingManaPoints",
+          "bonuses",
+          "damage",
+          "combatWeights",
+          "criticalDamage",
+          "proficiencyLevelCosts",
+          "proficiencyLevelBonuses",
+          "skills"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statRequirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobStatRequirementResponse"
+            }
+          },
+          "proficiencyRequirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobRequirementResponse"
+            }
+          },
+          "mainStat": {
+            "type": "string"
+          },
+          "growth": {
+            "$ref": "#/components/schemas/JobGrowthResponse"
+          },
+          "startingHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startingManaPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "bonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusResponse"
+            }
+          },
+          "damage": {
+            "$ref": "#/components/schemas/InfoJobDamageResponse"
+          },
+          "combatWeights": {
+            "$ref": "#/components/schemas/CombatWeightsResponse"
+          },
+          "criticalDamage": {
+            "$ref": "#/components/schemas/JobCriticalDamageResponse"
+          },
+          "proficiencyLevelCosts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "proficiencyLevelBonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoJobLevelBonusResponse"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoSkillResponse"
+            }
+          }
+        }
+      },
+      "InfoSkillLevelResponse": {
+        "required": [
+          "level",
+          "money",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "money": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDetailRowResponse"
+            }
+          }
+        }
+      },
+      "InfoSkillResponse": {
+        "required": [
+          "id",
+          "name",
+          "type",
+          "description",
+          "icon",
+          "maxLevel",
+          "mastery",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SkillType"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mastery": {
+            "type": "boolean"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoSkillLevelResponse"
+            }
+          }
+        }
+      },
       "InnBookRequest": {
         "required": [
           "roomId"
@@ -4537,6 +4777,23 @@
           "MagicCriticalDamage",
           "DamageOverTime"
         ]
+      },
+      "JobCriticalDamageResponse": {
+        "required": [
+          "physical",
+          "magic"
+        ],
+        "type": "object",
+        "properties": {
+          "physical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magic": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "JobDamageResponse": {
         "required": [
@@ -6271,6 +6528,13 @@
             "$ref": "#/components/schemas/AdventureOfflineResponse"
           }
         }
+      },
+      "NormalAttack": {
+        "enum": [
+          "Physical",
+          "Magic",
+          "Both"
+        ]
       },
       "ObtainedItemResponse": {
         "required": [

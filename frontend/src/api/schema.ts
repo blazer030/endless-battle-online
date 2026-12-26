@@ -74,6 +74,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/info/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InfoJobResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/settings": {
         parameters: {
             query?: never;
@@ -3059,6 +3094,60 @@ export interface components {
         HonourSourceResponse: {
             exchangeId: string;
         };
+        InfoJobDamageResponse: {
+            physicalWeights: components["schemas"]["StatWeightsResponse"];
+            magicWeights: components["schemas"]["StatWeightsResponse"];
+            /** Format: int32 */
+            stability: number;
+            normalAttack: components["schemas"]["NormalAttack"];
+        };
+        InfoJobLevelBonusResponse: {
+            /** Format: int32 */
+            level: number;
+            target: components["schemas"]["JobBonusTarget"];
+            kind: components["schemas"]["JobBonusKind"];
+            /** Format: double */
+            value: number;
+        };
+        InfoJobResponse: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            tier: number;
+            statRequirements: components["schemas"]["JobStatRequirementResponse"][];
+            proficiencyRequirements: components["schemas"]["JobRequirementResponse"][];
+            mainStat: string;
+            growth: components["schemas"]["JobGrowthResponse"];
+            /** Format: int32 */
+            startingHealthPoints: null | number;
+            /** Format: int32 */
+            startingManaPoints: null | number;
+            bonuses: components["schemas"]["JobBonusResponse"][];
+            damage: components["schemas"]["InfoJobDamageResponse"];
+            combatWeights: components["schemas"]["CombatWeightsResponse"];
+            criticalDamage: components["schemas"]["JobCriticalDamageResponse"];
+            proficiencyLevelCosts: number[];
+            proficiencyLevelBonuses: components["schemas"]["InfoJobLevelBonusResponse"][];
+            skills: components["schemas"]["InfoSkillResponse"][];
+        };
+        InfoSkillLevelResponse: {
+            /** Format: int32 */
+            level: number;
+            /** Format: int64 */
+            money: number;
+            rows: components["schemas"]["SkillDetailRowResponse"][];
+        };
+        InfoSkillResponse: {
+            id: string;
+            name: string;
+            type: components["schemas"]["SkillType"];
+            description: string;
+            icon: null | string;
+            /** Format: int32 */
+            maxLevel: number;
+            mastery: boolean;
+            levels: components["schemas"]["InfoSkillLevelResponse"][];
+        };
         InnBookRequest: {
             roomId: null | string;
         };
@@ -3167,6 +3256,12 @@ export interface components {
         };
         /** @enum {unknown} */
         JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "DamageOverTime";
+        JobCriticalDamageResponse: {
+            /** Format: int32 */
+            physical: number;
+            /** Format: int32 */
+            magic: number;
+        };
         JobDamageResponse: {
             physicalWeights: components["schemas"]["StatWeightsResponse"];
             magicWeights: components["schemas"]["StatWeightsResponse"];
@@ -3608,6 +3703,8 @@ export interface components {
             areaStars: components["schemas"]["CurrentAreaStarsResponse"];
             offline: components["schemas"]["AdventureOfflineResponse"];
         };
+        /** @enum {unknown} */
+        NormalAttack: "Physical" | "Magic" | "Both";
         ObtainedItemResponse: {
             itemId: string;
             name: string;

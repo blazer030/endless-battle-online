@@ -10,7 +10,7 @@ import {
   RegisterSealSettleMilliseconds,
   RevealMilliseconds,
 } from "../motion/timings"
-import { makeCharacter, makeCreationOptions, makePublicJobs } from "../test/fixtures"
+import { makeCharacter, makeCreationOptions, makeInfoJobs, makePublicJobs } from "../test/fixtures"
 import { App, type SessionExpiryListener } from "./App"
 
 // 登出在角色頁（從城門口「角色」打開）；角色頁本身另有測試
@@ -56,6 +56,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   advance: vi.fn(),
   enterAdventure: vi.fn(),
   getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
+  getInfoJobs: vi.fn().mockResolvedValue(makeInfoJobs()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn(),
   changeJob: vi.fn(),
@@ -120,6 +121,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   localStorage.clear()
+  window.history.replaceState(null, "", "/")
 })
 
 const setupUser = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
@@ -607,4 +609,34 @@ test("App_CreatedCharacterEntersTheTown", async () => {
   // 「踏上旅途」也一樣從正中間展開進城
   expect(screen.getByTestId("town-world").closest(".reveal-layer")).not.toBeNull()
   expect(screen.getByText("踏上旅途")).toBeInTheDocument()
+})
+
+// 規格 info-page「Opening the page without a session」、screen-layout「The information page scrolls as a document」；
+// 有沒有登入都一樣，只讀公開的職業資料
+test.each([null, "token"])("InfoPath_ShowsTheInformationPageOutsideTheGame (%s)", async (token) => {
+  if (token !== null) saveAccessToken(token)
+  window.history.replaceState(null, "", "/info")
+  const api = createFakeApi()
+
+  const { container } = renderApp(api)
+
+  expect(await screen.findByRole("button", { name: "職業" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  expect(window.location.pathname).toBe("/info/jobs")
+  expect(screen.getByRole("link", { name: "進入遊戲" })).toHaveAttribute("href", "/")
+  expect(container.querySelector(".stage-frame")).toBeNull()
+  const requested = Object.entries(api)
+    .filter(([, method]) => vi.mocked(method).mock.calls.length > 0)
+    .map(([name]) => name)
+  expect(requested).toEqual(["getInfoJobs"])
+})
+
+// 規格 screen-layout「Game screens keep the stage」
+test("RootPath_StaysOnTheStage", () => {
+  const { container } = renderApp(createFakeApi())
+
+  expect(container.querySelector(".stage-frame")).not.toBeNull()
+  expect(screen.queryByRole("link", { name: "進入遊戲" })).toBeNull()
 })

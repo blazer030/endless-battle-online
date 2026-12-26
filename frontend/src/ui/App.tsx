@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { clearAccessToken, readAccessToken } from "../api/authStorage"
 import { ApiError, type ApiClient } from "../api/client"
 import type { CreationOptionsVo } from "../game/creationOptions"
+import { isInfoPath } from "../game/infoPath"
 import type { JobVo } from "../game/jobBook"
 import type { CharacterVo } from "../game/character"
 import { PassageLeaveMilliseconds, PassageMilliseconds } from "../motion/timings"
@@ -10,6 +11,7 @@ import { preloadImages } from "./stage/preloadImages"
 import { townImages } from "./stage/screenImages"
 import { timeOfDay } from "../game/timeOfDay"
 import { CreateScreen } from "./create/CreateScreen"
+import { InfoPage } from "./info/InfoPage"
 import { StageFrame } from "./stage/StageFrame"
 import { Passage } from "./title/Passage"
 import { TitleBackdrop } from "./title/TitleBackdrop"
@@ -38,7 +40,11 @@ const titlePhase = (account = ""): Phase => ({ name: "title", loading: null, acc
 const accountOf = (phase: Phase) =>
   phase.name === "title" || phase.name === "create" ? phase.account : ""
 
-export const App = ({ api, subscribeToSessionExpiry }: Props) => {
+// 公開的資訊頁跟遊戲是兩個畫面：不建遊戲的狀態、不請求角色
+export const App = (props: Props) =>
+  isInfoPath(window.location.pathname) ? <InfoPage api={props.api} /> : <Game {...props} />
+
+const Game = ({ api, subscribeToSessionExpiry }: Props) => {
   const [phase, setPhase] = useState<Phase>(() =>
     readAccessToken() === null ? titlePhase() : { name: "opening" },
   )

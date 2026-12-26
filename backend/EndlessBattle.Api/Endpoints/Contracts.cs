@@ -1062,6 +1062,88 @@ public sealed record JobRequirementResponse(string JobId, string Name, int Level
         requirements.Select(requirement => new JobRequirementResponse(requirement.JobId, requirement.Name, requirement.Level)).ToList();
 }
 
+// 資訊頁職業分頁的一個職業：頁面上的算式、條件與累計文字由前端用這些數字組出來
+public sealed record InfoJobResponse(
+    string Id,
+    string Name,
+    int Tier,
+    IReadOnlyList<JobStatRequirementResponse> StatRequirements,
+    IReadOnlyList<JobRequirementResponse> ProficiencyRequirements,
+    string MainStat,
+    JobGrowthResponse Growth,
+    int? StartingHealthPoints,
+    int? StartingManaPoints,
+    IReadOnlyList<JobBonusResponse> Bonuses,
+    InfoJobDamageResponse Damage,
+    CombatWeightsResponse CombatWeights,
+    JobCriticalDamageResponse CriticalDamage,
+    IReadOnlyList<int> ProficiencyLevelCosts,
+    IReadOnlyList<InfoJobLevelBonusResponse> ProficiencyLevelBonuses,
+    IReadOnlyList<InfoSkillResponse> Skills)
+{
+    public static InfoJobResponse From(InfoJobView view)
+    {
+        var job = view.Job;
+        return new(
+            job.Id,
+            job.Name,
+            job.Tier,
+            JobStatRequirementResponse.From(view.StatRequirements),
+            JobRequirementResponse.From(view.ProficiencyRequirements),
+            view.MainStat,
+            JobGrowthResponse.From(view.Growth),
+            job.Starting?.MaxHealthPoints,
+            job.Starting?.MaxManaPoints,
+            JobBonusResponse.From(job.Bonuses),
+            new InfoJobDamageResponse(
+                StatWeightsResponse.From(job.Damage.PhysicalWeights),
+                StatWeightsResponse.From(job.Damage.MagicWeights),
+                job.Damage.Stability,
+                job.Damage.NormalAttack),
+            CombatWeightsResponse.From(job.CombatWeights),
+            new JobCriticalDamageResponse(job.CriticalDamage.Physical, job.CriticalDamage.Magic),
+            job.ProficiencyLevelCosts,
+            job.ProficiencyLevelBonuses
+                .Select(entry => new InfoJobLevelBonusResponse(entry.Level, entry.Bonus.Target, entry.Bonus.Kind, entry.Bonus.Value))
+                .ToList(),
+            view.Skills.Select(InfoSkillResponse.From).ToList());
+    }
+}
+
+// Mastery 是奧義；Levels 從 1 到最高級，Money 是學到這一級的費用，Rows 與登入後的技能頁同一份
+public sealed record InfoSkillResponse(
+    string Id,
+    string Name,
+    SkillType Type,
+    string Description,
+    string? Icon,
+    int MaxLevel,
+    bool Mastery,
+    IReadOnlyList<InfoSkillLevelResponse> Levels)
+{
+    public static InfoSkillResponse From(InfoSkillView view) => new(
+        view.Skill.Id,
+        view.Skill.Name,
+        view.Skill.Type,
+        view.Skill.Description,
+        view.Skill.Icon,
+        view.Skill.MaxLevel,
+        view.Mastery,
+        view.Levels.Select(level => new InfoSkillLevelResponse(
+            level.Level, level.Money, level.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList())).ToList());
+}
+
+public sealed record InfoSkillLevelResponse(int Level, long Money, IReadOnlyList<SkillDetailRowResponse> Rows);
+
+// Stability 是傷害下限佔上限的百分比
+public sealed record InfoJobDamageResponse(
+    StatWeightsResponse PhysicalWeights, StatWeightsResponse MagicWeights, int Stability, NormalAttack NormalAttack);
+
+// 暴擊傷害的百分比
+public sealed record JobCriticalDamageResponse(int Physical, int Magic);
+
+public sealed record InfoJobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, decimal Value);
+
 public sealed record RebirthTierResponse(int Level, int Percent);
 
 // Ability：strength、intelligence、agility、spirit、maxHealthPoints、maxManaPoints，順序固定

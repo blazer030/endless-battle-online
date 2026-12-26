@@ -1,3 +1,4 @@
+import { InfoJobVo, type InfoSkill } from "../game/infoJobs"
 import type { ItemSources, RecipeResult } from "../game/forge"
 import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
@@ -701,6 +702,103 @@ export const makePublicJobs = () => [
     startingManaPoints: null,
     skills: [],
   }),
+]
+
+// 資訊頁的一個技能；每級費用 1000 × 等級
+export const makeInfoSkill = (overrides: Partial<InfoSkill> = {}): InfoSkill => ({
+  id: "skill-1",
+  name: "爆氣",
+  slotType: "Active",
+  description: "爆發體內的鬥氣。",
+  icon: null,
+  maxLevel: 10,
+  mastery: false,
+  levels: Array.from({ length: 10 }, (_, index) => ({
+    level: index + 1,
+    money: 1000 * (index + 1),
+    rows: [
+      { kind: "Role", text: "攻擊" },
+      { kind: "Trigger", text: "機率 30%" },
+      { kind: "Cost", text: `SP ${10 + index}` },
+      { kind: "Effect", text: `造成 ${100 + 5 * index}% 物理傷害` },
+      { kind: "Cooldown", text: "3 回合" },
+    ],
+  })),
+  ...overrides,
+})
+
+// 資訊頁的職業：一階戰士
+export const makeInfoJob = (overrides: Partial<Parameters<typeof InfoJobVo.create>[0]> = {}) =>
+  InfoJobVo.create({
+    id: "job-6",
+    name: "戰士",
+    tier: 1,
+    statRequirements: [],
+    proficiencyRequirements: [],
+    mainStat: "strength",
+    growth: {
+      strength: { minimum: 3, maximum: 5 },
+      intelligence: { minimum: 0, maximum: 1 },
+      agility: { minimum: 1, maximum: 1 },
+      spirit: { minimum: 1, maximum: 2 },
+    },
+    maxHealthPointsGrowth: { minimum: 40, maximum: 60 },
+    maxManaPointsGrowth: { minimum: 2, maximum: 4 },
+    startingHealthPoints: 350,
+    startingManaPoints: 60,
+    bonuses: [],
+    damage: {
+      physicalWeights: { ...noWeights, strength: 1.5, agility: 0.3 },
+      magicWeights: { ...noWeights, intelligence: 0.6, spirit: 0.2 },
+      stability: 55,
+      normalAttack: "Physical",
+    },
+    combatWeights: {
+      hit: { ...noWeights, agility: 1 },
+      evasion: { ...noWeights, agility: 1 },
+      physicalCritical: { ...noWeights, strength: 0.3, agility: 0.85 },
+      magicCritical: noWeights,
+      physicalCriticalResistance: { ...noWeights, strength: 1 },
+      magicCriticalResistance: { ...noWeights, spirit: 1 },
+      magicResistance: { ...noWeights, spirit: 1 },
+      statusResistance: { ...noWeights, spirit: 1 },
+      physicalArmor: { ...noWeights, strength: 0.22 },
+      magicArmor: { ...noWeights, spirit: 0.1 },
+    },
+    criticalDamage: { physical: 170, magic: 130 },
+    proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
+    proficiencyLevelBonuses: [1, 1.5, 2, 2.5, 3].map((value, index) => ({
+      level: index + 1,
+      target: "Strength",
+      kind: "Percent",
+      value,
+    })),
+    skills: [makeInfoSkill()],
+    ...overrides,
+  })
+
+// 兩個一階、三個二階；騎士要戰士與樂手
+export const makeInfoJobs = () => [
+  makeInfoJob(),
+  makeInfoJob({ id: "job-9", name: "樂手", mainStat: "spirit" }),
+  ...[
+    { id: "job-11", name: "騎士", from: ["戰士", "樂手"] },
+    { id: "job-10", name: "劍士", from: ["戰士"] },
+    { id: "job-16", name: "吟遊詩人", from: ["樂手"] },
+  ].map(({ id, name, from }) =>
+    makeInfoJob({
+      id,
+      name,
+      tier: 2,
+      proficiencyRequirements: from.map((required) => ({
+        jobId: required === "戰士" ? "job-6" : "job-9",
+        name: required,
+        level: 3,
+      })),
+      startingHealthPoints: null,
+      startingManaPoints: null,
+    }),
+  ),
 ]
 
 export const makeCreationOptions = () =>
