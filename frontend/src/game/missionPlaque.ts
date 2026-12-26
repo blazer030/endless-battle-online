@@ -71,6 +71,24 @@ export const playOnPlaque = (
   return { ...replaceMissions(plaque, missions, now), advances: plaque.advances + 1 }
 }
 
+// 同一刻播到的事件，與播完要換上的現況（還沒輪到是 null）：一起變成可回報的只閃一次、全部都算
+export const playTogether = (
+  plaque: MissionPlaque,
+  events: readonly MissionProgressEvent[],
+  settled: readonly ActiveMission[] | null,
+  now: Date,
+): MissionPlaque => {
+  const flashed: string[] = []
+  let current = plaque
+  const change = (next: MissionPlaque) => {
+    if (next.flashes !== current.flashes) flashed.push(...next.flashed)
+    current = next
+  }
+  for (const event of events) change(playOnPlaque(current, event, now))
+  if (settled !== null) change(replaceMissions(current, settled, now))
+  return flashed.length === 0 ? current : { ...current, flashes: plaque.flashes + 1, flashed }
+}
+
 // 牌上最早到期的時刻；沒有還沒到期的每日任務是 null
 export const nextExpiry = (plaque: MissionPlaque, now: Date): Date | null => {
   const times = plaque.missions

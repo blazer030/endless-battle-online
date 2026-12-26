@@ -5,7 +5,7 @@ import {
   emptyPlaque,
   nextExpiry,
   plaqueRows,
-  playOnPlaque,
+  playTogether,
   replaceMissions,
   type MissionPlaque,
 } from "../../game/missionPlaque"
@@ -28,7 +28,7 @@ const FlashShownMilliseconds = PlaqueAdvanceDelayMilliseconds + PlaqueFlashMilli
 // 任務掛牌的現況與正在播的彈跳、金框：播完自己收掉；每日任務到期就從牌上拿掉
 export const useMissionPlaque = () => {
   const [plaque, setPlaque] = useState<MissionPlaque>(emptyPlaque)
-  // 同一批裡先播事件、再換現況，要接著上一步算
+  // 同一次繪製前可能改好幾次，要接著上一步算
   const latest = useRef(emptyPlaque)
   const [now, setNow] = useState(() => new Date())
   const [bounce, setBounce] = useState<number | null>(null)
@@ -61,15 +61,11 @@ export const useMissionPlaque = () => {
     if (next.flashes !== previous.flashes)
       setFlash({ serial: next.flashes, missionIds: next.flashed })
   }
-  const play = (events: readonly BattleEvent[]) => {
+  // settled 是播完這些就要換上的現況，還沒輪到是 null
+  const play = (events: readonly BattleEvent[], settled: readonly ActiveMission[] | null) => {
     const at = new Date()
-    change(
-      events.reduce(
-        (current, event) => (event.type === "mission" ? playOnPlaque(current, event, at) : current),
-        latest.current,
-      ),
-      at,
-    )
+    const progress = events.filter((event) => event.type === "mission")
+    change(playTogether(latest.current, progress, settled, at), at)
   }
   const replace = (missions: readonly ActiveMission[]) => {
     const at = new Date()

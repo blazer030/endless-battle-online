@@ -347,8 +347,7 @@ export const AdventureScreen = ({
             latestStage.current = state
             setStage(state)
             show(stageEventsOf(items))
-            missions.play(stageEventsOf(items))
-            showDueMissions()
+            missions.play(stageEventsOf(items), playback.takeMissions())
             if (gainsMastery(items)) readSkillsAgain()
             append(entries)
             setShown(playback.displayedCharacter)

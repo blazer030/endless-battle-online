@@ -5,6 +5,7 @@ import {
   nextExpiry,
   plaqueRows,
   playOnPlaque,
+  playTogether,
   replaceMissions,
   type MissionPlaque,
 } from "./missionPlaque"
@@ -190,6 +191,16 @@ describe("following the fights", () => {
     expect(plaqueRows(replaced, now)[0].stamp).toBe("可交")
     expect(replaced.flashes).toBe(1)
     expect(replaceMissions(replaced, [filled], now).flashes).toBe(1)
+  })
+
+  test("missions turning ready together flash once, with every one of them", () => {
+    const kills = [kill(4, 5)]
+    const shown = showing(mission({ kills }), mission({ id: "mission-2", kills }))
+    const last = progressed({ progress: 5, completed: true })
+    const played = playTogether(shown, [last, { ...last, missionId: "mission-2" }], null, now)
+    expect(played.advances).toBe(2)
+    expect(played.flashes).toBe(1)
+    expect(played.flashed).toEqual(["mission-1", "mission-2"])
   })
 
   test("a mission ready when first shown does not flash", () => {

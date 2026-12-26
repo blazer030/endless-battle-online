@@ -129,6 +129,35 @@ test("the last kill flashes gold once and keeps the seal", async () => {
   expect(screen.getByTestId("plaque-seal")).toBeInTheDocument()
 })
 
+// 規格 Two missions turn ready from the same kill；第三張的交付是同一刻換上的現況才湊齊的
+test("missions turning ready together all flash their rows in one flash", async () => {
+  const second = { id: "mission-2", title: "清理草地" }
+  const delivery = (owned: number) =>
+    hunt(0, {
+      id: "mission-3",
+      title: "收集蜘蛛絲",
+      kills: [],
+      deliver: [{ itemId: "item-web", name: "蜘蛛絲", quantity: 3, owned }],
+      ready: owned >= 3,
+    })
+  const later = { activeMissions: [hunt(5), hunt(5, second), delivery(3)] }
+  const fight = [
+    encounter(),
+    progressed(5),
+    { ...progressed(5), missionId: "mission-2", title: "清理草地" },
+  ]
+  await enter(
+    [hunt(4), hunt(4, second), delivery(2)],
+    fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later),
+  )
+  fireEvent.click(plaque()!)
+  await settle(2_100)
+  expect(screen.getAllByTestId("plaque-flash")).toHaveLength(1)
+  expect(screen.getAllByTestId("row-flash")).toHaveLength(3)
+  await settle(2_000)
+  expect(screen.queryByTestId("plaque-flash")).not.toBeInTheDocument()
+})
+
 test("a mission ready on entry does not flash", async () => {
   await enter([hunt(5)])
   expect(screen.getByTestId("plaque-seal")).toBeInTheDocument()
