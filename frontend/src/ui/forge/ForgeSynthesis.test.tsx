@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { RecipeVo, SynthesisVo } from "../../game/forge"
 import type { InventoryVo, ItemCategory } from "../../game/inventory"
-import { makeCharacter, makeItem } from "../../test/fixtures"
+import { makeCharacter, makeItem, noSources, plainResult } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
 import { createForgeApi, forgeInventoryWith, smithy } from "./testing"
@@ -37,7 +37,8 @@ const recipe = (
     resultName,
     resultCategory,
     resultQuantity: 1,
-    materials: [{ itemId: "item-501", name: "鐵礦", quantity: 3 }],
+    materials: [{ itemId: "item-501", name: "鐵礦", quantity: 3, sources: noSources }],
+    result: plainResult,
     successRate: 60,
     costPerAttempt: 1000,
     requiredMission: null,
@@ -51,8 +52,8 @@ const jadeBlade = recipe("2", "玉鋼刀", "Weapon", {
 const fireStones = recipe("3", "火焰魔石", "Stone", {
   resultQuantity: 2,
   materials: [
-    { itemId: "item-501", name: "鐵礦", quantity: 1 },
-    { itemId: "item-502", name: "火焰結晶", quantity: 1 },
+    { itemId: "item-501", name: "鐵礦", quantity: 1, sources: noSources },
+    { itemId: "item-502", name: "火焰結晶", quantity: 1, sources: noSources },
   ],
 })
 const ironHelm = recipe("4", "鐵盔", "Head")
@@ -97,6 +98,7 @@ const renderSynthesis = async ({
         character={character}
         onCharacterChange={onCharacterChange}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={noAnimation}
       />
     </StageContext>,
@@ -192,16 +194,15 @@ test("RecipeCard_CountIsLimitedByMoneyAndMaterials", async () => {
   openBlade()
 
   expect(card()).toHaveTextContent("成功率 60%")
-  expect(card()).toHaveTextContent("需 3 × 1")
-  expect(card()).toHaveTextContent("持有 9")
+  expect(within(card()).getByText("9/3")).toBeInTheDocument()
   expect(within(card()).getByLabelText("次數")).toHaveTextContent("1")
   expect(inCard("減少")).toBeDisabled()
 
   fireEvent.click(inCard("最多"))
 
   expect(within(card()).getByLabelText("次數")).toHaveTextContent("2")
-  expect(card()).toHaveTextContent("需 3 × 2")
-  expect(within(card()).getByLabelText("花費")).toHaveTextContent("2,000")
+  expect(within(card()).getByText("9/6")).toBeInTheDocument()
+  expect(within(card()).getByLabelText("花費")).toHaveTextContent("0～2,000")
   expect(inCard("增加")).toBeDisabled()
   expect(inCard("最多")).toBeDisabled()
   expect(inCard("合成")).toBeEnabled()
@@ -305,7 +306,7 @@ test("Synthesize_AgainSendsTheCountOnTheCard", async () => {
   fireEvent.click(inCard("合成"))
   await settle()
 
-  expect(result()).toHaveTextContent("下一次 1 次・最多 1,000")
+  expect(result()).toHaveTextContent("下一次 1 次・花費 0～1,000")
   fireEvent.click(within(result()).getByRole("button", { name: "再合成" }))
   await settle()
 

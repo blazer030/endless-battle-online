@@ -32,6 +32,8 @@ type Props = {
   categories: readonly ItemCategory[]
   // 正在顯示的書籤（翻頁時已經是目標頁）
   page: number
+  // 一打開就選好的那件（從鐵舖來）
+  arrivalItemId: string | null
   onTurn: (page: number) => void
   onClose: () => void
   // 送出購買；成功回 true（購買卡關閉）
@@ -117,6 +119,7 @@ export const MenuPage = ({
   goods,
   categories,
   page,
+  arrivalItemId,
   onTurn,
   onClose,
   onBuy,
@@ -125,11 +128,12 @@ export const MenuPage = ({
   const items =
     goods === null || goods === "failed" || category === null ? [] : goodsOf(goods, category)
   // 選中的商品只在原本的書籤有效，換頁就收起購買卡
-  const [picked, setPicked] = useState<{ category: ItemCategory; itemId: string } | null>(null)
-  const selected =
-    picked !== null && picked.category === category
-      ? (items.find((item) => item.itemId === picked.itemId) ?? null)
-      : null
+  const [picked, setPicked] = useState<
+    { category: ItemCategory; itemId: string } | "arrival" | null
+  >(arrivalItemId === null ? null : "arrival")
+  const pickedItemId =
+    picked === "arrival" ? arrivalItemId : picked?.category === category ? picked?.itemId : null
+  const selected = items.find((item) => item.itemId === pickedItemId) ?? null
   const worn =
     selected === null || inventory === null || !isEquipment(selected.category)
       ? null

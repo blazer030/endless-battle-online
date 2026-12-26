@@ -9,7 +9,14 @@ import type { HonourShopVo } from "../game/honour"
 import type { MercenaryHireVo, MercenaryOverviewVo } from "../game/mercenaries"
 import type { PetFeedVo, PetsVo } from "../game/pets"
 import type { MissionBoardVo, MissionCompletionVo } from "../game/missions"
-import type { ForgeResultVo, MergeCrossVo, RecipeVo, SynthesisVo, UnsocketVo } from "../game/forge"
+import type {
+  ForgeResultVo,
+  MergeCrossVo,
+  RecipeVo,
+  RefineStoneSource,
+  SynthesisVo,
+  UnsocketVo,
+} from "../game/forge"
 import type {
   EquipmentSlot,
   InventoryItem,
@@ -36,6 +43,7 @@ import {
   ForgeResultConverter,
   MergeCrossConverter,
   RecipeConverter,
+  RefineStonesConverter,
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
@@ -119,6 +127,7 @@ export type ApiClient = {
     quantityPairs: number,
   ) => Promise<MergeCrossVo>
   getRecipes: () => Promise<RecipeVo[]>
+  getRefineStones: () => Promise<RefineStoneSource[]>
   synthesize: (recipeId: string, attempts: number) => Promise<SynthesisVo>
   getMissions: () => Promise<MissionBoardVo>
   acceptMission: (missionId: string) => Promise<MissionBoardVo>
@@ -344,6 +353,8 @@ export const createApiClient = (options: {
       parseArray(await requestJson<unknown>("/api/forge/recipes", "GET"), "recipes", (item, path) =>
         RecipeConverter.toVo(item, path),
       ),
+    getRefineStones: async () =>
+      RefineStonesConverter.toVo(await requestJson<unknown>("/api/forge/refine-stones", "GET")),
     synthesize: async (recipeId, attempts) =>
       SynthesisConverter.toVo(
         await requestJson<unknown>("/api/forge/synthesize", "POST", { recipeId, attempts }),

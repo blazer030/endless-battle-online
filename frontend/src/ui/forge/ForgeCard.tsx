@@ -11,6 +11,8 @@ type Props = {
   picture: Picture
   title: string
   subtitle: string
+  // 「上一張」；不是從別張卡開過來的沒有
+  onPrevious?: (() => void) | null
   onClose: () => void
   children: ReactNode
   footer: ReactNode
@@ -22,6 +24,7 @@ export const ForgeCard = ({
   picture,
   title,
   subtitle,
+  onPrevious = null,
   onClose,
   children,
   footer,
@@ -43,6 +46,11 @@ export const ForgeCard = ({
         <div className="shop-purchase__name">
           <b>{title}</b>
           <span>{subtitle}</span>
+          {onPrevious !== null && (
+            <button type="button" className="forge-source__go" onClick={onPrevious}>
+              <span aria-hidden="true">‹ </span>上一張
+            </button>
+          )}
         </div>
       </div>
       <div className="forge-card__window">

@@ -1,0 +1,240 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import type { ApiClient } from "../api/client"
+import { RecipeVo, type ItemSources } from "../game/forge"
+import { RevealMilliseconds } from "../motion/timings"
+import { makeCharacter, makeItem, makeStars, noSources, plainResult } from "../test/fixtures"
+import { createAdventureApi, moveResponse, offlineResponse, world } from "./adventure/testing"
+import { createForgeApi, forgeInventoryWith } from "./forge/testing"
+import { GameScreen } from "./GameScreen"
+import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
+import { createShopApi, goods } from "./shop/testing"
+
+// 從鐵舖的配方卡直接到地圖、商店、勳章所再回來（規格 forge-screen「Opening a source outside the forge」）
+
+vi.mock("../render/forgeLedgerBook", () => ({ createForgeLedgerBook: async () => null }))
+vi.mock("../render/shopMenuBook", () => ({ createShopMenuBook: async () => null }))
+
+const character = makeCharacter({
+  name: "收尾者",
+  level: 6,
+  money: 100_000,
+  placeId: 1,
+  subPlace: 1,
+})
+const fang = goods({ itemId: "fang", name: "獠牙", category: "Material", price: 300 })
+const fangInBag = makeItem({
+  inventoryId: 60,
+  itemId: "fang",
+  name: "獠牙",
+  category: "Material",
+  quantity: 1,
+})
+
+const sources: ItemSources = {
+  ...noSources,
+  drops: [
+    {
+      placeId: 20,
+      placeName: "黑曜神廟",
+      areaId: "restricted",
+      subPlace: null,
+      recommendedMinimum: 5,
+    },
+    { placeId: 1, placeName: "中央平原", areaId: "central", subPlace: 3, recommendedMinimum: 9 },
+  ],
+  shop: { level: 6, price: 300 },
+  honour: { exchangeId: demoExchanges[0].id },
+}
+const recipe = RecipeVo.create({
+  id: "a",
+  resultItemId: "item-a",
+  resultName: "鐵刃",
+  resultCategory: "Weapon",
+  resultQuantity: 1,
+  materials: [{ itemId: "fang", name: "獠牙", quantity: 1, sources }],
+  result: plainResult,
+  successRate: 100,
+  costPerAttempt: 1000,
+  requiredMission: null,
+})
+
+const createApi = (overrides: Partial<ApiClient> = {}) =>
+  ({
+    ...createAdventureApi({ getWorld: vi.fn().mockResolvedValue(world()) }),
+    ...createHonourApi(shopWith({ exchanges: demoExchanges })),
+    ...createShopApi({ getShopGoods: vi.fn().mockResolvedValue([fang]) }),
+    ...createForgeApi({
+      getMyCharacter: vi.fn().mockResolvedValue(character),
+      getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({})),
+      getRecipes: vi.fn().mockResolvedValue([recipe]),
+    }),
+    advance: vi.fn(() => new Promise(() => {})),
+    getMissions: vi.fn(() => new Promise(() => {})),
+    ...overrides,
+  }) as unknown as ApiClient
+
+const settle = (milliseconds = 0) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
+const press = async (name: string | RegExp, scope: HTMLElement = document.body) => {
+  fireEvent.click(within(scope).getByRole("button", { name }))
+  await settle()
+}
+const card = () => screen.getByRole("group", { name: "配方卡" })
+const summary = () => screen.queryByRole("dialog", { name: "離開期間" })
+
+const openCard = async (api: ApiClient) => {
+  render(<GameScreen api={api} initialCharacter={character} onSignOut={vi.fn()} />)
+  await press("市集")
+  await press("鐵舖")
+  await settle(RevealMilliseconds)
+  await press("合成")
+  await press("合成")
+  fireEvent.click(screen.getByRole("tab", { name: "武器" }))
+  await press(/^鐵刃，/)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+// 規格「Back from the shop」：買一件回來，同一張卡、持有數變了
+test("ForgeSource_BackFromTheShopShowsTheSameCardWithTheNewCount", async () => {
+  const api = createApi()
+  await openCard(api)
+  expect(within(card()).getByText("0/1")).toBeInTheDocument()
+
+  await press("Lv 6", card())
+  expect(screen.queryByRole("list", { name: "商店" })).not.toBeInTheDocument()
+  expect(api.getShopGoods).toHaveBeenCalledExactlyOnceWith(6)
+  vi.mocked(api.buy).mockResolvedValue(forgeInventoryWith({ bag: [fangInBag] }))
+  vi.mocked(api.getInventory).mockResolvedValue(forgeInventoryWith({ bag: [fangInBag] }))
+  await press(/^購買/)
+  expect(api.buy).toHaveBeenCalledWith("fang", 1)
+  await settle(1000)
+
+  await press("鐵舖")
+
+  expect(within(card()).getByText("鐵刃")).toBeInTheDocument()
+  expect(within(card()).getByText("1/1")).toBeInTheDocument()
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+})
+
+// 規格「Closing the map without moving」
+test("ForgeSource_ClosingTheMapReturnsToTheCardWithoutAdventureRequests", async () => {
+  const api = createApi()
+  await openCard(api)
+
+  await press("中央平原 Lv 9", card())
+  const panel = within(screen.getByRole("region", { name: "地點" }))
+  expect(panel.getByRole("button", { name: /白沙海灣/ })).toHaveAttribute("aria-pressed", "true")
+  await press("鐵舖")
+
+  expect(screen.queryByRole("region", { name: "地圖" })).not.toBeInTheDocument()
+  expect(within(card()).getByText("鐵刃")).toBeInTheDocument()
+  expect(api.getWorld).toHaveBeenCalledTimes(1)
+  expect(api.enterAdventure).not.toHaveBeenCalled()
+  expect(api.advance).not.toHaveBeenCalled()
+  expect(api.moveTo).not.toHaveBeenCalled()
+})
+
+// 規格「Moving to the place」＋ adventure-screen「Going to a place from the forge after eight hours away」
+test("ForgeSource_MovingOpensTheAdventureWithTheTimeAwayOnce", async () => {
+  const moved = {
+    ...character,
+    placeId: 20,
+    placeName: "黑曜神廟",
+    subPlace: null,
+    subPlaceName: null,
+  }
+  const api = createApi({
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character: moved })),
+    moveTo: vi
+      .fn()
+      .mockResolvedValue(
+        moveResponse(
+          moved,
+          0,
+          null,
+          undefined,
+          offlineResponse(
+            { character: moved, summary: { fights: 900, wins: 900 } },
+            { awaySeconds: 28_800 },
+          ),
+        ),
+      ),
+  })
+  await openCard(api)
+
+  await press("黑曜神廟 Lv 5", card())
+  await press("前往")
+  await settle(1000)
+
+  expect(api.moveTo).toHaveBeenCalledExactlyOnceWith(20, null)
+  expect(screen.queryByRole("group", { name: "配方卡", hidden: true })).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "開啟地圖", hidden: true })).toBeInTheDocument()
+  expect(api.enterAdventure).toHaveBeenCalledTimes(1)
+  expect(summary()).toHaveTextContent("戰鬥 900 場")
+  await press("確定", summary()!)
+  await settle(1000)
+  expect(summary()).toBeNull()
+})
+
+// adventure-screen「Changing stars and closing the map」
+test("ForgeSource_ChangingStarsKeepsTheTimeAwayForTheNextAdventure", async () => {
+  const areas = world().map((area) => ({
+    ...area,
+    stars: makeStars(1, 2, 3),
+  }))
+  const api = createApi({
+    getWorld: vi.fn().mockResolvedValue(areas),
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character })),
+    selectStars: vi
+      .fn()
+      .mockResolvedValue(
+        moveResponse(
+          character,
+          0,
+          null,
+          undefined,
+          offlineResponse(
+            { character, summary: { fights: 300, wins: 300 } },
+            { awaySeconds: 7200 },
+          ),
+        ),
+      ),
+  })
+  await openCard(api)
+  await press("黑曜神廟 Lv 5", card())
+
+  await press(/2 星/)
+  await settle(1000)
+  expect(api.selectStars).toHaveBeenCalledTimes(1)
+  await press("鐵舖")
+  expect(summary()).toBeNull()
+
+  await press("闔上帳簿")
+  await press("市集")
+  await settle(RevealMilliseconds)
+  await press(/城門口/)
+  await press(/^出發/)
+  await settle(RevealMilliseconds)
+  expect(summary()).toHaveTextContent("戰鬥 300 場")
+})
+
+// 規格 honour-screen「Opened on the exchange」「Back returns to the forge」
+test("ForgeSource_TheHonourHallOpensOnTheExchangeAndReturns", async () => {
+  await openCard(createApi())
+
+  await press("勳章所", card())
+  expect(screen.getByRole("dialog", { name: demoExchanges[0].rewardName })).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "櫃檯" })).not.toBeInTheDocument()
+  await press("鐵舖")
+
+  expect(within(card()).getByText("鐵刃")).toBeInTheDocument()
+})

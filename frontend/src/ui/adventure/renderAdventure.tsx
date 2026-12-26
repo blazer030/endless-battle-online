@@ -16,6 +16,7 @@ export const renderAdventure = async ({
         api={api}
         character={character}
         onCharacterChange={vi.fn()}
+        onAdventureSettled={vi.fn()}
         onBack={vi.fn()}
       />
     </StageContext>,

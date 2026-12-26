@@ -39,6 +39,7 @@ const renderForge = async ({
         character={smithy}
         onCharacterChange={vi.fn()}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={createLedgerBook}
       />
     </StageContext>,
@@ -140,6 +141,7 @@ test("a failed load shows the load failure popup whether or not a ledger is open
   expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
   expect(api.getInventory).toHaveBeenCalledTimes(2)
   expect(api.getRecipes).toHaveBeenCalledTimes(2)
+  expect(api.getRefineStones).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(cells()).toHaveLength(1)
 })

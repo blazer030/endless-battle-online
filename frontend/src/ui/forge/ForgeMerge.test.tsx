@@ -53,6 +53,7 @@ const renderStones = async (inventory: InventoryVo, overrides: Partial<ForgeScre
         character={smithy}
         onCharacterChange={vi.fn()}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={noAnimation}
       />
     </StageContext>,

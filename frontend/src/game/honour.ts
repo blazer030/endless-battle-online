@@ -141,6 +141,12 @@ const sectionOf = (exchange: HonourExchange) => exchange.item?.category ?? "Merc
 const needed = (exchange: HonourExchange, medalId: string) =>
   exchange.cost.find((cost) => cost.itemId === medalId)?.quantity
 
+// 為了某一項兌換打開陳列板時看哪種勳章：它要的第一種；沒有這一項時看第一枚
+export const medalOfExchange = (shop: HonourShopVo, exchangeId: string): string | null =>
+  shop.exchanges.find((exchange) => exchange.id === exchangeId)?.cost[0]?.itemId ??
+  shop.medals[0]?.itemId ??
+  null
+
 // 那種勳章換得到的全部：依分區，組內依這種勳章的需要數由少到多、同數照內容順序
 export const rackSections = (
   exchanges: readonly HonourExchange[],

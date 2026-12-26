@@ -42,11 +42,15 @@ export type ShopScreenApi = Pick<
   "getMyCharacter" | "getInventory" | "getShopGoods" | "buy"
 >
 
+export type ShopArrival = { readonly level: number; readonly itemId: string }
+
 type Props = {
   api: ShopScreenApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 店列表左上「市集」：回市集
+  // 從鐵舖來：直接開到那一家、菜單翻開、那件的購買卡開著，店列表到不了
+  arrival?: ShopArrival | null
+  // 店列表左上「市集」：回市集；從鐵舖來的在店裡按「鐵舖」回鐵舖
   onBack: () => void
   // 菜單的翻書動畫（測試換成不播動畫的版本）
   createMenuBook?: MenuBookFactory
@@ -91,6 +95,7 @@ export const Money = ({ data, className }: { data: ShopData | null; className: s
 export const ShopScreen = ({
   api,
   onCharacterChange,
+  arrival = null,
   onBack,
   createMenuBook = createShopMenuBook,
 }: Props) => {
@@ -98,7 +103,7 @@ export const ShopScreen = ({
   const [load, setLoad] = useState<Load>(null)
   const [attempt, setAttempt] = useState(0)
   const [zoom, setZoom] = useState<Zoom | null>(null)
-  const [entered, setEntered] = useState<number | null>(null)
+  const [entered, setEntered] = useState<number | null>(arrival?.level ?? null)
   const [leaving, setLeaving] = useState(false)
   const [goods, setGoods] = useState<GoodsByLevel>({})
   const requested = useRef(new Set<number>())
@@ -171,6 +176,13 @@ export const ShopScreen = ({
     )
   }
 
+  const arrivalLevel = arrival?.level ?? null
+  useEffect(() => {
+    if (arrivalLevel !== null) loadGoods(arrivalLevel)
+    // 只在打開時讀那一家的商品；讀取失敗由彈窗重試
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivalLevel])
+
   const enter = (level: number, event: MouseEvent<HTMLButtonElement>) => {
     if (zoom !== null || entered !== null) return
     loadGoods(level)
@@ -238,7 +250,7 @@ export const ShopScreen = ({
   // 角色或背包讀不到：店裡、店外都跳同一個彈窗，背後維持讀取中
   const loadFailure = load === "failed" && (
     <LoadFailurePopup
-      leave="town"
+      leave={arrival === null ? "town" : "close"}
       onRetry={() => {
         setLoad(null)
         setAttempt((count) => count + 1)
@@ -262,7 +274,8 @@ export const ShopScreen = ({
           createMenuBook={createMenuBook}
           onRetryGoods={() => loadGoods(entered)}
           onBuy={buy}
-          onBack={() => setLeaving(true)}
+          arrivalItemId={arrival?.itemId ?? null}
+          onBack={arrival === null ? () => setLeaving(true) : onBack}
         />
         {notice !== null && (
           <div className="shop__notice" role="status">

@@ -1,3 +1,4 @@
+import type { ItemSources, RecipeResult } from "../game/forge"
 import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
 import { PetsVo, type Pet } from "../game/pets"
@@ -298,6 +299,18 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   eggPlaceName: null,
   ...overrides,
 })
+
+// 沒有任何取得方式的材料
+export const noSources: ItemSources = { drops: [], shop: null, honour: null, recipeId: null }
+
+// 沒有能力、沒有條件的成品
+export const plainResult: RecipeResult = {
+  bonus: emptyBonus,
+  requires: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
+  holes: 0,
+  refineMax: 0,
+  stone: null,
+}
 
 // 測試用的權重，只用敏捷、精神：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四個戰鬥值＝精神 1，沒有基本護甲
 // （後端 CombatWeights.Default 另外用到力量、智力，兩者不同）

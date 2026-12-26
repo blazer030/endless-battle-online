@@ -1,13 +1,23 @@
-import { refineRangesText } from "./bagText"
-import { countInBag, MaxRefineStoneLevel, MaxSynthesisAttempts, type RecipeVo } from "./forge"
-import { formatNumber } from "./format"
+import { refineRangesText, stoneEffect, type EffectRow } from "./bagText"
+import {
+  countInBag,
+  MaxRefineStoneLevel,
+  MaxSynthesisAttempts,
+  type ItemSources,
+  type RecipeVo,
+} from "./forge"
+import { formatNumber, formatSigned } from "./format"
 import {
   bagItems,
   bagSlotsOf,
+  bonusLabels,
+  isEquipment,
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
+  requirementStats,
 } from "./inventory"
+import { statLabel } from "./stats"
 
 // 合成帳簿的配方書籤、配方列、配方卡與精鍊石合成卡（設計：ForgeFit）
 
@@ -116,16 +126,24 @@ export const recipeRow = (recipe: RecipeVo, inventory: InventoryVo, money: numbe
 export type RecipeCard = {
   readonly rate: string
   readonly materials: readonly {
+    readonly itemId: string
     readonly name: string
-    readonly need: string
-    readonly owned: string
+    // 持有/需要（配方的數量 × 次數）
+    readonly count: string
     readonly short: boolean
+    readonly sources: ItemSources
   }[]
   readonly count: number
   readonly maximum: number
   readonly cost: string
   readonly sealDisabled: boolean
   readonly lockText: string | null
+}
+
+// 只有成功的次數收錢：一定成功的寫確定的數字，不到 100% 的從 0 寫起
+const costText = (recipe: RecipeVo, attempts: number) => {
+  const highest = formatNumber(recipe.costPerAttempt * attempts)
+  return recipe.successRate >= 100 ? highest : `0～${highest}`
 }
 
 // 次數夾在 1～可做次數；做不了時停在 1
@@ -145,17 +163,47 @@ export const recipeCard = (
     materials: recipe.materials.map((material) => {
       const owned = countInBag(inventory, material.itemId)
       return {
+        itemId: material.itemId,
         name: material.name,
-        need: `需 ${material.quantity} × ${attempts}`,
-        owned: `持有 ${owned}`,
+        count: `${owned}/${material.quantity * attempts}`,
         short: owned < (needed.get(material.itemId) ?? material.quantity) * attempts,
+        sources: material.sources,
       }
     }),
     count: attempts,
     maximum,
-    cost: formatNumber(recipe.costPerAttempt * attempts),
+    cost: costText(recipe, attempts),
     sealDisabled: isLocked(recipe) || maximum === 0,
     lockText: lockText(recipe),
+  }
+}
+
+export type ResultDetails = {
+  readonly stats: readonly { readonly label: string; readonly value: string }[]
+  // 裝備那一行：需要、孔數、精鍊上限；不是裝備時沒有
+  readonly equipment: readonly string[]
+  readonly effect: EffectRow | null
+}
+
+// 成品的能力：裝備列每一項與條件，魔石寫鑲嵌效果，其他的沒有
+export const resultDetails = (recipe: RecipeVo): ResultDetails | null => {
+  const { result } = recipe
+  if (recipe.resultCategory === "Stone")
+    return { stats: [], equipment: [], effect: stoneEffect(result) }
+  if (!isEquipment(recipe.resultCategory)) return null
+  const requirements = requirementStats
+    .filter((stat) => result.requires[stat] > 0)
+    .map((stat) => `${statLabel(stat)} ${result.requires[stat]}`)
+  return {
+    stats: bonusLabels
+      .filter(({ key }) => result.bonus[key] !== 0)
+      .map(({ key, label }) => ({ label, value: formatSigned(result.bonus[key]) })),
+    equipment: [
+      `需要 ${requirements.length === 0 ? "無" : requirements.join("、")}`,
+      `${result.holes} 孔`,
+      `精鍊上限 +${result.refineMax}`,
+    ],
+    effect: null,
   }
 }
 
@@ -208,7 +256,8 @@ export type MergeCard = {
   readonly sealDisabled: boolean
 }
 
-const StonesPerPair = 2
+// 同類合成一組用掉幾顆
+export const StonesPerPair = 2
 const LevelSuffix = /LV(\d+)$/
 
 // 同一種精鍊石不分等級的名稱（白精鍊石LV2 → 白精鍊石）

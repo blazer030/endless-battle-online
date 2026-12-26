@@ -67,6 +67,8 @@ type Props = {
   keptOffline?: AdventureOfflineVo | null
   // 伺服器回傳的角色；收回城鎮後才回來的回應也會交出
   onCharacterChange: (character: CharacterVo) => void
+  // 地圖上的動作先結算的報告：留到下次進冒險畫面
+  onAdventureSettled: (report: AdventureOfflineVo) => void
   onBack: () => void
 }
 
@@ -159,6 +161,7 @@ export const AdventureScreen = ({
   character,
   keptOffline = null,
   onCharacterChange,
+  onAdventureSettled,
   onBack,
 }: Props) => {
   const [playback] = useState(() => new BattlePlayback(character))
@@ -422,10 +425,12 @@ export const AdventureScreen = ({
         <AdventureMap
           api={api}
           character={shown}
+          backLabel="冒險"
           onClose={() => setSheet(null)}
           onMoved={moved}
           onBattleRestarted={restartBattle}
           onAreaStarsChange={setAreaStars}
+          onAdventureSettled={onAdventureSettled}
         />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (

@@ -592,3 +592,72 @@ test("goods failing while leaving the shop show no popup", async () => {
 
   expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
 })
+
+// 規格 shop-screen「Arriving from the forge」
+const arriveFromForge = async (
+  itemId: string,
+  { api = createShopApi(), createMenuBook = noAnimation as MenuBookFactory } = {},
+) => {
+  const onBack = vi.fn()
+  render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <ShopScreen
+        api={api}
+        character={buyer}
+        onCharacterChange={vi.fn()}
+        arrival={{ level: 6, itemId }}
+        onBack={onBack}
+        createMenuBook={createMenuBook}
+      />
+    </StageContext>,
+  )
+  await flush()
+  return { api, onBack }
+}
+const purchaseCard = () => screen.queryByRole("region", { name: "購買" })
+
+test("ShopMenu_FromTheForge_OpensOnTheItemWithItsPurchaseCard", async () => {
+  const { api, onBack } = await arriveFromForge(potion.itemId)
+
+  expect(api.getShopGoods).toHaveBeenCalledExactlyOnceWith(6)
+  expect(row(potion.name)).toBeDefined()
+  expect(within(purchaseCard()!).getByText(potion.name)).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "商店街" })).not.toBeInTheDocument()
+
+  // 購買卡開著、只剩菜單、菜單闔上都回鐵舖
+  click("鐵舖")
+  click("取消選取")
+  expect(purchaseCard()).toBeNull()
+  click("鐵舖")
+  click("闔上菜單")
+  await flush()
+  expect(screen.queryByRole("list", { name: "商品" })).not.toBeInTheDocument()
+  click("鐵舖")
+  expect(onBack).toHaveBeenCalledTimes(3)
+})
+
+test("ShopMenu_FromTheForge_TurnsFromTheItemsPage", async () => {
+  const menu = fakeMenuBook()
+  await arriveFromForge(potion.itemId, { createMenuBook: menu.create })
+  const names = () => bookmarks().map((mark) => mark.getAttribute("aria-selected"))
+  expect(names().indexOf("true")).toBeGreaterThan(0)
+
+  fireEvent.click(bookmarks()[0])
+  menu.finish()
+  await flush()
+
+  expect(menu.book.turn).toHaveBeenCalledTimes(1)
+  expect(row(ironSword.name)).toBeDefined()
+  expect(purchaseCard()).toBeNull()
+})
+
+test("ShopMenu_FromTheForge_LeavingAFailedLoadReturnsToTheForge", async () => {
+  const { onBack } = await arriveFromForge(potion.itemId, {
+    api: createShopApi({ getShopGoods: vi.fn().mockRejectedValue(new Error("offline")) }),
+  })
+
+  click("關閉")
+  await flush(1000)
+
+  expect(onBack).toHaveBeenCalledTimes(1)
+})

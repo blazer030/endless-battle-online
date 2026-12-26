@@ -47,6 +47,7 @@ const renderAdventure = async ({
         api={api}
         character={character}
         onCharacterChange={onCharacterChange}
+        onAdventureSettled={vi.fn()}
         onBack={onBack}
       />
     </StageContext>,
@@ -246,7 +247,13 @@ test("AdventureScreen_SendsNothingAfterLeavingWhileAnAdvanceIsInFlight", async (
   const api = createAdventureApi({ advance })
   const { unmount } = render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <AdventureScreen api={api} character={hunter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+      <AdventureScreen
+        api={api}
+        character={hunter}
+        onCharacterChange={vi.fn()}
+        onAdventureSettled={vi.fn()}
+        onBack={vi.fn()}
+      />
     </StageContext>,
   )
   await advanceTime(0)

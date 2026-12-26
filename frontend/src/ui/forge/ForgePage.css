@@ -564,11 +564,190 @@
   color: var(--umber-faded);
 }
 
+/* 配方卡：成品能力與裝備那一行 */
+.forge-card__result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 8px;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.45);
+}
+
+.forge-card__stats,
+.forge-card__requirements {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.forge-card__stats {
+  gap: 3px 14px;
+  font-size: 13px;
+  color: var(--character-number);
+}
+
+.forge-card__stats > span {
+  white-space: nowrap;
+}
+
+.forge-card__stats b {
+  margin-left: 4px;
+  font-weight: 700;
+  color: var(--character-passive-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.forge-card__requirements {
+  gap: 0 10px;
+  font-size: 12px;
+  color: var(--inn-detail-text);
+}
+
+/* 材料、缺的精鍊石：圖、品名、取得方式，右上角「持有/需要」 */
+.forge-card__missing {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--umber-deep);
+}
+
+.forge-card__material {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.3);
+}
+
+.forge-card__material:last-child {
+  border-bottom: 0;
+}
+
+.forge-card__material > .forge-card__text {
+  gap: 2px;
+}
+
+.forge-card__material > .forge-card__text > b {
+  padding-right: 52px;
+}
+
+.forge-card__material > em {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  font-style: normal;
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.forge-sources {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.forge-source {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--inn-detail-text);
+}
+
+.forge-source > i {
+  flex: none;
+  font-style: normal;
+  line-height: 28px;
+  color: var(--umber-faded);
+}
+
+.forge-source > span {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.forge-source u {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.forge-source__none {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--forge-lock);
+}
+
+.forge-source__go {
+  position: relative;
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--shop-price);
+  background: rgb(var(--shop-card-wash-rgb) / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(var(--shop-line-rgb) / 0.5);
+  cursor: pointer;
+}
+
+/* 間距 6，按得到的範圍往外 3，相鄰的不重疊 */
+.forge-source__go::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.forge-source__go small {
+  font-size: 11px;
+  color: var(--umber-faded);
+}
+
+/* 標頭那格的字是效果色，按鈕裡的箭頭照按鈕 */
+.shop-purchase__name .forge-source__go span {
+  color: inherit;
+}
+
 .forge-card__actions {
   display: flex;
   align-items: flex-end;
   gap: 10px;
   margin-top: 8px;
+}
+
+/* 次數與花費在左、印章在右，併成一塊 */
+.forge-card__order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.forge-card__order > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forge-card__order .forge-card__count {
+  margin: 0;
+}
+
+.forge-card__order .forge-card__count > span {
+  margin-right: 4px;
 }
 
 .forge-card__safe {
@@ -688,7 +867,7 @@
 }
 
 /* 配方卡：材料不夠的紅字、次數（−、+、最多）、任務前置、花費 */
-.forge-card__row > em.forge-card__short {
+.forge-card__material > em.forge-card__short {
   color: var(--shop-short);
 }
 

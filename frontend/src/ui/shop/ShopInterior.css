@@ -46,6 +46,15 @@
   animation: shop-fade-in 0.3s 0.35s backwards;
 }
 
+/* 從鐵舖來時翻開菜單也能回鐵舖：上緣是書籤，返回鍵改放在左下、跟闔書的皮帶同高 */
+.shop-interior--forge-page .inn__back {
+  z-index: 9;
+  left: 24px;
+  top: auto;
+  bottom: 32px;
+  color: var(--shop-ink);
+}
+
 .shop-interior__bubble {
   position: absolute;
   z-index: 2;
@@ -590,7 +599,8 @@
   pointer-events: none;
 }
 
-.shop-menu--picking .shop-menu__arrow {
+/* 只藏清單的箭頭；鐵舖卡片裡的照常出現 */
+.shop-menu--picking > .shop-menu__arrow {
   visibility: hidden;
 }
 

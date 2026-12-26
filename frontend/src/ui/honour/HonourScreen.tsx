@@ -6,6 +6,7 @@ import {
   clerkLine,
   MedalKeys,
   medalCase,
+  medalOfExchange,
   rackHeight,
   type ClerkLine,
   type CounterState,
@@ -33,22 +34,30 @@ type Props = {
   api: HonourScreenApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 櫃檯按「公會前」：回城鎮公會前
+  // 從鐵舖來：直接打開這項兌換的吊牌，不經過櫃檯
+  arrivalExchangeId?: string | null
+  // 櫃檯按「公會前」：回城鎮公會前；從鐵舖來的按「鐵舖」回鐵舖
   onBack: () => void
 }
 
 type Shop = HonourShopVo | "failed" | null
 
 // 勳章所（設計板 HonourFit）：櫃檯的莉瑟與勳章盒；點一枚勳章，陳列板降下來掛著它換得到的吊牌
-export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
+export const HonourScreen = ({
+  api,
+  onCharacterChange,
+  arrivalExchangeId = null,
+  onBack,
+}: Props) => {
   const stage = useStage()
   const [shop, setShop] = useState<Shop>(null)
   const [attempt, setAttempt] = useState(0)
-  // null＝櫃檯；有值＝陳列板正在看這種勳章
-  const [medalId, setMedalId] = useState<string | null>(null)
+  const fromForge = arrivalExchangeId !== null
+  // null＝櫃檯（從鐵舖來時是那項兌換要的勳章）；有值＝陳列板正在看這種勳章
+  const [pickedMedalId, setMedalId] = useState<string | null>(null)
   const [visit, setVisit] = useState<CounterState["visit"]>("first")
   // 打開的吊牌（羊皮紙詳情）、送出中、莉瑟在羊皮紙裡說的話
-  const [sheetId, setSheetId] = useState<string | null>(null)
+  const [sheetId, setSheetId] = useState<string | null>(arrivalExchangeId)
   const feedback = useActionFeedback()
   const busy = feedback.phase !== "idle"
   const { unlessBusy } = feedback
@@ -84,7 +93,10 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
     medals: loaded?.medals.reduce((total, medal) => total + medal.owned, 0) ?? 0,
     visit,
   })
-  const atCounter = medalId === null
+  const medalId =
+    pickedMedalId ??
+    (loaded === null || !fromForge ? null : medalOfExchange(loaded, arrivalExchangeId))
+  const atCounter = medalId === null && !fromForge
   const medal = loaded?.medals.find((entry) => entry.itemId === medalId)
   const sheet =
     medal === undefined ? undefined : loaded?.exchanges.find((entry) => entry.id === sheetId)
@@ -206,7 +218,9 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
         />
       )}
 
-      {atCounter ? (
+      {fromForge ? (
+        <BackButton label="鐵舖" onClick={unlessBusy(onBack)} />
+      ) : atCounter ? (
         <BackButton label="公會前" onClick={unlessBusy(onBack)} />
       ) : (
         <BackButton label="櫃檯" onClick={unlessBusy(backToCounter)} />
@@ -214,7 +228,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       {loaded === null && <LoadingStatus />}
       {shop === "failed" && (
         <LoadFailurePopup
-          leave="town"
+          leave={fromForge ? "close" : "town"}
           onRetry={() => {
             setShop(null)
             setAttempt((count) => count + 1)

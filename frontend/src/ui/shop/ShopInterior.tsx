@@ -27,6 +27,8 @@ type Props = {
   createMenuBook: MenuBookFactory
   onRetryGoods: () => void
   onBuy: (item: InventoryItem, quantity: number) => Promise<boolean>
+  // 從鐵舖為了這件來的：一打開菜單就翻在它那頁、購買卡開著，返回鍵是「鐵舖」
+  arrivalItemId: string | null
   onBack: () => void
 }
 
@@ -46,10 +48,14 @@ export const ShopInterior = ({
   createMenuBook,
   onRetryGoods,
   onBuy,
+  arrivalItemId,
   onBack,
 }: Props) => {
   const stage = useStage()
-  const [book, setBook] = useState<BookState>(closedBook)
+  const fromForge = arrivalItemId !== null
+  const [book, setBook] = useState<BookState>(fromForge ? { phase: "open", page: 0 } : closedBook)
+  // 還停在要買的那件那頁；翻過頁、闔上過就照一般的菜單
+  const [atArrival, setAtArrival] = useState(fromForge)
   const bookRef = useRef(book)
   const menuBookRef = useRef<MenuBook | null>(null)
   const pixiRef = useRef<HTMLDivElement>(null)
@@ -104,12 +110,29 @@ export const ShopInterior = ({
 
   const categories = goods === null || goods === "failed" ? [] : bookmarkCategories(goods)
   const line = bookLine(book, shop)
-  const page = book.phase === "turning" ? book.target : book.page
+  const arrivalCategory =
+    goods === null || goods === "failed" || !atArrival
+      ? undefined
+      : goods.find((item) => item.itemId === arrivalItemId)?.category
+  const page =
+    arrivalCategory !== undefined
+      ? categories.indexOf(arrivalCategory)
+      : book.phase === "turning"
+        ? book.target
+        : book.page
   const pageShown = book.phase === "open" || book.phase === "turning"
+  // 離開要買的那頁前，先讓書的狀態停在畫面上的那一頁
+  const leaveArrival = () => {
+    if (!atArrival) return
+    update({ phase: "open", page })
+    setAtArrival(false)
+  }
   const money = character === null ? "" : formatNumber(character.money)
 
   return (
-    <div className={`shop-interior${leaving ? " shop-interior--leaving" : ""}`}>
+    <div
+      className={`shop-interior${fromForge && pageShown ? " shop-interior--forge-page" : ""}${leaving ? " shop-interior--leaving" : ""}`}
+    >
       <div
         className="shop-interior__hero"
         style={{ "--bg": `url(${shopBackground(shop.level)})` } as CSSProperties}
@@ -122,10 +145,10 @@ export const ShopInterior = ({
         />
       </div>
       <BackButton
-        label="商店街"
-        disabled={book.phase !== "closed"}
+        label={fromForge ? "鐵舖" : "商店街"}
+        disabled={!fromForge && book.phase !== "closed"}
         onClick={() => {
-          if (bookRef.current.phase === "closed") onBack()
+          if (fromForge || bookRef.current.phase === "closed") onBack()
         }}
       />
       {line !== null && !loadFailed && goods !== "failed" && (
@@ -159,8 +182,16 @@ export const ShopInterior = ({
           goods={goods}
           categories={categories}
           page={page}
-          onTurn={(target) => send({ type: "turn", page: target }, (menuBook) => menuBook.turn())}
-          onClose={() => send({ type: "close" }, (menuBook) => menuBook.close(heightRef.current))}
+          arrivalItemId={atArrival ? arrivalItemId : null}
+          onTurn={(target) => {
+            if (target === page) return
+            leaveArrival()
+            send({ type: "turn", page: target }, (menuBook) => menuBook.turn())
+          }}
+          onClose={() => {
+            leaveArrival()
+            send({ type: "close" }, (menuBook) => menuBook.close(heightRef.current))
+          }}
           onBuy={onBuy}
         />
       )}

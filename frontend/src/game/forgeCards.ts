@@ -1,7 +1,13 @@
 import { socketGem, type Gem } from "./bag"
 import { effectRow, refineRangesText } from "./bagText"
-import { countInBag, DrillSuccessPercent, MaxHoles } from "./forge"
-import { stoneSeries } from "./forgeRecipes"
+import {
+  countInBag,
+  DrillSuccessPercent,
+  MaxHoles,
+  type DropPlace,
+  type RefineStoneSource,
+} from "./forge"
+import { stoneSeries, StonesPerPair } from "./forgeRecipes"
 import {
   bagSlotsOf,
   bonusText,
@@ -33,6 +39,12 @@ export const equipmentHeading = (item: InventoryItem, worn: boolean) => ({
   subtitle: `${categoryLabel(item.category)}${worn ? "・裝備中" : ""}`,
 })
 
+// 精鍊卡的副標另外接上限
+export const refineHeading = (item: InventoryItem, worn: boolean) => {
+  const heading = equipmentHeading(item, worn)
+  return { ...heading, subtitle: `${heading.subtitle}・上限 +${item.refineMax}` }
+}
+
 export type RefineSelection = { readonly stoneId: string | null; readonly useSafeStone: boolean }
 
 export type RefineStoneRow = {
@@ -51,7 +63,6 @@ export type RefineCard = {
   // 卡上數字另寫：到上限是「—」
   readonly ratePercent: string
   readonly rateLow: boolean
-  readonly maximum: string
   readonly bonus: string
   readonly stones: readonly RefineStoneRow[]
   readonly selectedStone: RefineStoneRow | null
@@ -59,6 +70,9 @@ export type RefineCard = {
   readonly safeStone: { readonly owned: string; readonly disabled: boolean; readonly on: boolean }
   readonly sealDisabled: boolean
 }
+
+const refineStonesOfLevel = (inventory: InventoryVo, level: number) =>
+  bagSlotsOf(inventory, "RefineStone").items.filter((stone) => stone.refineStoneLevel === level)
 
 // 成功率低於這個數字時卡上改用警示色
 const LowRatePercent = 50
@@ -73,13 +87,7 @@ export const refineCard = (
 ): RefineCard => {
   const nextLevel = item.refineLevel + 1
   const atMax = item.refineLevel >= item.refineMax
-  const rows = atMax
-    ? []
-    : stackRows(
-        bagSlotsOf(inventory, "RefineStone").items.filter(
-          (stone) => stone.refineStoneLevel === nextLevel,
-        ),
-      )
+  const rows = atMax ? [] : stackRows(refineStonesOfLevel(inventory, nextLevel))
   const sameKind =
     lastStoneName === null
       ? undefined
@@ -103,8 +111,7 @@ export const refineCard = (
     rate: atMax ? null : `成功率 ${successPercent}%`,
     ratePercent: atMax ? "—" : `${successPercent}%`,
     rateLow: !atMax && successPercent < LowRatePercent,
-    maximum: `上限 +${item.refineMax}`,
-    bonus: bonusText(item.refineBonus) || "—",
+    bonus: bonusText(item.refineBonus) || "無",
     stones,
     selectedStone: stones.find((stone) => stone.selected) ?? null,
     emptyText: !atMax && stones.length === 0 ? `背包裡沒有 Lv ${nextLevel} 精鍊石。` : null,
@@ -115,6 +122,68 @@ export const refineCard = (
     },
     sealDisabled: atMax || stones.length === 0,
   }
+}
+
+export type MissingStoneRow = {
+  readonly itemId: string
+  readonly name: string
+  readonly effect: string
+  readonly drops: readonly DropPlace[]
+  // 用低一級的合成：持有/需要，夠了才有可以去合成的那格（inventoryId）
+  readonly merge: { readonly text: string; readonly stoneInventoryId: number | null } | null
+}
+
+export type MissingStones = {
+  readonly heading: string
+  readonly rows: readonly MissingStoneRow[]
+}
+
+// 背包沒有下一級精鍊石時去哪拿：Lv 1 列會掉的；Lv 2 以上列用低一級合得出來的，夠兩顆的排前面
+export const missingStones = (
+  inventory: InventoryVo,
+  catalog: readonly RefineStoneSource[],
+  item: InventoryItem,
+): MissingStones | null => {
+  const level = item.refineLevel + 1
+  if (item.refineLevel >= item.refineMax || refineStonesOfLevel(inventory, level).length > 0)
+    return null
+  const describe = (stone: RefineStoneSource) => ({
+    itemId: stone.itemId,
+    name: stone.name,
+    effect: refineRangesText(stone),
+  })
+  const heading = `Lv ${level} 精鍊石`
+  const wanted = catalog.filter((stone) => stone.level === level)
+  if (level === 1)
+    return {
+      heading,
+      rows: wanted
+        .filter((stone) => stone.drops.length > 0)
+        .map((stone) => ({ ...describe(stone), drops: stone.drops, merge: null })),
+    }
+  const ofKind = (kind: number, stoneLevel: number) =>
+    catalog.find((stone) => stone.kind === kind && stone.level === stoneLevel)
+  const rows = wanted.flatMap((stone) => {
+    const lower = ofKind(stone.kind, level - 1)
+    if (lower === undefined) return []
+    const owned = countInBag(inventory, lower.itemId)
+    if (owned === 0 && (ofKind(stone.kind, 1)?.drops.length ?? 0) === 0) return []
+    const stack = refineStonesOfLevel(inventory, level - 1).find(
+      (candidate) => candidate.itemId === lower.itemId && candidate.quantity >= StonesPerPair,
+    )
+    return [
+      {
+        ...describe(stone),
+        drops: [],
+        merge: {
+          text: `${lower.name} ${owned}/${StonesPerPair}`,
+          stoneInventoryId: stack?.inventoryId ?? null,
+        },
+      },
+    ]
+  })
+  const ready = (row: MissingStoneRow) => row.merge?.stoneInventoryId != null
+  return { heading, rows: [...rows.filter(ready), ...rows.filter((row) => !ready(row))] }
 }
 
 export type HoleRow = {

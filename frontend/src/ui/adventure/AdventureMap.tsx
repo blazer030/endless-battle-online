@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
-import type { MoveVo } from "../../game/battleEvents"
+import type { AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import {
   initialArea,
@@ -37,9 +37,15 @@ import "./AdventureMap.css"
 
 export type MapApi = Pick<ApiClient, "getWorld" | "moveTo" | "selectStars" | "liberate">
 
+export type MapArrival = { readonly placeId: number; readonly subPlace: number | null }
+
 type Props = {
   api: MapApi
   character: CharacterVo
+  // 返回鍵寫的是打開地圖的那個畫面
+  backLabel: string
+  // 從別的畫面為了某個地點打開：停在那個大陸、開著那個地點的面板；沒給小地區時照面板自己的規則選
+  arrival?: MapArrival | null
   onClose: () => void
   // 移動成功：伺服器回的角色
   onMoved: (move: MoveVo) => void
@@ -47,6 +53,8 @@ type Props = {
   onBattleRestarted: (change: MoveVo) => void
   // 解放成功：角色所在大陸的星數與提示，戰鬥照舊
   onAreaStarsChange: (areaStars: CurrentAreaStars) => void
+  // 移動、換星數、解放都會先結算離開的時間：報告留到下次進冒險畫面
+  onAdventureSettled: (report: AdventureOfflineVo) => void
 }
 
 // 剛換過星數：等級跳一下；from 是換之前的星數
@@ -67,18 +75,19 @@ const pinTone = (place: WorldPlace) => recommendationLabel(place.recommendation)
 export const AdventureMap = ({
   api,
   character,
+  backLabel,
+  arrival = null,
   onClose,
   onMoved,
   onBattleRestarted,
   onAreaStarsChange,
+  onAdventureSettled,
 }: Props) => {
   const stageHeight = useStage().height
   const [load, setLoad] = useState<Load>("loading")
   const [attempt, setAttempt] = useState(0)
   const [areaId, setAreaId] = useState<string | null>(null)
-  const [selected, setSelected] = useState<{ placeId: number; subPlace: number | null } | null>(
-    null,
-  )
+  const [selected, setSelected] = useState<MapArrival | null>(arrival)
   const [failure, setFailure] = useState<string | null>(null)
   const [starChange, setStarChange] = useState<StarChange | null>(null)
   const [slipOpen, setSlipOpen] = useState(false)
@@ -114,8 +123,8 @@ export const AdventureMap = ({
   }, [liberatedStar])
 
   const areas = Array.isArray(load) ? load : []
-  // 還沒選過分頁時停在目前地點所屬的大陸
-  const shownAreaId = areaId ?? initialArea(areas, character)
+  // 還沒選過分頁時停在要看的地點（沒有就是目前地點）所屬的大陸
+  const shownAreaId = areaId ?? initialArea(areas, arrival ?? character)
   const area = areas.find((candidate) => candidate.id === shownAreaId) ?? null
   const place = area?.places.find((candidate) => candidate.id === selected?.placeId) ?? null
   const view =
@@ -127,16 +136,22 @@ export const AdventureMap = ({
           stageHeight,
           place?.id ?? null,
         )
-  const panel = place === null ? null : placePanel(place, selected?.subPlace ?? null, character)
+  // 打開時沒指定小地區的，讀到地點後照面板的規則選
+  const subPlace = place === null ? null : (selected?.subPlace ?? initialSubPlace(place, character))
+  const panel = place === null ? null : placePanel(place, subPlace, character)
 
   const showFailure = (error: unknown) =>
     setFailure(mapFailureText(error instanceof ApiError ? error.reasons : null))
 
   const go = async () => {
     if (place === null) return
-    const outcome = await feedback.run(() => api.moveTo(place.id, selected?.subPlace ?? null))
-    if (outcome.ok) onMoved(outcome.value)
-    else showFailure(outcome.error)
+    const outcome = await feedback.run(() => api.moveTo(place.id, subPlace))
+    if (!outcome.ok) {
+      showFailure(outcome.error)
+      return
+    }
+    onAdventureSettled(outcome.value.offline)
+    onMoved(outcome.value)
   }
 
   // 改大陸的星：成功後等級與任務一律照新的世界清單；讀不到就是讀取失敗，不留舊的
@@ -154,6 +169,7 @@ export const AdventureMap = ({
     const inArea = area.places.some((candidate) => candidate.id === character.placeId)
     const changed = await changeArea(async () => {
       const change = await api.selectStars(area.id, stars)
+      onAdventureSettled(change.offline)
       if (inArea) onBattleRestarted(change)
       else onAreaStarsChange(change.areaStars)
     })
@@ -167,7 +183,9 @@ export const AdventureMap = ({
 
   const liberate = async (area: WorldAreaVo) => {
     const liberated = await changeArea(async () => {
-      onAreaStarsChange((await api.liberate(area.id)).areaStars)
+      const change = await api.liberate(area.id)
+      onAdventureSettled(change.offline)
+      onAreaStarsChange(change.areaStars)
     })
     if (!liberated) return
     setSlipOpen(false)
@@ -256,7 +274,7 @@ export const AdventureMap = ({
           })}
       </div>
       <div className="adventure-map__shade" aria-hidden="true" />
-      <BackButton label="冒險" onClick={onClose} />
+      <BackButton label={backLabel} onClick={onClose} />
       {area !== null && (
         <AreaStarCapsule
           area={area}

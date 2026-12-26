@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { ApiClient } from "../api/client"
 import type { CharacterVo } from "../game/character"
-import type { AdventureOfflineVo } from "../game/battleEvents"
+import type { AdventureOfflineVo, MoveVo } from "../game/battleEvents"
+import type { SourceTarget } from "../game/itemSources"
 import { KeptOfflineReport } from "../game/keptOfflineReport"
 import { MissionAttention } from "../game/missionAttention"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
+import { AdventureMap } from "./adventure/AdventureMap"
 import { AdventureScreen } from "./adventure/AdventureScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
@@ -118,11 +120,22 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const [missionAttention] = useState(() => new MissionAttention())
   const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
-  const open = (facility: TownFacility) => {
+  const show = (facility: TownFacility, phase: RevealPhase) => {
     latestOpening.current += 1
     if (facility === "adventure") setAdventureKept(keptOffline.take())
-    setView({ name: "revealed", facility, phase: "opening", opening: latestOpening.current })
+    setView({ name: "revealed", facility, phase, opening: latestOpening.current })
   }
+  const open = (facility: TownFacility) => show(facility, "opening")
+  // 從鐵舖直接打開的地方：蓋在鐵舖上，回來時鐵舖照舊
+  const [forgeSource, setForgeSource] = useState<SourceTarget | null>(null)
+  const backToForge = () => setForgeSource(null)
+  // 在鐵舖打開的地圖按了「前往」：鐵舖關掉，換成冒險畫面
+  const adventureFromForge = (move: MoveVo) => {
+    setCharacter(move.character)
+    setForgeSource(null)
+    show("adventure", "open")
+  }
+  const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
   const signOut = () => {
     keptOffline.clear()
     onSignOut()
@@ -201,18 +214,57 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               onBack={close}
             />
           ) : view.facility === "forge" ? (
-            <ForgeScreen
-              api={api}
-              character={character}
-              onCharacterChange={setCharacter}
-              onBack={close}
-            />
+            <>
+              <ForgeScreen
+                api={api}
+                character={character}
+                onCharacterChange={setCharacter}
+                onBack={close}
+                away={forgeSource !== null}
+                onOpenSource={(target) => {
+                  if (view.phase !== "closing") setForgeSource(target)
+                }}
+              />
+              {forgeSource?.kind === "shop" && (
+                <ShopScreen
+                  api={api}
+                  character={character}
+                  onCharacterChange={setCharacter}
+                  arrival={forgeSource}
+                  onBack={backToForge}
+                />
+              )}
+              {forgeSource?.kind === "honour" && (
+                <HonourScreen
+                  api={api}
+                  character={character}
+                  onCharacterChange={setCharacter}
+                  arrivalExchangeId={forgeSource.exchangeId}
+                  onBack={backToForge}
+                />
+              )}
+              {forgeSource?.kind === "place" && (
+                <div className="adventure-screen">
+                  <AdventureMap
+                    api={api}
+                    character={character}
+                    backLabel="鐵舖"
+                    arrival={forgeSource}
+                    onClose={backToForge}
+                    onMoved={adventureFromForge}
+                    onBattleRestarted={(change) => setCharacter(change.character)}
+                    onAreaStarsChange={() => undefined}
+                    onAdventureSettled={keepOffline}
+                  />
+                </div>
+              )}
+            </>
           ) : view.facility === "bag" ? (
             <BagScreen
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              onAdventureSettled={(report) => keptOffline.keep(report)}
+              onAdventureSettled={keepOffline}
               onBack={close}
             />
           ) : view.facility === "adventure" ? (
@@ -223,6 +275,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               onCharacterChange={(latest) => {
                 if (view.opening === latestOpening.current) setCharacter(latest)
               }}
+              onAdventureSettled={keepOffline}
               onBack={close}
             />
           ) : view.facility === "temple" ? (
@@ -230,7 +283,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              onAdventureSettled={(report) => keptOffline.keep(report)}
+              onAdventureSettled={keepOffline}
               onBack={close}
             />
           ) : view.facility === "character" ? (

@@ -39,6 +39,7 @@ const renderForge = async ({
         character={smithy}
         onCharacterChange={onCharacterChange}
         onBack={onBack}
+        onOpenSource={vi.fn()}
         createLedgerBook={createLedgerBook}
       />
     </StageContext>,
@@ -64,6 +65,7 @@ test("ForgeScreen_LoadsCharacterInventoryAndRecipes", async () => {
   expect(api.getMyCharacter).toHaveBeenCalledOnce()
   expect(api.getInventory).toHaveBeenCalledOnce()
   expect(api.getRecipes).toHaveBeenCalledOnce()
+  expect(api.getRefineStones).toHaveBeenCalledOnce()
   expect(onCharacterChange).toHaveBeenCalledWith(smithy)
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("52,300")
 })

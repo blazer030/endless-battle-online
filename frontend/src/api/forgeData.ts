@@ -5,14 +5,26 @@ import {
   RecipeVo,
   SynthesisVo,
   UnsocketVo,
+  type DropPlace,
+  type ItemSources,
   type ObtainedItemVo,
   type RecipeMaterial,
   type RecipeRequiredMission,
+  type RecipeResult,
+  type RefineStoneSource,
 } from "../game/forge"
-import { InventoryConverter } from "./inventoryData"
+import {
+  InventoryConverter,
+  toRefineRanges,
+  toRequirement,
+  toStatBonus,
+  toStone,
+} from "./inventoryData"
 import {
   parseArray,
   parseBoolean,
+  parseNullableNumber,
+  parseNullableString,
   parseNumber,
   parseObject,
   parseOneOf,
@@ -59,12 +71,60 @@ export const MergeCrossConverter = {
   },
 }
 
+const toDropPlace = (value: unknown, path: string): DropPlace => {
+  const dto = parseObject(value, path)
+  return {
+    placeId: parseNumber(dto.placeId, `${path}.placeId`),
+    placeName: parseString(dto.placeName, `${path}.placeName`),
+    areaId: parseString(dto.areaId, `${path}.areaId`),
+    subPlace: parseNullableNumber(dto.subPlace, `${path}.subPlace`),
+    recommendedMinimum: parseNumber(dto.recommendedMinimum, `${path}.recommendedMinimum`),
+  }
+}
+
+const toShopSource = (value: unknown, path: string): ItemSources["shop"] => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    level: parseNumber(dto.level, `${path}.level`),
+    price: parseNumber(dto.price, `${path}.price`),
+  }
+}
+
+const toHonourSource = (value: unknown, path: string): ItemSources["honour"] => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return { exchangeId: parseString(dto.exchangeId, `${path}.exchangeId`) }
+}
+
+const toSources = (value: unknown, path: string): ItemSources => {
+  const dto = parseObject(value, path)
+  return {
+    drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),
+    shop: toShopSource(dto.shop, `${path}.shop`),
+    honour: toHonourSource(dto.honour, `${path}.honour`),
+    recipeId: parseNullableString(dto.recipeId, `${path}.recipeId`),
+  }
+}
+
+const toRecipeResult = (value: unknown, path: string): RecipeResult => {
+  const dto = parseObject(value, path)
+  return {
+    bonus: toStatBonus(dto.bonus, `${path}.bonus`),
+    requires: toRequirement(dto.requires, `${path}.requires`),
+    holes: parseNumber(dto.holes, `${path}.holes`),
+    refineMax: parseNumber(dto.refineMax, `${path}.refineMax`),
+    stone: toStone(dto.stone, `${path}.stone`),
+  }
+}
+
 const toMaterial = (value: unknown, path: string): RecipeMaterial => {
   const dto = parseObject(value, path)
   return {
     itemId: parseString(dto.itemId, `${path}.itemId`),
     name: parseString(dto.name, `${path}.name`),
     quantity: parseNumber(dto.quantity, `${path}.quantity`),
+    sources: toSources(dto.sources, `${path}.sources`),
   }
 }
 
@@ -88,10 +148,30 @@ export const RecipeConverter = {
       resultCategory: parseOneOf(dto.resultCategory, itemCategoryIds, `${path}.resultCategory`),
       resultQuantity: parseNumber(dto.resultQuantity, `${path}.resultQuantity`),
       materials: parseArray(dto.materials, `${path}.materials`, toMaterial),
+      result: toRecipeResult(dto.result, `${path}.result`),
       successRate: parseNumber(dto.successRate, `${path}.successRate`),
       costPerAttempt: parseNumber(dto.costPerAttempt, `${path}.costPerAttempt`),
       requiredMission: toRequiredMission(dto.requiredMission, `${path}.requiredMission`),
     })
+  },
+}
+
+const toRefineStoneSource = (value: unknown, path: string): RefineStoneSource => {
+  const dto = parseObject(value, path)
+  return {
+    itemId: parseString(dto.itemId, `${path}.itemId`),
+    name: parseString(dto.name, `${path}.name`),
+    level: parseNumber(dto.level, `${path}.level`),
+    kind: parseNumber(dto.kind, `${path}.kind`),
+    refineRanges: toRefineRanges(dto.refineRanges, `${path}.refineRanges`),
+    drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),
+  }
+}
+
+export const RefineStonesConverter = {
+  toVo(value: unknown, path = "refineStones"): RefineStoneSource[] {
+    const dto = parseObject(value, path)
+    return parseArray(dto.stones, `${path}.stones`, toRefineStoneSource)
   },
 }
 

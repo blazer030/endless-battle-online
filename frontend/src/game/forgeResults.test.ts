@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
+import { emptyBonus, makeInventory, makeItem, noSources, plainResult } from "../test/fixtures"
 import { refineCard, socketCard } from "./forgeCards"
 import { RecipeVo } from "./forge"
 import { mergeCard, recipeCard } from "./forgeRecipes"
@@ -202,9 +202,10 @@ const recipe = (overrides: Partial<Parameters<typeof RecipeVo.create>[0]> = {}) 
     resultCategory: "Weapon",
     resultQuantity: 1,
     materials: [
-      { itemId: "ore", name: "鐵礦", quantity: 3 },
-      { itemId: "wood", name: "木材", quantity: 1 },
+      { itemId: "ore", name: "鐵礦", quantity: 3, sources: noSources },
+      { itemId: "wood", name: "木材", quantity: 1, sources: noSources },
     ],
+    result: plainResult,
     successRate: 70,
     costPerAttempt: 1000,
     requiredMission: null,
@@ -443,7 +444,7 @@ describe("再一次", () => {
     expect(synthesisAgain(recipeCard(recipe(), makeInventory([ore(9), wood(9)]), 2500, 2))).toEqual(
       {
         label: "再合成",
-        next: "下一次　2 次・最多 2,000",
+        next: "下一次　2 次・花費 0～2,000",
         disabled: false,
       },
     )

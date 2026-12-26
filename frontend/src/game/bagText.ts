@@ -11,7 +11,7 @@ import {
   RangeSeparator,
   categoryLabel,
   itemUseResultLines,
-  type EquipmentRequirement,
+  requirementStats,
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
@@ -73,7 +73,8 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
   }
 }
 
-const stoneEffect = (item: InventoryItem): EffectRow | null => {
+// 魔石鑲上去的效果（背包詳情、配方卡的成品共用）
+export const stoneEffect = (item: Pick<InventoryItem, "stone">): EffectRow | null => {
   const stone = item.stone
   if (stone === null) return null
   if (!stone.random || stone.minimum === null || stone.maximum === null)
@@ -122,13 +123,6 @@ export type DetailRequirement = {
   readonly met: boolean
 }
 
-const requirementOrder: (keyof EquipmentRequirement)[] = [
-  "strength",
-  "intelligence",
-  "agility",
-  "spirit",
-]
-
 // 詳情卡的裝備條件：職業在前；夠不夠用換上後的判斷（裸點＋其他有效裝備再套職業補正，同後端）；
 // 內容沒有道具限職業，職業先顯示編號
 export const detailRequirements = (
@@ -141,7 +135,7 @@ export const detailRequirements = (
     ...(item.jobId === null
       ? []
       : [{ label: "職業", value: item.jobId, met: !failures.includes("job") }]),
-    ...requirementOrder
+    ...requirementStats
       .filter((stat) => item.requires[stat] > 0)
       .map((stat) => ({
         label: statLabel(stat),

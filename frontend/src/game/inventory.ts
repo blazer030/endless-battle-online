@@ -420,7 +420,7 @@ export const comparisonBaseline = (
 
 export type Requirement = { text: string; met: boolean }
 
-const requirementStats: (keyof EquipmentRequirement)[] = [
+export const requirementStats: (keyof EquipmentRequirement)[] = [
   "strength",
   "intelligence",
   "agility",

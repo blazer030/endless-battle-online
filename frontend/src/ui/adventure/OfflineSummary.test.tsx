@@ -37,6 +37,7 @@ const renderAdventure = async (
         character={hunter}
         keptOffline={keptOffline}
         onCharacterChange={vi.fn()}
+        onAdventureSettled={vi.fn()}
         onBack={vi.fn()}
       />
     </StageContext>,

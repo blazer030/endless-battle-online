@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { makeInventory, makeItem } from "../test/fixtures"
+import { emptyBonus, makeInventory, makeItem, noSources, plainResult } from "../test/fixtures"
+import { effectRow } from "./bagText"
 import { RecipeVo } from "./forge"
 import {
   findStack,
@@ -10,6 +11,7 @@ import {
   recipeRow,
   recipesOf,
   refineStoneRows,
+  resultDetails,
 } from "./forgeRecipes"
 import type { ItemCategory } from "./inventory"
 
@@ -24,7 +26,8 @@ const recipe = (
     resultName: `${id} 成品`,
     resultCategory,
     resultQuantity: 1,
-    materials: [{ itemId: "ore", name: "鐵礦", quantity: 3 }],
+    materials: [{ itemId: "ore", name: "鐵礦", quantity: 3, sources: noSources }],
+    result: plainResult,
     successRate: 70,
     costPerAttempt: 1000,
     requiredMission: null,
@@ -84,8 +87,8 @@ describe("makeCount", () => {
   it("同一種材料寫兩條時加總", () => {
     const doubled = recipe("a", "Weapon", {
       materials: [
-        { itemId: "ore", name: "鐵礦", quantity: 2 },
-        { itemId: "ore", name: "鐵礦", quantity: 2 },
+        { itemId: "ore", name: "鐵礦", quantity: 2, sources: noSources },
+        { itemId: "ore", name: "鐵礦", quantity: 2, sources: noSources },
       ],
     })
 
@@ -158,19 +161,30 @@ describe("recipeRow", () => {
 })
 
 describe("recipeCard", () => {
-  it("次數限制在 1～可做次數，花費是全部成功的錢", () => {
+  it("次數限制在 1～可做次數，不到 100% 的花費從 0 寫起", () => {
     const card = recipeCard(recipe("a", "Weapon"), makeInventory([ore(9)]), 2500, 5)
 
     expect([card.rate, card.count, card.maximum, card.cost, card.sealDisabled]).toEqual([
       "成功率 70%",
       2,
       2,
-      "2,000",
+      "0～2,000",
       false,
     ])
     expect(card.materials).toEqual([
-      { name: "鐵礦", need: "需 3 × 2", owned: "持有 9", short: false },
+      { itemId: "ore", name: "鐵礦", count: "9/6", short: false, sources: noSources },
     ])
+  })
+
+  it("一定成功的配方花費是確定的數字", () => {
+    const card = recipeCard(
+      recipe("a", "Weapon", { successRate: 100 }),
+      makeInventory([ore(9)]),
+      2500,
+      2,
+    )
+
+    expect(card.cost).toBe("2,000")
   })
 
   it("做不了時次數停在 1、印章停用、缺的材料紅字", () => {
@@ -192,6 +206,55 @@ describe("recipeCard", () => {
     const card = recipeCard(locked, makeInventory([ore(9)]), 9000, 1)
 
     expect([card.sealDisabled, card.lockText]).toEqual([true, "需完成「玉鋼之力」"])
+  })
+})
+
+describe("resultDetails", () => {
+  const bonus = { ...emptyBonus, attack: 21, hit: -3 }
+  const requires = { strength: 19, intelligence: 0, agility: 8, spirit: 0 }
+
+  it("裝備列出每一項能力（含負的）與條件、孔數、精鍊上限", () => {
+    const details = resultDetails(
+      recipe("a", "Weapon", { result: { bonus, requires, holes: 1, refineMax: 3, stone: null } }),
+    )
+
+    expect(details).toEqual({
+      stats: [
+        { label: "物理攻擊", value: "+21" },
+        { label: "命中", value: "-3" },
+      ],
+      equipment: ["需要 力量 19、敏捷 8", "1 孔", "精鍊上限 +3"],
+      effect: null,
+    })
+  })
+
+  it("沒有條件的裝備寫「需要 無」", () => {
+    expect(resultDetails(recipe("a", "Accessory"))?.equipment).toEqual([
+      "需要 無",
+      "0 孔",
+      "精鍊上限 +0",
+    ])
+  })
+
+  it("魔石寫鑲嵌效果，跟背包詳情同一套", () => {
+    const stone = {
+      random: true,
+      fixed: emptyBonus,
+      minimum: { ...emptyBonus, attack: 2 },
+      maximum: { ...emptyBonus, attack: 5 },
+    }
+
+    const details = resultDetails(recipe("a", "Stone", { result: { ...plainResult, stone } }))
+
+    expect(details).toEqual({
+      stats: [],
+      equipment: [],
+      effect: effectRow(makeItem({ category: "Stone", stone })),
+    })
+  })
+
+  it("其他成品什麼都不寫", () => {
+    expect(resultDetails(recipe("a", "Material"))).toBeNull()
   })
 })
 

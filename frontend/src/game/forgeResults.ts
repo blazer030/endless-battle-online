@@ -319,7 +319,7 @@ export const synthesisAgain = (card: RecipeCard): AgainLine => {
       next: card.materials.some((material) => material.short) ? "材料不夠了" : "金錢不夠了",
       disabled: true,
     }
-  return { label, next: `下一次\u3000${card.count} 次・最多 ${card.cost}`, disabled: false }
+  return { label, next: `下一次\u3000${card.count} 次・花費 ${card.cost}`, disabled: false }
 }
 
 // 精鍊石用完時卡片已關，傳 null；usedPartnerItemId 是上一次異類合成的對象（同類傳 null）

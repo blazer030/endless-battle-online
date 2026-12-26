@@ -1,8 +1,11 @@
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { MovedToastMilliseconds } from "../../motion/timings"
+import type { WorldAreaVo } from "../../game/world"
+import { StageContext } from "../stage/stageContext"
+import { AdventureMap } from "./AdventureMap"
 import { renderAdventure } from "./renderAdventure"
 import {
   attack,
@@ -245,4 +248,55 @@ test("AdventureMap_MovingWhileLoading_StillShowsTheOfflineSummary", async () => 
 
   expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
   expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
+})
+
+// 規格「Map opened from another screen」：目前所在的地點、沒指定小地區；讀不到時「關閉」回打開它的畫面
+const openFromForge = async (getWorld: () => Promise<WorldAreaVo[]>, placeId: number) => {
+  const onClose = vi.fn()
+  render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <AdventureMap
+        api={createAdventureApi({ getWorld: vi.fn(getWorld) })}
+        character={hunter}
+        backLabel="鐵舖"
+        arrival={{ placeId, subPlace: null }}
+        onClose={onClose}
+        onMoved={vi.fn()}
+        onBattleRestarted={vi.fn()}
+        onAreaStarsChange={vi.fn()}
+        onAdventureSettled={vi.fn()}
+      />
+    </StageContext>,
+  )
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  return onClose
+}
+
+test("AdventureMap_OpenedOnTheCurrentPlace_SelectsTheOwnSubPlace", async () => {
+  await openFromForge(async () => world(), 1)
+
+  const panel = within(screen.getByRole("region", { name: "地點" }))
+  expect(panel.getByRole("button", { name: /香茅綠地/ })).toHaveAttribute("aria-pressed", "true")
+  expect(panel.getByText("目前在這裡")).toBeInTheDocument()
+  expect(panel.getByRole("button", { name: "前往" })).toBeDisabled()
+})
+
+test("AdventureMap_OpenedOnAPlaceOfAnotherContinent_ShowsThatContinent", async () => {
+  await openFromForge(async () => world(), 20)
+
+  expect(screen.getByRole("tab", { name: "禁區" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("heading", { name: "黑曜神廟" })).toBeInTheDocument()
+})
+
+test("AdventureMap_LoadFailure_CloseReturnsToTheOpener", async () => {
+  const onClose = await openFromForge(() => Promise.reject(new Error("offline")), 1)
+
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+
+  expect(onClose).toHaveBeenCalledTimes(1)
 })

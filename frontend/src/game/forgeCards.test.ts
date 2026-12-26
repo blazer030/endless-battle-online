@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
-import { holeGems, refineCard, socketCard } from "./forgeCards"
+import type { DropPlace, RefineStoneSource } from "./forge"
+import { holeGems, missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
 import { ForgeTools } from "./inventory"
 
 const refineStone = (
@@ -21,6 +22,103 @@ const refineStone = (
   })
 const tool = (inventoryId: number, itemId: string, quantity: number) =>
   makeItem({ inventoryId, itemId, name: itemId, category: "Material", quantity })
+
+const plain: DropPlace = {
+  placeId: 1,
+  placeName: "平原",
+  areaId: "central",
+  subPlace: null,
+  recommendedMinimum: 1,
+}
+const catalogStone = (
+  kind: number,
+  series: string,
+  level: number,
+  drops: readonly DropPlace[] = [],
+): RefineStoneSource => ({
+  itemId: `${series}-${level}`,
+  name: `${series}精鍊石LV${level}`,
+  level,
+  kind,
+  refineRanges: [{ stat: "attack", minimum: level, maximum: level + 2 }],
+  drops,
+})
+const levels = (kind: number, series: string, drops: readonly DropPlace[] = []) =>
+  [1, 2, 3, 4].map((level) => catalogStone(kind, series, level, level === 1 ? drops : []))
+const catalog = [...levels(1, "白", [plain]), ...levels(2, "黑"), ...levels(3, "紅", [plain])]
+
+describe("refineHeading", () => {
+  it("部位後面接上限；穿著的寫在中間", () => {
+    const item = makeItem({ name: "彎刀", refineLevel: 2, refineMax: 5 })
+
+    expect(refineHeading(item, false)).toEqual({ title: "彎刀 +2", subtitle: "武器・上限 +5" })
+    expect(refineHeading(item, true).subtitle).toBe("武器・裝備中・上限 +5")
+  })
+})
+
+describe("missingStones", () => {
+  const item = (refineLevel: number) => makeItem({ inventoryId: 1, refineLevel, refineMax: 7 })
+
+  it("缺 Lv 1：列出有掉落地點的 Lv 1 精鍊石", () => {
+    const missing = missingStones(makeInventory([item(0)]), catalog, item(0))
+
+    expect(missing?.heading).toBe("Lv 1 精鍊石")
+    expect(missing?.rows).toEqual([
+      {
+        itemId: "白-1",
+        name: "白精鍊石LV1",
+        effect: "物理攻擊\u00A0+1\u2060～\u20603",
+        drops: [plain],
+        merge: null,
+      },
+      expect.objectContaining({ name: "紅精鍊石LV1", drops: [plain] }),
+    ])
+  })
+
+  it("缺更高級：低一級夠兩顆的排前面、可以去合成", () => {
+    const inventory = makeInventory([
+      item(3),
+      refineStone(20, "白-3", "白精鍊石LV3", 3, 1),
+      refineStone(21, "紅-3", "紅精鍊石LV3", 3, 4),
+    ])
+
+    const missing = missingStones(inventory, catalog, item(3))
+
+    expect(missing?.heading).toBe("Lv 4 精鍊石")
+    expect(missing?.rows.map(({ name, drops, merge }) => ({ name, drops, merge }))).toEqual([
+      {
+        name: "紅精鍊石LV4",
+        drops: [],
+        merge: { text: "紅精鍊石LV3 4/2", stoneInventoryId: 21 },
+      },
+      {
+        name: "白精鍊石LV4",
+        drops: [],
+        merge: { text: "白精鍊石LV3 1/2", stoneInventoryId: null },
+      },
+    ])
+  })
+
+  it("不會掉的種類，背包有低一級的就列；沒有就不列", () => {
+    const inventory = makeInventory([item(3), refineStone(22, "黑-3", "黑精鍊石LV3", 3, 1)])
+
+    expect(missingStones(inventory, catalog, item(3))?.rows.map((row) => row.name)).toEqual([
+      "白精鍊石LV4",
+      "黑精鍊石LV4",
+      "紅精鍊石LV4",
+    ])
+    expect(
+      missingStones(makeInventory([item(3)]), catalog, item(3))?.rows.map((row) => row.name),
+    ).toEqual(["白精鍊石LV4", "紅精鍊石LV4"])
+  })
+
+  it("背包有下一級的精鍊石或已到上限時不列", () => {
+    const owned = makeInventory([item(0), refineStone(23, "黑-1", "黑精鍊石LV1", 1, 1)])
+
+    expect(missingStones(owned, catalog, item(0))).toBeNull()
+    expect(missingStones(makeInventory([item(7)]), catalog, item(7))).toBeNull()
+  })
+})
 
 describe("refineCard", () => {
   const sword = makeItem({
@@ -53,11 +151,10 @@ describe("refineCard", () => {
       useSafeStone: false,
     })
 
-    expect([card.current, card.next, card.rate, card.maximum, card.bonus]).toEqual([
+    expect([card.current, card.next, card.rate, card.bonus]).toEqual([
       "+1",
       "+2",
       "成功率 81%",
-      "上限 +7",
       "物理攻擊\u00A0+3",
     ])
     expect(card.stones.map((stone) => [stone.name, stone.effect, stone.owned])).toEqual([
@@ -136,7 +233,7 @@ describe("refineCard", () => {
     expect(card.sealDisabled).toBe(true)
   })
 
-  it("到上限：顯示「上限」、不列石頭、印章停用；沒加成時寫「—」", () => {
+  it("到上限：顯示「上限」、不列石頭、印章停用；沒加成時寫「無」", () => {
     const item = makeItem({
       inventoryId: 2,
       name: "皮帽",
@@ -150,7 +247,7 @@ describe("refineCard", () => {
     expect([card.next, card.rate, card.bonus, card.emptyText, card.sealDisabled]).toEqual([
       "上限",
       null,
-      "—",
+      "無",
       null,
       true,
     ])

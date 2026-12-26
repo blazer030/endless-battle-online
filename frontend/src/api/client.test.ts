@@ -13,7 +13,9 @@ import {
   makeMissionBoard,
   makePets,
   makeSummary,
+  noSources,
   oneStar,
+  plainResult,
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
 import { InventoryConverter } from "./inventoryData"
@@ -95,6 +97,7 @@ const companionBodyFor = (path: string): unknown => {
 // 鐵舖的回應依路徑給對應的本體
 const forgeBodyFor = (path: string): unknown => {
   if (path === "/api/forge/recipes") return []
+  if (path === "/api/forge/refine-stones") return { stones: [] }
   if (path === "/api/forge/synthesize")
     return { successes: 1, attempts: 2, cost: 100, inventory: makeInventory() }
   if (path === "/api/forge/unsocket")
@@ -442,6 +445,7 @@ test("forgeCalls_UseTheirEndpoints", async () => {
   await client.mergeStones(30, 3)
   await client.mergeCrossStones(30, 32, 2)
   await client.getRecipes()
+  await client.getRefineStones()
   await client.synthesize("iron-ingot", 5)
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
@@ -461,6 +465,7 @@ test("forgeCalls_UseTheirEndpoints", async () => {
       { firstInventoryId: 30, secondInventoryId: 32, quantityPairs: 2 },
     ],
     ["GET", "/api/forge/recipes", undefined],
+    ["GET", "/api/forge/refine-stones", undefined],
     ["POST", "/api/forge/synthesize", { recipeId: "iron-ingot", attempts: 5 }],
   ])
 })
@@ -471,7 +476,8 @@ const recipeBody = {
   resultName: "測試鐵劍",
   resultCategory: "Weapon",
   resultQuantity: 1,
-  materials: [{ itemId: "test-ore", name: "測試礦石", quantity: 3 }],
+  materials: [{ itemId: "test-ore", name: "測試礦石", quantity: 3, sources: noSources }],
+  result: plainResult,
   successRate: 70,
   costPerAttempt: 1000,
   requiredMission: null,

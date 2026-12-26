@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import { closedBook, nextBook, type BookEvent, type BookState } from "../../game/book"
 import type { CharacterVo } from "../../game/character"
-import type { RecipeVo } from "../../game/forge"
+import type { RecipeVo, RefineStoneSource } from "../../game/forge"
+import { recipeBookmarks } from "../../game/forgeRecipes"
+import type { SourceTarget } from "../../game/itemSources"
 import {
   ledgerOffset,
   ledgers,
@@ -36,7 +38,8 @@ import synthesisCover from "../../assets/forge/ledger-synthesis.webp"
 import { EquipmentLedger } from "./EquipmentLedger"
 import type { ForgeAction } from "./forgeAction"
 import { MergeCard } from "./MergeCard"
-import { RecipeCard, type Synthesized } from "./RecipeCard"
+import type { Synthesized } from "./RecipeCard"
+import { RecipeCards } from "./RecipeCards"
 import { RecipeLedger } from "./RecipeLedger"
 import { RefineCard } from "./RefineCard"
 import { CellHoles, SocketCard } from "./SocketCard"
@@ -53,6 +56,7 @@ export type ForgeScreenApi = Pick<
   | "getMyCharacter"
   | "getInventory"
   | "getRecipes"
+  | "getRefineStones"
   | "refine"
   | "socket"
   | "unsocket"
@@ -68,6 +72,10 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   // 左上「市集」：回市集
   onBack: () => void
+  // 去了別的地方（地圖、商店、勳章所）：鐵舖留在底下，畫面照舊、不能操作，回來時重讀角色與背包
+  away?: boolean
+  // 材料與精鍊石的取得方式：直接到那個地方
+  onOpenSource: (target: SourceTarget) => void
   // 帳簿的翻書動畫（測試換成不播動畫的版本）
   createLedgerBook?: LedgerBookFactory
 }
@@ -76,20 +84,24 @@ type ForgeData = {
   readonly character: CharacterVo
   readonly inventory: InventoryVo
   readonly recipes: readonly RecipeVo[]
+  readonly refineStones: readonly RefineStoneSource[]
 }
 type Load = ForgeData | "failed" | null
 
 const covers = [refineCover, socketCover, synthesisCover]
+const synthesisLedger = ledgers.findIndex(({ id }) => id === "synthesis")
+const refineStoneBookmark = recipeBookmarks.findIndex(({ id }) => id === "refineStone")
 const position = (offset: number) => (offset < 0 ? "left" : offset > 0 ? "right" : "middle")
 
 const loadAll = async (api: ForgeScreenApi): Promise<ForgeData> => {
-  const [character, inventory, recipes] = await Promise.all([
+  const [character, inventory, recipes, refineStones] = await Promise.all([
     api.getMyCharacter(),
     api.getInventory(),
     api.getRecipes(),
+    api.getRefineStones(),
   ])
   if (character === null) throw new Error("沒有角色")
-  return { character, inventory, recipes }
+  return { character, inventory, recipes, refineStones }
 }
 
 // 鐵舖頁（設計板 ForgeFit）：鐵匠與櫃檯上的三本帳簿，中間那本點了翻開成整頁
@@ -97,6 +109,8 @@ export const ForgeScreen = ({
   api,
   onCharacterChange,
   onBack,
+  away = false,
+  onOpenSource,
   createLedgerBook = createForgeLedgerBook,
 }: Props) => {
   const stage = useStage()
@@ -117,10 +131,13 @@ export const ForgeScreen = ({
   const swiped = useRef(false)
   const data = load !== null && load !== "failed" ? load : null
   const feedback = useActionFeedback()
+  // 送出過幾次操作：從別的地方回來重讀時，用來判斷讀到的是不是已經舊了
+  const actions = useRef(0)
   const [failure, setFailure] = useState<string | null>(null)
 
   // 等待層收掉後：成功換成回傳的背包，失敗跳失敗彈窗（卡片照舊）
   const perform: ForgeAction = async (send, inventoryOf, bagCategory) => {
+    actions.current += 1
     const outcome = await feedback.run(send)
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
@@ -179,9 +196,38 @@ export const ForgeScreen = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, attempt])
 
+  // 從別的地方回來：先照舊顯示，讀到新的角色與背包才換上；讀不到留舊的
+  const hasLeft = useRef(false)
+  useEffect(() => {
+    if (away) {
+      hasLeft.current = true
+      return
+    }
+    if (!hasLeft.current) return
+    let isCurrent = true
+    const startedAt = actions.current
+    Promise.all([api.getMyCharacter(), api.getInventory()]).then(
+      ([character, inventory]) => {
+        // 回來後已經動過手的，那次的結果比較新
+        if (!isCurrent || character === null || actions.current !== startedAt) return
+        setLoad((current) =>
+          current === null || current === "failed" ? current : { ...current, character, inventory },
+        )
+        onCharacterChange(character)
+      },
+      () => undefined,
+    )
+    return () => {
+      isCurrent = false
+    }
+    // 只在離開與回來時跑；onCharacterChange 每次重繪都是新的函式
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [away, api])
+
+  // 同一時間只能有一個 Pixi Application：去別的地方時先收掉，回來再建
   useEffect(() => {
     const host = pixiRef.current
-    if (host === null) return
+    if (host === null || away) return
     let isCurrent = true
     let created: LedgerBook | null = null
     createLedgerBook(host, heightRef.current).then(
@@ -200,7 +246,7 @@ export const ForgeScreen = ({
       created?.dispose()
       ledgerBookRef.current = null
     }
-  }, [createLedgerBook])
+  }, [createLedgerBook, away])
 
   const update = (next: BookState) => {
     bookRef.current = next
@@ -245,6 +291,20 @@ export const ForgeScreen = ({
     send({ type: "close" }, (ledgerBook) => ledgerBook.close(ledger, heightRef.current))
   }
 
+  // 翻頁動畫還在播就離開時，動畫會跟著收掉：直接當成翻完
+  const openSource = (target: SourceTarget) => {
+    update(nextBook(bookRef.current, { type: "finished" }, true))
+    onOpenSource(target)
+  }
+
+  // 精鍊卡的「去合成」：直接換成合成帳簿的「精鍊石」書籤，打開那格的合成卡
+  const goToMerge = (stoneInventoryId: number) => {
+    setSelected(null)
+    setLedger(synthesisLedger)
+    update({ phase: "open", page: refineStoneBookmark })
+    setSelectedStone(stoneInventoryId)
+  }
+
   const retry = () => {
     setLoad(null)
     setAttempt((count) => count + 1)
@@ -261,11 +321,14 @@ export const ForgeScreen = ({
   return (
     <div
       className="forge"
+      inert={away}
       style={
         {
           "--h": `${stage.height}px`,
           "--s": ledgerScale(stage.height),
           "--bt": `${ledgerTop(stage.height)}px`,
+          // 只藏起來、不拿掉版面：清單與卡片的捲動位置才會留著
+          visibility: away ? "hidden" : undefined,
         } as CSSProperties
       }
     >
@@ -341,14 +404,16 @@ export const ForgeScreen = ({
             onClose={closeBook}
             renderCard={(recipe) =>
               data === null ? null : (
-                <RecipeCard
+                <RecipeCards
                   key={recipe.id}
                   recipe={recipe}
+                  recipes={data.recipes}
                   inventory={data.inventory}
                   money={data.character.money}
                   synthesize={synthesize}
                   perform={perform}
                   onCharacter={changeCharacter}
+                  onOpenSource={openSource}
                   onClose={() => setSelectedRecipe(null)}
                 />
               )
@@ -393,9 +458,12 @@ export const ForgeScreen = ({
                   key={item.inventoryId}
                   item={item}
                   inventory={data.inventory}
+                  refineStones={data.refineStones}
                   worn={worn}
                   refine={api.refine}
                   perform={perform}
+                  onOpenSource={openSource}
+                  onMerge={goToMerge}
                   onClose={() => setSelected(null)}
                 />
               ) : (

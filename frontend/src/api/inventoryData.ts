@@ -61,7 +61,7 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
   }
 }
 
-const toRequirement = (value: unknown, path: string): EquipmentRequirement => {
+export const toRequirement = (value: unknown, path: string): EquipmentRequirement => {
   const dto = parseObject(value, path)
   return {
     strength: parseNumber(dto.strength, `${path}.strength`),
@@ -105,7 +105,7 @@ const toElixir = (value: unknown, path: string): ItemElixir | null => {
 const toNullableStatBonus = (value: unknown, path: string): StatBonus | null =>
   value === null ? null : toStatBonus(value, path)
 
-const toStone = (value: unknown, path: string): ItemStone | null => {
+export const toStone = (value: unknown, path: string): ItemStone | null => {
   if (value === null) return null
   const dto = parseObject(value, path)
   return {
@@ -153,6 +153,9 @@ const toRefineRange = (value: unknown, path: string): RefineRange[] => {
   ]
 }
 
+export const toRefineRanges = (value: unknown, path: string): RefineRange[] =>
+  parseArray(value, path, toRefineRange).flat()
+
 export const toInventoryItem = (value: unknown, path: string): InventoryItem => {
   const dto = parseObject(value, path)
   return {
@@ -181,7 +184,7 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
     contentOrder: parseNumber(dto.contentOrder, `${path}.contentOrder`),
     elixir: toElixir(dto.elixir, `${path}.elixir`),
     stone: toStone(dto.stone, `${path}.stone`),
-    refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange).flat(),
+    refineRanges: toRefineRanges(dto.refineRanges, `${path}.refineRanges`),
     eggPlaceName: parseNullableString(dto.eggPlaceName, `${path}.eggPlaceName`),
   }
 }

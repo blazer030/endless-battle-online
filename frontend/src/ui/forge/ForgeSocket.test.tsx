@@ -47,6 +47,7 @@ const renderSocket = async (api: ForgeScreenApi) => {
         character={smithy}
         onCharacterChange={vi.fn()}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={noAnimation}
       />
     </StageContext>,
@@ -228,6 +229,7 @@ test("Unsocket_WornEquipmentReloadsTheCharacter", async () => {
         character={smithy}
         onCharacterChange={onCharacterChange}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={noAnimation}
       />
     </StageContext>,

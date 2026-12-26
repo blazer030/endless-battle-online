@@ -7,7 +7,7 @@ import {
   type InventoryVo,
   type StatBonus,
 } from "../../game/inventory"
-import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
+import { makeCharacter, makeInventory, makeItem, noSources, plainResult } from "../../test/fixtures"
 import type { ForgeScreenApi } from "./ForgeScreen"
 
 // 示範角色：錢 52,300（同 ForgeFit）
@@ -129,7 +129,8 @@ export const shieldRecipe = RecipeVo.create({
   resultName: "鋼鐵圓桌盾",
   resultCategory: "Hand",
   resultQuantity: 1,
-  materials: [{ itemId: "item-125", name: "圓桌盾", quantity: 1 }],
+  materials: [{ itemId: "item-125", name: "圓桌盾", quantity: 1, sources: noSources }],
+  result: plainResult,
   successRate: 100,
   costPerAttempt: 1000,
   requiredMission: null,
@@ -139,6 +140,7 @@ export const createForgeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeSc
   getMyCharacter: vi.fn().mockResolvedValue(smithy),
   getInventory: vi.fn().mockResolvedValue(forgeInventory()),
   getRecipes: vi.fn().mockResolvedValue([shieldRecipe]),
+  getRefineStones: vi.fn().mockResolvedValue([]),
   refine: vi.fn(),
   synthesize: vi.fn(),
   mergeStones: vi.fn(),

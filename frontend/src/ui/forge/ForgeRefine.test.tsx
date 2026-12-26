@@ -47,6 +47,7 @@ const renderRefine = async (api: ForgeScreenApi) => {
         character={smithy}
         onCharacterChange={vi.fn()}
         onBack={vi.fn()}
+        onOpenSource={vi.fn()}
         createLedgerBook={noAnimation}
       />
     </StageContext>,
@@ -94,13 +95,13 @@ test("RefineCard_ListsOnlyOwnedStonesOfTheNextLevel", async () => {
   ])
 })
 
-// 規格「No stone of the next level」
+// 規格「No stone of a higher level」：沒有精鍊石時印章停用，改寫去哪拿（各種列法見 ForgeSources）
 test("RefineCard_NoStoneOfTheNextLevelDisablesTheSeal", async () => {
   await renderRefine(withInventory(forgeInventoryWith({ worn: [ironSword], bag: [leatherCap] })))
 
   pickCell(swordLabel)
 
-  expect(card()).toHaveTextContent("背包裡沒有 Lv 2 精鍊石。")
+  expect(card()).toHaveTextContent("Lv 2 精鍊石")
   expect(within(card()).getByRole("button", { name: "精鍊" })).toBeDisabled()
 })
 

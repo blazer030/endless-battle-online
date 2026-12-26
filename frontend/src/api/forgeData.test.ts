@@ -4,6 +4,7 @@ import { makeInventory, makeItem } from "../test/fixtures"
 import {
   ForgeResultConverter,
   RecipeConverter,
+  RefineStonesConverter,
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
@@ -68,27 +69,54 @@ test("UnsocketConverter_IgnoresUnknownFields", () => {
   ).not.toHaveProperty("dust")
 })
 
+const forest = {
+  placeId: 2,
+  placeName: "黑松林",
+  areaId: "central",
+  subPlace: 3,
+  recommendedMinimum: 18,
+}
+const sources = {
+  drops: [{ ...forest, placeId: 1, placeName: "平原", subPlace: null }, forest],
+  shop: { level: 6, price: 64_348 },
+  honour: { exchangeId: "honour-3" },
+  recipeId: "recipe-7",
+}
+const sword = makeItem({ holes: 1, refineMax: 3 })
+const result = {
+  bonus: sword.bonus,
+  requires: sword.requires,
+  holes: 1,
+  refineMax: 3,
+  stone: null,
+}
+
 const recipeDto = {
   id: "iron-ingot",
   resultItemId: "item-iron-ingot",
   resultName: "鐵錠",
   resultCategory: "Material" as const,
   resultQuantity: 1,
-  materials: [{ itemId: "iron-ore", name: "鐵礦", quantity: 3 }],
+  materials: [{ itemId: "iron-ore", name: "鐵礦", quantity: 3, sources }],
+  result,
   successRate: 80,
   costPerAttempt: 100,
   requiredMission: { id: "smith-1", title: "鐵匠的請託", completed: false },
 }
 
 test("RecipeConverter_ConvertsTheWholeResponse", () => {
-  const recipe = RecipeConverter.toVo(recipeDto)
+  const recipe = RecipeConverter.toVo({ ...recipeDto, result: asDto(result) })
 
   expect(recipe).toBeInstanceOf(RecipeVo)
   expect(recipe).toEqual(RecipeVo.create(recipeDto))
 })
 
 test("RecipeConverter_MissingMaterialQuantityNamesThePath", () => {
-  const dto = { ...recipeDto, materials: [{ itemId: "iron-ore", name: "鐵礦" }] }
+  const dto = {
+    ...recipeDto,
+    result: asDto(result),
+    materials: [{ itemId: "iron-ore", name: "鐵礦" }],
+  }
 
   expect(parseFailure(() => RecipeConverter.toVo(dto, "recipes[1]")).path).toBe(
     "recipes[1].materials[0].quantity",
@@ -96,7 +124,31 @@ test("RecipeConverter_MissingMaterialQuantityNamesThePath", () => {
 })
 
 test("RecipeConverter_IgnoresUnknownFields", () => {
-  expect(RecipeConverter.toVo({ ...recipeDto, hidden: true })).not.toHaveProperty("hidden")
+  expect(
+    RecipeConverter.toVo({ ...recipeDto, result: asDto(result), hidden: true }),
+  ).not.toHaveProperty("hidden")
+})
+
+test("RecipeConverter_KeepsAMissingShopHonourAndRecipeAsNull", () => {
+  const none = { drops: [], shop: null, honour: null, recipeId: null }
+
+  const recipe = RecipeConverter.toVo({
+    ...recipeDto,
+    result: asDto(result),
+    materials: [{ itemId: "relic", name: "遺物", quantity: 1, sources: none }],
+  })
+
+  expect(recipe.materials[0].sources).toEqual(none)
+})
+
+test("RefineStonesConverter_ConvertsEveryStone", () => {
+  const stone = { itemId: "item-1884", name: "白精鍊石LV1", level: 1, kind: 1, drops: [forest] }
+
+  const stones = RefineStonesConverter.toVo({
+    stones: [{ ...stone, refineRanges: [{ stat: "physicalAttack", minimum: 1, maximum: 2 }] }],
+  })
+
+  expect(stones).toEqual([{ ...stone, refineRanges: [{ stat: "attack", minimum: 1, maximum: 2 }] }])
 })
 
 test("SynthesisConverter_ConvertsTheWholeResponse", () => {

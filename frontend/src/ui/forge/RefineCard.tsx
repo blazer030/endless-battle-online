@@ -1,6 +1,11 @@
 import { useState } from "react"
-import type { ForgeResultVo } from "../../game/forge"
-import { equipmentHeading, refineCard, type RefineSelection } from "../../game/forgeCards"
+import type { ForgeResultVo, RefineStoneSource } from "../../game/forge"
+import {
+  missingStones,
+  refineCard,
+  refineHeading,
+  type RefineSelection,
+} from "../../game/forgeCards"
 import {
   findForgeItem,
   refineAgain,
@@ -9,15 +14,18 @@ import {
   type UsedForRefine,
 } from "../../game/forgeResults"
 import { ForgeTools, type InventoryItem, type InventoryVo } from "../../game/inventory"
+import type { SourceTarget } from "../../game/itemSources"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
 import { ForgeCard } from "./ForgeCard"
 import { ForgeResultDialog } from "./ForgeResultDialog"
 import type { ForgeAction } from "./forgeAction"
+import { DropLine, SourceButton, SourceLine } from "./SourceList"
 
 type Props = {
   item: InventoryItem
   inventory: InventoryVo
+  refineStones: readonly RefineStoneSource[]
   worn: boolean
   refine: (
     inventoryId: number,
@@ -25,11 +33,24 @@ type Props = {
     useSafeStone: boolean,
   ) => Promise<ForgeResultVo>
   perform: ForgeAction
+  onOpenSource: (target: SourceTarget) => void
+  // 去合成帳簿，打開背包裡那格精鍊石的合成卡
+  onMerge: (stoneInventoryId: number) => void
   onClose: () => void
 }
 
-// 精鍊卡：+N → +N+1、成功率、上限與加成；下一級的精鍊石（持有的）、安全精鍊石、「精鍊」印章
-export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: Props) => {
+// 精鍊卡：+N → +N+1、成功率、目前加成；下一級的精鍊石（持有的，沒有時列去哪拿）、安全精鍊石、「精鍊」印章
+export const RefineCard = ({
+  item,
+  inventory,
+  refineStones,
+  worn,
+  refine,
+  perform,
+  onOpenSource,
+  onMerge,
+  onClose,
+}: Props) => {
   const [selection, setSelection] = useState<RefineSelection>({
     stoneId: null,
     useSafeStone: false,
@@ -38,6 +59,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
   // 上一次用的精鍊石與安全精鍊石，「再精鍊」那行比對用
   const [used, setUsed] = useState<UsedForRefine>({ stoneName: "", safeStone: false })
   const card = refineCard(inventory, item, selection, used.stoneName)
+  const missing = missingStones(inventory, refineStones, item)
 
   const go = async () => {
     const stone = card.selectedStone
@@ -69,7 +91,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
       <ForgeCard
         label="精鍊卡"
         picture={item}
-        {...equipmentHeading(item, worn)}
+        {...refineHeading(item, worn)}
         onClose={onClose}
         footer={
           <div className="forge-card__actions">
@@ -128,7 +150,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
             </span>
           </div>
           <div className="forge-card__pair">
-            <span>{card.maximum}</span>
+            <span>目前加成</span>
             <b>{card.bonus}</b>
           </div>
         </div>
@@ -157,7 +179,48 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
                 <em>{stone.owned}</em>
               </button>
             ))}
-            {card.emptyText !== null && <p className="forge-card__empty">{card.emptyText}</p>}
+            {missing !== null && (
+              <>
+                <h4 className="forge-card__missing">{missing.heading}</h4>
+                {missing.rows.map(({ itemId, name, effect, drops, merge }) => {
+                  const stoneInventoryId = merge?.stoneInventoryId ?? null
+                  return (
+                    <div key={itemId} className="forge-card__material">
+                      <span className="forge-card__icon" aria-hidden="true">
+                        <ContentImage
+                          category="items"
+                          assetKey={itemId}
+                          alt=""
+                          placeholder={categoryPlaceholders.RefineStone}
+                        />
+                      </span>
+                      <div className="forge-card__text">
+                        <b>{name}</b>
+                        <small>{effect}</small>
+                        <div
+                          className="forge-sources"
+                          role="group"
+                          aria-label={`${name}的取得方式`}
+                        >
+                          <DropLine drops={drops} onOpen={onOpenSource} />
+                          {merge !== null && (
+                            <SourceLine label="合成">
+                              <u>{merge.text}</u>
+                              {stoneInventoryId !== null && (
+                                <SourceButton
+                                  text="去合成"
+                                  onClick={() => onMerge(stoneInventoryId)}
+                                />
+                              )}
+                            </SourceLine>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
+            )}
           </div>
         )}
       </ForgeCard>

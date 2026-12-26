@@ -549,3 +549,46 @@ test("BackAfterExchangingThanks", async () => {
 
   expect(clerk().textContent).toBe("兌換好了！\n祝您冒險一路順風。")
 })
+
+// 規格「Arriving from the forge」：讀到之前也沒有櫃檯；吊牌開著、關上都回鐵舖
+test("HonourScreen_FromTheForge_OpensTheExchangeAndNeverTheCounter", async () => {
+  const onBack = vi.fn()
+  const renderFromForge = (api: ReturnType<typeof createHonourApi>) =>
+    render(
+      <StageContext value={{ height: 624, scale: 1 }}>
+        <HonourScreen
+          api={api}
+          character={makeCharacter()}
+          onCharacterChange={vi.fn()}
+          arrivalExchangeId="9"
+          onBack={onBack}
+        />
+      </StageContext>,
+    )
+  renderFromForge(createHonourApi(shopWith({ exchanges: demoExchanges })))
+  expect(screen.queryByTestId("clerk-line")).not.toBeInTheDocument()
+  await flush()
+
+  expect(medalButton("大陸勳章")).toHaveAttribute("aria-pressed", "true")
+  const sheet = screen.getByRole("dialog", { name: "巨石槌" })
+  fireEvent.click(screen.getByRole("button", { name: "鐵舖" }))
+  fireEvent.click(within(sheet).getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.queryByRole("dialog", { name: "巨石槌" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "櫃檯" })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "鐵舖" }))
+  expect(onBack).toHaveBeenCalledTimes(2)
+
+  cleanup()
+  const failing = createHonourApi()
+  vi.mocked(failing.getHonourShop).mockRejectedValue(new Error("offline"))
+  renderFromForge(failing)
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(onBack).toHaveBeenCalledTimes(3)
+})
