@@ -18,7 +18,13 @@ import { forgeRevealOrigin } from "../game/forgeScreen"
 import { adventureRevealOrigin } from "../game/adventureScreen"
 import { fitStage } from "./stage/fitStage"
 import { GameScreen } from "./GameScreen"
-import { advanceResponse, offlineResponse } from "./adventure/testing"
+import {
+  advanceResponse,
+  moveResponse,
+  offlineResponse,
+  openPlace,
+  world,
+} from "./adventure/testing"
 import type { AdventureOfflineVo } from "../game/battleEvents"
 
 // 預載只記下被要了哪些圖；每次呼叫各自等測試放行
@@ -915,3 +921,39 @@ test("GameScreen_SigningOutClearsTheKeptTimeAway", async () => {
 
   expect(timeAway()).toBeNull()
 })
+
+// 規格「An offline report from the map is shown on entering the adventure」：從冒險畫面自己的地圖移動，
+// 夠長的留到下次進冒險，「A short settlement is not kept」的 3 秒不留
+test.each([
+  { awaySeconds: 7_200, shown: true },
+  { awaySeconds: 3, shown: false },
+])(
+  "GameScreen_KeepsTheTimeAwayOfAMoveFromTheAdventureMap: $awaySeconds s, shown $shown",
+  async ({ awaySeconds, shown }) => {
+    const settled = offlineResponse(
+      { character, summary: { fights: 300, wins: 300 } },
+      { awaySeconds },
+    )
+    renderGame({
+      ...createApi(),
+      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character })),
+      advance: vi.fn(() => new Promise(() => {})),
+      getWorld: vi.fn().mockResolvedValue(world()),
+      moveTo: vi.fn().mockResolvedValue(moveResponse(character, 0, null, undefined, settled)),
+    } as unknown as ApiClient)
+    await openAdventure()
+    const panel = await openPlace(/^黑曜神廟|^中央平原/)
+    fireEvent.click(panel.getByRole("button", { name: /綠風草地/ }))
+    fireEvent.click(panel.getByRole("button", { name: "前往" }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(screen.queryByRole("region", { name: "地圖" })).toBeNull()
+    expect(timeAway()).toBeNull()
+
+    await backToTown()
+    await openAdventure()
+
+    expect(timeAway() !== null).toBe(shown)
+  },
+)
