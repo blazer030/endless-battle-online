@@ -6,7 +6,7 @@ The stage SHALL draw the effects of strikes and skills on two layers of their ow
 
 Which effect an event plays, where it starts and ends, and when each of its stages begins SHALL be computed without React, the DOM or a canvas, so it can be tested as data.
 
-When the events handed to the stage together end outside a fight (the wait between fights, a rest or a meeting with a travelling NPC), the effects of the fight before them SHALL NOT play and any effect still playing SHALL be removed.
+When the events handed to the stage together leave the fight (the wait between fights, a rest, a meeting with a travelling NPC or an escape), the effects of the events before that one SHALL NOT play, any effect still playing SHALL be removed from both layers at once, and a darkening still showing SHALL fade back from that moment. A defeat does not leave the fight: the strike that arrives with it plays to its end.
 
 #### Scenario: Nothing is drawn between fights
 

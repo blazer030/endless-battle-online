@@ -1493,3 +1493,249 @@ code:
   - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
   - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
+
+---
+### Requirement: Attack events name the skill that struck
+
+Every attack event of an adventure response SHALL carry `skillId`: the id of the skill the strike belongs to, or null for a normal attack. A strike belongs to a skill when the attacker cast that skill, with `role` `Attack`, for the action the strike is part of — whether the skill replaces the normal attack with its own strikes or strengthens the normal attack of that action — and when the strike is one a skill adds or delays (a follow-up strike, a delayed strike landing at the start of a round). When the skill's own strike is delayed to a later round, the strike of the action it is cast in SHALL have `skillId` null and only the delayed strike SHALL carry the skill's id. The field SHALL be present for strikes of the player, the monster and the pet, and on `stunned` attack events, where it is null.
+
+#### Scenario: Strikes of an attack skill
+
+- **WHEN** a signed-in client advances an adventure in which the character casts an attack skill with three strikes
+- **THEN** each of the three attack events that follow the skill event has that skill's id as `skillId`
+
+#### Scenario: A normal attack
+
+- **WHEN** a signed-in client advances an adventure in which the character casts no skill in a round and attacks
+- **THEN** the attack event has `skillId` null
+
+#### Scenario: A support skill does not mark the normal attack
+
+- **WHEN** a signed-in client advances an adventure in which the character casts a skill whose `role` is `Support` and then attacks in the same round
+- **THEN** the attack event has `skillId` null
+
+#### Scenario: A skill whose strike lands later
+
+- **WHEN** a signed-in client advances an adventure in which the character casts a skill whose strike is delayed by two rounds and attacks in the same action
+- **THEN** the attack event of that action has `skillId` null, and the attack event of the delayed strike two rounds later has that skill's id as `skillId`
+
+#### Scenario: A monster's skill strike
+
+- **WHEN** a signed-in client advances an adventure in which the monster casts an attack skill and strikes
+- **THEN** the attack event with `attacker` `Monster` has that skill's id as `skillId`
+
+
+<!-- @trace
+source: battle-skill-effects
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/game/petPose.ts
+  - CLAUDE.md
+  - frontend/src/render/skillEffects/index.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/render/skillEffects/physical.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/skillEffectTable.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - docs/art/prompts/demo/README.md
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/monsterPose.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - frontend/src/ui/adventure/AdventureStage.css
+  - frontend/src/ui/kit/kit.css
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/game/skillEffects.ts
+  - frontend/.storybook/main.ts
+  - DESIGN.md
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/game/stageModel.ts
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/game/damagePushes.ts
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/game/missions.ts
+  - frontend/src/render/skillEffects/magic.ts
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/render/skillEffects/brush.ts
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/support.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+tests:
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/setup.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+-->
+
+---
+### Requirement: Encounter events carry the elements of the monster and the pet
+
+Every encounter event of an adventure response SHALL carry `monsterElement`, the element of the monster as its content defines it (the same integer the game API already uses for elements), and `petElement`, the element of the carried pet's monster, or null when no pet is carried.
+
+#### Scenario: Elements on an encounter
+
+##### Example: encounters
+
+| Monster's element | Carried pet's monster element | `monsterElement` | `petElement` |
+| --- | --- | --- | --- |
+| 3 | none carried | 3 | null |
+| 0 | 5 | 0 | 5 |
+
+- **WHEN** a signed-in client advances an adventure that meets that monster with that pet
+- **THEN** the encounter event carries the two fields of the table
+
+<!-- @trace
+source: battle-skill-effects
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/game/petPose.ts
+  - CLAUDE.md
+  - frontend/src/render/skillEffects/index.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/render/skillEffects/physical.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/skillEffectTable.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - docs/art/prompts/demo/README.md
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/monsterPose.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - frontend/src/ui/adventure/AdventureStage.css
+  - frontend/src/ui/kit/kit.css
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/game/skillEffects.ts
+  - frontend/.storybook/main.ts
+  - DESIGN.md
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/game/stageModel.ts
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/game/damagePushes.ts
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/game/missions.ts
+  - frontend/src/render/skillEffects/magic.ts
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/render/skillEffects/brush.ts
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/support.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+tests:
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/test/setup.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+-->
