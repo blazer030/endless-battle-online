@@ -6,6 +6,9 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 "$repository_root/scripts/check-sql.sh"
 
+# 測試檔不該出現的寫法（清單在 scripts/test-rules.tsv）
+"$repository_root/scripts/check-test-rules.sh"
+
 # 只驗證 compose 設定（含 profile app），不實際起容器；完整 stack 用 smoke-compose.sh。
 # 用 .env.example 而不是本機 .env，結果才不受個人設定影響；斷言需要 jq
 compose_config() {
