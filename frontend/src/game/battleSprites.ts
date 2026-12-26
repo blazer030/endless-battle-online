@@ -61,6 +61,35 @@ export const monsterPlacement = (sheet: SpriteSheet) => {
   }
 }
 
+// 寵物比當怪物時小，再寬再高都收在這個大小裡；站在主角身後，待機格不碰到舞台左緣
+const PetShare = 0.72
+const PetWidthLimit = 78
+const PetHeightLimit = 84
+const PetStandingX = 44
+// 腳底在地面線上多高
+const PetFeet = 6
+
+// scale 是整張圖的縮放，x 是站位（腳底中線），lift 是會飛的浮多高，headHeight 是頭頂在地面線上多高
+export const petPlacement = (sheet: SpriteSheet) => {
+  const [leftReach, rightReach] = sheet.frameReach[0]
+  const scale =
+    SpriteScale *
+    Math.min(
+      PetShare,
+      PetWidthLimit / ((leftReach + rightReach) * SpriteScale),
+      PetHeightLimit / (sheet.idleHeight * SpriteScale),
+    )
+  return {
+    scale,
+    x: Math.max(PetStandingX, StageEdgeGap + rightReach * scale),
+    feet: PetFeet,
+    lift: sheet.hover * scale,
+    headHeight: PetFeet + (sheet.idleHeight + sheet.hover) * scale,
+  }
+}
+
+export type PetPlacement = ReturnType<typeof petPlacement>
+
 const SkillNameSize = 30
 const LongSkillNameSize = 26
 const LongSkillNameLength = 5

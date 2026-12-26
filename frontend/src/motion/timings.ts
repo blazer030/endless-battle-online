@@ -69,7 +69,7 @@ export const AdventureActionMilliseconds = 500
 // 傷害數字：動畫照稿以 2.4 秒一圈的百分比寫，數字在 28%（約 0.67 秒）淡完，提示留到淡完
 export const DamageCycleMilliseconds = 2_400
 export const DamageNumberMilliseconds = 680
-// 寵物的出手與技能的真實傷害過這麼久才跳出（主角與怪物的出手見 StrikeImpactDelayMilliseconds）；
+// 技能的真實傷害過這麼久才跳出（出手見 StrikeImpactDelayMilliseconds）；
 // 同一次出手每多一行晚 0.1 秒
 export const DamageNumberDelayMilliseconds = 90
 export const DamageLineStaggerMilliseconds = 100
@@ -132,7 +132,7 @@ export const ThresholdGaugeMilliseconds = 200
 // 能力明細：一列展開／收起（帳目框長高、⌄ 轉向）
 export const StatDetailRowSeconds = 0.25
 
-// 冒險頁舞台的戰鬥圖（game/heroPose.ts、monsterPose.ts）：主角與怪物的出手在事件後這麼久命中
+// 冒險頁舞台的戰鬥圖（game/heroPose.ts、monsterPose.ts、petPose.ts）：出手在事件後這麼久命中
 export const StrikeImpactDelayMilliseconds = 225
 // 揮擊：命中前衝刺多久；多段的下一下命中前多久換回舉起格；最後一下之後停多久才回位，
 // 整個動作至少多長（單下、多段）；回位多久
@@ -171,6 +171,25 @@ export const MonsterDefeatHitMilliseconds = 165
 export const MonsterDefeatFlashMilliseconds = 165
 export const MonsterDefeatFadeDelayMilliseconds = 715
 export const MonsterDefeatFadeMilliseconds = 330
+
+// 寵物（game/petPose.ts），出手在 StrikeImpactDelayMilliseconds 命中。
+// 待機、這回合不動的呼吸週期
+export const PetIdleBreathMilliseconds = 800
+export const PetIdleRoundBreathMilliseconds = 1_600
+// 登場：從上方落下多久（前一小段淡入）、彈一下站定多久
+export const PetEntranceFadeInMilliseconds = 45
+export const PetEntranceFallMilliseconds = 225
+export const PetEntranceSettleMilliseconds = 275
+// 落地時腳邊的一團煙
+export const PetDustMilliseconds = 450
+// 扣血時白色的那一截先停多久、再縮多久
+export const PetBarLossHoldMilliseconds = 200
+export const PetBarLossMilliseconds = 450
+// 撲擊：蓄力壓扁多久、命中後停多久、跳回多久（從命中起算到這時都畫在主角前面）
+export const PetStrikeCrouchMilliseconds = 125
+export const PetStrikeHoldMilliseconds = 75
+export const PetStrikeReturnMilliseconds = 200
+export const PetStrikeInFrontMilliseconds = 200
 
 // 行進（game/march.ts）：等速時每秒走幾 px；起步、停下各多久；打倒怪物後多久起步
 export const MarchSpeedPixelsPerSecond = 64

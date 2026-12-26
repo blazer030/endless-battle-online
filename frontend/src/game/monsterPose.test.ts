@@ -194,12 +194,12 @@ describe("怪物挨打", () => {
     expect(poseAt(motion, 400)).toMatchObject({ frame: 0, opacity: 1 })
   })
 
-  // 寵物的出手照現行時間：90 毫秒打到，沒中不後跳
-  it("寵物打中時 90 毫秒換受擊格，沒中時不動", () => {
+  // 規格「Monster poses」：寵物的出手跟主角一樣 225 毫秒打到；沒中不後跳
+  it("寵物打中時 225 毫秒換受擊格，沒中時不動", () => {
     const pet = { attacker: "Pet", target: "Monster" } as const
 
-    expect(poseAt(played([0, attack(pet)]), 89).frame).toBe(0)
-    expect(poseAt(played([0, attack(pet)]), 90).frame).toBe(3)
+    expect(poseAt(played([0, attack(pet)]), 224).frame).toBe(0)
+    expect(poseAt(played([0, attack(pet)]), 225).frame).toBe(3)
     expect(poseAt(played([0, attack({ ...pet, hit: false })]), 315).dx).toBe(0)
   })
 })

@@ -18,6 +18,8 @@ import {
   MarchRampMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
+  PetBarLossHoldMilliseconds,
+  PetBarLossMilliseconds,
   PetRetireMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
@@ -28,18 +30,20 @@ import {
   ZzzStartMilliseconds,
 } from "../../motion/timings"
 import bedArt from "../../assets/adventure/rest-bed.webp"
-import petArt from "../../assets/companions/pet-silhouette.webp"
 import {
   HeroStandingX,
   monsterPlacement,
+  petPlacement,
   skillNameSize,
   skillNameX,
 } from "../../game/battleSprites"
 import { damagePushes } from "../../game/damagePushes"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
+import type { PetMotion } from "../../game/petPose"
 import type { March } from "../../game/march"
 import { fightShown, type FightEnd } from "../../game/fightEnd"
 import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
+import { PetBar, PetFigure } from "./AdventurePet"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
 import { useEachFrame } from "./useEachFrame"
 import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
@@ -48,10 +52,11 @@ import "./AdventureStage.css"
 
 export type StageMark = { id: number; cue: StageCue }
 
-// 主角與怪物的動作時間軸、寵物待到什麼時候、行進的速度與距離
+// 主角、怪物與寵物的動作時間軸、收場的時刻、行進的速度與距離
 export type StageMotions = {
   hero: HeroMotion
   monster: MonsterMotion
+  pet: PetMotion
   fight: FightEnd
   march: March
 }
@@ -188,6 +193,8 @@ const durations = {
   "--adventure-bed-fade-duration": `${BedFadeMilliseconds}ms`,
   "--adventure-snore-delay": `${ZzzStartMilliseconds}ms`,
   "--adventure-snore-duration": `${ZzzCycleMilliseconds}ms`,
+  "--adventure-pet-bar-loss-hold": `${PetBarLossHoldMilliseconds}ms`,
+  "--adventure-pet-bar-loss-duration": `${PetBarLossMilliseconds}ms`,
   "--adventure-dust-duration": `${EscapeDustPuffMilliseconds}ms`,
 } as CSSProperties
 
@@ -269,16 +276,19 @@ const MonsterFigure = ({
 }
 
 // 舞台：背景由外層畫；這裡排主角、怪物與名牌，腳底貼地面線。
-// 主角與怪物的格與位移由姿勢模型算（game/heroPose、monsterPose）；
-// 寵物出手時內層前衝、被打時圖片閃色：換一次出手就換內層的 key 重播動畫，
-// 退場放在不換 key 的外層，出手提示過期時不會重播
+// 主角、怪物與寵物的格與位移由姿勢模型算（game/heroPose、monsterPose、petPose）
 export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }: Props) => {
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", heroKey)
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
+  const petSprite = useBattleSprite("monster-battle-sprites", state.petMonsterId ?? "")
   // 名牌、跳字與怪物的技能名跟著怪物站的地方
   const monsterPlace = monsterPlacement(monsterSprite.sheet)
+  const petPlace = petPlacement(petSprite.sheet)
   const placement = {
+    "--adventure-pet-x": `${petPlace.x}px`,
+    "--adventure-pet-head-height": `${petPlace.headHeight}px`,
+    "--adventure-pet-feet": `${petPlace.feet}px`,
     "--adventure-hero-x": `${HeroStandingX}px`,
     "--adventure-monster-x": `${monsterPlace.x}px`,
     "--adventure-plate-top": `${monsterPlace.plateTop}px`,
@@ -294,10 +304,8 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   })
   const [fightStays, setFightStays] = useState(true)
   useEachFrame((now) => setFightStays(fightShown(motions.fight, now)))
-  const petAttack = latest(marks, "petAttack")
-  // 怪物被主角或寵物打中，取最近的那一下；寵物被怪物打中時閃一下、留在原位
+  // 怪物被主角或寵物打中，取最近的那一下
   const monsterHit = landed(latestHitOn(marks, "monster"))
-  const petHit = landed(latestHitOn(marks, "pet"))
   const leveledUp = latest(marks, "levelUp") !== null
   // 膠著時雙方往後退
   const standingOff = latest(marks, "timeout") !== null
@@ -307,11 +315,8 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const pushes = damagePushes(damages)
   const pushById = new Map(damages.map(({ id }, index) => [id, pushes[index]]))
   const drops = marks.filter((mark) => mark.cue.type === "drop")
-  // 寵物登場後才出現；倒下時灰掉淡出，名牌一起，下一回合起整場不顯示；戰鬥結束後收掉
+  // 寵物登場後才出現；倒下時灰掉淡出，血條一起，下一回合起整場不顯示；戰鬥結束後收掉
   const petName = fightStays && (state.petOnField || state.petDefeated) ? state.petName : null
-  const petRetired = state.petDefeated ? " adventure-pet--retired" : ""
-  // 這回合不動：只灰掉圖，不淡出，下一回合恢復
-  const petIdle = state.petIdle && !state.petDefeated ? " adventure-pet--idle" : ""
   return (
     <div
       className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}${bed.shown ? " adventure-stage--in-bed" : ""}${bed.fadesIn ? "" : " adventure-stage--bed-at-once"}`}
@@ -340,20 +345,16 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
       >
         <img src={bedArt} alt="床" width={BedWidth} height={BedHeight} />
       </div>
-      {petName !== null && (
-        <div className={`adventure-pet${petRetired}${petIdle}`}>
-          <div
-            key={`pet-${petAttack?.id ?? 0}`}
-            className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
-          >
-            <img
-              key={`pet-hit-${petHit?.id ?? 0}`}
-              className={petHit === null ? undefined : "adventure-pet--guarding"}
-              src={petArt}
-              alt={petName}
-            />
-          </div>
-        </div>
+      {state.petName !== null && (
+        <PetFigure
+          sprite={petSprite}
+          name={state.petName}
+          state={state}
+          motion={motions.pet}
+          monsterX={monsterPlace.x}
+          shown={petName !== null}
+          retired={state.petDefeated}
+        />
       )}
       <div className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}`}>
         <div className="adventure-awake" aria-hidden={bed.shown}>
@@ -365,19 +366,12 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
         </div>
       </div>
       {petName !== null && (
-        <div className={`adventure-pet-plate${petRetired}`} role="group" aria-label={petName}>
-          <b>{petName}</b>
-          <div
-            className="adventure-pet-plate__bar"
-            role="meter"
-            aria-label={`${petName} HP`}
-            aria-valuemin={0}
-            aria-valuemax={state.petHpMax}
-            aria-valuenow={state.petHp}
-          >
-            <i style={{ width: `${percent(state.petHp, state.petHpMax)}%` } as CSSProperties} />
-          </div>
-        </div>
+        <PetBar
+          name={petName}
+          healthPoints={state.petHp}
+          maximum={state.petHpMax}
+          retired={state.petDefeated}
+        />
       )}
       {marks.map(({ id, cue }) => {
         switch (cue.type) {

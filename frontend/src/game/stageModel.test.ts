@@ -999,8 +999,8 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(potion)).toEqual([{ type: "potion", healthPoints: 50, manaPoints: 0 }])
     // 寵物打怪物：怪物頭上的數字照各份上色，跟主角出手一樣
     expect(stageCuesFor(attack({ attacker: "Pet", target: "Monster", damage: 20 }))).toEqual([
-      { type: "petAttack", target: "monster", damage: 20 },
-      { type: "damage", delayMilliseconds: 90, target: "monster", lines: [line({ damage: 20 })] },
+      { type: "petAttack", target: "monster", motion: "strike", damage: 20 },
+      { type: "damage", delayMilliseconds: 225, target: "monster", lines: [line({ damage: 20 })] },
     ])
     // 怪物打寵物：數字浮在寵物位置
     expect(stageCuesFor(attack({ attacker: "Monster", target: "Pet", damage: 40 }))).toEqual([

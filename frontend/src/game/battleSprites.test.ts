@@ -3,6 +3,7 @@ import {
   frameBox,
   frameOffset,
   monsterPlacement,
+  petPlacement,
   skillNameSize,
   skillNameX,
   type SpriteSheet,
@@ -72,6 +73,28 @@ describe("monsterPlacement", () => {
 })
 
 // 規格 adventure-screen「Where the skill names are centred」
+// 規格 adventure-screen「The pet is drawn with its monster's battle sprite」
+describe("petPlacement", () => {
+  // 規格「A small pet and a large pet」
+  it.each([
+    [60, 70, 160, 0.36, 44],
+    [150, 170, 300, 0.24375, 45.4375],
+    [90, 260, 200, 0.222857, 61.942857],
+  ])("左伸 %d、右伸 %d、高 %d：縮放 %d、站在 x %d", (left, right, idleHeight, scale, x) => {
+    const place = petPlacement(sheet({ idleHeight, frameReach: [[left, right]] }))
+
+    expect(place.scale).toBeCloseTo(scale, 5)
+    expect(place.x).toBeCloseTo(x, 5)
+  })
+
+  // 規格「A hovering pet」
+  it("hover 90、縮放 0.36：浮起 32.4", () => {
+    const flying = sheet({ hover: 90, idleHeight: 160, frameReach: [[60, 70]] })
+
+    expect(petPlacement(flying).lift).toBeCloseTo(32.4)
+  })
+})
+
 describe("skillNameX", () => {
   it.each([
     ["monster", "爆氣", 304, 304],

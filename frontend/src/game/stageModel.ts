@@ -280,6 +280,7 @@ export const stageTarget = (side: CombatSide): StageTarget =>
 export type HeroAttackMotion = "strike" | "cast"
 export type SkillMotion = "charge" | "cast"
 export type MonsterAttackMotion = "lunge" | "cast"
+export type PetAttackMotion = "strike" | "cast"
 
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
 // 出手的 target 是被打的位置，damage 是各份合計，null 表示全部沒中（目標不閃）；
@@ -299,8 +300,13 @@ export type StageCue =
       motion: MonsterAttackMotion
       damage: number | null
     }
-  | { type: "petAttack"; target: StageTarget; damage: number | null }
-  // delayMilliseconds 是交給舞台後過多久才跳出：主角與怪物的出手等到命中的那一刻
+  | {
+      type: "petAttack"
+      target: StageTarget
+      motion: PetAttackMotion
+      damage: number | null
+    }
+  // delayMilliseconds 是交給舞台後過多久才跳出：出手等到命中的那一刻
   | { type: "damage"; target: StageTarget; delayMilliseconds: number; lines: DamageLine[] }
   // 喝藥的實際回復量（0 的那項不顯示）
   | { type: "potion"; healthPoints: number; manaPoints: number }
@@ -408,9 +414,14 @@ const heroAttackMotion = (event: AttackEvent, dominantAttackKind: AttackKind): H
   return dominantAttackKind === "Magic" ? "cast" : "strike"
 }
 
-// 整下都是魔法才施法，其他撲上去
+// 整下都是魔法：怪物與寵物原地施法，其他撲上去
+const castsOnly = (event: AttackEvent) => hasKind(event, "Magic") && !hasKind(event, "Physical")
+
 const monsterAttackMotion = (event: AttackEvent): MonsterAttackMotion =>
-  hasKind(event, "Magic") && !hasKind(event, "Physical") ? "cast" : "lunge"
+  castsOnly(event) ? "cast" : "lunge"
+
+export const petAttackMotion = (event: AttackEvent): PetAttackMotion =>
+  castsOnly(event) ? "cast" : "strike"
 
 const attackCue = (event: AttackEvent, dominantAttackKind: AttackKind): StageCue => {
   const target = stageTarget(event.target)
@@ -426,7 +437,7 @@ const attackCue = (event: AttackEvent, dominantAttackKind: AttackKind): StageCue
     case "Monster":
       return { type: "monsterAttack", target, motion: monsterAttackMotion(event), damage }
     case "Pet":
-      return { type: "petAttack", target, damage }
+      return { type: "petAttack", target, motion: petAttackMotion(event), damage }
   }
 }
 
@@ -450,10 +461,7 @@ const eventCues = (event: BattleEvent, dominantAttackKind: AttackKind): StageCue
         {
           type: "damage",
           target: stageTarget(event.target),
-          delayMilliseconds:
-            event.attacker === "Pet"
-              ? DamageNumberDelayMilliseconds
-              : StrikeImpactDelayMilliseconds,
+          delayMilliseconds: StrikeImpactDelayMilliseconds,
           lines: attackLines(event),
         },
       ]

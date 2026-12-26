@@ -297,7 +297,7 @@ describe("AdventureStage", () => {
     expect(screen.queryByText("爆氣")).toBeNull()
   })
 
-  // 規格「The adventure screen plays one action at a time」：主角與怪物的跳字等到命中，寵物的照現行
+  // 規格「The adventure screen plays one action at a time」：三方出手的跳字都等到命中
   it("AdventureStage_FloatsTheNumbersWhenTheStrikeLands", () => {
     renderStage()
     act(() => play([encounter()]))
@@ -312,7 +312,7 @@ describe("AdventureStage", () => {
 
     const delayOf = (text: string) =>
       screen.getByText(text).style.getPropertyValue("--adventure-damage-line-delay")
-    expect(["74", "12", "30"].map(delayOf)).toEqual(["225ms", "225ms", "90ms"])
+    expect(["74", "12", "30"].map(delayOf)).toEqual(["225ms", "225ms", "225ms"])
   })
 
   it("AdventureStage_FloatsTheDropsOneAfterAnother", () => {
@@ -739,7 +739,7 @@ describe("AdventureStage", () => {
 
   const withPet = {
     petName: "飛兔",
-    petMonsterId: "monster-9",
+    petMonsterId: "monster-1001",
     petLevel: 11,
     petMaxHealthPoints: 228,
     petOnField: false,
@@ -751,34 +751,57 @@ describe("AdventureStage", () => {
     healthPoints: 228,
     maxHealthPoints: 228,
   }
-  const petHealth = () =>
-    within(screen.getByRole("group", { name: "飛兔" })).getByRole("meter", { name: "飛兔 HP" })
+  const petHealth = () => screen.getByRole("meter", { name: "飛兔 HP" })
 
-  // 規格 adventure-screen「Battle presentation」例子「Before the pet enters」「The pet enters」
-  it("AdventureStage_ShowsThePetOnlyAfterItEnters", () => {
+  // 規格 adventure-screen「Battle presentation」例子「Before the pet enters」「The pet enters」：
+  // 用牠那隻怪物的戰鬥圖，翻過來朝右
+  it("AdventureStage_DrawsThePetWithItsMonstersSprite_OnlyAfterItEnters", () => {
     renderStage()
     act(() => play([encounter(withPet)]))
-    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    loadSprites()
+    expect(screen.queryByRole("meter", { name: "飛兔 HP" })).not.toBeInTheDocument()
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.getByTestId("pet-slot")).toBeInTheDocument()
 
     act(() => play([petEnter]))
+    expect(screen.queryByTestId("pet-slot")).not.toBeInTheDocument()
+    expect(screen.queryByText("飛兔")).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(20))
 
-    expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
+    expect(picture("飛兔").style.backgroundImage).toContain(
+      battleSprite("monster-battle-sprites", "monster-1001").url,
+    )
+    expect(picture("飛兔").style.transform).toContain("scale(-")
     expect(petHealth()).toHaveAttribute("aria-valuenow", "228")
     expect(petHealth()).toHaveAttribute("aria-valuemax", "228")
+  })
+
+  // 規格「A monster without its own sprite」：不存在的編號，之後補上哪一組圖都不影響
+  it("AdventureStage_DrawsThePetWithTheGenericSprite_WithoutItsOwnSheet", () => {
+    renderStage()
+    act(() => play([encounter({ ...withPet, petMonsterId: "monster-0" }), petEnter]))
+    loadSprites()
+
+    expect(picture("飛兔").style.backgroundImage).toContain(
+      genericBattleSprite("monster-battle-sprites").url,
+    )
+    expect(picture("飛兔").style.transform).toContain("scale(-")
   })
 
   // 規格「The pet does not move the hero」
   it("AdventureStage_DoesNotMoveTheHero_WhenThePetEnters", () => {
     const { container } = renderStage()
-    const stageClass = () => container.querySelector(".adventure-stage")!.className
     act(() => play([encounter(withPet)]))
-    const before = stageClass()
-
+    loadSprites()
     act(() => play([petEnter]))
+    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
 
-    expect(screen.getByRole("img", { name: "飛兔" })).toBeInTheDocument()
-    expect(stageClass()).toBe(before)
+    expect(picture("主角").style.transform).toMatch(/^translate\(0px,/)
+    // 寵物排在主角前面的節點：主角疊在牠上面
+    const [pet, hero] = [".adventure-pet", ".adventure-hero"].map((selector) =>
+      container.querySelector(selector)!,
+    )
+    expect(pet.compareDocumentPosition(hero)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   // 例子「Pet HP bar」：怪物打寵物，數字浮在寵物位置、不在主角頭上，量條降到 188
@@ -806,7 +829,7 @@ describe("AdventureStage", () => {
     expect(container.querySelector("div.adventure-pet")).toHaveClass("adventure-pet--retired")
 
     act(() => play([{ type: "round", atSeconds: 3, round: 2 }]))
-    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("meter", { name: "飛兔 HP" })).not.toBeInTheDocument()
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
   })
 
@@ -814,10 +837,11 @@ describe("AdventureStage", () => {
   it("AdventureStage_RemovesThePet_WhenTheFightEnds", () => {
     renderStage()
     act(() => play([encounter(withPet), petEnter]))
+    loadSprites()
 
     act(() => play([{ type: "defeat", atSeconds: 2, loser: "Monster" }]))
 
-    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("meter", { name: "飛兔 HP" })).not.toBeInTheDocument()
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
 
     act(() => play([encounter(withPet), petEnter]))
@@ -826,8 +850,9 @@ describe("AdventureStage", () => {
 
   // 規格「The pet's hit」「The fight ends」：打倒怪物跟致命一擊同一批播出，寵物演完那一下才收掉
   it("AdventureStage_PlaysThePetsAttack_WhenItEndsTheFight", () => {
-    const { container } = renderStage()
+    renderStage()
     act(() => play([encounter(withPet), petEnter]))
+    loadSprites()
 
     act(() =>
       play([
@@ -835,23 +860,26 @@ describe("AdventureStage", () => {
         { type: "defeat", atSeconds: 1, loser: "Monster" },
       ]),
     )
-    expect(container.querySelector(".adventure-pet--attacking")).not.toBeNull()
-    act(() => vi.advanceTimersByTime(450))
-    expect(screen.getByRole("group", { name: "飛兔" })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(240))
+    expect([frameOf("飛兔"), frameOf("史萊姆")]).toEqual(["1", "3"])
+    act(() => vi.advanceTimersByTime(210))
+    expect(petHealth()).toBeInTheDocument()
 
     act(() => vi.advanceTimersByTime(100))
-    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("meter", { name: "飛兔 HP" })).not.toBeInTheDocument()
     expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
   })
 
   // 規格「The pet's attack lost to a stun」「The pet's skill」：暈眩牌在寵物位置、不演出手；寵物自己回的 HP 是綠字
   it("AdventureStage_ShowsTheStunPlateAndTheHealAtThePet", () => {
-    const { container } = renderStage()
+    renderStage()
     act(() => play([encounter(withPet), petEnter]))
+    loadSprites()
 
     act(() => play([attack({ attacker: "Pet", target: "Monster", stunned: true, parts: [] })]))
     expect(screen.getByText("暈眩")).toBeInTheDocument()
-    expect(container.querySelector(".adventure-pet--attacking")).toBeNull()
+    act(() => vi.advanceTimersByTime(240))
+    expect(frameOf("飛兔")).toBe("0")
 
     act(() => play([heroSkill({ caster: "Pet", heal: 30, opponent: null })]))
     expect(screen.getByText("+30 HP")).toBeInTheDocument()
@@ -980,7 +1008,7 @@ describe("AdventureStage", () => {
     ["the dust of an escape", ".adventure-dust", [attack(), { type: "escape", atSeconds: 1 }]],
     [
       "the pet's retirement",
-      "div.adventure-pet--retired:not(.adventure-pet-plate)",
+      ".adventure-pet.adventure-pet--retired",
       [petAttack, { type: "petDefeat", atSeconds: 1, petName: "飛兔" }],
     ],
   ])("AdventureStage_KeepsTheSameNode_AfterTheAttackCueExpires %s", (_, selector, events) => {

@@ -23,13 +23,14 @@ import {
 } from "./poseTimeline"
 import {
   stageCuesFor,
+  type HeroAttackMotion,
   type MonsterAttackMotion,
+  type PetAttackMotion,
   type StageCue,
   type StageState,
 } from "./stageModel"
 import {
   AdventureActionMilliseconds,
-  DamageNumberDelayMilliseconds,
   EscapeMonsterFadeMilliseconds,
   MonsterDefeatFadeDelayMilliseconds,
   MonsterDefeatFadeMilliseconds,
@@ -86,6 +87,8 @@ const lungeContact = (sheet: SpriteSheet) => {
 
 // 魔法命中的白閃減弱，之後的特效才看得到
 const MagicFlash = 0.4
+const hitFlash = (motion: HeroAttackMotion | PetAttackMotion) =>
+  motion === "cast" ? MagicFlash : 1
 
 // 撲擊從接觸點跳回站位要多久
 const LungeReturnMilliseconds =
@@ -243,7 +246,7 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
         [
           cue.damage === null
             ? { type: "hop", startsAt: lands - MonsterHopLeadMilliseconds }
-            : { type: "hit", startsAt: lands, flash: cue.motion === "cast" ? MagicFlash : 1 },
+            : { type: "hit", startsAt: lands, flash: hitFlash(cue.motion) },
         ],
         now,
       )
@@ -253,7 +256,13 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
         ? motion
         : schedule(
             motion,
-            [{ type: "hit", startsAt: now + DamageNumberDelayMilliseconds, flash: 1 }],
+            [
+              {
+                type: "hit",
+                startsAt: now + StrikeImpactDelayMilliseconds,
+                flash: hitFlash(cue.motion),
+              },
+            ],
             now,
           )
     case "monsterAttack":

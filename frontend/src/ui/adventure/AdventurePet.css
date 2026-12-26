@@ -1,0 +1,158 @@
+/* 寵物站在主角身後：一個點，放在腳底中線；圖由 BattleSpriteFigure 對著它畫 */
+.adventure-pet {
+  position: absolute;
+  left: var(--adventure-pet-x);
+  top: calc(var(--adventure-ground-line) - var(--adventure-pet-feet));
+  width: 0;
+  height: 0;
+}
+
+/* 跳到主角前面時疊在主角上，仍在怪物名牌與血條底下 */
+.adventure-pet[data-in-front="true"] {
+  z-index: 1;
+}
+
+.adventure-stage:has(.adventure-pet[data-in-front="true"])
+  :is(.adventure-plate, .adventure-pet-bar) {
+  z-index: 2;
+}
+
+.adventure-shadow.adventure-shadow--pet {
+  left: calc(var(--adventure-pet-x) - 24px);
+  top: calc(var(--adventure-ground-line) - 10px);
+  width: 48px;
+  height: 12px;
+  background: rgb(var(--adventure-shadow-rgb) / 0.2);
+}
+
+/* 這回合不動：變灰，頭上一滴汗 */
+.adventure-pet[data-resting="true"] .adventure-sprite {
+  filter: grayscale(0.7) brightness(0.82);
+}
+
+.adventure-pet-sweat {
+  position: absolute;
+  left: 14px;
+  top: calc(var(--adventure-pet-feet) - var(--adventure-pet-head-height) + 6px);
+  width: 8px;
+  height: 8px;
+  border-radius: 0 50% 50%;
+  background: var(--adventure-pet-sweat);
+  visibility: hidden;
+  rotate: 45deg;
+}
+
+.adventure-pet[data-resting="true"] .adventure-pet-sweat {
+  visibility: visible;
+  animation: adventure-pet-sweat var(--adventure-pet-sweat-duration) infinite;
+}
+
+@keyframes adventure-pet-sweat {
+  from {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80%,
+  to {
+    opacity: 0;
+    transform: translate(8px, 8px);
+  }
+}
+
+/* 還沒登場的空位：虛線橢圓，一明一暗（2.4 弧度／秒） */
+.adventure-pet-slot {
+  position: absolute;
+  left: calc(var(--adventure-pet-x) - 26px);
+  top: calc(var(--adventure-ground-line) - 7px);
+  width: 52px;
+  height: 18px;
+  fill: none;
+  stroke: var(--adventure-pet-slot);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 4;
+  animation: adventure-pet-slot 1.309s ease-in-out infinite alternate;
+}
+
+@keyframes adventure-pet-slot {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+
+.adventure-pet-dust {
+  position: absolute;
+  left: var(--adventure-pet-x);
+  top: calc(var(--adventure-ground-line) - var(--adventure-pet-feet));
+}
+
+/* 血條：外框 44×10、條 40×6，頂邊在地面線下 1，不跟著寵物跳 */
+.adventure-pet-bar {
+  position: absolute;
+  left: calc(var(--adventure-pet-x) - 22px);
+  top: calc(var(--adventure-ground-line) + 1px);
+  box-sizing: border-box;
+  width: 44px;
+  height: 10px;
+  padding: 2px;
+  border-radius: 3px;
+  background: rgb(var(--adventure-pet-bar-frame-rgb) / 0.85);
+}
+
+.adventure-pet-bar div {
+  position: relative;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--adventure-pet-bar-back);
+  overflow: hidden;
+}
+
+.adventure-pet-bar i,
+.adventure-pet-bar em {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+.adventure-pet-bar em {
+  background: var(--white);
+  transition: width var(--adventure-pet-bar-loss-duration) var(--adventure-pet-bar-loss-hold);
+}
+
+.adventure-pet-bar i[data-level="high"] {
+  background: var(--adventure-pet-bar-high);
+}
+
+.adventure-pet-bar i[data-level="mid"] {
+  background: var(--adventure-pet-bar-mid);
+}
+
+.adventure-pet-bar i[data-level="low"] {
+  background: var(--adventure-pet-bar-low);
+}
+
+/* 寵物倒下：寵物與血條灰掉、往下淡出 */
+.adventure-pet--retired {
+  animation: adventure-pet-retire var(--adventure-pet-retire-duration) forwards;
+}
+
+@keyframes adventure-pet-retire {
+  0%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 0.4;
+    transform: translateY(6px) scale(0.9);
+    filter: grayscale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+    filter: grayscale(1);
+  }
+}

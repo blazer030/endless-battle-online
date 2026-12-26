@@ -4,6 +4,7 @@ import type { AttackKind } from "../../game/character"
 import { playOnHero, restingHero } from "../../game/heroPose"
 import { freshMarch, playOnMarch, resumeMarch, standingMarch } from "../../game/march"
 import { playOnMonster, restingMonster } from "../../game/monsterPose"
+import { playOnPet, restingPet } from "../../game/petPose"
 import { fighting, playOnFightEnd } from "../../game/fightEnd"
 import { bedAtOnce, bedShown, noBed, playOnBed, type RestBed } from "../../game/restBed"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
@@ -47,12 +48,13 @@ const markMilliseconds = (cue: StageCue) => {
 const freshMotions = (): StageMotions => ({
   hero: restingHero,
   monster: restingMonster,
+  pet: restingPet,
   fight: fighting,
   march: freshMarch(performance.now()),
 })
 
 // 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉；
-// 主角與怪物的動作、寵物的去留、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
+// 主角、怪物與寵物的動作、收場、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊
 export const useStageMarks = (dominantAttackKind: AttackKind) => {
   const [motions, setMotions] = useState(freshMotions)
   const [marks, setMarks] = useState<readonly StageMark[]>([])
@@ -103,9 +105,10 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     )
     setMotions((current) =>
       events.reduce<StageMotions>(
-        ({ hero, monster, fight, march }, event) => ({
+        ({ hero, monster, pet, fight, march }, event) => ({
           hero: playOnHero(hero, event, dominantAttackKind, now),
           monster: playOnMonster(monster, event, dominantAttackKind, now),
+          pet: playOnPet(pet, event, now),
           fight: playOnFightEnd(fight, event, now),
           march: playOnMarch(march, event, now),
         }),
@@ -129,6 +132,7 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     setMotions(({ march }) => ({
       hero: restingHero,
       monster: restingMonster,
+      pet: restingPet,
       fight: fighting,
       march: resumeMarch(march, now, resting),
     }))

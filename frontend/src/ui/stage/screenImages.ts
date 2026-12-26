@@ -182,7 +182,6 @@ const adventureSharedArt = import.meta.glob<string>(
     "../../assets/character/sheet.webp",
     "../../assets/character/info-frame.webp",
     "../../assets/title/note.webp",
-    "../../assets/companions/pet-silhouette.webp",
   ],
   { eager: true, import: "default" },
 )

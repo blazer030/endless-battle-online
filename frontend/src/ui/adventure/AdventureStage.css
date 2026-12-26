@@ -3,8 +3,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* 寵物剪影腳底的中心；受擊數字、光點、暈眩牌、回復量跟著，名牌貼著左緣不跟 */
-  --adventure-pet-x: 44px;
 }
 
 .adventure-shadow {
@@ -60,12 +58,6 @@
 /* 只用來得知圖載入好了沒 */
 .adventure-sprite__probe {
   display: none;
-}
-
-/* 出手的那一層，填滿外框 */
-.adventure-figure {
-  width: 100%;
-  height: 100%;
 }
 
 /* 打倒後影子跟著怪物淡掉、名牌收起 */
@@ -757,132 +749,6 @@
   }
 }
 
-/* 寵物站在主角後方，腳底中心 x 44、地面線上 6 */
-.adventure-pet {
-  position: absolute;
-  left: calc(var(--adventure-pet-x) - 31px);
-  top: calc(var(--adventure-ground-line) - 68px);
-  width: 62px;
-  height: 62px;
-}
-
-.adventure-pet img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
-}
-
-/* 寵物出手撲上去 44；被怪物打中時往前 22、閃白 */
-.adventure-pet--attacking {
-  animation: adventure-pet-attack var(--adventure-action-duration) ease-out;
-}
-
-@keyframes adventure-pet-attack {
-  0% {
-    transform: translateX(0);
-  }
-  25%,
-  40% {
-    transform: translateX(44px);
-  }
-  65%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-img.adventure-pet--guarding {
-  animation: adventure-pet-guard var(--adventure-action-duration);
-}
-
-@keyframes adventure-pet-guard {
-  0% {
-    transform: translateX(0);
-    filter: none;
-  }
-  20%,
-  50% {
-    transform: translateX(22px);
-    filter: brightness(1.6) saturate(0.4);
-  }
-  75%,
-  100% {
-    transform: translateX(0);
-    filter: none;
-  }
-}
-
-.adventure-pet-plate {
-  position: absolute;
-  left: 3px;
-  top: calc(var(--adventure-ground-line) - 102px);
-  width: 98px;
-  box-sizing: border-box;
-  padding: 3px 8px 5px;
-  border-radius: 6px;
-  background: rgb(var(--town-wash-rgb) / 0.9);
-  border: 1px solid var(--adventure-plate-rim);
-  box-shadow: 0 2px 5px rgb(var(--town-shadow-rgb) / 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.adventure-pet-plate b {
-  font-size: 12px;
-  line-height: 1.25;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.adventure-pet-plate__bar {
-  position: relative;
-  height: 4px;
-  border-radius: 3px;
-  background: rgb(var(--town-bar-rgb) / 0.16);
-  overflow: hidden;
-}
-
-.adventure-pet-plate__bar i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--adventure-guard-light), var(--adventure-guard));
-  transition: width var(--adventure-plate-fade-duration);
-}
-
-/* 寵物這回合不動：只取倒下的灰，不淡出 */
-.adventure-pet--idle img {
-  filter: grayscale(1);
-}
-
-/* 寵物倒下：寵物與名牌灰掉、往下淡出 */
-.adventure-pet--retired {
-  animation: adventure-pet-retire var(--adventure-pet-retire-duration) forwards;
-}
-
-@keyframes adventure-pet-retire {
-  0%,
-  30% {
-    opacity: 1;
-    transform: none;
-  }
-  60% {
-    opacity: 0.4;
-    transform: translateY(6px) scale(0.9);
-    filter: grayscale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.85);
-    filter: grayscale(1);
-  }
-}
-
 /* 住宿牌：深色牌、月亮、大數字倒數 */
 .adventure-rest {
   position: absolute;
@@ -1032,7 +898,8 @@ img.adventure-pet--guarding {
   top: calc(var(--adventure-ground-line) - 6px);
 }
 
-.adventure-dust i {
+.adventure-dust i,
+.adventure-pet-dust i {
   position: absolute;
   box-sizing: border-box;
   border: 1.5px solid rgb(var(--adventure-dust-rgb));
