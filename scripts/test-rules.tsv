@@ -1,0 +1,6 @@
+# 測試檔裡不該出現的寫法。.claude/hooks/guard-files.sh（寫檔當下）與 scripts/check-test-rules.sh（整個 repo）都讀這份。
+# 之後發現別種不適合寫在測試裡的東西，就在這裡加一列，不用靠記憶。
+# 欄位用 Tab 分隔：名稱、適用的檔案（路徑 regex）、禁止的寫法（regex）、例外的檔案（路徑 regex，沒有就寫 -）、說明
+# 例外裡標「待清」的是還沒處理的舊檔，清完就從例外拿掉。tools/ 的測試是在暫存資料夾裡自己寫假的 backend/content，不算讀正式內容。
+official-content-backend	^backend/EndlessBattle\.Tests/.*\.cs$	BackendDirectory, *"content"	^backend/EndlessBattle\.Tests/Content/|^backend/EndlessBattle\.Tests/Infrastructure/JsonGameContentTests\.cs$	測試不讀正式內容 backend/content，也不釘或手抄它的內容與結構。規則、回應、轉換用 TestContent、Support 的假資料或測試內自建；內容該守的結構寫成載入器的檢查，用假資料測「正確的讀得對、錯的會報錯」。（例外：Tests/Content 待清；JsonGameContentTests 只留一條「正式內容通過載入器」）
+official-content-web	^(frontend|admin)/src/.*\.test\.tsx?$	backend/content	^frontend/src/game/jobTexts\.test\.ts$|^frontend/src/ui/companions/HallPage\.test\.tsx$	測試不讀正式內容 backend/content，也不釘或手抄它的內容與結構。規則、回應、轉換用 TestContent、Support 的假資料或測試內自建；內容該守的結構寫成載入器的檢查，用假資料測「正確的讀得對、錯的會報錯」。（例外兩檔待清：手抄了正式的職業與地點）
