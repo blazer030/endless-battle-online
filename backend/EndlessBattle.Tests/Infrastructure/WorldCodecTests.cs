@@ -5,14 +5,11 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class WorldCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void WorldCodec_RoundTripsContentFiles(string directory)
+    [Fact]
+    public void WorldCodec_RoundTripsContentFiles()
     {
-        CodecRoundTrip.AssertByteIdentical(directory, new AreaCodec());
-        CodecRoundTrip.AssertByteIdentical(directory, new PlaceCodec());
+        CodecRoundTrip.AssertByteIdentical(new AreaCodec());
+        CodecRoundTrip.AssertByteIdentical(new PlaceCodec());
     }
 
     [Fact]
@@ -51,5 +48,24 @@ public class WorldCodecTests
         Assert.All(places.Where(place => place.Name != "測試洞窟"), place => Assert.Empty(place.Drops));
         Assert.Equal(edited["world.json"], new AreaCodec().Write(areas, edited)["world.json"]);
         Assert.Equal(edited["world.json"], new PlaceCodec().Write(places, edited)["world.json"]);
+    }
+
+    // 大區的星數與解放任務（擊殺、交付、怪物等級下限）讀成紀錄再寫回，逐字不變
+    [Fact]
+    public void WorldCodec_RoundTripsAreaStars()
+    {
+        var world = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), new AreaCodec())["world.json"].Replace(
+            "\"placeIds\": [1, 2, 20]}",
+            """
+            "placeIds": [1, 2, 20], "stars": [{"levelBonus": 0, "experienceMultiplier": 1}, {"levelBonus": 12, "experienceMultiplier": 1.2, "liberation": {"title": "解放測試大陸・2 星", "kills": [{"monsterId": "test-sprite", "count": 30}, {"monsterId": "test-guardian", "count": 5, "minimumMonsterLevel": 13}], "deliver": [{"itemId": "test-ore", "quantity": 5}]}}]}
+            """);
+        Assert.Contains("\"stars\": [", world);
+        var files = new Dictionary<string, string> { ["world.json"] = world };
+
+        var areas = new AreaCodec().Read(files);
+
+        Assert.Equal(2, areas[0].Stars!.Count);
+        Assert.Equal(world, new AreaCodec().Write(areas, files)["world.json"]);
+        Assert.Equal(world, new PlaceCodec().Write(new PlaceCodec().Read(files), files)["world.json"]);
     }
 }

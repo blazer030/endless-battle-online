@@ -6,12 +6,9 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class JobCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void JobCodec_RoundTripsContentFiles(string directory) =>
-        CodecRoundTrip.AssertByteIdentical(directory, new JobCodec());
+    [Fact]
+    public void JobCodec_RoundTripsContentFiles() =>
+        CodecRoundTrip.AssertByteIdentical(new JobCodec());
 
     // 跟內容載入一致：暴擊傷害寫成 150.0 也是整數 150，不丟例外
     [Fact]

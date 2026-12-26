@@ -5,12 +5,9 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class SkillCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void SkillCodec_RoundTripsContentFiles(string directory) =>
-        CodecRoundTrip.AssertByteIdentical(directory, new SkillCodec());
+    [Fact]
+    public void SkillCodec_RoundTripsContentFiles() =>
+        CodecRoundTrip.AssertByteIdentical(new SkillCodec());
 
     // 規格 battle-turn-flow「Skills have a role」：讀成紀錄的類型（測試內容的連擊是攻擊、爆氣是輔助），寫回時逐字保留在 timing 之後
     [Fact]

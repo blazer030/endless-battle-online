@@ -569,7 +569,7 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
         Assert.Equal(
-            ["test-sprite", "test-wolf", "test-bat", "test-guardian", "test-wraith", "test-herald", "test-sprite-chief"],
+            ["test-sprite", "test-wolf", "test-bat", "test-guardian", "test-wraith", "test-herald", "test-sprite-chief", "test-decimal-beast"],
             content.AllMonsters.Select(monster => monster.Id));
         Assert.Equal(["test-sprite", "test-wolf", "test-herald", "test-sprite-chief"], content.EncountersOf(1).Select(encounter => encounter.Monster.Id).Distinct());
         Assert.Equal("test-chief-hunt", content.GetMonster("test-sprite-chief").MissionId);
@@ -2145,6 +2145,7 @@ public class JsonGameContentTests
                 "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg",
                 "test-exp-elixir", "test-exp-capsule", "test-charm", "test-dragon-tonic", "test-health-refine-stone", "test-life-mail",
                 "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword", "item-1859", "test-wooden-sword", "test-cheap-ore",
+                "test-every-stat-axe", "test-every-stat-refine-stone", "test-every-stat-stone", "test-every-stat-random-stone", "test-refine-box",
             ],
             content.AllItems.Select(item => item.Id));
         Assert.Equal(ItemCategory.Key, content.GetItem("test-key").Category);

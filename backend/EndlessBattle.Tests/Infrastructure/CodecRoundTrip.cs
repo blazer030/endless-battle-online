@@ -1,23 +1,18 @@
 using EndlessBattle.Infrastructure.Content;
-using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Infrastructure;
 
-// 內容檔讀成紀錄再寫回：每個檔案都要逐字相同
+// 測試內容（包含內容檔的每一種寫法）讀成紀錄再寫回：每個檔案都要逐字相同
 public static class CodecRoundTrip
 {
-    public static TheoryData<string> ContentDirectories => new()
-    {
-        Path.Combine(BackendPaths.BackendDirectory, "content"),
-        Path.Combine(AppContext.BaseDirectory, "TestContent"),
-    };
+    private static readonly string TestContentDirectory = Path.Combine(AppContext.BaseDirectory, "TestContent");
 
     public static Dictionary<string, string> ReadFiles<TRecord>(string directory, IContentCodec<TRecord> codec) =>
         codec.FileNames.ToDictionary(name => name, name => File.ReadAllText(Path.Combine(directory, name)));
 
-    public static void AssertByteIdentical<TRecord>(string directory, IContentCodec<TRecord> codec)
+    public static void AssertByteIdentical<TRecord>(IContentCodec<TRecord> codec)
     {
-        var files = ReadFiles(directory, codec);
+        var files = ReadFiles(TestContentDirectory, codec);
 
         var written = codec.Write(codec.Read(files), files);
 

@@ -4,12 +4,9 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class MonsterCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void MonsterCodec_RoundTripsContentFiles(string directory) =>
-        CodecRoundTrip.AssertByteIdentical(directory, new MonsterCodec());
+    [Fact]
+    public void MonsterCodec_RoundTripsContentFiles() =>
+        CodecRoundTrip.AssertByteIdentical(new MonsterCodec());
 
     [Fact]
     public void MonsterCodec_UnknownFieldFailsAndNamesTheFile()

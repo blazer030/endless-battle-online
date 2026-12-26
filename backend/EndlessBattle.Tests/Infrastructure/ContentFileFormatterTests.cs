@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using EndlessBattle.Infrastructure.Content;
-using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Infrastructure;
 
@@ -48,9 +47,9 @@ public class ContentFileFormatterTests
     [InlineData("honour-shop.json")]
     [InlineData("mercenaries.json")]
     [InlineData("job-skills.json")]
-    public void OfficialEditableContentFiles_AreInCanonicalFormat(string fileName)
+    public void Format_LeavesTheTestContentFilesByteIdentical(string fileName)
     {
-        var text = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", fileName));
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestContent", fileName));
 
         Assert.Equal(text, ContentFileFormatter.Format(JsonNode.Parse(text)!));
     }

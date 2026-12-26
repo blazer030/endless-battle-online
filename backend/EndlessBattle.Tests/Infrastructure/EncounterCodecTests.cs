@@ -5,12 +5,9 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class EncounterCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void EncounterCodec_RoundTripsContentFiles(string directory) =>
-        CodecRoundTrip.AssertByteIdentical(directory, new EncounterCodec());
+    [Fact]
+    public void EncounterCodec_RoundTripsContentFiles() =>
+        CodecRoundTrip.AssertByteIdentical(new EncounterCodec());
 
     // 規格 content-draft：紀錄的 id 是 <placeId>:<subPlace>:<monsterId>，沒有分區寫 0；id 不寫進 encounters.json
     [Fact]

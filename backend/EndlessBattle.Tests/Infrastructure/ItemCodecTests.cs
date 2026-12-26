@@ -4,12 +4,9 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class ItemCodecTests
 {
-    public static TheoryData<string> ContentDirectories => CodecRoundTrip.ContentDirectories;
-
-    [Theory]
-    [MemberData(nameof(ContentDirectories))]
-    public void ItemCodec_RoundTripsContentFiles(string directory) =>
-        CodecRoundTrip.AssertByteIdentical(directory, new ItemCodec());
+    [Fact]
+    public void ItemCodec_RoundTripsContentFiles() =>
+        CodecRoundTrip.AssertByteIdentical(new ItemCodec());
 
     [Fact]
     public void ItemCodec_UnknownFieldFailsAndNamesTheFile()

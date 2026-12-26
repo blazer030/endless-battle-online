@@ -708,9 +708,9 @@ public class MissionServiceTests
 
             var missionsPath = Path.Combine(directory.FullName, "missions.json");
             var json = File.ReadAllText(missionsPath);
-            var medalB = "{ \"money\": 0, \"items\": [{ \"itemId\": \"test-medal-b\", \"quantity\": 1 }] }";
+            var medalB = "{\"money\": 0, \"items\": [{\"itemId\": \"test-medal-b\", \"quantity\": 1}]}";
             Assert.Contains(medalB, json);
-            File.WriteAllText(missionsPath, json.Replace(medalB, "{ \"money\": 0, \"pet\": { \"monsterId\": \"test-sprite\", \"level\": 1 } }"));
+            File.WriteAllText(missionsPath, json.Replace(medalB, "{\"money\": 0, \"pet\": {\"monsterId\": \"test-sprite\", \"level\": 1}}"));
             var content = JsonGameContent.Load(directory.FullName);
             var withPetReward = Service(content);
 
