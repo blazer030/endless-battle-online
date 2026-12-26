@@ -743,6 +743,7 @@ export const makeOffline = (
     waitEvent: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
     offline: {
       awaySeconds: 0,
       capped: false,

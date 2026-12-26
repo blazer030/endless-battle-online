@@ -33,6 +33,7 @@ const offlineVo = (
     waitEvent: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
     offline: report(offline),
   })
 

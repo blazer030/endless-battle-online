@@ -1,5 +1,6 @@
 // 冒險推進的結果（來自 /api/adventure/advance），由 api/adventureData.ts 轉換
 import type { AttackKind, BaseStats, CharacterVo, DamageType } from "./character"
+import type { ActiveMission } from "./missions"
 import type { CurrentAreaStars } from "./world"
 
 export const combatSides = ["Player", "Monster", "Pet"] as const
@@ -291,6 +292,7 @@ type AdvanceVoParams = {
   waitEvent: WaitEvent | null
   levelUp: LevelUpReport | null
   areaStars: CurrentAreaStars
+  activeMissions: readonly ActiveMission[]
 }
 
 export class AdvanceVo {
@@ -309,6 +311,8 @@ export class AdvanceVo {
   // 整段結算升的級；沒升級是 null
   readonly levelUp: LevelUpReport | null
   readonly areaStars: CurrentAreaStars
+  // 結算完的手邊委託；戰鬥還沒播，要等播完才顯示
+  readonly activeMissions: readonly ActiveMission[]
 
   protected constructor(params: AdvanceVoParams) {
     this.events = params.events
@@ -320,6 +324,7 @@ export class AdvanceVo {
     this.waitEvent = params.waitEvent
     this.levelUp = params.levelUp
     this.areaStars = params.areaStars
+    this.activeMissions = params.activeMissions
   }
 
   static create(params: AdvanceVoParams): AdvanceVo {

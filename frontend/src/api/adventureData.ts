@@ -13,6 +13,7 @@ import {
   type OfflineReport,
   type WaitEvent,
 } from "../game/battleEvents"
+import type { ActiveMission } from "../game/missions"
 import type { CurrentAreaStars } from "../game/world"
 import { CharacterConverter, toBaseStats } from "./characterData"
 import {
@@ -351,6 +352,49 @@ const toCurrentAreaStars = (value: unknown, path: string): CurrentAreaStars => {
   }
 }
 
+const toActiveMission = (value: unknown, path: string): ActiveMission => {
+  const dto = parseObject(value, path)
+  const pet = dto.deliverPet === null ? null : parseObject(dto.deliverPet, `${path}.deliverPet`)
+  const skill =
+    dto.requiredSkill === null ? null : parseObject(dto.requiredSkill, `${path}.requiredSkill`)
+  return {
+    id: parseString(dto.id, `${path}.id`),
+    title: parseString(dto.title, `${path}.title`),
+    daily: parseBoolean(dto.daily, `${path}.daily`),
+    kills: parseArray(dto.kills, `${path}.kills`, (item, itemPath) => {
+      const kill = parseObject(item, itemPath)
+      return {
+        monsterId: parseString(kill.monsterId, `${itemPath}.monsterId`),
+        monsterName: parseString(kill.monsterName, `${itemPath}.monsterName`),
+        count: parseNumber(kill.count, `${itemPath}.count`),
+        progress: parseNumber(kill.progress, `${itemPath}.progress`),
+      }
+    }),
+    deliver: parseArray(dto.deliver, `${path}.deliver`, (item, itemPath) => {
+      const deliver = parseObject(item, itemPath)
+      return {
+        itemId: parseString(deliver.itemId, `${itemPath}.itemId`),
+        name: parseString(deliver.name, `${itemPath}.name`),
+        quantity: parseNumber(deliver.quantity, `${itemPath}.quantity`),
+        owned: parseNumber(deliver.owned, `${itemPath}.owned`),
+      }
+    }),
+    deliverPet: pet && {
+      monsterId: parseString(pet.monsterId, `${path}.deliverPet.monsterId`),
+      name: parseString(pet.name, `${path}.deliverPet.name`),
+      carried: parseBoolean(pet.carried, `${path}.deliverPet.carried`),
+    },
+    requiredSkill: skill && {
+      skillId: parseString(skill.skillId, `${path}.requiredSkill.skillId`),
+      name: parseString(skill.name, `${path}.requiredSkill.name`),
+      level: parseNumber(skill.level, `${path}.requiredSkill.level`),
+      met: parseBoolean(skill.met, `${path}.requiredSkill.met`),
+    },
+    ready: parseBoolean(dto.ready, `${path}.ready`),
+    expiresAt: dto.expiresAt === null ? null : parseTimestamp(dto.expiresAt, `${path}.expiresAt`),
+  }
+}
+
 const toAdvanceParams = (value: unknown, path: string) => {
   const dto = parseObject(value, path)
   return {
@@ -364,6 +408,7 @@ const toAdvanceParams = (value: unknown, path: string) => {
     waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
     levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),
     areaStars: toCurrentAreaStars(dto.areaStars, `${path}.areaStars`),
+    activeMissions: parseArray(dto.activeMissions, `${path}.activeMissions`, toActiveMission),
   }
 }
 

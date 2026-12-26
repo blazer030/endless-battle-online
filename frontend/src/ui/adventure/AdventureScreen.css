@@ -187,7 +187,7 @@
   background: url("../../assets/adventure/gear.webp") center / contain no-repeat;
 }
 
-/* 加成列：地點條下置中 */
+/* 加成列：地點條下置中；一排最多五個，右緣到不了任務掛牌 */
 .adventure-bonuses {
   left: 50%;
   top: 56px;

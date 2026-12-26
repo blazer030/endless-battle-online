@@ -15,6 +15,7 @@ const settled = (awaySeconds: number, fights: number) =>
     waitEvent: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
     offline: {
       awaySeconds,
       capped: false,

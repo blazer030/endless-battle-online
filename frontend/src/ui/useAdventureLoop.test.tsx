@@ -26,6 +26,7 @@ const emptyResponse: AdvanceVo = {
   waitEvent: null,
   levelUp: null,
   areaStars: oneStar,
+  activeMissions: [],
 }
 
 const wolfEncounter: BattleEvent = {

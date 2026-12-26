@@ -18,6 +18,7 @@ import {
   type WaitEvent,
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
+import type { ActiveMission } from "../../game/missions"
 import type { CharacterVo } from "../../game/character"
 import type { CurrentAreaStars, Liberation, PlaceMonster, WorldAreaVo } from "../../game/world"
 import { InnVo } from "../../game/inn"
@@ -46,6 +47,7 @@ type ResponseParts = {
   mercenary?: MercenaryReport | null
   levelUp?: LevelUpReport | null
   areaStars?: CurrentAreaStars
+  activeMissions?: readonly ActiveMission[]
 }
 
 const responseParams = ({
@@ -58,6 +60,7 @@ const responseParams = ({
   mercenary = null,
   levelUp = null,
   areaStars = oneStar,
+  activeMissions = [],
 }: ResponseParts) => ({
   events,
   summary: makeSummary(summary),
@@ -68,6 +71,7 @@ const responseParams = ({
   waitEvent,
   levelUp,
   areaStars,
+  activeMissions,
 })
 
 export const advanceResponse = (parts: ResponseParts = {}) =>

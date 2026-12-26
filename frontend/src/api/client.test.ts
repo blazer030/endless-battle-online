@@ -35,6 +35,7 @@ const advanceBody = {
   waitEvent: null,
   levelUp: null,
   areaStars: oneStar,
+  activeMissions: [],
 }
 
 const settledBody = {
@@ -64,6 +65,7 @@ const inventoryBodyFor = (path: string): unknown => {
       offline: null,
       levelUp: null,
       areaStars: oneStar,
+      activeMissions: [],
     }
   if (path.startsWith("/api/inventory") || path.startsWith("/api/shop/")) return makeInventory()
   return anyBody
@@ -82,6 +84,7 @@ const missionCompletionBody = {
   pet: null,
   levelUp: null,
   areaStars: oneStar,
+  activeMissions: [],
 }
 
 // 寵物、傭兵、勳章的回應依路徑給對應的本體
@@ -592,6 +595,7 @@ test("useItem_ReturnsTheUseResult", async () => {
     offline: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
   }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(body))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
@@ -775,6 +779,7 @@ test("rebirth_PostsWithoutABody", async () => {
       waitEvent: null,
       levelUp: null,
       areaStars: oneStar,
+      activeMissions: [],
       offline: {
         awaySeconds: 0,
         capped: false,
@@ -800,6 +805,7 @@ test("AreaRequests_EncodeTheAreaId", async () => {
     waitSecondsLeft: 0,
     waitEvent: null,
     areaStars: oneStar,
+    activeMissions: [],
     offline: settledBody,
   }
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(move)))

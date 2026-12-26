@@ -39,7 +39,9 @@ import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { MarchBackground } from "./MarchBackground"
+import { MissionPlaque } from "./MissionPlaque"
 import { useBattleLog } from "./useBattleLog"
+import { useMissionPlaque } from "./useMissionPlaque"
 import { useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
@@ -218,11 +220,20 @@ export const AdventureScreen = ({
   // 同時只開一張：地圖、設定或技能欄位
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)
+  const missions = useMissionPlaque()
+  // 進場與第一個 advance 可能在同一次繪製前回來，所以不看 loaded
+  const missionsShown = useRef(false)
+  // 播到哪裡，就換上那之前結算的委託現況
+  const showDueMissions = () => {
+    const due = playback.takeMissions()
+    if (due !== null) missions.replace(due)
+  }
   // 移動或換所在大陸的星數成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還在住宿就回到床與住宿牌，其他等待主角繼續走。在等什麼先看移動的回應，其次是移動前最後收到的
-  const restartBattle = ({ character, waitSecondsLeft, waitEvent, areaStars }: MoveVo) => {
+  const restartBattle = ({ character, waitSecondsLeft, waitEvent, areaStars, offline }: MoveVo) => {
     setAreaStars(areaStars)
     playback.discardQueued()
+    missions.replace(offline.activeMissions)
     movedSignalRef.current(waitSecondsLeft)
     playback.confirm(character)
     const restored = stageAfterMove(waitEvent ?? playback.lastWait, waitSecondsLeft)
@@ -269,6 +280,10 @@ export const AdventureScreen = ({
     }
     onCharacterChange(response.character)
     setAreaStars(response.areaStars)
+    // 進頁後的第一份立刻顯示，之後的等播完
+    if (!missionsShown.current) missions.replace(response.activeMissions)
+    missionsShown.current = true
+    showDueMissions()
     setLoaded(true)
     setShown(playback.displayedCharacter)
   }
@@ -332,6 +347,8 @@ export const AdventureScreen = ({
             latestStage.current = state
             setStage(state)
             show(stageEventsOf(items))
+            missions.play(stageEventsOf(items))
+            showDueMissions()
             if (gainsMastery(items)) readSkillsAgain()
             append(entries)
             setShown(playback.displayedCharacter)
@@ -380,6 +397,7 @@ export const AdventureScreen = ({
           aria-label="冒險設定"
           onClick={() => setSheet("settings")}
         />
+        <MissionPlaque rows={missions.rows} bounce={missions.bounce} flash={missions.flash} />
         <AdventureStatus
           character={shown}
           stage={stage}
@@ -430,7 +448,12 @@ export const AdventureScreen = ({
           onMoved={moved}
           onBattleRestarted={restartBattle}
           onAreaStarsChange={setAreaStars}
-          onAdventureSettled={onAdventureSettled}
+          onAdventureSettled={(report) => {
+            // 換別的大陸的星數、解放時戰鬥照播，播完才換上這次結算的委託
+            playback.queueMissions(report.activeMissions)
+            showDueMissions()
+            onAdventureSettled(report)
+          }}
         />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (

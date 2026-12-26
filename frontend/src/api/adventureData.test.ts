@@ -201,6 +201,7 @@ const advanceDto = {
   waitEvent: null,
   levelUp: levelUpDto,
   areaStars: { selected: 1, total: 1, liberationReady: false },
+  activeMissions: [],
 }
 
 const parseFailure = (value: unknown): ParseError => {
@@ -523,4 +524,33 @@ test("AdventureOfflineConverter_MissingOfflineFieldNamesThePath", () => {
 
   expect(failure).toBeInstanceOf(ParseError)
   expect((failure as ParseError).path).toBe("adventure.offline.items[0].quantity")
+})
+
+// 規格 Adventure settlements carry the active missions
+test("converts the active missions of a settlement", () => {
+  const hunt = {
+    id: "mission-1",
+    title: "新人入門1",
+    daily: false,
+    kills: [{ monsterId: "monster-1", monsterName: "史萊姆", count: 5, progress: 3 }],
+    deliver: [],
+    deliverPet: null,
+    requiredSkill: null,
+    ready: false,
+    expiresAt: null,
+  }
+  const daily = {
+    ...hunt,
+    id: "daily-1",
+    daily: true,
+    deliver: [{ itemId: "item-1", name: "蜘蛛絲", quantity: 3, owned: 1 }],
+    deliverPet: { monsterId: "monster-2", name: "小白", carried: true },
+    requiredSkill: { skillId: "skill-1", name: "爆氣", level: 3, met: false },
+    expiresAt: "2026-12-27T16:00:00Z",
+  }
+  const body = { ...advanceDto, activeMissions: [hunt, daily] }
+
+  const expected = [hunt, { ...daily, expiresAt: new Date("2026-12-27T16:00:00Z") }]
+  expect(AdvanceConverter.toVo(body).activeMissions).toEqual(expected)
+  expect(AdventureOfflineConverter.toVo({ ...body, offline }).activeMissions).toEqual(expected)
 })

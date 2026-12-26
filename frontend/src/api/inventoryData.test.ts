@@ -258,6 +258,7 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     waitEvent: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
     offline: {
       awaySeconds: 7200,
       capped: false,

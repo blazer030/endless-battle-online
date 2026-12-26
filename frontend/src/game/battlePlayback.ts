@@ -8,6 +8,7 @@ import type {
   WaitEvent,
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
+import type { ActiveMission } from "./missions"
 
 // 升級事件一律合成 levelUp 那一種，不會單獨成為 event
 export type PlaybackItem =
@@ -78,12 +79,33 @@ export class BattlePlayback {
   private stageEnd = 0
   private nextOrder = 0
   private lastReceivedWait: WaitEvent | null = null
+  // 還沒顯示的委託現況：排在 beforeOrder 之前的項目都播完才交出
+  private queuedMissions: { missions: readonly ActiveMission[]; beforeOrder: number }[] = []
 
   constructor(character: CharacterVo) {
     this.confirmedCharacter = character
   }
 
   enqueue(response: AdvanceVo, receivedAtMilliseconds: number): void {
+    this.enqueueEvents(response, receivedAtMilliseconds)
+    this.queueMissions(response.activeMissions)
+  }
+
+  // 結算後的委託現況：等已經在排隊的戰鬥都播完，才不會提前看到還沒播的戰果
+  queueMissions(missions: readonly ActiveMission[]): void {
+    this.queuedMissions.push({ missions, beforeOrder: this.nextOrder })
+  }
+
+  // 該換上的委託現況（同時有幾份時是最後一份）；沒有是 null
+  takeMissions(): readonly ActiveMission[] | null {
+    const firstPending = Math.min(...this.pending.map(({ order }) => order))
+    const isDue = ({ beforeOrder }: { beforeOrder: number }) => beforeOrder <= firstPending
+    const due = this.queuedMissions.filter(isDue)
+    this.queuedMissions = this.queuedMissions.filter((queued) => !isDue(queued))
+    return due[due.length - 1]?.missions ?? null
+  }
+
+  private enqueueEvents(response: AdvanceVo, receivedAtMilliseconds: number): void {
     const before = this.displayedCharacter
     this.confirmedCharacter = response.character
     const events = response.events
@@ -209,6 +231,7 @@ export class BattlePlayback {
   discardQueued(): number {
     const discarded = this.pending.length
     this.pending = []
+    this.queuedMissions = []
     this.levelBaseline = null
     this.timelineEnd = 0
     this.stageEnd = 0

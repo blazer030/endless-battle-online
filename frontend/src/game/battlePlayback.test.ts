@@ -9,6 +9,7 @@ import type {
   SkillEvent,
   WaitEvent,
 } from "./battleEvents"
+import type { ActiveMission } from "./missions"
 import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary, oneStar } from "../test/fixtures"
 import { BattlePlayback, gainsMastery, stageEventsOf, type PlaybackItem } from "./battlePlayback"
@@ -91,6 +92,7 @@ function response(
     waitEvent: null,
     levelUp: null,
     areaStars: oneStar,
+    activeMissions: [],
   }
 }
 
@@ -155,6 +157,60 @@ describe("BattlePlayback", () => {
       level: 2,
       experience: 5,
       money: 30,
+    })
+  })
+
+  describe("active missions", () => {
+    const mission = (progress: number): ActiveMission => ({
+      id: "mission-1",
+      title: "新人入門1",
+      daily: false,
+      kills: [{ monsterId: "monster-1", monsterName: "史萊姆", count: 5, progress }],
+      deliver: [],
+      deliverPet: null,
+      requiredSkill: null,
+      ready: false,
+      expiresAt: null,
+    })
+    const settled = (events: BattleEvent[], progress: number): AdvanceVo => ({
+      ...response(events),
+      activeMissions: [mission(progress)],
+    })
+
+    it("takeMissions_WaitsForTheLastEventOfTheResponse", () => {
+      const playback = new BattlePlayback(startCharacter)
+      playback.enqueue(settled([encounter(0), reward(2, 1, 1)], 4), 0)
+
+      playback.takeDue(1_000)
+      expect(playback.takeMissions()).toBeNull()
+
+      playback.takeDue(2_000)
+      expect(playback.takeMissions()).toEqual([mission(4)])
+      expect(playback.takeMissions()).toBeNull()
+    })
+
+    it("takeMissions_ReturnsAnEventlessResponseAtOnce", () => {
+      const playback = new BattlePlayback(startCharacter)
+      playback.enqueue(settled([], 4), 0)
+      expect(playback.takeMissions()).toEqual([mission(4)])
+    })
+
+    it("takeMissions_AnEventlessResponseWaitsForTheFightStillPlaying", () => {
+      const playback = new BattlePlayback(startCharacter)
+      playback.enqueue(settled([encounter(0), reward(2, 1, 1)], 4), 0)
+      playback.takeDue(0)
+      playback.enqueue(settled([], 5), 1_000)
+      expect(playback.takeMissions()).toBeNull()
+
+      playback.takeDue(2_000)
+      expect(playback.takeMissions()).toEqual([mission(5)])
+    })
+
+    it("discardQueued_DropsTheMissionsNotShownYet", () => {
+      const playback = new BattlePlayback(startCharacter)
+      playback.enqueue(settled([encounter(0), reward(2, 1, 1)], 4), 0)
+      playback.discardQueued()
+      expect(playback.takeMissions()).toBeNull()
     })
   })
 

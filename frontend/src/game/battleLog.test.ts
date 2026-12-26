@@ -1164,6 +1164,7 @@ test("兩場各自升級是兩筆", () => {
       waitEvent: null,
       levelUp: null,
       areaStars: oneStar,
+      activeMissions: [],
     }),
     0,
   )
@@ -1802,6 +1803,7 @@ test("describePlaybackItem_WritesFollowUpsBetweenTheHitsOfASkill", () => {
       waitEvent: null,
       levelUp: null,
       areaStars: oneStar,
+      activeMissions: [],
     }),
     0,
   )
