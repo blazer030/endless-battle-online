@@ -11,6 +11,18 @@ import {
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
 import {
+  auraElement,
+  strikeEffects,
+  strikeStages,
+  supportEffects,
+  type AuraEffect,
+  type DimEffect,
+  type StrikeEffect,
+  type SupportEffect,
+} from "./skillEffects"
+import { skillEffectTable, type SkillEffectTable } from "./skillEffectTable"
+import {
+  AdventureActionMilliseconds,
   DamageNumberDelayMilliseconds,
   DropFloatIntervalMilliseconds,
   StrikeImpactDelayMilliseconds,
@@ -494,3 +506,146 @@ const eventCues = (event: BattleEvent, dominantAttackKind: AttackKind): StageCue
       return []
   }
 }
+
+// 戰鬥特效的提示：外觀已經挑好，舞台只管畫在哪裡、畫到哪裡
+export type EffectCue = StrikeEffect | SupportEffect | AuraEffect | DimEffect
+
+// 挑特效要記得的事：這一場怪物與寵物的屬性、寵物在不在場、每一招這次施放打了幾下，
+// 以及主角與怪物這個動作施放中的攻擊技能（它的每一下讓背景繼續暗著）
+export type EffectState = {
+  readonly monsterElement: number
+  readonly petElement: number | null
+  readonly petOnField: boolean
+  readonly strikes: Readonly<Record<string, number>>
+  readonly casting: Readonly<Record<"Player" | "Monster", string | null>>
+}
+
+const nobodyCasting = { Player: null, Monster: null }
+
+export const initialEffectState: EffectState = {
+  monsterElement: 0,
+  petElement: null,
+  petOnField: false,
+  strikes: {},
+  casting: nobodyCasting,
+}
+
+type PlayedEffects = { readonly state: EffectState; readonly cues: readonly EffectCue[] }
+
+// 同一招的下數主角與寵物一起算（寵物會替主角的技能補一下），怪物自己算
+const strikeCount = (side: CombatSide, skillId: string) =>
+  `${side === "Monster" ? "monster" : "ally"} ${skillId}`
+
+const castEffects = (
+  state: EffectState,
+  event: SkillEvent,
+  table: SkillEffectTable,
+): PlayedEffects => {
+  const support = supportEffects(table, event, state.petOnField)
+  if (event.lasting || event.triggered) return { state, cues: support }
+  const strikes = { ...state.strikes, [strikeCount(event.caster, event.skillId)]: 0 }
+  if (event.caster === "Pet") return { state: { ...state, strikes }, cues: support }
+  const element = auraElement(table, event)
+  const endsAt = AdventureActionMilliseconds
+  const on = event.caster === "Player" ? "hero" : "monster"
+  return {
+    state: {
+      ...state,
+      strikes,
+      casting: { ...state.casting, [event.caster]: event.role === "Attack" ? event.skillId : null },
+    },
+    cues: [
+      { type: "dim", continues: false, endsAt },
+      ...(element === null ? [] : [{ type: "aura" as const, on, element, endsAt } as const]),
+      ...support,
+    ],
+  }
+}
+
+const attackEffects = (
+  state: EffectState,
+  event: AttackEvent,
+  jobId: string,
+  table: SkillEffectTable,
+): PlayedEffects => {
+  const { skillId } = event
+  const count = skillId === null ? null : strikeCount(event.attacker, skillId)
+  const strike = count === null ? 0 : (state.strikes[count] ?? 0)
+  const looks = strikeEffects(table, event, { ...state, jobId }, strike)
+  const caster = event.attacker === "Monster" ? "Monster" : "Player"
+  // 施放後接著的是普通攻擊：那一招延後才落下，落下時不再壓暗
+  const casting =
+    event.attacker !== "Pet" && skillId === null
+      ? { ...state.casting, [caster]: null }
+      : state.casting
+  const darkens = skillId !== null && casting[caster] === skillId && looks.length > 0
+  return {
+    state: {
+      ...state,
+      casting,
+      strikes: count === null ? state.strikes : { ...state.strikes, [count]: strike + 1 },
+    },
+    cues: darkens
+      ? [
+          ...looks,
+          {
+            type: "dim",
+            continues: true,
+            endsAt: Math.max(...looks.map((look) => strikeStages(look).endsAt)),
+          },
+        ]
+      : looks,
+  }
+}
+
+const effectsOf = (
+  state: EffectState,
+  event: BattleEvent,
+  jobId: string,
+  table: SkillEffectTable,
+): PlayedEffects => {
+  switch (event.type) {
+    case "encounter": {
+      const { monsterElement, petElement, petOnField } = event
+      return {
+        state: {
+          ...initialEffectState,
+          monsterElement,
+          petElement,
+          petOnField: petOnField ?? false,
+        },
+        cues: [],
+      }
+    }
+    case "round":
+      return { state: { ...state, strikes: {}, casting: nobodyCasting }, cues: [] }
+    case "petEnter":
+      return { state: { ...state, petOnField: true }, cues: [] }
+    case "petDefeat":
+      return { state: { ...state, petOnField: false }, cues: [] }
+    case "skill":
+      return castEffects(state, event, table)
+    case "attack":
+      return attackEffects(state, event, jobId, table)
+    default:
+      return { state, cues: [] }
+  }
+}
+
+// 一批事件要播的特效與播完後記得的事。好幾場擠在同一批時（分頁從背景回來），只留最後一場的
+export const stageEffectsForBatch = (
+  state: EffectState,
+  events: readonly BattleEvent[],
+  jobId: string,
+  table: SkillEffectTable = skillEffectTable,
+): PlayedEffects =>
+  events.reduce<PlayedEffects>(
+    (played, event) => {
+      const next = effectsOf(played.state, event, jobId, table)
+      return {
+        state: next.state,
+        cues: event.type === "encounter" ? [] : [...played.cues, ...next.cues],
+      }
+    },
+    { state, cues: [] },
+  )

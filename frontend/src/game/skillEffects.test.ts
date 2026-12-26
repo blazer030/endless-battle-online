@@ -1,0 +1,358 @@
+import { expect, test } from "vitest"
+import type { AttackEvent, CombatSide, SkillEvent } from "./battleEvents"
+import type { AttackKind } from "./character"
+import type { SpriteSheet } from "./battleSprites"
+import {
+  strikeEffects,
+  strikeLooks,
+  strikePath,
+  strikeStages,
+  supportEffects,
+  trailOf,
+  dimStrength,
+  effectFigures,
+  effectMilliseconds,
+  shakeOffset,
+} from "./skillEffects"
+import {
+  FallbackMagicLook,
+  FallbackPhysicalLook,
+  FallbackSupportLook,
+  type MagicLook,
+  type PhysicalLook,
+  type SkillEffectTable,
+  type SupportLook,
+} from "./skillEffectTable"
+
+const chop: PhysicalLook = { trails: ["chop"], impact: "heavy", color: "amber", size: "L" }
+const slash: PhysicalLook = { trails: ["slash"], impact: "spark", color: "arcane", size: "M" }
+const blade: MagicLook = {
+  delivery: "onTarget",
+  element: "arcane",
+  shape: "blade",
+  impact: "burst",
+  size: "M",
+}
+const jobOrb: MagicLook = { ...FallbackMagicLook, element: "holy" }
+const fire: MagicLook = { ...FallbackMagicLook, element: "fire", shape: "flame" }
+
+const ward: SupportLook = { kind: "ward", element: "arcane", shape: "orb" }
+const curse: SupportLook = { kind: "curse", element: "dark", shape: "blade" }
+const heal: SupportLook = { kind: "heal", element: "holy", shape: "orb" }
+const petPower: SupportLook = { kind: "power", element: "star", shape: "star", onPet: true }
+
+const table: SkillEffectTable = {
+  attackSkills: { "skill-701": { physical: chop }, "skill-791": { physical: slash, magic: blade } },
+  supportSkills: { ward: [ward], curse: [curse], heal: [heal], call: [heal, petPower] },
+  jobMagicAttacks: { sorcerer: jobOrb },
+  elementMagicAttacks: { 3: fire },
+  castingPoints: { sorcerer: { male: { x: 58, y: -103 }, female: { x: 66, y: -107 } } },
+}
+
+const attack = (
+  attacker: CombatSide,
+  skillId: string | null,
+  kinds: readonly AttackKind[],
+  overrides: Partial<AttackEvent> = {},
+): AttackEvent => ({
+  type: "attack",
+  atSeconds: 1,
+  attacker,
+  target: attacker === "Monster" ? "Player" : "Monster",
+  parts: kinds.map((kind) => ({
+    kind,
+    damageType: kind,
+    hit: true,
+    critical: false,
+    resisted: false,
+    damage: 10,
+  })),
+  damage: 10 * kinds.length,
+  elementMultiplier: 1,
+  targetHealthPointsAfter: 50,
+  targetManaPointsLoss: 0,
+  stunned: false,
+  skillId,
+  ...overrides,
+})
+
+const attackers = { jobId: "sorcerer", monsterElement: 3, petElement: 3 }
+const looksOf = (event: AttackEvent, jobId = "sorcerer") =>
+  strikeLooks(table, event, { ...attackers, jobId }).map(({ look }) => look)
+
+// 規格「Which look a strike plays」的例表「Looks by event」
+test.each<[string, AttackEvent, readonly (PhysicalLook | MagicLook)[], string?]>([
+  ["a skill's physical look", attack("Player", "skill-701", ["Physical"]), [chop]],
+  [
+    "both looks of a skill, physical first",
+    attack("Player", "skill-791", ["Physical", "Magic"]),
+    [slash, blade],
+  ],
+  ["the job's magic normal attack", attack("Player", null, ["Magic"]), [jobOrb]],
+  ["a job without a magic look", attack("Player", null, ["Magic"]), [FallbackMagicLook], "warrior"],
+  ["a physical normal attack", attack("Player", null, ["Physical"]), [FallbackPhysicalLook]],
+  ["a skill not in the table", attack("Player", "skill-9", ["Magic"]), [FallbackMagicLook]],
+  [
+    "a skill without a look of that kind",
+    attack("Player", "skill-701", ["Magic"]),
+    [FallbackMagicLook],
+  ],
+  ["the monster's element", attack("Monster", null, ["Magic"]), [fire]],
+  [
+    "the monster's physical normal attack",
+    attack("Monster", null, ["Physical"]),
+    [FallbackPhysicalLook],
+  ],
+  ["the pet's element", attack("Pet", null, ["Magic"]), [fire]],
+  ["a stunned attack", attack("Player", "skill-701", ["Physical"], { stunned: true }), []],
+])("%s", (_, event, looks, jobId) => {
+  expect(looksOf(event, jobId)).toEqual(looks)
+})
+
+// 份的順序不影響：物理在前，法術疊上
+test("the physical look comes first whatever the order of the parts", () => {
+  expect(looksOf(attack("Player", "skill-791", ["Magic", "Physical"]))).toEqual([slash, blade])
+})
+
+// 規格「Several trails take turns」
+test("several trails take turns", () => {
+  const look: PhysicalLook = { ...chop, trails: ["chop", "sweep", "slash"] }
+
+  expect([0, 1, 2, 3].map((strike) => trailOf(look, strike))).toEqual([
+    "chop",
+    "sweep",
+    "slash",
+    "chop",
+  ])
+})
+
+// 站位：主角 x 104、怪物 x 304、寵物擋怪物的位置 x 164。戰鬥圖照 0.5 畫
+const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
+  cellWidth: 300,
+  cellHeight: 300,
+  columns: 5,
+  frames: 5,
+  anchorY: 1,
+  hover: 0,
+  idleHeight: 200,
+  frameReach: [[50, 50]],
+  ...overrides,
+})
+
+const figures = (
+  hero: { jobId: string; sex: number | null } = { jobId: "sorcerer", sex: 1 },
+  monster = sheet(),
+) => effectFigures(table, { hero, heroSheet: sheet(), monsterSheet: monster, petSheet: sheet() })
+
+const only = (event: AttackEvent, strike = 0) => strikeEffects(table, event, attackers, strike)[0]
+
+// 規格「Stages of a magic strike by the hero」：身體中央在腳底上 46
+test("a magic strike by the hero runs from the casting point to the monster", () => {
+  const effect = only(attack("Player", null, ["Magic"]))
+
+  expect(strikeStages(effect)).toEqual({
+    travel: { from: 0, to: 225 },
+    impact: { from: 225, to: 545 },
+    endsAt: 545,
+  })
+  expect(strikePath(effect, figures())).toEqual({
+    from: { x: 104 + 58, y: -103 },
+    to: { x: 304, y: -46 },
+    direction: 1,
+  })
+})
+
+// 規格「The monster's look is mirrored」：圖高 200 × 0.5 = 100，出手點在 0.63 高、最多 80，往主角 34
+test("the monster's look is mirrored", () => {
+  const effect = only(attack("Monster", null, ["Magic"]))
+
+  expect(strikePath(effect, figures())).toEqual({
+    from: { x: 304 - 34, y: -63 },
+    to: { x: 104, y: -46 },
+    direction: -1,
+  })
+})
+
+// 飄浮的怪物：出手點與身體都跟著浮高 20（格內 40）；很高的怪物出手點停在 80
+test("a hovering monster casts and is hit higher up", () => {
+  const hovering = figures(undefined, sheet({ hover: 40, idleHeight: 400 }))
+
+  expect(strikePath(only(attack("Monster", null, ["Magic"])), hovering).from).toEqual({
+    x: 270,
+    y: -100,
+  })
+  expect(strikePath(only(attack("Player", null, ["Magic"])), hovering).to).toEqual({
+    x: 304,
+    y: -66,
+  })
+})
+
+// 規格「A physical strike that misses」；物理的外觀就畫在目標身上
+test("a physical strike that misses has a trail and no impact", () => {
+  const missed = attack("Player", "skill-701", ["Physical"])
+  const effect = only({ ...missed, parts: missed.parts.map((part) => ({ ...part, hit: false })) })
+
+  expect(strikeStages(effect)).toEqual({
+    travel: { from: 225, to: 425 },
+    impact: null,
+    endsAt: 425,
+  })
+  expect(strikeStages(only(missed))).toEqual({
+    travel: { from: 225, to: 425 },
+    impact: { from: 225, to: 545 },
+    endsAt: 545,
+  })
+  const { from, to } = strikePath(effect, figures())
+  expect(from).toEqual(to)
+})
+
+// 飛射例外：從出手點飛過去，命中的那一刻到
+test("a shot flies from the attacker's casting point", () => {
+  const shot: PhysicalLook = { ...slash, trails: ["shot"] }
+  const effect = strikeEffects(
+    { ...table, attackSkills: { arrow: { physical: shot } } },
+    attack("Player", "arrow", ["Physical"]),
+    attackers,
+    0,
+  )[0]
+
+  expect(strikeStages(effect).travel).toEqual({ from: 75, to: 225 })
+  expect(strikePath(effect, figures()).from).toEqual({ x: 162, y: -103 })
+})
+
+test("the hero's casting point depends on the job and the gender", () => {
+  const from = (jobId: string, sex: number | null) =>
+    strikePath(only(attack("Player", null, ["Magic"])), figures({ jobId, sex })).from
+
+  expect(from("sorcerer", 2)).toEqual({ x: 104 + 66, y: -107 })
+  expect(from("sorcerer", null)).toEqual({ x: 104 + 58, y: -103 })
+  expect(from("warrior", 1)).toEqual({ x: 104 + 50, y: -82 })
+})
+
+// 打在寵物身上時，寵物已經跳到主角前面擋；寵物的圖縮小成高 72，腳底在地面線上 6
+test("a strike on the pet lands where it guards", () => {
+  const effect = only(attack("Monster", null, ["Physical"], { target: "Pet" }))
+
+  expect(strikePath(effect, figures()).to).toEqual({ x: 164, y: -42 })
+})
+
+test("the strike's place in the cast picks its trail", () => {
+  const turns = {
+    ...table,
+    attackSkills: { x: { physical: { ...chop, trails: ["chop", "sweep"] } } },
+  } as const
+  const effect = strikeEffects(turns, attack("Player", "x", ["Physical"]), attackers, 1)[0]
+
+  expect(effect).toMatchObject({ kind: "Physical", trail: "sweep", strike: 1 })
+})
+
+const cast = (skillId: string, overrides: Partial<SkillEvent> = {}): SkillEvent => ({
+  type: "skill",
+  atSeconds: 1,
+  caster: "Player",
+  skillId,
+  skillName: skillId,
+  role: "Support",
+  level: 1,
+  manaPointsAfter: 10,
+  heal: 0,
+  damage: 0,
+  opponentHealthPointsAfter: null,
+  healthPointsCost: 0,
+  manaPointsCost: 0,
+  moneyCost: 0,
+  opponentManaPointsLoss: 0,
+  manaPointsGain: 0,
+  lasting: false,
+  trueDamage: false,
+  triggered: false,
+  triggerKind: null,
+  opponent: null,
+  silenceRounds: 0,
+  critical: false,
+  layers: null,
+  ...overrides,
+})
+
+// 規格「Support skill looks」的例表「Looks of support casts」：畫哪個外觀、畫在誰身上、誰放的（怪物放的鏡射）
+test.each<
+  [string, SkillEvent, boolean, readonly { look: SupportLook; on: string; source: string }[]]
+>([
+  ["ward on the caster", cast("ward"), true, [{ look: ward, on: "hero", source: "hero" }]],
+  ["the hero's curse", cast("curse"), true, [{ look: curse, on: "monster", source: "hero" }]],
+  [
+    "the monster's curse",
+    cast("curse", { caster: "Monster" }),
+    true,
+    [{ look: curse, on: "hero", source: "monster" }],
+  ],
+  [
+    "a curse the event says fell on the pet",
+    cast("curse", { caster: "Monster", opponent: "Pet" }),
+    true,
+    [{ look: curse, on: "pet", source: "monster" }],
+  ],
+  [
+    "the pet's curse",
+    cast("curse", { caster: "Pet" }),
+    true,
+    [{ look: curse, on: "monster", source: "pet" }],
+  ],
+  [
+    "heal on the restored caster",
+    cast("heal", { heal: 120 }),
+    true,
+    [{ look: heal, on: "hero", source: "hero" }],
+  ],
+  ["a cast that restores nobody", cast("heal"), true, []],
+  [
+    "heal on the restored pet",
+    cast("heal", { caster: "Pet", triggered: true, heal: 300 }),
+    true,
+    [{ look: heal, on: "pet", source: "pet" }],
+  ],
+  [
+    "a look marked as the pet's",
+    cast("call"),
+    true,
+    [{ look: petPower, on: "pet", source: "hero" }],
+  ],
+  ["a look marked as the pet's while it is off the field", cast("call"), false, []],
+  [
+    "a support skill not in the table",
+    cast("unknown"),
+    true,
+    [{ look: FallbackSupportLook, on: "hero", source: "hero" }],
+  ],
+  ["a lasting event", cast("curse", { caster: "Monster", lasting: true }), true, []],
+  ["a triggered event of the hero", cast("heal", { triggered: true, heal: 50 }), true, []],
+  ["an attack skill", cast("skill-701", { role: "Attack" }), true, []],
+])("%s", (_, event, petOnField, effects) => {
+  expect(supportEffects(table, event, petOnField)).toEqual(
+    effects.map((effect) => ({ type: "support", ...effect })),
+  )
+})
+
+// 規格「A `heavy` impact that hits SHALL also … shake the stage once」：命中後 160 毫秒內震動，沒打中不震
+test("only a heavy impact that hits shakes the stage", () => {
+  const heavy = attack("Player", "skill-701", ["Physical"])
+  const missed = { ...heavy, parts: heavy.parts.map((part) => ({ ...part, hit: false })) }
+  const during = [240, 260, 300]
+  const shakes = (event: AttackEvent, times = during) =>
+    times.some((elapsed) => shakeOffset(only(event), elapsed) !== 0)
+
+  expect(shakes(heavy)).toBe(true)
+  expect(shakes(heavy, [0, 224, 386, 500])).toBe(false)
+  expect(shakes(missed)).toBe(false)
+  expect(shakes(attack("Player", null, ["Physical"]))).toBe(false)
+})
+
+// 壓暗：漸暗、撐到 endsAt、再恢復；接著前一段的一開始就是全暗，中間不會閃亮
+test("the darkening holds until its end and does not flicker between two", () => {
+  const cast = { type: "dim", continues: false, endsAt: 500 } as const
+
+  expect([0, 60, 500].map((elapsed) => dimStrength(cast, elapsed))).toEqual([0, 0.28, 0.28])
+  expect(dimStrength(cast, 620)).toBe(0)
+  expect(dimStrength({ ...cast, continues: true }, 0)).toBe(0.28)
+  expect(effectMilliseconds(cast)).toBe(620)
+})

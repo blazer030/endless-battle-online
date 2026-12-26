@@ -1,0 +1,186 @@
+import { describe, expect, test } from "vitest"
+import type { BattleEvent, CombatSide } from "./battleEvents"
+import {
+  FallbackMagicLook,
+  FallbackPhysicalLook,
+  type MagicLook,
+  type SkillEffectTable,
+} from "./skillEffectTable"
+import { initialEffectState, stageEffectsForBatch, type EffectCue } from "./stageModel"
+import { attack, encounter as encounterEvent, heroSkill } from "../ui/adventure/testing"
+
+const fire: MagicLook = { ...FallbackMagicLook, element: "fire" }
+const table: SkillEffectTable = {
+  attackSkills: {
+    blaze: { magic: fire },
+    chop: { physical: { ...FallbackPhysicalLook, trails: ["chop", "sweep"] } },
+  },
+  supportSkills: { ward: [{ kind: "ward", element: "ice", shape: "orb" }] },
+  jobMagicAttacks: {},
+  elementMagicAttacks: { 5: { ...FallbackMagicLook, element: "thunder" } },
+  castingPoints: {},
+}
+
+const round: BattleEvent = { type: "round", atSeconds: 0, round: 1 }
+const cast = (caster: CombatSide, skillId: string, role: "Attack" | "Support" = "Attack") =>
+  heroSkill({ caster, skillId, role })
+const encounter = encounterEvent({ monsterElement: 5 })
+
+// 一個事件接一個事件播，留下每個事件放上舞台的提示
+const cuesByEvent = (events: readonly BattleEvent[]) => {
+  let state = initialEffectState
+  return events.map((event) => {
+    const played = stageEffectsForBatch(state, [event], "warrior", table)
+    state = played.state
+    return played.cues
+  })
+}
+const auras = (cues: readonly EffectCue[]) => cues.filter(({ type }) => type === "aura")
+const dims = (cues: readonly EffectCue[]) => cues.filter(({ type }) => type === "dim")
+
+// 規格「Casting aura and dimming」的例表「Aura and dimming by event」：
+// 壓暗撐到帶同一個 skillId 的最後一下播完（命中後 320 毫秒，事件後 545）
+describe("aura and dimming by event", () => {
+  test("the hero's magic attack skill, then two strikes", () => {
+    const [, , skill, first, second] = cuesByEvent([
+      encounter,
+      round,
+      cast("Player", "blaze"),
+      attack({ skillId: "blaze", kind: "Magic" }),
+      attack({ skillId: "blaze", kind: "Magic" }),
+    ])
+
+    expect(auras(skill)).toEqual([{ type: "aura", on: "hero", element: "fire", endsAt: 500 }])
+    expect(dims(skill)).toEqual([{ type: "dim", continues: false, endsAt: 500 }])
+    expect(dims(first)).toEqual([{ type: "dim", continues: true, endsAt: 545 }])
+    expect(dims(second)).toEqual([{ type: "dim", continues: true, endsAt: 545 }])
+    expect([...auras(first), ...auras(second)]).toEqual([])
+  })
+
+  test("the monster's support skill", () => {
+    const [, skill, struck] = cuesByEvent([
+      encounter,
+      cast("Monster", "ward", "Support"),
+      attack({ attacker: "Monster" }),
+    ])
+
+    expect(auras(skill)).toEqual([{ type: "aura", on: "monster", element: "ice", endsAt: 500 }])
+    expect(dims(skill)).toEqual([{ type: "dim", continues: false, endsAt: 500 }])
+    expect([...auras(struck), ...dims(struck)]).toEqual([])
+  })
+
+  test("a skill with only a physical look darkens without an aura", () => {
+    const [skill, struck] = cuesByEvent([cast("Player", "chop"), attack({ skillId: "chop" })])
+
+    expect(auras(skill)).toEqual([])
+    expect(dims(skill)).toHaveLength(1)
+    expect(dims(struck)).toEqual([{ type: "dim", continues: true, endsAt: 545 }])
+  })
+
+  test("a strike landing in a later round does not darken again", () => {
+    const [skill, now, , landing] = cuesByEvent([
+      cast("Player", "blaze"),
+      attack(),
+      { ...round, round: 2 },
+      attack({ skillId: "blaze", kind: "Magic" }),
+    ])
+
+    expect([auras(skill).length, dims(skill).length]).toEqual([1, 1])
+    expect([...dims(now), ...dims(landing)]).toEqual([])
+  })
+
+  test("a normal attack and a pet's cast show neither", () => {
+    const [struck, pet] = cuesByEvent([attack(), cast("Pet", "ward", "Support")])
+
+    for (const cues of [struck, pet]) expect([...auras(cues), ...dims(cues)]).toEqual([])
+  })
+
+  test("a skill not in the table has an arcane aura", () => {
+    const [offense, support] = cuesByEvent([
+      cast("Player", "unknown"),
+      cast("Player", "unknown", "Support"),
+    ])
+
+    for (const cues of [offense, support])
+      expect(auras(cues)).toMatchObject([{ element: "arcane" }])
+  })
+
+  test("a triggered or lasting event shows neither", () => {
+    const events = [{ triggered: true }, { lasting: true }].map((flags) =>
+      heroSkill({ skillId: "ward", role: "Support", ...flags }),
+    )
+
+    expect(cuesByEvent(events).flat()).toEqual([])
+  })
+})
+
+describe("effects of a batch", () => {
+  test("a cast and its two strikes give the looks, the aura and the darkening", () => {
+    const { cues } = stageEffectsForBatch(
+      initialEffectState,
+      [encounter, cast("Player", "chop"), attack({ skillId: "chop" }), attack({ skillId: "chop" })],
+      "warrior",
+      table,
+    )
+
+    expect(
+      cues.map((cue) => (cue.type === "strike" && cue.kind === "Physical" ? cue.trail : cue.type)),
+    ).toEqual(["dim", "chop", "dim", "sweep", "dim"])
+  })
+
+  test("a new cast of the same skill starts its trails again", () => {
+    const strikes = cuesByEvent([
+      cast("Player", "chop"),
+      attack({ skillId: "chop" }),
+      round,
+      cast("Player", "chop"),
+      attack({ skillId: "chop" }),
+    ])
+
+    expect(strikes[1][0]).toMatchObject({ trail: "chop" })
+    expect(strikes[4][0]).toMatchObject({ trail: "chop" })
+  })
+
+  test("the monster's element comes from the encounter", () => {
+    const [, struck] = cuesByEvent([encounter, attack({ attacker: "Monster", kind: "Magic" })])
+
+    expect(struck).toMatchObject([{ kind: "Magic", look: { element: "thunder" } }])
+  })
+
+  test("the support looks follow whether the pet is on the field", () => {
+    const petWard: SkillEffectTable = {
+      ...table,
+      supportSkills: { call: [{ kind: "power", element: "star", shape: "star", onPet: true }] },
+    }
+    const call = cast("Player", "call", "Support")
+    const looks = (events: readonly BattleEvent[]) =>
+      stageEffectsForBatch(initialEffectState, [...events, call], "warrior", petWard).cues.filter(
+        ({ type }) => type === "support",
+      ).length
+    const petEnter: BattleEvent = {
+      type: "petEnter",
+      atSeconds: 0,
+      petName: "小白",
+      healthPoints: 10,
+      maxHealthPoints: 10,
+    }
+
+    expect(looks([encounter])).toBe(0)
+    expect(looks([encounter, petEnter])).toBe(1)
+    expect(looks([encounter, petEnter, { type: "petDefeat", atSeconds: 1, petName: "小白" }])).toBe(
+      0,
+    )
+  })
+
+  // 分頁從背景回來時好幾場擠在同一批：上一場的特效不留到下一場
+  test("the effects of an earlier fight in the same batch are dropped", () => {
+    const { cues } = stageEffectsForBatch(
+      initialEffectState,
+      [encounter, attack(), attack(), encounter, attack()],
+      "warrior",
+      table,
+    )
+
+    expect(cues).toHaveLength(1)
+  })
+})

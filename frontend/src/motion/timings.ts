@@ -283,3 +283,23 @@ export const DialogueMarkerMilliseconds = 1_200
 export const TalkFadeMilliseconds = 140
 export const TalkMoveMilliseconds = 240
 export const TalkScrimMilliseconds = 200
+
+// 戰鬥特效（game/skillEffects.ts）：命中從 StrikeImpactDelayMilliseconds 起。刀光留多久、命中多久收完、
+// 飛射的箭在事件後多久離手、噴出的火在命中後多久散掉
+export const EffectTrailMilliseconds = 200
+export const EffectImpactMilliseconds = 320
+export const EffectShotLeavesMilliseconds = 75
+export const EffectBreathFadeMilliseconds = 260
+// 輔助特效從技能事件起多久收完（最後五分之一淡出，淡進下一個動作）；光環一圈擴散多久、第二圈晚多久、
+// 光點往上飄多久
+export const EffectSupportMilliseconds = 600
+export const EffectAuraRingMilliseconds = 420
+export const EffectAuraRingStaggerMilliseconds = 80
+export const EffectAuraMoteMilliseconds = 320
+// 施放時背景壓多暗、漸暗與恢復多久
+export const EffectDimStrength = 0.28
+export const EffectDimInMilliseconds = 60
+export const EffectDimOutMilliseconds = 120
+// 重擊命中時舞台震多久、上下多少（舞台 px）
+export const EffectShakeMilliseconds = 160
+export const EffectShakeDistance = 2
