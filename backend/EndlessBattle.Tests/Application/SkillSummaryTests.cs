@@ -1,8 +1,6 @@
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
-using EndlessBattle.Infrastructure.Content;
-using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
@@ -416,18 +414,18 @@ public class SkillSummaryTests
         Assert.Equal(["下一擊傷害 +20%、必定暴擊"], EffectRows(level));
     }
 
-    private static readonly IReadOnlyList<SkillDefinition> RealSkills =
-        JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")).AllSkills;
+    // 有條件、有消耗的輔助技能：爆氣 Lv 1
+    private static readonly SkillLevel ConditionalLevel = Level(
+        [new SkillCondition(SkillConditionKind.Chance, 40)],
+        [new SkillCost(SkillCostKind.SkillPoints, 2)],
+        [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)],
+        cooldown: 6);
 
-    private static SkillLevel RealLevel(string skillId, int level) => RealSkills.Single(skill => skill.Id == skillId).LevelAt(level);
+    // 沒有條件也沒有消耗的常駐技能
+    private static readonly SkillLevel PassiveLevel =
+        Level([], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.EvasionRating, 1, null, null, Rounds: 0)]);
 
-    private static IReadOnlyList<SkillDetailRow> RealRows(string skillId, int level)
-    {
-        var skill = RealSkills.Single(candidate => candidate.Id == skillId);
-        return SkillSummary.RowsOf(skill.LevelAt(level), skill.Role);
-    }
-
-    // 規格 battle-turn-flow「Skill level detail rows」：有條件的技能第一列是類型；常駐技能（華爾滋）不列
+    // 規格 battle-turn-flow「Skill level detail rows」：有條件的技能第一列是類型；常駐技能不列
     [Fact]
     public void Rows_start_with_the_role_for_skills_with_conditions()
     {
@@ -439,15 +437,15 @@ public class SkillSummaryTests
                 new SkillDetailRow(SkillDetailKind.Effect, "自己物理傷害 +1%，3 回合"),
                 new SkillDetailRow(SkillDetailKind.Cooldown, "6 回合"),
             ],
-            RealRows("skill-1", 1));
-        Assert.DoesNotContain(RealRows("skill-492", 1), row => row.Kind == SkillDetailKind.Role);
-        Assert.Equal(new SkillDetailRow(SkillDetailKind.Role, "攻擊"), RealRows("skill-21", 1)[0]);
+            SkillSummary.RowsOf(ConditionalLevel, SkillRole.Support));
+        Assert.DoesNotContain(SkillSummary.RowsOf(PassiveLevel, SkillRole.Support), row => row.Kind == SkillDetailKind.Role);
+        Assert.Equal(new SkillDetailRow(SkillDetailKind.Role, "攻擊"), SkillSummary.RowsOf(ConditionalLevel, SkillRole.Attack)[0]);
     }
 
     [Fact]
     public void Rows_PassiveWithoutConditionsOrCosts()
     {
-        var rows = SkillSummary.RowsOf(RealLevel("skill-492", 1), SkillRole.Support);
+        var rows = SkillSummary.RowsOf(PassiveLevel, SkillRole.Support);
 
         Assert.Equal([SkillDetailKind.Trigger, SkillDetailKind.Effect], rows.Select(row => row.Kind));
         Assert.Equal("常駐", rows[0].Text);
