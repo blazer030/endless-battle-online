@@ -1,4 +1,4 @@
-import type { BattleEvent } from "./battleEvents"
+import type { BattleEvent, StageTarget } from "./battleEvents"
 import type { AttackKind } from "./character"
 import {
   HeroStandingX,
@@ -28,7 +28,6 @@ import {
   type PetAttackMotion,
   type StageCue,
   type StageState,
-  type StageTarget,
 } from "./stageModel"
 import {
   AdventureActionMilliseconds,

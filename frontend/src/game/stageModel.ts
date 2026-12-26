@@ -1,10 +1,12 @@
 import type { BattleEvent, Drop, RestEvent, WaitEvent } from "./battleEvents"
 import {
   skillOpponent,
+  stageTarget,
   strikeHit,
   type AttackEvent,
   type CombatSide,
   type SkillEvent,
+  type StageTarget,
 } from "./battleEvents"
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
@@ -266,12 +268,6 @@ export type DamageLine = {
   resisted: boolean
   missed: boolean
 }
-
-// 舞台上的三個位置
-export type StageTarget = "hero" | "monster" | "pet"
-
-export const stageTarget = (side: CombatSide): StageTarget =>
-  side === "Player" ? "hero" : side === "Monster" ? "monster" : "pet"
 
 export type HeroAttackMotion = "strike" | "cast"
 export type SkillMotion = "charge" | "cast"

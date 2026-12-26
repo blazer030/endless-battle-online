@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react"
-import type { DamageLine, StageTarget } from "../../game/stageModel"
+import type { StageTarget } from "../../game/battleEvents"
+import type { DamageLine } from "../../game/stageModel"
 import {
   DamageCycleMilliseconds,
   DamageLineStaggerMilliseconds,

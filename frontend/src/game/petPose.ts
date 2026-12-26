@@ -1,4 +1,4 @@
-import { HeroStandingX, petPlacement, type PetPlacement, type SpriteSheet } from "./battleSprites"
+import { PetGuardX, petPlacement, type PetPlacement, type SpriteSheet } from "./battleSprites"
 import { skillOpponent, strikeHit, type BattleEvent } from "./battleEvents"
 import { arc, easeIn, easeInOut, easeOut, progress, still, type Pose } from "./poseTimeline"
 import { petAttackMotion, type StageState } from "./stageModel"
@@ -44,8 +44,7 @@ import {
 // 寵物戰鬥圖的格序，跟怪物的一樣
 const Frame = { lunge: 1, casting: 2, hit: 3, down: 4 } as const
 
-// 擋怪物時站在主角前面；撲擊時停在怪物前面多遠
-const GuardX = HeroStandingX + 60
+// 撲擊時停在怪物前面多遠
 const StrikeGap = 78
 
 // 在站位、怪物前面、擋的位置三處之間的哪裡（後兩者的比重，其餘是站位）；y 往下為正
@@ -330,7 +329,7 @@ export type PetPose = Pose & {
 }
 
 const xOf = ({ monster, guard }: Spot, placement: PetPlacement, monsterX: number) =>
-  placement.x + monster * (monsterX - StrikeGap - placement.x) + guard * (GuardX - placement.x)
+  placement.x + monster * (monsterX - StrikeGap - placement.x) + guard * (PetGuardX - placement.x)
 
 // 倒下的時刻起就停在那裡，不跳回
 const fallingFrom = ({ fall }: PetMotion, now: number) =>

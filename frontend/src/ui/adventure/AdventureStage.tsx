@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { LevelUpText, potionTexts, StandOffText, StunnedText } from "../../game/adventureScreen"
+import type { StageTarget } from "../../game/battleEvents"
 import {
   dropLabel,
   restPlate,
   type StageCue,
-  type StageTarget,
   type StageRest,
   type StageState,
 } from "../../game/stageModel"

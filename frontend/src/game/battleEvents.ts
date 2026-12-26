@@ -7,6 +7,12 @@ export const combatSides = ["Player", "Monster", "Pet"] as const
 
 export type CombatSide = (typeof combatSides)[number]
 
+// 舞台上的三個位置
+export type StageTarget = "hero" | "monster" | "pet"
+
+export const stageTarget = (side: CombatSide): StageTarget =>
+  side === "Player" ? "hero" : side === "Monster" ? "monster" : "pet"
+
 // atSeconds 是相對於這批事件起點的秒數
 type EventBase<Type extends string> = { readonly type: Type; readonly atSeconds: number }
 

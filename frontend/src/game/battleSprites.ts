@@ -66,6 +66,8 @@ const PetShare = 0.72
 const PetWidthLimit = 78
 const PetHeightLimit = 84
 const PetStandingX = 44
+// 替主角擋怪物時站在主角前面
+export const PetGuardX = HeroStandingX + 60
 // 腳底在地面線上多高
 const PetFeet = 6
 
