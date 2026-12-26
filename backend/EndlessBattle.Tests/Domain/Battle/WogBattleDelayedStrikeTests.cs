@@ -294,17 +294,17 @@ public class WogBattleDelayedStrikeTests
         WogBattle.Run(Player(), Monster(magic: 100), [], supply: null, new ScriptedRandom(fallback), pet, monsterSkills: monsterSkills);
 
     // 規格「A monster's landing that fells the pet」：第 1 回合寵物登場、有動，怪物的延遲出手（2 下、各 200 魔法）以寵物為目標；
-    // 寵物迴避高，怪物的普通攻擊打不中牠，第 3 回合開頭第一下打倒牠
+    // 寵物迴避高，怪物的普通攻擊打不中牠，第 3 回合開頭第一下打到 0 HP，第二下仍打牠，之後才倒下、戰鬥繼續
     [Fact]
-    public void A_monsters_landing_that_fells_the_pet_goes_on_at_the_player()
+    public void A_monsters_landing_that_fells_the_pet_is_finished_on_the_pet()
     {
         var outcome = WithPet(Pet(hp: 100, evasion: 100), [Delayed(2, [Magic(200, hits: 2)], id: "monster-meteor")]);
 
         var third = Round(outcome, 3);
         Assert.True(IsDelayed(third[1]));
         Assert.Equal((CombatSide.Pet, 0), (((AttackEvent)third[2]).Target, ((AttackEvent)third[2]).TargetHealthPointsAfter));
-        Assert.IsType<PetDefeatEvent>(third[3]);
-        Assert.Equal(CombatSide.Player, ((AttackEvent)third[4]).Target);
+        Assert.Equal((CombatSide.Pet, 0), (((AttackEvent)third[3]).Target, ((AttackEvent)third[3]).TargetHealthPointsAfter));
+        Assert.IsType<PetDefeatEvent>(third[4]);
         Assert.Contains(third.Skip(5), battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player });
         Assert.True(outcome.Rounds > 3);
     }

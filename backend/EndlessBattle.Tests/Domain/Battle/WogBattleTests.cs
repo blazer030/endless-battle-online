@@ -431,6 +431,7 @@ public class WogBattleTests
     // pet-battle-revamp 6.4：舊的寵物（代擋、回合末一擊）換成第三個戰鬥員（登場率 35、出手同主角），亂數錯開後重新產生：寵物第 2 回合登場、之後每回合出手，玩家在第 10 回合獲勝。
     // 6.5：寵物有動的回合怪物改打寵物（代擋拿掉）：第 7 回合活力沒過待機、第 8 回合被打倒退場，玩家仍在第 10 回合獲勝。
     // 6.7：怪物的毒落在施放當回合的目標，寵物是目標的回合毒掛在寵物身上、回合開頭扣寵物
+    // actions-finish-on-target：怪物倒在連擊的第一下，第二下照打，之後才記倒下
     [Fact]
     public void Same_seed_gives_the_same_events_apart_from_their_times()
     {
@@ -539,6 +540,8 @@ public class WogBattleTests
             "RoundEvent { AtSeconds = 0, Round = 10 }",
             "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Role = Support, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 591, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind = , Opponent = Player, SilenceRounds = 0, Layers = , Critical = False }",
             "AttackEvent { Attacker = Monster, Target = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 506, Stunned = False }",
+            "AttackEvent { Attacker = Player, Target = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 0, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Role = Support, Level = 1, ManaPointsAfter = 85, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind = , Opponent = , SilenceRounds = 0, Layers = , Critical = False }",
             "AttackEvent { Attacker = Player, Target = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 0, Stunned = False }",
             "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Role = Support, Level = 1, ManaPointsAfter = 85, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind = , Opponent = , SilenceRounds = 0, Layers = , Critical = False }",
             "DefeatEvent { AtSeconds = 0, Loser = Monster }",

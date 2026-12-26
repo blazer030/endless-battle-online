@@ -980,7 +980,7 @@ public sealed class SkillCaster
         return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new SkillOpponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance, opponentMaxHealthPoints));
     }
 
-    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、critical 是有沒有一下打中且暴擊、damage 是打中的每一下傷害的總和。
+    // 這次出手打完了：landed 是打中的下數、critical 是有沒有一下打中且暴擊、damage 是打中的每一下傷害的總和。
     // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；
     // 不進入冷卻的效果成立時清掉這次發動開始的冷卻；skill 同 StrikeLanded。回傳結算結果，沒有效果生效時 null
     public SkillCast? StrikesDone(
@@ -997,8 +997,7 @@ public sealed class SkillCaster
         bool Holds(SkillEffectWhen when) => when switch
         {
             SkillEffectWhen.AnyStrikeHit => landed > 0,
-            // 清單的每一下都打出去而且命中才成立，所以和整張清單的總下數比：一筆被略過（不管是等全部命中還是等全部暴擊）、
-            // 對手倒下而停，都有下數沒打出去，不成立
+            // 清單的每一下都打出去而且命中才成立，所以和整張清單的總下數比：一筆被略過（不管是等全部命中還是等全部暴擊）就有下數沒打出去，不成立
             SkillEffectWhen.AllStrikesHit => landed == allHits,
             SkillEffectWhen.AnyStrikeCritical => critical,
             _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),

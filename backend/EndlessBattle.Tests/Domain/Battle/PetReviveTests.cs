@@ -57,14 +57,14 @@ public class PetReviveTests
         var events = Round(Run([Revive], Pet(), [Smash]), 1);
 
         var fall = events.FindIndex(battleEvent => battleEvent is PetDefeatEvent);
-        var first = Assert.IsType<AttackEvent>(events[fall - 1]);
+        var last = Assert.IsType<AttackEvent>(events[fall - 1]);
         var revived = Assert.IsType<SkillEvent>(events[fall + 1]);
         var entered = Assert.IsType<PetEnterEvent>(events[fall + 2]);
-        Assert.Equal((CombatSide.Monster, CombatSide.Pet, 0), (first.Attacker, first.Target, first.TargetHealthPointsAfter));
-        Assert.Equal((CombatSide.Player, "stay", "不離不棄", 1, true, (SkillTriggerKind?)SkillTriggerKind.PetRevived, first.AtSeconds, first.AtSeconds),
+        Assert.Equal((CombatSide.Player, "stay", "不離不棄", 1, true, (SkillTriggerKind?)SkillTriggerKind.PetRevived, last.AtSeconds, last.AtSeconds),
             (revived.Caster, revived.SkillId, revived.SkillName, revived.Level, revived.Triggered, revived.TriggerKind, revived.AtSeconds, events[fall].AtSeconds));
-        Assert.Equal((300, 1000, first.AtSeconds), (entered.HealthPoints, entered.MaxHealthPoints, entered.AtSeconds));
-        Assert.Equal([CombatSide.Player, CombatSide.Player], events.Skip(fall).OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Select(attack => attack.Target));
+        Assert.Equal((300, 1000, last.AtSeconds), (entered.HealthPoints, entered.MaxHealthPoints, entered.AtSeconds));
+        Assert.Equal([(CombatSide.Pet, 0), (CombatSide.Pet, 0), (CombatSide.Pet, 0)],
+            events.Take(fall).OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Select(attack => (attack.Target, attack.TargetHealthPointsAfter)));
         Assert.DoesNotContain(events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet });
     }
 
@@ -149,15 +149,14 @@ public class PetReviveTests
         Assert.Equal([80], events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Pet).Select(attack => attack.Damage));
     }
 
-    // 規格「The pet's own endurance comes first」：第一下寵物自己的不屈撐在 1 HP，第二下才倒下、由不離不棄帶回場，第三下打主角
+    // 規格「The pet's own endurance comes first」：第一下寵物自己的不屈撐在 1 HP，第二下到 0、第三下照打牠，之後才倒下、由不離不棄帶回場
     [Fact]
     public void The_pets_own_endurance_comes_first()
     {
         var events = Round(Run([Revive], Pet(Passive("grit", new EndureEffect(1))), [Smash]), 1);
 
         var monsterHits = events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
-        Assert.Equal([(CombatSide.Pet, 1), (CombatSide.Pet, 0)], monsterHits.Take(2).Select(attack => (attack.Target, attack.TargetHealthPointsAfter)));
-        Assert.Equal(CombatSide.Player, monsterHits[2].Target);
+        Assert.Equal([(CombatSide.Pet, 1), (CombatSide.Pet, 0), (CombatSide.Pet, 0)], monsterHits.Select(attack => (attack.Target, attack.TargetHealthPointsAfter)));
         Assert.Contains(events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, TriggerKind: SkillTriggerKind.Endured });
         Assert.Single(events.OfType<PetDefeatEvent>());
         Assert.Single(events.OfType<SkillEvent>(), skill => skill.TriggerKind == SkillTriggerKind.PetRevived);

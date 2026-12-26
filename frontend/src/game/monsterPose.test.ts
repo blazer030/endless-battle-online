@@ -94,6 +94,21 @@ describe("怪物出手", () => {
   })
 })
 
+// 規格 battle-turn-flow「An action is thrown in full at the target it began with」：
+// 第一下就到 0 HP，剩下的照打完，倒下事件跟在最後一下後面
+it("0 HP 之後的幾下照樣挨打，最後一下落地才倒", () => {
+  const motion = played(
+    [0, attack({ targetHealthPointsAfter: 0 })],
+    [167, attack({ targetHealthPointsAfter: 0 })],
+    [334, attack({ targetHealthPointsAfter: 0 })],
+    [334, { type: "defeat", atSeconds: 1, loser: "Monster" }],
+  )
+
+  expect([224, 225, 392, 558].map((now) => poseAt(motion, now).frame)).toEqual([0, 3, 3, 3])
+  expect(poseAt(motion, 334 + 225 + 165, defeated)).toMatchObject({ frame: 4, opacity: 1 })
+  expect(poseAt(motion, 334 + 225 + 1100, defeated).opacity).toBe(0)
+})
+
 describe("怪物施法", () => {
   // 規格 adventure-screen「A monster's skill」；整下都是魔法的出手一樣
   it.each([

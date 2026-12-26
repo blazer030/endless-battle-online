@@ -458,15 +458,15 @@ public class WogBattleMonsterSkillTests
     }
 
     [Fact]
-    public void Run_MonsterMultiHit_StopsWhenPlayerFalls()
+    public void Run_MonsterMultiHit_GoesOnAfterThePlayerFalls()
     {
         var combo = Skill("連擊", [], new MultiHitEffect(SkillAttackKind.Physical, 3, Rounds: 3));
 
-        // 每下 100，玩家 200：第 2 下倒下，第 3 下不打
-        var outcome = RunWithMonsterSkill(combo, [FirstRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll], Player(hp: 200));
+        // 每下 100，玩家 200：第 2 下到 0，第 3 下照打
+        var outcome = RunWithMonsterSkill(combo, [FirstRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll], Player(hp: 200));
 
         var hits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
-        Assert.Equal([100, 0], hits.Select(hit => hit.TargetHealthPointsAfter));
+        Assert.Equal([(100, 100), (100, 0), (100, 0)], hits.Select(hit => (hit.Damage, hit.TargetHealthPointsAfter)));
         // 3 下平分在怪物那一個動作（0.5 秒）內，第 2 下不是下一回合才打
         Assert.Equal(0.5 / 3, hits[1].AtSeconds - hits[0].AtSeconds, 6);
         Assert.Equal(CombatSide.Monster, outcome.Winner);

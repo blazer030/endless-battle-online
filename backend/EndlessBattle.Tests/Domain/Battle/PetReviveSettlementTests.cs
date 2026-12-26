@@ -98,14 +98,15 @@ public class PetReviveSettlementTests
         Assert.DoesNotContain(events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, TriggerKind: SkillTriggerKind.Rescued });
     }
 
-    // 怪物的普通攻擊 1000 把寵物打倒：目標沒站著，怪物的追加出手不發動
+    // 怪物的普通攻擊 1000 把寵物打倒：追加出手照打寵物，整次行動完才倒下、回場
     [Fact]
-    public void The_felling_hit_gives_the_monster_no_follow_up()
+    public void The_follow_up_of_the_felling_hit_lands_before_the_fall()
     {
         var events = Round(Run([Revive], Pet(), [Echo(20)], monster: Monster(at: 1000)), 1);
 
-        Assert.Contains(events, battleEvent => battleEvent is PetDefeatEvent);
-        Assert.DoesNotContain(events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, TriggerKind: SkillTriggerKind.FollowUp });
+        var followUp = events.FindIndex(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, TriggerKind: SkillTriggerKind.FollowUp });
+        Assert.Equal((CombatSide.Pet, 0), (Assert.IsType<AttackEvent>(events[followUp + 1]).Target, ((AttackEvent)events[followUp + 1]).TargetHealthPointsAfter));
+        Assert.IsType<PetDefeatEvent>(events[followUp + 2]);
     }
 
     // 寵物的三下（每下 1%、視為普通攻擊）第一下引出追加出手 10000%，被怪物反射 5000 打倒又回場：剩下兩下不打、等出手打完的效果不生效
@@ -171,18 +172,17 @@ public class PetReviveSettlementTests
         Assert.Equal(CombatSide.Player, Assert.IsType<AttackEvent>(events[landing + 1]).Target);
     }
 
-    // 寵物常駐給我方護甲 +100%：回場後馬上又算進去，怪物後兩下打主角時主角護甲是 200（和主角本來就 200、寵物沒有這一招一樣）
+    // 寵物常駐給我方物理傷害 +100%：回場後馬上又算進去，同一回合主角接著的一下是沒有這一招時的兩倍
     [Fact]
     public void The_pets_always_on_effects_count_again_at_once()
     {
-        var guard = Passive("guard", new StatChangeEffect(SkillTarget.OwnSide, SkillStat.PhysicalArmor, 100, null, null, 0));
+        var guard = Passive("guard", new StatChangeEffect(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 100, null, null, 0));
 
-        var shared = Round(Run([Revive], Pet(guard), [Smash], hero: Hero(armor: 100)), 1);
-        var own = Round(Run([Revive], Pet(), [Smash], hero: Hero(armor: 200)), 1);
+        var shared = Round(Run([Revive], Pet(guard), [Smash]), 1);
+        var own = Round(Run([Revive], Pet(), [Smash]), 1);
 
-        static IEnumerable<int> OnHero(List<BattleEvent> events) =>
-            events.OfType<AttackEvent>().Where(attack => attack is { Attacker: CombatSide.Monster, Target: CombatSide.Player }).Select(attack => attack.Damage);
-        Assert.Equal(2, OnHero(own).Count());
-        Assert.Equal(OnHero(own), OnHero(shared));
+        static int ByHero(List<BattleEvent> events) => events.OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Player).Damage;
+        Assert.Single(shared.OfType<PetDefeatEvent>());
+        Assert.Equal(ByHero(own) * 2, ByHero(shared));
     }
 }

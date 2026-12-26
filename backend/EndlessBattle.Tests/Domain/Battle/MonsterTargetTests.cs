@@ -79,16 +79,16 @@ public class MonsterTargetTests
         Assert.NotEmpty(MonsterHits(second));
     }
 
-    // 規格「The rest of the attack goes to the hero when the pet falls」：30 HP 的寵物吃第一下 80 倒下，後兩下打主角
+    // 規格「The rest of the attack stays on the pet when it falls」：30 HP 的寵物吃第一下 80 到 0 HP，後兩下仍打牠，之後才記倒下
     [Fact]
-    public void Rest_of_the_attack_goes_to_the_hero_when_the_pet_falls()
+    public void Rest_of_the_attack_stays_on_the_pet_when_it_falls()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [Strikes(3)]);
 
         var round = Round(outcome, 1);
-        Assert.Equal([CombatSide.Pet, CombatSide.Player, CombatSide.Player], MonsterHits(round).Select(hit => hit.Target));
-        var firstHit = MonsterHits(round).First();
-        Assert.Equal(new PetDefeatEvent(firstHit.AtSeconds, "小白"), round[round.IndexOf(firstHit) + 1]);
+        var hits = MonsterHits(round).ToList();
+        Assert.Equal([(CombatSide.Pet, 0), (CombatSide.Pet, 0), (CombatSide.Pet, 0)], hits.Select(hit => (hit.Target, hit.TargetHealthPointsAfter)));
+        Assert.Equal(new PetDefeatEvent(hits[2].AtSeconds, "小白"), round[round.IndexOf(hits[2]) + 1]);
     }
 
     // 規格 skill-strikes「A hit on the pet triggers」：打在寵物身上的一下觸發命中後效果（回復那一下傷害的 50%）
@@ -164,17 +164,18 @@ public class MonsterTargetTests
         Assert.DoesNotContain(Round(outcome, 1), battleEvent => battleEvent is DefeatEvent);
     }
 
-    // 規格「The rest of the attack goes to the hero when the pet falls」：技能發動時寵物倒下，同一次出手的普通攻擊改打主角
+    // 規格「The rest of the attack stays on the pet when it falls」：技能發動時就把寵物打到 0 HP，同一次出手的普通攻擊仍打牠，之後才記倒下
     [Fact]
-    public void Normal_attack_after_the_skill_fells_the_pet_hits_the_hero()
+    public void Normal_attack_after_the_skill_fells_the_pet_still_hits_the_pet()
     {
         var outcome = Run(Hero(), Monster(), Pet(), [Cutting(100)]);
 
         var round = Round(outcome, 1);
         var cut = round.OfType<SkillEvent>().Single(cast => cast.Caster == CombatSide.Monster);
         Assert.Equal((CombatSide.Pet, 0), (cut.Opponent, cut.OpponentHealthPointsAfter));
-        Assert.IsType<PetDefeatEvent>(round[round.IndexOf(cut) + 1]);
-        Assert.Equal(CombatSide.Player, Assert.Single(MonsterHits(round)).Target);
+        var hit = Assert.Single(MonsterHits(round));
+        Assert.Equal(CombatSide.Pet, hit.Target);
+        Assert.IsType<PetDefeatEvent>(round[round.IndexOf(hit) + 1]);
     }
 
     // 普通攻擊打中後追加出手：照物理傷害打 hits 下
@@ -182,22 +183,13 @@ public class MonsterTargetTests
         new(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
             [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, hits, DamageType.Physical, JudgedAs: null)] }]) { Role = SkillRole.Support }, 1, 1);
 
-    // 缺陷：追加出手的第一下打倒寵物，剩下的就不打了。主角這回合要吃到剩下兩下（各 80）
+    // 規格「The rest of the attack stays on the pet when it falls」：普通攻擊把寵物打到 20，追加出手第一下打到 0，剩下兩下仍打牠
     [Fact]
-    public void Follow_up_that_fells_the_pet_still_hurts_the_hero()
+    public void Rest_of_the_follow_up_stays_on_the_pet_when_it_falls()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(3)]);
 
-        Assert.Equal(160, MonsterHits(Round(outcome, 1)).Where(hit => hit.Target == CombatSide.Player).Sum(hit => hit.Damage));
-    }
-
-    // 規格「The rest of the attack goes to the hero when the pet falls」：普通攻擊把寵物打到 20，追加出手第一下打倒牠，剩下兩下改打主角
-    [Fact]
-    public void Rest_of_the_follow_up_goes_to_the_hero_when_the_pet_falls()
-    {
-        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(3)]);
-
-        Assert.Equal([CombatSide.Pet, CombatSide.Pet, CombatSide.Player, CombatSide.Player], MonsterHits(Round(outcome, 1)).Select(hit => hit.Target));
+        Assert.Equal([CombatSide.Pet, CombatSide.Pet, CombatSide.Pet, CombatSide.Pet], MonsterHits(Round(outcome, 1)).Select(hit => hit.Target));
     }
 
     // 機率 100、冷卻 10 的攻擊技能：打 1 下，這一級另有等出手打完（有任何一下打中）才生效的效果
@@ -206,35 +198,24 @@ public class MonsterTargetTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [waiting with { When = SkillEffectWhen.AnyStrikeHit }])
                 { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)] }]) { Role = SkillRole.Attack }, 1, 1);
 
-    // 缺陷：打倒寵物的那一下的命中後效果照倒下寵物的 HP 算（削 50% 變成 0）。牠倒下之後才開始的效果落在主角，照主角的 HP 算
+    // 打倒寵物的那一下的命中後效果仍落在寵物（削 0 HP 的 50% 是 0，不記事件），不會落到主角
     [Fact]
-    public void On_hit_effect_after_the_pet_falls_cuts_the_hero()
+    public void On_hit_effect_of_the_felling_hit_does_not_reach_the_hero()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [Strikes(1, new PercentDamageEffect(50, 0))]);
 
-        var cut = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), cast => cast.Triggered);
-        Assert.Equal((CombatSide.Player, 5000, 5000), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
+        Assert.Single(outcome.Events.OfType<PetDefeatEvent>());
+        Assert.DoesNotContain(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { Opponent: CombatSide.Player });
     }
 
-    // 規格「The monster's effects on an opponent fall on its target of that round」：效果開始那一刻寵物已經倒下 → 記在寵物倒下之後
+    // 等出手打完才生效的效果同理：出手的最後一下打倒寵物，效果不會落到主角
     [Fact]
-    public void On_hit_effect_after_the_pet_falls_comes_after_its_defeat()
-    {
-        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [Strikes(1, new PercentDamageEffect(50, 0))]);
-
-        var round = Round(outcome, 1);
-        var cut = round.OfType<SkillEvent>().Single(cast => cast.Triggered);
-        Assert.True(round.IndexOf(cut) > round.FindIndex(battleEvent => battleEvent is PetDefeatEvent));
-    }
-
-    // 等出手打完才生效的效果同理：出手的最後一下打倒寵物，效果照主角的 HP 算
-    [Fact]
-    public void Waiting_effect_after_the_pet_falls_cuts_the_hero()
+    public void Waiting_effect_after_the_felling_hit_does_not_reach_the_hero()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [StrikeThen(new PercentDamageEffect(50, 0))]);
 
-        var cut = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), cast => cast.Triggered);
-        Assert.Equal((CombatSide.Player, 5000), (cut.Opponent, cut.Damage));
+        Assert.Single(outcome.Events.OfType<PetDefeatEvent>());
+        Assert.DoesNotContain(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { Opponent: CombatSide.Player });
     }
 
     // 輔助階段的技能：機率 100、冷卻 10，發動時削掉對手目前 HP percent%
@@ -271,23 +252,23 @@ public class MonsterTargetTests
         new(new SkillDefinition("follow-cut", "斷魂", SkillType.Active, SkillTiming.AfterNormalAttackHit, "",
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(percent, 0)])]) { Role = SkillRole.Support }, 1, 1);
 
-    // 缺陷：同一下的幾招追加出手先照寵物一起算好；迴響打倒寵物（普攻 80 → 剩 20，再 80），斷魂照寵物的 20 HP 算、套到主角身上
+    // 迴響打倒寵物（普攻 80 → 剩 20，再 80），同一下的斷魂仍落在寵物（0 HP 的 50% 是 0），不會套到主角身上
     [Fact]
-    public void Second_follow_up_after_the_pet_falls_cuts_the_hero()
+    public void Second_follow_up_after_the_pet_falls_does_not_reach_the_hero()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(1), FollowUpCut(50)]);
 
         var cut = Round(outcome, 1).OfType<SkillEvent>().Single(cast => cast.SkillId == "follow-cut");
-        Assert.Equal((CombatSide.Player, 5000, 5000), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
+        Assert.Equal((null, 0, null), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
     }
 
-    // 規格「The rest of the attack goes to the hero when the pet falls」：追加出手一招判定、結算（含出手清單）完才判定下一招；斷魂記在寵物倒下之後
+    // 規格「The rest of the attack stays on the pet when it falls」：追加出手一招判定、結算（含出手清單）完才判定下一招；寵物倒下記在整次行動之後
     [Fact]
     public void Follow_up_skills_settle_one_at_a_time()
     {
         var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(1), FollowUpCut(50)]);
 
-        Assert.Equal(["echo:", "PetDefeat", "follow-cut:Player"],
+        Assert.Equal(["echo:", "follow-cut:", "PetDefeat"],
             Round(outcome, 1).Where(battleEvent => battleEvent is PetDefeatEvent or SkillEvent { Caster: CombatSide.Monster })
                 .Select(battleEvent => battleEvent is SkillEvent cast ? $"{cast.SkillId}:{cast.Opponent}" : "PetDefeat"));
     }

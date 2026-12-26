@@ -447,7 +447,7 @@ public class WogBattleSkillTests
         Assert.Equal((hits[1].AtSeconds, 10), (triggered.AtSeconds, triggered.Heal));
     }
 
-    // 規格 skill-strikes「Level effects can wait for the strikes」：對手倒下而停時等出手打完的效果仍然結算。
+    // 規格 skill-strikes「Level effects can wait for the strikes」：對手中途倒下，等出手打完的效果仍然結算。
     // 2 下、任一下命中後回復最大 HP 1%（缺 100 HP）；第一下 100 打倒 100 HP 的怪物 → 回復 10。擲骰：先攻 → 發動 → 命中、暴擊 0.5、傷害
     [Fact]
     public void Waiting_restore_still_resolves_when_the_defender_falls()
@@ -458,7 +458,7 @@ public class WogBattleSkillTests
             [StrikeSkill(HitsWithOnHit(2), RestorePercentOfMaximum(1) with { When = SkillEffectWhen.AnyStrikeHit })], random);
 
         Assert.Equal(CombatSide.Player, outcome.Winner);
-        Assert.Single(AttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(2, AttacksBy(outcome, CombatSide.Player).Count);
         Assert.Equal(910, outcome.Player.HealthPoints);
     }
 
@@ -512,7 +512,7 @@ public class WogBattleSkillTests
         Assert.Equal(monsterCastsAgain, secondRound.Any(cast => cast.Caster == CombatSide.Monster));
     }
 
-    // 觸發的百分比傷害記一筆事件，打倒對手就結束戰鬥：1000 HP 的怪物挨第一下 100 → 900，命中後削減目前 HP 100% → 0，第二下不打。
+    // 觸發的百分比傷害記一筆事件，打倒對手後整次打完就結束戰鬥：1000 HP 的怪物挨第一下 100 → 900，命中後削減目前 HP 100% → 0，第二下照打。
     // 擲骰：先攻 → 發動 → 命中、暴擊 0.5、傷害
     [Fact]
     public void Triggered_percent_damage_is_reported()
@@ -523,7 +523,7 @@ public class WogBattleSkillTests
 
         var triggered = outcome.Events.OfType<SkillEvent>().Single(cast => cast.Triggered);
         Assert.Equal((900, (int?)0), (triggered.Damage, triggered.OpponentHealthPointsAfter));
-        Assert.Single(AttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(2, AttacksBy(outcome, CombatSide.Player).Count);
         Assert.Equal(CombatSide.Player, outcome.Winner);
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
     }
@@ -569,7 +569,7 @@ public class WogBattleSkillTests
         Assert.Equal(50, secondRound.Single(attack => attack.Attacker == CombatSide.Monster).Damage);
     }
 
-    // 整次出手打中的傷害總和用 long 累加：20 下、每下 20 億（一下的傷害可以超過對手剩下的 HP），第二下打倒 HP 上限 int 的怪物時總和 40 億；
+    // 整次出手打中的傷害總和用 long 累加：20 下、每下 20 億（一下的傷害可以超過對手剩下的 HP），前兩下打中、其餘落空，總和 40 億；
     // 任一下命中後回復傷害的 50% → 補滿缺的 500，不會因溢位變成負的。擲骰：先攻 → 發動 → 每下命中、暴擊 0.5、傷害
     [Fact]
     public void Restore_by_the_whole_action_does_not_overflow()
@@ -580,7 +580,7 @@ public class WogBattleSkillTests
 
         var outcome = WogBattle.Run(player, Monster(hp: int.MaxValue), [StrikeSkill(HitsWithOnHit(20), restore)], random);
 
-        Assert.Equal(2, AttacksBy(outcome, CombatSide.Player).Count);
+        Assert.Equal(2, AttacksBy(outcome, CombatSide.Player).Count(hit => hit.Damage > 0));
         Assert.Equal(1000, outcome.Player.HealthPoints);
     }
 
@@ -608,7 +608,7 @@ public class WogBattleSkillTests
     [Theory]
     [InlineData(true, 100_000, true)]
     [InlineData(false, 100_000, false)]
-    [InlineData(true, 100, false)]
+    [InlineData(true, 100, true)]
     public void Buff_after_every_hit_landed(bool secondLands, int monsterHealthPoints, bool inForce)
     {
         double[] secondHit = secondLands ? [0.0, 0.5, 0.0] : [0.99];
@@ -793,13 +793,14 @@ public class WogBattleSkillTests
         Assert.Equal(111, random.Consumed);
     }
 
-    // 規格 skill-strikes「The hits stop when the defender falls」：第一下就打倒 → 只有一筆攻擊事件，後面的筆不打，戰鬥結束
+    // 規格 skill-strikes「The hits go on after the defender falls」：第一下就打倒 → 後面的筆照打，打完戰鬥才結束
     [Fact]
-    public void Later_entries_are_skipped_when_the_defender_falls()
+    public void Later_entries_are_thrown_after_the_defender_falls()
     {
         var outcome = WogBattle.Run(Player(), Monster(hp: 50), [StrikesSkill([LightHits, TrueHit])], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
 
-        Assert.Single(AttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(3, AttacksBy(outcome, CombatSide.Player).Count);
+        Assert.IsType<DefeatEvent>(outcome.Events[^1]);
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }
 
@@ -827,15 +828,15 @@ public class WogBattleSkillTests
         Assert.Equal(attacks[1].AtSeconds, Assert.Single(drains).AtSeconds);
     }
 
-    // 規格 skill-strikes「The hits stop when the defender falls」
+    // 規格 skill-strikes「The hits go on after the defender falls」
     [Fact]
-    public void Strike_stops_when_the_defender_falls()
+    public void Strike_goes_on_after_the_defender_falls()
     {
         var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 3, DamageType.Physical, JudgedAs: null));
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 150), [skill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
 
-        Assert.Equal(0, Assert.Single(AttacksBy(outcome, CombatSide.Player)).TargetHealthPointsAfter);
+        Assert.Equal([0, 0, 0], AttacksBy(outcome, CombatSide.Player).Select(hit => hit.TargetHealthPointsAfter));
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }
 
@@ -982,12 +983,12 @@ public class WogBattleSkillTests
         Assert.Equal(2.0, firstRound.Single(attack => attack.Attacker == CombatSide.Monster).AtSeconds);
     }
 
-    // 同上的 98 點連打，怪物只有 196 血：第 2 下擊倒（1.6667 秒）就停，不打第 3 下。
-    // 擲骰：連擊 0.0；先攻 0.0；兩下都是 命中 0.0、暴擊 0.99、傷害 0.0
+    // 同上的 98 點連打，怪物只有 196 血：第 2 下擊倒（1.6667 秒），第 3 下照打，之後才記倒下。
+    // 擲骰：連擊 0.0；先攻 0.0；三下都是 命中 0.0、暴擊 0.99、傷害 0.0
     [Fact]
-    public void Battle_ComboStopsWhenMonsterFalls()
+    public void Battle_ComboGoesOnAfterTheMonsterFalls()
     {
-        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99, 0.0);
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99, 0.0);
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 196), [Equip(Combo, level: 2)], random);
 
@@ -998,7 +999,8 @@ public class WogBattleSkillTests
                 new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", SkillRole.Support, Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
                 TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 98),
                 TestAttacks.One(1.666667, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
-                new DefeatEvent(1.666667, CombatSide.Monster),
+                TestAttacks.One(1.833333, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
+                new DefeatEvent(1.833333, CombatSide.Monster),
             },
             outcome.Events);
     }

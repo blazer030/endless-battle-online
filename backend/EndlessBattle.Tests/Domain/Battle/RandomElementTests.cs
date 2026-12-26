@@ -172,21 +172,22 @@ public class RandomElementTests
         Assert.Equal(candidates, random.Candidates.Take(2));
     }
 
-    // 怪物的攻擊屬性對著寵物擲（五個候選擲 1 → 地）。普通攻擊 1000×1.2 打寵物（HP 1300 剩 100），追加出手兩下各 200×1.2：第一下打倒寵物、
-    // 第二下改打主角，照用這回合擲到的地 → 主角的防禦屬性水 1.2（改對主角重擲的話六個候選的第 4 個是木，1.0）
+    // 規格「The rolled element stays when the target falls」：怪物的攻擊屬性對著寵物擲（五個候選擲 1 → 地），輔助階段的技能把寵物削到倒下。
+    // 普通攻擊 1000 落在主角，照用這回合擲到的地 → 主角的防禦屬性水 1.2（改對主角重擲的話六個候選的第 4 個是木，1.0）
     [Fact]
     public void The_rolled_element_stays_when_the_target_falls()
     {
         var random = new ElementRolls(0.5, 1);
-        var echo = new EquippedSkill(new SkillDefinition("monster-echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
-            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.NormalAttack, 20, 2, DamageType: null, JudgedAs: null)] }]) { Role = SkillRole.Support }, 1, 2);
+        var cut = new EquippedSkill(new SkillDefinition("cut", "斬魂", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(100, 0)])]) { Role = SkillRole.Support }, 1, 2);
         EquippedSkill[] playerSkills = [AlwaysOn("guard", 1, new DefenseElementEffect(new FixedElement(2), 0))];
 
         var outcome = WogBattle.Run(Fighter(physical: 0), Fighter(physical: 1000), playerSkills, null, random, WaterPet(1300),
-            monsterSkills: [AlwaysOn("monster-blade", 1, RandomAttack(excludeDisadvantaged: true)), echo]);
+            monsterSkills: [AlwaysOn("monster-blade", 1, RandomAttack(excludeDisadvantaged: true)), cut]);
 
-        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
-        Assert.Equal([(CombatSide.Pet, 1200, 1.2), (CombatSide.Pet, 240, 1.2), (CombatSide.Player, 240, 1.2)],
-            firstRound.Select(attack => (attack.Target, attack.Damage, attack.ElementMultiplier)));
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.Single(firstRound.OfType<PetDefeatEvent>());
+        var hit = Assert.Single(firstRound.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster);
+        Assert.Equal((CombatSide.Player, 1200, 1.2), (hit.Target, hit.Damage, hit.ElementMultiplier));
     }
 }

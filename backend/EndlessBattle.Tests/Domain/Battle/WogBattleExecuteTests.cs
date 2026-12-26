@@ -279,13 +279,14 @@ public class WogBattleExecuteTests
         Assert.Equal("high", Assert.Single(Executions(outcome)).SkillId);
     }
 
-    // 規格「The rest of the action is not thrown」：3 下的攻擊技能，第一下暴擊斬殺後，後兩下不打、戰鬥照致命一擊結束
+    // 規格「The rest of the action is still thrown」：3 下的攻擊技能，第一下暴擊斬殺後，後兩下照打、不再斬殺，戰鬥照致命一擊結束
     [Fact]
-    public void The_rest_of_the_action_is_not_thrown()
+    public void The_rest_of_the_action_is_still_thrown()
     {
         var outcome = WogBattle.Run(Player(), Monster(300), [Attack(Physical(100, hits: 3)), Execution()], new ScriptedRandom(0.5));
 
-        Assert.Single(outcome.Events.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Player);
+        Assert.Equal(3, outcome.Events.OfType<AttackEvent>().Count(attack => attack.Attacker == CombatSide.Player));
+        Assert.Single(Executions(outcome));
         Assert.Equal(CombatSide.Monster, outcome.Events.OfType<DefeatEvent>().Single().Loser);
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }

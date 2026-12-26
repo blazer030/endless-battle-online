@@ -359,15 +359,15 @@ public class MonsterEffectTargetTests
         Assert.True(AttacksBy(Round(weakened, 1), CombatSide.Pet).Single().Damage < AttacksBy(Round(plain, 1), CombatSide.Pet).Single().Damage);
     }
 
-    // 規格 skill-strikes「Armor broken on the pet does not count for a hit on the player」：3 下、每下破甲 20%；寵物與主角護甲都 100。
-    // 第一下照 100 算 600²÷700 = 514，第二下照 80 算 600²÷680 = 529、剛好打倒 1043 HP 的寵物，第三下改打主角、照主角的 100 算 514
+    // 規格 skill-strikes「Armor broken on the pet counts for the later hits on it」：3 下、每下破甲 20%；寵物與主角護甲都 100。
+    // 第一下照 100 算 600²÷700 = 514，第二下照 80 算 600²÷680 = 529、剛好打倒 1043 HP 的寵物，第三下仍打寵物、照 80 算 529
     [Fact]
-    public void Armor_broken_on_the_pet_does_not_count_for_the_hit_on_the_hero()
+    public void Armor_broken_on_the_pet_counts_for_the_rest_of_the_action()
     {
         var outcome = Run(Hero(armor: 100), Monster(at: 600), Pet(hp: 1043, armor: 100),
             [Bite(3, 100, new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, Rounds: 3))]);
 
-        Assert.Equal([(CombatSide.Pet, 514), (CombatSide.Pet, 529), (CombatSide.Player, 514)],
+        Assert.Equal([(CombatSide.Pet, 514), (CombatSide.Pet, 529), (CombatSide.Pet, 529)],
             AttacksBy(Round(outcome, 1), CombatSide.Monster).Select(hit => (hit.Target, hit.Damage)));
     }
 }

@@ -139,14 +139,16 @@ public class PetAssistTests
         Assert.Equal([100], Round(outcome, 1).OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Pet).Select(attack => attack.Damage));
     }
 
-    // 規格「The monster falls to the hero's strike」：怪物 HP 5，主角那一下打倒牠，寵物不補
+    // 規格「The monster falls to the hero's strike」：怪物 HP 5，主角那一下打倒牠，寵物照補、怪物的倒下記在補的那一下之後
     [Fact]
     public void The_monster_falls_to_the_heros_strike()
     {
         var outcome = WogBattle.Run(Hero(), Monster(healthPoints: 5), [Pounce(new PetAssistEffect(80))], null, new ScriptedRandom(0.5), Pet());
 
         Assert.Equal(CombatSide.Player, outcome.Winner);
-        Assert.DoesNotContain(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet });
+        var assist = Assert.Single(outcome.Events.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet);
+        Assert.Equal((80, 0), (assist.Damage, assist.TargetHealthPointsAfter));
+        Assert.Equal(new DefeatEvent(assist.AtSeconds, CombatSide.Monster), outcome.Events[^1]);
     }
 
     // 補的一下打倒怪物算贏：怪物 HP 50，主角那一下 10 之後寵物補 80

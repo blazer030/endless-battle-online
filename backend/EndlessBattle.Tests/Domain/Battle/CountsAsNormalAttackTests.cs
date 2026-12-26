@@ -123,15 +123,15 @@ public class CountsAsNormalAttackTests
         Assert.Equal(["attack 75", "echo FollowUp", "attack 20", "attack 75", "echo FollowUp", "attack 20", "attack 150"], AfterCast(outcome).Select(Shape));
     }
 
-    // 規格「A follow-up that fells the defender ends the action」：5 下帶標記，第二下之後的追擊打倒怪物（50 + 20 + 50 + 20 = 140）→ 第三～五下不打
+    // 規格「A follow-up that fells the defender does not end the action」：5 下帶標記，第二下之後的追擊打倒怪物（50 + 20 + 50 + 20 = 140）→ 第三～五下照打、照追擊
     [Fact]
-    public void A_follow_up_that_fells_the_defender_ends_the_action()
+    public void A_follow_up_that_fells_the_defender_does_not_end_the_action()
     {
-        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. Plain, .. Plain, .. Plain, .. Plain, .. Plain]);
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. Enumerable.Repeat(Plain, 10).SelectMany(rolls => rolls)]);
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 140), [StrikesSkill([Physical(50, 5)]), Echo()], random);
 
-        Assert.Equal(["attack 50", "echo FollowUp", "attack 20", "attack 50", "echo FollowUp", "attack 20", "DefeatEvent"], AfterCast(outcome).Select(Shape));
+        Assert.Equal([.. Enumerable.Repeat(new[] { "attack 50", "echo FollowUp", "attack 20" }, 5).SelectMany(shapes => shapes), "DefeatEvent"], AfterCast(outcome).Select(Shape));
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }
 
@@ -278,7 +278,7 @@ public class CountsAsNormalAttackTests
     }
 
     // 規格「A monster's follow-up that fells the pet does not end the action」：怪物這回合打寵物（24 HP），一筆 3 下 20 帶標記；
-    // 第一下 20、追擊 4 打倒寵物 → 記寵物倒下，第二、三下改打主角（各自也有追擊）。擲骰一律 0.5
+    // 第一下 20、追擊 4 打倒寵物 → 第二、三下（各自也有追擊）照打寵物，最後才記寵物倒下。擲骰一律 0.5
     [Fact]
     public void A_monsters_follow_up_that_fells_the_pet_does_not_end_the_action()
     {
@@ -286,9 +286,9 @@ public class CountsAsNormalAttackTests
 
         var round = FirstRound(outcome);
         var monsterHits = round.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Select(attack => (attack.Target, attack.Damage)).ToList();
-        Assert.Equal([(CombatSide.Pet, 20), (CombatSide.Pet, 4), (CombatSide.Player, 20), (CombatSide.Player, 4), (CombatSide.Player, 20), (CombatSide.Player, 4)], monsterHits);
+        Assert.Equal([(CombatSide.Pet, 20), (CombatSide.Pet, 4), (CombatSide.Pet, 20), (CombatSide.Pet, 4), (CombatSide.Pet, 20), (CombatSide.Pet, 4)], monsterHits);
         var defeat = round.FindIndex(battleEvent => battleEvent is PetDefeatEvent);
-        Assert.True(defeat > round.FindIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster, Damage: 4 }));
+        Assert.True(defeat > round.FindLastIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster }));
     }
 
     // 怪物身上整場生效的反射 100%
