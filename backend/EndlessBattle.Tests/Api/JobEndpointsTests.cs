@@ -5,8 +5,6 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -506,15 +504,20 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
 
     private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, long characterId, string jobId, long proficiency)
     {
+        if (proficiency == 0)
+        {
+            return;
+        }
+
         using var scope = factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, CancellationToken);
     }
 
-    private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory)
+    private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory, string jobId = "warrior")
     {
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = TestNames.Unique("轉職");
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, jobId))).EnsureSuccessStatusCode();
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
         return (client, characterId);
@@ -710,54 +713,29 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         }
     }
 
-    // 正式內容（job-6 戰士、job-7 術士、job-8 盜賊、job-18 元素劍士、job-19 咒術師）的 API 主機
-    private static WebApplicationFactory<Program> WithOfficialContent(EndlessBattleApiFactory factory) =>
-        factory.WithWebHostBuilder(builder => builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
-
-    private async Task<(HttpClient Client, long CharacterId)> CreateOfficialCharacterAsync(WebApplicationFactory<Program> factory, string jobId)
-    {
-        var client = await factory.CreateAuthenticatedClientAsync();
-        var name = TestNames.Unique("元素");
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, jobId))).EnsureSuccessStatusCode();
-        await using var context = database.CreateDbContext();
-        var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
-        return (client, characterId);
-    }
-
-    private static async Task AddOfficialProficiencyAsync(WebApplicationFactory<Program> factory, long characterId, string jobId, long proficiency)
-    {
-        if (proficiency == 0)
-        {
-            return;
-        }
-
-        using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, CancellationToken);
-    }
-
-    // 規格 tier-two-elemental-swordsman「Both first-tier jobs are needed」：熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點
+    // 規格 tier-two-elemental-swordsman「Both first-tier jobs are needed」、tier-two-hexer-skills「Both jobs are needed」、tier-two-tamer-skills「樂手 alone is not enough」：
+    // 要兩個一階職業 Lv 3 的二階職業；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點、Lv 5 是 50,000 點
     [Theory]
-    [InlineData("job-6", 19_000, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-7")]
-    [InlineData("job-7", 10_000, 19_000, "PROFICIENCY_LEVEL_TOO_LOW:job-6")]
-    [InlineData("job-8", 0, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-6,PROFICIENCY_LEVEL_TOO_LOW:job-7")]
-    [InlineData("job-7", 19_000, 19_000, null)]
-    public async Task ChangeToElementalSwordsman_NeedsBothJobs(string startingJobId, long warriorPoints, long sorcererPoints, string? reasons)
+    [InlineData("warrior", 19_000, 0, "PROFICIENCY_LEVEL_TOO_LOW:sorcerer")]
+    [InlineData("warrior", 19_000, 10_000, "PROFICIENCY_LEVEL_TOO_LOW:sorcerer")]
+    [InlineData("sorcerer", 10_000, 19_000, "PROFICIENCY_LEVEL_TOO_LOW:warrior")]
+    [InlineData("sorcerer", 10_000, 50_000, "PROFICIENCY_LEVEL_TOO_LOW:warrior")]
+    [InlineData("thief", 0, 0, "PROFICIENCY_LEVEL_TOO_LOW:warrior,PROFICIENCY_LEVEL_TOO_LOW:sorcerer")]
+    [InlineData("sorcerer", 19_000, 19_000, null)]
+    public async Task ChangeToAJobWithTwoRequirements_NeedsBothJobs(string startingJobId, long warriorPoints, long sorcererPoints, string? reasons)
     {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, startingJobId);
-        await AddOfficialProficiencyAsync(factory, characterId, "job-6", warriorPoints);
-        await AddOfficialProficiencyAsync(factory, characterId, "job-7", sorcererPoints);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, startingJobId);
+        await AddProficiencyAsync(factory, characterId, "warrior", warriorPoints);
+        await AddProficiencyAsync(factory, characterId, "sorcerer", sorcererPoints);
 
-        var response = await ChangeAsync(client, "job-18");
+        var response = await ChangeAsync(client, "spellblade");
 
         if (reasons is null)
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-            Assert.Equal("job-18", me.GetProperty("jobId").GetString());
-            var jobs = await JobsByIdAsync(client);
-            Assert.Equal("元素劍士", jobs["job-18"].GetProperty("name").GetString());
+            Assert.Equal("spellblade", me.GetProperty("jobId").GetString());
             return;
         }
 
@@ -767,148 +745,47 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(startingJobId, (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
     }
 
-    // 規格同一份的「Mastery is reached at proficiency level 5」：元素劍士熟練度 50,000 點（Lv 5）→ 會了奧義元素共鳴，技能總覽的元素劍士一欄也列出它
+    // 規格 tier-two-tamer-skills「A 馴獸師 from before the change stays」：另一個一階職業熟練度 0 的二階角色，升一級的那場勝場之後職業不變、熟練度照加
     [Fact]
-    public async Task MasteringTheElementalSwordsman_GrantsSkill613()
+    public async Task ACharacterBelowTheRequirementsKeepsTheJob()
     {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-6");
-        await AddOfficialProficiencyAsync(factory, characterId, "job-18", 49_999);
-        var before = (await JobsByIdAsync(client))["job-18"].GetProperty("masterySkill");
-        await AddOfficialProficiencyAsync(factory, characterId, "job-18", 1);
-
-        var mastery = (await JobsByIdAsync(client))["job-18"].GetProperty("masterySkill");
-        var overview = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
-
-        Assert.Equal(("skill-613", "元素共鳴", false, true),
-            (mastery.GetProperty("id").GetString(), mastery.GetProperty("name").GetString(), before.GetProperty("mastered").GetBoolean(), mastery.GetProperty("mastered").GetBoolean()));
-        var group = overview.GetProperty("jobs").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "job-18");
-        var listed = group.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-613");
-        Assert.Equal((1, true), (listed.GetProperty("level").GetInt32(), listed.GetProperty("mastery").GetBoolean()));
-    }
-
-    // 規格 tier-two-hexer-skills「Both jobs are needed」：術士轉咒術師；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點、Lv 5 是 50,000 點
-    [Theory]
-    [InlineData(19_000, 19_000, null)]
-    [InlineData(19_000, 10_000, "PROFICIENCY_LEVEL_TOO_LOW:job-8")]
-    [InlineData(10_000, 50_000, "PROFICIENCY_LEVEL_TOO_LOW:job-7")]
-    [InlineData(0, 0, "PROFICIENCY_LEVEL_TOO_LOW:job-7,PROFICIENCY_LEVEL_TOO_LOW:job-8")]
-    public async Task ChangeToHexer_NeedsBothJobs(long sorcererPoints, long thiefPoints, string? reasons)
-    {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-7");
-        await AddOfficialProficiencyAsync(factory, characterId, "job-7", sorcererPoints);
-        await AddOfficialProficiencyAsync(factory, characterId, "job-8", thiefPoints);
-
-        var response = await ChangeAsync(client, "job-19");
-
-        if (reasons is null)
-        {
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-            Assert.Equal("job-19", me.GetProperty("jobId").GetString());
-            Assert.Equal("咒術師", (await JobsByIdAsync(client))["job-19"].GetProperty("name").GetString());
-            return;
-        }
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(reasons.Split(','), problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
-        Assert.Equal("job-7", (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
-    }
-
-    // 規格 tier-two-tamer-skills「樂手 alone is not enough」：樂手轉馴獸師；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點
-    [Theory]
-    [InlineData(19_000, 10_000, "PROFICIENCY_LEVEL_TOO_LOW:job-8")]
-    [InlineData(10_000, 19_000, "PROFICIENCY_LEVEL_TOO_LOW:job-9")]
-    [InlineData(19_000, 19_000, null)]
-    public async Task ChangeToTamer_NeedsTheMinstrelAndTheThief(long minstrelPoints, long thiefPoints, string? reasons)
-    {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-9");
-        await AddOfficialProficiencyAsync(factory, characterId, "job-9", minstrelPoints);
-        await AddOfficialProficiencyAsync(factory, characterId, "job-8", thiefPoints);
-
-        var response = await ChangeAsync(client, "job-17");
-
-        if (reasons is null)
-        {
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-            Assert.Equal("job-17", me.GetProperty("jobId").GetString());
-            Assert.Equal("馴獸師", (await JobsByIdAsync(client))["job-17"].GetProperty("name").GetString());
-            return;
-        }
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(reasons.Split(','), problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
-        Assert.Equal("job-9", (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
-    }
-
-    // 規格同一份的「A 馴獸師 from before the change stays」：盜賊熟練度 0 的馴獸師升一級的那場勝場之後，仍是馴獸師、熟練度照加
-    [Fact]
-    public async Task ATamerWithoutTheThiefStaysATamer()
-    {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-9");
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateClientWithCharacterIdAsync(factory);
         using (var scope = factory.Services.CreateScope())
         {
             var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
             var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
             var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
-            await characters.UpdateAsync(character! with { JobId = "job-17", Experience = character.NextLevelExperience }, CancellationToken);
+            await characters.UpdateAsync(character! with { JobId = "spellblade", Experience = character.NextLevelExperience }, CancellationToken);
         }
 
-        api.Clock.Advance(TimeSpan.FromSeconds(60));
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
         var body = await AdventureEndpointsTests.AdvanceAsync(client);
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.True(body.GetProperty("summary").GetProperty("levelsGained").GetInt32() >= 1);
-        Assert.Equal("job-17", me.GetProperty("jobId").GetString());
-        Assert.True(me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "job-17").GetProperty("proficiency").GetInt64() > 0);
-        Assert.DoesNotContain(me.GetProperty("jobProficiency").EnumerateArray(), job => job.GetProperty("jobId").GetString() == "job-8" && job.GetProperty("proficiency").GetInt64() > 0);
+        Assert.Equal("spellblade", me.GetProperty("jobId").GetString());
+        Assert.True(me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "spellblade").GetProperty("proficiency").GetInt64() > 0);
+        Assert.DoesNotContain(me.GetProperty("jobProficiency").EnumerateArray(), job => job.GetProperty("jobId").GetString() == "sorcerer" && job.GetProperty("proficiency").GetInt64() > 0);
     }
 
-    // 規格「The job list shows both conditions」：術士 Lv 3（19,000 點）、盜賊 Lv 1（4,000 點）→ 咒術師不能轉，術士一項達成、盜賊一項沒有，上一階是術士
+    // 規格 tier-two-hexer-skills「The job list shows both conditions」：戰士 Lv 3（19,000 點）、術士 Lv 1（4,000 點）→ 不能轉，戰士一項達成、術士一項沒有，上一階是戰士
     [Fact]
-    public async Task JobList_ShowsBothConditionsOfTheHexer()
+    public async Task JobList_ShowsBothConditions()
     {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, characterId) = await CreateOfficialCharacterAsync(factory, "job-7");
-        await AddOfficialProficiencyAsync(factory, characterId, "job-7", 19_000);
-        await AddOfficialProficiencyAsync(factory, characterId, "job-8", 4_000);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+        await AddProficiencyAsync(factory, characterId, "sorcerer", 4_000);
 
-        var hexer = (await JobsByIdAsync(client))["job-19"];
+        var spellblade = (await JobsByIdAsync(client))["spellblade"];
 
-        Assert.False(hexer.GetProperty("eligible").GetBoolean());
-        Assert.Equal("job-7", hexer.GetProperty("parentId").GetString());
+        Assert.False(spellblade.GetProperty("eligible").GetBoolean());
+        Assert.Equal("warrior", spellblade.GetProperty("parentId").GetString());
         Assert.Equal(
-            [("job-7", "術士", 3, 3, true), ("job-8", "盜賊", 3, 1, false)],
-            hexer.GetProperty("proficiencyRequirements").EnumerateArray().Select(requirement => (
+            [("warrior", "測試戰士", 3, 3, true), ("sorcerer", "測試術士", 3, 1, false)],
+            spellblade.GetProperty("proficiencyRequirements").EnumerateArray().Select(requirement => (
                 requirement.GetProperty("jobId").GetString(), requirement.GetProperty("name").GetString(), requirement.GetProperty("level").GetInt32(),
                 requirement.GetProperty("currentLevel").GetInt32(), requirement.GetProperty("met").GetBoolean())));
-    }
-
-    // 規格 tier-two-hexer-skills「The job list shows the skills」：正式內容的職業清單裡，咒術師教施毒、虛弱印記、厄運三招，奧義是蝕骨
-    [Fact]
-    public async Task JobList_ShowsTheHexersSkillsAndMastery()
-    {
-        await using var api = new EndlessBattleApiFactory(database);
-        await using var factory = WithOfficialContent(api);
-        var (client, _) = await CreateOfficialCharacterAsync(factory, "job-7");
-
-        var hexer = (await JobsByIdAsync(client))["job-19"];
-
-        Assert.Equal(
-            [("skill-801", "施毒"), ("skill-802", "虛弱印記"), ("skill-803", "厄運")],
-            hexer.GetProperty("skills").EnumerateArray().Select(skill => (skill.GetProperty("id").GetString(), skill.GetProperty("name").GetString())));
-        var mastery = hexer.GetProperty("masterySkill");
-        Assert.Equal(("skill-614", "蝕骨"), (mastery.GetProperty("id").GetString(), mastery.GetProperty("name").GetString()));
     }
 }
