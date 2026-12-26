@@ -65,6 +65,23 @@ public static class MissionEndpoints
             Map(board.Available), Map(board.Active), Map(board.Completed), MissionRules.MaxActive, board.NextDailyReset, board.FirstDailyLevel);
     }
 
+    // 只有手邊的委託，給冒險的結算回應
+    internal static IReadOnlyList<ActiveMissionResponse> ToActiveResponse(MissionBoardView board, IGameContent content) =>
+        board.Active.Select(entry =>
+        {
+            var full = ToResponse(entry, board, content);
+            return new ActiveMissionResponse(
+                full.Id,
+                full.Title,
+                full.Daily,
+                full.Kills.Select(kill => new ActiveMissionKillResponse(kill.MonsterId, kill.MonsterName, kill.Count, kill.Progress)).ToList(),
+                full.Deliver.Select(item => new ActiveMissionDeliverResponse(item.ItemId, item.Name, item.Quantity, item.Owned)).ToList(),
+                full.DeliverPet,
+                full.RequiredSkill is { } skill ? new ActiveMissionRequiredSkillResponse(skill.SkillId, skill.Name, skill.Level, skill.Met) : null,
+                full.Ready,
+                full.ExpiresAt);
+        }).ToList();
+
     private static MissionResponse ToResponse(MissionEntry entry, MissionBoardView board, IGameContent content)
     {
         var owned = board.Owned;

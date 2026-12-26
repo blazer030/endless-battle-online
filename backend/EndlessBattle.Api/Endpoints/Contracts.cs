@@ -215,7 +215,8 @@ public sealed record AdvanceResponse(
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
     LevelUpReportResponse? LevelUp,
-    CurrentAreaStarsResponse AreaStars);
+    CurrentAreaStarsResponse AreaStars,
+    IReadOnlyList<ActiveMissionResponse> ActiveMissions);
 
 // 進冒險頁的結算：欄位同 AdvanceResponse，另外帶離開期間報告；要不要顯示摘要由前端比對 Offline.AwaySeconds 決定
 public sealed record AdventureOfflineResponse(
@@ -228,7 +229,26 @@ public sealed record AdventureOfflineResponse(
     BattleEventResponse? WaitEvent,
     OfflineReportResponse Offline,
     LevelUpReportResponse? LevelUp,
-    CurrentAreaStarsResponse AreaStars);
+    CurrentAreaStarsResponse AreaStars,
+    IReadOnlyList<ActiveMissionResponse> ActiveMissions);
+
+// 手邊的委託在請求完成後的現況，順序與數值同任務板的 Active；只帶冒險頁的掛牌用得到的欄位。Owned 是結算後背包中的持有數
+public sealed record ActiveMissionResponse(
+    string Id,
+    string Title,
+    bool Daily,
+    IReadOnlyList<ActiveMissionKillResponse> Kills,
+    IReadOnlyList<ActiveMissionDeliverResponse> Deliver,
+    MissionPetResponse? DeliverPet,
+    ActiveMissionRequiredSkillResponse? RequiredSkill,
+    bool Ready,
+    DateTimeOffset? ExpiresAt);
+
+public sealed record ActiveMissionKillResponse(string MonsterId, string MonsterName, int Count, int Progress);
+
+public sealed record ActiveMissionDeliverResponse(string ItemId, string Name, int Quantity, int Owned);
+
+public sealed record ActiveMissionRequiredSkillResponse(string SkillId, string Name, int Level, bool Met);
 
 // 請求完成後角色所在大區的星數：Selected 目前選幾星、Total 共幾顆；LiberationReady 是下一顆星的解放任務現在就能完成
 public sealed record CurrentAreaStarsResponse(int Selected, int Total, bool LiberationReady)

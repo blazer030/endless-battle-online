@@ -2391,6 +2391,41 @@ export interface components {
             accountId: number;
             username: string;
         };
+        ActiveMissionDeliverResponse: {
+            itemId: string;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            owned: number;
+        };
+        ActiveMissionKillResponse: {
+            monsterId: string;
+            monsterName: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            progress: number;
+        };
+        ActiveMissionRequiredSkillResponse: {
+            skillId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            met: boolean;
+        };
+        ActiveMissionResponse: {
+            id: string;
+            title: string;
+            daily: boolean;
+            kills: components["schemas"]["ActiveMissionKillResponse"][];
+            deliver: components["schemas"]["ActiveMissionDeliverResponse"][];
+            deliverPet: null | components["schemas"]["MissionPetResponse"];
+            requiredSkill: null | components["schemas"]["ActiveMissionRequiredSkillResponse"];
+            ready: boolean;
+            /** Format: date-time */
+            expiresAt: null | string;
+        };
         AdvanceResponse: {
             events: components["schemas"]["BattleEventResponse"][];
             summary: components["schemas"]["AdvanceSummaryResponse"];
@@ -2402,6 +2437,7 @@ export interface components {
             waitEvent: null | components["schemas"]["BattleEventResponse"];
             levelUp: null | components["schemas"]["LevelUpReportResponse"];
             areaStars: components["schemas"]["CurrentAreaStarsResponse"];
+            activeMissions: components["schemas"]["ActiveMissionResponse"][];
         };
         AdvanceSummaryResponse: {
             /** Format: int32 */
@@ -2449,6 +2485,7 @@ export interface components {
             offline: components["schemas"]["OfflineReportResponse"];
             levelUp: null | components["schemas"]["LevelUpReportResponse"];
             areaStars: components["schemas"]["CurrentAreaStarsResponse"];
+            activeMissions: components["schemas"]["ActiveMissionResponse"][];
         };
         AdventureSettingsRequest: {
             /** Format: int32 */

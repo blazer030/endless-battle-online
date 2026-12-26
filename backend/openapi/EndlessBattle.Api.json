@@ -1657,6 +1657,147 @@
           }
         }
       },
+      "ActiveMissionDeliverResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "quantity",
+          "owned"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "owned": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ActiveMissionKillResponse": {
+        "required": [
+          "monsterId",
+          "monsterName",
+          "count",
+          "progress"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "monsterName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "progress": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ActiveMissionRequiredSkillResponse": {
+        "required": [
+          "skillId",
+          "name",
+          "level",
+          "met"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "met": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ActiveMissionResponse": {
+        "required": [
+          "id",
+          "title",
+          "daily",
+          "kills",
+          "deliver",
+          "deliverPet",
+          "requiredSkill",
+          "ready",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "daily": {
+            "type": "boolean"
+          },
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveMissionKillResponse"
+            }
+          },
+          "deliver": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveMissionDeliverResponse"
+            }
+          },
+          "deliverPet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MissionPetResponse"
+              }
+            ]
+          },
+          "requiredSkill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActiveMissionRequiredSkillResponse"
+              }
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "AdvanceResponse": {
         "required": [
           "events",
@@ -1667,7 +1808,8 @@
           "waitSecondsLeft",
           "waitEvent",
           "levelUp",
-          "areaStars"
+          "areaStars",
+          "activeMissions"
         ],
         "type": "object",
         "properties": {
@@ -1722,6 +1864,12 @@
           },
           "areaStars": {
             "$ref": "#/components/schemas/CurrentAreaStarsResponse"
+          },
+          "activeMissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveMissionResponse"
+            }
           }
         }
       },
@@ -1823,7 +1971,8 @@
           "waitEvent",
           "offline",
           "levelUp",
-          "areaStars"
+          "areaStars",
+          "activeMissions"
         ],
         "type": "object",
         "properties": {
@@ -1881,6 +2030,12 @@
           },
           "areaStars": {
             "$ref": "#/components/schemas/CurrentAreaStarsResponse"
+          },
+          "activeMissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveMissionResponse"
+            }
           }
         }
       },

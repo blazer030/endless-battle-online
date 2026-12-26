@@ -4,6 +4,7 @@ using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Application.Missions;
 using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
@@ -33,7 +34,7 @@ public static class InventoryEndpoints
         });
 
         inventory.MapPost("/use", async (
-            UseItemRequest request, ClaimsPrincipal user, InventoryService service, CurrentAreaStarsReader areaStars, IGameContent content, CancellationToken cancellationToken) =>
+            UseItemRequest request, ClaimsPrincipal user, InventoryService service, CurrentAreaStarsReader areaStars, ActiveMissionsReader activeMissions, IGameContent content, CancellationToken cancellationToken) =>
         {
             var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id");
             var result = await service.UseAsync(user.GetAccountId(), inventoryId, cancellationToken);
@@ -43,7 +44,11 @@ public static class InventoryEndpoints
                 result.PetName,
                 result.LevelsGained,
                 result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null,
-                result.Settled is { } settled ? AdventureEndpoints.ToOfflineResponse(settled, await areaStars.ReadAsync(settled.Character, cancellationToken), content) : null,
+                result.Settled is { } settled ? AdventureEndpoints.ToOfflineResponse(
+                    settled,
+                    await areaStars.ReadAsync(settled.Character, cancellationToken),
+                    await activeMissions.ReadAsync(settled.Character, cancellationToken),
+                    content) : null,
                 LevelUpReportResponse.From(result.LevelUp)));
         });
 
