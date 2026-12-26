@@ -270,3 +270,106 @@ tests:
   - frontend/src/game/jobTexts.test.ts
   - frontend/src/game/skills.test.ts
 -->
+
+---
+### Requirement: Adventure settlements carry the active missions
+
+Every response that carries an adventure settlement — `POST /api/adventure/advance`, `POST /api/adventure/offline`, and the responses that embed the offline settlement — SHALL carry `activeMissions`: the character's active missions as they stand when the request has finished, in the order the mission board lists its active missions. Expired daily missions and liberation missions SHALL NOT be listed, and the list SHALL be empty when the character has no active mission. Each entry SHALL carry, with the same values the mission board reports at that moment:
+
+| Field | Value |
+| --- | --- |
+| `id`, `title`, `daily` | the mission's id, its title as the board gives it, and whether it is a daily mission |
+| `kills` | for each kill target: `monsterId`, `monsterName`, `count`, `progress` (a daily mission's targets are the ones rolled for the period) |
+| `deliver` | for each delivery item: `itemId`, `name`, `quantity`, and `owned`, the number in the bag after the settlement |
+| `deliverPet` | null, or `monsterId`, `name` and `carried` |
+| `requiredSkill` | null, or `skillId`, `name`, `level` and `met` |
+| `ready` | whether the mission can be completed now |
+| `expiresAt` | null, or for a daily mission the UTC time it stops counting |
+
+Reading the active missions SHALL NOT change any mission record.
+
+#### Scenario: Progress made in the same request is included
+
+- **WHEN** a character with an active mission asking for 5 of a monster at progress 3 advances and wins one fight against that monster
+- **THEN** the response's `activeMissions` lists that mission with `progress` 4, `count` 5 and `ready` false
+
+#### Scenario: A mission no event mentions
+
+- **WHEN** a character whose only active mission asks for 3 of a delivery item, with 3 in the bag, advances and fights a monster no mission asks for
+- **THEN** `activeMissions` lists that mission with `owned` 3, `quantity` 3 and `ready` true, and the events hold no mission progress event
+
+#### Scenario: A drop fills a delivery
+
+- **WHEN** a character with an active mission asking for 1 of an item, owning none, wins a fight that drops that item
+- **THEN** `activeMissions` reports `owned` 1 and `ready` true
+
+#### Scenario: No active mission
+
+- **WHEN** a character with no active mission enters the adventure
+- **THEN** the offline response's `activeMissions` is an empty list
+
+#### Scenario: An expired daily mission is left out
+
+- **WHEN** a character holds a daily mission accepted in an earlier period and advances after the reset
+- **THEN** `activeMissions` does not list it
+
+<!-- @trace
+source: adventure-mission-plaque
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+-->

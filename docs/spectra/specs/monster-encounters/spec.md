@@ -307,7 +307,7 @@ tests:
 ---
 ### Requirement: The battle screen shows NPC encounters
 
-The stage SHALL show the NPC's name as a plate without an HP bar, and the battle log SHALL show the NPC's name, with its message when it has one. The mission-achieved plate SHALL appear only when a progress event has `Completed` true, no delivery is required and `SkillTooLow` is false.
+The stage SHALL show the NPC's name as a plate without an HP bar, and the battle log SHALL show the NPC's name, with its message when it has one.
 
 #### Scenario: An NPC with a message
 
@@ -319,10 +319,67 @@ The stage SHALL show the NPC's name as a plate without an HP bar, and the battle
 - **WHEN** the battle log receives an NPC event named 探險者 with no message
 - **THEN** the log shows 探險者 and no empty quotation
 
-#### Scenario: A partly finished mission shows no achievement
 
-- **WHEN** a progress event fills one target with `Completed` false
-- **THEN** the stage shows no mission-achieved plate
+<!-- @trace
+source: adventure-mission-plaque
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+-->
 
 ---
 ### Requirement: The world lists the monsters of each place and sub place

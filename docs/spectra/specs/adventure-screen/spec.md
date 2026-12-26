@@ -447,7 +447,7 @@ The stage SHALL show the layered background of the current place (see "The stage
 | The fight ends | A pet still on the field leaves as "The pet leaves when the fight ends" says; it is not shown between fights. |
 | Between fights | No plate counts down to the next fight; the hero marches, as "Marching between fights" says. |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
-| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. A liberation mission whose kill targets become full shows the same ribbon with the liberation's title under that same condition: a liberation that also asks for a delivery shows no ribbon, and the location bar's liberation hint is what tells the player once the items are there too. |
+| Mission progress | Nothing on the stage itself: the mission plaque shows it (see "Mission plaque follows the fights being played"). A liberation mission whose kill targets become full shows nothing on the stage; the location bar's liberation hint and the battle log tell the player. |
 
 Before the first encounter is played, the stage SHALL show no monster and no name plate.
 
@@ -539,46 +539,64 @@ Before the first encounter is played, the stage SHALL show no monster and no nam
 
 
 <!-- @trace
-source: pet-stage-performance
-updated: 2026-12-26
+source: adventure-mission-plaque
+updated: 2026-12-27
 code:
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
-  - frontend/src/ui/adventure/AdventurePet.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
-  - frontend/src/game/monsterPose.ts
-  - frontend/src/ui/adventure/AdventurePet.css
-  - backend/EndlessBattle.Tests/Domain/Battle/ActionFinishTests.cs
-  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
   - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - docs/art/prompts/demo/AssetsJBg.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
-  - backend/balance-baseline/report.json
-  - DESIGN.md
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
-  - frontend/src/game/battleSprites.ts
-  - frontend/src/game/petPose.ts
-  - frontend/src/ui/adventure/useStageMarks.ts
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/adventure/AdventureStage.css
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
   - frontend/src/ui/adventure/AdventureStage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
-  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
-  - frontend/src/ui/stage/screenImages.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
 tests:
-  - frontend/src/game/monsterPose.test.ts
-  - frontend/src/game/petPose.test.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
   - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/battleSprites.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
 -->
 
 ---
@@ -5732,4 +5750,311 @@ tests:
   - frontend/src/ui/adventure/AdventureStage.test.tsx
   - frontend/src/game/stageModel.test.ts
   - frontend/src/game/battleSprites.test.ts
+-->
+
+---
+### Requirement: Mission plaque
+
+While the adventure screen is open and the character has at least one active mission, the screen SHALL show a mission plaque at the top right, under the settings gear. With no active mission the plaque SHALL NOT be shown at all. The missions come from `activeMissions` of the adventure settlement responses (see the `missions` capability); the screen SHALL NOT call the mission board API for it. Liberation missions SHALL NOT appear on the plaque.
+
+The collapsed plaque SHALL show a scroll icon and one thin bar per active mission, in the order of `activeMissions`, each filled by the mission's progress ratio: the sum over its kill targets of min(progress, count), plus the sum over its delivery items of min(owned, quantity), plus 1 for a carried delivery pet and 1 for a met skill requirement, divided by the sum of all counts and quantities plus 1 for each of those two conditions the mission has. A mission with nothing to count has ratio 1 when `ready` and 0 otherwise. A mission whose `ready` is true SHALL have its bar in gold, and the plaque SHALL carry a red check seal while any mission is ready.
+
+The plaque SHALL be a button. Its accessible name SHALL be "任務" followed by the number of active missions, and it SHALL expose whether the list is open. The row of active bonus timers SHALL NOT be drawn under the plaque.
+
+#### Scenario: No active mission
+
+- **WHEN** the settlement response has an empty `activeMissions`
+- **THEN** no plaque is shown
+
+#### Scenario: Bars follow progress
+
+- **WHEN** `activeMissions` holds 新人入門1 with the kill target 史萊姆 3 of 5 and 草原探險 with the kill target 該死小白 10 of 10 and `ready` true
+- **THEN** the plaque shows two bars, the first filled to 3/5 and the second full and gold, and the check seal is shown
+
+##### Example: Progress ratio
+
+| Mission | Ratio |
+| --- | --- |
+| kill 史萊姆 3 of 5 | 3 / 5 = 0.6 |
+| kill 史萊姆 5 of 5 and deliver 蜘蛛絲 owned 2 of 10 | (5 + 2) / (5 + 10) = 7 / 15 |
+| deliver 蜘蛛絲 owned 14 of 10 | min(14, 10) / 10 = 1 |
+| kill 史萊姆 5 of 5 with a skill requirement that is not met | 5 / (5 + 1) = 5 / 6 |
+| a delivery pet that is carried, nothing else | 1 / 1 = 1 |
+
+
+<!-- @trace
+source: adventure-mission-plaque
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+-->
+
+---
+### Requirement: Mission plaque list
+
+Pressing the plaque SHALL open a list under it, and pressing the plaque again SHALL close it. The list SHALL stay open while fights are played and SHALL NOT open or close by itself. The list SHALL have one row per active mission, in the order of `activeMissions`, each showing:
+
+- the mission title without a leading "[每日]", cut with an ellipsis when it does not fit, with a red dot before it when `daily` is true;
+- "n / m", where n and m are the numerator and denominator of the progress ratio of "Mission plaque";
+- the first objective — "擊敗 " and the monster name for a kill target, "交付 " and the item name for a delivery item, "交付寵物 " and the pet's name for a delivery pet, "技能 " with the skill's name and "Lv" level for a skill requirement, in that order of kinds — followed by "＋N 項" when the mission has N more objectives, a skill requirement counting as one;
+- a progress bar filled by the progress ratio;
+- when `ready` is true, a stamp: "可交" when the mission has a delivery item or a delivery pet, otherwise "達成".
+
+The rows SHALL NOT be pressable: the plaque does not report, abandon or open a mission.
+
+#### Scenario: A row in progress
+
+- **WHEN** the list is opened with 新人入門1 (kill 史萊姆 3 of 5, not daily, not ready)
+- **THEN** its row shows "新人入門1", "3 / 5", "擊敗 史萊姆", and no stamp
+
+#### Scenario: Stamps
+
+| Mission | `ready` | Stamp |
+| --- | --- | --- |
+| kill targets only | true | 達成 |
+| a delivery item, with or without kill targets | true | 可交 |
+| a delivery pet | true | 可交 |
+| any | false | none |
+
+#### Scenario: A daily mission with several objectives
+
+- **WHEN** the list is opened with the daily mission "[每日]討伐令" that has the kill targets 史萊姆 2 of 5 and 毒蜂 0 of 5 and the delivery item 蜘蛛絲 owned 1 of 3
+- **THEN** its row shows a red dot, "討伐令", "3 / 13", and "擊敗 史萊姆 ＋2 項"
+
+#### Scenario: Opening and closing
+
+- **WHEN** the player presses the plaque, a fight is played, and the player presses the plaque again
+- **THEN** the list is open after the first press and through the fight, and closed after the second press
+
+
+<!-- @trace
+source: adventure-mission-plaque
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+-->
+
+---
+### Requirement: Mission plaque follows the fights being played
+
+The plaque SHALL take the missions of the first settlement response after the screen opens as soon as it arrives. A later response's `activeMissions` SHALL replace what the plaque shows when the playback of that response's events ends. A response with no event to play SHALL be applied once every event already queued from earlier responses has been played, which is at once when nothing is queued; it SHALL NOT show progress from a fight the player has not yet seen.
+
+When a mission progress event of a mission on the plaque is played, the plaque SHALL set that mission's kill target for the event's `monsterId` to the event's `progress`, never lowering what is shown, and SHALL mark the mission ready when the event has `completed` true, `requiresDelivery` false and `skillTooLow` false. At that moment the plaque SHALL bounce once and a green "+1" SHALL float up beside it. Mission progress events of liberation missions and of missions that are not on the plaque SHALL change nothing on it.
+
+When a mission on the plaque turns from not ready to ready while the screen is open, whether through a played event or through a replacing response, the plaque SHALL flash a gold frame, and in the expanded list the row of every mission that turned ready SHALL flash with it. Missions that turn ready from events played together SHALL all flash their rows in that one flash, not only the last of them. A mission that is already ready when the plaque first shows it SHALL NOT flash.
+
+A daily mission SHALL leave the plaque once the current time reaches its `expiresAt`.
+
+#### Scenario: A response without events arrives while earlier fights are still playing
+
+- **WHEN** fights from an earlier response are still being played, and a response with no event arrives whose `activeMissions` already count a kill from a fight not yet played
+- **THEN** the plaque keeps its current numbers until the queued fights have been played, and only then takes that response's missions
+
+#### Scenario: A kill advances the plaque when it is played
+
+- **WHEN** the plaque shows 新人入門1 with 史萊姆 3 of 5, and a response arrives whose events include a mission progress event of that mission for 史萊姆 with `progress` 4, and whose `activeMissions` reports 史萊姆 4 of 5
+- **THEN** the plaque keeps showing 3 of 5 until that event is played, shows 4 of 5 with the bounce and "+1" when it is played, and still shows 4 of 5 after the playback ends
+
+#### Scenario: The last kill makes the mission ready
+
+- **WHEN** a mission progress event with `progress` 5, `required` 5, `completed` true, `requiresDelivery` false and `skillTooLow` false is played for 新人入門1
+- **THEN** its bar turns gold, the check seal shows, the gold frame flashes, and its row shows the stamp "達成"
+
+#### Scenario: Kills full but a delivery is missing
+
+- **WHEN** a mission progress event with `completed` true and `requiresDelivery` true is played
+- **THEN** the kill target shows full, the mission is not marked ready and the gold frame does not flash
+
+#### Scenario: A delivery item found during the adventure
+
+- **WHEN** the plaque shows a mission asking for 蜘蛛絲 owned 2 of 3 and not ready, and a response whose `activeMissions` reports owned 3 of 3 and `ready` true finishes playing
+- **THEN** the row shows "可交", the bar turns gold and the gold frame flashes
+
+#### Scenario: A liberation kill
+
+- **WHEN** a mission progress event whose `missionId` starts with "liberation:" is played with `completed` true
+- **THEN** nothing on the plaque changes and no ribbon or plate is shown on the stage
+
+#### Scenario: A daily mission expires
+
+- **WHEN** the plaque shows a daily mission whose `expiresAt` is 01:00 UTC and the time reaches 01:00 UTC
+- **THEN** the mission's bar and row are gone, and the plaque itself is gone when it was the only mission
+
+#### Scenario: Two missions turn ready from the same kill
+
+- **WHEN** the list is expanded and the events played together complete two missions on the plaque that count the same monster
+- **THEN** the gold frame flashes once and both missions' rows flash
+
+#### Scenario: Already ready on entry
+
+- **WHEN** the screen opens and the first response reports a mission with `ready` true
+- **THEN** its bar is gold and the seal shows, without the gold flash
+
+<!-- @trace
+source: adventure-mission-plaque
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/game/missionPlaque.ts
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - CLAUDE.md
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
 -->
