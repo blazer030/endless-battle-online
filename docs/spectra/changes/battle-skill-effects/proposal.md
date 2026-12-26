@@ -19,6 +19,7 @@
 - 怪物施放時整套左右鏡射。
 - 施放技能時腳下有光環、背景壓暗；普通攻擊沒有。
 - 表裡沒有的技能（之後新增的）用後備外觀。
+- Storybook 多一頁「技能特效」：列出全部有外觀的技能與普攻，點一招就重播，用的是遊戲同一份特效程式與分配表（使用者 2026-12-27：「可以的話可以在 storybook 那邊做看全部技能的展示」）。
 - 後端：攻擊事件多帶「這一下是哪一招技能打的」，遇敵事件多帶怪物與寵物的屬性。
 
 ## Non-Goals
@@ -46,5 +47,5 @@
 ## Impact
 
 - 後端：backend/EndlessBattle.Domain/Battle/BattleEvents.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs、backend/EndlessBattle.Api/Endpoints/Contracts.cs 與事件轉換、backend/openapi/EndlessBattle.Api.json（產生）。
-- 前端：frontend/src/api/schema.ts（產生）、frontend/src/api/adventureData.ts、frontend/src/game/battleEvents.ts、frontend/src/game/stageModel.ts；新檔 frontend/src/game/skillEffectTable.ts、frontend/src/game/skillEffects.ts、frontend/src/render/skillEffects/、frontend/src/ui/adventure/EffectLayer.tsx；frontend/src/ui/adventure/AdventureStage.tsx、frontend/src/ui/theme.css、frontend/src/motion/timings.ts。
+- 前端：frontend/src/api/schema.ts（產生）、frontend/src/api/adventureData.ts、frontend/src/game/battleEvents.ts、frontend/src/game/stageModel.ts；新檔 frontend/src/game/skillEffectTable.ts、frontend/src/game/skillEffects.ts、frontend/src/render/skillEffects/、frontend/src/ui/adventure/EffectLayer.tsx；frontend/src/ui/adventure/AdventureStage.tsx、frontend/src/ui/theme.css、frontend/src/motion/timings.ts；Storybook：frontend/.storybook/main.ts（故事檔的搜尋範圍）與新的故事檔。
 - 不影響資料庫、內容檔、admin、tools。
