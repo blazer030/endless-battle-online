@@ -116,7 +116,7 @@ The UI kit SHALL provide four tags: a level tag (a level number), a status tag (
 
 ### Requirement: Slider and progress bar
 
-The UI kit SHALL provide a slider for an integer between a minimum and a maximum in steps the caller gives. Dragging the handle, pressing the left and right arrow keys while it is focused, and pressing the "−" and "+" buttons beside it SHALL each change the value by whole steps and report the new value; the value SHALL NOT leave the range. Pressing or dragging on the track SHALL pick the whole step nearest to the pointer on the scale the handle is drawn on, so that pressing on the handle itself changes nothing, also when the step does not divide the range evenly. The slider SHALL be exposed as a slider with its minimum, maximum and current value. A disabled slider SHALL NOT change. The UI kit SHALL also provide a progress bar that shows a fraction between 0 and 1 and is not interactive.
+The UI kit SHALL provide a slider for an integer between a minimum and a maximum in steps the caller gives. Dragging the handle, pressing the left and right arrow keys while it is focused, and pressing the "−" and "+" buttons beside it SHALL each change the value by whole steps and report the new value; the value SHALL NOT leave the range. Pressing or dragging on the track SHALL pick the whole step nearest to the pointer on the scale the handle is drawn on, so that pressing on the handle of a value that lies on a step changes nothing, also when the step does not divide the range evenly; a pointer beyond the last whole step SHALL pick that last step. A value that does not lie on a step moves to the nearest step when its handle is pressed. The slider SHALL be exposed as a slider with its minimum, maximum and current value. A disabled slider SHALL NOT change. The UI kit SHALL also provide a progress bar that shows a fraction between 0 and 1 and is not interactive.
 
 #### Scenario: Stepping with the buttons and the keys
 
@@ -140,16 +140,17 @@ The UI kit SHALL provide a slider for an integer between a minimum and a maximum
 
 #### Scenario: A step that does not divide the range
 
-- **WHEN** a slider from 0 to 11 in steps of 4 is at 8
+- **WHEN** a slider from 0 to 11 in steps of 4 is pressed on its track
 - **THEN** each press in the example reports the value shown
 
 ##### Example: Presses on the track
 
-| Pointer at (fraction of the track) | Value it points at | Reported value |
-| --- | --- | --- |
-| 8 / 11, the middle of the handle | 8 | nothing is reported |
-| 5 / 11 | 5, nearest step 4 | 4 |
-| 1, the right end | 11, nearest step 12 is out of range | nothing is reported (stays 8) |
+| Value before | Pointer at (fraction of the track) | Value it points at | Reported value |
+| --- | --- | --- | --- |
+| 8 | 8 / 11, the middle of the handle | 8 | nothing is reported |
+| 8 | 5 / 11 | 5, nearest step 4 | 4 |
+| 8 | 1, the right end | 11, last whole step 8 | nothing is reported |
+| 4 | 1, the right end | 11, last whole step 8 | 8 |
 
 ### Requirement: Dialogue box
 
