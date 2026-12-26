@@ -1167,7 +1167,7 @@ describe("stageCuesFor", () => {
     expect(dropLabel({ name: "鐵礦石", quantity: 1 })).toBe("鐵礦石")
   })
 
-  it("stageCuesFor_MissionAchieved_ShowsARibbon", () => {
+  it("stageCuesFor_MissionProgress_ShowsNothingOnTheStage", () => {
     const mission = (overrides: Partial<MissionProgressEvent>): BattleEvent => ({
       type: "mission",
       missionId: "mission-1",
@@ -1182,11 +1182,8 @@ describe("stageCuesFor", () => {
       atSeconds: 2,
       ...overrides,
     })
-    expect(stageCuesFor(mission({}))).toEqual([
-      { type: "ribbon", title: "任務達成", detail: "草原清掃" },
-    ])
-    expect(stageCuesFor(mission({ requiresDelivery: true }))).toEqual([])
-    expect(stageCuesFor(mission({ skillTooLow: true }))).toEqual([])
+    expect(stageCuesFor(mission({}))).toEqual([])
+    expect(stageCuesFor(mission({ missionId: "liberation:central" }))).toEqual([])
     expect(stageCuesFor(mission({ completed: false }))).toEqual([])
   })
 })

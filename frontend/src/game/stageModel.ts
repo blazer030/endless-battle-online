@@ -1,4 +1,4 @@
-import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
+import type { BattleEvent, Drop, RestEvent, WaitEvent } from "./battleEvents"
 import {
   skillOpponent,
   strikeHit,
@@ -257,10 +257,6 @@ export const stageAfterMove = (wait: WaitEvent | null, secondsLeft: number): Sta
   }
 }
 
-// 還有其他目標、要交付或技能等級不足的任務，這個目標滿了不算達成
-const missionAchieved = (event: MissionProgressEvent) =>
-  event.completed && !event.requiresDelivery && !event.skillTooLow
-
 // 傷害數字的一行：種類決定顏色（真實傷害自己一行）；missed 是物理沒中、寫 MISS；
 // resisted 是魔法被抵抗、傷害減半
 export type DamageLine = {
@@ -282,7 +278,7 @@ export type SkillMotion = "charge" | "cast"
 export type MonsterAttackMotion = "lunge" | "cast"
 export type PetAttackMotion = "strike" | "cast"
 
-// 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
+// 新冒險頁的舞台提示：一次性的動作、數字與牌子；持續的狀態看 StageState
 // 出手的 target 是被打的位置，damage 是各份合計，null 表示全部沒中（目標不閃）；
 // 出手被暈掉時不播出手動作，暈眩牌出在被暈的那一方的位置
 // 傷害數字疊在受擊方頭上，由上到下物理、魔法；寵物的技能沒有舞台動作，只有真實傷害的數字與自己回的 HP
@@ -313,9 +309,8 @@ export type StageCue =
   | { type: "petHeal"; healthPoints: number }
   | { type: "stunned"; target: StageTarget }
   // 掉落逐一飄起（丟掉的不算，同種合併）：delayMilliseconds 是交給舞台後過多久才飄起，
-  // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成
+  // 由 stageCuesForBatch 依整批的順序決定
   | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
-  | { type: "ribbon"; title: "任務達成"; detail: string }
   // 施展技能：名字寫在施放者頭上，motion 是集氣或施法的姿勢
   | {
       type: "skill"
@@ -486,13 +481,10 @@ const eventCues = (event: BattleEvent, dominantAttackKind: AttackKind): StageCue
       return [{ type: event.type }]
     case "potion":
       return [{ type: "potion", healthPoints: event.healthPoints, manaPoints: event.manaPoints }]
-    // 掉落要照整批排先後，由 stageCuesForBatch 處理
+    // 掉落要照整批排先後，由 stageCuesForBatch 處理；任務進度由右上的掛牌顯示
     case "reward":
-      return []
     case "mission":
-      return missionAchieved(event)
-        ? [{ type: "ribbon", title: "任務達成", detail: event.title }]
-        : []
+      return []
     // 遭遇、NPC、戰敗、住宿、等下一場與寵物的登場、不動、倒下看 StageState
     case "petEnter":
     case "petIdle":

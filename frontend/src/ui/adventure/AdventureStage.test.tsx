@@ -11,7 +11,6 @@ import {
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
-  RibbonMilliseconds,
   StrikeImpactDelayMilliseconds,
 } from "../../motion/timings"
 import { useStageMarks } from "./useStageMarks"
@@ -1186,67 +1185,34 @@ describe("AdventureStage", () => {
     })
   })
 
-  describe("ribbon", () => {
-    const mission = (completed: boolean, requiresDelivery = false) =>
-      ({
-        type: "mission",
-        atSeconds: 1,
-        missionId: "mission-3",
-        title: "草原清掃",
-        monsterId: "monster-1",
-        monsterName: "史萊姆",
-        progress: completed ? 10 : 9,
-        required: 10,
-        requiresDelivery,
-        completed,
-        skillTooLow: false,
-      }) as const
+  // 任務的進度與達成由右上的掛牌顯示，解放任務也不在舞台上提示
+  it.each([
+    ["mission-3", "草原清掃"],
+    ["liberation:central", "解放中央大陸・2 星"],
+  ])("AdventureStage_ShowsNoRibbon_WhenTheMissionIsAchieved_%s", (missionId, title) => {
+    renderStage()
+    act(() => play([encounter()]))
 
-    it("AdventureStage_ShowsTheMissionRibbonForThreeSeconds_WhenAMissionIsAchieved", () => {
-      renderStage()
-      act(() => play([encounter()]))
-
-      act(() => play([mission(true)]))
-
-      const ribbon = screen.getByRole("status")
-      expect(ribbon).toHaveTextContent("任務達成")
-      expect(ribbon).toHaveTextContent("草原清掃")
-      act(() => vi.advanceTimersByTime(RibbonMilliseconds))
-      expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
-    })
-
-    // 解放任務：只有擊殺的出緞帶，還要繳交的不出
-    it.each([
-      [false, 1],
-      [true, 0],
-    ])(
-      "AdventureStage_ALiberationWithItsKillsFull_DeliveryStillNeeded_%s_ShowsRibbons_%s",
-      (requiresDelivery, ribbons) => {
-        renderStage()
-        act(() => play([encounter()]))
-
-        act(() =>
-          play([
-            {
-              ...mission(true, requiresDelivery),
-              missionId: "liberation:central",
-              title: "解放中央大陸・2 星",
-            },
-          ]),
-        )
-
-        expect(screen.queryAllByText("任務達成")).toHaveLength(ribbons)
-        expect(screen.queryAllByText("解放中央大陸・2 星")).toHaveLength(ribbons)
-      },
+    act(() =>
+      play([
+        {
+          type: "mission",
+          atSeconds: 1,
+          missionId,
+          title,
+          monsterId: "monster-1",
+          monsterName: "史萊姆",
+          progress: 10,
+          required: 10,
+          requiresDelivery: false,
+          completed: true,
+          skillTooLow: false,
+        },
+      ]),
     )
 
-    it("AdventureStage_ShowsNoRibbon_WhenTheMissionIsOnlyPartlyDone", () => {
-      renderStage()
-      act(() => play([encounter()]))
-
-      act(() => play([mission(false), mission(true, true)]))
-
-      expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
-    })
+    expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
+    expect(screen.queryByText(title)).not.toBeInTheDocument()
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 })

@@ -15,7 +15,6 @@ import {
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   PetHealMotesMilliseconds,
-  RibbonMilliseconds,
   SkillSealGlowMilliseconds,
   StandOffSealMilliseconds,
 } from "../../motion/timings"
@@ -38,8 +37,6 @@ const markMilliseconds = (cue: StageCue) => {
       return SkillSealGlowMilliseconds
     case "timeout":
       return StandOffSealMilliseconds
-    case "ribbon":
-      return RibbonMilliseconds
     case "petHeal":
       return PetHealMotesMilliseconds
     default:

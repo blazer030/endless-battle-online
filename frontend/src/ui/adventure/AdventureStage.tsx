@@ -22,7 +22,6 @@ import {
   PetBarLossMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
-  RibbonMilliseconds,
   StandOffStepMilliseconds,
   StrikeImpactDelayMilliseconds,
   ZzzCycleMilliseconds,
@@ -187,7 +186,6 @@ const durations = {
   "--adventure-stand-off-duration": `${StandOffStepMilliseconds}ms`,
   "--adventure-stand-off-return-duration": `${MarchRampMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
-  "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
   "--adventure-bed-fade-duration": `${BedFadeMilliseconds}ms`,
   "--adventure-snore-delay": `${ZzzStartMilliseconds}ms`,
   "--adventure-snore-duration": `${ZzzCycleMilliseconds}ms`,
@@ -423,14 +421,6 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
                     {text}
                   </span>
                 ))}
-              </div>
-            )
-          // 任務達成：舞台中間的紅緞帶
-          case "ribbon":
-            return (
-              <div key={id} className="adventure-ribbon" role="status">
-                <b>{cue.title}</b>
-                <small>{cue.detail}</small>
               </div>
             )
           case "timeout":
