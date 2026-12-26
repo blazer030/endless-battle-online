@@ -19,11 +19,14 @@ public static class AdminContentEndpoints
         MapRecords<EncounterRecord>(content, "encounters");
 
         // 只有遇怪列能刪除，其他種類沒有 DELETE
-        content.MapDelete("/encounters/{id}", async Task<Results<Ok<DraftStatus>, NotFound>> (
+        content.MapDelete("/encounters/{id}", async Task<Results<Ok<DraftStatus>, NotFound, Conflict<PublishRefusal>>> (
                 string id, ContentRecordService<EncounterRecord> service, CancellationToken cancellationToken) =>
-            await service.DeleteAsync(id, cancellationToken) is { Outcome: ContentWriteOutcome.Saved, Draft: { } draft }
-                ? TypedResults.Ok(draft)
-                : TypedResults.NotFound());
+            await service.DeleteAsync(id, cancellationToken) switch
+            {
+                { DraftError: { } error } => InvalidDraft(error),
+                { Outcome: ContentWriteOutcome.Saved, Draft: { } draft } => TypedResults.Ok(draft),
+                _ => TypedResults.NotFound(),
+            });
         content.MapPost("/skills/preview", async Task<Results<Ok<SkillPreview>, BadRequest<ContentFieldError>>> (
                 HttpRequest request, CancellationToken cancellationToken) =>
             {
@@ -56,7 +59,7 @@ public static class AdminContentEndpoints
                 _ => TypedResults.NotFound(),
             });
 
-        content.MapPut($"/{kind}/{{id}}", async Task<Results<Ok<DraftStatus>, BadRequest<ContentFieldError>, NotFound>> (
+        content.MapPut($"/{kind}/{{id}}", async Task<Results<Ok<DraftStatus>, BadRequest<ContentFieldError>, NotFound, Conflict<PublishRefusal>>> (
                 string id, HttpRequest request, ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
             {
                 var body = await ContentRecordBody.ReadAsync<TRecord>(request, cancellationToken);
@@ -68,6 +71,7 @@ public static class AdminContentEndpoints
                 var result = await service.UpdateAsync(id, body.Record!, cancellationToken);
                 return result switch
                 {
+                    { DraftError: { } draftError } => InvalidDraft(draftError),
                     { Outcome: ContentWriteOutcome.Saved, Draft: { } draft } => TypedResults.Ok(draft),
                     { Outcome: ContentWriteOutcome.Rejected, Error: { } error } => TypedResults.BadRequest(error),
                     _ => TypedResults.NotFound(),
@@ -75,7 +79,7 @@ public static class AdminContentEndpoints
             })
             .Accepts<TRecord>("application/json");
 
-        content.MapPost($"/{kind}", async Task<Results<Created<DraftStatus>, BadRequest<ContentFieldError>, Conflict<ContentFieldError>>> (
+        content.MapPost($"/{kind}", async Task<Results<Created<DraftStatus>, BadRequest<ContentFieldError>, Conflict<ContentFieldError>, Conflict<PublishRefusal>>> (
                 HttpRequest request, ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
             {
                 var body = await ContentRecordBody.ReadAsync<TRecord>(request, cancellationToken);
@@ -87,6 +91,7 @@ public static class AdminContentEndpoints
                 var result = await service.CreateAsync(body.Record!, cancellationToken);
                 return result switch
                 {
+                    { DraftError: { } draftError } => InvalidDraft(draftError),
                     { Outcome: ContentWriteOutcome.Saved, Draft: { } draft } => TypedResults.Created($"/admin/content/{kind}/{body.Record!.RecordId}", draft),
                     { Outcome: ContentWriteOutcome.DuplicateId, Error: { } error } => TypedResults.Conflict(error),
                     { Error: { } error } => TypedResults.BadRequest(error),

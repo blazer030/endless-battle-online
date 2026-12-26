@@ -6,10 +6,12 @@ public enum ContentWriteOutcome
     NotFound,
     DuplicateId,
     Rejected,
+    InvalidDraft,
 }
 
-// Draft 只在 Saved 時有值：寫入後的草稿檢查結果；Error 指出被拒絕的欄位
-public sealed record ContentWriteResult(ContentWriteOutcome Outcome, DraftStatus? Draft = null, ContentFieldError? Error = null);
+// Draft 只在 Saved 時有值：寫入後的草稿檢查結果；Error 指出被拒絕的欄位；
+// DraftError 只在 InvalidDraft 時有值：要讀的草稿（這一種，或存檔檢查要讀的另一種）讀不成紀錄的訊息
+public sealed record ContentWriteResult(ContentWriteOutcome Outcome, DraftStatus? Draft = null, ContentFieldError? Error = null, string? DraftError = null);
 
 // 讀取的結果；Error 有值代表草稿讀不成紀錄，是解析或載入的訊息
 public sealed record ContentListResult<TRecord>(IReadOnlyList<TRecord> Records, string? Error = null);
@@ -61,7 +63,31 @@ public sealed class ContentRecordService<TRecord>(
         return new(list.Records.FirstOrDefault(record => record.RecordId == id), list.Error);
     }
 
-    public async Task<ContentWriteResult> UpdateAsync(string id, TRecord record, CancellationToken cancellationToken)
+    public Task<ContentWriteResult> UpdateAsync(string id, TRecord record, CancellationToken cancellationToken) =>
+        RefusingUnreadableDraftAsync(() => UpdateReadableAsync(id, record, cancellationToken));
+
+    // 新紀錄加在最後；id 不得空白或與既有紀錄重複
+    public Task<ContentWriteResult> CreateAsync(TRecord record, CancellationToken cancellationToken) =>
+        RefusingUnreadableDraftAsync(() => CreateReadableAsync(record, cancellationToken));
+
+    // 只有遇怪列開放刪除，由 endpoint 決定哪些種類能用
+    public Task<ContentWriteResult> DeleteAsync(string id, CancellationToken cancellationToken) =>
+        RefusingUnreadableDraftAsync(() => DeleteReadableAsync(id, cancellationToken));
+
+    // 這一種內容或存檔檢查要讀的另一種讀不成紀錄時，都在寫檔之前就會丟，所以草稿不變
+    private static async Task<ContentWriteResult> RefusingUnreadableDraftAsync(Func<Task<ContentWriteResult>> write)
+    {
+        try
+        {
+            return await write();
+        }
+        catch (UnreadableDraftException exception)
+        {
+            return new(ContentWriteOutcome.InvalidDraft, DraftError: exception.Message);
+        }
+    }
+
+    private async Task<ContentWriteResult> UpdateReadableAsync(string id, TRecord record, CancellationToken cancellationToken)
     {
         if (record.RecordId != id)
         {
@@ -84,8 +110,7 @@ public sealed class ContentRecordService<TRecord>(
         return await SaveAsync(records, cancellationToken);
     }
 
-    // 新紀錄加在最後；id 不得空白或與既有紀錄重複
-    public async Task<ContentWriteResult> CreateAsync(TRecord record, CancellationToken cancellationToken)
+    private async Task<ContentWriteResult> CreateReadableAsync(TRecord record, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(record.RecordId))
         {
@@ -107,8 +132,7 @@ public sealed class ContentRecordService<TRecord>(
         return await SaveAsync(records, cancellationToken);
     }
 
-    // 只有遇怪列開放刪除，由 endpoint 決定哪些種類能用
-    public async Task<ContentWriteResult> DeleteAsync(string id, CancellationToken cancellationToken)
+    private async Task<ContentWriteResult> DeleteReadableAsync(string id, CancellationToken cancellationToken)
     {
         var records = (await store.ReadAsync(cancellationToken)).ToList();
         if (records.RemoveAll(existing => existing.RecordId == id) == 0)

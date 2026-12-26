@@ -78,7 +78,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -174,6 +174,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -257,7 +266,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -353,6 +362,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -436,7 +454,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -532,6 +550,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -615,7 +642,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -711,6 +738,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -794,7 +830,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -890,6 +926,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -973,7 +1018,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -1069,6 +1114,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -1152,7 +1206,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ContentFieldError"];
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -1248,6 +1302,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         post?: never;
@@ -1277,6 +1340,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
                 };
             };
         };

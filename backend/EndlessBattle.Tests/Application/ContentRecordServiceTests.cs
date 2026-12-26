@@ -40,4 +40,29 @@ public class ContentRecordServiceTests
 
         Assert.Equal((true, false, "items.json 的清單裡不可有 null：.items[0]"), (status.Exists, status.Valid, status.Error));
     }
+
+    // 規格 content-draft「Writing while the draft is unreadable is refused, not a server error」：三種寫入都回報草稿無效與訊息，不丟例外
+    [Fact]
+    public async Task 草稿讀不成紀錄時寫入回報草稿無效()
+    {
+        using var directories = new AdminContentDirectories();
+        var files = new FileContentDraftStore(directories.Official, directories.Draft);
+        var store = new CodecContentRecordStore<EncounterRecord>(files, new EncounterCodec());
+        var record = (await store.ReadAsync(CancellationToken))[0];
+        await files.WriteFilesAsync(new Dictionary<string, string> { ["encounters.json"] = """{ "encounters": [{ "placeId": "x" }] }""" }, CancellationToken);
+        var service = new ContentRecordService<EncounterRecord>(store, files, []);
+
+        var results = new[]
+        {
+            await service.UpdateAsync(record.Id, record, CancellationToken),
+            await service.CreateAsync(record, CancellationToken),
+            await service.DeleteAsync(record.Id, CancellationToken),
+        };
+
+        Assert.All(results, result =>
+        {
+            Assert.Equal(ContentWriteOutcome.InvalidDraft, result.Outcome);
+            Assert.False(string.IsNullOrEmpty(result.DraftError));
+        });
+    }
 }

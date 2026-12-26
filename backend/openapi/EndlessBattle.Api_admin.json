@@ -76,7 +76,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -172,6 +172,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -247,7 +257,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -343,6 +353,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -418,7 +438,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -514,6 +534,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -589,7 +619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -685,6 +715,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -760,7 +800,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -856,6 +896,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -931,7 +981,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -1027,6 +1077,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
@@ -1102,7 +1162,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContentFieldError"
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -1198,6 +1258,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -1228,6 +1298,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       }
