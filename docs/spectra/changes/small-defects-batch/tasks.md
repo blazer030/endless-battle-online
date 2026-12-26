@@ -30,7 +30,7 @@
 Codex 審查的發現與使用者的兩個決定（「1 一起改」「2 可以顯示訊息」）。
 
 - [ ] 6.1 讀取：草稿的值型別不對或缺欄位時也回 409。各補一條會失敗的測試——職業 `damage.stability` 寫成字串時 `GET /admin/content/jobs` 回 409 `invalidDraft`；任務缺 `title` 時 `GET /admin/content/missions` 回 409 `invalidDraft`——再修正；其他 codec 同樣的讀法一併涵蓋並回報涵蓋了哪些。不用吞掉所有例外的寫法，回應的 `error` 要有訊息
-- [ ] 6.2 寫入：草稿讀不成紀錄時，新增、修改、刪除回 409 `invalidDraft`、`error` 非空，草稿檔不變（規格差異 content-draft「Writing while the draft is unreadable is refused, not a server error」）。先寫 API 層級的失敗測試（草稿 `skills.json` 有 `element` 為 `Light` 的技能時，`PUT`、`POST`、`DELETE` 技能各回 409），再寫最小重現 [after: 6.1]
+- [ ] 6.2 寫入：草稿讀不成紀錄時，新增、修改、刪除回 409 `invalidDraft`、`error` 非空，草稿檔不變（規格差異 content-draft「Writing while the draft is unreadable is refused, not a server error」）。先寫 API 層級的失敗測試（草稿 `skills.json` 有 `element` 為 `Light` 的技能時，`PUT`、`POST` 技能各回 409；刪除只有遭遇有路由，用壞掉的 `encounters.json` 測 `DELETE` 遭遇回 409），再寫最小重現 [after: 6.1]
 - [ ] 6.3 寫入時的交叉檢查：存某一種內容要讀的另一種內容讀不成紀錄時，同樣回 409 `invalidDraft`（同一條規格差異的情境「Another kind the check reads is unreadable」：同樣的草稿下存一隻怪物回 409）；admin 的 OpenAPI 與 `admin/src/api/schema.ts` 用產生的方式更新 [after: 6.2]
 - [ ] 6.4 後台顯示：讀取或寫入得到 409 `invalidDraft` 時，畫面顯示回應的 `error` 訊息，不是「失敗：409」；清單、單筆與存檔都適用。先寫 admin 的失敗測試（清單頁收到 409 時畫面出現訊息文字）；用瀏覽器在後台實際弄壞一份草稿看過 [after: 6.3]
 - [ ] 6.5 `./scripts/check.sh` exit code 0 [after: 6.4]

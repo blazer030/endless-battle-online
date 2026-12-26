@@ -41,8 +41,14 @@ When a write (create, update or delete) has to read a draft file that holds a va
 #### Scenario: Writing the unreadable kind
 
 - **GIVEN** a draft whose `skills.json` has a skill with `element` set to `Light`
-- **WHEN** the admin updates, creates or deletes a skill
+- **WHEN** the admin updates or creates a skill
 - **THEN** each response is 409 with `reason` `invalidDraft` and a non-empty `error`, and `skills.json` in the draft is unchanged
+
+#### Scenario: Deleting from an unreadable kind
+
+- **GIVEN** a draft whose `encounters.json` holds a value an encounter record cannot represent
+- **WHEN** the admin deletes an encounter
+- **THEN** the response is 409 with `reason` `invalidDraft` and a non-empty `error`, and `encounters.json` in the draft is unchanged
 
 #### Scenario: Another kind the check reads is unreadable
 
