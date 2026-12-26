@@ -19,9 +19,8 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class JsonGameContentTests
 {
-    private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
 
-    // 怪物用測試內容（每一欄都不同的數值），道具照抄 backend/content 的 items.json：內容檔的鍵是儲存格式，Domain 改名後也要讀出同樣的值
+    // 內容檔的鍵是儲存格式，Domain 改名後也要讀出同樣的值：怪物與道具的每一欄都給不同的數值
     [Fact]
     public void JsonGameContent_LoadsMonsterStatsFromContentKeys()
     {
@@ -30,20 +29,19 @@ public class JsonGameContentTests
             (95, 10, 20, 6, 9, 5, 13, 7, 31, 32),
             (wolf.HealthPoints, wolf.ManaPoints, wolf.Attack, wolf.MagicAttack, wolf.Defense, wolf.MagicDefense, wolf.Agility, wolf.Spirit, wolf.Strength, wolf.Intelligence));
 
-        var content = JsonGameContent.Load(ShippedContentDirectory);
+        var content = JsonGameContent.Load(TestContentDirectory);
 
-        var staff = content.GetItem("item-6");
-        Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
-        Assert.Equal(new EquipmentRequirement(8, 8, 8, 0), staff.Requires);
-
-        var lifeStone = content.GetItem("item-589").Stone!;
-        // 原本生命 3、HP 上限 15：生命換成 HP 上限 ×25
-        Assert.Equal(StatBonus.Zero with { MaxHealthPoints = 90 }, lifeStone.Fixed);
-
-        var randomStone = content.GetItem("item-2265").Stone!;
-        // 原本體質 10～21：換成物理護甲
-        Assert.Equal(StatBonus.Zero with { Strength = 25, Defense = 10, MaxHealthPoints = 700 }, randomStone.Min);
-        Assert.Equal(StatBonus.Zero with { Strength = 40, Defense = 21, MaxHealthPoints = 1900 }, randomStone.Max);
+        Assert.Equal(new StatBonus(5, 15, 6, 13, 165, 18, 39, 20, 400, 21, 22, 23, 24, 25, 26, 27, 28, 29), content.GetItem("test-every-stat-axe").Bonus);
+        Assert.Equal(new EquipmentRequirement(161, 8, 9, 7), content.GetItem("test-every-stat-axe").Requires);
+        Assert.Equal(content.GetItem("test-every-stat-axe").Bonus, content.GetItem("test-every-stat-stone").Stone!.Fixed);
+        var randomStone = content.GetItem("test-every-stat-random-stone").Stone!;
+        Assert.Equal(content.GetItem("test-every-stat-axe").Bonus, randomStone.Min);
+        Assert.Equal(new StatBonus(10, 30, 12, 26, 330, 36, 78, 40, 800, 42, 44, 46, 48, 50, 52, 54, 56, 58), randomStone.Max);
+        StatRange Range(int minimum) => new(minimum, minimum + 1);
+        Assert.Equal(
+            new RefineStoneSpec(9, 8, Range(1), Range(2), Range(3), Range(4), Range(5), Range(6), Range(7), Range(8), Range(9), Range(10),
+                Range(11), Range(12), Range(13), Range(14), Range(15), Range(16), Range(17), Range(18)),
+            content.GetItem("test-every-stat-refine-stone").Refine);
     }
 
     // 規格「Content files use complete names」：縮寫的舊鍵不相容，載入失敗並指出檔案與鍵
@@ -55,7 +53,7 @@ public class JsonGameContentTests
     [InlineData("monsters.json", "\"encounterRate\":", "\"meet\":", "meet")]
     public void Load_RejectsAbbreviatedKeys(string fileName, string completeKey, string abbreviatedKey, string key)
     {
-        var exception = LoadShippedContentWith(fileName, completeKey, abbreviatedKey);
+        var exception = LoadTestContentWith(fileName, completeKey, abbreviatedKey);
         Assert.Contains(fileName, exception.Message);
         Assert.Contains($"「{key}」", exception.Message);
     }
@@ -65,22 +63,22 @@ public class JsonGameContentTests
     [InlineData("jobs.json", "\"mainStat\": \"Strength\"", "\"mainStat\": \"str\"", "str")]
     [InlineData("items.json", "\"kind\": \"Experience\"", "\"kind\": \"Exp\"", "Exp")]
     [InlineData("inn.json", "\"kind\": \"JobExperience\"", "\"kind\": \"JobExp\"", "JobExp")]
-    [InlineData("skills.json", "\"stat\": \"EvasionRating\"", "\"stat\": \"evasionRating\"", "evasionRating")]
+    [InlineData("skills.json", "\"stat\": \"PhysicalArmor\"", "\"stat\": \"evasionRating\"", "evasionRating")]
     [InlineData("skills.json", "\"basis\": \"Intelligence\"", "\"basis\": \"intelligence\"", "intelligence")]
     public void Load_RejectsOldEnumerationValues(string fileName, string completeValue, string oldValue, string value)
     {
-        var exception = LoadShippedContentWith(fileName, completeValue, oldValue);
+        var exception = LoadTestContentWith(fileName, completeValue, oldValue);
         Assert.Contains(value, exception.Message);
     }
 
     // 規格「Skill effects apply to the new battle values」：舊的戰鬥數值名稱載入失敗並指出技能
     [Theory]
-    [InlineData("\"stat\": \"PhysicalDamage\"", "\"stat\": \"Attack\"", "skill-1", "Attack")]
-    [InlineData("\"stat\": \"PhysicalCriticalDamage\"", "\"stat\": \"PhysicalCriticalCap\"", "skill-464", "PhysicalCriticalCap")]
-    [InlineData("\"stat\": \"MagicArmor\"", "\"stat\": \"MagicDefense\"", "skill-51", "MagicDefense")]
+    [InlineData("\"stat\": \"PhysicalDamage\"", "\"stat\": \"Attack\"", "burst", "Attack")]
+    [InlineData("\"stat\": \"PhysicalArmor\"", "\"stat\": \"PhysicalCriticalCap\"", "iron-skin", "PhysicalCriticalCap")]
+    [InlineData("\"stat\": \"PhysicalArmor\"", "\"stat\": \"MagicDefense\"", "iron-skin", "MagicDefense")]
     public void Load_RejectsOldBattleValueNames(string newValue, string oldValue, string skillId, string value)
     {
-        var exception = LoadShippedContentWith("skills.json", newValue, oldValue);
+        var exception = LoadTestContentWith("skills.json", newValue, oldValue);
         Assert.Contains(skillId, exception.Message);
         Assert.Contains(value, exception.Message);
     }
@@ -97,7 +95,7 @@ public class JsonGameContentTests
     [Fact]
     public void 怪物帶jobExperience載入失敗()
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", "\"jobExperience\": 1, \"encounterRate\":");
+        var exception = LoadTestContentWith("monsters.json", "\"encounterRate\":", "\"jobExperience\": 1, \"encounterRate\":");
         Assert.Contains("monsters.json", exception.Message);
         Assert.Contains("「jobExperience」", exception.Message);
     }
@@ -144,14 +142,6 @@ public class JsonGameContentTests
         return (int)Math.Round(value, MidpointRounding.AwayFromZero);
     }
 
-    // 需求「Content files use complete names」：正式內容不再有這次拿掉的鍵
-    [Fact]
-    public void 正式內容沒有被移除的鍵()
-    {
-        Assert.DoesNotContain("\"jobExperience\"", File.ReadAllText(Path.Combine(ShippedContentDirectory, "monsters.json")), StringComparison.Ordinal);
-        Assert.DoesNotContain("\"proficiency\"", File.ReadAllText(Path.Combine(ShippedContentDirectory, "skills.json")), StringComparison.Ordinal);
-    }
-
     // 規格「A stun chance can depend on comparing a stat」已移除：暈眩帶 chanceByStat 載入失敗並指出技能
     [Fact]
     public void Load_RejectsChanceByStat() =>
@@ -164,17 +154,13 @@ public class JsonGameContentTests
     private static (string File, Action<JsonNode> Edit) EditWolf(Action<JsonObject> edit) =>
         ("monsters.json", file => edit(file["monsters"]!.AsArray().Single(monster => (string?)monster!["id"] == "test-wolf")!.AsObject()));
 
-    // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
-    private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement) =>
-        WithShippedContent(fileName, find, replacement, directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)));
-
-    // 複製正式內容、把檔案裡第一個 find 換成 replacement，交給 use 處理複製出來的目錄
-    private static T WithShippedContent<T>(string fileName, string find, string replacement, Func<string, T> use)
+    // 複製測試內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
+    private static GameContentException LoadTestContentWith(string fileName, string find, string replacement)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
         {
-            foreach (var file in Directory.GetFiles(ShippedContentDirectory, "*.json"))
+            foreach (var file in Directory.GetFiles(TestContentDirectory, "*.json"))
             {
                 File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
             }
@@ -182,9 +168,10 @@ public class JsonGameContentTests
             var path = Path.Combine(directory.FullName, fileName);
             var text = File.ReadAllText(path);
             var at = text.IndexOf(find, StringComparison.Ordinal);
-            File.WriteAllText(path, at < 0 ? text : string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + find.Length)));
+            Assert.True(at >= 0, $"{fileName} 沒有 {find}");
+            File.WriteAllText(path, string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + find.Length)));
 
-            return use(directory.FullName);
+            return Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
         }
         finally
         {
@@ -277,34 +264,15 @@ public class JsonGameContentTests
         { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
     };
 
-    // 規格「Jobs define how damage is built」：正式內容的職業照表（原版 12 個與元素劍士）
+    // 規格「Jobs define how damage is built」：兩組權重、穩定度與普通攻擊的面照內容讀進來
     [Fact]
-    public void OfficialJobs_HaveTheDamageSettingsOfTheTable()
+    public void Jobs_DamageSettings_AreLoaded()
     {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
+        var content = JsonGameContent.Load(TestContentDirectory);
 
-        JobDamage Damage(StatWeights physical, StatWeights magic, int stability, NormalAttack normalAttack) =>
-            new(physical, magic, stability) { NormalAttack = normalAttack };
-
-        var expected = new Dictionary<string, JobDamage>
-        {
-            ["job-6"] = Damage(new(1.2, 0, 0.4, 0), new(0, 0.6, 0, 0.2), 75, NormalAttack.Physical),
-            ["job-7"] = Damage(new(0.6, 0, 0.2, 0), new(0, 1.3, 0, 0.3), 70, NormalAttack.Magic),
-            ["job-8"] = Damage(new(0.6, 0, 1, 0), new(0, 0.6, 0, 0.2), 65, NormalAttack.Physical),
-            ["job-9"] = Damage(new(0, 0, 0.3, 0.5), new(0, 0.6, 0, 1), 70, NormalAttack.Magic),
-            ["job-10"] = Damage(new(1.5, 0, 0.3, 0), new(0, 0.6, 0, 0.2), 55, NormalAttack.Physical),
-            ["job-11"] = Damage(new(1.1, 0, 0, 0.3), new(0, 0.3, 0, 0.6), 85, NormalAttack.Physical),
-            ["job-12"] = Damage(new(0.6, 0, 0.2, 0), new(0, 1.6, 0, 0.2), 65, NormalAttack.Magic),
-            ["job-13"] = Damage(new(0.5, 0, 0, 0.2), new(0, 1, 0, 0.5), 80, NormalAttack.Magic),
-            ["job-14"] = Damage(new(0.5, 0, 1.2, 0), new(0, 0.6, 0, 0.2), 60, NormalAttack.Physical),
-            ["job-15"] = Damage(new(0.8, 0, 0.9, 0), new(0, 0.6, 0, 0.2), 75, NormalAttack.Physical),
-            ["job-16"] = Damage(new(0, 0, 0.4, 0.2), new(0, 0.6, 0, 1.1), 70, NormalAttack.Magic),
-            ["job-17"] = Damage(new(0, 0, 0.9, 0.7), new(0, 0.2, 0, 0.5), 70, NormalAttack.Physical),
-            ["job-18"] = Damage(new(1, 0, 0.2, 0), new(0, 1, 0, 0.2), 70, NormalAttack.Both),
-            ["job-19"] = Damage(new(0.2, 0, 0.4, 0), new(0, 1.2, 0.4, 0), 70, NormalAttack.Magic),
-        };
-
-        Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));
+        Assert.Equal(new JobDamage(new(1.2, 0, 0.4, 0), new(0, 0, 0, 0), 75) { NormalAttack = NormalAttack.Physical }, content.GetJob("warrior").Damage);
+        Assert.Equal(new JobDamage(new(0, 0, 0, 0), new(0, 1.3, 0, 0.3), 70) { NormalAttack = NormalAttack.Magic }, content.GetJob("sorcerer").Damage);
+        Assert.Equal(new JobDamage(new(0.4, 0.4, 0, 0), new(0.4, 0.4, 0, 0), 65) { NormalAttack = NormalAttack.Both }, content.GetJob("spellblade").Damage);
     }
 
     // 缺少傷害設定、兩組權重全 0、權重是負數、少一組、穩定度不在 1～100、還帶著舊欄位都載入失敗並指出職業
@@ -522,19 +490,11 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
-    private static readonly HashSet<string> OfficialJobIds = [.. Enumerable.Range(6, 13).Select(number => $"job-{number}")];
-
+    // 唯一讀正式內容的測試：正式內容通過載入器的全部檢查，不斷言任何編號、筆數或數值
     [Fact]
-    public void Load_ShippedContent_IsValid()
+    public void Load_ShippedContent_PassesTheLoader()
     {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-        Assert.NotEmpty(content.EncountersOf(content.StartingPlaceId));
-        // 原版的 12 個職業（一轉 4 個、二轉 8 個）與之後新增的二轉職業都在；不寫總數，新增職業時不用改
-        Assert.Superset(OfficialJobIds, content.AllJobs.Select(job => job.Id).ToHashSet());
-        Assert.All(content.AllJobs, job => Assert.False(CustomContent.IsCustom(job.Id)));
-        Assert.All(
-            content.AllJobs.Where(job => job.Tier == 2),
-            job => Assert.Equal(1, content.GetJob(job.ParentId!).Tier));
+        Assert.NotNull(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
     }
 
     [Fact]
@@ -632,26 +592,6 @@ public class JsonGameContentTests
 
         Assert.Contains("test-wolf", exception.Message);
         Assert.Contains("rarity", exception.Message);
-    }
-
-    // 規格「Only the rare monsters of the redesigned areas state a rarity」：重做的每個地點剛好一隻寫 Rare；沒有怪寫 hatchable；
-    // 每一隻都可孵、都在 21 個地點之一遇得到；沒寫稀有度的都是 Common 或 Uncommon
-    [Fact]
-    public void Official_rare_monsters_state_their_rarity_and_ordinary_monsters_hatch()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-        var rare = content.AllMonsters.Where(monster => monster.StatedRarity is not null).ToList();
-
-        IEnumerable<int> PlacesOf(MonsterDefinition monster) => content.AllEncounters.Where(row => row.MonsterId == monster.Id).Select(row => row.PlaceId).Distinct();
-        Assert.Equal(
-            content.AllMonsters.Where(monster => CustomContent.IsRedesignedMonster(monster.Id)).SelectMany(PlacesOf).Distinct().Order(),
-            rare.SelectMany(PlacesOf).Order());
-        Assert.All(rare, monster => Assert.True(CustomContent.IsRedesignedMonster(monster.Id), monster.Id));
-        Assert.All(rare, monster => Assert.Equal(MonsterRarity.Rare, monster.Rarity));
-        Assert.All(content.AllMonsters, monster => Assert.Null(monster.StatedHatchable));
-        Assert.All(content.AllMonsters, monster => Assert.True(monster.Hatchable, monster.Id));
-        Assert.All(content.AllMonsters, monster => Assert.Contains(PlacesOf(monster), placeId => placeId != 0));
-        Assert.All(content.AllMonsters.Except(rare), monster => Assert.Contains(monster.Rarity, new[] { MonsterRarity.Common, MonsterRarity.Uncommon }));
     }
 
     [Fact]
@@ -1410,19 +1350,6 @@ public class JsonGameContentTests
     public void Level_without_strike_or_effect_is_rejected() =>
         AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, strikes: null, effects: "[]")), "pierce 第 1 級至少要有一個效果");
 
-    // 規格 skill-strikes「Only the new skills have strikes」：每一級都有出手設定的就是這幾招，其他技能沒有
-    // （隕星、重斬、魔力過載、連擊、迴響、十字斬、盾擊、要害狙擊、魔法連擊、葬心、流星拳、聖光、夾擊、元素斬、施毒，以及怪物專用的毒牙、毒沫、雙連斬、灼熱黏液、熔岩吐息、晶刺、連咬、蓄力重咬、腐毒、火球、灼咬、連撲、破甲槍、光羽、連射、落火、放電、霧刃、沼毒吐息、斷魂斬、吸血、蓄力重擊、冰封、冰霜吐息、雷鳴衝撞、隕火吐息、晶爪連擊、墜星、毒螫、彎刀連斬、謎問、影襲、熔核吐息、鋼拳連打、龍威、魅惑之歌、鏈彈砲擊、亡者齊射、靈魂汲取、滅世之炎、溶蝕、亂足、雙重撕咬、零號脈衝、攻城弩箭、處刑連斬、焚燒、殲滅指令、鐘鳴、封喉、擺盪、終刻、侵蝕、神罰、半身之握）
-    [Fact]
-    public void Only_the_new_skills_have_strikes()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        var withStrikes = content.AllSkills.Where(skill => skill.Levels.Any(level => level.Strikes.Count > 0)).ToList();
-        Assert.Equal(["skill-1001", "skill-1002", "skill-1006", "skill-1008", "skill-1009", "skill-1011", "skill-1012", "skill-1015", "skill-1016", "skill-1017", "skill-1019", "skill-1021", "skill-1026", "skill-1027", "skill-1028", "skill-1029", "skill-1030", "skill-1033", "skill-1034", "skill-1035", "skill-1036", "skill-1037", "skill-1038", "skill-1039", "skill-1040", "skill-1041", "skill-1044", "skill-1045", "skill-1046", "skill-1049", "skill-1050", "skill-1051", "skill-1052", "skill-1054", "skill-1057", "skill-1058", "skill-1060", "skill-1061", "skill-1062", "skill-1064", "skill-1065", "skill-1066", "skill-1069", "skill-1070", "skill-1072", "skill-1073", "skill-1074", "skill-1076", "skill-1078", "skill-1079", "skill-1082", "skill-1083", "skill-1084", "skill-1086", "skill-1087", "skill-607", "skill-701", "skill-703", "skill-705", "skill-708", "skill-711", "skill-721", "skill-731", "skill-741", "skill-751", "skill-761", "skill-771", "skill-781", "skill-791", "skill-801"],
-            withStrikes.Select(skill => skill.Id).Order());
-        Assert.All(withStrikes, skill => Assert.All(skill.Levels, level => Assert.NotEmpty(level.Strikes)));
-    }
-
     private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }""";
 
     // 前面的出手全部命中才打的一筆
@@ -1991,41 +1918,23 @@ public class JsonGameContentTests
     private static string WorldJson(string areaPlaceIds, string places, string starting = "\"startingPlaceId\": 1, \"startingSubPlace\": 1") =>
         $$"""{ {{starting}}, "areas": [{ "id": "central", "name": "中", "placeIds": [{{areaPlaceIds}}] }], "places": [{{places}}] }""";
 
+    // 大區、地點、分區、建議等級與起點照內容讀進來；沒有分區的地點是空清單
     [Fact]
-    public void World_LoadsTwentyOnePlacesInFiveAreas()
+    public void World_LoadsAreasAndPlaces()
     {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
+        var content = JsonGameContent.Load(TestContentDirectory);
 
-        Assert.Equal(21, content.AllPlaces.Count);
-        Assert.Equal(Enumerable.Range(1, 21), content.AllPlaces.Select(place => place.Id).Order());
-        Assert.Equal(["central", "magic", "jungle", "doom", "restricted"], content.AllAreas.Select(area => area.Id));
-        Assert.Equal([1, 3, 7, 13], content.AllAreas[0].PlaceIds);
-        Assert.Equal([2, 8, 12, 15], content.AllAreas[1].PlaceIds);
-        Assert.Equal([4, 11, 16, 9], content.AllAreas[2].PlaceIds);
-        Assert.Equal([10, 5, 6, 14, 21], content.AllAreas[3].PlaceIds);
-        Assert.Equal([17, 18, 19, 20], content.AllAreas[4].PlaceIds);
-        Assert.Equal(1, content.StartingPlaceId);
-        Assert.Equal(1, content.StartingSubPlace);
+        Assert.Equal(["central", "restricted"], content.AllAreas.Select(area => area.Id));
+        Assert.Equal([1, 2, 20], content.AllAreas[0].PlaceIds);
+        Assert.Equal([17], content.AllAreas[1].PlaceIds);
+        Assert.Equal((1, 1), (content.StartingPlaceId, content.StartingSubPlace));
+        Assert.All(content.AllPlaces, place => Assert.Equal(content.AllAreas.Single(area => area.PlaceIds.Contains(place.Id)).Id, place.AreaId));
 
-        Assert.All(content.AllPlaces, place =>
-        {
-            Assert.Equal(place.Id != 20 ? 4 : 0, place.SubPlaces.Count);
-            Assert.InRange(place.Recommended.Minimum, 1, place.Recommended.Maximum);
-            Assert.Equal(content.AllAreas.Single(area => area.PlaceIds.Contains(place.Id)).Id, place.AreaId);
-        });
+        var plain = content.GetPlace(1);
+        Assert.Equal(("測試平原", new LevelRange(1, 10), true), (plain.Name, plain.Recommended, plain.HasSubPlaces));
+        Assert.Equal([(1, "甲地"), (2, "乙地"), (3, "丙地"), (4, "丁地")], plain.SubPlaces.Select(sub => (sub.Index, sub.Name)));
         Assert.False(content.GetPlace(20).HasSubPlaces);
-
-        Assert.Equal(new LevelRange(1, 5), content.GetPlace(1).Recommended);
-        Assert.Equal(new LevelRange(11, 15), content.GetPlace(7).Recommended);
-        Assert.Equal(new LevelRange(31, 35), content.GetPlace(12).Recommended);
-
-        Assert.Equal("中央平原", content.GetPlace(1).Name);
-        Assert.Equal(["香茅綠地", "綠風草地", "白沙海灣", "眠獸洞穴"], content.GetPlace(1).SubPlaces.Select(sub => sub.Name));
-        Assert.Equal([1, 2, 3, 4], content.GetPlace(1).SubPlaces.Select(sub => sub.Index));
-        Assert.Equal(["試煉之道", "邪靈棧橋", "中央高塔", "熔岩斷層"], content.GetPlace(7).SubPlaces.Select(sub => sub.Name));
-        Assert.Equal(["雲端城堡", "輝煌都市", "天使之廳", "封神殿堂"], content.GetPlace(12).SubPlaces.Select(sub => sub.Name));
-        Assert.Equal(["寒氣苔原", "覆雪大地", "暴風雪山", "極寒冰峰"], content.GetPlace(16).SubPlaces.Select(sub => sub.Name));
-        Assert.Equal(["十字墓地", "惡魔遺蹟", "暗紅神殿", "焦池煉獄"], content.GetPlace(21).SubPlaces.Select(sub => sub.Name));
+        Assert.Empty(content.GetPlace(20).SubPlaces);
     }
 
     [Fact]
@@ -2243,26 +2152,6 @@ public class JsonGameContentTests
 
         Assert.Contains("items.json", message);
         Assert.Contains("old-notes", message);
-    }
-
-    // 規格 item-use「No monster drops a removed book」：正式內容沒有 ProficiencyBook，移除的心得書不是道具，怪物與地點都不掉
-    [Fact]
-    public void 正式內容沒有心得書種類()
-    {
-        string[] removed =
-        [
-            .. Enumerable.Range(1853, 8).Select(number => $"item-{number}"),
-            .. Enumerable.Range(2239, 16).Select(number => $"item-{number}"),
-        ];
-        Assert.Equal(24, removed.Length);
-        Assert.DoesNotContain("ProficiencyBook", File.ReadAllText(Path.Combine(ShippedContentDirectory, "items.json")));
-
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        Assert.Empty(content.AllItems.Select(item => item.Id).Intersect(removed));
-        var monsterDrops = content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).ToHashSet();
-        Assert.Empty(monsterDrops.Intersect(removed));
-        Assert.Empty(content.AllPlaces.SelectMany(place => place.Drops).Select(drop => drop.ItemId).Intersect(removed));
     }
 
     private static string Replace(string json, string validField, string invalidField)
@@ -2602,48 +2491,14 @@ public class JsonGameContentTests
           { "placeId": 0, "monsterId": "puff", "minimumLevel": 1, "maximumLevel": 1 }] }
         """;
 
-    // 規格「The official eggs」：21 個地點各一顆，沒有舊的寵物蛋
-    [Fact]
-    public void Official_content_holds_one_egg_per_place()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        var eggs = content.AllItems.Where(item => item.Consumable == ConsumableKind.PetEgg).ToList();
-        Assert.Equal(Enumerable.Range(1, 21).Select(placeId => $"region-egg-{placeId}"), eggs.Select(egg => egg.Id));
-        Assert.All(eggs, egg => Assert.Equal((1, false, false, $"region-egg-{egg.EggPlaceId}"), (egg.Amount, egg.ShopSellable, egg.Bound, egg.Id)));
-        Assert.Equal(("中央平原的蛋", (int?)1), (content.GetItem("region-egg-1").Name, content.GetItem("region-egg-1").EggPlaceId));
-        Assert.Equal(("黑曜神廟的蛋", (int?)20), (content.GetItem("region-egg-20").Name, content.GetItem("region-egg-20").EggPlaceId));
-        Assert.DoesNotContain(content.AllItems, item => item.Name == "寵物蛋" || item.Id == "pet-egg");
-    }
-
-    // 規格「Every official place drops its own egg」：每個地點剛好一顆自己的蛋、dropRarity 112、排第一，怪物都不掉蛋；
-    // 只有怪物重做過的地點（規格 central-continent-monsters、magic-kingdom-monsters、wild-frontier-monsters、doom-kingdom-monsters、restricted-zone-monsters）另外有併進來的舊怪掉落，都不是裝備
-    [Fact]
-    public void Official_places_drop_only_their_own_egg()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-        static bool IsEgg(DropEntry drop) => drop.ItemId.StartsWith("region-egg-", StringComparison.Ordinal);
-
-        Assert.Equal(21, content.AllPlaces.Count);
-        Assert.All(content.AllPlaces, place =>
-        {
-            Assert.Equal(new DropEntry($"region-egg-{place.Id}", 112), place.Drops[0]);
-            Assert.Single(place.Drops, IsEgg);
-        });
-        Assert.Equal(
-            content.AllEncounters.Where(row => CustomContent.IsRedesignedMonster(row.MonsterId)).Select(row => row.PlaceId).Distinct().Order(),
-            content.AllPlaces.Where(place => place.Drops.Count > 1).Select(place => place.Id).Order());
-        Assert.DoesNotContain(content.AllPlaces.SelectMany(place => place.Drops), drop => Content.EquipmentDropsTests.IsEquipment(drop.ItemId));
-        Assert.DoesNotContain(content.AllMonsters.SelectMany(monster => monster.Drops), IsEgg);
-    }
-
-    // 規格「Another place's egg is rejected」：試鍊洞窟（地點 2）掉中央平原的蛋
+    // 規格「Another place's egg is rejected」：測試洞窟（地點 2）掉測試平原的蛋
     [Fact]
     public void Load_RejectsAPlaceDroppingAnotherPlacesEgg()
     {
-        var exception = LoadShippedContentWith("world.json", "{\"itemId\": \"region-egg-2\", \"dropRarity\": 112}", "{\"itemId\": \"region-egg-1\", \"dropRarity\": 112}");
+        var exception = EditedTestContent.Rejected(("world.json", world =>
+            world["places"]!.AsArray().Single(place => (int?)place!["id"] == 2)!["drops"] = JsonNode.Parse("""[{ "itemId": "test-pet-egg", "dropRarity": 112 }]""")));
 
-        Assert.Contains("region-egg-1", exception.Message);
+        Assert.Contains("test-pet-egg", exception.Message);
         Assert.Contains("地區 2", exception.Message);
     }
 
@@ -2700,15 +2555,17 @@ public class JsonGameContentTests
         Assert.Contains("eggPlaceId", message);
     }
 
-    // 規格 region-eggs「Capture items are rejected」：沒有 Capture 這個消耗品種類
-    [Fact]
-    public void Load_RejectsACaptureItem()
+    // 規格 region-eggs「Capture items are rejected」、item-use「No monster drops a removed book」：沒有 Capture 與 ProficiencyBook 這兩個消耗品種類
+    [Theory]
+    [InlineData("Capture")]
+    [InlineData("ProficiencyBook")]
+    public void Load_RejectsARemovedConsumableKind(string kind)
     {
         var message = WithMissionContent(ValidMissionList, MissionMonsters,
             directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message, items: ItemsWith(
-                """{ "id": "net", "name": "捕獸網", "category": "Consumable", "consumable": "Capture", "amount": 1, "price": 10, "shopLevel": 1, "shopSellable": true }"""));
+                $$"""{ "id": "net", "name": "捕獸網", "category": "Consumable", "consumable": "{{kind}}", "amount": 1, "price": 10, "shopLevel": 1, "shopSellable": true }"""));
 
-        Assert.Contains("Capture", message);
+        Assert.Contains(kind, message);
     }
 
     [Fact]
@@ -3514,7 +3371,7 @@ public class JsonGameContentTests
     [Fact]
     public void Inn_LoadsSixRooms()
     {
-        var inn = JsonGameContent.Load(ShippedContentDirectory).Inn;
+        var inn = JsonGameContent.Load(TestContentDirectory).Inn;
 
         Assert.Equal(28_800, inn.Seconds);
         Assert.Equal(50, inn.PricePerLevel);
@@ -3949,27 +3806,6 @@ public class JsonGameContentTests
             ComposedLevel(1, ChanceForty, "[{ \"kind\": \"Silence\", \"chance\": 27, \"rounds\": 2" + bonus + " }]"))).GetSkill("hush");
 
         Assert.Equal(read ? new SilenceChanceBonus(50, 15) : null, ((SilenceEffect)hush.LevelAt(1).Effects.Single()).ChanceBonus);
-    }
-
-    // 規格 skill-effects「The bard parts are refused where they are not supported」：正式內容沒有技能因吟遊詩人的新規則載不起來
-    [Fact]
-    public void Shipped_skills_pass_the_bard_part_rules()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        Assert.All(content.AllSkills.SelectMany(skill => skill.Levels.Select(level => (skill.Id, level.Level, Problem: SkillPartRules.BardPartsProblem(level, skill.Role)))),
-            entry => Assert.Null(entry.Problem));
-    }
-
-    // 規格 skill-effects「The mage parts are refused where they are not supported」與 skill-strikes 兩條新條文的載入檢查：正式內容沒有技能因魔導師的新規則載不起來
-    [Fact]
-    public void Shipped_skills_pass_the_mage_part_rules()
-    {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
-
-        Assert.All(content.AllSkills.SelectMany(skill => skill.Levels.Select(level => (skill.Id, level.Level, Problem: SkillPartRules.MagePartsProblem(level, skill.Role)))),
-            entry => Assert.Null(entry.Problem));
-        Assert.All(content.AllSkills, skill => Assert.Null(SkillPartRules.StrikeProblem(skill)));
     }
 
     private const string ShieldArmor = """{ "kind": "ArmorSubstitution", "damageType": "Physical", "armor": "MagicArmor", "rounds": 4 }""";

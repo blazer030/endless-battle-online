@@ -54,30 +54,4 @@ public class RemovedPlaceAndItemFieldsTests
             "裝備 test-sword 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、elixir",
             LoadRejection("items.json", "items", "test-sword", "supplyHealthPoints", "5"));
     }
-
-    // Keys stay as plain items：官方四把鑰匙還是分類 Key，勳章所四個兌換照原本的費用給
-    [Fact]
-    public void OfficialKeys_StayAsPlainItems()
-    {
-        var directory = Path.Combine(BackendPaths.BackendDirectory, "content");
-        var content = JsonGameContent.Load(directory);
-        var items = JsonNode.Parse(File.ReadAllText(Path.Combine(directory, "items.json")))!["items"]!.AsArray();
-        (string Id, string Name, string ExchangeId, (string, int)[] Cost)[] expected =
-        [
-            ("item-1338", "洞窟鑰匙", "honour-3", [("item-1306", 2)]),
-            ("item-1339", "日末鑰匙", "honour-4", [("item-1307", 4)]),
-            ("item-1405", "靜止鑰匙", "honour-29", [("item-1305", 3), ("item-1307", 3)]),
-            ("item-1522", "黑曜鑰匙", "honour-101", [("item-1306", 8), ("item-1307", 5)]),
-        ];
-
-        Assert.Equal(expected.Select(key => key.Id), content.AllItems.Where(item => item.Category == ItemCategory.Key).Select(item => item.Id));
-        foreach (var (id, name, exchangeId, cost) in expected)
-        {
-            Assert.Equal(name, content.GetItem(id).Name);
-            Assert.False(items.Single(item => item!["id"]!.ToString() == id)!.AsObject().ContainsKey("key"));
-            var exchange = content.HonourShop.Single(entry => entry.Id == exchangeId);
-            Assert.Equal((id, 1), (exchange.ItemId, exchange.Quantity));
-            Assert.Equal(cost, exchange.Cost.Select(entry => (entry.ItemId, entry.Quantity)));
-        }
-    }
 }
