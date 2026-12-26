@@ -6,6 +6,7 @@ import {
   type ItemSources,
   type RefineStoneSource,
 } from "../../game/forge"
+import type { InventoryVo } from "../../game/inventory"
 import { makeItem, noSources, plainResult } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
@@ -259,4 +260,67 @@ test("RefineCard_GoesToMergeTheLowerStones", async () => {
     "aria-pressed",
     "true",
   )
+})
+
+// 從別的地方回來的重讀還沒到就動手：失敗照樣換上重讀的，成功則再讀一次（這次的才比操作新）
+const fang = (quantity: number) => forgeInventoryWith({ bag: [fangs(quantity)] })
+
+const returnWithPendingReload = async (synthesize: ForgeScreenApi["synthesize"]) => {
+  const api = createForgeApi({
+    getRecipes: vi.fn().mockResolvedValue([recipe("a", "鐵刃", {})]),
+    getInventory: vi.fn().mockResolvedValue(fang(1)),
+    synthesize,
+  })
+  const screenOf = (away: boolean) => (
+    <StageContext value={{ height: 780, scale: 1 }}>
+      <ForgeScreen
+        api={api}
+        character={smithy}
+        onCharacterChange={vi.fn()}
+        onBack={vi.fn()}
+        away={away}
+        onOpenSource={vi.fn()}
+        createLedgerBook={noAnimation}
+      />
+    </StageContext>
+  )
+  const { rerender } = render(screenOf(false))
+  await act(async () => {})
+  click("合成")
+  click("合成")
+  fireEvent.click(screen.getByRole("tab", { name: "武器" }))
+  click(/^鐵刃，/)
+  rerender(screenOf(true))
+  let arrive: (inventory: InventoryVo) => void = () => {}
+  vi.mocked(api.getInventory).mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = resolve
+    }),
+  )
+  rerender(screenOf(false))
+  click("合成", card())
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  return { api, arrive: (inventory: InventoryVo) => act(async () => arrive(inventory)) }
+}
+
+test("ForgeScreen_AFailedActionKeepsTheReloadAfterReturning", async () => {
+  const { arrive } = await returnWithPendingReload(vi.fn().mockRejectedValue(new Error("offline")))
+
+  await arrive(fang(2))
+
+  expect(screen.getByText("2/1")).toBeInTheDocument()
+})
+
+test("ForgeScreen_ASuccessfulActionReadsAgainInsteadOfTheOlderReload", async () => {
+  const { api, arrive } = await returnWithPendingReload(
+    vi.fn().mockResolvedValue({ successes: 1, attempts: 1, cost: 1000, inventory: fang(3) }),
+  )
+  vi.mocked(api.getInventory).mockResolvedValue(fang(4))
+
+  await arrive(fang(2))
+
+  expect(screen.queryByText("2/1")).not.toBeInTheDocument()
+  expect(screen.getByText("4/1")).toBeInTheDocument()
 })

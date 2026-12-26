@@ -125,6 +125,35 @@ test("ForgeSource_BackFromTheShopShowsTheSameCardWithTheNewCount", async () => {
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
 })
 
+// 缺陷：回來馬上合成而請求失敗時，重讀不能作廢，否則持有數停在買之前
+test("ForgeSource_AFailedSynthesisRightAfterTheShopStillShowsTheNewCount", async () => {
+  const api = createApi({
+    getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({ bag: [fangInBag] })),
+    synthesize: vi.fn().mockRejectedValue(new Error("offline")),
+  })
+  await openCard(api)
+  await press("Lv 6", card())
+  const bought = forgeInventoryWith({ bag: [{ ...fangInBag, quantity: 2 }] })
+  vi.mocked(api.buy).mockResolvedValue(bought)
+  await press(/^購買/)
+  await settle(1000)
+  let arrive = () => {}
+  vi.mocked(api.getInventory).mockReturnValue(
+    new Promise((resolve) => {
+      arrive = () => resolve(bought)
+    }),
+  )
+
+  await press("鐵舖")
+  await press("合成", card())
+  expect(api.synthesize).toHaveBeenCalledTimes(1)
+  await settle(1000)
+  arrive()
+  await settle()
+
+  expect(screen.getByText("2/1")).toBeInTheDocument()
+})
+
 // 規格「Closing the map without moving」
 test("ForgeSource_ClosingTheMapReturnsToTheCardWithoutAdventureRequests", async () => {
   const api = createApi()

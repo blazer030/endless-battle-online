@@ -131,13 +131,12 @@ export const ForgeScreen = ({
   const swiped = useRef(false)
   const data = load !== null && load !== "failed" ? load : null
   const feedback = useActionFeedback()
-  // 送出過幾次操作：從別的地方回來重讀時，用來判斷讀到的是不是已經舊了
-  const actions = useRef(0)
+  // 成功過幾次操作：從別的地方回來重讀時，用來判斷讀到的是不是已經舊了
+  const completedActions = useRef(0)
   const [failure, setFailure] = useState<string | null>(null)
 
   // 等待層收掉後：成功換成回傳的背包，失敗跳失敗彈窗（卡片照舊）
   const perform: ForgeAction = async (send, inventoryOf, bagCategory) => {
-    actions.current += 1
     const outcome = await feedback.run(send)
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
@@ -145,6 +144,7 @@ export const ForgeScreen = ({
       if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter(api, changeCharacter)
       return null
     }
+    completedActions.current += 1
     const inventory = inventoryOf(outcome.value)
     setLoad((current) =>
       current === null || current === "failed" ? current : { ...current, inventory },
@@ -205,18 +205,18 @@ export const ForgeScreen = ({
     }
     if (!hasLeft.current) return
     let isCurrent = true
-    const startedAt = actions.current
-    Promise.all([api.getMyCharacter(), api.getInventory()]).then(
-      ([character, inventory]) => {
-        // 回來後已經動過手的，那次的結果比較新
-        if (!isCurrent || character === null || actions.current !== startedAt) return
-        setLoad((current) =>
-          current === null || current === "failed" ? current : { ...current, character, inventory },
-        )
-        onCharacterChange(character)
-      },
-      () => undefined,
-    )
+    const reload = async (): Promise<void> => {
+      const completed = completedActions.current
+      const [character, inventory] = await Promise.all([api.getMyCharacter(), api.getInventory()])
+      if (!isCurrent || character === null) return
+      // 讀取期間有操作成功，讀到的可能比它舊：再讀一次；操作失敗的不影響
+      if (completedActions.current !== completed) return reload()
+      setLoad((current) =>
+        current === null || current === "failed" ? current : { ...current, character, inventory },
+      )
+      onCharacterChange(character)
+    }
+    reload().catch(() => undefined)
     return () => {
       isCurrent = false
     }
