@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Skills;
@@ -145,5 +146,24 @@ public class SkillActivationRateTests
         var caster = new SkillCaster(Combatant(), skills) { OpponentSkillActivationChance = () => 0.5 };
 
         Assert.Equal(expectedCasts, caster.CastBeforeAttack(1000, 100, new ScriptedRandom(roll)).Count);
+    }
+
+    // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
+    // 只有發動率取代機率（測試內容）。測試亡靈的爆氣（發動率 10）是輔助技能，換成連擊、發動率 25 的測試爆氣刃是攻擊技能
+    [Fact]
+    public void Monster_and_weapon_skills_take_the_role_of_the_skill_they_name()
+    {
+        var content = EditedTestContent.Load(("items.json", file =>
+            file["items"]!.AsArray().Single(item => (string?)item!["id"] == "test-burst-blade")!["weaponSkill"] = new JsonObject { ["skillId"] = "combo", ["level"] = 2, ["rate"] = 25 }));
+        var monsterSkill = Assert.Single(content.GetMonster("test-wraith").Skills);
+        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], content.GetItem("test-burst-blade").WeaponSkill, content.GetSkill));
+
+        foreach (var (equipped, role, rate) in new[] { (monsterSkill, SkillRole.Support, 10), (weaponSkill, SkillRole.Attack, 25) })
+        {
+            var named = content.GetSkill(equipped.Skill.Id);
+            Assert.Equal((role, role), (named.Role, equipped.Skill.Role));
+            Assert.Equal(named.Levels.Select(level => level.Cooldown), equipped.Skill.Levels.Select(level => level.Cooldown));
+            Assert.All(equipped.Skill.Levels, level => Assert.Equal(rate, level.Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent));
+        }
     }
 }

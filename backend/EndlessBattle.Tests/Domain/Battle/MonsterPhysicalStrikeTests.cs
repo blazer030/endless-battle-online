@@ -3,11 +3,11 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
-namespace EndlessBattle.Tests.Content;
+namespace EndlessBattle.Tests.Domain.Battle;
 
 // 規格 wild-frontier-monsters「Monster skills can drain, stun with a physical strike and strike three times」：
 // 三種怪物還沒用過的寫法，內容由測試自己組（測試寒狼帶一招只有一種出手的技能），由怪物施放
-public class WildFrontierSkillPartsTests
+public class MonsterPhysicalStrikeTests
 {
     private const string Drain = """{"source": "PhysicalDamage", "percent": 120, "damageType": "Physical", "onHit": [{"kind": "Restore", "resource": "HitPoints", "percentOfDamage": 30, "rounds": 0}]}""";
 

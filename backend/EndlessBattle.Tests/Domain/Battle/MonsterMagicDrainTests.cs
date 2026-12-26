@@ -3,11 +3,11 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
-namespace EndlessBattle.Tests.Content;
+namespace EndlessBattle.Tests.Domain.Battle;
 
 // 規格 doom-kingdom-monsters「A monster's magic strike can drain」：魔法出手回復造成傷害一部分的 HP（魔法必中，被魔法抵抗減半時照減半後的傷害算），
 // 內容由測試自己組（測試寒狼帶一招只有這種出手的技能），由怪物施放
-public class DoomKingdomSkillPartsTests
+public class MonsterMagicDrainTests
 {
     private static IReadOnlyList<EquippedSkill> WolfSkills() => EditedTestContent.Load(
         ("skills.json", content => content["skills"]!.AsArray().Add(JsonNode.Parse("""
