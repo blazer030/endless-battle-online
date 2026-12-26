@@ -9,7 +9,6 @@ using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Rest;
-using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
@@ -300,18 +299,18 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 規格 item-use「A large stone box grants two stones」：大魔石寶箱抽出兩顆不重複的魔石，依抽出順序各一項；
-    // 抽取本身由 Domain 測，這裡用正式內容測回應怎麼組（同一種合併、加總數量）
+    // 抽取本身由 Domain 測，這裡測回應怎麼組（同一種合併、加總數量）
     [Fact]
     public void Obtained_ListsEachDrawnItemInOrder()
     {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var content = TestGameContent.Instance;
 
-        var obtained = InventoryEndpoints.ToObtained(["item-573", "item-568"], content);
+        var obtained = InventoryEndpoints.ToObtained(["test-random-stone", "test-stone"], content);
 
         Assert.Equal(
-            [("item-573", "魔力魔石LV1", ItemCategory.Stone, 1), ("item-568", "傷害魔石LV1", ItemCategory.Stone, 1)],
+            [("test-random-stone", "測試隨機魔石", ItemCategory.Stone, 1), ("test-stone", "測試攻擊魔石", ItemCategory.Stone, 1)],
             obtained.Select(item => (item.ItemId, item.Name, item.Category, item.Quantity)));
-        var merged = Assert.Single(InventoryEndpoints.ToObtained(["item-568", "item-568"], content));
+        var merged = Assert.Single(InventoryEndpoints.ToObtained(["test-stone", "test-stone"], content));
         Assert.Equal(2, merged.Quantity);
     }
 

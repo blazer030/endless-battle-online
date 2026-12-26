@@ -9,10 +9,10 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
 
-// 規格 honour「Exchange details in the listing」的 details 表：用正式內容轉成回應
+// 規格 honour「Exchange details in the listing」的 details 表：範例內容轉成回應
 public class HonourResponseTests
 {
-    private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+    private static readonly JsonGameContent Content = HonourExampleContent.Instance;
 
     private static HonourExchangeResponse Respond(string exchangeId, params HonourRequirement[] requirements)
     {
@@ -24,7 +24,7 @@ public class HonourResponseTests
     [Fact]
     public void Weapon_HasBonusRequirementsHolesAndRefine()
     {
-        var response = Respond("honour-9", new HonourRequirement(BaseStat.Strength, 145, true));
+        var response = Respond(HonourExampleContent.Hammer, new HonourRequirement(BaseStat.Strength, 145, true));
 
         Assert.Null(response.Mercenary);
         var item = response.Item!;
@@ -33,11 +33,11 @@ public class HonourResponseTests
         Assert.Equal([new HonourRequirementResponse("strength", 145, true)], item.Requirements);
     }
 
-    // 規格 honour「Weapon requirement not met」：刺心者的分類、孔數、精鍊上限、綁定與未達到的需求
+    // 規格 honour「Weapon requirement not met」：武器的分類、孔數、精鍊上限、綁定與未達到的需求
     [Fact]
-    public void HeartPiercer_IsABoundWeaponWithAnUnmetRequirement()
+    public void BoundWeapon_WithAnUnmetRequirement()
     {
-        var item = Respond("honour-11", new HonourRequirement(BaseStat.Strength, 435, false)).Item!;
+        var item = Respond(HonourExampleContent.Dagger, new HonourRequirement(BaseStat.Strength, 435, false)).Item!;
 
         Assert.Equal((ItemCategory.Weapon, 2, 4, true), (item.Category, item.Holes, item.RefineMax, item.Bound));
         Assert.Equal([new HonourRequirementResponse("strength", 435, false)], item.Requirements);
@@ -46,9 +46,9 @@ public class HonourResponseTests
     [Fact]
     public void Supply_HasSupplyHealthPoints()
     {
-        var item = Respond("honour-133").Item!;
+        var item = Respond(HonourExampleContent.Supply).Item!;
 
-        Assert.Equal((ItemCategory.Consumable, ConsumableKind.Supply, 90000, 10), (item.Category, item.Consumable, item.SupplyHealthPoints, Respond("honour-133").Quantity));
+        Assert.Equal((ItemCategory.Consumable, ConsumableKind.Supply, 90000, 10), (item.Category, item.Consumable, item.SupplyHealthPoints, Respond(HonourExampleContent.Supply).Quantity));
         Assert.Empty(item.Requirements);
         Assert.Null(item.Elixir);
     }
@@ -56,7 +56,7 @@ public class HonourResponseTests
     [Fact]
     public void Key_HasNoPlaceOrSeconds()
     {
-        var item = Respond("honour-29").Item!;
+        var item = Respond(HonourExampleContent.Key).Item!;
 
         Assert.Equal((ItemCategory.Key, true), (item.Category, item.Bound));
         Assert.False(JsonSerializer.SerializeToElement(item, JsonSerializerOptions.Web).TryGetProperty("key", out _));
@@ -65,8 +65,7 @@ public class HonourResponseTests
     [Fact]
     public void Elixir_HasKindMultiplierAndSeconds()
     {
-        var exchange = Content.HonourShop.First(entry => entry.ItemId is { } id && Content.GetItem(id).Consumable == ConsumableKind.Elixir);
-        var item = Respond(exchange.Id).Item!;
+        var item = Respond(HonourExampleContent.Elixir).Item!;
 
         Assert.Equal(new HonourElixirResponse(BuffKind.Attack, 1.05, 7200), item.Elixir);
     }
@@ -74,7 +73,7 @@ public class HonourResponseTests
     [Fact]
     public void Mercenary_HasContractTerms()
     {
-        var response = Respond("honour-1");
+        var response = Respond(HonourExampleContent.Mercenary);
 
         Assert.Null(response.Item);
         Assert.Equal(new HonourMercenaryResponse(900, 70, 70, 100, 2), response.Mercenary);
