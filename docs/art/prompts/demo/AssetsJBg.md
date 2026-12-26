@@ -611,6 +611,22 @@ Interior wall of a royal honour hall in a cozy fantasy town, warm cream stone wa
 Interior wall of a cozy medieval fantasy adventurers guild hall, timber beams and warm plaster wall, a lantern on the side, wooden floor at the very bottom, warm evening light, plenty of empty wall space in the middle hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, no people, no text
 ```
 
+## 神殿祭壇・直式（現用，新 UI）
+
+- 素材：`/_blob/dd4decd3ee49935bd642375088df351a`（941×1672；「EBO 設計」畫布是 `6ef9d28714299de3848b200e1e3c1a52`）
+- 產圖：Codex，2026-12-26，比例 9:16，思考程度 low
+- 參考圖：圖 1 原本的橫式神殿背景（同一個地點），圖 2 新 UI 頁面的背景，只給畫風
+- 原因：神殿頁改成新 UI，轉職與轉生都在這裡，需要直式背景。遊戲還沒換，舊的橫式背景仍在用。
+
+```text
+A portrait (9:16, vertical) background painting for a cozy medieval fantasy RPG: the inside of a small star temple.
+Image 1 is the existing painting of this same temple in landscape format. Paint the SAME place again as a portrait composition: the same warm-grey stone walls, the same tall pointed arched window with the round moon in it and pale blue moonlight, the same round marble altar with steps and the glowing pale-blue eight-pointed crystal star floating above it, the same hanging off-white banners with a dark compass star, the same candles.
+Image 2 shows the painting style to match: hand-drawn dark ink outlines with soft warm watercolor washes, visible paper grain, storybook feeling, soft and calm amount of detail. Make the stone smoother and simpler than in image 1: fewer cracks, no torn cloth edges, the banners are neat and whole.
+Composition, seen straight on at eye level: the arched window with the moon stands right of the center, its center at about 62% of the picture width, and fills roughly from 6% to 50% of the picture height. The altar with the floating crystal star is under it, from about 45% to 68% of the height. One banner hangs on the right wall near the edge and one on the left wall. Candle groups stand on low stone ledges on both sides. The bottom third is a simple stone floor with the round altar steps.
+The left third and the bottom third stay calm and uncluttered, because a character and a dialogue box will be placed there.
+Light: cool moonlight from the window and the crystal, warm candle light at the sides, not too dark, slightly muted colors so that text panels on top stay readable. No people, no animals, no readable letters, no numbers, no logo, no border, no picture frame around the image. The painting fills the whole canvas to the edges.
+```
+
 ## 任務板佈告欄牆（現用，新 UI）
 
 - 素材：`/_blob/c59a947b77ab97c015251ededd9d6d85`（941×1672）
