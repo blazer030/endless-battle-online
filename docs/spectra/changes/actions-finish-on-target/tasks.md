@@ -15,7 +15,7 @@ TDD：一次一個測試；結構性與行為性分開 commit。測試用假資�
 
 ## 3. 追加出手、斬殺、其他出手
 
-- [ ] 3.1 追加出手：打倒對象後剩下的幾下照打、每下命中照樣追加、不換人。skill-strikes「A strike entry can count as a normal attack」改寫的三個情境通過。 [after: 2.1]
+- [ ] 3.1 追加出手：打倒對象後剩下的幾下照打、每下命中照樣追加、不換人。skill-strikes「A strike entry can count as a normal attack」改寫的三個情境通過；skill-strikes「Skills can follow the caster's normal attack」（對象倒下也追加）、「Strike entries can carry effects on hit」的情境 Armor broken on the pet counts for the later hits on it、skill-effects「Element effects can roll a random element each round」改寫的情境一併通過。 [after: 2.1]
 - [ ] 3.2 斬殺後同一行動剩下的幾下照打、不再斬殺。skill-effects「Executing a weakened opponent on a critical hit」的情境 The rest of the action is still thrown 通過。 [after: 1.1]
 - [ ] 3.3 design「對象倒下後整次行動照打，包含追加出手與寵物補一下」的其餘兩種：主角攻擊技能的寵物補一下在怪物已倒下時照補（skill-effects「The pet strikes along with an attack skill」的情境 The monster falls to the hero's strike）；攻擊技能前置效果就打倒對手時出手清單照打；延遲出手落下時對象中途倒下，正在落下的那一份照打完、其他份照舊（skill-strikes「A level's strikes can be delayed」改寫的條文與情境 A monster's landing that fells the pet）。各一條測試。 [after: 3.1]
 
