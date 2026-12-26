@@ -34,11 +34,8 @@ public class HonourServiceTests
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    // 預設職業是測試內容的 warrior；用正式內容的測試要給正式內容裡有的職業（job-6 戰士）
-    private async Task<Character> AddCharacterAsync(string jobId = "warrior") =>
-        await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = jobId }, CancellationToken);
-
-    private const string OfficialWarrior = "job-6";
+    private async Task<Character> AddCharacterAsync() =>
+        await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch), CancellationToken);
 
     private Task<long> GiveAsync(Character character, string itemId, int quantity) =>
         inventory.AddAsync(character.Id, TestItems.Entry(0, itemId, quantity), CancellationToken);
@@ -61,54 +58,54 @@ public class HonourServiceTests
         Assert.Equal([2, 0], overview.Medals.Values);
     }
 
-    private HonourService RealService(InMemoryEquipmentRepository? equipment = null, InMemoryJobProficiencyRepository? proficiencies = null) => new(
+    private HonourService ExampleService(InMemoryEquipmentRepository? equipment = null, InMemoryJobProficiencyRepository? proficiencies = null) => new(
         characters,
         inventory,
         equipment ?? new InMemoryEquipmentRepository(inventory),
         proficiencies ?? new InMemoryJobProficiencyRepository(),
         mercenaries,
-        JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")),
+        HonourExampleContent.Instance,
         new FakeClock(Now),
         new InMemoryUnitOfWork(characters, inventory, mercenaries));
 
-    // 規格 honour「Listing with medals in the bag」的 affordability 表（正式內容）
+    // 規格 honour「Listing with medals in the bag」的 affordability 表
     [Fact]
-    public async Task Get_RealAffordability()
+    public async Task Get_Affordability()
     {
-        var character = await AddCharacterAsync(OfficialWarrior);
-        await GiveAsync(character, "item-1304", 14);
-        await GiveAsync(character, "item-1305", 6);
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-medal-a", 14);
+        await GiveAsync(character, "test-medal-b", 6);
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await ExampleService().GetAsync(AccountId, CancellationToken);
 
         Assert.Equal([14, 6, 0, 0, 0], overview.Medals.Values);
         var affordable = overview.Offers.ToDictionary(offer => offer.Exchange.Id, offer => offer.Affordable);
         Assert.Equal(
             [true, true, false, false],
-            new[] { "honour-9", "honour-12", "honour-1", "honour-142" }.Select(id => affordable[id]));
+            new[] { HonourExampleContent.Hammer, HonourExampleContent.Spear, HonourExampleContent.Mercenary, HonourExampleContent.EveryMedal }.Select(id => affordable[id]));
     }
 
-    // 規格 honour「Exchange refusals」的 refusals 表（正式內容）：honour-10 只有大陸 4 枚；honour-9 遇到武器格滿
+    // 規格 honour「Exchange refusals」的 refusals 表：花勳章甲 5 的只有 4 枚；花 2 的遇到武器格滿
     [Fact]
-    public async Task Exchange_RealRefusals()
+    public async Task Exchange_Refusals()
     {
-        var character = await AddCharacterAsync(OfficialWarrior);
-        await GiveAsync(character, "item-1304", 4);
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-medal-a", 4);
 
         var missing = await Assert.ThrowsAsync<InputValidationException>(
-            () => RealService().ExchangeAsync(AccountId, "honour-10", CancellationToken));
+            () => ExampleService().ExchangeAsync(AccountId, HonourExampleContent.Axe, CancellationToken));
 
         Assert.Equal(["MEDALS_MISSING"], missing.Reasons);
         for (var weapon = 0; weapon < 15; weapon++)
         {
-            await GiveAsync(character, "item-1384", 1);
+            await GiveAsync(character, "example-hammer", 1);
         }
 
         var full = await Assert.ThrowsAsync<InputValidationException>(
-            () => RealService().ExchangeAsync(AccountId, "honour-9", CancellationToken));
+            () => ExampleService().ExchangeAsync(AccountId, HonourExampleContent.Hammer, CancellationToken));
 
         Assert.Equal(["BAG_FULL"], full.Reasons);
-        Assert.Equal(4, Assert.Single(await BagAsync(character), entry => entry.ItemId == "item-1304").Quantity);
+        Assert.Equal(4, Assert.Single(await BagAsync(character), entry => entry.ItemId == "test-medal-a").Quantity);
     }
 
     // 規格 honour「Weapon requirement not met」：需求比對裸點（力 300）；沒有需求的不列
@@ -118,44 +115,42 @@ public class HonourServiceTests
         await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
             {
-                JobId = OfficialWarrior,
                 Base = new BaseStats(Strength: 300, Intelligence: 12, Agility: 12, Spirit: 10),
             },
             CancellationToken);
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await ExampleService().GetAsync(AccountId, CancellationToken);
 
         var offers = overview.Offers.ToDictionary(offer => offer.Exchange.Id);
-        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, false)], offers["honour-11"].Requirements);
-        Assert.Equal([new HonourRequirement(BaseStat.Strength, 145, true)], offers["honour-9"].Requirements);
-        Assert.Empty(offers["honour-133"].Requirements);
-        Assert.Empty(offers["honour-1"].Requirements);
+        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, false)], offers[HonourExampleContent.Dagger].Requirements);
+        Assert.Equal([new HonourRequirement(BaseStat.Strength, 145, true)], offers[HonourExampleContent.Hammer].Requirements);
+        Assert.Empty(offers[HonourExampleContent.Supply].Requirements);
+        Assert.Empty(offers[HonourExampleContent.Mercenary].Requirements);
     }
 
     // 規格 job-bonuses「Equipping requires the item to be active afterwards」：兌換清單的需求跟穿裝備同一個檢查，算進身上其他有效裝備；
-    // 裸點力量 400＋疾風指輪精鍊出的力量 35＝435，honour-11（需求力量 435）合格
+    // 裸點力量 400＋戒指精鍊出的力量 35＝435，需求力量 435 的武器合格
     [Fact]
     public async Task Get_RequirementCountsOtherEquipment()
     {
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
             {
-                JobId = OfficialWarrior,
                 Base = new BaseStats(Strength: 400, Intelligence: 12, Agility: 12, Spirit: 10),
             },
             CancellationToken);
         var ring = await inventory.AddAsync(
-            character.Id, TestItems.Entry(0, "item-188") with { RefineLevel = 1, RefineBonus = StatBonus.Zero with { Strength = 35 } }, CancellationToken);
+            character.Id, TestItems.Entry(0, "test-agile-ring") with { RefineLevel = 1, RefineBonus = StatBonus.Zero with { Strength = 35 } }, CancellationToken);
         var equipment = new InMemoryEquipmentRepository(inventory);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Accessory, ring, null, CancellationToken);
 
-        var overview = await RealService(equipment).GetAsync(AccountId, CancellationToken);
+        var overview = await ExampleService(equipment).GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, true)], overview.Offers.Single(offer => offer.Exchange.Id == "honour-11").Requirements);
+        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, true)], overview.Offers.Single(offer => offer.Exchange.Id == HonourExampleContent.Dagger).Requirements);
     }
 
-    // 規格 job-mastery-rewards：兌換清單的需求也算熟練度獎勵；正式戰士力量 +10%，Lv Max 的力量 +50：
-    // 裸點 350 → 385 不夠 honour-11（435），(350＋50)×1.1＝440 夠
+    // 規格 job-mastery-rewards：兌換清單的需求也算熟練度獎勵；職業力量 +10%，Lv Max 的力量 +50：
+    // 裸點 350 → 385 不夠 435，(350＋50)×1.1＝440 夠
     [Theory]
     [InlineData(0, false)]
     [InlineData(50_000, true)]
@@ -164,16 +159,16 @@ public class HonourServiceTests
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
             {
-                JobId = OfficialWarrior,
+                JobId = HonourExampleContent.StrongWarrior,
                 Base = new BaseStats(Strength: 350, Intelligence: 12, Agility: 12, Spirit: 10),
             },
             CancellationToken);
         var proficiencies = new InMemoryJobProficiencyRepository();
-        await proficiencies.AddAsync(character.Id, OfficialWarrior, warriorPoints, CancellationToken);
+        await proficiencies.AddAsync(character.Id, HonourExampleContent.StrongWarrior, warriorPoints, CancellationToken);
 
-        var overview = await RealService(proficiencies: proficiencies).GetAsync(AccountId, CancellationToken);
+        var overview = await ExampleService(proficiencies: proficiencies).GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, met)], overview.Offers.Single(offer => offer.Exchange.Id == "honour-11").Requirements);
+        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, met)], overview.Offers.Single(offer => offer.Exchange.Id == HonourExampleContent.Dagger).Requirements);
     }
 
     // 規格 honour「Hired mercenary name」
@@ -188,34 +183,34 @@ public class HonourServiceTests
         Assert.Equal("葛雷", (await service.GetAsync(AccountId, CancellationToken)).HiredMercenaryName);
     }
 
-    // 規格 honour「Exchanging for an item」：大陸 14 換巨石槌（honour-9，花大陸 2）
+    // 規格 honour「Exchanging for an item」：勳章甲 14 換花 2 枚的武器
     [Fact]
-    public async Task Exchange_FromTheRealContent()
+    public async Task Exchange_ForAnItem()
     {
-        var character = await AddCharacterAsync(OfficialWarrior);
-        await GiveAsync(character, "item-1304", 14);
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-medal-a", 14);
 
-        var overview = await RealService().ExchangeAsync(AccountId, "honour-9", CancellationToken);
+        var overview = await ExampleService().ExchangeAsync(AccountId, HonourExampleContent.Hammer, CancellationToken);
 
         var bag = await BagAsync(character);
-        Assert.Equal(12, Assert.Single(bag, entry => entry.ItemId == "item-1304").Quantity);
-        Assert.Equal(1, Assert.Single(bag, entry => entry.ItemId == "item-1384").Quantity);
-        Assert.Equal(12, overview.Medals["item-1304"]);
+        Assert.Equal(12, Assert.Single(bag, entry => entry.ItemId == "test-medal-a").Quantity);
+        Assert.Equal(1, Assert.Single(bag, entry => entry.ItemId == "example-hammer").Quantity);
+        Assert.Equal(12, overview.Medals["test-medal-a"]);
     }
 
-    // 規格 honour「Exchanging for a mercenary」：大陸、王國各 13 換 C級傭兵（honour-1）
+    // 規格 honour「Exchanging for a mercenary」：勳章甲、乙各 13 換 C級傭兵
     [Fact]
-    public async Task Exchange_RealMercenaryStartsResting()
+    public async Task Exchange_MercenaryStartsResting()
     {
-        var character = await AddCharacterAsync(OfficialWarrior);
-        await GiveAsync(character, "item-1304", 13);
-        await GiveAsync(character, "item-1305", 13);
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-medal-a", 13);
+        await GiveAsync(character, "test-medal-b", 13);
 
-        await RealService().ExchangeAsync(AccountId, "honour-1", CancellationToken);
+        await ExampleService().ExchangeAsync(AccountId, HonourExampleContent.Mercenary, CancellationToken);
 
         Assert.Empty(await BagAsync(character));
         var contract = await mercenaries.FindAsync(character.Id, CancellationToken);
-        Assert.Equal(("mercenary-4", "C級傭兵", false), (contract!.MercenaryId, contract.Name, contract.Fighting));
+        Assert.Equal(("example-mercenary", "C級傭兵", false), (contract!.MercenaryId, contract.Name, contract.Fighting));
     }
 
     [Fact]

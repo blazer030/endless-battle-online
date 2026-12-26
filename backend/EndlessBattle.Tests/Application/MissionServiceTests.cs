@@ -356,22 +356,22 @@ public class MissionServiceTests
         }
     }
 
-    // 規格 magic-kingdom-monsters「A saved record of a removed mission is skipped」：正式內容沒有任務，
-    // 存檔裡的紀錄（進行中的 mission-1 與每日任務 mission-222、完成的 mission-258）不出現在任務板、不出錯，紀錄也不刪
+    // 規格 magic-kingdom-monsters「A saved record of a removed mission is skipped」：存檔裡有內容已經沒有的任務
+    // （進行中的一般任務與每日任務、完成的任務），不出現在任務板、不出錯，紀錄也不刪
     [Fact]
     public async Task Records_of_removed_missions_are_ignored()
     {
-        var official = Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
-        var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-10", Level = 6000 }, CancellationToken);
+        string[] removed = ["removed-hunt", "removed-daily", "removed-delivery"];
+        var character = await AddCharacterAsync();
         await SeedAsync(character,
-            Active("mission-1"),
-            Active("mission-222") with { DailyPeriod = Today },
-            new MissionRecord("mission-258", MissionState.Completed, [0], null, Now.AddHours(-2), Now.AddHours(-1)));
+            Active(removed[0]),
+            Active(removed[1]) with { DailyPeriod = Today },
+            new MissionRecord(removed[2], MissionState.Completed, [0], null, Now.AddHours(-2), Now.AddHours(-1)));
 
-        var board = await official.GetBoardAsync(AccountId, CancellationToken);
+        var board = await service.GetBoardAsync(AccountId, CancellationToken);
 
-        Assert.Empty(board.Available.Concat(board.Active).Concat(board.Completed));
+        Assert.Empty(board.Active.Concat(board.Completed));
+        Assert.DoesNotContain(board.Available, entry => removed.Contains(entry.Definition.Id));
         Assert.Equal(3, (await RecordsAsync(character)).Count);
     }
 

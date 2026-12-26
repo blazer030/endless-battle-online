@@ -63,15 +63,20 @@ public class MercenaryServiceTests
         Assert.Equal(["update", "mercenary:add"], log);
     }
 
-    // 規格 mercenaries：Hiring F grade——正式內容的 mercenary-1：1,000 錢剩 500、休息中、850 場
+    // 規格 mercenaries：Hiring F grade——500 錢、850 場的傭兵：1,000 錢剩 500、休息中、850 場
     [Fact]
-    public async Task Hire_FGradeFromTheRealCatalogue()
+    public async Task Hire_FGrade()
     {
-        var real = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var realService = new MercenaryService(characters, mercenaries, real, new FakeClock(Now), unitOfWork);
+        var content = EditedTestContent.Load(("mercenaries.json", file =>
+        {
+            var mercenary = file["mercenaries"]!.AsArray().Single(entry => (string?)entry!["id"] == "test-mercenary")!;
+            mercenary["price"] = 500;
+            mercenary["fights"] = 850;
+        }));
+        var fGradeService = new MercenaryService(characters, mercenaries, content, new FakeClock(Now), unitOfWork);
         await AddCharacterAsync(character => character with { Money = 1000 });
 
-        var overview = await realService.HireAsync(AccountId, "mercenary-1", CancellationToken);
+        var overview = await fGradeService.HireAsync(AccountId, "test-mercenary", CancellationToken);
 
         var contract = Assert.IsType<MercenaryContract>(overview.Contract);
         Assert.Equal((850, false), (contract.Remaining, contract.Fighting));
