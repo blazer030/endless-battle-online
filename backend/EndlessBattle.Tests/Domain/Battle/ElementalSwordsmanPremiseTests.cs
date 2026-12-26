@@ -94,4 +94,18 @@ public class ElementalSwordsmanPremiseTests
         var cast = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "drain");
         Assert.Equal((0, 119), (cast.ManaPointsCost, cast.ManaPointsAfter));
     }
+
+    // 屬性優勢加成只在剋制時生效：主角屬性 1（地）剋 2（水）、被 6（毒）剋、和 3（火）不相干；常駐 +20%，物理 200、魔法 100
+    [Theory]
+    [InlineData(2, 1.44, 288, 144)]
+    [InlineData(3, 1.0, 200, 100)]
+    [InlineData(6, 0.8, 160, 80)]
+    public void An_element_advantage_counts_only_against_an_overcome_element(int opponent, double multiplier, int physical, int magic)
+    {
+        var outcome = WogBattle.Run(Swordsman(200, 100, element: 1), Monster(element: opponent), [AlwaysOn("resonance", new ElementAdvantageEffect(20, Rounds: 0))], new ScriptedRandom(0.5));
+
+        var attack = FirstAttackOf(outcome, CombatSide.Player);
+        Assert.Equal(multiplier, attack.ElementMultiplier, precision: 6);
+        Assert.Equal([physical, magic], attack.Parts.Select(part => part.Damage));
+    }
 }

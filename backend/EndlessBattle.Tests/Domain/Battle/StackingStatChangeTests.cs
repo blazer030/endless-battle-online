@@ -187,4 +187,16 @@ public class StackingStatChangeTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet, Damage: > 0 });
         Assert.Equal([100, 105, 110], FirstPlayerDamageByRound(outcome, 3));
     }
+
+    // 累加也能加在魔法傷害：魔法 100 的 5 下，第 n 下之前每打中一下多 5%
+    [Fact]
+    public void Layers_raise_the_magic_damage_too()
+    {
+        var caster = Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100) };
+        var hits = new SkillStrike(StrikeSource.MagicDamage, 100, 5, DamageType.Magic, JudgedAs: null);
+
+        var outcome = WogBattle.Run(caster, Monster(), [StrikesSkill([hits]), Momentum(Stacked(stat: SkillStat.MagicDamage))], new ScriptedRandom(Fallback));
+
+        Assert.Equal([100, 105, 110, 115, 120], PlayerAttacks(outcome).Take(5).Select(attack => attack.Damage));
+    }
 }

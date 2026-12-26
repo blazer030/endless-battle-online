@@ -281,6 +281,21 @@ public class NextHitTests
         Assert.Equal((true, 195), (part.Critical, part.Damage));
     }
 
+    // 必定暴擊的一下打兩面：物理 100 × 1.3 × 150% = 195、魔法 80 × 1.3 × 200% = 208
+    [Fact]
+    public void A_guaranteed_critical_uses_the_critical_damage_of_each_part()
+    {
+        var holder = Fighter(100) with
+        {
+            MagicDamage = Damage.Fixed(80), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both, PhysicalCriticalDamage = 150, MagicCriticalDamage = 200,
+        };
+
+        var outcome = WogBattle.Run(holder, Harmless, [Initiative, Boosting(new NextHitEffect(30, AlwaysCritical: true))], new ScriptedRandom(0.5));
+
+        var hit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        Assert.Equal([(true, 195), (true, 208)], hit.Parts.Select(part => (part.Critical, part.Damage)));
+    }
+
     // 主角被暈眩兩回合，冷卻 0 的技能兩回合都發動：第 3 回合的一下只 +30%
     [Fact]
     public void Activating_again_does_not_stack()

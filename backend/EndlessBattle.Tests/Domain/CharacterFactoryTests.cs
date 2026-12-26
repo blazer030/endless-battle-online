@@ -159,6 +159,19 @@ public class CharacterFactoryTests
             combatant);
     }
 
+    // 普通攻擊打哪一面照職業的設定帶進戰鬥
+    [Theory]
+    [InlineData(NormalAttack.Physical)]
+    [InlineData(NormalAttack.Magic)]
+    [InlineData(NormalAttack.Both)]
+    public void CombatBridge_CarriesTheNormalAttackOfTheJob(NormalAttack normalAttack)
+    {
+        var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
+        var job = TestJobs.WithDamage(new JobDamage(new StatWeights(1, 0, 0, 0), new StatWeights(0, 1, 0, 0), 75) { NormalAttack = normalAttack });
+
+        Assert.Equal(normalAttack, CombatBridge.ToCombatant(character, job, []).NormalAttack);
+    }
+
     // 裝備的敏捷 +5、智力 +5 要帶進戰鬥：怪物敏捷 15、精神 12，角色是只有魔法那一份的職業。
     // 先攻：有效 agi 17 對 15 → 先攻率 56.2，擲 0.5 → 50 玩家先（裸點 12 時 39.0，怪物先）；
     // 魔法暴擊比攻方智力與守方精神：5＋17/29×30 = 22.6%，擲 0.20 → 20 暴擊（裸點 12 時 5＋12/24×30 = 20%，不暴擊）

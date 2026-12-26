@@ -262,4 +262,20 @@ public class CastAmplifyTests
         Assert.Equal(["encore-8", "encore-9"],
             outcome.Events.OfType<SkillEvent>().Where(cast => cast.TriggerKind == SkillTriggerKind.Amplified).Take(2).Select(cast => cast.SkillId));
     }
+
+    // 放大後的我方增益也傳到寵物：物理傷害 +50% 放大一倍是 +100%，寵物的 100 打出 200；沒有放大時是 150
+    [Theory]
+    [InlineData(true, 200)]
+    [InlineData(false, 150)]
+    public void The_pet_takes_the_amplified_change(bool amplified, int damage)
+    {
+        var pet = new BattlePet("小白", new CombatantState(1000, 1000, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(100), null, 0, 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 10)
+            { EntryRatings = BattleRatings.Zero with { Hit = 1000 } }, [], EntryPercent: 100);
+        var target = Opponent(100_000) with { EntryRatings = BattleRatings.Zero with { PhysicalCriticalResistance = 1000 } };
+        var song = Support(Raise(SkillTarget.OwnSide, SkillStat.PhysicalDamage, 50));
+
+        var outcome = WogBattle.Run(Holder(), target, amplified ? [song, Amplifier()] : [song], null, new ScriptedRandom(0.5), pet);
+
+        Assert.Equal(damage, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Pet).Damage);
+    }
 }

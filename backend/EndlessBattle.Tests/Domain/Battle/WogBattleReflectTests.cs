@@ -271,6 +271,20 @@ public class WogBattleReflectTests
         Assert.Equal(15, Reflections(FirstRound(outcome))[0].Damage);
     }
 
+    // 持有者自己的減傷不影響反射：200 的一下減傷 50% 只掉 100，反射 30% 仍照 200 算 60
+    [Fact]
+    public void The_share_is_taken_before_the_holders_own_reduction()
+    {
+        var guard = new EquippedSkill(new SkillDefinition("guard", "鐵壁", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new DamageReductionEffect(SkillAttackKind.Any, 50, Rounds: 40)])]), 1, 2);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 200), [Reflector(30), guard], new ScriptedRandom(0.5));
+
+        var round = FirstRound(outcome);
+        Assert.Equal(100, round.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Monster).Damage);
+        Assert.Equal(60, Reflections(round)[0].Damage);
+    }
+
     // 規格 skill-effects「A monster reflects」：怪物反射 30%，角色 200 的一下（護甲 0）被打回 60
     [Fact]
     public void A_monster_reflects()

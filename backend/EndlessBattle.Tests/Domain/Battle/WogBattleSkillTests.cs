@@ -1890,6 +1890,23 @@ public class WogBattleSkillTests
         Assert.Equal([(3, 30, 80), (4, 20, 100)], restores.Select(entry => (entry.Round, entry.Event.ManaPointsGain, entry.Event.ManaPointsAfter)));
     }
 
+    // 同一招同時每回合回復 HP 與 SP：每回合合成一筆事件
+    [Fact]
+    public void A_skill_restoring_both_resources_over_rounds_records_one_event_a_round()
+    {
+        var both = new EquippedSkill(new SkillDefinition("blessing", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 50)], [],
+                [
+                    new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], Rounds: 3),
+                    new RestoreOverTimeEffect(SkillResource.SkillPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.1)], Rounds: 3),
+                ])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(hp: 500, sp: 50) with { Spirit = 100 }, Monster(), [both], BlessingInRoundTwo());
+
+        Assert.Equal([(3, 30, 10), (4, 30, 10), (5, 30, 10)],
+            SkillEventsByRound(outcome, "blessing").Where(entry => entry.Event.Lasting).Select(entry => (entry.Round, entry.Event.Heal, entry.Event.ManaPointsGain)));
+    }
+
     // 規格 battle-turn-flow「A restore over rounds comes after the damage over time」：HP 500／1000，第 1 回合雙方都發動；
     // 第 2 回合開頭先扣怪物的持續傷害 25（力量 36、精神相同抵抗 30% → 25.2 → 25），再回 30，HP 505
     [Fact]
@@ -2566,6 +2583,26 @@ public class WogBattleSkillTests
         Assert.Equal([1, 5 + added], RoundsUsed(outcome, "roar").Take(2));
         var damages = FirstPlayerDamageByRound(outcome);
         Assert.Equal(damages[1], damages[3 + added]);
+    }
+
+    // 同一招兩個效果都有延長設定：4 回合的物理傷害與物理護甲都多 2 回合，第 6 回合都還在、第 7 回合都結束
+    [Fact]
+    public void Attack_skill_hits_extend_every_extendable_effect_of_a_skill()
+    {
+        static StatChangeEffect Extended(SkillStat stat, double? percent, int? amount) => new(SkillTarget.Caster, stat, percent, amount, null, Rounds: 4)
+            { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, Rounds: 1, Maximum: 2) };
+        var roar = new EquippedSkill(new SkillDefinition("roar", "戰吼", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [Extended(SkillStat.PhysicalDamage, 100, null), Extended(SkillStat.PhysicalArmor, null, 100)])]) { Role = SkillRole.Support }, 1, 2);
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 5, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WogBattle.Run(Player(hp: 100_000, hpMax: 100_000), Monster(hp: 100_000, at: 100), [StrikesSkill([strike]), roar], new ScriptedRandom(0.0));
+
+        var dealt = FirstPlayerDamageByRound(outcome);
+        var taken = AttacksBy(outcome, CombatSide.Monster).Select(attack => attack.Damage).ToList();
+        Assert.Equal((dealt[1], taken[1]), (dealt[5], taken[5]));
+        Assert.True(dealt[6] < dealt[5]);
+        Assert.True(taken[6] > taken[5]);
     }
 
     // 規格 skill-effects「A normal attack does not extend」：普通攻擊與追加出手打中都不延長
