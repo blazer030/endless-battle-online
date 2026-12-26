@@ -3,6 +3,105 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("..");
 
+/* 共用元件的八組色票：新元件只用這裡的顏色；關掉 Tailwind 內建顏色，每一階都輸出成變數 */
+@theme static {
+  --color-*: initial;
+
+  --color-black: #000;
+
+  --color-primary-50: #f0f5fc;
+  --color-primary-100: #e3effe;
+  --color-primary-150: #cee2fe;
+  --color-primary-200: #afcdf6;
+  --color-primary-300: #81aae1;
+  --color-primary-400: #628cc6;
+  --color-primary-500: #426faa;
+  --color-primary-600: #23518f;
+  --color-primary-700: #063575;
+  --color-primary-800: #02295c;
+  --color-primary-850: #02214a;
+  --color-primary-900: #021b39;
+  --color-primary-950: #01142e;
+  --color-primary-1000: #010f23;
+
+  --color-secondary-50: #fdf9ef;
+  --color-secondary-100: #f6ecd8;
+  --color-secondary-200: #ead9b6;
+  --color-secondary-300: #d3bc92;
+  --color-secondary-400: #b39a70;
+  --color-secondary-500: #8a6a40;
+  --color-secondary-600: #6a4a2c;
+  --color-secondary-700: #5a3a1c;
+  --color-secondary-800: #3a2410;
+  --color-secondary-900: #2a1a0c;
+
+  --color-tertiary-50: #fff6e0;
+  --color-tertiary-100: #fbe8bf;
+  --color-tertiary-200: #f0cf8a;
+  --color-tertiary-300: #e0b870;
+  --color-tertiary-400: #c9a464;
+  --color-tertiary-500: #a8742a;
+  --color-tertiary-600: #86591c;
+  --color-tertiary-700: #674313;
+  --color-tertiary-800: #4a2f0c;
+  --color-tertiary-900: #312007;
+
+  --color-grey-50: #f7f5f1;
+  --color-grey-100: #ece9e3;
+  --color-grey-200: #dad5cc;
+  --color-grey-300: #c1baae;
+  --color-grey-400: #a39b8e;
+  --color-grey-500: #837b6f;
+  --color-grey-600: #675f55;
+  --color-grey-700: #4e4840;
+  --color-grey-800: #36312b;
+  --color-grey-900: #231f1b;
+
+  --color-error-50: #fbede7;
+  --color-error-100: #f5d8cc;
+  --color-error-200: #e6b8a6;
+  --color-error-300: #d98f78;
+  --color-error-400: #c4604a;
+  --color-error-500: #a8321e;
+  --color-error-600: #8a2a1a;
+  --color-error-700: #6d1f13;
+  --color-error-800: #52160d;
+  --color-error-900: #3a0f08;
+
+  --color-warning-50: #fff3e4;
+  --color-warning-100: #fde2c2;
+  --color-warning-200: #f9c78e;
+  --color-warning-300: #f2a758;
+  --color-warning-400: #e4862b;
+  --color-warning-500: #c96a12;
+  --color-warning-600: #a5530c;
+  --color-warning-700: #7e3f0b;
+  --color-warning-800: #5a2d09;
+  --color-warning-900: #3b1d06;
+
+  --color-info-50: #e8f5f7;
+  --color-info-100: #c9e6eb;
+  --color-info-200: #9ccfd8;
+  --color-info-300: #68b3c0;
+  --color-info-400: #3c95a5;
+  --color-info-500: #23798a;
+  --color-info-600: #1a6070;
+  --color-info-700: #154b58;
+  --color-info-800: #103943;
+  --color-info-900: #0b272e;
+
+  --color-success-50: #edf5e9;
+  --color-success-100: #d5e8cd;
+  --color-success-200: #b0d2a3;
+  --color-success-300: #85b775;
+  --color-success-400: #5f9a50;
+  --color-success-500: #447d38;
+  --color-success-600: #34642b;
+  --color-success-700: #284d22;
+  --color-success-800: #1d3819;
+  --color-success-900: #132611;
+}
+
 :root {
   color-scheme: dark;
   --bg-top: #121826;

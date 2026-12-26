@@ -71,6 +71,13 @@ describe("theme", () => {
     expect(themeCss).toMatch(/--font-script:\s*"Great Vibes"/)
   })
 
+  // 共用元件的八組色票：名稱帶階數，declaredColors 的規則不含數字，這裡直接找宣告
+  it("theme_DeclaresTheSharedPalettes", () => {
+    expect(themeCss).toMatch(/--color-primary-600:\s*#23518f;/)
+    expect(themeCss).toMatch(/--color-secondary-50:\s*#fdf9ef;/)
+    expect(themeCss).toMatch(/--color-black:\s*#000;/)
+  })
+
   // 新畫面的變數不給 Pixi 用，所以只檢查 Palette 有的鍵
   it("palette_MatchesTheCssColorsItMirrors", () => {
     const colors = declaredColors(themeCss)
