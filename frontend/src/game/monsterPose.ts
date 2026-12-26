@@ -28,6 +28,7 @@ import {
   type PetAttackMotion,
   type StageCue,
   type StageState,
+  type StageTarget,
 } from "./stageModel"
 import {
   AdventureActionMilliseconds,
@@ -60,7 +61,11 @@ const Frame = { lunge: 1, casting: 2, hit: 3, down: 4 } as const
 type MonsterAction = { readonly startsAt: number } & (
   | { readonly type: "entrance" | "cast" | "hop" | "defeated" }
   // lastImpact 是最後一下命中的時刻（從動作開始算）
-  | { readonly type: "lunge"; readonly lastImpact: number }
+  | {
+      readonly type: "lunge"
+      readonly lastImpact: number
+      readonly target: StageTarget
+    }
   | { readonly type: "hit"; readonly flash: number }
   // 主角離開（膠著、逃跑）後留在原地：ground 是從離開那一刻起算的行進，怪物跟著地面移動
   | { readonly type: "leftBehind"; readonly ground: March; readonly fadesFrom: number }
@@ -75,14 +80,18 @@ export const restingMonster: MonsterMotion = []
 const ContactGap = 66
 // 撲擊格往左伸得長時停遠一點：圖案左緣最多到這個 x，才不會蓋住主角
 const LungeLeftmostX = 84
+// 撲向跳出來擋的寵物：圖案左緣停在這個 x，格中線不離牠太近、也不超過自己的站位
+const PetLungeLeftmostX = 144
+const PetContactNearestX = 204
 
 // 撲擊命中時格中線離站位多遠
-const lungeContact = (sheet: SpriteSheet) => {
-  const [leftReach] = sheet.frameReach[Frame.lunge]
-  return (
-    Math.max(HeroStandingX + ContactGap, LungeLeftmostX + leftReach * SpriteScale) -
-    MonsterStandingX
-  )
+const lungeContact = (sheet: SpriteSheet, target: StageTarget) => {
+  const reach = sheet.frameReach[Frame.lunge][0] * SpriteScale
+  const contact =
+    target === "pet"
+      ? Math.min(MonsterStandingX, Math.max(PetContactNearestX, PetLungeLeftmostX + reach))
+      : Math.max(HeroStandingX + ContactGap, LungeLeftmostX + reach)
+  return contact - MonsterStandingX
 }
 
 // 魔法命中的白閃減弱，之後的特效才看得到
@@ -198,14 +207,14 @@ const travelAt = (motion: MonsterMotion, sheet: SpriteSheet, now: number) => {
   }
 }
 
-const actionPose = (action: MonsterAction, elapsed: number, contact: number): Pose | null => {
+const actionPose = (action: MonsterAction, elapsed: number, sheet: SpriteSheet): Pose | null => {
   switch (action.type) {
     // 進場與退走由 travelAt 算，姿勢照常待機
     case "entrance":
     case "leftBehind":
       return null
     case "lunge":
-      return lungePose(elapsed, action.lastImpact, contact)
+      return lungePose(elapsed, action.lastImpact, lungeContact(sheet, action.target))
     case "cast":
       return elapsed >= AdventureActionMilliseconds ? null : { ...still, frame: Frame.casting }
     case "hit":
@@ -217,21 +226,26 @@ const actionPose = (action: MonsterAction, elapsed: number, contact: number): Po
   }
 }
 
-// 還在前往或停在接觸點時再出手就接成下一下，不重新蓄力；已經在回位就重新起手
+// 還在前往或停在接觸點時再打同一個對象就接成下一下，不重新蓄力；已經在回位就重新起手
 const withAttack = (
   motion: MonsterMotion,
   type: MonsterAttackMotion,
+  target: StageTarget,
   now: number,
 ): MonsterMotion => {
   if (type === "cast") return startAction(motion, { type, startsAt: now }, now)
   const current = currentAction(motion, now)
-  if (current?.type === "lunge" && now - current.startsAt < lungeLeaves(current.lastImpact)) {
+  if (
+    current?.type === "lunge" &&
+    current.target === target &&
+    now - current.startsAt < lungeLeaves(current.lastImpact)
+  ) {
     const lastImpact = now - current.startsAt + StrikeImpactDelayMilliseconds
     return motion.map((action) => (action === current ? { ...current, lastImpact } : action))
   }
   return startAction(
     motion,
-    { type, startsAt: now, lastImpact: StrikeImpactDelayMilliseconds },
+    { type, startsAt: now, lastImpact: StrikeImpactDelayMilliseconds, target },
     now,
   )
 }
@@ -266,7 +280,7 @@ const withCue = (motion: MonsterMotion, cue: StageCue, now: number): MonsterMoti
             now,
           )
     case "monsterAttack":
-      return withAttack(motion, cue.motion, now)
+      return withAttack(motion, cue.motion, cue.target, now)
     case "skill":
       return cue.caster === "monster"
         ? startAction(motion, { type: "cast", startsAt: now }, now)
@@ -326,9 +340,8 @@ const standingPose = (
   sheet: SpriteSheet,
   now: number,
 ): Pose => {
-  const contact = lungeContact(sheet)
   const current = currentAction(motion, now)
-  const acting = current && actionPose(current, now - current.startsAt, contact)
+  const acting = current && actionPose(current, now - current.startsAt, sheet)
   if (acting !== null) return acting
   // 倒下的那一擊還沒打到之前先站著；時間軸裡沒有那一擊時已經不見了
   const falling = motion.some((action) => action.type === "defeated")

@@ -92,6 +92,19 @@ describe("怪物出手", () => {
     expect(poseAt(motion, 225, alive, wide).dx).toBe(dx)
     expect(304 + dx - left / 2).toBe(leftEdge)
   })
+
+  // 規格 adventure-screen「Monster poses」：撲向寵物停在 144 + 左伸一半，限制在 204～304
+  it.each([
+    [60, 204],
+    [200, 244],
+    [400, 304],
+  ])("撲向寵物，撲擊格左伸 %f：停在 x %f", (left, contact) => {
+    const motion = played([0, attack({ attacker: "Monster", target: "Pet" })])
+    const wide = { ...sheet, frameReach: sheet.frameReach.with(1, [left, 110]) }
+
+    expect(304 + poseAt(motion, 225, alive, wide).dx).toBe(contact)
+    expect(poseAt(motion, 500, alive, wide).dx).toBe(0)
+  })
 })
 
 // 規格 battle-turn-flow「An action is thrown in full at the target it began with」：
