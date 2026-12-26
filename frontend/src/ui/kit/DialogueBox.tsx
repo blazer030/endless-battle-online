@@ -1,0 +1,126 @@
+import type { CSSProperties } from "react"
+import {
+  DialogueMarkerMilliseconds,
+  DialogueShakeMilliseconds,
+  TalkMoveMilliseconds,
+} from "../../motion/timings"
+import { Button } from "./Button"
+import { plainButton, sans, serif, type ButtonKind } from "./classes"
+import "./kit.css"
+
+type ResultKind = "success" | "failure" | "warning"
+
+type Option = {
+  label: string
+  // 沒給就是次要
+  kind?: ButtonKind
+  amount?: number
+  disabled?: boolean
+  onSelect: () => void
+}
+
+type Speech = {
+  // 說話的人
+  name: string
+  // 最多兩行
+  line: string
+  // 做完一件事的結果，寫在台詞上面
+  result?: { kind: ResultKind; text: string }
+}
+
+// 有選項時只能選，沒有選項時點哪裡都往下
+export type DialogueBoxProps = Speech &
+  (
+    | { options: readonly Option[]; onAdvance?: undefined }
+    | { options?: undefined; onAdvance: () => void }
+  )
+
+const resultColors: Record<ResultKind, string> = {
+  success: "text-success-600",
+  failure: "text-error-500",
+  warning: "text-tertiary-700",
+}
+
+const ResultIcon = ({ kind }: { kind: ResultKind }) => (
+  <svg className="flex-none" width="20" height="20" viewBox="0 0 20 20" aria-hidden>
+    <circle className="fill-current" cx="10" cy="10" r="10" />
+    <path
+      className="fill-none stroke-secondary-50 [stroke-linecap:round] [stroke-linejoin:round]"
+      strokeWidth="2.2"
+      d={kind === "success" ? "M5.8 10.4l2.9 2.9 5.6-6.2" : "M10 5v6M10 14.6v.1"}
+    />
+  </svg>
+)
+
+const prefersReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+
+// 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
+const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
+
+export const DialogueBox = ({ name, line, result, options, onAdvance }: DialogueBoxProps) => (
+  <div
+    className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
+    style={
+      {
+        "--move": `${TalkMoveMilliseconds}ms`,
+        "--shake": `${DialogueShakeMilliseconds}ms`,
+        "--marker": `${DialogueMarkerMilliseconds}ms`,
+      } as CSSProperties
+    }
+    onClick={onAdvance}
+  >
+    {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
+    <div
+      className={`absolute right-[16px] bottom-[164px] grid w-[150px] gap-[12px] ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options ? "" : "invisible"}`}
+    >
+      {options?.map(({ label, kind = "secondary", amount, disabled, onSelect }) => (
+        <Button key={label} kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
+          {label}
+        </Button>
+      ))}
+    </div>
+    <div
+      className={`absolute inset-x-[8px] bottom-[8px] ${moving} motion-safe:group-data-closed/talk:translate-y-[18px] motion-safe:starting:translate-y-[18px]`}
+    >
+      <div
+        className={`kit-dialogue kit-grain relative h-[134px] rounded-[18px] px-[24px] pt-[24px] ${sans} text-secondary-900 [--face:var(--color-tertiary-50)] [--grain-width:230px]`}
+        data-shaking={result?.kind === "failure" && !prefersReducedMotion() ? "" : undefined}
+      >
+        <span
+          className={`kit-cut absolute top-[-17px] left-[18px] isolate px-[20px] ${serif} text-[14px] leading-[30px] font-bold tracking-[.06em] [--cut:6px] [--edge:var(--color-tertiary-900)] [--face:var(--color-tertiary-300)]`}
+        >
+          {name}
+        </span>
+        {result && (
+          <div
+            className={`mb-[3px] flex items-center gap-[7px] ${serif} text-[17px] leading-[1.4] font-bold whitespace-nowrap ${resultColors[result.kind]}`}
+            data-result={result.kind}
+          >
+            <ResultIcon kind={result.kind} />
+            <span>{result.text}</span>
+          </div>
+        )}
+        <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>
+        {onAdvance && (
+          // 按下去由外層處理；做成按鈕是讓鍵盤也能往下
+          <button
+            type="button"
+            className={`${plainButton} kit-marker absolute right-[26px] bottom-[20px] block bg-transparent text-secondary-600`}
+            aria-label="繼續"
+          >
+            <svg
+              className="block fill-current"
+              width="14"
+              height="10"
+              viewBox="0 0 14 10"
+              aria-hidden
+            >
+              <path d="M1.5 1h11a.8.8 0 0 1 .6 1.3l-5.4 6.3a1 1 0 0 1-1.4 0L.9 2.3A.8.8 0 0 1 1.5 1z" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </div>
+  </div>
+)

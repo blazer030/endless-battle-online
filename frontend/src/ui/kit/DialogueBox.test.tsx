@@ -1,0 +1,99 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { expect, test, vi } from "vitest"
+import { DialogueBox } from "./DialogueBox"
+
+test("DialogueBox_WithoutOptions_AdvancesOnceWhenTheBackgroundIsPressed", async () => {
+  const onAdvance = vi.fn()
+  const { container } = render(
+    <DialogueBox name="葛雷" line="鐵砧空著呢。" onAdvance={onAdvance} />,
+  )
+  expect(screen.getByText("葛雷")).toBeInTheDocument()
+
+  await userEvent.click(container.firstElementChild!)
+  expect(onAdvance).toHaveBeenCalledTimes(1)
+
+  // 對話框本身與右下的三角形也一樣，各算一次
+  await userEvent.click(screen.getByText("鐵砧空著呢。"))
+  await userEvent.click(screen.getByRole("button", { name: "繼續" }))
+  expect(onAdvance).toHaveBeenCalledTimes(3)
+})
+
+test("DialogueBox_WithOptions_IgnoresTheBackgroundAndCallsTheChosenOption", async () => {
+  const refine = vi.fn()
+  const socket = vi.fn()
+  const synthesize = vi.fn()
+  const { container } = render(
+    <DialogueBox
+      name="葛雷"
+      line="今天想做什麼？"
+      options={[
+        { label: "精鍊", onSelect: refine },
+        { label: "鑲嵌", onSelect: socket },
+        { label: "合成", onSelect: synthesize },
+      ]}
+    />,
+  )
+
+  await userEvent.click(container.firstElementChild!)
+  await userEvent.click(screen.getByText("今天想做什麼？"))
+  expect([refine, socket, synthesize].flatMap((action) => action.mock.calls)).toEqual([])
+  expect(screen.queryByRole("button", { name: "繼續" })).toBeNull()
+
+  await userEvent.click(screen.getByRole("button", { name: "鑲嵌" }))
+  expect(socket).toHaveBeenCalledTimes(1)
+  expect(refine).not.toHaveBeenCalled()
+  expect(synthesize).not.toHaveBeenCalled()
+})
+
+test("DialogueBox_WithAFailure_ShowsItAboveTheLineAndShakes", () => {
+  const { container } = render(
+    <DialogueBox
+      name="葛雷"
+      result={{ kind: "failure", text: "精鍊失敗" }}
+      line="唔，石頭碎了。"
+      onAdvance={vi.fn()}
+    />,
+  )
+
+  const result = screen.getByText("精鍊失敗")
+  expect(result.closest("[data-result]")).toHaveAttribute("data-result", "failure")
+  expect(
+    result.compareDocumentPosition(screen.getByText("唔，石頭碎了。")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+  expect(container.querySelector("[data-shaking]")).not.toBeNull()
+})
+
+test("DialogueBox_WithReducedMotion_ShowsTheFailureWithoutShaking", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }))
+  const { container } = render(
+    <DialogueBox
+      name="葛雷"
+      result={{ kind: "failure", text: "精鍊失敗" }}
+      line="唔，石頭碎了。"
+      onAdvance={vi.fn()}
+    />,
+  )
+
+  expect(screen.getByText("精鍊失敗")).toBeInTheDocument()
+  expect(container.querySelector("[data-shaking]")).toBeNull()
+  vi.unstubAllGlobals()
+})
+
+test("DialogueBox_WithASuccess_DoesNotShake", () => {
+  const { container } = render(
+    <DialogueBox
+      name="葛雷"
+      result={{ kind: "success", text: "精鍊成功" }}
+      line="成了，拿好。"
+      onAdvance={vi.fn()}
+    />,
+  )
+
+  expect(screen.getByText("精鍊成功").closest("[data-result]")).toHaveAttribute(
+    "data-result",
+    "success",
+  )
+  expect(container.querySelector("[data-shaking]")).toBeNull()
+})

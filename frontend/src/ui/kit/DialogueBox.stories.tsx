@@ -1,0 +1,53 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { DialogueBox, type DialogueBoxProps } from "./DialogueBox"
+import { StoryStage } from "./StoryStage"
+
+// 有選項與沒選項是兩種 props，用 render 給整組
+const story = (name: string, props: DialogueBoxProps): StoryObj => ({
+  name,
+  render: () => (
+    <StoryStage height={400}>
+      <DialogueBox {...props} />
+    </StoryStage>
+  ),
+})
+
+const meta: Meta = { title: "對話/對話框" }
+
+export default meta
+
+const onAdvance = () => {}
+const onSelect = () => {}
+
+export const Speaking = story("說話", {
+  name: "葛雷",
+  line: "鐵砧空著呢。\n今天要敲什麼？",
+  onAdvance,
+})
+export const Choosing = story("選項", {
+  name: "葛雷",
+  line: "今天想做什麼？",
+  options: [
+    { label: "精鍊", kind: "primary", amount: 1250, onSelect },
+    { label: "鑲嵌", onSelect },
+    { label: "合成", disabled: true, onSelect },
+  ],
+})
+export const Success = story("成功", {
+  name: "葛雷",
+  result: { kind: "success", text: "精鍊成功" },
+  line: "成了，拿好。",
+  onAdvance,
+})
+export const Failure = story("失敗（晃一次）", {
+  name: "葛雷",
+  result: { kind: "failure", text: "精鍊失敗" },
+  line: "唔，石頭碎了。",
+  onAdvance,
+})
+export const Warning = story("提醒", {
+  name: "葛雷",
+  result: { kind: "warning", text: "魔石可能會碎" },
+  line: "拆下來的石頭\n大多保不住，要拆嗎？",
+  onAdvance,
+})

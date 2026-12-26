@@ -268,3 +268,11 @@ export const JournalCoverFadeMilliseconds = 200
 
 // 共用元件（ui/kit）：面板出現（淡入＋往上位移）
 export const PanelAppearMilliseconds = 200
+// 對話框的失敗結果：左右晃一次；整層滑進來（TalkMoveMilliseconds）後才開始
+export const DialogueShakeMilliseconds = 360
+// 對話框右下「還有下文」的三角形上下跳的週期
+export const DialogueMarkerMilliseconds = 1_200
+// 前層（說話、確認）：整層一起淡入淡出；立繪、對話框、選項的位移；後面的壓暗
+export const TalkFadeMilliseconds = 140
+export const TalkMoveMilliseconds = 240
+export const TalkScrimMilliseconds = 200
