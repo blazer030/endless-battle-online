@@ -44,12 +44,14 @@ export const Slider = ({
     if (!disabled && nextStep >= 0 && nextStep <= lastStep && next !== value) onChange(next)
   }
 
-  // 用外框的實際大小換算，舞台縮放時也準；內縮的 11 是高 44 的四分之一
+  // 用外框的實際大小換算，舞台縮放時也準；內縮的 11 是高 44 的四分之一。
+  // 刻度跟畫握把的一樣（最右端是 maximum），範圍不能整除時按在握把上才不會跳
   const stepAt = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const inset = box.height / 4
     const ratio = (event.clientX - box.left - inset) / (box.width - 2 * inset)
-    return Math.round(Math.min(1, Math.max(0, ratio)) * lastStep)
+    const pointed = Math.min(1, Math.max(0, ratio)) * (maximum - minimum)
+    return Math.min(lastStep, Math.round(pointed / step))
   }
 
   const handlePointerDown = (event: PointerEvent<HTMLElement>) => {

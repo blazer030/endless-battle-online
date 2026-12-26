@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { expect, test, vi } from "vitest"
 import { Slider } from "./Slider"
 
@@ -89,4 +90,57 @@ test("Slider_Dragging_ReportsTheStepUnderTheFingerUntilReleased", () => {
   fireEvent.pointerMove(slider, { clientX: 111 })
 
   expect(onChange.mock.calls).toEqual([[25], [50], [100]])
+})
+
+// 握把中心在左右各內縮 11 之間走，軌道長 220
+const onTrack = (fraction: number) => ({ clientX: 11 + 220 * fraction })
+const track = () => {
+  const slider = screen.getByRole("slider")
+  slider.setPointerCapture = vi.fn()
+  slider.getBoundingClientRect = () => new DOMRect(0, 0, 242, 44)
+  return slider
+}
+
+// 規格 A step that does not divide the range
+test.each([
+  [8 / 11, []],
+  [5 / 11, [[4]]],
+  [1, []],
+] as const)(
+  "Slider_WhenTheStepDoesNotDivideTheRange_PressingAt%f_Reports%j",
+  (fraction, reported) => {
+    const onChange = renderSlider({ minimum: 0, maximum: 11, step: 4, value: 8 })
+
+    fireEvent.pointerDown(track(), onTrack(fraction))
+
+    expect(onChange.mock.calls).toEqual(reported)
+  },
+)
+
+test("Slider_WhenTheStepDoesNotDivideTheRange_DraggingFollowsTheHandle", () => {
+  const Quantity = () => {
+    const [value, setValue] = useState(0)
+    return (
+      <Slider
+        label="數量"
+        fill="quantity"
+        minimum={0}
+        maximum={11}
+        step={4}
+        value={value}
+        onChange={setValue}
+      />
+    )
+  }
+  render(<Quantity />)
+  const slider = track()
+
+  fireEvent.pointerDown(slider, onTrack(0))
+  // 停在一個值的握把位置，就是那個值；最右端不在格線上，留在最後一格
+  const shown = [4, 8, 11, 8, 4, 0].map((value) => {
+    fireEvent.pointerMove(slider, onTrack(value / 11))
+    return Number(slider.getAttribute("aria-valuenow"))
+  })
+
+  expect(shown).toEqual([4, 8, 8, 8, 4, 0])
 })
