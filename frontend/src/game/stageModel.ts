@@ -632,7 +632,13 @@ const effectsOf = (
   }
 }
 
-// 一批事件要播的特效與播完後記得的事。好幾場擠在同一批時（分頁從背景回來），只留最後一場的
+// 播到這筆就不在戰鬥中了：等下一場、住宿、遇到 NPC、逃跑。
+// 打倒與膠著不算：最後一下跟打倒同時播出，要演完；膠著總是跟等待或住宿一起到
+export const leavesFight = ({ type }: BattleEvent) =>
+  type === "interval" || type === "rest" || type === "npc" || type === "escape"
+
+// 一批事件要播的特效與播完後記得的事。好幾場擠在同一批時（分頁從背景回來），只留最後一場的；
+// 最後已經離開戰鬥就都不留
 export const stageEffectsForBatch = (
   state: EffectState,
   events: readonly BattleEvent[],
@@ -644,7 +650,8 @@ export const stageEffectsForBatch = (
       const next = effectsOf(played.state, event, jobId, table)
       return {
         state: next.state,
-        cues: event.type === "encounter" ? [] : [...played.cues, ...next.cues],
+        cues:
+          event.type === "encounter" || leavesFight(event) ? [] : [...played.cues, ...next.cues],
       }
     },
     { state, cues: [] },

@@ -10,6 +10,7 @@ import { bedAtOnce, bedShown, noBed, playOnBed, type RestBed } from "../../game/
 import { effectMilliseconds } from "../../game/skillEffects"
 import {
   initialEffectState,
+  leavesFight,
   stageCuesForBatch,
   stageEffectsForBatch,
   type StageCue,
@@ -105,10 +106,20 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
       setMarks((current) => current.filter((mark) => mark.id !== id)),
     )
   }
+  // 離開戰鬥：兩層馬上清空，壓暗從這一刻起亮回來
+  const endEffects = (now: number) =>
+    setEffects((current) =>
+      current.flatMap(({ cue, ...effect }) =>
+        cue.type === "dim"
+          ? [{ ...effect, cue: { ...cue, endsAt: Math.min(cue.endsAt, now - effect.startedAt) } }]
+          : [],
+      ),
+    )
   // 特效各播各的，新的一下不切斷還在播的
   const playEffects = (events: readonly BattleEvent[], startedAt: number) => {
     const { state, cues } = stageEffectsForBatch(effectState.current, events, jobId)
     effectState.current = state
+    if (events.some(leavesFight)) endEffects(startedAt)
     if (cues.length === 0) return
     const started = cues.map((cue): PlayingEffect => {
       nextId.current += 1

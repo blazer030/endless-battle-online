@@ -1246,6 +1246,22 @@ describe("AdventureStage", () => {
       expect(layersShown()).toEqual([false, false])
     })
 
+    // 分頁從背景回來時，整場戰鬥與之後的等待擠在同一批
+    it("are empty when a fight and the wait after it arrive together", () => {
+      renderStage()
+
+      act(() =>
+        play([
+          encounter(),
+          heroSkill({ role: "Attack" }),
+          attack(),
+          { type: "interval", atSeconds: 1, waitSeconds: 5 },
+        ]),
+      )
+
+      expect(layersShown()).toEqual([false, false])
+    })
+
     it("are empty at once when the stage is cleared", () => {
       renderStage()
       act(() => play([encounter(), attack()]))
@@ -1254,6 +1270,19 @@ describe("AdventureStage", () => {
 
       expect(layersShown()).toEqual([false, false])
     })
+  })
+
+  // 等待到了：兩層馬上清空，背景從那一刻起亮回來，不會突然跳亮
+  it("useStageMarks_EndsThePlayingEffects_WhenTheFightIsLeft", () => {
+    const { result } = renderHook(() => useStageMarks("Physical", "job-6"))
+    const playing = () => result.current.effects.map(({ cue }) => cue)
+    act(() => result.current.show([encounter(), heroSkill({ role: "Attack" })]))
+    act(() => vi.advanceTimersByTime(300))
+    act(() => result.current.show([{ type: "interval", atSeconds: 1, waitSeconds: 5 }]))
+
+    expect(playing()).toEqual([{ type: "dim", continues: false, endsAt: 300 }])
+    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
+    expect(playing()).toEqual([])
   })
 
   // 規格「A new strike SHALL NOT cut short the looks still playing」

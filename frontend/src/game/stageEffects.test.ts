@@ -183,4 +183,28 @@ describe("effects of a batch", () => {
 
     expect(cues).toHaveLength(1)
   })
+
+  // 離開戰鬥之後才放上舞台的話，刀光與壓暗會播在行進、床或 NPC 上
+  test.each<BattleEvent>([
+    { type: "interval", atSeconds: 1, waitSeconds: 5 },
+    {
+      type: "rest",
+      atSeconds: 1,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 5,
+      defeated: false,
+    },
+    { type: "npc", atSeconds: 1, monsterId: "traveller", name: "旅人", message: null },
+    { type: "escape", atSeconds: 1 },
+  ])("the effects of a fight are dropped when $type follows in the same batch", (leaving) => {
+    const { cues } = stageEffectsForBatch(
+      initialEffectState,
+      [encounter, cast("Player", "blaze"), attack({ skillId: "blaze" }), leaving],
+      "warrior",
+      table,
+    )
+
+    expect(cues).toEqual([])
+  })
 })
