@@ -309,8 +309,8 @@ const drawImpact = (
     case "debris":
       for (let puff = 0; puff < 6; puff++) {
         const angle = -0.9 + random() * 1.8
-        const distance = 18 + random() * 26
-        const radius = (7 + random() * 9) * (0.5 + 0.7 * easeOut(impact))
+        const distance = (18 + random() * 26) * size
+        const radius = (7 + random() * 9) * size * (0.5 + 0.7 * easeOut(impact))
         const x = 4 + Math.cos(angle) * distance * easeOut(impact)
         const y = body + 6 + Math.sin(angle) * distance * 0.7 * easeOut(impact) - 10 * impact
         brush
