@@ -34,10 +34,24 @@ Every monster SHALL have a rarity, one of `Common`, `Uncommon`, `Rare` and `Lege
 - **WHEN** content has a monster with `missionId` "mission-267" and `hatchable` true
 - **THEN** loading the content throws a `GameContentException` that names that monster
 
-#### Scenario: Only the rare monsters of the redesigned areas state a rarity
+#### Scenario: Only the rare monsters state a rarity
 
 - **WHEN** the official content is loaded
-- **THEN** the monsters that state `rarity` are the rare monsters of the redesigned areas (capabilities `central-continent-monsters`, `magic-kingdom-monsters`, `wild-frontier-monsters`, `doom-kingdom-monsters` and `restricted-zone-monsters`), one in each of their places and each `Rare`; every one of them has an id number of 1001 or above; no monster record states `hatchable`; every monster is hatchable and has an encounter row in one of the 21 places; and every monster that does not state `rarity` is Common or Uncommon
+- **THEN** the monsters that state `rarity` are the rare monsters, one in each place and each `Rare`; every one of them has an id number of 1001 or above; no monster record states `hatchable`; every monster is hatchable and has an encounter row in one of the 21 places; and every monster that does not state `rarity` is Common or Uncommon
+
+
+<!-- @trace
+source: rule-specs-without-content
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+-->
 
 ---
 ### Requirement: Each place has one region egg
@@ -213,12 +227,26 @@ Region eggs SHALL be obtained through the existing place drops: each place's `dr
 #### Scenario: Every official place drops its own egg
 
 - **WHEN** the official content is loaded
-- **THEN** for each of the 21 places the place drops hold exactly one region egg, its own, with `dropRarity` 112 and as the first entry; every place also holds the drops that the `central-continent-monsters`, `magic-kingdom-monsters`, `wild-frontier-monsters`, `doom-kingdom-monsters` and `restricted-zone-monsters` capabilities move there, none of them equipment; and no monster drops a region egg
+- **THEN** for each of the 21 places the place drops hold exactly one region egg, its own, with `dropRarity` 112 and as the first entry; and no monster drops a region egg
 
 #### Scenario: Another place's egg is rejected
 
 - **WHEN** content has place 2 dropping `region-egg-1`
 - **THEN** loading the content throws a `GameContentException`
+
+
+<!-- @trace
+source: rule-specs-without-content
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+-->
 
 ---
 ### Requirement: An egg hatches a monster of its place by rarity

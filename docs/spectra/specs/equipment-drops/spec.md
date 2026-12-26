@@ -8,7 +8,7 @@ The rule that monsters and places of the official content do not drop equipment.
 
 ### Requirement: The official content drops no equipment
 
-No monster's `drops` and no place's `drops` in the official content SHALL name an item whose category is `Weapon`, `Body`, `Hand`, `Foot`, `Head` or `Accessory`. This SHALL hold for every monster, including rare monsters, and for every place. Nothing SHALL be added in place of the equipment drops that were removed; the other drops of the monsters that have since been replaced SHALL be where the capabilities of the five areas put them. This capability SHALL NOT change the item records in `items.json`, the shop, the recipes, the missions or the honour shop (the `magic-kingdom-monsters` capability removes the missions that ask for equipment left without a source), and equipment a character already owns SHALL stay as it is; no migration SHALL be added. The rule SHALL apply to the official content only: loading content whose drops name equipment SHALL still succeed, and such drops SHALL be rolled as before.
+No monster's `drops` and no place's `drops` in the official content SHALL name an item whose category is `Weapon`, `Body`, `Hand`, `Foot`, `Head` or `Accessory`. This SHALL hold for every monster, including rare monsters, and for every place. Nothing SHALL be added in place of the equipment drops that were removed. This capability SHALL NOT change the item records in `items.json`, the shop, the recipes, the missions or the honour shop, and equipment a character already owns SHALL stay as it is; no migration SHALL be added. The rule SHALL apply to the official content only: loading content whose drops name equipment SHALL still succeed, and such drops SHALL be rolled as before.
 
 #### Scenario: No drop is equipment
 
@@ -32,3 +32,16 @@ No monster's `drops` and no place's `drops` in the official content SHALL name a
 - **GIVEN** content in which a monster's drops name a weapon
 - **WHEN** that content is loaded and the character wins against that monster with a roll that drops it
 - **THEN** loading succeeds and the weapon is dropped
+
+<!-- @trace
+source: rule-specs-without-content
+updated: 2026-12-26
+code:
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+-->

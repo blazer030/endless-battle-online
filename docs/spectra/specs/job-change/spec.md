@@ -272,96 +272,22 @@ tests:
 
 #### Scenario: Growth and main stat
 
-- **WHEN** the client requests `GET /api/jobs` with the official content
-- **THEN** 術士 has `mainStat` `intelligence` and growth `maxManaPoints` 8–12, and no job's growth has `life`, `vitality`, `charisma` or `faith`
+- **GIVEN** content with a job whose main stat is intelligence and whose maximum SP grows 8 to 12 a level
+- **WHEN** the client requests `GET /api/jobs`
+- **THEN** that job has `mainStat` `intelligence` and growth `maxManaPoints` 8–12, and no job's growth has `life`, `vitality`, `charisma` or `faith`
 
 
 <!-- @trace
-source: tier-two-priest
-updated: 2026-12-18
+source: rule-specs-without-content
+updated: 2026-12-26
 code:
-  - frontend/src/ui/character/testing.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/content/monster-skills.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/content/missions.json
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - frontend/src/api/schema.ts
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/content/monsters.json
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/content/skills.json
-  - backend/balance-baseline/report.json
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/game/battleEvents.ts
-  - README.md
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillEffectRows.ts
-tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/game/jobBonus.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
 
 ---

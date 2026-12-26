@@ -8,31 +8,9 @@ Combat formulas define how one fight is calculated: how a job turns stats into p
 
 ### Requirement: Jobs define how damage is built
 
-Every job in the content SHALL define, inside its `damage` settings, `physicalWeights` and `magicWeights` — each a set of weights for the four base stats (a stat not listed has weight 0, decimals allowed) — a stability from 1 to 100 and a normal attack (`Physical`, `Magic` or `Both`) that names the sides its normal attack strikes with. The two sets are independent of each other: either MAY name any of the four stats. The damage settings SHALL NOT have a physical multiplier, a magic multiplier or a single shared set of weights. Content loading SHALL fail, naming the job, when the damage settings are missing, when a weight is negative, when every weight of both sets is 0, when the stability is outside 1 to 100, when the normal attack is missing or is not one of the three values, when the normal attack names a side whose weights are all 0, or when the settings still carry `weights`, `physicalMultiplier` or `magicMultiplier`. The official content SHALL have these values:
+Every job in the content SHALL define, inside its `damage` settings, `physicalWeights` and `magicWeights` — each a set of weights for the four base stats (a stat not listed has weight 0, decimals allowed) — a stability from 1 to 100 and a normal attack (`Physical`, `Magic` or `Both`) that names the sides its normal attack strikes with. The two sets are independent of each other: either MAY name any of the four stats. The damage settings SHALL NOT have a physical multiplier, a magic multiplier or a single shared set of weights. Content loading SHALL fail, naming the job, when the damage settings are missing, when a weight is negative, when every weight of both sets is 0, when the stability is outside 1 to 100, when the normal attack is missing or is not one of the three values, when the normal attack names a side whose weights are all 0, or when the settings still carry `weights`, `physicalMultiplier` or `magicMultiplier`.
 
-| Job | Physical weights | Magic weights | Stability | Normal attack |
-| --- | --- | --- | --- | --- |
-| job-6 戰士 | strength 1.2, agility 0.4 | intelligence 0.6, spirit 0.2 | 75 | Physical |
-| job-7 術士 | strength 0.6, agility 0.2 | intelligence 1.3, spirit 0.3 | 70 | Magic |
-| job-8 盜賊 | agility 1.0, strength 0.6 | intelligence 0.6, spirit 0.2 | 65 | Physical |
-| job-9 樂手 | spirit 0.5, agility 0.3 | spirit 1.0, intelligence 0.6 | 70 | Magic |
-| job-10 劍士 | strength 1.5, agility 0.3 | intelligence 0.6, spirit 0.2 | 55 | Physical |
-| job-11 騎士 | strength 1.1, spirit 0.3 | spirit 0.6, intelligence 0.3 | 85 | Physical |
-| job-12 魔導師 | strength 0.6, agility 0.2 | intelligence 1.6, spirit 0.2 | 65 | Magic |
-| job-13 祈禱師 | strength 0.5, spirit 0.2 | intelligence 1.0, spirit 0.5 | 80 | Magic |
-| job-14 刺客 | agility 1.2, strength 0.5 | intelligence 0.6, spirit 0.2 | 60 | Physical |
-| job-15 格鬥家 | agility 0.9, strength 0.8 | intelligence 0.6, spirit 0.2 | 75 | Physical |
-| job-16 吟遊詩人 | agility 0.4, spirit 0.2 | spirit 1.1, intelligence 0.6 | 70 | Magic |
-| job-17 馴獸師 | agility 0.9, spirit 0.7 | spirit 0.5, intelligence 0.2 | 70 | Physical |
-| job-18 元素劍士 | strength 1.0, agility 0.2 | intelligence 1.0, spirit 0.2 | 70 | Both |
-| job-19 咒術師 | agility 0.4, strength 0.2 | intelligence 1.2, agility 0.4 | 70 | Magic |
-
-Only job-18 SHALL have the normal attack `Both`. For a job whose normal attack is `Both`, the weights of each set, each multiplied by that job's average growth per level of its stat and summed over both sets, SHALL NOT exceed the highest such sum that a job of the same tier whose normal attack is one side has over its own stronger set.
-
-#### Scenario: Official jobs load with the table's values
-
-- **WHEN** the official content is loaded
-- **THEN** each of the fourteen jobs has the physical weights, magic weights, stability and normal attack of the table
+For a job whose normal attack is `Both`, the weights of each set, each multiplied by that job's average growth per level of its stat and summed over both sets, SHALL NOT exceed the highest such sum that a job of the same tier whose normal attack is one side has over its own stronger set.
 
 #### Scenario: A job without damage settings is rejected
 
@@ -46,75 +24,16 @@ Only job-18 SHALL have the normal attack `Both`. For a job whose normal attack i
 
 
 <!-- @trace
-source: split-damage-weights
+source: rule-specs-without-content
 updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/character/JobList.tsx
-  - admin/src/report/jobAbilities.ts
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - frontend/src/api/schema.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/create/JobBook.css
-  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/api/inventoryData.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-tests:
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
 
 ---
@@ -1945,82 +1864,18 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 - **WHEN** a skill effect uses stat `attack` or `PhysicalCriticalCap`
 - **THEN** loading throws a `GameContentException` that names the skill
 
-#### Scenario: Official skills keep their numbers
-
-- **WHEN** the official skills are loaded after the rename
-- **THEN** every effect has the same target, numbers and rounds as before, with only the value names changed, except that 假死 has no stat adjustment on its stun chance
-
 
 <!-- @trace
-source: split-damage-weights
+source: rule-specs-without-content
 updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/character/JobList.tsx
-  - admin/src/report/jobAbilities.ts
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - frontend/src/api/schema.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/create/JobBook.css
-  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/api/inventoryData.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-tests:
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
 
 ---
@@ -2294,7 +2149,7 @@ tests:
 ---
 ### Requirement: Battle values and item bonuses use the new names in the APIs
 
-A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance`, `statusResistance`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums and the eight ratings include equipment, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, SHALL carry the eight battle ratings under the names `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance` and `statusResistance`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Item content MAY give the eight ratings in `bonus`, in a fixed stone's values, in a random stone's values and in a refine stone's ranges, checked like the other bonus values (not negative, minimum not above maximum; a refine stone that gives only rating ranges is valid); the official content SHALL NOT set any of them in this change. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`), `physicalMultiplier` and `magicMultiplier`, and `combatWeights` with the current job's combat weights (see the `combat-stat-weights` capability), so that the bag screen can preview battle values; it SHALL NOT carry `ratingPerStat`.
+A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance`, `statusResistance`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums and the eight ratings include equipment, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, SHALL carry the eight battle ratings under the names `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance` and `statusResistance`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Item content MAY give the eight ratings in `bonus`, in a fixed stone's values, in a random stone's values and in a refine stone's ranges, checked like the other bonus values (not negative, minimum not above maximum; a refine stone that gives only rating ranges is valid). Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`), `physicalMultiplier` and `magicMultiplier`, and `combatWeights` with the current job's combat weights (see the `combat-stat-weights` capability), so that the bag screen can preview battle values; it SHALL NOT carry `ratingPerStat`.
 
 #### Scenario: Inventory carries the job's damage settings
 
@@ -2322,115 +2177,16 @@ A character's `stats` in the game API SHALL contain `strength`, `intelligence`, 
 
 
 <!-- @trace
-source: combat-stat-weights
-updated: 2026-12-09
+source: rule-specs-without-content
+updated: 2026-12-26
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - admin/src/report/ReportPage.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/game/jobBonus.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
-  - backend/content/skills.json
-  - admin/src/content/jobs/jobBonuses.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
-  - admin/src/api/report.ts
-  - admin/src/content/jobs/jobCombatWeights.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - admin/src/report/JobAbilitiesSection.tsx
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/debugMode.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
 
 ---

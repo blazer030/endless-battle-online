@@ -1461,7 +1461,7 @@ Every game API response that returns the character SHALL carry `dominantAttackKi
 
 #### Scenario: Dominant attack kind by job
 
-##### Example: the jobs of the official content
+##### Example: jobs and their dominant attack kind
 
 | Job | `normalAttack` | Sum of physical weights | Sum of magic weights | `dominantAttackKind` |
 | --- | --- | --- | --- | --- |
@@ -1482,73 +1482,14 @@ Every game API response that returns the character SHALL carry `dominantAttackKi
 - **THEN** the response has `dominantAttackKind` `Magic`
 
 <!-- @trace
-source: split-damage-weights
+source: rule-specs-without-content
 updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/character/JobList.tsx
-  - admin/src/report/jobAbilities.ts
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - frontend/src/api/schema.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/create/JobBook.css
-  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - DESIGN.md
   - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/api/inventoryData.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-tests:
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->

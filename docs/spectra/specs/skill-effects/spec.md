@@ -1458,142 +1458,6 @@ tests:
 -->
 
 ---
-### Requirement: Original skills are imported as combinations
-
-The import script SHALL import each original skill as conditions, costs and effects, with per-level values taken from that level's original description. Activation SHALL follow the current rules:
-
-- A chance in the description that covers all effects SHALL become the `Chance` condition; otherwise active skills SHALL get `Chance` `min(100, 30 + 10·level)`.
-- Original passive skills without a stated condition SHALL be always on.
-- The original SP SHALL become a `SkillPoints` cost.
-- `job-skills.json` rows SHALL come from the original job of each skill, and the original prerequisite SHALL become the prerequisite.
-
-A skill the model cannot express SHALL be left out and listed in `docs/research/wog45/gaps.md` with its reason. A level whose description does not match the skill's template SHALL stop the import with a non-zero exit code.
-
-#### Scenario: Burst levels follow their descriptions
-
-- **GIVEN** the original 爆氣 levels whose descriptions read 物攻上升1% through 物攻上升10%
-- **WHEN** the import runs
-- **THEN** `skill-1` level n has condition `Chance` `min(100, 30 + 10·n)` and the single effect `StatChange` caster attack percent n
-
-#### Scenario: Activation follows the current rules, not the original
-
-- **GIVEN** the original passive skill 石人陣 with passive rate 28% and duration 4
-- **WHEN** the import runs
-- **THEN** 石人陣 is always on, its levels have no conditions and no costs, and `gaps.md` notes that its original passive rate 28% is not used
-
-#### Scenario: A stun chance becomes the effect's own chance
-
-- **GIVEN** the original 暈擊 level 1 whose description reads 3%機率使敵人無法動作
-- **WHEN** the import runs
-- **THEN** 暈擊 level 1 has condition `Chance` 40 and the effect `Stun` with chance 3
-
-#### Scenario: A chance on bonus damage becomes the effect's own chance
-
-- **GIVEN** the original 暗器 level 1 whose description reads 提升物攻必殺技機率40%，20%機率增加物攻固定傷害(敏捷*15%)，迴避力降低80%
-- **WHEN** the import runs
-- **THEN** 暗器 level 1 has the effects `StatChange` caster physicalCriticalChance +40, `BonusDamage` physical agility × 15% with chance 20, and `StatChange` caster evasion −80
-
-#### Scenario: A pet skill is listed instead of imported
-
-- **WHEN** the import meets the original skill 物攻命令
-- **THEN** no skill named 物攻命令 is in `skills.json`, and `gaps.md` lists it with the reason that pet skills are not supported yet
-
-<!-- @trace
-source: wog45-content-import
-updated: 2026-11-06
-code:
-  - docs/research/README.md
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
-  - docs/research/mission-table.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - backend/EndlessBattle.Domain/Forge/ForgeTools.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - docs/research/companion-table.md
-  - backend/EndlessBattle.Domain/Battle/BattleOutcome.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/stageModel.ts
-  - frontend/src/ui/CreateCharacterScreen.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - docs/research/wog45/export.py
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - docs/research/monster-roster.md
-  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - docs/research/item-table.md
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/SkillsScreen.tsx
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/TestContent/job-skills.json
-  - docs/research/wog45/README.md
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/content/honour-shop.json
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Battle/EscapeRules.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/content/missions.json
-  - backend/content/skills.json
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/db/ddl/V000000016__default_job_id.sql
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - docs/research/job-growth-expectation.md
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - backend/content/mercenaries.json
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLoadoutTests.cs
-  - backend/content/recipes.json
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-tests:
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/SkillsScreen.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/CreateCharacterScreen.test.tsx
--->
-
----
 ### Requirement: Silence blocks the opponent during a battle
 
 When a skill with a `Silence` effect activates in a battle, its chance SHALL be multiplied by (1 − the opponent's resistance, as defined by the combat formulas) and rolled after the other effect chances. On success, the opponent's skills SHALL NOT activate or roll for the effect's rounds, counting the current round, and for at least 1 round. Skills already active SHALL continue until they expire. Silence SHALL work for both the player and the monster.
@@ -5192,7 +5056,7 @@ tests:
 ---
 ### Requirement: Effects limited to the opening rounds
 
-A `StatChange` effect on either target and a `Stun` effect, in a level without conditions, SHALL accept an optional `openingRounds`, a whole number of at least 1. Such an effect SHALL be in force from the first round of the battle through round `openingRounds`, and SHALL NOT be in force in any later round. Its `rounds` SHALL be 0. A `Stun` with `openingRounds` SHALL be accepted in a level without conditions, and in the rounds it is in force it SHALL be rolled before each of the opponent's actions as a lasting `Stun` is: its chance × (1 − the opponent's status resistance rate). A `Stun` in a level without conditions SHALL have `openingRounds`: loading SHALL refuse one without it, which no skill of the released content has.
+A `StatChange` effect on either target and a `Stun` effect, in a level without conditions, SHALL accept an optional `openingRounds`, a whole number of at least 1. Such an effect SHALL be in force from the first round of the battle through round `openingRounds`, and SHALL NOT be in force in any later round. Its `rounds` SHALL be 0. A `Stun` with `openingRounds` SHALL be accepted in a level without conditions, and in the rounds it is in force it SHALL be rolled before each of the opponent's actions as a lasting `Stun` is: its chance × (1 − the opponent's status resistance rate). A `Stun` in a level without conditions SHALL have `openingRounds`: loading SHALL refuse one without it.
 
 #### Scenario: A change on the opponent ends after the opening rounds
 
@@ -5222,67 +5086,16 @@ A `StatChange` effect on either target and a `Stun` effect, in a level without c
 
 
 <!-- @trace
-source: tier-two-assassin
-updated: 2026-12-14
+source: rule-specs-without-content
+updated: 2026-12-26
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Domain/Battle/OpponentHitPointsMultiplierTests.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AssassinPremiseTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/content/missions.json
-  - frontend/src/api/schema.ts
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AssassinPartsForMonstersTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - docs/art/prompts/demo/SkillIcons.md
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
-  - backend/content/encounters.json
-  - backend/content/monster-skills.json
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/OpeningRoundsTests.cs
-  - backend/content/skills.json
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - admin/src/content/skills/skillEffectRows.ts
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-tests:
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/stageModel.test.ts
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
 -->
 
 ---
