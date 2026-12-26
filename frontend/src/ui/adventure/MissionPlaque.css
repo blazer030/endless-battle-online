@@ -1,0 +1,338 @@
+/* 右上任務掛牌（AdventureSticker）：齒輪正下方，62×30；清單從下面展開 */
+.mission-plaque {
+  position: absolute;
+  z-index: 41;
+  right: 12px;
+  top: 56px;
+  width: 62px;
+  height: 30px;
+}
+
+/* 可按範圍上下各補 7，湊到 44 高 */
+.mission-plaque__button {
+  position: absolute;
+  inset: -7px 0;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.mission-plaque__face {
+  position: relative;
+  box-sizing: border-box;
+  width: 62px;
+  height: 30px;
+  padding: 0 9px 0 7px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--town-wash-rgb) / 0.95),
+    rgb(var(--town-wash-rgb) / 0.84)
+  );
+  box-shadow: 0 2px 8px rgb(var(--town-shadow-rgb) / 0.2);
+  transform-origin: 50% 30%;
+}
+
+.mission-plaque__face--bounce {
+  animation: mission-plaque-bounce var(--plaque-bounce) var(--plaque-delay);
+}
+
+@keyframes mission-plaque-bounce {
+  0%,
+  100% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: scale(1.14);
+    animation-timing-function: ease-in;
+  }
+}
+
+.mission-plaque__face svg {
+  flex: none;
+}
+
+.mission-plaque__face path {
+  fill: none;
+  stroke: var(--adventure-plaque-icon);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mission-plaque__bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mission-plaque__bars i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--adventure-plaque-track-rgb) / 0.2);
+  overflow: hidden;
+}
+
+.mission-plaque__bars b,
+.mission-plaque__goal b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--adventure-plaque-bar);
+}
+
+.mission-plaque__bars b[data-ready="true"],
+.mission-plaque__list li[data-ready="true"] .mission-plaque__goal b {
+  background: var(--adventure-plaque-ready);
+}
+
+.mission-plaque__seal {
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--adventure-plaque-seal);
+  box-shadow: 0 1px 2px rgb(var(--adventure-plaque-seal-shadow-rgb) / 0.45);
+}
+
+.mission-plaque__seal path {
+  stroke: var(--adventure-plaque-seal-text);
+  stroke-width: 4;
+}
+
+/* 金框：外層漸弱，裡面一明一暗 */
+.mission-plaque__flash {
+  position: absolute;
+  inset: 7px 0;
+  border-radius: 15px;
+  pointer-events: none;
+  opacity: 0;
+  animation: mission-plaque-fade var(--plaque-flash) linear var(--plaque-delay);
+}
+
+.mission-plaque__flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px rgb(var(--adventure-plaque-flash-rgb) / 0.9);
+  animation: mission-plaque-blink var(--plaque-blink) var(--plaque-delay) infinite both;
+}
+
+@keyframes mission-plaque-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mission-plaque-blink {
+  0%,
+  100% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  50% {
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+}
+
+/* 「+1」：從掛牌左邊出現，淡入、停、淡出，同時上飄 18 */
+.mission-plaque__plus {
+  position: absolute;
+  left: -20px;
+  top: 4px;
+  font: 700 16px var(--font-number);
+  color: var(--adventure-plaque-plus);
+  text-shadow:
+    0 0 2px var(--adventure-plaque-plus-edge),
+    0 0 2px var(--adventure-plaque-plus-edge),
+    0 0 3px var(--adventure-plaque-plus-edge);
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    mission-plaque-plus-in var(--plaque-plus-in) linear var(--plaque-delay) forwards,
+    mission-plaque-plus-out var(--plaque-plus-out) linear
+      calc(var(--plaque-delay) + var(--plaque-plus-in) + var(--plaque-plus-hold)) forwards,
+    mission-plaque-plus-rise
+      calc(var(--plaque-plus-in) + var(--plaque-plus-hold) + var(--plaque-plus-out)) ease-out
+      var(--plaque-delay) forwards;
+}
+
+@keyframes mission-plaque-plus-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mission-plaque-plus-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mission-plaque-plus-rise {
+  to {
+    transform: translateY(-18px);
+  }
+}
+
+/* 框與小三角是同一塊不透明的紙，影子包住整體，交界才不會有線 */
+.mission-plaque__list {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  width: 252px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 12px 4px;
+  border-radius: 8px;
+  list-style: none;
+  background: var(--adventure-plaque-paper);
+  filter: drop-shadow(0 3px 6px rgb(var(--town-shadow-rgb) / 0.26));
+}
+
+.mission-plaque__list::before {
+  content: "";
+  position: absolute;
+  right: 25px;
+  top: -6px;
+  border: 7px solid transparent;
+  border-top: 0;
+  border-bottom: 6px solid var(--adventure-plaque-paper);
+}
+
+.mission-plaque__list li {
+  position: relative;
+  padding: 7px 0 8px;
+  border-bottom: 1px dashed var(--adventure-plaque-rule);
+}
+
+.mission-plaque__list li:last-child {
+  border-bottom: 0;
+}
+
+.mission-plaque__row-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: mission-plaque-fade var(--plaque-flash) linear var(--plaque-delay);
+}
+
+.mission-plaque__row-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--adventure-plaque-row-flash-rgb) / 0.35);
+  animation: mission-plaque-blink var(--plaque-blink) var(--plaque-delay) infinite both;
+}
+
+.mission-plaque__heading {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mission-plaque__heading b {
+  flex: 1;
+  min-width: 0;
+  font: 700 13px/1.35 var(--font-serif);
+  color: var(--town-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mission-plaque__list li[data-daily="true"] .mission-plaque__heading b::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 1px 0;
+  border-radius: 50%;
+  background: var(--adventure-plaque-daily);
+}
+
+.mission-plaque__heading em {
+  flex: none;
+  font: normal 700 13px var(--font-number);
+  color: var(--adventure-plaque-icon);
+}
+
+.mission-plaque__list li[data-ready="true"] em {
+  color: var(--adventure-plaque-ready-text);
+}
+
+/* 比一行字高，上下收進去才不會撐高那一列 */
+.mission-plaque__stamp {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font: 900 11px/1 var(--font-serif);
+  color: var(--adventure-plaque-seal-text);
+  background: var(--adventure-plaque-seal);
+  transform: rotate(-10deg);
+  box-shadow: 0 1px 2px rgb(var(--adventure-plaque-seal-shadow-rgb) / 0.35);
+}
+
+.mission-plaque__goal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.mission-plaque__goal span {
+  flex: none;
+  max-width: 160px;
+  font-size: 11px;
+  color: var(--town-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mission-plaque__goal i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(var(--adventure-plaque-track-rgb) / 0.15);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-plaque__face--bounce {
+    animation: none;
+  }
+
+  .mission-plaque__flash::before,
+  .mission-plaque__row-flash::before {
+    animation: none;
+  }
+}

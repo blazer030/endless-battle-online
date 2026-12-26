@@ -95,6 +95,15 @@ export const PlateFadeMilliseconds = 600
 export const RestCountdownTickMilliseconds = 1_000
 // 任務達成的紅緞帶
 export const RibbonMilliseconds = 3_000
+// 任務掛牌：播到進度後過這麼久才動；彈一下；「+1」淡入、停留、淡出，同時上飄
+export const PlaqueAdvanceDelayMilliseconds = 80
+export const PlaqueBounceMilliseconds = 350
+export const PlaquePlusFadeInMilliseconds = 100
+export const PlaquePlusHoldMilliseconds = 500
+export const PlaquePlusFadeOutMilliseconds = 350
+// 委託變成可回報：金框一明一暗的週期、漸弱到沒有
+export const PlaqueFlashBlinkMilliseconds = 300
+export const PlaqueFlashMilliseconds = 1_200
 // 戰報讀取中的骨架行一明一暗的週期
 export const LogSkeletonPulseMilliseconds = 1_000
 // 戰報剛加進來的升級格：底帶由左展開、icon 彈出，同時開始、只播一次

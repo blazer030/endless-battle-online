@@ -700,6 +700,22 @@
   --adventure-ribbon-text: #fff6e6;
   --adventure-ribbon-detail: #ffe2c8;
   --adventure-ribbon-shadow-rgb: 40 10 0;
+  /* 冒險頁任務掛牌：底與陰影同地點膠囊（--town-wash-rgb、--town-shadow-rgb） */
+  --adventure-plaque-icon: #5a4428;
+  --adventure-plaque-track-rgb: 90 68 40;
+  --adventure-plaque-bar: #8a6a3a;
+  --adventure-plaque-ready: #d9a520;
+  --adventure-plaque-ready-text: #a87a10;
+  --adventure-plaque-seal: #b0322a;
+  --adventure-plaque-seal-text: #fff4dc;
+  --adventure-plaque-seal-shadow-rgb: 60 20 10;
+  --adventure-plaque-paper: #fffcf4;
+  --adventure-plaque-rule: #e2d2ae;
+  --adventure-plaque-daily: #c9473a;
+  --adventure-plaque-plus: #3e6b22;
+  --adventure-plaque-plus-edge: #fffdf6;
+  --adventure-plaque-flash-rgb: 255 196 70;
+  --adventure-plaque-row-flash-rgb: 255 214 110;
   /* 冒險頁戰報 */
   --adventure-log-rule: #e6d8b8;
   --adventure-log-muted: #9a8462;
