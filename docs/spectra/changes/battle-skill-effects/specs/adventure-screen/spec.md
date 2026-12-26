@@ -6,10 +6,17 @@ The stage SHALL draw the effects of strikes and skills on two layers of their ow
 
 Which effect an event plays, where it starts and ends, and when each of its stages begins SHALL be computed without React, the DOM or a canvas, so it can be tested as data.
 
+When the events handed to the stage together end outside a fight (the wait between fights, a rest or a meeting with a travelling NPC), the effects of the fight before them SHALL NOT play and any effect still playing SHALL be removed.
+
 #### Scenario: Nothing is drawn between fights
 
 - **WHEN** the last effect of a fight has finished and the hero marches
 - **THEN** the effect layer shows nothing
+
+#### Scenario: A fight and the wait after it arrive together
+
+- **WHEN** the tab returns from the background and the stage is handed, in one batch, the last strikes of a fight followed by the wait after it
+- **THEN** no effect of that fight plays and both layers are empty
 
 ### Requirement: Which look a strike plays
 
