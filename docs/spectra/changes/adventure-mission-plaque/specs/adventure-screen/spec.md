@@ -66,13 +66,18 @@ The rows SHALL NOT be pressable: the plaque does not report, abandon or open a m
 
 ### Requirement: Mission plaque follows the fights being played
 
-The plaque SHALL take the missions of the first settlement response after the screen opens as soon as it arrives. A later response's `activeMissions` SHALL replace what the plaque shows when the playback of that response's events ends, or at once when the response has no event to play.
+The plaque SHALL take the missions of the first settlement response after the screen opens as soon as it arrives. A later response's `activeMissions` SHALL replace what the plaque shows when the playback of that response's events ends. A response with no event to play SHALL be applied once every event already queued from earlier responses has been played, which is at once when nothing is queued; it SHALL NOT show progress from a fight the player has not yet seen.
 
 When a mission progress event of a mission on the plaque is played, the plaque SHALL set that mission's kill target for the event's `monsterId` to the event's `progress`, never lowering what is shown, and SHALL mark the mission ready when the event has `completed` true, `requiresDelivery` false and `skillTooLow` false. At that moment the plaque SHALL bounce once and a green "+1" SHALL float up beside it. Mission progress events of liberation missions and of missions that are not on the plaque SHALL change nothing on it.
 
 When a mission on the plaque turns from not ready to ready while the screen is open, whether through a played event or through a replacing response, the plaque SHALL flash a gold frame. A mission that is already ready when the plaque first shows it SHALL NOT flash.
 
 A daily mission SHALL leave the plaque once the current time reaches its `expiresAt`.
+
+#### Scenario: A response without events arrives while earlier fights are still playing
+
+- **WHEN** fights from an earlier response are still being played, and a response with no event arrives whose `activeMissions` already count a kill from a fight not yet played
+- **THEN** the plaque keeps its current numbers until the queued fights have been played, and only then takes that response's missions
 
 #### Scenario: A kill advances the plaque when it is played
 
