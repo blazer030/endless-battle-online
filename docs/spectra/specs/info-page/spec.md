@@ -1,0 +1,2033 @@
+# info-page Specification
+
+## Purpose
+
+The information page is a public part of the game frontend, under `/info`, where anyone can look up the game's jobs — and, as later sections are added, its monsters, items and rules — without signing in. It is an ordinary responsive web page, not a game screen on the stage.
+
+## Requirements
+
+### Requirement: The information page is public and addressed by its path
+
+The game frontend SHALL serve the information page at every path that starts with `/info`. It SHALL be readable without signing in: opening it SHALL NOT request the character, start the adventure polling, create a Pixi application or redirect to the title screen, whether or not the browser holds a session. The address SHALL be the page's state: `/info/jobs` is the job list, `/info/jobs?view=growth` the job list showing growth, and `/info/jobs/<job id>` the job list with that job's detail open (keeping `?view=growth` when the list shows growth). `/info`, `/info/`, any other path under `/info` and a job id the list does not contain SHALL be replaced by `/info/jobs` without adding a history entry. Moving between views SHALL change the address without reloading the document; reloading or opening an address directly SHALL show the same view; opening a detail, and moving from one detail to another, SHALL each add a history entry, so the browser's back button returns to the previous view.
+
+#### Scenario: Opening the page without a session
+
+- **WHEN** a visitor without a session opens `/info`
+- **THEN** the job list is shown, the address is `/info/jobs`, and no request to an endpoint that needs authentication is made
+
+#### Scenario: A deep link survives a reload
+
+- **GIVEN** a visitor on `/info/jobs/job-10`
+- **WHEN** the document is reloaded
+- **THEN** the detail of 劍士 is open over the job list
+
+#### Scenario: Back closes the detail
+
+- **GIVEN** a visitor who opened the job list and then the detail of 劍士
+- **WHEN** the browser's back button is pressed
+- **THEN** the detail is closed, the address is `/info/jobs` and the job list is at the scroll position it was left at
+
+#### Scenario: Paths that name nothing
+
+##### Example: where an address leads
+
+| Address opened | Address shown | View |
+| --- | --- | --- |
+| `/info` | `/info/jobs` | job list |
+| `/info/nothing` | `/info/jobs` | job list |
+| `/info/jobs/job-999` | `/info/jobs` | job list, no detail |
+| `/info/jobs?view=growth` | `/info/jobs?view=growth` | growth tables |
+| `/info/jobs/job-10?view=growth` | `/info/jobs/job-10?view=growth` | growth tables with the detail of `job-10` open |
+
+
+<!-- @trace
+source: info-page-jobs
+updated: 2026-12-27
+code:
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/package.json
+  - frontend/.prettierignore
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - frontend/src/ui/kit/TopBar.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - backend/EndlessBattle.Domain/Items/Recipe.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/ui/kit/MoneyPill.stories.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - frontend/src/ui/info/info.css
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/kit/BackButton.tsx
+  - frontend/src/game/stageModel.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - backend/EndlessBattle.Tests/Content/MagicKingdomTables.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/statBreakdown.ts
+  - frontend/src/ui/info/sex.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/info/PhrasedText.tsx
+  - backend/EndlessBattle.Tests/Content/DoomKingdomStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
+  - scripts/test-rules.tsv
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - tools/content-sheet/src/testing/paths.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ActionFinishTests.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - admin/src/content/items/itemsOfEveryShape.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Content/DoomKingdomSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - frontend/src/ui/kit/classes.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/EquipmentDropsTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - frontend/.storybook/preview.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/game/forge.ts
+  - frontend/src/game/forgeResults.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - docs/art/prompts/demo/AssetsJBg.md
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/ui/kit/LevelTag.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
+  - frontend/src/game/infoJobPage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/EquipmentDropTests.cs
+  - frontend/src/game/infoJobs.ts
+  - frontend/src/game/infoPath.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
+  - frontend/eslint.config.js
+  - frontend/src/game/skillEffectTable.ts
+  - backend/content/recipes.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/ui/info/JobCard.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Content/WildFrontierStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/game/skillEffects.ts
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/game/monsterPose.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/magic.ts
+  - frontend/src/ui/kit/StatTag.stories.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/tsconfig.app.json
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/content/jobs.json
+  - frontend/src/api/infoData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - frontend/src/ui/info/SkillRow.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/.storybook/storybook.lock
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
+  - frontend/src/game/missionPlaque.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/statDetail.ts
+  - CLAUDE.md
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneStructureTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/info/GrowthTable.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/info/InfoTag.tsx
+  - admin/src/content/jobs/testData.ts
+  - frontend/src/ui/kit/LevelRow.stories.tsx
+  - frontend/src/ui/kit/RequirementTag.tsx
+  - frontend/src/ui/kit/BackButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/assets/ui/grain.webp
+  - backend/EndlessBattle.Application/Jobs/InfoJobService.cs
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/vite.config.ts
+  - frontend/src/ui/kit/Amount.tsx
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/info/useInfoJobs.ts
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/PanelButton.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - frontend/src/render/skillEffects/support.ts
+  - admin/src/content/skills/skillsOfEveryShape.ts
+  - admin/src/content/skills/partSkills.ts
+  - frontend/src/render/skillEffects/index.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - backend/EndlessBattle.Tests/Content/UnusedMaterialsTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
+  - frontend/src/game/petPose.ts
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/game/jobTexts.ts
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Content/OldPlaceDrops.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/WildFrontierSkillPartsTests.cs
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/damagePushes.ts
+  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
+  - frontend/src/ui/info/JobArt.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/ui/kit/Button.stories.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/render/skillEffects/physical.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
+  - scripts/check.sh
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/forge/SourceList.tsx
+  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
+  - frontend/pnpm-workspace.yaml
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/render/skillEffects/brush.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/Dockerfile
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - backend/EndlessBattle.Tests/Content/SkillPartText.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Content/MagicKingdomSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/info/classes.ts
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - frontend/src/ui/kit/StoryStage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - backend/EndlessBattle.Tests/Support/DeliveryMissionContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - frontend/src/ui/kit/LevelRow.tsx
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/App.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/ui/info/InfoWindow.tsx
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/.storybook/main.ts
+  - frontend/src/ui/kit/LevelTag.stories.tsx
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - frontend/src/ui/info/JobSection.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/ui/kit/Tabs.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Tests/Support/HighestRandom.cs
+  - frontend/src/ui/kit/RequirementTag.stories.tsx
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - admin/src/content/shared/invalidDraft.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/game/infoJobPage.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/monsterPose.test.ts
+  - frontend/src/ui/kit/RequirementTag.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/kit/BackButton.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/LevelRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/battleSprites.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/theme.test.ts
+  - frontend/src/api/infoData.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/api/characterData.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - tools/content-sheet/src/contentFile.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/kit/RoundButton.test.tsx
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/test/setup.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/test/officialContent.ts
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/kit/MoneyPill.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/kit/Tabs.test.tsx
+-->
+
+---
+### Requirement: The information page has one header and responsive width
+
+Every view of the information page SHALL have a header with the game's name 無盡戰記, one tab per section that exists — with this capability alone the only tab is 職業 — and a 進入遊戲 link that loads the game at `/`. The header SHALL stay at the top while the view scrolls and SHALL be opaque. Behind the content the page SHALL show the daytime town panorama, blurred and fixed while the content scrolls. The page SHALL NOT be placed on the game stage. At a viewport width of 768 pixels or more the content SHALL be a centred column 1160 pixels wide; below 768 it SHALL use the full width with side margins and the tabs SHALL be on their own row of the header. At every width from 360 pixels up, no view SHALL scroll sideways as a whole; a table wider than the view SHALL scroll inside its own area.
+
+#### Scenario: Phone width
+
+- **WHEN** the job list is shown at a width of 390 pixels
+- **THEN** the document does not scroll sideways, the tabs are on their own row and the cards are in one column
+
+#### Scenario: Desktop width
+
+- **WHEN** the job list is shown at a width of 1280 pixels
+- **THEN** the content is a centred column and each tier shows five cards to a row
+
+#### Scenario: Entering the game
+
+- **WHEN** the visitor selects 進入遊戲
+- **THEN** the browser loads `/`
+
+
+<!-- @trace
+source: info-page-jobs
+updated: 2026-12-27
+code:
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/package.json
+  - frontend/.prettierignore
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - frontend/src/ui/kit/TopBar.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - backend/EndlessBattle.Domain/Items/Recipe.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/ui/kit/MoneyPill.stories.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - frontend/src/ui/info/info.css
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/kit/BackButton.tsx
+  - frontend/src/game/stageModel.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - backend/EndlessBattle.Tests/Content/MagicKingdomTables.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/statBreakdown.ts
+  - frontend/src/ui/info/sex.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/info/PhrasedText.tsx
+  - backend/EndlessBattle.Tests/Content/DoomKingdomStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
+  - scripts/test-rules.tsv
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - tools/content-sheet/src/testing/paths.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ActionFinishTests.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - admin/src/content/items/itemsOfEveryShape.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Content/DoomKingdomSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - frontend/src/ui/kit/classes.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/EquipmentDropsTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - frontend/.storybook/preview.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/game/forge.ts
+  - frontend/src/game/forgeResults.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - docs/art/prompts/demo/AssetsJBg.md
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/ui/kit/LevelTag.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
+  - frontend/src/game/infoJobPage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/EquipmentDropTests.cs
+  - frontend/src/game/infoJobs.ts
+  - frontend/src/game/infoPath.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
+  - frontend/eslint.config.js
+  - frontend/src/game/skillEffectTable.ts
+  - backend/content/recipes.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/ui/info/JobCard.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Content/WildFrontierStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/game/skillEffects.ts
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/game/monsterPose.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/magic.ts
+  - frontend/src/ui/kit/StatTag.stories.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/tsconfig.app.json
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/content/jobs.json
+  - frontend/src/api/infoData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - frontend/src/ui/info/SkillRow.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/.storybook/storybook.lock
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
+  - frontend/src/game/missionPlaque.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/statDetail.ts
+  - CLAUDE.md
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneStructureTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/info/GrowthTable.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/info/InfoTag.tsx
+  - admin/src/content/jobs/testData.ts
+  - frontend/src/ui/kit/LevelRow.stories.tsx
+  - frontend/src/ui/kit/RequirementTag.tsx
+  - frontend/src/ui/kit/BackButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/assets/ui/grain.webp
+  - backend/EndlessBattle.Application/Jobs/InfoJobService.cs
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/vite.config.ts
+  - frontend/src/ui/kit/Amount.tsx
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/info/useInfoJobs.ts
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/PanelButton.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - frontend/src/render/skillEffects/support.ts
+  - admin/src/content/skills/skillsOfEveryShape.ts
+  - admin/src/content/skills/partSkills.ts
+  - frontend/src/render/skillEffects/index.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - backend/EndlessBattle.Tests/Content/UnusedMaterialsTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
+  - frontend/src/game/petPose.ts
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/game/jobTexts.ts
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Content/OldPlaceDrops.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/WildFrontierSkillPartsTests.cs
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/damagePushes.ts
+  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
+  - frontend/src/ui/info/JobArt.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/ui/kit/Button.stories.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/render/skillEffects/physical.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
+  - scripts/check.sh
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/forge/SourceList.tsx
+  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
+  - frontend/pnpm-workspace.yaml
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/render/skillEffects/brush.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/Dockerfile
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - backend/EndlessBattle.Tests/Content/SkillPartText.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Content/MagicKingdomSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/info/classes.ts
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - frontend/src/ui/kit/StoryStage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - backend/EndlessBattle.Tests/Support/DeliveryMissionContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - frontend/src/ui/kit/LevelRow.tsx
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/App.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/ui/info/InfoWindow.tsx
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/.storybook/main.ts
+  - frontend/src/ui/kit/LevelTag.stories.tsx
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - frontend/src/ui/info/JobSection.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/ui/kit/Tabs.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Tests/Support/HighestRandom.cs
+  - frontend/src/ui/kit/RequirementTag.stories.tsx
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - admin/src/content/shared/invalidDraft.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/game/infoJobPage.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/monsterPose.test.ts
+  - frontend/src/ui/kit/RequirementTag.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/kit/BackButton.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/LevelRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/battleSprites.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/theme.test.ts
+  - frontend/src/api/infoData.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/api/characterData.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - tools/content-sheet/src/contentFile.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/kit/RoundButton.test.tsx
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/test/setup.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/test/officialContent.ts
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/kit/MoneyPill.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/kit/Tabs.test.tsx
+-->
+
+---
+### Requirement: Job list of the information page
+
+`/info/jobs` SHALL read `GET /api/public/info/jobs` and list every job, grouped by tier under the headings 一階, 二階 and so on, in the content's order. Each job SHALL be a card with the job's background image, its portrait, its name, its English name, its description, and its change conditions — each proficiency requirement as `<job name>熟練度 Lv <level>` and each stat requirement as `<stat name> <minimum>`, joined by 、 — or no condition line when the job has none. Selecting a card SHALL open that job's detail. Beside the page title 職業 a switch SHALL offer 簡介 and 每級成長, and while 簡介 is chosen a second switch SHALL offer 男 and 女 and change every card's portrait; 男 is chosen at first, and the choice is shared with the detail. 每級成長 SHALL put `?view=growth` in the address and replace the cards with one table per tier: one row per job and the columns 力量, 智力, 敏捷, 精神, HP and SP, each cell the growth per level as `<min>～<max>`, or the single number when the two are equal; the cells of the job's stat chips (capability `character-screen`, the job list's stat chips) SHALL be emphasised, and selecting a job's name SHALL open that job's detail. Below 768 pixels a growth table SHALL scroll sideways inside its own area with the job-name column fixed at the left. While the list is loading the page SHALL show 讀取中; when the request fails it SHALL show 讀取失敗 with a 重試 control that requests again.
+
+#### Scenario: Cards by tier
+
+- **GIVEN** a list with two first-tier jobs and three second-tier jobs
+- **WHEN** a visitor opens `/info/jobs`
+- **THEN** 一階 lists the two and 二階 lists the three, each in the list's order
+
+#### Scenario: Conditions on a card
+
+##### Example: condition lines
+
+| Job | Proficiency requirements | Stat requirements | Condition line |
+| --- | --- | --- | --- |
+| 戰士 | none | none | none |
+| 劍士 | 戰士 level 3 | none | 戰士熟練度 Lv 3 |
+| 騎士 | 戰士 level 3, 樂手 level 3 | none | 戰士熟練度 Lv 3、樂手熟練度 Lv 3 |
+| a job requiring 劍士 level 5 and strength 1200 | 劍士 level 5 | strength 1200 | 劍士熟練度 Lv 5、力量 1,200 |
+
+#### Scenario: Switching the portraits
+
+- **WHEN** the visitor selects 女 on the job list
+- **THEN** every card shows the female portrait, and a detail opened afterwards shows the female portrait with 女 chosen
+
+#### Scenario: Growth view
+
+- **GIVEN** a job with strength growth 3 to 5, intelligence 0 to 1, agility 1 to 1 and the stat chips 力量
+- **WHEN** the visitor selects 每級成長
+- **THEN** the address ends in `/info/jobs?view=growth`, the job's row shows 3～5, 0～1 and 1, only the 力量 cell is emphasised, and the 男｜女 switch is not shown
+
+#### Scenario: The request fails
+
+- **WHEN** `GET /api/public/info/jobs` fails
+- **THEN** 讀取失敗 and 重試 are shown, and selecting 重試 requests the list again
+
+
+<!-- @trace
+source: info-page-jobs
+updated: 2026-12-27
+code:
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/package.json
+  - frontend/.prettierignore
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - frontend/src/ui/kit/TopBar.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - backend/EndlessBattle.Domain/Items/Recipe.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/ui/kit/MoneyPill.stories.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - frontend/src/ui/info/info.css
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/kit/BackButton.tsx
+  - frontend/src/game/stageModel.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - backend/EndlessBattle.Tests/Content/MagicKingdomTables.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/statBreakdown.ts
+  - frontend/src/ui/info/sex.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/info/PhrasedText.tsx
+  - backend/EndlessBattle.Tests/Content/DoomKingdomStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
+  - scripts/test-rules.tsv
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - tools/content-sheet/src/testing/paths.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ActionFinishTests.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - admin/src/content/items/itemsOfEveryShape.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Content/DoomKingdomSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - frontend/src/ui/kit/classes.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/EquipmentDropsTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - frontend/.storybook/preview.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/game/forge.ts
+  - frontend/src/game/forgeResults.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - docs/art/prompts/demo/AssetsJBg.md
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/ui/kit/LevelTag.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
+  - frontend/src/game/infoJobPage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/EquipmentDropTests.cs
+  - frontend/src/game/infoJobs.ts
+  - frontend/src/game/infoPath.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
+  - frontend/eslint.config.js
+  - frontend/src/game/skillEffectTable.ts
+  - backend/content/recipes.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/ui/info/JobCard.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Content/WildFrontierStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/game/skillEffects.ts
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/game/monsterPose.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/magic.ts
+  - frontend/src/ui/kit/StatTag.stories.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/tsconfig.app.json
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/content/jobs.json
+  - frontend/src/api/infoData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - frontend/src/ui/info/SkillRow.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/.storybook/storybook.lock
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
+  - frontend/src/game/missionPlaque.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/statDetail.ts
+  - CLAUDE.md
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneStructureTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/info/GrowthTable.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/info/InfoTag.tsx
+  - admin/src/content/jobs/testData.ts
+  - frontend/src/ui/kit/LevelRow.stories.tsx
+  - frontend/src/ui/kit/RequirementTag.tsx
+  - frontend/src/ui/kit/BackButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/assets/ui/grain.webp
+  - backend/EndlessBattle.Application/Jobs/InfoJobService.cs
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/vite.config.ts
+  - frontend/src/ui/kit/Amount.tsx
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/info/useInfoJobs.ts
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/PanelButton.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - frontend/src/render/skillEffects/support.ts
+  - admin/src/content/skills/skillsOfEveryShape.ts
+  - admin/src/content/skills/partSkills.ts
+  - frontend/src/render/skillEffects/index.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - backend/EndlessBattle.Tests/Content/UnusedMaterialsTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
+  - frontend/src/game/petPose.ts
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/game/jobTexts.ts
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Content/OldPlaceDrops.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/WildFrontierSkillPartsTests.cs
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/damagePushes.ts
+  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
+  - frontend/src/ui/info/JobArt.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/ui/kit/Button.stories.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/render/skillEffects/physical.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
+  - scripts/check.sh
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/forge/SourceList.tsx
+  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
+  - frontend/pnpm-workspace.yaml
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/render/skillEffects/brush.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/Dockerfile
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - backend/EndlessBattle.Tests/Content/SkillPartText.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Content/MagicKingdomSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/info/classes.ts
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - frontend/src/ui/kit/StoryStage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - backend/EndlessBattle.Tests/Support/DeliveryMissionContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - frontend/src/ui/kit/LevelRow.tsx
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/App.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/ui/info/InfoWindow.tsx
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/.storybook/main.ts
+  - frontend/src/ui/kit/LevelTag.stories.tsx
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - frontend/src/ui/info/JobSection.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/ui/kit/Tabs.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Tests/Support/HighestRandom.cs
+  - frontend/src/ui/kit/RequirementTag.stories.tsx
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - admin/src/content/shared/invalidDraft.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/game/infoJobPage.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/monsterPose.test.ts
+  - frontend/src/ui/kit/RequirementTag.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/kit/BackButton.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/LevelRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/battleSprites.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/theme.test.ts
+  - frontend/src/api/infoData.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/api/characterData.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - tools/content-sheet/src/contentFile.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/kit/RoundButton.test.tsx
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/test/setup.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/test/officialContent.ts
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/kit/MoneyPill.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/kit/Tabs.test.tsx
+-->
+
+---
+### Requirement: Job detail window of the information page
+
+`/info/jobs/<job id>` SHALL show that job's detail over the job list. At 768 pixels or more it SHALL be a window below the header with a close control outside its top right corner, and selecting the area outside the window SHALL close it; below 768 it SHALL fill the page under a title bar reading 職業 with the close control. While a detail is open the job list SHALL be hidden and SHALL NOT scroll; closing SHALL show the list again at the scroll position it was left at, with the address `/info/jobs` (keeping `?view=growth`). When the detail was reached from another detail, a back control SHALL be shown and SHALL return to the previous one; the control SHALL NOT be shown for a detail opened from the list or from its address.
+
+The top of the detail SHALL stay in place while the rest scrolls: the job's background image with the portrait standing in it and a 男｜女 switch that changes the portrait. The top SHALL take at most half of the height available to the detail, so that the scrolling part can always be reached. While a detail is open the header's controls SHALL NOT take keyboard focus, and when a detail opened from the list is closed, focus SHALL return to the card or job name that opened it. Moving to another job, or back, SHALL return the scrolling part to its top. Below the top, in this order:
+
+1. The name, the English name, the tier as 一階, 二階 and so on, and the description.
+2. 基本 — 轉職條件: the change conditions as on the card, or 創角時可選 for a job with none; 主要能力: the job's stat chips joined by 、; 普通攻擊: 物理, 魔法 or 物理＋魔法; 職業補正: one entry per job bonus, with the names and signs the job detail of the game uses, joined by 、; and, for a first-tier job only, 起始 HP／SP as `<HP>／<SP>`.
+3. 可轉職: one control per job whose proficiency requirements name this job; 轉職自: one control per job named in this job's proficiency requirements, in the requirements' order. Selecting one SHALL open that job's detail. A list that is empty SHALL NOT be shown.
+4. 每級成長 — the six growth values as in the growth view, with the stat chips' values emphasised.
+5. 能力計算 — in this order: 物理傷害上限 and 魔法傷害上限 from the job's physical and magic weights (a side whose weights are all 0 SHALL have no row), each with the note 裝備物理攻擊每 1 點 +1% or 裝備魔法攻擊每 1 點 +1%; 傷害下限 as `上限的 <stability>%`; 暴擊傷害 as `物理 <n>%、魔法 <n>%`; 物理護甲 and 魔法護甲; then 命中, 迴避, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 魔法抵抗 and 異常狀態抵抗 from its combat weights, omitting a value with no weight. Each weighted row SHALL be written as the weighted stats joined by ＋ in the order 力量, 智力, 敏捷, 精神, each as `<stat> × <weight>`, with a weight of 1 written `× 1`.
+6. 熟練度獎勵 — one cell for each of the five proficiency levels with that level's bonuses joined by 、 and 累計 followed by the total proficiency needed from level 0 to reach it.
+7. 技能 — one row per skill of the job in the response's order: icon, name, a tag (奧義 for the mastery skill, otherwise 被動 for a passive skill, otherwise the text of its role row), the description, and — for a skill with more than one level — `Lv <level> / <maximum>` and a level control from 1 to the maximum starting at 1. Beside them, for the chosen level: the skill's information rows other than the role row and the effect rows, each with its label; then 習得費用 (at level 1) or 升級費用 (above level 1) with that level's money, or for the mastery skill 習得 with 熟練度 Lv 5 instead of a cost; then one line per effect row. Changing one skill's level SHALL NOT change another's.
+
+A job without a portrait, a background or a skill icon in the manifest SHALL show that kind's placeholder.
+
+#### Scenario: Opening and closing keeps the list in place
+
+- **GIVEN** the job list scrolled down to the second tier
+- **WHEN** the visitor opens a second-tier job and then selects the close control
+- **THEN** the detail closes, the address is `/info/jobs` and the list is at the same scroll position
+
+#### Scenario: Focus returns to the opener
+
+- **GIVEN** the detail of 劍士 opened from its card
+- **WHEN** the visitor closes the detail
+- **THEN** the card of 劍士 has keyboard focus
+
+#### Scenario: Back through the jobs visited
+
+- **GIVEN** the detail of 戰士 opened from the list
+- **WHEN** the visitor selects 騎士 under 可轉職, then 樂手 under 轉職自, then the back control twice
+- **THEN** the details shown are 騎士, 樂手, 騎士 and 戰士 in turn, each starting at its top, and no back control is shown on 戰士
+
+#### Scenario: Rows of 能力計算
+
+##### Example: the damage rows follow the two weight sets
+
+| Physical weights | Magic weights | 物理傷害上限 | 魔法傷害上限 |
+| --- | --- | --- | --- |
+| strength 1.5, agility 0.3 | intelligence 0.6, spirit 0.2 | 力量 × 1.5＋敏捷 × 0.3 | 智力 × 0.6＋精神 × 0.2 |
+| agility 1, strength 0.6 | intelligence 0.6, spirit 0.2 | 力量 × 0.6＋敏捷 × 1 | 智力 × 0.6＋精神 × 0.2 |
+| strength 1 | none | 力量 × 1 | no row |
+
+##### Example: the rows that are not weights
+
+- **GIVEN** a job with stability 55 and critical damage physical 170, magic 130
+- **WHEN** its detail is shown
+- **THEN** 傷害下限 reads 上限的 55% and 暴擊傷害 reads 物理 170%、魔法 130%
+
+#### Scenario: Links between jobs
+
+- **GIVEN** a list where 騎士 requires 戰士 level 3 and 樂手 level 3, and 劍士 requires 戰士 level 3
+- **WHEN** the visitor opens the detail of 戰士
+- **THEN** 可轉職 offers 劍士 and 騎士, no 轉職自 is shown, and selecting 騎士 opens its detail, whose 轉職自 offers 戰士 and 樂手
+
+#### Scenario: Basic rows of a first-tier and a second-tier job
+
+##### Example: 基本
+
+| Job | 轉職條件 | 起始 HP／SP |
+| --- | --- | --- |
+| first tier, no requirement, starting HP 350 and SP 60 | 創角時可選 | 350／60 |
+| second tier requiring 戰士 level 3 | 戰士熟練度 Lv 3 | not shown |
+
+#### Scenario: Proficiency cells
+
+- **GIVEN** a job whose proficiency level costs are 4000, 6000, 9000, 13000 and 18000 and whose level bonuses are strength +1%, +1.5%, +2%, +2.5% and +3% at levels 1 to 5
+- **WHEN** its detail is shown
+- **THEN** the five cells show 力量 +1% 累計 4,000, 力量 +1.5% 累計 10,000, 力量 +2% 累計 19,000, 力量 +2.5% 累計 32,000 and 力量 +3% 累計 50,000
+
+#### Scenario: Reading a skill at another level
+
+- **GIVEN** the detail of a job that teaches a skill with 10 levels whose level 1 costs 5000 and level 6 costs 320000
+- **WHEN** the visitor moves that skill's level control from 1 to 6
+- **THEN** the skill shows Lv 6 / 10, the level-6 rows, 升級費用 320,000 instead of 習得費用 5,000, and the other skills keep their own level
+
+#### Scenario: The mastery skill
+
+- **GIVEN** a job whose last skill is its mastery skill with one level
+- **WHEN** its detail is shown
+- **THEN** that skill has the tag 奧義, no level control, and 習得 熟練度 Lv 5 in place of a cost
+
+<!-- @trace
+source: info-page-jobs
+updated: 2026-12-27
+code:
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/package.json
+  - frontend/.prettierignore
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
+  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - scripts/check-test-rules.sh
+  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - frontend/src/ui/kit/TopBar.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - backend/EndlessBattle.Domain/Items/Recipe.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/ui/kit/MoneyPill.stories.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - frontend/src/ui/info/info.css
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/kit/BackButton.tsx
+  - frontend/src/game/stageModel.ts
+  - docs/art/prompts/demo/RefineStones.md
+  - backend/EndlessBattle.Tests/Content/MagicKingdomTables.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/statBreakdown.ts
+  - frontend/src/ui/info/sex.ts
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/game/battleSprites.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/adventure/useMissionPlaque.ts
+  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Tests/Support/HonourExampleContent.cs
+  - frontend/src/ui/adventure/MissionPlaque.tsx
+  - frontend/src/ui/info/PhrasedText.tsx
+  - backend/EndlessBattle.Tests/Content/DoomKingdomStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
+  - scripts/test-rules.tsv
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - tools/content-sheet/src/testing/paths.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/ActionFinishTests.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CodecRoundTrip.cs
+  - admin/src/content/items/itemsOfEveryShape.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Content/DoomKingdomSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - frontend/src/ui/kit/classes.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/EquipmentDropsTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - frontend/.storybook/preview.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/game/forge.ts
+  - frontend/src/game/forgeResults.ts
+  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
+  - docs/art/prompts/demo/AssetsJBg.md
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/ui/kit/LevelTag.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Infrastructure/Content/MissionSummaryCodec.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AttackSkillIdTests.cs
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
+  - frontend/src/game/infoJobPage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/EquipmentDropTests.cs
+  - frontend/src/game/infoJobs.ts
+  - frontend/src/game/infoPath.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - backend/EndlessBattle.Tests/Infrastructure/MonsterCodecTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
+  - frontend/eslint.config.js
+  - frontend/src/game/skillEffectTable.ts
+  - backend/content/recipes.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/render/skillEffects/shapes.ts
+  - frontend/src/ui/info/JobCard.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - frontend/src/ui/adventure/EffectLayer.tsx
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/ContentRecordServiceTests.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/adventure/AdventurePet.css
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Content/WildFrontierStructureTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/game/skillEffects.ts
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/game/monsterPose.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/render/skillEffects/magic.ts
+  - frontend/src/ui/kit/StatTag.stories.tsx
+  - frontend/src/game/battlePlayback.ts
+  - frontend/tsconfig.app.json
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/content/jobs.json
+  - frontend/src/api/infoData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Tests/Infrastructure/ItemCodecTests.cs
+  - frontend/src/ui/info/SkillRow.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/.storybook/storybook.lock
+  - frontend/src/ui/adventure/AdventurePet.tsx
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
+  - frontend/src/game/missionPlaque.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/statDetail.ts
+  - CLAUDE.md
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneStructureTests.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/info/GrowthTable.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - backend/EndlessBattle.Tests/Api/ActiveMissionsResponseTests.cs
+  - frontend/src/ui/info/InfoTag.tsx
+  - admin/src/content/jobs/testData.ts
+  - frontend/src/ui/kit/LevelRow.stories.tsx
+  - frontend/src/ui/kit/RequirementTag.tsx
+  - frontend/src/ui/kit/BackButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
+  - frontend/src/ui/adventure/MissionPlaque.css
+  - frontend/src/assets/ui/grain.webp
+  - backend/EndlessBattle.Application/Jobs/InfoJobService.cs
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - frontend/src/ui/adventure/useEffectMotion.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/vite.config.ts
+  - frontend/src/ui/kit/Amount.tsx
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/info/useInfoJobs.ts
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/PanelButton.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/UnreadableContentTests.cs
+  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/RefineTests.cs
+  - frontend/src/render/skillEffects/support.ts
+  - admin/src/content/skills/skillsOfEveryShape.ts
+  - admin/src/content/skills/partSkills.ts
+  - frontend/src/render/skillEffects/index.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - backend/EndlessBattle.Tests/Content/UnusedMaterialsTests.cs
+  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
+  - frontend/src/game/petPose.ts
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/game/jobTexts.ts
+  - docs/art/prompts/demo/UiKit.md
+  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
+  - backend/EndlessBattle.Tests/Content/OldPlaceDrops.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
+  - backend/EndlessBattle.Tests/Content/RestrictedZoneSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/adventure/DamageNumbers.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/WildFrontierSkillPartsTests.cs
+  - frontend/src/render/skillEffects/colors.ts
+  - frontend/src/game/damagePushes.ts
+  - backend/EndlessBattle.Tests/Content/OfficialItemStatsTests.cs
+  - frontend/src/ui/info/JobArt.tsx
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/ui/kit/Button.stories.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/render/skillEffects/physical.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/adventure/renderAdventure.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
+  - scripts/check.sh
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/ui/forge/SourceList.tsx
+  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
+  - frontend/pnpm-workspace.yaml
+  - frontend/src/motion/timings.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - admin/src/api/request.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/render/skillEffects/brush.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/Dockerfile
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/TestContent/missions.json
+  - scripts/check_nine_slice.py
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Application/Missions/ActiveMissionsReader.cs
+  - backend/EndlessBattle.Tests/Content/SkillPartText.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Content/MagicKingdomSkillsBattleTests.cs
+  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/info/classes.ts
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - frontend/src/ui/kit/StoryStage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - backend/EndlessBattle.Tests/Support/DeliveryMissionContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleExecuteTests.cs
+  - frontend/src/ui/kit/LevelRow.tsx
+  - frontend/src/ui/adventure/BattleSpriteFigure.tsx
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/App.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/ui/info/InfoWindow.tsx
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
+  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/.storybook/main.ts
+  - frontend/src/ui/kit/LevelTag.stories.tsx
+  - DESIGN.md
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - frontend/src/ui/info/JobSection.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - admin/src/report/jobAbilities.ts
+  - frontend/src/ui/kit/Tabs.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/missions.ts
+  - backend/EndlessBattle.Tests/Support/HighestRandom.cs
+  - frontend/src/ui/kit/RequirementTag.stories.tsx
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - admin/src/content/shared/invalidDraft.test.tsx
+  - frontend/src/ui/adventure/EffectLayer.test.tsx
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/adventure/AdventureMissions.test.tsx
+  - frontend/src/game/infoJobPage.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/monsterPose.test.ts
+  - frontend/src/ui/kit/RequirementTag.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/adventure/MissionPlaque.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/kit/BackButton.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/LevelRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/battleSprites.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/theme.test.ts
+  - frontend/src/api/infoData.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/api/characterData.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - tools/content-sheet/src/contentFile.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/test/honourContent.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/kit/RoundButton.test.tsx
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/test/setup.ts
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/jobPages.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/test/officialContent.ts
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/kit/MoneyPill.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/kit/Tabs.test.tsx
+-->
