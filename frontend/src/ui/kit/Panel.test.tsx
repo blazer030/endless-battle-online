@@ -1,0 +1,38 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { expect, test, vi } from "vitest"
+import { Panel } from "./Panel"
+
+test("Panel_WithAnActionThatCanRun_ShowsItsTextAndAnEnabledButton", async () => {
+  const onAction = vi.fn()
+  render(<Panel action={{ label: "合成", text: "可以做 3 次", onAction }}>內容</Panel>)
+
+  expect(screen.getByText("可以做 3 次")).not.toHaveAttribute("data-error")
+  await userEvent.click(screen.getByRole("button", { name: "合成" }))
+
+  expect(onAction).toHaveBeenCalledTimes(1)
+})
+
+test("Panel_WithAReason_ShowsItAsAnErrorAndDisablesTheButton", async () => {
+  const onAction = vi.fn()
+  render(
+    <Panel action={{ label: "合成", text: "可以做 0 次", reason: "材料不足", onAction }}>
+      內容
+    </Panel>,
+  )
+  const button = screen.getByRole("button", { name: "合成" })
+
+  await userEvent.click(button)
+
+  expect(screen.getByText("材料不足")).toHaveAttribute("data-error")
+  expect(screen.queryByText("可以做 0 次")).toBeNull()
+  expect(button).toBeDisabled()
+  expect(onAction).not.toHaveBeenCalled()
+})
+
+test("Panel_WithoutAnAction_DrawsNoActionBar", () => {
+  render(<Panel title="熔爐">內容</Panel>)
+
+  expect(screen.getByRole("heading", { name: "熔爐" })).toBeInTheDocument()
+  expect(screen.queryByRole("button")).toBeNull()
+})

@@ -265,3 +265,6 @@ export const EscapeMonsterFadeMilliseconds = 2_100
 export const MonsterLeaveFadeMilliseconds = 400
 // 角色頁：手帳抬到頂時立繪與登記證淡出多久
 export const JournalCoverFadeMilliseconds = 200
+
+// 共用元件（ui/kit）：面板出現（淡入＋往上位移）
+export const PanelAppearMilliseconds = 200

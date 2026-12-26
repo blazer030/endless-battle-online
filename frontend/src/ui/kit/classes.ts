@@ -19,3 +19,10 @@ export const paperFaces = {
 }
 
 export type ButtonKind = Exclude<keyof typeof paperFaces, "disabled">
+
+// 黑色半透明面板裡的平面按鈕：底色（平常、滑過、按下）與字
+export const flatFaces = {
+  plain: "bg-secondary-50/16 text-secondary-50 hover:bg-secondary-50/24 active:bg-secondary-50/32",
+  primary: "bg-primary-600 text-secondary-50 hover:bg-primary-500 active:bg-primary-700",
+  disabled: "bg-secondary-50/7 text-grey-500",
+}

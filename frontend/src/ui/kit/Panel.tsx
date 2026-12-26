@@ -1,0 +1,64 @@
+import type { CSSProperties, ReactNode } from "react"
+import { PanelAppearMilliseconds } from "../../motion/timings"
+import { flatFaces, plainButton, serif } from "./classes"
+
+type Action = {
+  label: string
+  // 左邊那一行：成功率、可以做幾次
+  text?: string
+  // 不能做的原因；有給就換掉 text、停用按鈕
+  reason?: string
+  onAction: () => void
+}
+
+type Props = {
+  title?: string
+  // 標題列下面固定不捲的部分，例如分頁
+  header?: ReactNode
+  action?: Action
+  // 收起時淡出但留在畫面上，下次打開才有起點可以動
+  open?: boolean
+  children: ReactNode
+}
+
+const ActionBar = ({ label, text, reason, onAction }: Action) => {
+  const blocked = reason !== undefined
+  return (
+    <div className="flex h-[54px] flex-none items-center gap-[8px] border-0 border-t border-solid border-secondary-50/18 px-[10px]">
+      <span
+        className={`min-w-0 flex-1 text-[14px] leading-[1.4] ${blocked ? "text-error-300" : ""}`}
+        data-error={blocked ? "" : undefined}
+      >
+        {reason ?? text}
+      </span>
+      <button
+        type="button"
+        className={`${plainButton} h-[44px] min-w-[168px] flex-none rounded-[6px] px-[12px] ${serif} text-[16px] leading-none font-bold tracking-[.06em] transition-colors duration-100 ${flatFaces[blocked ? "disabled" : "primary"]}`}
+        disabled={blocked}
+        onClick={onAction}
+      >
+        {label}
+      </button>
+    </div>
+  )
+}
+
+export const Panel = ({ title, header, action, open = true, children }: Props) => (
+  <section
+    className={`absolute inset-x-[8px] top-[60px] flex max-h-[calc(100%-68px)] flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
+    style={{ "--appear": `${PanelAppearMilliseconds}ms` } as CSSProperties}
+    aria-label={title}
+    inert={!open}
+  >
+    {title !== undefined && (
+      <h2
+        className={`m-0 flex h-[52px] flex-none items-center px-[14px] ${serif} text-[18px] leading-[1.4] font-bold`}
+      >
+        {title}
+      </h2>
+    )}
+    {header}
+    <div className="min-h-0 flex-auto [scrollbar-width:none] overflow-y-auto">{children}</div>
+    {action !== undefined && <ActionBar {...action} />}
+  </section>
+)
