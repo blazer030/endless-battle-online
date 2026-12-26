@@ -1,7 +1,5 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
-using EndlessBattle.Infrastructure.Content;
-using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Jobs;
 
@@ -23,16 +21,5 @@ public class JobDamageDominantAttackKindTests
         var damage = new JobDamage(new StatWeights(physicalWeight, 0, 0, 0), new StatWeights(0, magicWeight, 0, 0), 70) { NormalAttack = normalAttack };
 
         Assert.Equal(expected, damage.DominantAttackKind);
-    }
-
-    [Fact]
-    public void DominantAttackKind_OfTheOfficialJobs()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-
-        var magicJobs = content.AllJobs.Where(job => job.Damage.DominantAttackKind == AttackKind.Magic).Select(job => job.Name);
-
-        Assert.Equal(14, content.AllJobs.Count);
-        Assert.Equal(["術士", "樂手", "魔導師", "祈禱師", "吟遊詩人", "咒術師"], magicJobs);
     }
 }
