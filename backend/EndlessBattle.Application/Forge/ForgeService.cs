@@ -209,19 +209,6 @@ public sealed class ForgeService(
             return new MergeCrossResult(obtained, await inventoryService.GetAsync(accountId, cancellationToken));
         }, cancellationToken);
 
-    // 配方清單用：這個帳號的角色已完成的任務
-    public async Task<IReadOnlySet<string>> CompletedMissionIdsAsync(long accountId, CancellationToken cancellationToken)
-    {
-        var character = await FindCharacterAsync(accountId, cancellationToken);
-        return await CompletedByCharacterAsync(character.Id, cancellationToken);
-    }
-
-    private async Task<IReadOnlySet<string>> CompletedByCharacterAsync(long characterId, CancellationToken cancellationToken) =>
-        (await missions.ListAsync(characterId, cancellationToken))
-            .Where(record => record.State == MissionState.Completed)
-            .Select(record => record.MissionId)
-            .ToHashSet();
-
     // 合成（規則見 Synthesis）：金錢與背包先以全部成功檢查。花費取決於擲骰結果，所以先擲（不寫入），
     // 再以版本鎖扣錢（只算成功的次數），然後扣材料、放成品；衝突時什麼都不寫
     public Task<SynthesisResult> SynthesizeAsync(long accountId, string recipeId, int attempts, CancellationToken cancellationToken) =>
@@ -230,7 +217,7 @@ public sealed class ForgeService(
             var character = await FindCharacterAsync(accountId, cancellationToken);
             var recipe = content.AllRecipes.FirstOrDefault(candidate => candidate.Id == recipeId) ?? throw new NotFoundException("找不到配方", ErrorCodes.RecipeUnknown);
             var state = await LoadAsync(character.Id, cancellationToken);
-            var completed = await CompletedByCharacterAsync(character.Id, cancellationToken);
+            var completed = await missions.CompletedIdsAsync(character.Id, cancellationToken);
             Check(Synthesis.Check(recipe, attempts, state.Bag, character.Money, character.BagExpansions, content.GetItem, completed), "無法合成");
 
             var outcome = Synthesis.Attempt(recipe, attempts, state.Bag, randomFactory.Create());

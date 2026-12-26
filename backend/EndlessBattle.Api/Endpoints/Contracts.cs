@@ -700,6 +700,7 @@ public sealed record RecipeResponse(
     ItemCategory ResultCategory,
     int ResultQuantity,
     IReadOnlyList<RecipeMaterialResponse> Materials,
+    RecipeResultResponse Result,
     int SuccessRate,
     long CostPerAttempt,
     RecipeRequiredMissionResponse? RequiredMission);
@@ -707,7 +708,38 @@ public sealed record RecipeResponse(
 // 要先完成的任務；Completed：這個角色已經完成
 public sealed record RecipeRequiredMissionResponse(string Id, string Title, bool Completed);
 
-public sealed record RecipeMaterialResponse(string ItemId, string Name, int Quantity);
+public sealed record RecipeMaterialResponse(string ItemId, string Name, int Quantity, ItemSourcesResponse Sources);
+
+// 成品的能力，形狀同商店貨品與背包道具；Stone 只有魔石有值
+public sealed record RecipeResultResponse(
+    StatBonusResponse Bonus, EquipmentRequirementResponse Requires, int Holes, int RefineMax, ItemStoneResponse? Stone);
+
+// 道具的取得方式；Drops 為空、其餘三樣都是 null 時就是目前沒有取得方式。RecipeId 是做得出它的配方
+public sealed record ItemSourcesResponse(IReadOnlyList<DropPlaceResponse> Drops, ShopSourceResponse? Shop, HonourSourceResponse? Honour, string? RecipeId)
+{
+    internal static ItemSourcesResponse From(ItemSources sources) => new(
+        sources.Drops.Select(DropPlaceResponse.From).ToList(),
+        sources.Shop is { } shop ? new ShopSourceResponse(shop.Level, shop.Price) : null,
+        sources.HonourExchangeId is { } exchangeId ? new HonourSourceResponse(exchangeId) : null,
+        sources.RecipeId);
+}
+
+// SubPlace 只在限定某一個小地區才掉時有值；RecommendedMinimum 是建議等級的下限，含這個大陸所選星數的加級
+public sealed record DropPlaceResponse(int PlaceId, string PlaceName, string AreaId, int? SubPlace, int RecommendedMinimum)
+{
+    internal static DropPlaceResponse From(DropPlace drop) =>
+        new(drop.Place.Id, drop.Place.Name, drop.Place.AreaId, drop.SubPlace, drop.RecommendedMinimum);
+}
+
+public sealed record ShopSourceResponse(int Level, long Price);
+
+public sealed record HonourSourceResponse(string ExchangeId);
+
+// 內容裡的每一種精鍊石，照內容順序
+public sealed record RefineStonesResponse(IReadOnlyList<RefineStoneResponse> Stones);
+
+public sealed record RefineStoneResponse(
+    string ItemId, string Name, int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges, IReadOnlyList<DropPlaceResponse> Drops);
 
 public sealed record SynthesizeRequest(string? RecipeId, int? Attempts);
 

@@ -25,13 +25,15 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         return (client, characterId);
     }
 
-    [Fact]
-    public async Task Recipes_Returns404_WhenNoCharacter()
+    [Theory]
+    [InlineData("/api/forge/recipes")]
+    [InlineData("/api/forge/refine-stones")]
+    public async Task Lists_Return404_WhenNoCharacter(string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
 
-        var response = await client.GetAsync("/api/forge/recipes", CancellationToken);
+        var response = await client.GetAsync(path, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -399,6 +401,7 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("POST", "/api/forge/merge-stones")]
     [InlineData("POST", "/api/forge/merge-cross")]
     [InlineData("GET", "/api/forge/recipes")]
+    [InlineData("GET", "/api/forge/refine-stones")]
     [InlineData("POST", "/api/forge/synthesize")]
     public async Task Forge_RequiresAuthentication(string method, string path)
     {

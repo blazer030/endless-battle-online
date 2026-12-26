@@ -2,10 +2,8 @@ using System.Security.Claims;
 using EndlessBattle.Api.Auth;
 using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
-using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Forge;
 using EndlessBattle.Domain.Forge;
-using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Api.Endpoints;
 
@@ -64,11 +62,17 @@ public static class ForgeEndpoints
                 InventoryEndpoints.ToResponse(result.Inventory)));
         });
 
-        forge.MapGet("/recipes", async (ClaimsPrincipal user, ForgeService service, IGameContent content, CancellationToken cancellationToken) =>
-        {
-            var completed = await service.CompletedMissionIdsAsync(user.GetAccountId(), cancellationToken);
-            return TypedResults.Ok(content.AllRecipes.Select(recipe => ToResponse(recipe, completed, content)).ToList());
-        });
+        forge.MapGet("/recipes", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok((await service.RecipesAsync(user.GetAccountId(), cancellationToken)).Select(ToResponse).ToList()));
+
+        forge.MapGet("/refine-stones", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(new RefineStonesResponse((await service.RefineStonesAsync(user.GetAccountId(), cancellationToken)).Select(stone => new RefineStoneResponse(
+                stone.Item.Id,
+                stone.Item.Name,
+                stone.Refine.Level,
+                stone.Refine.Kind,
+                RefineRangeResponse.From(stone.Refine),
+                stone.Drops.Select(DropPlaceResponse.From).ToList())).ToList())));
 
         forge.MapPost("/synthesize", async (SynthesizeRequest request, ClaimsPrincipal user, ForgeService service, CancellationToken cancellationToken) =>
         {
@@ -81,17 +85,24 @@ public static class ForgeEndpoints
         return app;
     }
 
-    private static RecipeResponse ToResponse(Recipe recipe, IReadOnlySet<string> completedMissionIds, IGameContent content) => new(
-        recipe.Id,
-        recipe.ResultItemId,
-        content.GetItem(recipe.ResultItemId).Name,
-        content.GetItem(recipe.ResultItemId).Category,
-        recipe.ResultQuantity,
-        recipe.Materials.Select(material => new RecipeMaterialResponse(material.ItemId, content.GetItem(material.ItemId).Name, material.Quantity)).ToList(),
-        recipe.SuccessRate,
+    private static RecipeResponse ToResponse(RecipeView view) => new(
+        view.Recipe.Id,
+        view.Result.Id,
+        view.Result.Name,
+        view.Result.Category,
+        view.Recipe.ResultQuantity,
+        view.Materials.Select(material => new RecipeMaterialResponse(
+            material.Item.Id, material.Item.Name, material.Quantity, ItemSourcesResponse.From(material.Sources))).ToList(),
+        new RecipeResultResponse(
+            StatBonusResponse.From(view.Result.Bonus),
+            EquipmentRequirementResponse.From(view.Result.Requires),
+            view.Result.Holes,
+            view.Result.RefineMax,
+            ItemStoneResponse.From(view.Result.Stone)),
+        view.Recipe.SuccessRate,
         Synthesis.CostPerAttempt,
-        recipe.RequiredMissionId is { } missionId
-            ? new RecipeRequiredMissionResponse(missionId, content.GetMission(missionId).Title, completedMissionIds.Contains(missionId))
+        view.RequiredMission is { } required
+            ? new RecipeRequiredMissionResponse(required.Mission.Id, required.Mission.Title, required.Completed)
             : null);
 
     private static ForgeResponse ToResponse(ForgeResult result) => new(result.Success, InventoryEndpoints.ToResponse(result.Inventory));

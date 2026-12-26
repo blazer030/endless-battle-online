@@ -1,8 +1,8 @@
 ## 1. 後端：來源與 API
 
-- [ ] 1.1 道具來源的計算（規格 `forge`「Item sources」，design「來源在後端算，規則放 Domain」）：Domain 純函式，輸入內容定義與各大陸的等級加成，輸出掉落地點（含小地區、推薦等級下限、排序）、商店、勳章所、配方。例表八列與「The recommended level follows the selected stars」各寫一條失敗測試（假資料，不讀正式內容），一次一條轉綠。
-- [ ] 1.2 [after: 1.1] 配方清單多回成品細節與材料來源（規格 `forge`「Recipe list」，design「材料來源直接放在配方清單的每個材料上」「推薦等級用含星數的下限」）：先寫 API 層失敗測試「Result details are reported」「Materials carry their sources」，再實作；現有「Result category is reported」維持通過。
-- [ ] 1.3 [after: 1.1] 精鍊石總覽 `GET /api/forge/refine-stones`（規格 `forge`「Refine stone catalogue」，design「精鍊石總覽另開一支 API」）：先寫 API 層失敗測試「A level 1 stone with a drop place」「A stone that does not drop」。
+- [x] 1.1 道具來源的計算（規格 `forge`「Item sources」，design「來源在後端算，規則放 Domain」）：Domain 純函式，輸入內容定義與各大陸的等級加成，輸出掉落地點（含小地區、推薦等級下限、排序）、商店、勳章所、配方。例表八列與「The recommended level follows the selected stars」各寫一條失敗測試（假資料，不讀正式內容），一次一條轉綠。
+- [x] 1.2 [after: 1.1] 配方清單多回成品細節與材料來源（規格 `forge`「Recipe list」，design「材料來源直接放在配方清單的每個材料上」「推薦等級用含星數的下限」）：先寫 API 層失敗測試「Result details are reported」「Materials carry their sources」，再實作；現有「Result category is reported」維持通過。
+- [x] 1.3 [after: 1.1] 精鍊石總覽 `GET /api/forge/refine-stones`（規格 `forge`「Refine stone catalogue」，design「精鍊石總覽另開一支 API」）：先寫 API 層失敗測試「A level 1 stone with a drop place」「A stone that does not drop」。
 - [ ] 1.4 [after: 1.2, 1.3] `dotnet build` 產生 OpenAPI 文件、`pnpm generate:api` 產生 `frontend/src/api/schema.ts`；API client 與 VO 轉換加上新欄位與新的讀取（轉換有測試）。
 - [ ] 1.5 移動、換星數、解放的回應帶離開期間報告（規格 `battle-pacing`「Moving, changing stars and liberating report the adventure they settled」，design「地圖上的結算也帶離開期間報告」）：先寫 API 層失敗測試「Moving after eight hours away」，再寫最小的重現測試（`WorldService` 結算後的結果帶報告），兩條一起轉綠；再補「Changing stars after two hours away」「Nothing to settle」。報告由 Application 的結算結果帶出，Api 只轉型；結算後角色的狀態與現在相同（既有的移動、星數、解放測試不改斷言就通過）。完成後 `dotnet build` 與 `pnpm generate:api` 更新 OpenAPI 與 `schema.ts`，API client 與 VO 轉換加上 `offline`（轉換有測試）。
 
