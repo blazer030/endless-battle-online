@@ -51,6 +51,8 @@ public static class ContentFileJson
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
+    private static readonly JsonSerializerOptions OptionsIgnoringUnknownFields = new(Options) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip };
+
     // 去掉結尾的 0（100.0 寫成 100）：除以小數位很多的 1 會得到最短的寫法，值不變
     public static decimal Plain(decimal value) => value / 1.0000000000000000000000000000m;
 
@@ -68,18 +70,86 @@ public static class ContentFileJson
     public static JsonObject ParseRoot(string fileText, string fileName)
     {
         AbbreviatedContentKeys.Reject(fileText, fileName);
-        return JsonNode.Parse(fileText) as JsonObject ?? throw new GameContentException($"內容檔的最外層必須是物件：{fileName}");
+        var root = JsonNode.Parse(fileText) as JsonObject ?? throw new GameContentException($"內容檔的最外層必須是物件：{fileName}");
+        RejectDuplicateKeys(root, fileName);
+        return root;
     }
 
-    public static IReadOnlyList<TEntry> ReadEntries<TEntry>(JsonArray entries, string fileName)
+    // ignoreUnknownFields：紀錄只是檔案的一部分（只讀不寫）時才用，其他情況多出來的欄位要拒絕
+    public static IReadOnlyList<TEntry> ReadEntries<TEntry>(JsonArray entries, string fileName, bool ignoreUnknownFields = false)
     {
+        RejectNullEntries(JsonSerializer.SerializeToElement(entries), fileName);
         try
         {
-            return entries.Deserialize<List<TEntry>>(Options) ?? throw new GameContentException($"{fileName} 的陣列不可為 null");
+            return entries.Deserialize<List<TEntry>>(ignoreUnknownFields ? OptionsIgnoringUnknownFields : Options)
+                ?? throw new GameContentException($"{fileName} 的陣列不可為 null");
         }
         catch (JsonException exception)
         {
             throw new GameContentException($"{fileName} 無法轉換成紀錄（{exception.Path}）：{exception.Message}");
+        }
+        // 技能的條件、消耗、效果沒寫 kind 時，序列化器丟的是這一種
+        catch (NotSupportedException exception)
+        {
+            throw new GameContentException($"{fileName} 無法轉換成紀錄：{exception.Message}");
+        }
+    }
+
+    // 讀紀錄與草稿檢查共用：序列化器會放過清單裡的 null，要自己找
+    public static void RejectNullEntries(JsonElement content, string fileName)
+    {
+        if (NullEntryPath(content, "") is { } path)
+        {
+            throw new GameContentException($"{fileName} 的清單裡不可有 null：{path}");
+        }
+    }
+
+    // 沒有就回 null
+    private static string? NullEntryPath(JsonElement element, string path) => element.ValueKind switch
+    {
+        JsonValueKind.Array => element.EnumerateArray()
+            .Select((entry, index) => entry.ValueKind == JsonValueKind.Null ? $"{path}[{index}]" : NullEntryPath(entry, $"{path}[{index}]"))
+            .FirstOrDefault(found => found is not null),
+        JsonValueKind.Object => element.EnumerateObject()
+            .Select(property => NullEntryPath(property.Value, $"{path}.{property.Name}"))
+            .FirstOrDefault(found => found is not null),
+        _ => null,
+    };
+
+    // 沒有型別可對的節點（JsonNode）用這兩個讀：沒寫是 null，形狀不對就指出 owner，不丟 JsonNode 自己的例外
+    public static JsonNode? Property(JsonNode? node, string name, string owner)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        var item = node as JsonObject ?? throw new GameContentException($"{owner} 必須是物件：{node.ToJsonString()}");
+        RejectDuplicateKeys(item, owner);
+        return item[name];
+    }
+
+    public static double? ToNumber(JsonNode? node, string owner) =>
+        node is null ? null
+        : node is JsonValue value && value.TryGetValue<double>(out var number) ? number
+        : throw new GameContentException($"{owner} 必須是數字：{node.ToJsonString()}");
+
+    // 同 ToNumber，但有小數或超出 int 也拒絕；150.0 也是整數 150
+    public static int? ToInteger(JsonNode? node, string owner) =>
+        ToNumber(node, owner) is not { } number ? null
+        : number == Math.Truncate(number) && Math.Abs(number) <= int.MaxValue ? (int)number
+        : throw new GameContentException($"{owner} 必須是整數：{node!.ToJsonString()}");
+
+    // JsonObject 到第一次取用才整理鍵，重複時丟 ArgumentException
+    private static void RejectDuplicateKeys(JsonObject item, string owner)
+    {
+        try
+        {
+            _ = item.Count;
+        }
+        catch (ArgumentException exception)
+        {
+            throw new GameContentException($"{owner} 有重複的鍵：{exception.Message}");
         }
     }
 

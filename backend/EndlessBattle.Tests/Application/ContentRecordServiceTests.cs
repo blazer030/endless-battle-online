@@ -27,4 +27,17 @@ public class ContentRecordServiceTests
         Assert.False(string.IsNullOrEmpty(list.Error));
         Assert.Equal((null, list.Error), (single.Record, single.Error));
     }
+
+    // 草稿檢查也一樣：清單裡有 null 時回報無效與位置，不丟例外
+    [Fact]
+    public async Task 草稿檢查遇到清單裡的null時回報無效()
+    {
+        using var directories = new AdminContentDirectories();
+        var files = new FileContentDraftStore(directories.Official, directories.Draft);
+        await files.WriteFilesAsync(new Dictionary<string, string> { ["items.json"] = """{ "items": [null] }""" }, CancellationToken);
+
+        var status = await files.CheckAsync(CancellationToken);
+
+        Assert.Equal((true, false, "items.json 的清單裡不可有 null：.items[0]"), (status.Exists, status.Valid, status.Error));
+    }
 }

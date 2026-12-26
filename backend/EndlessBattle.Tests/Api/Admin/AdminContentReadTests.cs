@@ -92,4 +92,35 @@ public class AdminContentReadTests(MySqlDatabaseFixture database)
         var draft = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
         Assert.False(draft.GetProperty("valid").GetBoolean());
     }
+
+    // 缺陷：值的型別不對、缺欄位、清單裡有 null 時讀取回 500。都要回 409 與訊息；草稿檢查回 valid: false
+    [Theory]
+    [InlineData("jobs.json", "\"stability\": 75", "\"stability\": \"高\"", new[] { "jobs", "jobs/warrior" })]
+    [InlineData("missions.json", "\"title\":", "\"titel\":", new[] { "missions" })]
+    [InlineData("items.json", "\"items\": [", "\"items\": [null,", new[] { "items", "items/test-sword" })]
+    public async Task Read_ADraftWithAWrongTypeOrAMissingField_IsRefused(string fileName, string written, string broken, string[] paths)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var sprite = await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-sprite", CancellationToken);
+        (await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", sprite, CancellationToken)).EnsureSuccessStatusCode();
+        var file = Path.Combine(directories.Draft, fileName);
+        var text = await File.ReadAllTextAsync(file, CancellationToken);
+        Assert.Contains(written, text);
+        await File.WriteAllTextAsync(file, text.Replace(written, broken), CancellationToken);
+
+        foreach (var path in paths)
+        {
+            var response = await client.GetAsync($"/admin/content/{path}", CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var refusal = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal("invalidDraft", refusal.GetProperty("reason").GetString());
+            Assert.NotEqual("", refusal.GetProperty("error").GetString()!);
+        }
+
+        var draft = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
+        Assert.False(draft.GetProperty("valid").GetBoolean());
+    }
 }

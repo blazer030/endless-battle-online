@@ -14,14 +14,20 @@ public sealed class MissionSummaryCodec : IContentCodec<MissionSummaryRecord>
     {
         var missions = ContentFileJson.ParseRoot(files[MissionsFile], MissionsFile)["missions"] as JsonArray
             ?? throw new GameContentException($"{MissionsFile} 沒有 missions 陣列");
-        return missions.Select(mission => new MissionSummaryRecord
-        {
-            Id = mission!["id"]!.GetValue<string>(),
-            Title = mission["title"]!.GetValue<string>(),
-            Daily = mission["daily"]!.GetValue<bool>(),
-        }).ToList();
+        return ContentFileJson.ReadEntries<MissionEntry>(missions, MissionsFile, ignoreUnknownFields: true)
+            .Select(entry => new MissionSummaryRecord { Id = entry.Id, Title = entry.Title, Daily = entry.Daily })
+            .ToList();
     }
 
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<MissionSummaryRecord> records, IReadOnlyDictionary<string, string> files) =>
         throw new NotSupportedException("任務不開放編輯");
+
+    private sealed record MissionEntry
+    {
+        public required string Id { get; init; }
+
+        public required string Title { get; init; }
+
+        public required bool Daily { get; init; }
+    }
 }

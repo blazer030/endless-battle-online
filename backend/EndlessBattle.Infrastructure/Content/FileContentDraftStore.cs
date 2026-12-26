@@ -63,6 +63,13 @@ public sealed class FileContentDraftStore(string officialDirectory, string draft
 
         try
         {
+            // 內容載入遇到清單裡的 null 會丟沒有訊息可看的例外，先找出來
+            foreach (var file in ContentFilesOf(draftDirectory))
+            {
+                using var content = JsonDocument.Parse(File.ReadAllText(file));
+                ContentFileJson.RejectNullEntries(content.RootElement, Path.GetFileName(file));
+            }
+
             JsonGameContent.Load(draftDirectory);
             return Task.FromResult(new DraftStatus(Exists: true, Valid: true, Error: null));
         }
@@ -92,7 +99,7 @@ public sealed class FileContentDraftStore(string officialDirectory, string draft
 
     public async Task PublishAsync(CancellationToken cancellationToken)
     {
-        foreach (var file in Directory.GetFiles(draftDirectory, "*.json").Where(file => Path.GetFileName(file) != BaseFileName))
+        foreach (var file in ContentFilesOf(draftDirectory))
         {
             await File.WriteAllBytesAsync(
                 Path.Combine(officialDirectory, Path.GetFileName(file)),
@@ -113,6 +120,9 @@ public sealed class FileContentDraftStore(string officialDirectory, string draft
         Directory.Delete(draftDirectory, recursive: true);
         return Task.FromResult(true);
     }
+
+    private static IEnumerable<string> ContentFilesOf(string directory) =>
+        Directory.GetFiles(directory, "*.json").Where(file => Path.GetFileName(file) != BaseFileName);
 
     private async Task<Dictionary<string, string>> FingerprintsAsync(CancellationToken cancellationToken)
     {

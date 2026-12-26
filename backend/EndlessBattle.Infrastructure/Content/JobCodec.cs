@@ -34,7 +34,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     // 缺一組權重時讀起來和空的一組相同，但內容載入會拒絕，所以不沿用原本的寫法，兩組都寫出來
     private static JsonNode DamageNode(JobRecord record, JsonNode? existing) =>
-        existing?["physicalWeights"] is not null && existing["magicWeights"] is not null && ToDamageRecord(existing) == record.Damage
+        existing?["physicalWeights"] is not null && existing["magicWeights"] is not null && ToDamageRecord(existing, record.Id) == record.Damage
             ? CurrentDamageKeysOf(existing)
             : FromDamageRecord(record.Damage);
 
@@ -61,7 +61,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     private static JsonNode CombatWeightsNode(JobRecord record, JsonNode? existing) =>
-        existing is not null && ToCombatWeightsRecord(existing) == record.CombatWeights ? existing.DeepClone() : FromCombatWeightsRecord(record.CombatWeights);
+        existing is not null && ToCombatWeightsRecord(existing, record.Id) == record.CombatWeights ? existing.DeepClone() : FromCombatWeightsRecord(record.CombatWeights);
 
     private static JsonNode CriticalDamageNode(JobRecord record, JsonNode? existing) =>
         existing is not null && ToCriticalDamageRecord(existing, record.Id) == record.CriticalDamage
@@ -99,9 +99,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     // 沒寫的能力是 0
-    private static JobStatWeightsRecord ToStatWeightsRecord(JsonNode? weights)
+    private static JobStatWeightsRecord ToStatWeightsRecord(JsonNode? weights, string owner)
     {
-        double Number(string stat) => weights?[stat]?.GetValue<double>() ?? 0;
+        double Number(string stat) => ContentFileJson.ToNumber(ContentFileJson.Property(weights, stat, owner), $"{owner}.{stat}") ?? 0;
         return new JobStatWeightsRecord
         {
             Strength = Number("strength"), Intelligence = Number("intelligence"), Agility = Number("agility"), Spirit = Number("spirit"),
@@ -109,9 +109,10 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     // 沒寫的鍵與能力都是 0，存檔會被 JobCombatWeightsCheck 擋下
-    private static JobCombatWeightsRecord ToCombatWeightsRecord(JsonNode? weights)
+    private static JobCombatWeightsRecord ToCombatWeightsRecord(JsonNode? weights, string jobId)
     {
-        JobStatWeightsRecord Of(string key) => ToStatWeightsRecord(weights?[key]);
+        var owner = $"職業 {jobId} 的 combatWeights";
+        JobStatWeightsRecord Of(string key) => ToStatWeightsRecord(ContentFileJson.Property(weights, key, owner), $"{owner}.{key}");
 
         return new JobCombatWeightsRecord
         {
@@ -129,29 +130,30 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     // 沒寫是 0，存檔會被 JobCombatWeightsCheck 擋下
-    // 跟內容載入一致：150.0 也是整數 150，有小數才拒絕
     private static JobCriticalDamageRecord ToCriticalDamageRecord(JsonNode? criticalDamage, string jobId)
     {
-        int Read(string field) => criticalDamage?[field]?.GetValue<double>() is not { } value
-            ? 0
-            : value == Math.Truncate(value) && Math.Abs(value) <= int.MaxValue
-                ? (int)value
-                : throw new GameContentException($"職業 {jobId} 的 criticalDamage.{field} 必須是整數");
+        var owner = $"職業 {jobId} 的 criticalDamage";
+        int Read(string field) => ContentFileJson.ToInteger(ContentFileJson.Property(criticalDamage, field, owner), $"{owner}.{field}") ?? 0;
 
         return new() { Physical = Read("physical"), Magic = Read("magic") };
     }
 
     // 檔案沒寫傷害設定時全是 0，存檔會被 JobDamageCheck 擋下
-    private static JobDamageRecord ToDamageRecord(JsonNode? damage) =>
-        new()
+    private static JobDamageRecord ToDamageRecord(JsonNode? damage, string jobId)
+    {
+        var owner = $"職業 {jobId} 的 damage";
+        JsonNode? Field(string name) => ContentFileJson.Property(damage, name, owner);
+
+        return new()
         {
-            PhysicalWeights = ToStatWeightsRecord(damage?["physicalWeights"]),
-            MagicWeights = ToStatWeightsRecord(damage?["magicWeights"]),
-            Stability = (int)(damage?["stability"]?.GetValue<double>() ?? 0),
+            PhysicalWeights = ToStatWeightsRecord(Field("physicalWeights"), $"{owner}.physicalWeights"),
+            MagicWeights = ToStatWeightsRecord(Field("magicWeights"), $"{owner}.magicWeights"),
+            Stability = ContentFileJson.ToInteger(Field("stability"), $"{owner}.stability") ?? 0,
             // 不是字串（例如手改草稿寫成數字）也當成沒寫，交給存檔與草稿檢查回報，不在讀的時候丟例外
-            NormalAttack = damage?["normalAttack"] is JsonValue value && value.TryGetValue<string>(out var name)
+            NormalAttack = Field("normalAttack") is JsonValue value && value.TryGetValue<string>(out var name)
                 && ContentFileJson.TryToEnum<NormalAttack>(name, out var normalAttack) ? normalAttack : null,
         };
+    }
 
     private static JobRecord ToRecord(JobEntry entry) => new()
     {
@@ -182,8 +184,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         },
         StartingHealthPoints = entry.Start?.HealthPoints,
         StartingManaPoints = entry.Start?.ManaPoints,
-        Damage = ToDamageRecord(entry.Damage),
-        CombatWeights = ToCombatWeightsRecord(entry.CombatWeights),
+        Damage = ToDamageRecord(entry.Damage, entry.Id),
+        CombatWeights = ToCombatWeightsRecord(entry.CombatWeights, entry.Id),
         CriticalDamage = ToCriticalDamageRecord(entry.CriticalDamage, entry.Id),
         Bonuses = (entry.Bonuses ?? [])
             .Select((bonus, index) => ToBonusRecord(bonus, $"職業 {entry.Id} 的補正第 {index + 1} 筆"))
