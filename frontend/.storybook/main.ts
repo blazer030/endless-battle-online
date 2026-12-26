@@ -11,7 +11,7 @@ const fontLinks = () => {
 
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
-  stories: ["../src/ui/kit/**/*.stories.tsx"],
+  stories: ["../src/ui/**/*.stories.tsx"],
   core: { disableTelemetry: true },
   previewHead: (head) => `${head ?? ""}\n${fontLinks()}`,
 }
