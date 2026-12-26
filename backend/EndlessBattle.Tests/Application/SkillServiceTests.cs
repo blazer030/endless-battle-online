@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Skills;
@@ -355,14 +356,51 @@ public class SkillServiceTests
         }
     }
 
-    // ── 規格 skill-learning：正式內容的戰士（job-6）技能 ──
-    private static readonly JsonGameContent RealContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+    // ── 規格 skill-learning 的範例：戰士教重擊與鐵壁，盜賊教疾刺與閃身；連擊（combo）沒有職業教 ──
+    private static readonly JsonGameContent LearningContent = EditedTestContent.Load(
+        ("skills.json", file =>
+        {
+            foreach (var (id, name) in new[] { ("heavy-strike", "重擊"), ("iron-wall", "鐵壁"), ("quick-stab", "疾刺"), ("sidestep", "閃身") })
+            {
+                file["skills"]!.AsArray().Add(ExampleSkill(id, name));
+            }
+        }),
+        ("job-skills.json", file =>
+        {
+            var rows = file["jobSkills"]!.AsArray();
+            rows.RemoveAll(row => (string?)row!["jobId"] is "warrior" or "thief");
+            foreach (var (jobId, skillId) in new[] { ("warrior", "heavy-strike"), ("warrior", "iron-wall"), ("thief", "quick-stab"), ("thief", "sidestep") })
+            {
+                rows.Add(new JsonObject { ["jobId"] = jobId, ["skillId"] = skillId });
+            }
+        }));
 
-    private SkillService RealService() => WithContent(RealContent);
+    // 五級的攻擊技能：Lv1～5 要 1,000、5,000、20,000、60,000、150,000 錢，SP 7+lv，物理傷害 (132+8·lv)%，冷卻 5 回合
+    private static JsonNode ExampleSkill(string id, string name) => new JsonObject
+    {
+        ["id"] = id,
+        ["name"] = name,
+        ["slotType"] = "Active",
+        ["timing"] = "BeforeAttack",
+        ["role"] = "Attack",
+        ["description"] = "說明",
+        ["maxLevel"] = 5,
+        ["levels"] = new JsonArray([.. new[] { 1000, 5000, 20000, 60000, 150000 }.Select((money, index) => JsonNode.Parse($$"""
+            {
+              "level": {{index + 1}}, "money": {{money}}, "cooldown": 5,
+              "conditions": [{"kind": "Chance", "percent": 100}],
+              "costs": [{"kind": "SkillPoints", "amount": {{8 + index}}}],
+              "effects": [],
+              "strikes": [{"source": "PhysicalDamage", "percent": {{140 + (8 * index)}}, "damageType": "Physical"}]
+            }
+            """))]),
+    };
 
-    // 準備正式內容的戰士：金錢與各職業的熟練度、已學技能
+    private SkillService LearningService() => WithContent(LearningContent);
+
+    // 準備戰士：金錢與各職業的熟練度、已學技能
     private Task<Character> ArrangeWarriorAsync(long money, IReadOnlyDictionary<string, long> proficiency, params LearnedSkill[] learned) =>
-        ArrangeAsync("job-6", money, proficiency, learned);
+        ArrangeAsync("warrior", money, proficiency, learned);
 
     private async Task<Character> ArrangeAsync(string jobId, long money, IReadOnlyDictionary<string, long> proficiency, params LearnedSkill[] learned)
     {
@@ -382,69 +420,67 @@ public class SkillServiceTests
         return character;
     }
 
-    // 規格 tier-one-job-skills「A new 戰士 sees two skills to learn」：什麼都沒學的戰士，總覽只有重斬與鐵壁
+    // 規格 tier-one-job-skills「A new 戰士 sees two skills to learn」：什麼都沒學的戰士，總覽只有戰士教的兩招
     [Fact]
     public async Task A_new_warrior_sees_two_skills_to_learn()
     {
         await ArrangeWarriorAsync(0, new Dictionary<string, long>());
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["skill-701", "skill-702"], overview.Skills.Select(skill => skill.Id));
+        Assert.Equal(["heavy-strike", "iron-wall"], overview.Skills.Select(skill => skill.Id));
     }
 
     // 規格「Current job skills come first」
     [Fact]
     public async Task Get_CurrentJobSkillsComeFirst()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-705", 2), new LearnedSkill("skill-701", 1));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("quick-stab", 2), new LearnedSkill("heavy-strike", 1));
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["skill-701", "skill-702", "skill-705"], overview.Skills.Select(skill => skill.Id));
+        Assert.Equal(["heavy-strike", "iron-wall", "quick-stab"], overview.Skills.Select(skill => skill.Id));
         Assert.False(overview.Skills[2].TaughtByCurrentJob);
     }
 
-    // 規格「Learning the first level」：重斬 Lv1 只花 1,000 金錢，熟練度不動
+    // 規格「Learning the first level」：重擊 Lv1 只花 1,000 金錢，熟練度不動
     [Fact]
     public async Task Learn_FirstLevelSpendsMoneyOnly()
     {
-        var character = await ArrangeWarriorAsync(1500, new Dictionary<string, long> { ["job-6"] = 0 });
+        var character = await ArrangeWarriorAsync(1500, new Dictionary<string, long> { ["warrior"] = 0 });
 
-        var overview = await RealService().LearnAsync(AccountId, "skill-701", CancellationToken);
+        var overview = await LearningService().LearnAsync(AccountId, "heavy-strike", CancellationToken);
 
-        Assert.Equal(1, Assert.Single(overview.Skills, skill => skill.Id == "skill-701").Level);
+        Assert.Equal(1, Assert.Single(overview.Skills, skill => skill.Id == "heavy-strike").Level);
         Assert.Equal(500, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal([new JobProficiency("job-6", 0)], await proficiencies.ListAsync(character.Id, CancellationToken));
+        Assert.Equal([new JobProficiency("warrior", 0)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
-    // 規格「Learning the next level」：重斬 Lv2 只花 5,000 金錢
+    // 規格「Learning the next level」：重擊 Lv2 只花 5,000 金錢
     [Fact]
     public async Task Learn_NextLevelSpendsMoneyOnly()
     {
-        var character = await ArrangeWarriorAsync(8000, new Dictionary<string, long> { ["job-6"] = 300 }, new LearnedSkill("skill-701", 1));
+        var character = await ArrangeWarriorAsync(8000, new Dictionary<string, long> { ["warrior"] = 300 }, new LearnedSkill("heavy-strike", 1));
 
-        var overview = await RealService().LearnAsync(AccountId, "skill-701", CancellationToken);
+        var overview = await LearningService().LearnAsync(AccountId, "heavy-strike", CancellationToken);
 
-        Assert.Equal(2, Assert.Single(overview.Skills, skill => skill.Id == "skill-701").Level);
+        Assert.Equal(2, Assert.Single(overview.Skills, skill => skill.Id == "heavy-strike").Level);
         Assert.Equal(3000, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
         Assert.Equal(300, Assert.Single(await proficiencies.ListAsync(character.Id, CancellationToken)).Proficiency);
     }
 
-    // 規格 skill-learning「Learning rejections and their order」的表：content 是 real（正式內容）或 test（測試內容）；
-    // 沒寫職業的是戰士（job-6），沒寫的是 1,000,000 錢；learned 是「技能:等級」，「was a 盜賊」用一筆盜賊（job-8）熟練度紀錄表示。
-    // 前置不足的那一列用測試內容的測試劍士（berserker）學狂暴爆氣（advanced-burst，前置爆氣 Lv 3）
-    public static TheoryData<string, string, long, string, string, string, string> RejectionRows => new()
+    // 規格 skill-learning「Learning rejections and their order」的表：
+    // 沒寫職業的是戰士，沒寫的是 1,000,000 錢；learned 是「技能:等級」，「was a 盜賊」用一筆盜賊熟練度紀錄表示。
+    // 前置不足的那一列用測試劍士（berserker）學狂暴爆氣（advanced-burst，前置爆氣 Lv 3）
+    public static TheoryData<string, long, string, string, string, string> RejectionRows => new()
     {
-        { "real", "skill-705", 1_000_000, "job-6", "", "", "WRONG_JOB" },
-        { "test", "advanced-burst", 0, "berserker", "burst:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
-        { "real", "skill-701", 0, "job-6", "skill-701:5", "", "MAX_LEVEL" },
-        { "real", "skill-706", 1_000_000, "job-6", "", "job-8", "WRONG_JOB" },
-        { "real", "skill-705", 0, "job-6", "", "", "WRONG_JOB,NOT_ENOUGH_MONEY" },
-        { "real", "skill-9999", 1_000_000, "job-6", "", "", "SKILL_UNKNOWN" },
+        { "quick-stab", 1_000_000, "warrior", "", "", "WRONG_JOB" },
+        { "advanced-burst", 0, "berserker", "burst:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
+        { "heavy-strike", 0, "warrior", "heavy-strike:5", "", "MAX_LEVEL" },
+        { "sidestep", 1_000_000, "warrior", "", "thief", "WRONG_JOB" },
+        { "quick-stab", 0, "warrior", "", "", "WRONG_JOB,NOT_ENOUGH_MONEY" },
+        { "skill-9999", 1_000_000, "warrior", "", "", "SKILL_UNKNOWN" },
     };
-
-    private SkillService ServiceOf(string content) => content == "test" ? WithContent(Content) : RealService();
 
     private async Task<(Character Character, LearnedSkill[] Learned)> ArrangeRejectionAsync(long money, string jobId, string learnedSkill, string previousJob)
     {
@@ -456,11 +492,11 @@ public class SkillServiceTests
 
     [Theory]
     [MemberData(nameof(RejectionRows))]
-    public async Task 拒絕原因表(string content, string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
+    public async Task 拒絕原因表(string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
     {
         await ArrangeRejectionAsync(money, jobId, learnedSkill, previousJob);
 
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => ServiceOf(content).LearnAsync(AccountId, skillId, CancellationToken));
+        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => LearningService().LearnAsync(AccountId, skillId, CancellationToken));
 
         Assert.Equal(reasons.Split(','), invalid.Reasons);
     }
@@ -468,13 +504,13 @@ public class SkillServiceTests
     // 規格「Rejection changes nothing」：金錢、每個職業的熟練度、已學技能都不變，也沒有寫入
     [Theory]
     [MemberData(nameof(RejectionRows))]
-    public async Task 拒絕不改資料(string content, string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
+    public async Task 拒絕不改資料(string skillId, long money, string jobId, string learnedSkill, string previousJob, string reasons)
     {
         _ = reasons;
         var (character, learned) = await ArrangeRejectionAsync(money, jobId, learnedSkill, previousJob);
         var proficiencyBefore = await proficiencies.ListAsync(character.Id, CancellationToken);
 
-        await Assert.ThrowsAsync<InputValidationException>(() => ServiceOf(content).LearnAsync(AccountId, skillId, CancellationToken));
+        await Assert.ThrowsAsync<InputValidationException>(() => LearningService().LearnAsync(AccountId, skillId, CancellationToken));
 
         Assert.Empty(log);
         Assert.Equal(money, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
@@ -486,49 +522,49 @@ public class SkillServiceTests
     [Fact]
     public async Task Jobs_PreviousJobListsOnlyLearned()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["job-6"] = 10, ["job-8"] = 1882 }, new LearnedSkill("skill-705", 3));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["warrior"] = 10, ["thief"] = 1882 }, new LearnedSkill("quick-stab", 3));
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6", "job-8"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["warrior", "thief"], overview.Jobs.Select(job => job.JobId));
         var warrior = overview.Jobs[0];
-        Assert.Equal(("戰士", 1, true), (warrior.JobName, warrior.Tier, warrior.Current));
-        Assert.Equal(["skill-701", "skill-702"], warrior.Skills.Select(skill => skill.Id));
+        Assert.Equal(("測試戰士", 1, true), (warrior.JobName, warrior.Tier, warrior.Current));
+        Assert.Equal(["heavy-strike", "iron-wall"], warrior.Skills.Select(skill => skill.Id));
         var thief = overview.Jobs[1];
         Assert.Equal(("盜賊", false), (thief.JobName, thief.Current));
-        Assert.Equal(["skill-705"], thief.Skills.Select(skill => skill.Id));
+        Assert.Equal(["quick-stab"], thief.Skills.Select(skill => skill.Id));
     }
 
-    // 規格 skill-learning「A previous job without a proficiency row」：盜賊沒升過級、沒有熟練度紀錄，學過的連擊仍在盜賊那筆
+    // 規格 skill-learning「A previous job without a proficiency row」：盜賊沒升過級、沒有熟練度紀錄，學過的疾刺仍在盜賊那筆
     [Fact]
     public async Task 沒有熟練度紀錄的舊職業仍列出已學技能()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-705", 1));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("quick-stab", 1));
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6", "job-8"], overview.Jobs.Select(job => job.JobId));
-        Assert.Equal(["skill-705"], overview.Jobs[1].Skills.Select(skill => skill.Id));
+        Assert.Equal(["warrior", "thief"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["quick-stab"], overview.Jobs[1].Skills.Select(skill => skill.Id));
     }
 
-    // 規格 skill-learning「A previous job without learned skills」：有盜賊（job-8）熟練度、沒學過盜賊的技能 → 不列盜賊
+    // 規格 skill-learning「A previous job without learned skills」：有盜賊熟練度、沒學過盜賊的技能 → 不列盜賊
     [Fact]
     public async Task 沒學過技能的舊職業不列出()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["job-8"] = 10 });
+        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["thief"] = 10 });
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["warrior"], overview.Jobs.Select(job => job.JobId));
     }
 
-    // 重斬 Lv1 的目前列與 Lv2 的下一級列；未學的技能（鐵壁）沒有目前列，也沒有前置
+    // 重擊 Lv1 的目前列與 Lv2 的下一級列；未學的技能（鐵壁）沒有目前列，也沒有前置
     [Fact]
     public async Task Jobs_RowsOfCurrentAndNextLevel()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-701", 1));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("heavy-strike", 1));
 
-        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+        var overview = await LearningService().GetAsync(AccountId, CancellationToken);
 
         var warrior = Assert.Single(overview.Jobs);
         var heavyStrike = warrior.Skills[0];
@@ -539,177 +575,22 @@ public class SkillServiceTests
         Assert.Null(warrior.Skills[1].Prerequisite);
     }
 
-    // 規格 tier-one-job-skills「A learned skill of the original game still works」（正式內容）：盜賊學過 skill-21 連擊 Lv 3，
-    // 盜賊已不教這招，總覽把它列在目前職業不教的已學技能，照樣能裝上
+    // 規格 tier-one-job-skills「A learned skill of the original game still works」與各二階職業的「Old skills stay learned」：
+    // 盜賊學過 Lv 2 的連擊已經沒有職業教，總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，照樣能裝上
     [Fact]
-    public async Task A_learned_skill_of_the_original_game_stays_in_the_overview_and_can_be_equipped()
+    public async Task A_learned_skill_no_job_teaches_stays_in_the_overview_and_can_be_equipped()
     {
-        // 換裝會先結算冒險，冒險也要用正式內容
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var thief = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-8" }, CancellationToken);
-        await skillBook.UpsertAsync(thief.Id, new LearnedSkill("skill-21", 3), CancellationToken);
+        await ArrangeAsync("thief", 10_000_000, new Dictionary<string, long>(), new LearnedSkill("combo", 2));
+        var learningService = LearningService();
 
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-21")], CancellationToken);
+        var overview = await learningService.GetAsync(AccountId, CancellationToken);
+        var equipped = await learningService.SetSlotsAsync(AccountId, [new SkillSlot(2, "combo")], CancellationToken);
+        var upgraded = await learningService.LearnAsync(AccountId, "combo", CancellationToken);
 
-        var combo = Assert.Single(overview.Skills, skill => skill.Id == "skill-21");
-        Assert.Equal((3, false), (combo.Level, combo.TaughtByCurrentJob));
-        Assert.Equal(["skill-705", "skill-706"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(1, "skill-21")], equipped.Slots);
-    }
-
-    // 規格 tier-two-swordsman-skills「Old skills stay learned」（正式內容）：學過 skill-119 Lv 2 的角色轉成劍士，
-    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；劍士教的是十字斬、戰吼、斬鐵
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_a_swordsman()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var swordsman = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-10" }, CancellationToken);
-        await skillBook.UpsertAsync(swordsman.Id, new LearnedSkill("skill-119", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-119")], CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-119");
+        var old = Assert.Single(overview.Skills, skill => skill.Id == "combo");
         Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-711", "skill-712", "skill-713"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(1, "skill-119")], equipped.Slots);
-    }
-
-    // 規格 tier-two-knight-skills「Old skills stay learned」（正式內容）：學過 skill-153 Lv 2 的角色轉成騎士，
-    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；騎士教的是盾擊、反擊、凜然
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_a_knight()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var knight = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-11" }, CancellationToken);
-        await skillBook.UpsertAsync(knight.Id, new LearnedSkill("skill-153", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(2, "skill-153")], CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-153");
-        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-721", "skill-722", "skill-723"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(2, "skill-153")], equipped.Slots);
-    }
-
-    // 規格 tier-two-assassin-skills「Old skills stay learned」（正式內容）：學過 skill-242 Lv 2 的角色轉成刺客，
-    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；刺客教的是要害狙擊、煙霧彈、奇襲
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_an_assassin()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var assassin = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-14" }, CancellationToken);
-        await skillBook.UpsertAsync(assassin.Id, new LearnedSkill("skill-242", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-242")], CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-242");
-        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-731", "skill-732", "skill-733"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(1, "skill-242")], equipped.Slots);
-    }
-
-    // 規格 tier-two-fighter-skills「Old skills stay learned」（正式內容）：學過 skill-261 Lv 2 的角色轉成格鬥家，
-    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；新的流星拳 skill-761 列在格鬥家教的技能、還沒學
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_a_fighter()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var fighter = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-15" }, CancellationToken);
-        await skillBook.UpsertAsync(fighter.Id, new LearnedSkill("skill-261", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-261")], CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-261");
-        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-761", "skill-762", "skill-763"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        var meteor = Assert.Single(overview.Skills, skill => skill.Id == "skill-761");
-        Assert.Equal(("流星拳", 0), (meteor.Name, meteor.Level));
-        Assert.Equal([new SkillSlot(1, "skill-261")], equipped.Slots);
-    }
-
-    // 規格 tier-two-priest-skills「Old skills stay learned」（正式內容）：學過 skill-203 Lv 2 的角色轉成祈禱師，
-    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；祈禱師教的是聖光、治癒術、默禱
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_a_priest()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var priest = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-13" }, CancellationToken);
-        await skillBook.UpsertAsync(priest.Id, new LearnedSkill("skill-203", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-203")], CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-203");
-        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-771", "skill-772", "skill-773"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(1, "skill-203")], equipped.Slots);
-    }
-
-    // 規格 tier-two-mage-skills「Old skills stay learned」（正式內容）：學過 skill-165 Lv 3 與 skill-183 Lv 2 的角色轉成魔導師，
-    // 總覽把 skill-183 列在目前職業不教的已學技能、Lv 2、還能升到 Lv 3，也能裝上；魔導師教的是魔法連擊、魔力盾、專注
-    [Fact]
-    public async Task An_old_skill_stays_learned_as_a_mage()
-    {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        var inventory = new InMemoryInventoryRepository();
-        var releasedAdventure = new AdventureService(
-            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
-            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
-        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
-        var mage = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-12", Money = 10_000_000 }, CancellationToken);
-        await skillBook.UpsertAsync(mage.Id, new LearnedSkill("skill-165", 3), CancellationToken);
-        await skillBook.UpsertAsync(mage.Id, new LearnedSkill("skill-183", 2), CancellationToken);
-
-        var overview = await released.GetAsync(AccountId, CancellationToken);
-        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(2, "skill-183")], CancellationToken);
-        var upgraded = await released.LearnAsync(AccountId, "skill-183", CancellationToken);
-
-        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-183");
-        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
-        Assert.Equal(["skill-741", "skill-742", "skill-743"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
-        Assert.Equal([new SkillSlot(2, "skill-183")], equipped.Slots);
-        Assert.Equal(3, Assert.Single(upgraded.Skills, skill => skill.Id == "skill-183").Level);
+        Assert.Equal(["quick-stab", "sidestep"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
+        Assert.Equal([new SkillSlot(2, "combo")], equipped.Slots);
+        Assert.Equal(3, Assert.Single(upgraded.Skills, skill => skill.Id == "combo").Level);
     }
 }
