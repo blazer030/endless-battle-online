@@ -55,4 +55,28 @@ public class AdminOpenApiTests(MySqlDatabaseFixture database)
         Assert.Contains("/admin/reports", paths);
         Assert.All(paths, path => Assert.StartsWith("/admin/", path, StringComparison.Ordinal));
     }
+
+    // 新增被拒的 409 有兩種形狀：id 重複（ContentFieldError）與草稿讀不成紀錄（PublishRefusal），文件兩種都要寫
+    [Theory]
+    [InlineData("items")]
+    [InlineData("monsters")]
+    [InlineData("jobs")]
+    [InlineData("skills")]
+    [InlineData("areas")]
+    [InlineData("places")]
+    [InlineData("encounters")]
+    public async Task AdminDocument_DescribesBothConflictsOfACreate(string kind)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = factory.WithWebHostBuilder(builder => builder.UseSetting("Admin:Enabled", "true")).CreateClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>("/openapi/admin.json", CancellationToken);
+
+        var conflict = document.GetProperty("paths").GetProperty($"/admin/content/{kind}").GetProperty("post").GetProperty("responses").GetProperty("409");
+        var schema = conflict.GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        Assert.True(schema.TryGetProperty("oneOf", out var shapes), schema.GetRawText());
+        Assert.Equal(
+            ["#/components/schemas/ContentFieldError", "#/components/schemas/PublishRefusal"],
+            shapes.EnumerateArray().Select(shape => shape.GetProperty("$ref").GetString()!));
+    }
 }

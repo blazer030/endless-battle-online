@@ -1,6 +1,8 @@
 using EndlessBattle.Application.Admin;
 using EndlessBattle.Application.Admin.Content;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 
 namespace EndlessBattle.Api.Endpoints.Admin;
 
@@ -98,7 +100,8 @@ public static class AdminContentEndpoints
                     _ => throw new InvalidOperationException($"未預期的寫入結果：{result.Outcome}"),
                 };
             })
-            .Accepts<TRecord>("application/json");
+            .Accepts<TRecord>("application/json")
+            .AddOpenApiOperationTransformer(DescribeBothConflicts);
     }
 
     private static void MapList<TRecord>(RouteGroupBuilder content, string kind)
@@ -110,6 +113,21 @@ public static class AdminContentEndpoints
                 { Error: { } error } => InvalidDraft(error),
                 { Records: var records } => TypedResults.Ok(records),
             });
+
+    // 同一個狀態碼有兩種形狀時，產生的文件只留最後一種，所以自己寫成 oneOf
+    private static Task DescribeBothConflicts(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        var conflict = operation.Responses!["409"].Content!["application/json"];
+        conflict.Schema = new OpenApiSchema
+        {
+            OneOf =
+            [
+                new OpenApiSchemaReference(nameof(ContentFieldError), context.Document),
+                new OpenApiSchemaReference(nameof(PublishRefusal), context.Document),
+            ],
+        };
+        return Task.CompletedTask;
+    }
 
     // 草稿讀不成紀錄：與發布被拒同一個形狀
     private static Conflict<PublishRefusal> InvalidDraft(string error) => TypedResults.Conflict(new PublishRefusal("invalidDraft", error, []));
