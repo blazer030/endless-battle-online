@@ -48,7 +48,7 @@ describe("contentAsset", () => {
     })
   })
 
-  // 規格 central-continent-monsters：A monster without an image
+  // 規格 content-assets：Image missing
   it("沒有 monsters/monster-9999 時回傳怪物佔位圖", () => {
     const contentAsset = createContentAssets(manifest, placeholders)
 

@@ -289,7 +289,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(body.GetProperty("pets").GetProperty("foods").EnumerateArray(), food => Assert.InRange(food.GetProperty("intimacy").GetInt32(), 1, 2));
     }
 
-    // 變更 tier-two-assassin 移除 monster-476（鵺）：存檔裡這個物種的寵物照樣列出、能改名，物種名稱以編號代替
+    // 規格 pets「The pet overview with a removed species」：內容裡沒有 monster-476，存檔裡這個物種的寵物照樣列出、能改名，物種名稱以編號代替
     [Fact]
     public async Task Pets_OfASpeciesNoLongerInTheContentStillWork()
     {

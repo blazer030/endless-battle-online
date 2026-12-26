@@ -618,8 +618,8 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["REQUEST_INVALID"], await response.ReadReasonsAsync());
     }
 
-    // 規格 tier-two-hexer-skills「job-19 teaches three skills」的「A character who learned the old 施毒 loses it」：內容已沒有 skill-434 的戰士
-    // 學過 skill-434 Lv 2 放在技能欄 1、爆氣 Lv 1 放在技能欄 2；套用移除舊施毒的 migration 後，技能總覽沒有 skill-434、欄 1 是空的、欄 2 不變，下一場戰鬥跑得完
+    // 移除舊施毒的 migration：內容已沒有 skill-434 的戰士
+    // 學過 skill-434 Lv 2 放在技能欄 1、爆氣 Lv 1 放在技能欄 2；套用後，技能總覽沒有 skill-434、欄 1 是空的、欄 2 不變，下一場戰鬥跑得完
     [Fact]
     public async Task A_character_who_learned_the_old_poison_loses_it()
     {

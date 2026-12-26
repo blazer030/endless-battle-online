@@ -5,7 +5,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
-// tier-two-elemental-swordsman 設計「元素斬：兩面的出手加兩個效果」「元素護體與元素共鳴：隨機屬性加現有零件」「元素汲取：條件、回復與下一擊」
+// 元素劍士的設計「元素斬：兩面的出手加兩個效果」「元素護體與元素共鳴：隨機屬性加現有零件」「元素汲取：條件、回復與下一擊」
 // 要先確認的現有行為。雙方暴擊值 0、護甲 0、魔法抵抗 0（攻擊事件的各份就是護甲前的傷害）；主角一定打中，怪物打不中（減傷的那一條除外）
 public class ElementalSwordsmanPremiseTests
 {

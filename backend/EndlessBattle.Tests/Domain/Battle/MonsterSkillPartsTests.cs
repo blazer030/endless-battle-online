@@ -5,7 +5,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
-// 規格 restricted-zone-monsters「Skill parts the restricted zone monsters use act for a monster caster」：
+// 規格 monster-skills「Skill parts act for a monster caster」：
 // 怪物還沒用過的零件，內容由測試自己組（測試寒狼帶一招），由怪物施放
 public class MonsterSkillPartsTests
 {

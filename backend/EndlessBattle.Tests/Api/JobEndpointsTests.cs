@@ -713,7 +713,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         }
     }
 
-    // 規格 tier-two-elemental-swordsman「Both first-tier jobs are needed」、tier-two-hexer-skills「Both jobs are needed」、tier-two-tamer-skills「樂手 alone is not enough」：
+    // 規格 job-change「Job change conditions」的「A job that requires two jobs」：
     // 要兩個一階職業 Lv 3 的二階職業；熟練度 Lv 2 是 10,000 點、Lv 3 是 19,000 點、Lv 5 是 50,000 點
     [Theory]
     [InlineData("warrior", 19_000, 0, "PROFICIENCY_LEVEL_TOO_LOW:sorcerer")]
@@ -745,7 +745,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(startingJobId, (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("jobId").GetString());
     }
 
-    // 規格 tier-two-tamer-skills「A 馴獸師 from before the change stays」：另一個一階職業熟練度 0 的二階角色，升一級的那場勝場之後職業不變、熟練度照加
+    // 規格 job-change「Job change conditions」（條件只在要求轉職時檢查）：另一個一階職業熟練度 0 的二階角色，升一級的那場勝場之後職業不變、熟練度照加
     [Fact]
     public async Task ACharacterBelowTheRequirementsKeepsTheJob()
     {
@@ -769,7 +769,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.DoesNotContain(me.GetProperty("jobProficiency").EnumerateArray(), job => job.GetProperty("jobId").GetString() == "sorcerer" && job.GetProperty("proficiency").GetInt64() > 0);
     }
 
-    // 規格 tier-two-hexer-skills「The job list shows both conditions」：戰士 Lv 3（19,000 點）、術士 Lv 1（4,000 點）→ 不能轉，戰士一項達成、術士一項沒有，上一階是戰士
+    // 規格 job-change「Job list reports every job with its proficiency」：戰士 Lv 3（19,000 點）、術士 Lv 1（4,000 點）→ 不能轉，戰士一項達成、術士一項沒有，上一階是戰士
     [Fact]
     public async Task JobList_ShowsBothConditions()
     {

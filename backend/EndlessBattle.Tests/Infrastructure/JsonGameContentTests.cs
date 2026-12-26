@@ -2502,7 +2502,7 @@ public class JsonGameContentTests
         Assert.Contains("地區 2", exception.Message);
     }
 
-    // 規格 unused-materials「Every reference resolves」：地點掉落指到不存在的道具，載入就擋下
+    // 規格 monster-levels「A place drop naming a missing item is rejected」：地點掉落指到不存在的道具，載入就擋下
     // （怪物掉落見 Monster_RejectsUnknownDropItem，配方見 Recipes_RejectUnknownItem，兌換見 HonourShop_RejectUnknownItem）
     [Fact]
     public void Load_RejectsAPlaceDroppingAnUnknownItem()
@@ -2916,7 +2916,7 @@ public class JsonGameContentTests
         Assert.Contains("ghost-monster", MissionRejection(WithPetReward("ghost-monster", 1)));
     }
 
-    // 規格 pets「A level outside the range is refused」、wog-content-import「A pet reward level above 200 is refused」：0、201、530 都載入失敗並指出任務
+    // 規格 pets「A level outside the range is refused」：0、201、530 都載入失敗並指出任務
     [Theory]
     [InlineData(0)]
     [InlineData(201)]

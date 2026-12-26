@@ -420,7 +420,7 @@ public class SkillServiceTests
         return character;
     }
 
-    // 規格 tier-one-job-skills「A new 戰士 sees two skills to learn」：什麼都沒學的戰士，總覽只有戰士教的兩招
+    // 規格 skill-learning「Skill overview lists the current job's skills and other learned skills」：什麼都沒學的戰士，總覽只有戰士教的兩招
     [Fact]
     public async Task A_new_warrior_sees_two_skills_to_learn()
     {
@@ -575,7 +575,7 @@ public class SkillServiceTests
         Assert.Null(warrior.Skills[1].Prerequisite);
     }
 
-    // 規格 tier-one-job-skills「A learned skill of the original game still works」與各二階職業的「Old skills stay learned」：
+    // 規格 skill-learning「Skill overview lists the current job's skills and other learned skills」「A skill no job teaches」：
     // 盜賊學過 Lv 2 的連擊已經沒有職業教，總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，照樣能裝上
     [Fact]
     public async Task A_learned_skill_no_job_teaches_stays_in_the_overview_and_can_be_equipped()

@@ -316,7 +316,7 @@ public class WogBattleSkillTests
     // 對手物理護甲 -20%、1 回合（十字斬 Lv 5 起第一筆的命中後效果）
     private static readonly StatChangeEffect OneRoundArmorBreak = new(SkillTarget.Opponent, SkillStat.PhysicalArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 1);
 
-    // 規格 tier-two-swordsman-skills「The first hit lowers the armor for the second」「The first hit misses」：兩筆各 1 下、第一筆帶護甲 -20%；
+    // 規格 skill-strikes「Strike entries can carry effects on hit」：兩筆各 1 下、第一筆帶護甲 -20%；
     // 護甲 50 的對手 → 第一筆中時第二下用護甲 40，第一筆落空時第二下仍是 50。擲骰：先攻 → 發動 → 每下命中 0.0（落空 0.99）、暴擊 0.5、傷害
     [Theory]
     [InlineData(true, 40)]

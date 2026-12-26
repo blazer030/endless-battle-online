@@ -5,7 +5,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
-// 規格 wild-frontier-monsters「Monster skills can drain, stun with a physical strike and strike three times」：
+// 規格 monster-skills「Skill parts act for a monster caster」的吸血、物理暈眩與三連擊：
 // 三種怪物還沒用過的寫法，內容由測試自己組（測試寒狼帶一招只有一種出手的技能），由怪物施放
 public class MonsterPhysicalStrikeTests
 {

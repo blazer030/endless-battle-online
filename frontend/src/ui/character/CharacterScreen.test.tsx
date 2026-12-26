@@ -816,9 +816,8 @@ const elementalSwordsman = (warriorLevel: number, sorcererLevel: number, current
     eligible: !current && warriorLevel >= 3 && sorcererLevel >= 3,
   })
 
-// 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
+// 規格 character-screen「Job without a portrait」「Row of a job without a portrait」「Detail of a job without a portrait」：
 // 圖到之前立繪的位置只寫立繪待補，清單的場景、詳細的背景是佔位圖，印章沿用戰士的
-// 也涵蓋 character-screen「Job list」的情境「Row of a job without a portrait」
 test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async () => {
   // 不靠真實清單有沒有 job-18 的圖：先拿掉這些項目，測完放回
   const assets: Record<string, unknown> = manifestJson.assets
@@ -873,7 +872,7 @@ test("ElementalSwordsmanWithoutImagesShowsPlaceholdersAndTheWarriorSeal", async 
   }
 })
 
-// 規格同一份的「The detail lists both conditions」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、鈕下只列沒達成的、前一階職業是戰士與術士
+// 規格 character-screen「Two requirements, one met」：戰士 Lv 3、術士 Lv 0 → 一勾一叉、鈕下只列沒達成的、前一階職業是戰士與術士
 test("ElementalSwordsmanDetailListsBothConditions", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -899,7 +898,7 @@ test("ElementalSwordsmanDetailListsBothConditions", async () => {
   expect(previousJobNamesIn(detail)).toEqual(["戰士", "術士"])
 })
 
-// 規格同一份的「元素劍士 is on the advancement routes of 戰士 and 術士」：兩邊各一列，元素劍士的前一階職業是戰士與術士
+// 規格 character-screen「A job reached from two first-tier jobs is on both routes」「A job with two previous-tier jobs」：兩邊各一列，元素劍士的前一階職業是戰士與術士
 test("ElementalSwordsmanIsOnTheWarriorAndSorcererRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -942,7 +941,7 @@ const hexer = (sorcererLevel: number, thiefLevel: number, current = false) =>
     eligible: !current && sorcererLevel >= 3 && thiefLevel >= 3,
   })
 
-// 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The job is shown before its images arrive」：
+// 規格 character-screen「Job without a portrait」「Row of a job without a portrait」「Detail of a job without a portrait」：
 // 圖到之前立繪的位置只寫立繪待補，清單的場景、詳細的背景是佔位圖，印章沿用術士的
 test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
   // 不靠真實清單有沒有 job-19 的圖：先拿掉這些項目，測完放回
@@ -998,7 +997,7 @@ test("HexerWithoutImagesShowsPlaceholdersAndTheWarlockSeal", async () => {
   }
 })
 
-// 規格同一份的「咒術師 is on the advancement routes of 術士 and 盜賊」：兩邊各一列，咒術師的前一階職業是術士與盜賊
+// 規格 character-screen「A job reached from two first-tier jobs is on both routes」「A job with two previous-tier jobs」：兩邊各一列，咒術師的前一階職業是術士與盜賊
 test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({
@@ -1019,7 +1018,7 @@ test("HexerIsOnTheSorcererAndThiefRoutes", async () => {
   expect(previousJobNamesIn(detail)).toEqual(["術士", "盜賊"])
 })
 
-// 規格 tier-two-tamer-skills「馴獸師 is on the advancement routes of 樂手 and 盜賊」：兩邊各一列，馴獸師的前一階職業是樂手與盜賊
+// 規格 character-screen「A job reached from two first-tier jobs is on both routes」「A job with two previous-tier jobs」：兩邊各一列，馴獸師的前一階職業是樂手與盜賊
 test("TamerIsOnTheMinstrelAndThiefRoutes", async () => {
   await renderCharacter({
     api: createCharacterApi({ getJobs: vi.fn().mockResolvedValue(jobChoices()) }),
@@ -1517,7 +1516,7 @@ test("SkillsPage_MasteryCardIsLastWithoutUpgradeRow", async () => {
   expect(within(card).queryByRole("button", { name: /升級|學習/ })).toBeNull()
 })
 
-// 規格 tier-two-elemental-swordsman「The elemental swordsman's images are imported when they arrive」：
+// 規格 character-screen「A skill without an image」：
 // 清單沒有元素劍士四招的圖示時，技能頁照該類顯示佔位圖（測試時先把四張從清單拿掉，圖匯入之後也成立）
 test("ElementalSwordsmanSkillsWithoutIconsShowPlaceholders", async () => {
   const assets: Record<string, unknown> = manifestJson.assets
@@ -1576,7 +1575,7 @@ test("ElementalSwordsmanSkillsWithoutIconsShowPlaceholders", async () => {
   }
 })
 
-// 規格 tier-two-hexer-skills「The hexer's images are imported when they arrive」的「The skills are shown before their icons arrive」：
+// 規格 character-screen「A skill without an image」：
 // 清單沒有咒術師四招的圖示時，技能頁照該類顯示佔位圖（測試時先把四張從清單拿掉，圖匯入之後也成立）
 test("HexerSkillsWithoutIconsShowPlaceholders", async () => {
   const assets: Record<string, unknown> = manifestJson.assets

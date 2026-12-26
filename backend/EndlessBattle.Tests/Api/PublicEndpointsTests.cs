@@ -121,7 +121,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingManaPoints").ValueKind);
     }
 
-    // 規格 tier-two-elemental-spellblade「The job list shows both requirements」：要兩個一階職業的二階職業，條件照內容的順序列出，沒有起始 HP
+    // 規格 public-game-data「Public job list with skills」：要兩個一階職業的二階職業，條件照內容的順序列出，沒有起始 HP
     [Fact]
     public async Task PublicJobs_ListBothConditionsOfATierTwoJob()
     {

@@ -3,7 +3,7 @@ using EndlessBattle.Infrastructure.Content;
 
 namespace EndlessBattle.Tests.Support;
 
-// 測試內容加上三個交付任務，形狀照原版的 mission-1、mission-3、mission-259（正式內容已沒有任務，規格 magic-kingdom-monsters「The official content has no mission」）
+// 測試內容加上三個交付任務，形狀照原版的 mission-1、mission-3、mission-259（正式內容已沒有任務）
 public static class DeliveryMissionContent
 {
     // Lv 20，交 1 個 test-ore 得 1 個 safe-refine-stone，有完成訊息

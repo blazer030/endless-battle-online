@@ -356,7 +356,7 @@ public class MissionServiceTests
         }
     }
 
-    // 規格 magic-kingdom-monsters「A saved record of a removed mission is skipped」：存檔裡有內容已經沒有的任務
+    // 規格 missions「Mission board lists available, active and completed missions」：存檔裡有內容已經沒有的任務
     // （進行中的一般任務與每日任務、完成的任務），不出現在任務板、不出錯，紀錄也不刪
     [Fact]
     public async Task Records_of_removed_missions_are_ignored()

@@ -195,7 +195,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
         Assert.Equal([1L, 2L], await RowsAsync(connectionString, "SELECT id FROM characters ORDER BY id", reader => reader.GetInt64(0)));
     }
 
-    // 規格 unused-materials「Stored rows are deleted」：背包有 3 本風之詩集、2 本舞者心得書與 5 個木材，套用之後只剩木材
+    // 移除用不到的素材的 migration：背包有 3 本風之詩集、2 本舞者心得書與 5 個木材，套用之後只剩木材
     [Fact]
     public async Task UnusedMaterials_LeaveTheSaves()
     {
