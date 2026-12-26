@@ -38,13 +38,13 @@ const grade = (
   deathCost,
 })
 
-// 正式內容的五級（mercenaries.json）
+// 假的名冊：三級用金錢僱用、兩級只能用勳章兌換
 const catalogue = [
-  grade("mercenary-1", "F級傭兵", 500, 850, [30, 30, 65], 5),
-  grade("mercenary-2", "E級傭兵", 100_000, 900, [40, 40, 75], 4),
-  grade("mercenary-3", "D級傭兵", 1_000_000, 950, [50, 50, 85], 3),
-  grade("mercenary-4", "C級傭兵", null, 900, [70, 70, 100], 2),
-  grade("mercenary-5", "B級傭兵", null, 900, [80, 80, 100], 1),
+  grade("mercenary-1", "F級傭兵", 300, 800, [20, 25, 60], 6),
+  grade("mercenary-2", "E級傭兵", 200_000, 700, [35, 40, 70], 5),
+  grade("mercenary-3", "D級傭兵", 3_000_000, 750, [45, 50, 80], 4),
+  grade("mercenary-4", "C級傭兵", null, 600, [65, 70, 90], 3),
+  grade("mercenary-5", "B級傭兵", null, 650, [75, 80, 95], 2),
 ]
 
 const contract = (overrides: Partial<MercenaryContract> = {}): MercenaryContract => ({
@@ -109,9 +109,9 @@ test("RosterShowsPricesAndMedals", async () => {
   expect(screen.getByRole("region", { name: "櫃檯" })).toHaveTextContent("契約 0 / 1")
   const roster = screen.getByRole("list", { name: "傭兵名冊" })
   expect(within(roster).getAllByRole("button")).toHaveLength(5)
-  expect(note("F級傭兵")).toHaveTextContent("500")
-  expect(note("E級傭兵")).toHaveTextContent("10萬")
-  expect(note("D級傭兵")).toHaveTextContent("100萬")
+  expect(note("F級傭兵")).toHaveTextContent("300")
+  expect(note("E級傭兵")).toHaveTextContent("20萬")
+  expect(note("D級傭兵")).toHaveTextContent("300萬")
   expect(note("E級傭兵").querySelector("[data-short='true']")).not.toBeNull()
   const medals = note("C級傭兵").querySelectorAll("img[data-asset]")
   expect([...medals].map((image) => image.getAttribute("data-asset"))).toEqual([
@@ -122,14 +122,14 @@ test("RosterShowsPricesAndMedals", async () => {
 
 // 規格 companions-screen：Mercenary hall——錢不夠、已有契約時印章停用
 test("HireSheetDisablesWithoutMoneyOrWithContract", async () => {
-  await renderHall({ money: 400 })
+  await renderHall({ money: 200 })
 
   fireEvent.click(note("F級傭兵"))
   expect(within(sheet()).getByRole("button", { name: "僱用" })).toBeDisabled()
   expect(within(sheet()).getByRole("button", { name: "僱用" })).not.toHaveAttribute(
     "aria-describedby",
   )
-  expect(within(sheet()).getByText("可戰鬥 850 次")).toBeInTheDocument()
+  expect(within(sheet()).getByText("可戰鬥 800 次")).toBeInTheDocument()
 })
 
 test("HireSheetWithContractExplainsAndDisables", async () => {
@@ -159,7 +159,7 @@ test("HiringIsSpokenInTheHeader", async () => {
       mercenaries: overview(
         contract({
           name: "F級傭兵",
-          remaining: 850,
+          remaining: 800,
           fighting: false,
           placeId: null,
           placeName: null,
@@ -187,7 +187,7 @@ test("HallPage_QuickHiringShowsNoInkDots", async () => {
       mercenaries: overview(
         contract({
           name: "F級傭兵",
-          remaining: 850,
+          remaining: 800,
           fighting: false,
           placeId: null,
           placeName: null,
@@ -223,32 +223,29 @@ test("SecondHireRejectionIsSpokenInTheSheet", async () => {
 
 // 規格 companions-screen：Mercenary hall——剩餘次數條的總數是名冊次數
 test("ContractShowsRemainingOutOfCatalogueFights", async () => {
-  await renderHall({ current: contract({ remaining: 425 }) })
+  await renderHall({ current: contract({ remaining: 400 }) })
 
   const card = screen.getByRole("region", { name: "契約" })
   expect(card).toHaveTextContent("葛雷")
   expect(card).toHaveTextContent("戰鬥中")
-  expect(card).toHaveTextContent("425")
-  expect(card).toHaveTextContent("/ 850")
+  expect(card).toHaveTextContent("400")
+  expect(card).toHaveTextContent("/ 800")
   expect(within(card).getByRole("progressbar", { name: "剩餘次數" })).toHaveStyle({ width: "50%" })
   expect(card).toHaveTextContent("迷霧森林")
-  expect(card).toHaveTextContent("−5")
+  expect(card).toHaveTextContent("−6")
   expect(note("F級傭兵")).toHaveTextContent("僱用中")
   expect(screen.getByRole("region", { name: "櫃檯" })).toHaveTextContent("契約 1 / 1")
 })
 
-// 正式內容的大區與地點（backend/content/world.json，2026-12-23 抽出）；前端測試不讀後端內容檔
-const officialAreas: [string, string[]][] = [
-  ["中央大陸", ["中央平原", "黑暗沼澤", "王者之路", "水晶之間"]],
-  ["魔法王國", ["試鍊洞窟", "幻獸森林", "天空之城", "最果之島"]],
-  ["熱帶雨林", ["迷霧森林", "無淵洞窟", "冷峰寒地", "星河異界"]],
-  ["末日王城", ["灼熱荒漠", "古代遺跡", "久遠戰場", "失落古船", "血之魔域"]],
-  ["禁區", ["廢棄洞窟", "日沒碉堡", "靜止之城", "黑曜神廟"]],
+// 假的世界：兩個大區、三個地點
+const testAreas: [string, string[]][] = [
+  ["測試平原", ["青草坡", "碎石溪"]],
+  ["測試高地", ["風吼崖"]],
 ]
 
-const officialWorld = () => {
+const testWorld = () => {
   let id = 0
-  return officialAreas.map(([name, places]) => ({
+  return testAreas.map(([name, places]) => ({
     id: name,
     name,
     stars: makeStars(),
@@ -265,17 +262,17 @@ test("DeploySheetListsEveryPlaceByContinent", async () => {
   const api = await renderHall({
     current: contract({ fighting: false, placeId: null, placeName: null }),
   })
-  vi.mocked(api.getWorld).mockResolvedValue(officialWorld())
+  vi.mocked(api.getWorld).mockResolvedValue(testWorld())
 
   fireEvent.click(screen.getByRole("button", { name: "派遣" }))
   await flush()
 
   expect(api.getWorld).toHaveBeenCalled()
   const places = within(sheet()).getByRole("group", { name: "冒險地" })
-  for (const [area] of officialAreas) expect(within(places).getByText(area)).toBeInTheDocument()
-  expect(within(places).getAllByRole("button")).toHaveLength(21)
-  expect(within(places).getByRole("button", { name: /^中央平原/ })).toHaveTextContent("Lv 1–10")
-  expect(within(places).getByRole("button", { name: /^黑曜神廟/ })).toBeInTheDocument()
+  for (const [area] of testAreas) expect(within(places).getByText(area)).toBeInTheDocument()
+  expect(within(places).getAllByRole("button")).toHaveLength(3)
+  expect(within(places).getByRole("button", { name: /^青草坡/ })).toHaveTextContent("Lv 1–10")
+  expect(within(places).getByRole("button", { name: /^風吼崖/ })).toBeInTheDocument()
 })
 
 // 規格 companions-screen：lines 表的派遣與召回

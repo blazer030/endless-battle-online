@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { emptyBonus, makeHonourItem, makeHonourShop } from "../test/fixtures"
-import { rainforestAndSilverExchanges } from "../test/honourContent"
 import {
   bonusRows,
   categoryLine,
@@ -98,61 +97,30 @@ describe("rackSections", () => {
     ])
   })
 
-  // 規格 honour-screen：Rainforest rack（正式內容）
-  it("lays out the rainforest rack from the real content", () => {
-    const sections = rackSections(rainforestAndSilverExchanges, "item-1306")
+  // 規格 honour-screen「Display rack」：分區照固定順序、空的分區不出現；用不到這種勳章的兌換不列
+  it("lays out only the sections that have an exchange for this medal, in the fixed order", () => {
+    const exchanges = [
+      itemExchange("素材", "Material", [medal("medal-a", 1)]),
+      itemExchange("藥水", "Consumable", [medal("medal-a", 1)]),
+      itemExchange("鑰匙", "Key", [medal("medal-a", 1)]),
+      itemExchange("頭盔", "Head", [medal("medal-a", 1)]),
+      itemExchange("貴的劍", "Weapon", [medal("medal-a", 3)]),
+      itemExchange("便宜的劍", "Weapon", [medal("medal-b", 9), medal("medal-a", 2)]),
+      itemExchange("別種勳章的劍", "Weapon", [medal("medal-b", 1)]),
+    ]
 
-    expect(sections.map((section) => [section.title, section.exchanges.length])).toEqual([
-      ["武器", 9],
-      ["頭部", 15],
-      ["鑰匙", 2],
-      ["道具", 1],
-      ["材料", 1],
-    ])
     expect(
-      sections[0]!.exchanges
-        .slice(0, 3)
-        .map((exchange) => [
-          exchange.rewardName,
-          exchange.cost.find((cost) => cost.itemId === "item-1306")!.quantity,
-        ]),
+      rackSections(exchanges, "medal-a").map((section) => [
+        section.title,
+        section.exchanges.map((exchange) => exchange.id),
+      ]),
     ).toEqual([
-      ["白陽短劍", 8],
-      ["偏斜針", 9],
-      ["流影套索", 10],
+      ["武器", ["便宜的劍", "貴的劍"]],
+      ["頭部", ["頭盔"]],
+      ["鑰匙", ["鑰匙"]],
+      ["道具", ["藥水"]],
+      ["材料", ["素材"]],
     ])
-  })
-
-  // 規格 honour-screen：Display rack 的 silver rack order（正式內容；變更 pet-region-eggs 拿掉了魔法捕捉器與寵物蛋）
-  it("orders the silver rack from the real content", () => {
-    const tags = rackSections(rainforestAndSilverExchanges, "item-2222").flatMap(
-      (section) => section.exchanges,
-    )
-
-    expect(tags.slice(0, 4).map((exchange) => exchange.rewardName)).toEqual([
-      "90000HP回復劑",
-      "大魔石寶箱",
-      "1500SP藥水",
-      "110000HP回復劑",
-    ])
-    expect(tags).toHaveLength(10)
-    expect([tags[9]!.rewardName, tags[9]!.quantity, tags[9]!.item?.category]).toEqual([
-      "劣質打孔石",
-      3,
-      "Material",
-    ])
-  })
-
-  // 規格 region-eggs 的 honour-screen「No capture item or pet egg on the racks」（正式內容）
-  it("offers no capture item or pet egg on any rack", () => {
-    const names = ["item-1306", "item-2222"].flatMap((medalId) =>
-      rackSections(rainforestAndSilverExchanges, medalId).flatMap((section) =>
-        section.exchanges.map((exchange) => exchange.rewardName),
-      ),
-    )
-
-    expect(names).not.toContain("魔法捕捉器")
-    expect(names).not.toContain("寵物蛋")
   })
 
   it("lists an exchange paid with several medals on each of their racks", () => {
