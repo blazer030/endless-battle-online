@@ -153,7 +153,7 @@ public class KillCounterTests
             tracked.Single().Targets);
     }
 
-    // 內容拿掉的任務：進行中的紀錄不追蹤，冒險照常打（規格 missions「The official missions grant no skill for now」）
+    // 內容拿掉的任務：進行中的紀錄不追蹤，冒險照常打
     [Fact]
     public void KillCounter_SkipsRecordsOfMissionsNoLongerInTheContent()
     {

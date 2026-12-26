@@ -2193,7 +2193,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
-    // 同一條規格的「The released content is read once the records know the parts」：暫存的測試內容副本加上用四種零件的三招後，
+    // 內容用了「Skill records carry the elemental swordsman parts」的零件後，後台照常讀寫：暫存的測試內容副本加上用四種零件的三招後，
     // 列出技能、存一隻有技能的怪物、存一個有奧義的職業都照常成功
     [Fact]
     public async Task Skills_AreReadWhenTheContentUsesTheElementalSwordsmanParts()

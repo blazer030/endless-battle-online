@@ -827,7 +827,7 @@ public class JsonGameContentTests
         }
     }
 
-    // 規格「A removed key is refused」的魅力部分：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
+    // 規格 content-draft「Content files use complete names」：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithTheKeyAu => new()
     {
         { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
@@ -844,7 +844,7 @@ public class JsonGameContentTests
     public void Content_WithTheKeyAu_FailsToLoad(string monster, string job, string item, string offendingId) =>
         AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", $$"""{ "jobs": [{{job}}] }""", offendingId, itemsJson: $$"""{ "items": [{{item}}] }""");
 
-    // 規格「A removed key is refused」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
+    // 規格 content-draft「Content files use complete names」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithARemovedStatKey => new()
     {
         { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"physicalAttack\": 8, \"vit\": 3 }"), "blade" },
@@ -2555,7 +2555,7 @@ public class JsonGameContentTests
         Assert.Contains("eggPlaceId", message);
     }
 
-    // 規格 region-eggs「Capture items are rejected」、item-use「No monster drops a removed book」：沒有 Capture 與 ProficiencyBook 這兩個消耗品種類
+    // 規格 region-eggs「Capture items are rejected」、item-use「Content with the removed kind」：沒有 Capture 與 ProficiencyBook 這兩個消耗品種類
     [Theory]
     [InlineData("Capture")]
     [InlineData("ProficiencyBook")]

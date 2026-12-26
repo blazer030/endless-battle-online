@@ -268,7 +268,7 @@ public class ConsumableUseTests
         Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
     }
 
-    // 規格 Drinking 生命之水：基礎 HP 上限 350 → 425，四項能力不變
+    // 規格 character-stats「Drinking a maximum HP potion」：基礎 HP 上限 350 → 425，四項能力不變
     [Fact]
     public void StatPotion_AddsMaximumHealthToTheBaseMaximum()
     {

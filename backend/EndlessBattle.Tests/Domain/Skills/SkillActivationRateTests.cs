@@ -148,7 +148,7 @@ public class SkillActivationRateTests
         Assert.Equal(expectedCasts, caster.CastBeforeAttack(1000, 100, new ScriptedRandom(roll)).Count);
     }
 
-    // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
+    // 規格 battle-turn-flow「Skills have a role」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
     // 只有發動率取代機率（測試內容）。測試亡靈的爆氣（發動率 10）是輔助技能，換成連擊、發動率 25 的測試爆氣刃是攻擊技能
     [Fact]
     public void Monster_and_weapon_skills_take_the_role_of_the_skill_they_name()
