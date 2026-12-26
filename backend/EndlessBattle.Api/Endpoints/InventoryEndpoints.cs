@@ -102,38 +102,7 @@ public static class InventoryEndpoints
         item.Item.WeaponSkill is { } skill ? new WeaponSkillResponse(skill.SkillId, skill.SkillName, skill.Level, skill.Rate) : null,
         item.ContentOrder,
         item.Item.Elixir is { } elixir ? new ItemElixirResponse(elixir.Kind, elixir.Multiplier, elixir.Seconds) : null,
-        item.Item.Stone is { } stone
-            ? new ItemStoneResponse(
-                stone.Random,
-                StatBonusResponse.From(stone.Fixed),
-                stone.Min is { } minimum ? StatBonusResponse.From(minimum) : null,
-                stone.Max is { } maximum ? StatBonusResponse.From(maximum) : null)
-            : null,
-        item.Item.Refine is { } refine ? RefineRanges(refine) : [],
+        ItemStoneResponse.From(item.Item.Stone),
+        item.Item.Refine is { } refine ? RefineRangeResponse.From(refine) : [],
         item.EggPlaceName);
-
-    private static IReadOnlyList<RefineRangeResponse> RefineRanges(RefineStoneSpec refine) =>
-        new (string Stat, StatRange? Range)[]
-        {
-            ("physicalAttack", refine.Attack),
-            ("magicAttack", refine.MagicAttack),
-            ("physicalArmor", refine.Defense),
-            ("magicArmor", refine.MagicDefense),
-            ("armorPenetration", refine.ArmorPenetration),
-            ("maxHealthPoints", refine.MaxHealthPoints),
-            ("strength", refine.Strength),
-            ("intelligence", refine.Intelligence),
-            ("agility", refine.Agility),
-            ("spirit", refine.Spirit),
-            ("hit", refine.Hit),
-            ("evasion", refine.Evasion),
-            ("physicalCritical", refine.PhysicalCritical),
-            ("magicCritical", refine.MagicCritical),
-            ("physicalCriticalResistance", refine.PhysicalCriticalResistance),
-            ("magicCriticalResistance", refine.MagicCriticalResistance),
-            ("magicResistance", refine.MagicResistance),
-            ("statusResistance", refine.StatusResistance),
-        }
-        .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())
-        .ToList();
 }

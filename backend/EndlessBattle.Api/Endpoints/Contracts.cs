@@ -581,10 +581,45 @@ public sealed record WeaponSkillResponse(string SkillId, string Name, int Level,
 public sealed record ItemElixirResponse(BuffKind Kind, double Multiplier, int Seconds);
 
 // Minimum、Maximum 只有隨機魔石有值
-public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum);
+public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum)
+{
+    internal static ItemStoneResponse? From(StoneSpec? stone) => stone is null
+        ? null
+        : new ItemStoneResponse(
+            stone.Random,
+            StatBonusResponse.From(stone.Fixed),
+            stone.Min is { } minimum ? StatBonusResponse.From(minimum) : null,
+            stone.Max is { } maximum ? StatBonusResponse.From(maximum) : null);
+}
 
 // Stat 用 StatBonusResponse 的欄位名（physicalAttack、magicAttack…）
-public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum);
+public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum)
+{
+    internal static IReadOnlyList<RefineRangeResponse> From(RefineStoneSpec refine) =>
+        new (string Stat, StatRange? Range)[]
+        {
+            ("physicalAttack", refine.Attack),
+            ("magicAttack", refine.MagicAttack),
+            ("physicalArmor", refine.Defense),
+            ("magicArmor", refine.MagicDefense),
+            ("armorPenetration", refine.ArmorPenetration),
+            ("maxHealthPoints", refine.MaxHealthPoints),
+            ("strength", refine.Strength),
+            ("intelligence", refine.Intelligence),
+            ("agility", refine.Agility),
+            ("spirit", refine.Spirit),
+            ("hit", refine.Hit),
+            ("evasion", refine.Evasion),
+            ("physicalCritical", refine.PhysicalCritical),
+            ("magicCritical", refine.MagicCritical),
+            ("physicalCriticalResistance", refine.PhysicalCriticalResistance),
+            ("magicCriticalResistance", refine.MagicCriticalResistance),
+            ("magicResistance", refine.MagicResistance),
+            ("statusResistance", refine.StatusResistance),
+        }
+        .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())
+        .ToList();
+}
 
 public sealed record SocketResponse(int Hole, string StoneId, string StoneName, StatBonusResponse Rolled);
 
