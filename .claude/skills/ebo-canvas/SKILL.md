@@ -137,6 +137,8 @@ python3 $S/canvas.py test forge-open steps.js
 
 ## 九宮格切圖（`border-image`）
 
+尺寸固定的元件不要切，用 `background` 整張畫，就沒有接縫。寬高會變的才用九宮格。
+
 紙、框、面板用 `border-image` 拉伸或重複時，接縫是最常被退的原因。每張新圖都照下面做，舊圖換尺寸時也要重查。使用者是在畫布上放大看的（非整數倍率），1 倍下看不到的線他看得到。
 
 **接縫有四種**
@@ -159,7 +161,7 @@ python3 $S/canvas.py test forge-open steps.js
 
 **CSS**
 
-- 元件底下鋪一層紙色（取紙中央的中位數色，例：星紋誓約紙 `#F4E8CF`），九塊之間的細縫透出的就是同色的紙。這要圖的四邊是不透明直邊才行，否則紙邊外會露出一圈色框。
+- 元件底下鋪一層紙色（取紙中央的中位數色，例：星紋誓約紙 `#F4E8CF`），九塊之間的細縫透出的就是同色的紙。這要圖的四邊是不透明直邊才行，否則紙邊外會露出一圈色框。圓角、切角的圖也要墊：底色與圖放在同一個 `::before`，用 `clip-path` 或 `border-radius` 切成同樣外形；外框線再用 `box-shadow: inset 0 0 0 1px` 墊一條，縫切過框線時才不會斷。
 - 不要用 `background-clip: padding-box`（角塊接縫最外側會露細橫線）。
 - 外緣一定要保留半透明紙邊的圖：`border-image` 不帶 `fill`，中心另外疊一層底，縮在紙邊之內。
 - `border-width` 可以比 `border-image-width` 小，讓圖蓋進 padding 區，角花大的紙才不會把內容往內推太多（星紋紙 8px 對 47／47／54／42px，證書紙 18px 對 54px）。
@@ -169,10 +171,11 @@ python3 $S/canvas.py test forge-open steps.js
 
 1. 重拼的圖先單獨看：把每條邊的中段重複 5 次接起來放大，花樣、紙緣、底紋都要連續。
 2. 截 780 與 624 兩種高度。
-3. 放大倍率用 `transform`，不要用 `zoom`（`zoom` 重現不出九塊之間的細縫）：`-s "</style>=>body{transform:scale(1.8);transform-origin:0 0}</style>"`，`shot --size` 跟著乘上倍率。至少看 1.1、1.5、1.8、2.0。放大後每一格的位置都會移動，先截全圖找出外框的新位置再裁。
+3. 用 `seam_shots.py` 一次拼出六種非整數倍率（1.1、1.37、1.5、1.8、1.91、2.0）的截圖：`uv run -q --with pillow python $S/seam_shots.py <play 名> <板子寬x高> <x,y,寬,高（1 倍座標）> <輸出.png>`。它用 `transform` 放大，不是 `zoom`（`zoom` 重現不出九塊之間的細縫）。
 4. 看整張紙面的內部，不只四角四邊：挑空白最多的那個狀態，確認沒有貫穿的直線、橫線。可以用「每欄、每列平均亮度與相鄰的差」來量（例：`.design-work/work/rebirthfit/seam-lines.py`，吃的是已經依倍率裁好的整張紙，不是整塊板子的截圖）；靠近角花的橫線數字會被花紋干擾，要另外用原尺寸看。
 5. 四個角、四條邊的中段各放大看（例：`.design-work/work/rebirthfit/seam-crops.py`，讀的檔名寫死在腳本裡，用之前先對一下截圖檔名）：沒有細線、色塊，花樣間距沒有跳，沒有被切掉一半的花樣。花紋帶以外的紙緣也要看。
-6. 回報裡寫出切值、`border-image-repeat` 用哪一種、看過哪幾個倍率，並附截圖路徑。
+6. `python3 scripts/check_nine_slice.py <檔案…>` 會列出帶 `fill` 卻沒墊不透明底色的規則；它只查有沒有墊底色，切到花紋、重複花樣接不上仍要看圖。底色墊在別的元素上、看過確定沒問題時，在那條規則裡寫 `/* 九宮格已查：原因 */`。
+7. 回報裡寫出切值、`border-image-repeat` 用哪一種、看過哪幾個倍率，並附截圖路徑。
 
 ## 發布
 
