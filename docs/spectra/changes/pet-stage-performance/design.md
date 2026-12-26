@@ -7,7 +7,7 @@
 - 舞台是 React DOM＋CSS（`frontend/src/ui/adventure/AdventureStage.tsx`、`AdventureStage.css`）。主角與怪物的格與位移由 `src/game/heroPose.ts`、`monsterPose.ts` 的純函式算，畫面只照結果畫。寵物沒有這樣的函式：用 `assets/companions/pet-silhouette.webp`，靠 CSS class（`adventure-pet--attacking`、`--guarding`、`--idle`、`--retired`）播動畫，名字與血條在 `adventure-pet-plate`。
 - 寵物的持續狀態在 `src/game/stageModel.ts` 的 `StageState`（`petName`、`petMonsterId`、`petOnField`、`petIdle`、`petDefeated`、`petHp`、`petHpMax`）；`petEnter`、`petIdle`、`petDefeat` 不產生一次性提示（`StageCue`），只有 `petAttack`、`petHeal` 與打在寵物身上的 `damage` 有。
 - 後端（`backend/EndlessBattle.Domain/Battle/WogBattle.cs`，只讀程式、沒有實際跑一場）：
-  - 登場有兩個時機：寵物自己的步驟（佔一個動作）；怪物選目標的那一刻（`petEnter` 之後同一個 `atSeconds` 就是打牠的事件）。
+  - 登場有兩個時機：寵物自己的步驟（佔一個動作）；主角技能叫出來。兩種之後怪物都要到下一個動作才出手（EBO-dev 實跑確認，見 Decisions「不做一登場就擋」）。
   - `petDefeat` 緊接在打倒牠的事件後面、同一個 `atSeconds`。
   - 叫回：`petDefeat` → 主角的 `skill`（`triggered`、`triggerKind` `PetRevived`）→ `petEnter`，三筆同一個 `atSeconds`；那回合寵物不再行動，怪物剩下的出手改打主角。
   - 每個動作佔 0.5 秒，下一個動作最早在 0.5 秒後開始。
@@ -30,7 +30,6 @@ Key values（G＝地面線；k、站位 P 的算法在規格「The pet is drawn 
 | 空位 | 虛線橢圓 48×13，中心 (P, G＋2)，線寬 2.4，#5A3A1C，透明度 .4～.7 呼吸（2.4 弧度／秒） |
 | 待機 | 800ms 一輪，寬 ∓3%、高 ±4% |
 | 登場 500ms | 0～225 從上方 140 落下（easeIn，寬 .88、高 1.14，前 45ms 淡入）；225～500 彈 14、壓扁再回復；落地煙從 225 起 450ms |
-| 一登場就擋 500ms | 0～200 從 x 164 上方 140 落下；200 落地起煙；225 挨打；停到 310；310～500 跳回站位（弧高 14） |
 | 物理出手 500ms | 0～125 原地壓扁（寬 1.16、高 .82）；125～225 跳到怪物站位 − 78，弧高 46，撲擊格；225 命中，停到 300；300～500 跳回，弧高 28，待機格 |
 | 魔法出手 500ms | 原地，施法格，往後傾 3；225 命中 |
 | 擋 500ms | 0～150 跳到 x 164，弧高 24；停到 310；310～500 跳回，弧高 14 |
@@ -64,7 +63,7 @@ Key values（G＝地面線；k、站位 P 的算法在規格「The pet is drawn 
 
 ### 登場、不動、倒下、離場要有一次性提示
 
-`petEnter`、`petDefeat` 與戰鬥結束現在只改 `StageState`。這次要讓它們帶出開始時間（`StageCue` 或等價的做法，由實作決定），並在整批事件裡往後看一筆來分辨「一登場就擋」、往前看一筆來分辨「叫回」。`stageCuesForBatch` 已經是看整批排先後的地方。
+`petEnter`、`petDefeat` 與戰鬥結束現在只改 `StageState`。這次要讓它們帶出開始時間（`StageCue` 或等價的做法，由實作決定），並在整批事件裡往前看一筆來分辨「叫回」。`stageCuesForBatch` 已經是看整批排先後的地方。
 
 ### 打贏後離開從倒下事件起算
 
@@ -78,6 +77,17 @@ Key values（G＝地面線；k、站位 P 的算法在規格「The pet is drawn 
 
 清單沒有、或載入失敗時用 `assets/adventure/generic-monster-battle-sprite`，同一套縮放與站位規則。沿用怪物在舞台上的做法（`useBattleSprite`）。
 
+### 不做一登場就擋
+
+主 session 原本讀 `WogBattle.cs` 以為怪物選目標的那一刻會讓寵物登場並立刻挨打。EBO-dev 用假資料實跑 4000 場（5917 次登場）沒有一次如此：寵物自己的步驟登場佔一個動作；主角技能叫出來（`cast.PetEntries`）時怪物也要到下一個動作才出手。所以稿子的「一登場就擋」不做，登場只有落下與叫回兩種。
+
+### 實跑後補的四條（主 session 的決定，使用者沒看過）
+
+- 倒下、叫回、離場各照自己的時間演完，回合事件不打斷（倒下到下一回合最短只有 0.25 秒）。
+- 寵物連續出手（一個動作內打兩下以上）比照怪物撲擊：留在怪物前面接著打，最後一下打完才跳回。
+- 被反射的傷害跟著寵物那一下在 225ms 落地；被反射打倒就倒在怪物前面，叫回的光柱照「不在站位」算（落地後 300ms）。
+- 打在寵物身上的反射數字用白字，不管事件有沒有標 `trueDamage`；主角被反射維持現況。
+
 ## Implementation Contract
 
 - 行為：規格 adventure-screen 的五條新增與四條修改。位置與時間以規格為準，外觀數值以上面 Key values 為準。
@@ -89,6 +99,6 @@ Key values（G＝地面線；k、站位 P 的算法在規格「The pet is drawn 
 
 ## Risks / Trade-offs
 
-- 叫回、一登場就擋、連續挨打在實戰中不常出現，實機不一定碰得到；以測試為主，實機碰到再看。
+- 叫回、連續挨打在實戰中不常出現，實機不一定碰得到；以測試為主，實機碰到再看。
 - 大型怪當寵物時撲擊格可能短暫超出左緣（稿子估最多約 30），可接受。
 - 寵物出手停在怪物前面時腳會被怪物名牌蓋到一點（稿子已知）。
