@@ -76,3 +76,19 @@ Materials:
 - `d`：紙＋木牌＋布條，沒選。
 - `p1`～`p4`：掛軸、夾板、登記簿、木盤的清單背景，使用者說不一定要某種物質的材質，沒給看。
 - `q1`～`q3`：淺底金線、藍色標題、深藍底的清單背景；使用者選了沒有大底加黑色半透明。
+
+## 圓形圖示按鈕（2026-12-26）
+
+Codex，透明背景，附切角紙籤那張（`kit/f.png`）當參考圖。產出米色與藍色各一顆，用 `cutout.py` 切開。
+
+```
+Use case: game UI kit for a cosy storybook medieval-fantasy mobile RPG. Image 1 is a sheet of finished UI pieces from our kit. Create new pieces that belong to exactly the same kit as its cream option button and its blue option button (middle row): same cream paper texture, same royal blue, same thin dark-brown outline weight, same slightly darker lower edge.
+Create ONE sheet, landscape 3:2, on a fully TRANSPARENT background (real alpha channel; do not paint any backdrop colour and do not draw a checkerboard), with exactly TWO separate empty pieces side by side, same size, generous empty gap between them and an empty margin on all sides:
+1. LEFT: a small ROUND icon button, a perfect circle, cream paper.
+2. RIGHT: the same round button in deep royal blue.
+Rules: front view, no perspective, perfect circles, clean even outline (no wobbly, torn, burnt or ragged edges). The centre is plain and almost flat with only a very faint paper texture. No inner ring, no ornament, no text, plus, minus, arrows or icons, no drop shadow, no glow, no watermark. The buttons themselves are fully opaque.
+```
+
+## 按鈕改用色票上色（2026-12-26 定稿）
+
+按鈕不直接用上色的圖。把米色紙籤與米色圓鈕轉成只有明暗的半透明圖（比底色暗的地方變深褐、亮的地方變暖白，邊線加深），疊在 `bg-色票` 上，所以每個顏色與狀態共用同一張圖。藍色的兩張只當對照，不使用。對話框與名牌只有一種顏色，維持原圖。
