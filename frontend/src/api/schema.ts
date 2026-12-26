@@ -1428,6 +1428,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forge/stone-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoneRecipesResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forge/refine-stones": {
         parameters: {
             query?: never;
@@ -2709,6 +2744,11 @@ export interface components {
             /** Format: double */
             atSeconds: number;
         };
+        BoxSourceResponse: {
+            itemId: string;
+            name: string;
+            honour: null | components["schemas"]["HonourSourceResponse"];
+        };
         /** @enum {unknown} */
         BuffKind: "Experience" | "JobExperience" | "Attack" | "Magic" | "Defense" | "MagicDefense";
         BuffResponse: {
@@ -3066,6 +3106,8 @@ export interface components {
             shop: null | components["schemas"]["ShopSourceResponse"];
             honour: null | components["schemas"]["HonourSourceResponse"];
             recipeId: null | string;
+            recipeIds: string[];
+            boxes: components["schemas"]["BoxSourceResponse"][];
         };
         ItemStoneResponse: {
             random: boolean;
@@ -3751,6 +3793,13 @@ export interface components {
             quantity: number;
             sources: components["schemas"]["ItemSourcesResponse"];
         };
+        RecipeRefineResponse: {
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            kind: number;
+            refineRanges: components["schemas"]["RefineRangeResponse"][];
+        };
         RecipeRequiredMissionResponse: {
             id: string;
             title: string;
@@ -3779,6 +3828,7 @@ export interface components {
             /** Format: int32 */
             refineMax: number;
             stone: null | components["schemas"]["ItemStoneResponse"];
+            refine: null | components["schemas"]["RecipeRefineResponse"];
         };
         /** @enum {unknown} */
         Recommendation: "Recommended" | "TooHard" | "TooEasy";
@@ -3805,6 +3855,7 @@ export interface components {
             kind: number;
             refineRanges: components["schemas"]["RefineRangeResponse"][];
             drops: components["schemas"]["DropPlaceResponse"][];
+            sources: components["schemas"]["ItemSourcesResponse"];
         };
         RefineStonesResponse: {
             stones: components["schemas"]["RefineStoneResponse"][];
@@ -4068,6 +4119,9 @@ export interface components {
             agility: number;
             /** Format: double */
             spirit: number;
+        };
+        StoneRecipesResponse: {
+            recipes: components["schemas"]["RecipeResponse"][];
         };
         StrikePartResponse: {
             kind: components["schemas"]["AttackKind"];

@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Forge;
 using EndlessBattle.Domain.Honour;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
@@ -23,6 +24,17 @@ public class ItemSourcesTests
         new(id, id, HealthPoints: 1, ManaPoints: 0, Attack: 1, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 1, Spirit: 0, Element: 0, Meet: 100,
             Drops: drops.Select(itemId => new DropEntry(itemId, 1)).ToList()) { Experience = 0 };
 
+    // 規格「Refine stone recipes」的例子
+    private static readonly ItemDefinition[] Stones =
+        [Stone("white-1", 1, 1), Stone("white-2", 1, 2), Stone("yellow-1", 6, 1), Stone("yellow-2", 6, 2), Stone("sun-1", 8, 1), Stone("sun-2", 8, 2)];
+
+    private static ItemDefinition Stone(string id, int kind, int level) => TestItems.Item(id, ItemCategory.RefineStone) with
+    {
+        Refine = new RefineStoneSpec(level, kind, null, null, null, null, null, null, null, null),
+    };
+
+    private static ItemDefinition Box(string id, ConsumableKind kind, int amount) => TestItems.Consumable(id, kind) with { Name = $"{id} 的名稱", Amount = amount };
+
     private static ItemSourceFinder Finder(int levelBonus = 0, IReadOnlyList<PlaceDefinition>? places = null) => new(
         places ?? [Second, First],
         [
@@ -34,8 +46,12 @@ public class ItemSourcesTests
             new HonourExchange("honour-1", null, "mercenary", 1, [new ItemQuantity("medal", 1)]),
             new HonourExchange("honour-3", "crest", null, 1, [new ItemQuantity("medal", 1)]),
             new HonourExchange("honour-4", "crest", null, 1, [new ItemQuantity("medal", 1)]),
+            new HonourExchange("honour-refine-box", "refine-box", null, 1, [new ItemQuantity("medal", 1)]),
+            new HonourExchange("honour-refine-box-again", "refine-box", null, 2, [new ItemQuantity("medal", 1)]),
         ],
-        [new Recipe("recipe-7", "ingot", 1, [("ore", 1)], 100, 1000), new Recipe("recipe-8", "ingot", 1, [("ore", 2)], 100, 1000)],
+        [new Recipe("recipe-7", "ingot", 1, [("ore", 1)], 100, 1000), new Recipe("recipe-9", "ingot", 1, [("ore", 2)], 100, 1000)],
+        RefineStoneRecipes.Of(Stones, [new RefineStoneCombination(8, [1, 6])]),
+        [Box("refine-box", ConsumableKind.RefineBox, 3), Box("plain-box", ConsumableKind.RefineBox, 1), Box("gem-box", ConsumableKind.StoneBox, 2)],
         _ => levelBonus);
 
     private static ItemDefinition Item(string id) => TestItems.Item(id, ItemCategory.Material) with
@@ -85,4 +101,40 @@ public class ItemSourcesTests
 
         Assert.Equal([9, 3], sources.Drops.Select(drop => drop.Place.Id));
     }
+
+    // recipeId 只看內容配方，recipeIds 全部都列：內容配方在前，再來往上合、基本石合成
+    [Theory]
+    [InlineData("ingot", "recipe-7", "recipe-7", "recipe-9")]
+    [InlineData("ore", null)]
+    public void Of_ListsEveryRecipeOfTheContent(string itemId, string? recipeId, params string[] recipeIds)
+    {
+        var sources = Finder().Of(Item(itemId));
+
+        Assert.Equal(recipeId, sources.RecipeId);
+        Assert.Equal(recipeIds, sources.RecipeIds);
+    }
+
+    [Fact]
+    public void Of_ListsTheMergeRecipeBeforeTheCombinationRecipe()
+    {
+        var sources = Finder().Of(Stones.Single(stone => stone.Id == "sun-2"));
+
+        Assert.Null(sources.RecipeId);
+        Assert.Equal(["stone-merge-sun-2", "stone-combine-sun-2"], sources.RecipeIds);
+    }
+
+    // 寶盒寫成「道具 id/名稱/勳章兌換」。等級 3 的寶盒由勳章兌換給、等級 1 的沒有人給；魔石寶箱不列
+    [Theory]
+    [InlineData(3, "refine-box/refine-box 的名稱/honour-refine-box")]
+    [InlineData(1, "plain-box/plain-box 的名稱/")]
+    [InlineData(2)]
+    public void Of_ListsTheRefineBoxesOfTheStoneLevel(int level, params string[] boxes)
+    {
+        var sources = Finder().Of(Stone("white", 1, level));
+
+        Assert.Equal(boxes, sources.Boxes.Select(source => $"{source.Box.Id}/{source.Box.Name}/{source.HonourExchangeId}"));
+    }
+
+    [Fact]
+    public void Of_ListsNoBoxForOtherItems() => Assert.Empty(Finder().Of(Item("ore") with { Amount = 3 }).Boxes);
 }

@@ -36,6 +36,19 @@ public class SynthesisTests
         Assert.Equal(2000, outcome.Cost);
     }
 
+    // 花費照配方自己的：200 元的配方成功 2 次收 400，做 3 次要有 600；0 元的配方沒錢也能做
+    [Fact]
+    public void Synthesis_UsesTheCostOfTheRecipe()
+    {
+        var bag = new[] { TestItems.Entry(1, "ore", 9) };
+        var cheap = OreSword with { Cost = 200 };
+
+        Assert.Equal(400, Synthesis.Attempt(cheap, 3, bag, new ScriptedRandom(0.0, RollOf(1), RollOf(71), RollOf(70))).Cost);
+        Assert.Equal(["NOT_ENOUGH_MONEY"], Check(cheap, 3, bag, money: 599));
+        Assert.Empty(Check(cheap, 3, bag, money: 600));
+        Assert.Empty(Check(OreSword with { Cost = 0 }, 3, bag, money: 0));
+    }
+
     [Fact]
     public void Synthesis_RollsOncePerAttempt()
     {

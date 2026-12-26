@@ -215,7 +215,7 @@ public sealed class ForgeService(
         unitOfWork.RunAsync(async cancellationToken =>
         {
             var character = await FindCharacterAsync(accountId, cancellationToken);
-            var recipe = content.AllRecipes.FirstOrDefault(candidate => candidate.Id == recipeId) ?? throw new NotFoundException("找不到配方", ErrorCodes.RecipeUnknown);
+            var recipe = content.FindRecipe(recipeId) ?? throw new NotFoundException("找不到配方", ErrorCodes.RecipeUnknown);
             var state = await LoadAsync(character.Id, cancellationToken);
             var completed = await missions.CompletedIdsAsync(character.Id, cancellationToken);
             Check(Synthesis.Check(recipe, attempts, state.Bag, character.Money, character.BagExpansions, content.GetItem, completed), "無法合成");

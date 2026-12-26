@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Application.Common;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,7 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
     [Theory]
     [InlineData("/api/forge/recipes")]
     [InlineData("/api/forge/refine-stones")]
+    [InlineData("/api/forge/stone-recipes")]
     public async Task Lists_Return404_WhenNoCharacter(string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);
@@ -257,6 +260,80 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(2000 - 1000L * successes, me.GetProperty("money").GetInt64());
     }
 
+    // 規格「Merging through a refine stone recipe」：0 元、5 顆 Lv1 合 2 次 → 剩 1 顆、多 2 顆 Lv2
+    [Fact]
+    public async Task Synthesize_merges_through_a_refine_stone_recipe()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-refine-stone", 5);
+        await SetMoneyAsync(characterId, 0);
+
+        var result = await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/synthesize", new { recipeId = "stone-merge-test-refine-stone-2", attempts = 2 }, CancellationToken));
+
+        Assert.Equal((2, 2, 0L), (
+            result.GetProperty("successes").GetInt32(), result.GetProperty("attempts").GetInt32(), result.GetProperty("cost").GetInt64()));
+        Assert.Equal(
+            [("test-refine-stone", 1), ("test-refine-stone-2", 2)],
+            Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray()
+                .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
+    }
+
+    // 規格的三個基本石合成情況：500 元（或 300 元）、成功率 90%、花費 200。擲 0.90 → r = 91 失敗，擲 0.89 → r = 90 成功
+    [Theory]
+    [InlineData(0.90, 0, 0, 500)]
+    [InlineData(0.89, 1, 200, 300)]
+    public async Task Synthesize_a_combination_takes_the_stones_and_charges_only_a_success(double roll, int successes, long cost, long moneyLeft)
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Random = new SameRollRandomFactory(roll) };
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-refine-stone-2");
+        await GiveAsync(characterId, "test-arcane-refine-stone-2");
+        await SetMoneyAsync(characterId, 500);
+
+        var result = await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/synthesize", new { recipeId = "stone-combine-test-sun-refine-stone-2", attempts = 1 }, CancellationToken));
+
+        Assert.Equal((successes, 1, cost), (
+            result.GetProperty("successes").GetInt32(), result.GetProperty("attempts").GetInt32(), result.GetProperty("cost").GetInt64()));
+        Assert.Equal(
+            Enumerable.Repeat("test-sun-refine-stone-2", successes),
+            Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray().Select(item => item.GetProperty("itemId").GetString()));
+        Assert.Equal(moneyLeft, await MoneyAsync(characterId));
+    }
+
+    [Fact]
+    public async Task Synthesize_a_combination_needs_money_for_every_attempt()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-refine-stone-2", 2);
+        await GiveAsync(characterId, "test-arcane-refine-stone-2", 2);
+        await SetMoneyAsync(characterId, 300);
+
+        Assert.Equal(
+            ["NOT_ENOUGH_MONEY"],
+            await ReasonsAsync(await client.PostAsJsonAsync(
+                "/api/forge/synthesize", new { recipeId = "stone-combine-test-sun-refine-stone-2", attempts = 2 }, CancellationToken)));
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        Assert.Equal([2, 2], Items(inventory, "RefineStone").EnumerateArray().Select(item => item.GetProperty("quantity").GetInt32()));
+        Assert.Equal(300, await MoneyAsync(characterId));
+    }
+
+    private sealed class SameRollRandomFactory(double roll) : IRandomSourceFactory
+    {
+        public IRandomSource Create() => new ScriptedRandom(roll);
+    }
+
+    private async Task SetMoneyAsync(long characterId, long money)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Money, money), CancellationToken);
+    }
+
     // 鋼鐵 Lv2 + 秘法 Lv2 → 活力 Lv1；同種類 400 CANNOT_MERGE
     [Fact]
     public async Task MergeCross_Route()
@@ -402,6 +479,7 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("POST", "/api/forge/merge-cross")]
     [InlineData("GET", "/api/forge/recipes")]
     [InlineData("GET", "/api/forge/refine-stones")]
+    [InlineData("GET", "/api/forge/stone-recipes")]
     [InlineData("POST", "/api/forge/synthesize")]
     public async Task Forge_RequiresAuthentication(string method, string path)
     {

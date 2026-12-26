@@ -29,6 +29,9 @@ public interface IGameContent
 
     IReadOnlyList<Recipe> AllRecipes { get; }
 
+    // 由精鍊石與材料表推出來的配方（不在 AllRecipes 裡），依成品等級、種類排序，往上合在前
+    IReadOnlyList<Recipe> RefineStoneRecipes { get; }
+
     // 依內容檔中的順序
     IReadOnlyList<MissionDefinition> AllMissions { get; }
 
@@ -60,6 +63,9 @@ public interface IGameContent
     ItemDefinition? FindItem(string itemId);
 
     Recipe GetRecipe(string recipeId);
+
+    // 內容配方與精鍊石配方都找；沒有這個 id 時回 null
+    Recipe? FindRecipe(string recipeId);
 
     MissionDefinition GetMission(string missionId);
 

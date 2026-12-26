@@ -5,6 +5,7 @@ using EndlessBattle.Application.Content;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Forge;
 using EndlessBattle.Domain.Honour;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Jobs;
@@ -14,6 +15,7 @@ using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Rest;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.World;
+using StoneRecipes = EndlessBattle.Domain.Forge.RefineStoneRecipes;
 
 namespace EndlessBattle.Infrastructure.Content;
 
@@ -87,6 +89,7 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<ItemDefinition> allItems,
         Dictionary<string, ItemDefinition> items,
         IReadOnlyList<Recipe> allRecipes,
+        IReadOnlyList<RefineStoneCombination> refineStoneCombinations,
         IReadOnlyList<MissionDefinition> allMissions,
         IReadOnlyList<MercenaryDefinition> allMercenaries,
         IReadOnlyList<HonourExchange> honourShop,
@@ -103,7 +106,8 @@ public sealed class JsonGameContent : IGameContent
         AllItems = allItems;
         this.items = items;
         AllRecipes = allRecipes;
-        recipes = allRecipes.ToDictionary(recipe => recipe.Id);
+        RefineStoneRecipes = StoneRecipes.Of(allItems, refineStoneCombinations);
+        recipes = allRecipes.Concat(RefineStoneRecipes).ToDictionary(recipe => recipe.Id);
         AllMissions = allMissions;
         missions = allMissions.ToDictionary(mission => mission.Id);
         StartingPlaceId = world.StartingPlaceId;
@@ -139,6 +143,8 @@ public sealed class JsonGameContent : IGameContent
     public IReadOnlyList<ItemDefinition> AllItems { get; }
 
     public IReadOnlyList<Recipe> AllRecipes { get; }
+
+    public IReadOnlyList<Recipe> RefineStoneRecipes { get; }
 
     public IReadOnlyList<MissionDefinition> AllMissions { get; }
 
@@ -293,6 +299,9 @@ public sealed class JsonGameContent : IGameContent
             ValidateRecipe(recipe, items);
         }
 
+        var refineStoneCombinations = (recipeFile.RefineStoneCombinations ?? []).Select(ToRefineStoneCombination).ToList();
+        ValidateRefineStoneCombinations(refineStoneCombinations, allItems);
+
         var allMissions = missionFile.Missions.Select(ToMissionDefinition).ToList();
         var missions = new Dictionary<string, MissionDefinition>();
         foreach (var mission in allMissions)
@@ -376,7 +385,7 @@ public sealed class JsonGameContent : IGameContent
 
         return new JsonGameContent(
             allMonsters, allJobs, allSkills, monsters, jobs, skills,
-            worldFile, allAreas, allPlaces, places, allItems, items, allRecipes, allMissions,
+            worldFile, allAreas, allPlaces, places, allItems, items, allRecipes, refineStoneCombinations, allMissions,
             allMercenaries, honourShop, inn, jobSkills, allEncounters);
     }
 
@@ -403,6 +412,8 @@ public sealed class JsonGameContent : IGameContent
 
     public Recipe GetRecipe(string recipeId) =>
         recipes.TryGetValue(recipeId, out var recipe) ? recipe : throw new GameContentException($"找不到配方：{recipeId}");
+
+    public Recipe? FindRecipe(string recipeId) => recipes.GetValueOrDefault(recipeId);
 
     public MissionDefinition GetMission(string missionId) =>
         missions.TryGetValue(missionId, out var mission) ? mission : throw new GameContentException($"找不到任務：{missionId}");
@@ -1238,8 +1249,49 @@ public sealed class JsonGameContent : IGameContent
         bonus.PhysicalCriticalResistance, bonus.MagicCriticalResistance, bonus.MagicResistance, bonus.StatusResistance,
     ];
 
+    // 規格 forge「Refine stone recipes」：材料表推得出每一級的配方
+    private static void ValidateRefineStoneCombinations(IReadOnlyList<RefineStoneCombination> combinations, IReadOnlyList<ItemDefinition> items)
+    {
+        static void Require(bool condition, string message)
+        {
+            if (!condition)
+            {
+                throw new GameContentException(message);
+            }
+        }
+
+        var stones = items.Select(item => item.Refine).OfType<RefineStoneSpec>().Select(refine => (refine.Kind, refine.Level)).ToHashSet();
+        var resultKinds = new HashSet<int>();
+        foreach (var (resultKind, materialKinds) in combinations)
+        {
+            var name = $"recipes.json 的 refineStoneCombinations 種類 {resultKind}";
+            var levels = stones.Where(stone => stone.Kind == resultKind).Select(stone => stone.Level).Order().ToList();
+            Require(levels.Count > 0, $"{name} 沒有精鍊石");
+            Require(resultKinds.Add(resultKind), $"{name} 重複");
+            Require(
+                materialKinds.Count is >= StoneRecipes.MinimumMaterialKinds and <= StoneRecipes.MaximumMaterialKinds,
+                $"{name} 的 materialKinds 必須有 {StoneRecipes.MinimumMaterialKinds}～{StoneRecipes.MaximumMaterialKinds} 種");
+            Require(materialKinds.Distinct().Count() == materialKinds.Count, $"{name} 的 materialKinds 重複");
+            Require(!materialKinds.Contains(resultKind), $"{name} 的 materialKinds 不能有自己");
+            foreach (var level in levels)
+            {
+                foreach (var kind in materialKinds)
+                {
+                    Require(stones.Contains((kind, level)), $"{name} 的材料種類 {kind} 沒有等級 {level} 的精鍊石");
+                }
+            }
+        }
+    }
+
     private static void ValidateRecipe(Recipe recipe, Dictionary<string, ItemDefinition> items)
     {
+        if (recipe.Id.StartsWith(StoneRecipes.MergeIdPrefix, StringComparison.Ordinal)
+            || recipe.Id.StartsWith(StoneRecipes.CombinationIdPrefix, StringComparison.Ordinal))
+        {
+            throw new GameContentException(
+                $"配方 {recipe.Id} 的 id 不能以 {StoneRecipes.MergeIdPrefix} 或 {StoneRecipes.CombinationIdPrefix} 開頭（保留給精鍊石配方）");
+        }
+
         if (!items.ContainsKey(recipe.ResultItemId))
         {
             throw new GameContentException($"配方 {recipe.Id} 的成品不存在：{recipe.ResultItemId}");
@@ -2151,6 +2203,8 @@ public sealed class JsonGameContent : IGameContent
             entry.SuccessRate,
             ContentRecipeCost) { RequiredMissionId = entry.RequiredMissionId };
 
+    private static RefineStoneCombination ToRefineStoneCombination(RefineStoneCombinationEntry entry) => new(entry.ResultKind, entry.MaterialKinds ?? []);
+
     private static readonly string[] RemovedMonsterFields = ["level", "placeId", "subPlaces"];
 
     private static T Read<T>(string path)
@@ -2410,7 +2464,9 @@ public sealed class JsonGameContent : IGameContent
         public EquipmentRequirement ToDomain() => new(Strength, Intelligence, Agility, Spirit);
     }
 
-    private sealed record RecipeFile(IReadOnlyList<RecipeEntry> Recipes);
+    private sealed record RecipeFile(IReadOnlyList<RecipeEntry> Recipes, IReadOnlyList<RefineStoneCombinationEntry>? RefineStoneCombinations);
+
+    private sealed record RefineStoneCombinationEntry(int ResultKind, IReadOnlyList<int>? MaterialKinds);
 
     private sealed record RecipeEntry(
         string Id, string ResultItemId, int ResultQuantity, IReadOnlyList<MaterialEntry> Materials, int SuccessRate, string? RequiredMissionId);

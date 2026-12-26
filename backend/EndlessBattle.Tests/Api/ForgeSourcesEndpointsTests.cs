@@ -74,6 +74,7 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
             sword.GetProperty("bonus").GetProperty("physicalAttack").GetInt32(), sword.GetProperty("requires").GetProperty("strength").GetInt32(),
             sword.GetProperty("holes").GetInt32(), sword.GetProperty("refineMax").GetInt32()));
         Assert.Equal(JsonValueKind.Null, sword.GetProperty("stone").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sword.GetProperty("refine").ValueKind);
 
         var stone = Recipe(recipes, "test-forge-stone").GetProperty("result").GetProperty("stone");
         Assert.True(stone.GetProperty("random").GetBoolean());
@@ -91,8 +92,12 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((6, 64348L), (ore.GetProperty("shop").GetProperty("level").GetInt32(), ore.GetProperty("shop").GetProperty("price").GetInt64()));
         Assert.Equal("test-exchange-ore", ore.GetProperty("honour").GetProperty("exchangeId").GetString());
         Assert.Equal(JsonValueKind.Null, ore.GetProperty("recipeId").ValueKind);
+        Assert.Empty(ore.GetProperty("recipeIds").EnumerateArray());
+        Assert.Empty(ore.GetProperty("boxes").EnumerateArray());
 
-        Assert.Equal("test-forge-sword", SourcesOfFirstMaterial(Recipe(recipes, "test-forge-stone")).GetProperty("recipeId").GetString());
+        var sword = SourcesOfFirstMaterial(Recipe(recipes, "test-forge-stone"));
+        Assert.Equal("test-forge-sword", sword.GetProperty("recipeId").GetString());
+        Assert.Equal(["test-forge-sword", "test-forge-locked"], sword.GetProperty("recipeIds").EnumerateArray().Select(id => id.GetString()));
     }
 
     [Fact]
@@ -101,6 +106,44 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
         var recipes = await GetAsync("/api/forge/recipes", new AreaStars("central", Unlocked: 3, Selected: 2, []));
 
         Assert.Equal([13, 18], Drops(SourcesOfFirstMaterial(Recipe(recipes, "test-forge-sword"))).Select(drop => drop.Item5));
+    }
+
+    // 規格「Refine stone recipe list」：測試精鍊石 Lv2 由兩顆 Lv1 往上合，測試烈陽精鍊石 Lv2 由種類 1、2 的 Lv2 各一顆合成
+    [Fact]
+    public async Task StoneRecipes_list_the_derived_recipes()
+    {
+        var recipes = (await GetAsync("/api/forge/stone-recipes")).GetProperty("recipes");
+
+        Assert.Equal(
+            ["stone-merge-test-refine-stone-2", "stone-combine-test-sun-refine-stone-2"],
+            recipes.EnumerateArray().Select(recipe => recipe.GetProperty("id").GetString()));
+
+        var merge = recipes[0];
+        Assert.Equal([("test-refine-stone", 2)], Materials(merge));
+        Assert.Equal((100, 0L), (merge.GetProperty("successRate").GetInt32(), merge.GetProperty("costPerAttempt").GetInt64()));
+        Assert.Equal([(1, "測試平原", "central", null, 1)], Drops(SourcesOfFirstMaterial(merge)));
+
+        var combination = recipes[1];
+        Assert.Equal(("test-sun-refine-stone-2", "RefineStone", 1), (
+            combination.GetProperty("resultItemId").GetString(), combination.GetProperty("resultCategory").GetString(), combination.GetProperty("resultQuantity").GetInt32()));
+        Assert.Equal([("test-refine-stone-2", 1), ("test-arcane-refine-stone-2", 1)], Materials(combination));
+        Assert.Equal((90, 200L), (combination.GetProperty("successRate").GetInt32(), combination.GetProperty("costPerAttempt").GetInt64()));
+        Assert.Equal(JsonValueKind.Null, combination.GetProperty("requiredMission").ValueKind);
+        var refine = combination.GetProperty("result").GetProperty("refine");
+        Assert.Equal((2, 9), (refine.GetProperty("level").GetInt32(), refine.GetProperty("kind").GetInt32()));
+        var range = Assert.Single(refine.GetProperty("refineRanges").EnumerateArray());
+        Assert.Equal(("strength", 2, 4), (range.GetProperty("stat").GetString(), range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32()));
+    }
+
+    private static IEnumerable<(string?, int)> Materials(JsonElement recipe) =>
+        recipe.GetProperty("materials").EnumerateArray().Select(material => (material.GetProperty("itemId").GetString(), material.GetProperty("quantity").GetInt32()));
+
+    [Fact]
+    public async Task Recipes_leave_out_the_refine_stone_recipes()
+    {
+        var recipes = await GetAsync("/api/forge/recipes");
+
+        Assert.Equal(["test-forge-sword", "test-forge-locked", "test-forge-stone"], recipes.EnumerateArray().Select(recipe => recipe.GetProperty("id").GetString()));
     }
 
     [Fact]
@@ -118,5 +161,38 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
             range.GetProperty("stat").GetString()!, range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32())));
         Assert.Equal([(1, "測試平原", "central", null, 13)], Drops(first));
         Assert.Empty(Drops(stones[1]));
+    }
+
+    // 測試精鍊石寶箱開 Lv1 的精鍊石，沒有勳章兌換給它；測試精鍊石 Lv2 由往上合做得出來
+    [Fact]
+    public async Task RefineStones_report_every_source()
+    {
+        var stones = (await GetAsync("/api/forge/refine-stones")).GetProperty("stones").EnumerateArray().ToList();
+
+        Assert.All(stones, stone => Assert.Equal(Drops(stone), Drops(stone.GetProperty("sources"))));
+
+        var first = stones[0].GetProperty("sources");
+        Assert.Equal([(1, "測試平原", "central", null, 1)], Drops(first));
+        var box = Assert.Single(first.GetProperty("boxes").EnumerateArray());
+        Assert.Equal(("test-refine-box", "測試精鍊石寶箱", JsonValueKind.Null), (
+            box.GetProperty("itemId").GetString(), box.GetProperty("name").GetString(), box.GetProperty("honour").ValueKind));
+
+        var second = stones.Single(stone => stone.GetProperty("itemId").GetString() == "test-refine-stone-2").GetProperty("sources");
+        Assert.Equal(["stone-merge-test-refine-stone-2"], second.GetProperty("recipeIds").EnumerateArray().Select(id => id.GetString()));
+        Assert.Empty(second.GetProperty("boxes").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task RefineStones_report_the_exchange_that_gives_the_box()
+    {
+        var content = EditedTestContent.Load(("honour-shop.json", file => file["exchanges"]!.AsArray().Add(JsonNode.Parse(
+            """{ "id": "test-exchange-box", "itemId": "test-refine-box", "quantity": 1, "cost": [{ "itemId": "test-medal-a", "quantity": 1 }] }"""))));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = content };
+        var client = await AdventureEndpointsTests.CreateClientWithCharacterAsync(factory);
+
+        var stones = (await client.GetFromJsonAsync<JsonElement>("/api/forge/refine-stones", CancellationToken)).GetProperty("stones");
+
+        var box = Assert.Single(stones[0].GetProperty("sources").GetProperty("boxes").EnumerateArray());
+        Assert.Equal("test-exchange-box", box.GetProperty("honour").GetProperty("exchangeId").GetString());
     }
 }

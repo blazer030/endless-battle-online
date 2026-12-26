@@ -996,6 +996,25 @@
         }
       }
     },
+    "/api/forge/stone-recipes": {
+      "get": {
+        "tags": [
+          "Forge"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoneRecipesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/forge/refine-stones": {
       "get": {
         "tags": [
@@ -2861,6 +2880,32 @@
           }
         }
       },
+      "BoxSourceResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "honour"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "honour": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HonourSourceResponse"
+              }
+            ]
+          }
+        }
+      },
       "BuffKind": {
         "enum": [
           "Experience",
@@ -4182,7 +4227,9 @@
           "drops",
           "shop",
           "honour",
-          "recipeId"
+          "recipeId",
+          "recipeIds",
+          "boxes"
         ],
         "type": "object",
         "properties": {
@@ -4217,6 +4264,18 @@
               "null",
               "string"
             ]
+          },
+          "recipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoxSourceResponse"
+            }
           }
         }
       },
@@ -6852,6 +6911,30 @@
           }
         }
       },
+      "RecipeRefineResponse": {
+        "required": [
+          "level",
+          "kind",
+          "refineRanges"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refineRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefineRangeResponse"
+            }
+          }
+        }
+      },
       "RecipeRequiredMissionResponse": {
         "required": [
           "id",
@@ -6937,7 +7020,8 @@
           "requires",
           "holes",
           "refineMax",
-          "stone"
+          "stone",
+          "refine"
         ],
         "type": "object",
         "properties": {
@@ -6962,6 +7046,16 @@
               },
               {
                 "$ref": "#/components/schemas/ItemStoneResponse"
+              }
+            ]
+          },
+          "refine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecipeRefineResponse"
               }
             ]
           }
@@ -7032,7 +7126,8 @@
           "level",
           "kind",
           "refineRanges",
-          "drops"
+          "drops",
+          "sources"
         ],
         "type": "object",
         "properties": {
@@ -7061,6 +7156,9 @@
             "items": {
               "$ref": "#/components/schemas/DropPlaceResponse"
             }
+          },
+          "sources": {
+            "$ref": "#/components/schemas/ItemSourcesResponse"
           }
         }
       },
@@ -7952,6 +8050,20 @@
           "spirit": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "StoneRecipesResponse": {
+        "required": [
+          "recipes"
+        ],
+        "type": "object",
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeResponse"
+            }
           }
         }
       },

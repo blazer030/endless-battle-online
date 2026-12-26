@@ -712,18 +712,29 @@ public sealed record RecipeRequiredMissionResponse(string Id, string Title, bool
 
 public sealed record RecipeMaterialResponse(string ItemId, string Name, int Quantity, ItemSourcesResponse Sources);
 
-// 成品的能力，形狀同商店貨品與背包道具；Stone 只有魔石有值
+// 成品的能力，形狀同商店貨品與背包道具；Stone 只有魔石有值，Refine 只有精鍊石有值
 public sealed record RecipeResultResponse(
-    StatBonusResponse Bonus, EquipmentRequirementResponse Requires, int Holes, int RefineMax, ItemStoneResponse? Stone);
+    StatBonusResponse Bonus, EquipmentRequirementResponse Requires, int Holes, int RefineMax, ItemStoneResponse? Stone,
+    RecipeRefineResponse? Refine);
 
-// 道具的取得方式；Drops 為空、其餘三樣都是 null 時就是目前沒有取得方式。RecipeId 是做得出它的配方
-public sealed record ItemSourcesResponse(IReadOnlyList<DropPlaceResponse> Drops, ShopSourceResponse? Shop, HonourSourceResponse? Honour, string? RecipeId)
+public sealed record RecipeRefineResponse(int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges);
+
+// 精鍊石配方（往上合、基本石合成），依成品等級、種類排序
+public sealed record StoneRecipesResponse(IReadOnlyList<RecipeResponse> Recipes);
+
+// 道具的取得方式；清單都是空的、Shop 與 Honour 都是 null 時就是目前沒有取得方式。
+// RecipeId 是第一張內容配方；RecipeIds 是做得出它的所有配方，含精鍊石配方；Boxes 是開得出這顆精鍊石的精鍊寶盒
+public sealed record ItemSourcesResponse(
+    IReadOnlyList<DropPlaceResponse> Drops, ShopSourceResponse? Shop, HonourSourceResponse? Honour, string? RecipeId, IReadOnlyList<string> RecipeIds,
+    IReadOnlyList<BoxSourceResponse> Boxes)
 {
     internal static ItemSourcesResponse From(ItemSources sources) => new(
         sources.Drops.Select(DropPlaceResponse.From).ToList(),
         sources.Shop is { } shop ? new ShopSourceResponse(shop.Level, shop.Price) : null,
-        sources.HonourExchangeId is { } exchangeId ? new HonourSourceResponse(exchangeId) : null,
-        sources.RecipeId);
+        HonourSourceResponse.From(sources.HonourExchangeId),
+        sources.RecipeId,
+        sources.RecipeIds,
+        sources.Boxes.Select(source => new BoxSourceResponse(source.Box.Id, source.Box.Name, HonourSourceResponse.From(source.HonourExchangeId))).ToList());
 }
 
 // SubPlace 只在限定某一個小地區才掉時有值；RecommendedMinimum 是建議等級的下限，含這個大陸所選星數的加級
@@ -735,17 +746,24 @@ public sealed record DropPlaceResponse(int PlaceId, string PlaceName, string Are
 
 public sealed record ShopSourceResponse(int Level, long Price);
 
-public sealed record HonourSourceResponse(string ExchangeId);
+public sealed record HonourSourceResponse(string ExchangeId)
+{
+    internal static HonourSourceResponse? From(string? exchangeId) => exchangeId is null ? null : new(exchangeId);
+}
+
+// Honour 是給這個寶盒的勳章兌換，沒有時 null
+public sealed record BoxSourceResponse(string ItemId, string Name, HonourSourceResponse? Honour);
 
 // 內容裡的每一種精鍊石，照內容順序
 public sealed record RefineStonesResponse(IReadOnlyList<RefineStoneResponse> Stones);
 
 public sealed record RefineStoneResponse(
-    string ItemId, string Name, int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges, IReadOnlyList<DropPlaceResponse> Drops);
+    string ItemId, string Name, int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges, IReadOnlyList<DropPlaceResponse> Drops,
+    ItemSourcesResponse Sources);
 
 public sealed record SynthesizeRequest(string? RecipeId, int? Attempts);
 
-// Cost 是實際扣的金錢（1000 × Successes）；材料不論成敗都依 Attempts 扣
+// Cost 是實際扣的金錢（配方的花費 × Successes）；材料不論成敗都依 Attempts 扣
 public sealed record SynthesisResponse(int Successes, int Attempts, long Cost, InventoryResponse Inventory);
 
 // 拆除一律成功；Recovered 為 false 表示魔石沒有回收（沒擲中或背包已滿）

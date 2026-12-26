@@ -64,6 +64,9 @@ public static class ForgeEndpoints
         forge.MapGet("/recipes", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
             TypedResults.Ok((await service.RecipesAsync(user.GetAccountId(), cancellationToken)).Select(ToResponse).ToList()));
 
+        forge.MapGet("/stone-recipes", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(new StoneRecipesResponse((await service.StoneRecipesAsync(user.GetAccountId(), cancellationToken)).Select(ToResponse).ToList())));
+
         forge.MapGet("/refine-stones", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(new RefineStonesResponse((await service.RefineStonesAsync(user.GetAccountId(), cancellationToken)).Select(stone => new RefineStoneResponse(
                 stone.Item.Id,
@@ -71,7 +74,8 @@ public static class ForgeEndpoints
                 stone.Refine.Level,
                 stone.Refine.Kind,
                 RefineRangeResponse.From(stone.Refine),
-                stone.Drops.Select(DropPlaceResponse.From).ToList())).ToList())));
+                stone.Sources.Drops.Select(DropPlaceResponse.From).ToList(),
+                ItemSourcesResponse.From(stone.Sources))).ToList())));
 
         forge.MapPost("/synthesize", async (SynthesizeRequest request, ClaimsPrincipal user, ForgeService service, CancellationToken cancellationToken) =>
         {
@@ -97,7 +101,8 @@ public static class ForgeEndpoints
             EquipmentRequirementResponse.From(view.Result.Requires),
             view.Result.Holes,
             view.Result.RefineMax,
-            ItemStoneResponse.From(view.Result.Stone)),
+            ItemStoneResponse.From(view.Result.Stone),
+            view.Result.Refine is { } refine ? new RecipeRefineResponse(refine.Level, refine.Kind, RefineRangeResponse.From(refine)) : null),
         view.Recipe.SuccessRate,
         view.Recipe.Cost,
         view.RequiredMission is { } required

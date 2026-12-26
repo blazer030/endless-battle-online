@@ -167,5 +167,18 @@
     {"id": "recipe-172", "resultItemId": "item-2233", "resultQuantity": 1, "materials": [{"itemId": "item-1298", "quantity": 1}, {"itemId": "item-1223", "quantity": 1}], "successRate": 70},
     {"id": "recipe-197", "resultItemId": "item-3291", "resultQuantity": 1, "materials": [{"itemId": "item-3255", "quantity": 1}, {"itemId": "item-3256", "quantity": 1}, {"itemId": "item-1232", "quantity": 1}, {"itemId": "item-1236", "quantity": 1}, {"itemId": "item-337", "quantity": 1}, {"itemId": "item-283", "quantity": 1}, {"itemId": "item-285", "quantity": 1}], "successRate": 100},
     {"id": "recipe-198", "resultItemId": "item-3292", "resultQuantity": 1, "materials": [{"itemId": "item-3255", "quantity": 1}, {"itemId": "item-3257", "quantity": 1}, {"itemId": "item-1232", "quantity": 1}, {"itemId": "item-1236", "quantity": 1}, {"itemId": "item-338", "quantity": 1}, {"itemId": "item-283", "quantity": 1}, {"itemId": "item-285", "quantity": 1}], "successRate": 100}
+  ],
+  "refineStoneCombinations": [
+    {"resultKind": 8, "materialKinds": [1, 6]},
+    {"resultKind": 9, "materialKinds": [2, 7]},
+    {"resultKind": 10, "materialKinds": [5, 7]},
+    {"resultKind": 11, "materialKinds": [3, 6]},
+    {"resultKind": 12, "materialKinds": [1, 2, 4]},
+    {"resultKind": 13, "materialKinds": [3, 5, 6]},
+    {"resultKind": 14, "materialKinds": [1, 7, 6]},
+    {"resultKind": 15, "materialKinds": [5, 2, 7]},
+    {"resultKind": 16, "materialKinds": [2, 5, 1, 7]},
+    {"resultKind": 17, "materialKinds": [1, 3, 2, 6]},
+    {"resultKind": 18, "materialKinds": [1, 2, 7, 6, 4]}
   ]
 }

@@ -18,21 +18,27 @@ public sealed record RecipeMaterialView(ItemDefinition Item, int Quantity, ItemS
 
 public sealed record RequiredMissionView(MissionDefinition Mission, bool Completed);
 
-public sealed record RefineStoneView(ItemDefinition Item, RefineStoneSpec Refine, IReadOnlyList<DropPlace> Drops);
+public sealed record RefineStoneView(ItemDefinition Item, RefineStoneSpec Refine, ItemSources Sources);
 
-// 鐵舖進場讀的兩份清單，都照內容順序；取得方式照這個角色選的星數
+// 鐵舖讀的清單：配方與精鍊石照內容順序，精鍊石配方照推出來的順序；取得方式照這個角色選的星數
 public sealed class ForgeListService(
     ICharacterRepository characters,
     IMissionRepository missions,
     IAreaStarsRepository areaStars,
     IGameContent content)
 {
-    public async Task<IReadOnlyList<RecipeView>> RecipesAsync(long accountId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<RecipeView>> RecipesAsync(long accountId, CancellationToken cancellationToken) =>
+        ViewsAsync(accountId, content.AllRecipes, cancellationToken);
+
+    public Task<IReadOnlyList<RecipeView>> StoneRecipesAsync(long accountId, CancellationToken cancellationToken) =>
+        ViewsAsync(accountId, content.RefineStoneRecipes, cancellationToken);
+
+    private async Task<IReadOnlyList<RecipeView>> ViewsAsync(long accountId, IReadOnlyList<Recipe> recipes, CancellationToken cancellationToken)
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var completed = await missions.CompletedIdsAsync(character.Id, cancellationToken);
         var finder = await SourcesForAsync(character, cancellationToken);
-        return content.AllRecipes.Select(recipe => new RecipeView(
+        return recipes.Select(recipe => new RecipeView(
             recipe,
             content.GetItem(recipe.ResultItemId),
             recipe.Materials.Select(material =>
@@ -47,7 +53,7 @@ public sealed class ForgeListService(
     {
         var finder = await SourcesForAsync(await FindCharacterAsync(accountId, cancellationToken), cancellationToken);
         return content.AllItems
-            .SelectMany(item => item.Refine is { } refine ? [new RefineStoneView(item, refine, finder.Of(item).Drops)] : Array.Empty<RefineStoneView>())
+            .SelectMany(item => item.Refine is { } refine ? [new RefineStoneView(item, refine, finder.Of(item))] : Array.Empty<RefineStoneView>())
             .ToList();
     }
 
@@ -60,6 +66,8 @@ public sealed class ForgeListService(
             content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList(),
             content.HonourShop,
             content.AllRecipes,
+            content.RefineStoneRecipes,
+            content.AllItems,
             areaId => levelBonuses[areaId]);
     }
 
