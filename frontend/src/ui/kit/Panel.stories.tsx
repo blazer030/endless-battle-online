@@ -42,7 +42,7 @@ export const LongContent: Story = {
   name: "內容超長：底列不動",
   args: { children: rows(30) },
 }
-export const Closed: Story = {
-  name: "開關",
+export const Toggle: Story = {
+  name: "出現與收起（用下方的 open 切換）",
   args: { open: true },
 }
