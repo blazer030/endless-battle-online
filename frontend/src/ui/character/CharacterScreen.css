@@ -2,7 +2,8 @@
 .character {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* 關著的職業頁與能力明細停在舞台右外側：用 clip，免得被 scrollIntoView 捲出來 */
+  overflow: clip;
   font-family: var(--font-number-ui);
   color: var(--umber-deep);
   background:
