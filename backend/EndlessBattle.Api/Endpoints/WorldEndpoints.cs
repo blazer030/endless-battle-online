@@ -46,7 +46,8 @@ public static class WorldEndpoints
             CharacterEndpoints.ToResponse(moved.Profile.Character, moved.Profile.JobProficiency, moved.Profile.Equipment, content),
             moved.WaitSecondsLeft,
             moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent),
-            CurrentAreaStarsResponse.From(await areaStars.ReadAsync(moved.Profile.Character, cancellationToken))));
+            CurrentAreaStarsResponse.From(await areaStars.ReadAsync(moved.Profile.Character, cancellationToken)),
+            AdventureEndpoints.ToOfflineResponse(moved.Settled, await areaStars.ReadAsync(moved.Settled.Character, cancellationToken), content)));
 
     private static LiberationResponse ToResponse(LiberationView liberation) => new(
         liberation.Stars,

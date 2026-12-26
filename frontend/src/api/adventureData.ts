@@ -390,6 +390,7 @@ export const MoveConverter = {
       waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
       waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
       areaStars: toCurrentAreaStars(dto.areaStars, `${path}.areaStars`),
+      offline: AdventureOfflineConverter.toVo(dto.offline, `${path}.offline`),
     })
   },
 }

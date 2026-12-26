@@ -3522,6 +3522,7 @@ export interface components {
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
             areaStars: components["schemas"]["CurrentAreaStarsResponse"];
+            offline: components["schemas"]["AdventureOfflineResponse"];
         };
         ObtainedItemResponse: {
             itemId: string;

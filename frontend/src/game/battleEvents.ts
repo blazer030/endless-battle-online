@@ -335,6 +335,7 @@ type MoveVoParams = {
   waitSecondsLeft: number
   waitEvent: WaitEvent | null
   areaStars: CurrentAreaStars
+  offline: AdventureOfflineVo
 }
 
 // 移動、換星數與解放的回應
@@ -345,12 +346,15 @@ export class MoveVo {
   // 移動那次結算以間隔或住宿收尾時的那個事件
   readonly waitEvent: WaitEvent | null
   readonly areaStars: CurrentAreaStars
+  // 改變之前先結算的那段時間；裡面的角色還在原本的地點
+  readonly offline: AdventureOfflineVo
 
   protected constructor(params: MoveVoParams) {
     this.character = params.character
     this.waitSecondsLeft = params.waitSecondsLeft
     this.waitEvent = params.waitEvent
     this.areaStars = params.areaStars
+    this.offline = params.offline
   }
 
   static create(params: MoveVoParams): MoveVo {

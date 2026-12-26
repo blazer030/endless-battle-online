@@ -213,6 +213,18 @@ public class WorldServiceTests
         Assert.Equal(stored.Experience, moved.Profile.Character.Experience);
     }
 
+    // 規格 battle-pacing「Moving, changing stars and liberating report the adventure they settled」：結算的那段跟著結果帶出來
+    [Fact]
+    public async Task Move_carries_the_settlement_of_the_time_away()
+    {
+        await AddCharacterAsync(OneHitOnSprites);
+        clock.Advance(TimeSpan.FromSeconds(20));
+
+        var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
+
+        Assert.Equal((20L, 3), (moved.Settled.Offline.AwaySeconds, moved.Settled.Summary.Fights));
+    }
+
     // 已結算到第 20 秒（例如倒下的住宿），第 8 秒移動：不重算，還要等 12 秒；那次結算沒有新事件
     [Fact]
     public async Task Move_reports_the_seconds_left_until_the_settled_time()

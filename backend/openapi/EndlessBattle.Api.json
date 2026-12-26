@@ -6008,7 +6008,8 @@
           "character",
           "waitSecondsLeft",
           "waitEvent",
-          "areaStars"
+          "areaStars",
+          "offline"
         ],
         "type": "object",
         "properties": {
@@ -6031,6 +6032,9 @@
           },
           "areaStars": {
             "$ref": "#/components/schemas/CurrentAreaStarsResponse"
+          },
+          "offline": {
+            "$ref": "#/components/schemas/AdventureOfflineResponse"
           }
         }
       },

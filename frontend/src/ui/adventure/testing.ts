@@ -87,7 +87,8 @@ export const moveResponse = (
   waitSecondsLeft = 0,
   waitEvent: WaitEvent | null = null,
   areaStars: CurrentAreaStars = oneStar,
-) => MoveVo.create({ character, waitSecondsLeft, waitEvent, areaStars })
+  offline: AdventureOfflineVo = offlineResponse({ character }),
+) => MoveVo.create({ character, waitSecondsLeft, waitEvent, areaStars, offline })
 
 export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEvent => ({
   type: "encounter",

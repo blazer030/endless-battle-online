@@ -380,21 +380,36 @@ test("converts the wait of a move", () => {
     defeated: true,
   }
 
+  const settled = { ...advanceDto, offline }
   const moved = MoveConverter.toVo({
     character,
     waitSecondsLeft: 12.5,
     waitEvent,
     areaStars,
+    offline: settled,
   })
 
   expect(moved).toMatchObject({ waitSecondsLeft: 12.5, waitEvent })
   expect(moved.character.placeId).toBe(2)
+  expect(moved.offline).toEqual(AdventureOfflineConverter.toVo(settled))
   expect(
-    MoveConverter.toVo({ character, waitSecondsLeft: 0, waitEvent: null, areaStars }).waitEvent,
+    MoveConverter.toVo({
+      character,
+      waitSecondsLeft: 0,
+      waitEvent: null,
+      areaStars,
+      offline: settled,
+    }).waitEvent,
   ).toBeNull()
   const round = { type: "round", atSeconds: 0, round: 1 }
   expect(() =>
-    MoveConverter.toVo({ character, waitSecondsLeft: 3, waitEvent: round, areaStars }),
+    MoveConverter.toVo({
+      character,
+      waitSecondsLeft: 3,
+      waitEvent: round,
+      areaStars,
+      offline: settled,
+    }),
   ).toThrow(ParseError)
 })
 
@@ -433,6 +448,7 @@ test("converts the stars of the current area", () => {
     waitSecondsLeft: 0,
     waitEvent: null,
     areaStars,
+    offline: { ...advanceDto, offline },
   }
   expect(MoveConverter.toVo(move).areaStars).toEqual(areaStars)
 })

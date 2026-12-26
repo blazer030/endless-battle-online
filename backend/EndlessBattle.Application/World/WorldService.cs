@@ -36,8 +36,14 @@ public sealed record LiberationKillView(LiberationKill Kill, string MonsterName,
 
 public sealed record LiberationDeliveryView(string ItemId, string ItemName, int Quantity, int Owned);
 
-// 移動與改星數不改變等待：WaitSecondsLeft 是到下一場可以開始的秒數；WaitEvent 是那次結算以間隔或住宿收尾時的那個事件
-public sealed record MoveResult(CharacterProfile Profile, double WaitSecondsLeft, BattleEvent? WaitEvent);
+// Settled 是改變之前先結算的那段時間。移動與改星數不改變等待：
+// WaitSecondsLeft 是到下一場可以開始的秒數；WaitEvent 是那次結算以間隔或住宿收尾時的那個事件
+public sealed record MoveResult(CharacterProfile Profile, AdvanceResult Settled)
+{
+    public double WaitSecondsLeft => Settled.WaitSecondsLeft;
+
+    public BattleEvent? WaitEvent => Settled.WaitEvent;
+}
 
 public sealed class WorldService(
     ICharacterRepository characters,
@@ -207,10 +213,7 @@ public sealed class WorldService(
         {
             var updated = await characters.UpdateAsync(change(settled.Character), cancellationToken);
             await store(updated.Id, cancellationToken);
-            return new MoveResult(
-                new CharacterProfile(updated, settled.JobProficiency, settled.Equipment),
-                settled.WaitSecondsLeft,
-                settled.WaitEvent);
+            return new MoveResult(new CharacterProfile(updated, settled.JobProficiency, settled.Equipment), settled);
         }, cancellationToken);
     }
 

@@ -488,8 +488,10 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 public sealed record SelectStarsRequest(int? Stars);
 
 // WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動或改星數那次結算以間隔或住宿收尾時的那個事件，
-// 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null
-public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent, CurrentAreaStarsResponse AreaStars);
+// 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null。Offline 是改變之前先結算的那段時間，
+// 形狀同 POST /api/adventure/offline；裡面的 Character 還在原本的地點，不能拿來更新角色狀態
+public sealed record MoveResponse(
+    CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent, CurrentAreaStarsResponse AreaStars, AdventureOfflineResponse Offline);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
 // CombatWeights 是目前職業的戰鬥能力權重（背包照同一套算法預覽）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，

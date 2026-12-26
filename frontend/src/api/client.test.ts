@@ -35,6 +35,18 @@ const advanceBody = {
   areaStars: oneStar,
 }
 
+const settledBody = {
+  ...advanceBody,
+  offline: {
+    awaySeconds: 0,
+    capped: false,
+    levelBefore: 1,
+    items: [],
+    discardedItems: 0,
+    missions: [],
+  },
+}
+
 // 只驗證路徑與方法的測試共用：同時可當成角色，也帶著夾帶的角色
 const anyBody = { ...makeCharacter(), character: makeCharacter() }
 
@@ -299,17 +311,21 @@ test("request_HasNoReasons_WhenProblemOmitsThem", async () => {
 const areaStars = { selected: 2, total: 5, liberationReady: false }
 
 test("worldCalls_UseTheirEndpoints", async () => {
-  const fetchMock = vi
-    .fn()
-    .mockImplementation((path: string) =>
-      Promise.resolve(
-        jsonResponse(
-          path === "/api/world"
-            ? []
-            : { character: makeCharacter(), waitSecondsLeft: 0, waitEvent: null, areaStars },
-        ),
+  const fetchMock = vi.fn().mockImplementation((path: string) =>
+    Promise.resolve(
+      jsonResponse(
+        path === "/api/world"
+          ? []
+          : {
+              character: makeCharacter(),
+              waitSecondsLeft: 0,
+              waitEvent: null,
+              areaStars,
+              offline: settledBody,
+            },
       ),
-    )
+    ),
+  )
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
 
   await client.getWorld()
@@ -338,6 +354,7 @@ test("moveTo_ReadsTheCharacterOfTheMove", async () => {
     waitSecondsLeft: 0,
     waitEvent: null,
     areaStars,
+    offline: settledBody,
   }
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(body)))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
@@ -776,8 +793,8 @@ test("AreaRequests_EncodeTheAreaId", async () => {
     character: makeCharacter(),
     waitSecondsLeft: 0,
     waitEvent: null,
-    levelUp: null,
     areaStars: oneStar,
+    offline: settledBody,
   }
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(move)))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
