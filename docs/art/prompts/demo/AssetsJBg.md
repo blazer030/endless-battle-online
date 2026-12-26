@@ -611,6 +611,28 @@ Interior wall of a royal honour hall in a cozy fantasy town, warm cream stone wa
 Interior wall of a cozy medieval fantasy adventurers guild hall, timber beams and warm plaster wall, a lantern on the side, wooden floor at the very bottom, warm evening light, plenty of empty wall space in the middle hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, no people, no text
 ```
 
+## 任務板佈告欄牆（現用，新 UI）
+
+- 素材：`/_blob/c59a947b77ab97c015251ededd9d6d85`（941×1672）
+- 產圖：Codex，2026-12-26，比例 9:16，思考程度 low
+- 參考圖：圖 1 勳章所背景、圖 2 傭兵所大廳，只給畫風
+- 原因：原本是走廊牆疊一張佈告欄圖，光線與接觸陰影對不起來，使用者要求重新產成同一張。遊戲還沒換成新 UI，舊的走廊牆仍在用。
+
+```text
+A portrait (9:16, vertical) background painting for a cozy medieval fantasy RPG: the mission notice board inside an adventurers' guild hall.
+Style: match image 1 and image 2 exactly - hand-drawn dark ink outlines with soft warm watercolor washes, visible paper grain, storybook feeling, the same warm interior light and the same amount of detail. Take only the painting style from them, not their layout or objects.
+Scene, seen straight on at eye level from a few steps away: a plaster-and-timber wall. One large cork notice board in a sturdy wooden frame with simple iron corner brackets hangs on the wall. The board is wide and big: it spans from about 25% to 95% of the picture width and from about 12% to 52% of the picture height, hung straight and level. Many commission papers of different sizes are pinned on the board with red and brass pins, some overlapping, some slightly curled or tilted, a few with a small ink sketch or a red wax seal; the writing is only faint unreadable squiggle lines. They look like they truly belong on the board, with soft contact shadows and the same light as the wall.
+Below the board, a simple wooden wainscot and a narrow wooden side shelf with a few rolled scrolls, an inkwell with a quill and a small stack of papers. A warm iron lantern hangs on the left side of the wall, and late-afternoon light falls softly across the wall from the left. Wooden plank floor at the very bottom.
+The left third and the bottom third stay calm and uncluttered, because a character and a dialogue box will be placed there.
+Muted, warm, slightly soft colors so that text panels on top stay readable. No people, no animals, no readable letters, no numbers, no logo, no border, no picture frame around the image. The painting fills the whole canvas to the edges.
+```
+
+乙（備用，`/_blob/2923e82888be71dfc4d01ed12577c655`）只有這一段不同：
+
+```text
+The board stands in a cozy corner of the guild hall: a timber post on the left, an arched window with evening light far behind it, a small potted plant and a wooden bench under the board with a few rolled scrolls on it. Two small iron lanterns on the timber beam above the board light the papers warmly. Wooden plank floor at the very bottom.
+```
+
 ## 客房（現用）
 
 - 素材：`/_blob/10caa783e7b368a93cc28f604e1f56d5`
