@@ -177,6 +177,45 @@ describe("the job detail window", () => {
     }
   })
 
+  // 鍵盤：開著時跑不到後面的上方列；怎麼關都回到打開它的地方，看過別的職業也一樣
+  it.each([
+    { path: "/info/jobs", opener: /^戰士/ },
+    { path: "/info/jobs?view=growth", opener: "戰士" },
+  ])("keeps the focus inside and gives it back to the opener ($path)", async ({ path, opener }) => {
+    await openPage(path)
+    const header = () => [
+      screen.getByRole("link", { name: "進入遊戲" }),
+      screen.getByRole("button", { name: "職業" }),
+    ]
+    const closings = [
+      () => press("關閉"),
+      async () => {
+        await press("騎士", detail())
+        await press("關閉")
+      },
+      async () => window.history.back(),
+    ]
+
+    for (const close of closings) {
+      await userEvent.click(screen.getByRole("button", { name: opener }))
+      expect(detail()).toHaveFocus()
+      for (const control of header()) expect(control).toHaveAttribute("tabindex", "-1")
+
+      await close()
+
+      await waitFor(() => expect(screen.getByRole("button", { name: opener })).toHaveFocus())
+      for (const control of header()) expect(control).not.toHaveAttribute("tabindex")
+    }
+  })
+
+  it("leaves the focus alone when the detail was opened from its address", async () => {
+    await openPage("/info/jobs/job-6")
+
+    await press("關閉")
+
+    expect(screen.getByRole("button", { name: /^戰士/ })).not.toHaveFocus()
+  })
+
   // 規格「Back through the jobs visited」「Links between jobs」
   it("the back control returns through the jobs visited", async () => {
     await openPage("/info/jobs")

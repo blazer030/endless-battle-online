@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ApiClient } from "../../api/client"
 import { jobsByTier } from "../../game/infoJobPage"
 import type { InfoJobVo } from "../../game/infoJobs"
 import { plainButton, serif } from "../kit/classes"
 import { focusRing, primaryFace } from "./classes"
 import { GrowthTable } from "./GrowthTable"
+import { InfoHeader } from "./InfoHeader"
 import { InfoWindow } from "./InfoWindow"
 import { sexOptions, type Sex } from "./sex"
 import { JobCard } from "./JobCard"
@@ -38,13 +39,32 @@ export const JobSection = ({ api, location }: Props) => {
   }, [isUnknown, replace])
 
   const openJob = (jobId: string) => open({ ...route, jobId })
+
+  // 從清單打開的職業；明細關掉後（不論怎麼關）焦點回到那張卡片或那個職業名
+  const listRef = useRef<HTMLElement>(null)
+  const openedJobId = useRef<string | null>(null)
+  const openFromList = (jobId: string) => {
+    openedJobId.current = jobId
+    openJob(jobId)
+  }
+  const isOpen = job !== undefined
+  useEffect(() => {
+    if (isOpen || openedJobId.current === null) return
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-job="${openedJobId.current}"]`)
+      ?.focus({ preventScroll: true })
+    openedJobId.current = null
+  }, [isOpen])
+
   const isGrowth = route.view === "growth"
 
   return (
     <>
+      <InfoHeader isBehindWindow={isOpen} onOpenJobs={() => open({ view: "list", jobId: null })} />
       <main
-        className={`mx-auto w-[min(1160px,calc(100%-16px))] pt-[10px] pb-[56px] transition-opacity duration-(--list-fade) md:w-[min(1160px,calc(100%-32px))] md:pt-[20px] md:pb-[72px] ${job === undefined ? "" : "opacity-0"}`}
-        inert={job !== undefined}
+        ref={listRef}
+        className={`mx-auto w-[min(1160px,calc(100%-16px))] pt-[10px] pb-[56px] transition-opacity duration-(--list-fade) md:w-[min(1160px,calc(100%-32px))] md:pt-[20px] md:pb-[72px] ${isOpen ? "opacity-0" : ""}`}
+        inert={isOpen}
       >
         <div className="flex flex-wrap items-center gap-[14px] rounded-[10px] bg-black/70 px-[12px] py-[10px] md:gap-[24px] md:px-[20px] md:py-[14px]">
           <h1
@@ -103,18 +123,23 @@ export const JobSection = ({ api, location }: Props) => {
               {tier.name}
             </h2>
             {isGrowth ? (
-              <GrowthTable tier={tier} jobs={jobs} onOpen={openJob} />
+              <GrowthTable tier={tier} jobs={jobs} onOpen={openFromList} />
             ) : (
               <div className="mt-[12px] grid gap-[10px] md:grid-cols-3 md:gap-[16px] lg:grid-cols-5">
                 {tier.jobs.map((item) => (
-                  <JobCard key={item.id} job={item} sex={sex} onOpen={() => openJob(item.id)} />
+                  <JobCard
+                    key={item.id}
+                    job={item}
+                    sex={sex}
+                    onOpen={() => openFromList(item.id)}
+                  />
                 ))}
               </div>
             )}
           </section>
         ))}
       </main>
-      {job !== undefined && (
+      {isOpen && (
         <InfoWindow
           title="職業"
           label={job.name}
