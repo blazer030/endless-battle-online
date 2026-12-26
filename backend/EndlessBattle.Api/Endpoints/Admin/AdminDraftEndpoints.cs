@@ -6,7 +6,7 @@ namespace EndlessBattle.Api.Endpoints.Admin;
 // 發布成功後要重啟 API，遊戲才會載入新內容
 public sealed record PublishResponse(bool RestartRequired);
 
-// Reason：invalidDraft（草稿檢查不通過）或 officialChanged（建立草稿後正式內容被改過）
+// Reason：invalidDraft（草稿檢查不通過，或讀內容時草稿讀不成紀錄）或 officialChanged（建立草稿後正式內容被改過）
 public sealed record PublishRefusal(string Reason, string? Error, IReadOnlyList<string> ChangedFiles);
 
 public static class AdminDraftEndpoints

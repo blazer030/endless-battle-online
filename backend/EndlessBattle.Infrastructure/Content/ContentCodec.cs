@@ -20,8 +20,18 @@ public interface IContentCodec<TRecord>
 
 public sealed class CodecContentRecordStore<TRecord>(FileContentDraftStore files, IContentCodec<TRecord> codec) : IContentRecordStore<TRecord>
 {
-    public async Task<IReadOnlyList<TRecord>> ReadAsync(CancellationToken cancellationToken) =>
-        codec.Read(await files.ReadFilesAsync(codec.FileNames, cancellationToken));
+    public async Task<IReadOnlyList<TRecord>> ReadAsync(CancellationToken cancellationToken)
+    {
+        var texts = await files.ReadFilesAsync(codec.FileNames, cancellationToken);
+        try
+        {
+            return codec.Read(texts);
+        }
+        catch (Exception exception) when (exception is GameContentException or JsonException)
+        {
+            throw new UnreadableDraftException(exception.Message, exception);
+        }
+    }
 
     public async Task WriteAsync(IReadOnlyList<TRecord> records, CancellationToken cancellationToken) =>
         await files.WriteFilesAsync(codec.Write(records, await files.ReadFilesAsync(codec.FileNames, cancellationToken)), cancellationToken);

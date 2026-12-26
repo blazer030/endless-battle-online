@@ -33,9 +33,7 @@ public static class AdminContentEndpoints
                     : TypedResults.BadRequest(body.Error);
             })
             .Accepts<SkillPreviewRequest>("application/json");
-        content.MapGet("/missions", async Task<Ok<IReadOnlyList<MissionSummaryRecord>>> (
-                ContentRecordService<MissionSummaryRecord> service, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await service.ListAsync(cancellationToken)));
+        MapList<MissionSummaryRecord>(content, "missions");
 
         // 任務不開放編輯；沒有這條，只有 GET 的路徑會回 405 而不是 404
         content.MapPost("/missions", () => TypedResults.NotFound()).ExcludeFromDescription();
@@ -47,12 +45,16 @@ public static class AdminContentEndpoints
     private static void MapRecords<TRecord>(RouteGroupBuilder content, string kind)
         where TRecord : class, IContentRecord
     {
-        content.MapGet($"/{kind}", async Task<Ok<IReadOnlyList<TRecord>>> (ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await service.ListAsync(cancellationToken)));
+        MapList<TRecord>(content, kind);
 
-        content.MapGet($"/{kind}/{{id}}", async Task<Results<Ok<TRecord>, NotFound>> (
+        content.MapGet($"/{kind}/{{id}}", async Task<Results<Ok<TRecord>, NotFound, Conflict<PublishRefusal>>> (
                 string id, ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
-            await service.FindAsync(id, cancellationToken) is { } record ? TypedResults.Ok(record) : TypedResults.NotFound());
+            await service.FindAsync(id, cancellationToken) switch
+            {
+                { Error: { } error } => InvalidDraft(error),
+                { Record: { } record } => TypedResults.Ok(record),
+                _ => TypedResults.NotFound(),
+            });
 
         content.MapPut($"/{kind}/{{id}}", async Task<Results<Ok<DraftStatus>, BadRequest<ContentFieldError>, NotFound>> (
                 string id, HttpRequest request, ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
@@ -93,4 +95,17 @@ public static class AdminContentEndpoints
             })
             .Accepts<TRecord>("application/json");
     }
+
+    private static void MapList<TRecord>(RouteGroupBuilder content, string kind)
+        where TRecord : class, IContentRecord =>
+        content.MapGet($"/{kind}", async Task<Results<Ok<IReadOnlyList<TRecord>>, Conflict<PublishRefusal>>> (
+                ContentRecordService<TRecord> service, CancellationToken cancellationToken) =>
+            await service.ListAsync(cancellationToken) switch
+            {
+                { Error: { } error } => InvalidDraft(error),
+                { Records: var records } => TypedResults.Ok(records),
+            });
+
+    // 草稿讀不成紀錄：與發布被拒同一個形狀
+    private static Conflict<PublishRefusal> InvalidDraft(string error) => TypedResults.Conflict(new PublishRefusal("invalidDraft", error, []));
 }

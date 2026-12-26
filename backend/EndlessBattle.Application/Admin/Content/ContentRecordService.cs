@@ -11,9 +11,20 @@ public enum ContentWriteOutcome
 // Draft 只在 Saved 時有值：寫入後的草稿檢查結果；Error 指出被拒絕的欄位
 public sealed record ContentWriteResult(ContentWriteOutcome Outcome, DraftStatus? Draft = null, ContentFieldError? Error = null);
 
+// 讀取的結果；Error 有值代表草稿讀不成紀錄，是解析或載入的訊息
+public sealed record ContentListResult<TRecord>(IReadOnlyList<TRecord> Records, string? Error = null);
+
+// Record 與 Error 都是 null 代表沒有這筆紀錄
+public sealed record ContentFindResult<TRecord>(TRecord? Record, string? Error = null)
+    where TRecord : class;
+
+// 草稿的檔案讀不成紀錄（手改壞的值、不是 JSON），訊息是解析或載入的錯誤
+public sealed class UnreadableDraftException(string message, Exception innerException) : Exception(message, innerException);
+
 // 內容紀錄的讀寫；有草稿時讀草稿，否則讀正式內容。寫入只寫草稿，沒有草稿時先建立
 public interface IContentRecordStore<TRecord>
 {
+    // 讀不成紀錄時丟 UnreadableDraftException
     Task<IReadOnlyList<TRecord>> ReadAsync(CancellationToken cancellationToken);
 
     // 一種內容可能對應多個檔案；要嘛全部寫入，要嘛全部不變
@@ -32,10 +43,23 @@ public sealed class ContentRecordService<TRecord>(
     IEnumerable<IContentRecordCheck<TRecord>> checks)
     where TRecord : class, IContentRecord
 {
-    public Task<IReadOnlyList<TRecord>> ListAsync(CancellationToken cancellationToken) => store.ReadAsync(cancellationToken);
+    public async Task<ContentListResult<TRecord>> ListAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new(await store.ReadAsync(cancellationToken));
+        }
+        catch (UnreadableDraftException exception)
+        {
+            return new([], exception.Message);
+        }
+    }
 
-    public async Task<TRecord?> FindAsync(string id, CancellationToken cancellationToken) =>
-        (await store.ReadAsync(cancellationToken)).FirstOrDefault(record => record.RecordId == id);
+    public async Task<ContentFindResult<TRecord>> FindAsync(string id, CancellationToken cancellationToken)
+    {
+        var list = await ListAsync(cancellationToken);
+        return new(list.Records.FirstOrDefault(record => record.RecordId == id), list.Error);
+    }
 
     public async Task<ContentWriteResult> UpdateAsync(string id, TRecord record, CancellationToken cancellationToken)
     {

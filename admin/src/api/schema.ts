@@ -29,6 +29,15 @@ export interface paths {
                         "application/json": components["schemas"]["MonsterRecord"][];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put?: never;
@@ -114,6 +123,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -188,6 +206,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ItemRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -275,6 +302,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -349,6 +385,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["JobRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -436,6 +481,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -510,6 +564,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SkillRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -597,6 +660,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -671,6 +743,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["AreaRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -758,6 +839,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -832,6 +922,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PlaceRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -919,6 +1018,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
+                };
             };
         };
         put: {
@@ -993,6 +1101,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["EncounterRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };
@@ -1079,6 +1196,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
+                    };
                 };
             };
         };
@@ -1230,6 +1356,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["MissionSummaryRecord"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublishRefusal"];
                     };
                 };
             };

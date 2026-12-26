@@ -23,6 +23,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -102,6 +112,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -171,6 +191,16 @@
                   "items": {
                     "$ref": "#/components/schemas/ItemRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -253,6 +283,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -322,6 +362,16 @@
                   "items": {
                     "$ref": "#/components/schemas/JobRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -404,6 +454,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -473,6 +533,16 @@
                   "items": {
                     "$ref": "#/components/schemas/SkillRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -555,6 +625,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -624,6 +704,16 @@
                   "items": {
                     "$ref": "#/components/schemas/AreaRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -706,6 +796,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -775,6 +875,16 @@
                   "items": {
                     "$ref": "#/components/schemas/PlaceRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -857,6 +967,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -926,6 +1046,16 @@
                   "items": {
                     "$ref": "#/components/schemas/EncounterRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
@@ -1008,6 +1138,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
+                }
+              }
+            }
           }
         }
       },
@@ -1146,6 +1286,16 @@
                   "items": {
                     "$ref": "#/components/schemas/MissionSummaryRecord"
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRefusal"
                 }
               }
             }
