@@ -20,7 +20,6 @@ import {
   MonsterDefeatFadeMilliseconds,
   PetBarLossHoldMilliseconds,
   PetBarLossMilliseconds,
-  PetRetireMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
   RibbonMilliseconds,
@@ -43,7 +42,7 @@ import type { PetMotion } from "../../game/petPose"
 import type { March } from "../../game/march"
 import { fightShown, type FightEnd } from "../../game/fightEnd"
 import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
-import { PetBar, PetFigure } from "./AdventurePet"
+import { PetBar, PetFigure, PetHeal, PetHitPlace } from "./AdventurePet"
 import { BattleSpriteFigure } from "./BattleSpriteFigure"
 import { useEachFrame } from "./useEachFrame"
 import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
@@ -188,7 +187,6 @@ const durations = {
   "--adventure-stand-off-duration": `${StandOffStepMilliseconds}ms`,
   "--adventure-stand-off-return-duration": `${MarchRampMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
-  "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
   "--adventure-bed-fade-duration": `${BedFadeMilliseconds}ms`,
   "--adventure-snore-delay": `${ZzzStartMilliseconds}ms`,
@@ -315,8 +313,6 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
   const pushes = damagePushes(damages)
   const pushById = new Map(damages.map(({ id }, index) => [id, pushes[index]]))
   const drops = marks.filter((mark) => mark.cue.type === "drop")
-  // 寵物登場後才出現；倒下時灰掉淡出，血條一起，下一回合起整場不顯示；戰鬥結束後收掉
-  const petName = fightStays && (state.petOnField || state.petDefeated) ? state.petName : null
   return (
     <div
       className={`adventure-stage${standingOff ? " adventure-stage--stand-off" : ""}${bed.shown ? " adventure-stage--in-bed" : ""}${bed.fadesIn ? "" : " adventure-stage--bed-at-once"}`}
@@ -352,8 +348,6 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           state={state}
           motion={motions.pet}
           monsterX={monsterPlace.x}
-          shown={petName !== null}
-          retired={state.petDefeated}
         />
       )}
       <div className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}`}>
@@ -365,14 +359,7 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           />
         </div>
       </div>
-      {petName !== null && (
-        <PetBar
-          name={petName}
-          healthPoints={state.petHp}
-          maximum={state.petHpMax}
-          retired={state.petDefeated}
-        />
-      )}
+      {state.petName !== null && <PetBar name={state.petName} state={state} motion={motions.pet} />}
       {marks.map(({ id, cue }) => {
         switch (cue.type) {
           // 出手只動人物；數字由傷害提示畫
@@ -380,8 +367,8 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
           case "monsterAttack":
           case "petAttack":
             return null
-          case "damage":
-            return (
+          case "damage": {
+            const numbers = (
               <DamageNumbers
                 key={id}
                 target={cue.target}
@@ -390,6 +377,20 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
                 lines={cue.lines}
               />
             )
+            return cue.target === "pet" ? (
+              <PetHitPlace
+                key={id}
+                motion={motions.pet}
+                sheet={petSprite.sheet}
+                monsterX={monsterPlace.x}
+                delay={cue.delayMilliseconds}
+              >
+                {numbers}
+              </PetHitPlace>
+            ) : (
+              numbers
+            )
+          }
           case "skill":
             return (
               <span
@@ -410,20 +411,9 @@ export const AdventureStage = ({ state, marks, motions, bed, heroKey, location }
                 {StunnedText}
               </span>
             )
-          // 寵物自己回的 HP：喝藥的綠字，在寵物位置
+          // 寵物回的 HP：綠字，在寵物站位
           case "petHeal":
-            return (
-              <div key={id} className="adventure-potion">
-                {potionTexts(cue.healthPoints, 0).map((text) => (
-                  <span
-                    key={text}
-                    className="adventure-potion__amount adventure-potion__amount--pet"
-                  >
-                    {text}
-                  </span>
-                ))}
-              </div>
-            )
+            return <PetHeal key={id} healthPoints={cue.healthPoints} />
           // 喝藥：主角頭上綠色的回復量，瓶子畫在喝藥格裡
           case "potion":
             return (

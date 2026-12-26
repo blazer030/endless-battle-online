@@ -69,7 +69,7 @@ const PetStandingX = 44
 // 腳底在地面線上多高
 const PetFeet = 6
 
-// scale 是整張圖的縮放，x 是站位（腳底中線），lift 是會飛的浮多高，headHeight 是頭頂在地面線上多高
+// scale 是整張圖的縮放，x 是站位（腳底中線），offStageX 是往左離開時整隻看不到的地方，lift 是會飛的浮多高，headHeight 是頭頂在地面線上多高
 export const petPlacement = (sheet: SpriteSheet) => {
   const [leftReach, rightReach] = sheet.frameReach[0]
   const scale =
@@ -82,6 +82,7 @@ export const petPlacement = (sheet: SpriteSheet) => {
   return {
     scale,
     x: Math.max(PetStandingX, StageEdgeGap + rightReach * scale),
+    offStageX: 0 - StageEdgeGap - rightReach * scale,
     feet: PetFeet,
     lift: sheet.hover * scale,
     headHeight: PetFeet + (sheet.idleHeight + sheet.hover) * scale,

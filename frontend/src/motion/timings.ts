@@ -93,8 +93,6 @@ export const LevelGlowPulseMilliseconds = 1_000
 export const PlateFadeMilliseconds = 600
 // 住宿牌的倒數一秒跳一次
 export const RestCountdownTickMilliseconds = 1_000
-// 寵物代擋量用完，灰掉淡出、連名牌一起離場
-export const PetRetireMilliseconds = 2_400
 // 任務達成的紅緞帶
 export const RibbonMilliseconds = 3_000
 // 戰報讀取中的骨架行一明一暗的週期
@@ -190,6 +188,36 @@ export const PetStrikeCrouchMilliseconds = 125
 export const PetStrikeHoldMilliseconds = 75
 export const PetStrikeReturnMilliseconds = 200
 export const PetStrikeInFrontMilliseconds = 200
+// 擋：跳到主角前面多久（到這時改畫在主角前面）、命中後停多久、跳回多久
+export const PetGuardArriveMilliseconds = 150
+export const PetGuardInFrontMilliseconds = 60
+export const PetGuardHoldMilliseconds = 85
+export const PetGuardReturnMilliseconds = 190
+// 受擊格與白閃
+export const PetHitMilliseconds = 320
+// 倒下，從傷害落下起算：受擊格多久、冒煙、開始淡出、淡多久；接著會被叫回來時快一點
+export const PetFallHitMilliseconds = 150
+export const PetFallSmokeMilliseconds = 300
+export const PetFallFadeDelayMilliseconds = 330
+export const PetFallFadeMilliseconds = 210
+export const PetReturnFallHitMilliseconds = 112
+export const PetReturnFallSmokeMilliseconds = 225
+export const PetReturnFallFadeDelayMilliseconds = 248
+export const PetReturnFallFadeMilliseconds = 157
+// 叫回：傷害落下後多久升起光柱（倒在別處、倒在站位）、光柱多久收完；升起後多久開始長、長多久
+export const PetPillarAfterFallAwayMilliseconds = 300
+export const PetPillarAfterFallAtHomeMilliseconds = 405
+export const PetPillarMilliseconds = 700
+export const PetRiseDelayMilliseconds = 150
+export const PetRiseMilliseconds = 225
+// 離場：打贏後多久開始；原地跳一下多久、整段多久。主角倒下時傷害落下後多久開始淡出、淡多久
+export const PetLeaveAfterWinMilliseconds = 600
+export const PetLeaveHopMilliseconds = 154
+export const PetLeaveMilliseconds = 700
+export const PetHeroDefeatFadeDelayMilliseconds = 300
+export const PetHeroDefeatFadeMilliseconds = 600
+// 寵物回血時往上飄的綠十字
+export const PetHealMotesMilliseconds = 700
 
 // 行進（game/march.ts）：等速時每秒走幾 px；起步、停下各多久；打倒怪物後多久起步
 export const MarchSpeedPixelsPerSecond = 64

@@ -86,7 +86,6 @@
 
 .adventure-pet-dust {
   position: absolute;
-  left: var(--adventure-pet-x);
   top: calc(var(--adventure-ground-line) - var(--adventure-pet-feet));
 }
 
@@ -115,11 +114,17 @@
 .adventure-pet-bar em {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--adventure-pet-bar-share);
 }
 
 .adventure-pet-bar em {
   background: var(--white);
   transition: width var(--adventure-pet-bar-loss-duration) var(--adventure-pet-bar-loss-hold);
+}
+
+/* 倒下的時候是空的；被叫回來要等光柱升起才有新的血量 */
+.adventure-pet-bar[data-emptied="true"] :is(i, em) {
+  width: 0;
 }
 
 .adventure-pet-bar i[data-level="high"] {
@@ -134,25 +139,63 @@
   background: var(--adventure-pet-bar-low);
 }
 
-/* 寵物倒下：寵物與血條灰掉、往下淡出 */
-.adventure-pet--retired {
-  animation: adventure-pet-retire var(--adventure-pet-retire-duration) forwards;
+/* 叫回：站位升起的金色光柱，伸長與淡出由元件每一幀寫 */
+.adventure-pet-pillar {
+  position: absolute;
+  left: calc(var(--adventure-pet-x) - 17px);
+  top: calc(var(--adventure-ground-line) - var(--adventure-pet-feet) - 170px);
+  width: 34px;
+  height: 170px;
+  border-radius: 17px 17px 8px 8px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--adventure-pet-pillar-rgb) / 0),
+    rgb(var(--adventure-pet-pillar-rgb) / 0.75) 30%,
+    var(--adventure-pet-pillar-core) 50%,
+    rgb(var(--adventure-pet-pillar-rgb) / 0.75) 70%,
+    rgb(var(--adventure-pet-pillar-rgb) / 0)
+  );
+  mask-image: linear-gradient(to top, black 60%, transparent);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
 }
 
-@keyframes adventure-pet-retire {
-  0%,
-  30% {
+/* 回血：綠字在頭頂上方，靠左緣時往右讓；七個綠十字往上飄 50 */
+.adventure-pet-heal {
+  position: absolute;
+  left: max(36px, var(--adventure-pet-x));
+  top: calc(var(--adventure-ground-line) - var(--adventure-pet-head-height) - 20px);
+}
+
+.adventure-pet-heal .adventure-potion__amount--pet {
+  left: 0;
+  top: 0;
+  font-size: 18px;
+  line-height: 20px;
+  translate: -50%;
+}
+
+.adventure-pet-heal i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background:
+    linear-gradient(var(--adventure-pet-heal-mote) 0 0) center / 100% 34% no-repeat,
+    linear-gradient(var(--adventure-pet-heal-mote) 0 0) center / 34% 100% no-repeat;
+  opacity: 0;
+  animation: adventure-pet-heal ease-out;
+}
+
+@keyframes adventure-pet-heal {
+  20% {
     opacity: 1;
-    transform: none;
   }
   60% {
-    opacity: 0.4;
-    transform: translateY(6px) scale(0.9);
-    filter: grayscale(1);
+    opacity: 1;
   }
-  100% {
+  to {
     opacity: 0;
-    transform: translateY(10px) scale(0.85);
-    filter: grayscale(1);
+    transform: translateY(-50px);
   }
 }

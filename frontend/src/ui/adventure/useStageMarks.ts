@@ -14,6 +14,7 @@ import {
   DamageNumberMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
+  PetHealMotesMilliseconds,
   RibbonMilliseconds,
   SkillSealGlowMilliseconds,
   StandOffSealMilliseconds,
@@ -39,6 +40,8 @@ const markMilliseconds = (cue: StageCue) => {
       return StandOffSealMilliseconds
     case "ribbon":
       return RibbonMilliseconds
+    case "petHeal":
+      return PetHealMotesMilliseconds
     default:
       return AdventureActionMilliseconds
   }
@@ -105,10 +108,10 @@ export const useStageMarks = (dominantAttackKind: AttackKind) => {
     )
     setMotions((current) =>
       events.reduce<StageMotions>(
-        ({ hero, monster, pet, fight, march }, event) => ({
+        ({ hero, monster, pet, fight, march }, event, index) => ({
           hero: playOnHero(hero, event, dominantAttackKind, now),
           monster: playOnMonster(monster, event, dominantAttackKind, now),
-          pet: playOnPet(pet, event, now),
+          pet: playOnPet(pet, event, events[index - 1] ?? null, now),
           fight: playOnFightEnd(fight, event, now),
           march: playOnMarch(march, event, now),
         }),
