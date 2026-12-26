@@ -35,8 +35,14 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     // 缺一組權重時讀起來和空的一組相同，但內容載入會拒絕，所以不沿用原本的寫法，兩組都寫出來
     private static JsonNode DamageNode(JobRecord record, JsonNode? existing) =>
         existing?["physicalWeights"] is not null && existing["magicWeights"] is not null && ToDamageRecord(existing) == record.Damage
-            ? existing.DeepClone()
+            ? CurrentDamageKeysOf(existing)
             : FromDamageRecord(record.Damage);
+
+    // 手改的草稿可能還留著已移除的鍵（weights 等），沿用原本的寫法時不帶過去
+    private static JsonObject CurrentDamageKeysOf(JsonNode damage) =>
+        new(damage.AsObject()
+            .Where(pair => pair.Key is "physicalWeights" or "magicWeights" or "stability" or "normalAttack")
+            .Select(pair => KeyValuePair.Create(pair.Key, pair.Value?.DeepClone())));
 
     private static JsonObject FromDamageRecord(JobDamageRecord damage)
     {

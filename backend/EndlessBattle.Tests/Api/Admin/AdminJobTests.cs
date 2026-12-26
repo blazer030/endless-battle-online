@@ -482,4 +482,28 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("criticalDamage.physical", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「A draft job that still carries a removed key」：草稿的戰士 damage 有兩組權重與穩定度，還留著已移除的 weights；
+    // 原值存一次後 weights 不見了，草稿通過檢查
+    [Fact]
+    public async Task Saving_a_job_drops_removed_damage_keys_from_the_draft()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        (await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken)).EnsureSuccessStatusCode();
+        var path = Path.Combine(directories.Draft, "jobs.json");
+        var file = JsonNode.Parse(await File.ReadAllTextAsync(path, CancellationToken))!;
+        DamageOf(file)["weights"] = new JsonObject { ["strength"] = 1 };
+        await File.WriteAllTextAsync(path, file.ToJsonString(), CancellationToken);
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.GetProperty("error").ToString());
+        Assert.False(DamageOf(JsonNode.Parse(await File.ReadAllTextAsync(path, CancellationToken))!).ContainsKey("weights"));
+
+        static JsonObject DamageOf(JsonNode jobs) => jobs["jobs"]!.AsArray().Single(job => (string?)job!["id"] == "warrior")!["damage"]!.AsObject();
+    }
 }

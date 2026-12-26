@@ -126,4 +126,24 @@ public class JobCodecTests
         Assert.Contains("jobs.json", exception.Message);
         Assert.Contains(removed.Split('"')[1], exception.Message);
     }
+
+    // 規格 content-draft「Saving a job writes only the current damage keys」：已移除的鍵（大小寫不拘，跟內容載入一致）不沿用，現行的鍵與值不變
+    [Theory]
+    [InlineData("weights")]
+    [InlineData("physicalMultiplier")]
+    [InlineData("magicMultiplier")]
+    [InlineData("Weights")]
+    public void JobCodec_DropsRemovedDamageKeys(string removed)
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        var clean = files["jobs.json"];
+        var stale = JsonNode.Parse(clean)!;
+        stale["jobs"]!.AsArray().Single(job => (string?)job!["id"] == "warrior")!["damage"]![removed] = 1;
+        files["jobs.json"] = ContentFileFormatter.Format(stale);
+
+        var written = codec.Write(codec.Read(files), files)["jobs.json"];
+
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(clean), JsonNode.Parse(written)));
+    }
 }
