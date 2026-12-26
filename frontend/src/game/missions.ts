@@ -97,6 +97,15 @@ export type Mission = {
   readonly completionMessage: string | null
 }
 
+// 算進度、寫目標與蓋章要用的部分；任務板的委託與冒險結算帶的手邊委託都能傳
+export type MissionObjectives = {
+  readonly kills: readonly Pick<MissionKill, "monsterName" | "count" | "progress">[]
+  readonly deliver: readonly Pick<MissionDeliver, "name" | "quantity" | "owned">[]
+  readonly deliverPet: Pick<MissionPet, "name" | "carried"> | null
+  readonly requiredSkill: Pick<MissionRequiredSkill, "name" | "level" | "met"> | null
+  readonly ready: boolean
+}
+
 // firstDailyLevel 是內容裡每日任務的最低等級，沒有每日任務為 null
 type MissionBoardVoParams = {
   available: readonly Mission[]
@@ -187,31 +196,39 @@ export const needsAttention = (board: MissionBoardVo) =>
 
 const clampRatio = (value: number) => Math.min(Math.max(value, 0), 1)
 
-export const progressRatio = (mission: Mission): number => {
+// 擊殺、交付、寵物與技能合計，全部都滿才會相等（同後端的 Ready）
+export const progressCounts = (mission: MissionObjectives) => {
   const conditions = [
     ...(mission.deliverPet === null ? [] : [mission.deliverPet.carried]),
     ...(mission.requiredSkill === null ? [] : [mission.requiredSkill.met]),
   ]
-  // 擊殺、交付、寵物與技能合計，全部都滿才到 1（同後端的 Ready）
-  const total =
-    mission.kills.reduce((sum, kill) => sum + kill.count, 0) +
-    mission.deliver.reduce((sum, item) => sum + item.quantity, 0) +
-    conditions.length
+  return {
+    done:
+      mission.kills.reduce((sum, kill) => sum + Math.min(kill.progress, kill.count), 0) +
+      mission.deliver.reduce((sum, item) => sum + Math.min(item.owned, item.quantity), 0) +
+      conditions.filter(Boolean).length,
+    total:
+      mission.kills.reduce((sum, kill) => sum + kill.count, 0) +
+      mission.deliver.reduce((sum, item) => sum + item.quantity, 0) +
+      conditions.length,
+  }
+}
+
+export const progressRatio = (mission: MissionObjectives): number => {
+  const { done, total } = progressCounts(mission)
   if (total === 0) return mission.ready ? 1 : 0
-  const done =
-    mission.kills.reduce((sum, kill) => sum + Math.min(kill.progress, kill.count), 0) +
-    mission.deliver.reduce((sum, item) => sum + Math.min(item.owned, item.quantity), 0) +
-    conditions.filter(Boolean).length
   return clampRatio(done / total)
 }
 
-export const actionLabel = (mission: Mission): "交付" | "完成" =>
-  mission.deliver.length > 0 || mission.deliverPet !== null ? "交付" : "完成"
+export const actionLabel = (
+  mission: Pick<MissionObjectives, "deliver" | "deliverPet">,
+): "交付" | "完成" => (mission.deliver.length > 0 || mission.deliverPet !== null ? "交付" : "完成")
 
 // ── 任務板新畫面（設計板 MissionsFit）──
 
 // 名稱開頭的「[每日]」在板上拿掉（紅圖釘已經表示是每日）
-export const displayTitle = (mission: Mission) => mission.title.replace(/^\[每日\]/, "")
+export const displayTitle = (mission: Pick<Mission, "title">) =>
+  mission.title.replace(/^\[每日\]/, "")
 
 export const kindLabel = (mission: Mission): "討伐" | "寵物" | "交付" =>
   mission.kills.length > 0 ? "討伐" : mission.deliverPet !== null ? "寵物" : "交付"
@@ -268,6 +285,20 @@ const MillisecondsPerHour = 60 * 60 * 1000
 export const resetHours = (nextReset: Date, now: Date) =>
   Math.max(1, Math.ceil((nextReset.getTime() - now.getTime()) / MillisecondsPerHour))
 
+const killText = (kill: MissionObjectives["kills"][number]) => `擊敗 ${kill.monsterName}`
+const deliverText = (item: MissionObjectives["deliver"][number]) => `交付 ${item.name}`
+const petText = (pet: NonNullable<MissionObjectives["deliverPet"]>) => `交付寵物 ${pet.name}`
+const skillText = (skill: NonNullable<MissionObjectives["requiredSkill"]>) =>
+  `技能 ${skill.name} Lv${skill.level}`
+
+// 各項目標的文字，順序同 objectiveRows
+export const objectiveTexts = (mission: MissionObjectives): string[] => [
+  ...mission.kills.map(killText),
+  ...mission.deliver.map(deliverText),
+  ...(mission.deliverPet === null ? [] : [petText(mission.deliverPet)]),
+  ...(mission.requiredSkill === null ? [] : [skillText(mission.requiredSkill)]),
+]
+
 // 委託單與手邊的一項目標；met＝已達成（綠）、short＝接下後還不夠（紅；擊殺不標紅）
 export type ObjectiveRow = {
   readonly text: string
@@ -281,7 +312,7 @@ export type ObjectiveRow = {
 
 export const objectiveRows = (mission: Mission, accepted: boolean): ObjectiveRow[] => [
   ...mission.kills.map((kill) => ({
-    text: `擊敗 ${kill.monsterName}`,
+    text: killText(kill),
     sub: kill.placeName,
     amount: accepted
       ? `${formatNumber(Math.min(kill.progress, kill.count))} / ${formatNumber(kill.count)}`
@@ -292,7 +323,7 @@ export const objectiveRows = (mission: Mission, accepted: boolean): ObjectiveRow
     itemId: null,
   })),
   ...mission.deliver.map((item) => ({
-    text: `交付 ${item.name}`,
+    text: deliverText(item),
     sub: null,
     amount: accepted
       ? `${formatNumber(Math.min(item.owned, item.quantity))} / ${formatNumber(item.quantity)}`
@@ -306,7 +337,7 @@ export const objectiveRows = (mission: Mission, accepted: boolean): ObjectiveRow
     ? []
     : [
         {
-          text: `交付寵物 ${mission.deliverPet.name}`,
+          text: petText(mission.deliverPet),
           sub: accepted ? null : "需攜帶",
           amount: accepted ? (mission.deliverPet.carried ? "攜帶中" : "未攜帶") : "",
           met: accepted && mission.deliverPet.carried,
@@ -319,7 +350,7 @@ export const objectiveRows = (mission: Mission, accepted: boolean): ObjectiveRow
     ? []
     : [
         {
-          text: `技能 ${mission.requiredSkill.name} Lv${mission.requiredSkill.level}`,
+          text: skillText(mission.requiredSkill),
           sub: null,
           amount:
             mission.requiredSkill.learnedLevel === null
@@ -339,8 +370,16 @@ export type HandSlip = {
   readonly first: ObjectiveRow | null
   readonly more: number
   readonly ratio: number
-  readonly stamp: "可交" | "達成" | null
+  readonly stamp: MissionStamp | null
 }
+
+export type MissionStamp = "可交" | "達成"
+
+// 可以回報才蓋章，要交付的蓋「可交」
+export const missionStamp = (
+  mission: Pick<MissionObjectives, "deliver" | "deliverPet" | "ready">,
+): MissionStamp | null =>
+  mission.ready ? (actionLabel(mission) === "交付" ? "可交" : "達成") : null
 
 // 手邊的單子：第一項目標＋其餘幾項、進度比例；全部達成（含技能）才蓋章
 export const handSlip = (mission: Mission): HandSlip => {
@@ -351,7 +390,7 @@ export const handSlip = (mission: Mission): HandSlip => {
     first: rows[0] ?? null,
     more: Math.max(0, rows.length - 1),
     ratio: progressRatio(mission),
-    stamp: mission.ready ? (actionLabel(mission) === "交付" ? "可交" : "達成") : null,
+    stamp: missionStamp(mission),
   }
 }
 
