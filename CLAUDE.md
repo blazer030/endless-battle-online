@@ -82,6 +82,8 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 
 以下只適用於遊戲前端 `frontend`，不適用於 `admin`。
 
+新頁面與改版頁面的介面（色票、字級、元件、對話頁面的做法）照根目錄的 `DESIGN.md`；下面第 3、4 條的顏色變數與字型是舊頁面在用的，還沒改版的頁面照舊。
+
 1. TypeScript `strict`，禁用 `any`。
 2. 手機直式優先。每個畫面都排在寬 390、高 624～780 的舞台上，由 `StageFrame` 依視窗縮放：高寬比 1.6～2.0 時舞台高度伸縮、剛好填滿；比 2.0 細長時高停在 780、照寬度縮放；比 1.6 扁（例如電腦）時舞台盡量拉高——舞台高＝視窗高限 624～780、倍率＝視窗高／舞台高（比 624 矮才縮小），不設倍率上限；舞台置中、舞台外鋪共用背景 `--stage-backdrop`，畫面不得畫到舞台外。基準尺寸下內文 ≥ 13px、小標籤 ≥ 11px。360～430 寬不得出現整頁捲動，超出區域的清單在區域內捲動。
 3. 顏色只定義在 `src/ui/theme.css` 的 CSS 變數，其他地方不得寫死色碼；Pixi 端從 `src/render/palette.ts` 取，`Palette` 有的鍵數值要與 CSS 變數一致（`theme.test.ts` 會比對）。
