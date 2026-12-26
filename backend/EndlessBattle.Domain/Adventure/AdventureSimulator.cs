@@ -109,11 +109,12 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         PlaceConditions? conditions = null,
-        Func<Character, long, EquipmentBonus>? equipmentAt = null)
+        Func<Character, long, EquipmentBonus>? equipmentAt = null,
+        Func<Character, long, IReadOnlyList<EquippedSkill>>? skillsAt = null)
     {
         var simulation = new Simulation(
             character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
-            conditions ?? PlaceConditions.Plain, equipmentAt);
+            conditions ?? PlaceConditions.Plain, equipmentAt, skillsAt);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
         {
@@ -136,7 +137,7 @@ public static class AdventureSimulator
         private readonly IReadOnlyList<JobBonus> levelBonuses;
         private readonly IReadOnlyList<PlaceEncounter> encounters;
         private readonly Func<string, ItemDefinition> items;
-        private readonly IReadOnlyList<EquippedSkill> skills;
+        private IReadOnlyList<EquippedSkill> skills;
         private readonly IRandomSource random;
         private readonly string? masterySkillName;
         private readonly IReadOnlyList<CharacterBuff> buffs;
@@ -146,6 +147,7 @@ public static class AdventureSimulator
         private readonly int petCount;
         private EquipmentBonus bonus;
         private readonly Func<Character, long, EquipmentBonus> equipmentAt;
+        private readonly Func<Character, long, IReadOnlyList<EquippedSkill>> skillsAt;
         private readonly bool usesSkillPoints;
         private readonly long startingProficiency;
         private readonly List<BattleEvent> events = [];
@@ -178,7 +180,8 @@ public static class AdventureSimulator
             IReadOnlyList<CharacterBuff>? buffs,
             IReadOnlyList<CharacterBuff>? lodgings,
             PlaceConditions conditions,
-            Func<Character, long, EquipmentBonus>? equipmentAt = null)
+            Func<Character, long, EquipmentBonus>? equipmentAt = null,
+            Func<Character, long, IReadOnlyList<EquippedSkill>>? skillsAt = null)
         {
             this.character = character;
             this.job = job;
@@ -203,6 +206,8 @@ public static class AdventureSimulator
             bonus = equipment ?? EquipmentBonus.Zero;
             // 升級後用當下的角色與熟練度重算（失效的裝備可能恢復有效），回滿與接著的戰鬥、住宿都用新的
             this.equipmentAt = equipmentAt ?? ((_, _) => bonus);
+            // 技能欄同理：武器恢復有效後，附帶技能從下一場起發動
+            this.skillsAt = skillsAt ?? ((_, _) => this.skills);
             // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
             usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         }
@@ -386,7 +391,12 @@ public static class AdventureSimulator
                     character, job, equipmentAt, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings), masterySkillName);
                 proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
-                bonus = levelUp.Equipment ?? bonus;
+                if (levelUp.Equipment is { } leveledEquipment)
+                {
+                    bonus = leveledEquipment;
+                    skills = skillsAt(character, proficiency);
+                }
+
                 levelsGained += levelUp.Events.Count;
                 levelUps.AddRange(levelUp.Events);
                 if (keepEvents)

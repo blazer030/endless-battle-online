@@ -62,10 +62,12 @@ public static class MercenarySimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         PlaceConditions? conditions = null,
-        Func<Character, long, EquipmentBonus>? equipmentAt = null)
+        Func<Character, long, EquipmentBonus>? equipmentAt = null,
+        Func<Character, long, IReadOnlyList<EquippedSkill>>? skillsAt = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
-        // equipment：開始時的裝備加成；equipmentAt：升級後重算，回滿與接著的場次都用它，沒給就一直用 equipment
+        // equipment：開始時的裝備加成；equipmentAt：升級後重算，回滿與接著的場次都用它，沒給就一直用 equipment；
+        // skills 與 skillsAt 同理（武器恢復有效後，附帶技能從下一場起發動）
         equipmentAt ??= (_, _) => equipment;
         buffs ??= [];
         lodgings ??= [];
@@ -147,7 +149,12 @@ public static class MercenarySimulator
                 character, job, equipmentAt, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings), masterySkillName);
             proficiency += levelUp.Proficiency;
             character = levelUp.Character;
-            equipment = levelUp.Equipment ?? equipment;
+            if (levelUp.Equipment is { } leveledEquipment)
+            {
+                equipment = leveledEquipment;
+                skills = skillsAt?.Invoke(character, proficiency) ?? skills;
+            }
+
             levelsGained += levelUp.Events.Count;
             levelUps.AddRange(levelUp.Events);
         }

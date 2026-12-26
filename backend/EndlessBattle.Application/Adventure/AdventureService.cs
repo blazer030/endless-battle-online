@@ -138,7 +138,7 @@ public sealed class AdventureService(
         var carried = carriedPet is null || species is null ? null : new CarriedPet(carriedPet, species);
         var contract = await mercenaries.FindAsync(character.Id, cancellationToken);
         var job = content.GetJob(character.JobId);
-        var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, levelBonuses, mastered, equipped, cancellationToken);
+        var skillsAt = await EquippedSkills.LoadAtAsync(loadout, skillBook, content, character, startingProficiency, mastered, equipped, cancellationToken);
         var characterBuffs = await buffs.ListAsync(character.Id, cancellationToken);
         // 看著時沒在看的起點常在現在之後，現在開的那一場（與傭兵到現在的戰鬥）也要查到入住
         var lodgingFrom = from < now ? from : now;
@@ -152,8 +152,8 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ConditionsOf(placeId, stars), bonusAt)
+                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skillsAt(character, jobProficiency), bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
+                    lodging, ConditionsOf(placeId, stars), bonusAt, skillsAt)
                 : null;
         // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
         var afterMercenary = mercenaryRun?.Character ?? character;
@@ -164,7 +164,7 @@ public sealed class AdventureService(
             levelBonuses,
             content.EncountersOf(character.PlaceId),
             content.GetItem,
-            skills,
+            skillsAt(afterMercenary, proficiencyAfterMercenary),
             character.LastSettledAt,
             from,
             idleUntil,
@@ -179,7 +179,8 @@ public sealed class AdventureService(
             characterBuffs,
             lodging,
             ConditionsOf(character.PlaceId, stars),
-            bonusAt);
+            bonusAt,
+            skillsAt);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰

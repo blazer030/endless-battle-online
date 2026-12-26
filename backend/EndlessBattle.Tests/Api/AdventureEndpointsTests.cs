@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Common;
+using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
@@ -9,7 +12,9 @@ using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Progression;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.World;
@@ -1077,6 +1082,47 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, body.GetProperty("summary").GetProperty("levelsGained").GetInt32());
         Assert.Equal(0, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
         Assert.Equal(1_000, (await WarriorProficiencyAsync(client)).GetProperty("proficiency").GetInt64());
+    }
+
+    // 規格 job-bonuses「Inactive equipment」：爆氣刃（附帶爆氣、發動率 100）需求力量 30，力量 29 時失效。
+    // 一次推進裡，沒在看的時間先打一場（沒發動）、升級後力量達標，請求當下開的那一場就有爆氣
+    [Fact]
+    public async Task Advance_AWeaponThatBecomesActiveMidSettlement_CastsItsSkillInTheNextFight()
+    {
+        await using var factory = new EndlessBattleApiFactory(database)
+        {
+            Random = new LowestRandomFactory(),
+            Content = EditedTestContent.Load(("items.json", file =>
+                file["items"]!.AsArray().Single(item => (string?)item!["id"] == "test-burst-blade")!["requires"] = new JsonObject { ["strength"] = 30 })),
+        };
+        var client = await CreateClientWithCharacterAsync(factory);
+        var character = await StoredCharacterAsync(factory, client);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var blade = await scope.ServiceProvider.GetRequiredService<IInventoryRepository>()
+                .AddAsync(character.Id, TestItems.Entry(0, "test-burst-blade"), CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IEquipmentRepository>().SetSlotAsync(character.Id, EquipmentSlot.Weapon, blade, null, CancellationToken);
+        }
+
+        await UpdateCharacterAsync(factory, client, stored => stored with
+        {
+            Base = stored.Base with { Strength = 29 },
+            Experience = stored.NextLevelExperience,
+            LastSettledAt = factory.Clock.UtcNow,
+            SavedWait = new SavedWait("interval", 5, null, null, null),
+        });
+        factory.Clock.Advance(TimeSpan.FromSeconds(9.5));
+
+        var body = await AdvanceAsync(client);
+
+        var summary = body.GetProperty("summary");
+        Assert.Equal((2, 1, 1), (summary.GetProperty("fights").GetInt32(), summary.GetProperty("levelsGained").GetInt32(), summary.GetProperty("skillsCast").GetInt32()));
+        Assert.Equal("爆氣", Assert.Single(EventsOfType(body, "skill")).GetProperty("skillName").GetString());
+    }
+
+    private sealed class LowestRandomFactory : IRandomSourceFactory
+    {
+        public IRandomSource Create() => new ScriptedRandom(0.0);
     }
 
     private static async Task AddWarriorProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, long proficiency)

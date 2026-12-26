@@ -17,9 +17,11 @@ public static class EquipmentBonusLoader
     // 升級當下用的：已達到的等級獎勵改用傳進來的現職熟練度算，其他職業照 proficiency
     public static Func<Character, long, EquipmentBonus> BonusAt(IReadOnlyList<JobProficiency> proficiency, Loadout loadout, IGameContent content) =>
         (character, currentProficiency) =>
-        {
-            var levelBonuses = ReachedLevelBonuses.Of(
-                [.. proficiency.Where(row => row.JobId != character.JobId), new JobProficiency(character.JobId, currentProficiency)], content.GetJob);
-            return EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), levelBonuses, loadout, content.GetItem);
-        };
+            EquipmentBonusCalculator.Sum(
+                character, content.GetJob(character.JobId), LevelBonusesAt(proficiency, character, currentProficiency, content), loadout, content.GetItem);
+
+    public static IReadOnlyList<JobBonus> LevelBonusesAt(
+        IReadOnlyList<JobProficiency> proficiency, Character character, long currentProficiency, IGameContent content) =>
+        ReachedLevelBonuses.Of(
+            [.. proficiency.Where(row => row.JobId != character.JobId), new JobProficiency(character.JobId, currentProficiency)], content.GetJob);
 }

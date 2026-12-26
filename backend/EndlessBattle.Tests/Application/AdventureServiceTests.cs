@@ -1467,6 +1467,38 @@ public class AdventureServiceTests
         Assert.Contains(active.Events.OfType<SkillEvent>(), cast => cast.SkillName == "爆氣");
     }
 
+    // 規格 job-bonuses「Inactive equipment」：爆氣刃需求力量 30，力量 29 時失效。離線 60 秒，第一場沒發動、打完升級後力量達標，
+    // 同一次結算接著的每一場都發動
+    [Fact]
+    public async Task 結算中升級讓武器恢復有效後的戰鬥就發動附帶技能()
+    {
+        var content = ContentWith(("items.json", items => NodeOf(items, "test-burst-blade")["requires"] = new JsonObject { ["strength"] = 30 }));
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var result = await ServiceWith(content).SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(1, result.Summary.LevelsGained);
+        Assert.True(result.Summary.Fights > 1);
+        Assert.Equal(result.Summary.Fights - 1, result.Summary.SkillsCast);
+    }
+
+    // 傭兵代打造成的升級也一樣：接著開的那一場，爆氣刃已經恢復有效
+    [Fact]
+    public async Task 傭兵代打升級讓武器恢復有效後的冒險就發動附帶技能()
+    {
+        var content = ContentWith(("items.json", items => NodeOf(items, "test-burst-blade")["requires"] = new JsonObject { ["strength"] = 30 }));
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        await DeployMercenaryAsync(character, 3, clock.UtcNow);
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 1), (result.Mercenary!.LevelsGained, result.Summary.Fights));
+        Assert.Contains(result.Events.OfType<SkillEvent>(), cast => cast.SkillName == "爆氣");
+    }
+
     [Fact]
     public async Task Advance_WeaponSkillInBag_DoesNotCast()
     {

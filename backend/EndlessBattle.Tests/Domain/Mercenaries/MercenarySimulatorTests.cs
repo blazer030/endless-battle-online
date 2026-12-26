@@ -384,6 +384,21 @@ public class MercenarySimulatorTests
         Assert.Equal([MercenaryFightResult.Lost, MercenaryFightResult.Won], run.Fights.Select(fight => fight.Result));
     }
 
+    // 升到 Lv2 武器才有效、附帶的技能回合開頭削掉怪物全部 HP：第一場打不贏 10 萬血的怪，升級後第二場就打贏
+    [Fact]
+    public void 傭兵升級後下一場用新的技能欄()
+    {
+        var finisher = new SkillDefinition("星芒", "星芒", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(100, 0)])]);
+
+        var run = MercenarySimulator.Run(
+            Hero() with { Experience = 1001, NextLevelExperience = 1000 }, Warrior, [], Contract(10, Now.AddSeconds(-100)), Full, Rows(Monster("rock", hp: 100_000, at: 5000)), [],
+            EquipmentBonus.Zero, null, [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            skillsAt: (state, _) => state.Level < 2 ? [] : [new EquippedSkill(finisher, 1, SkillLoadout.WeaponSlot)]);
+
+        Assert.Equal([MercenaryFightResult.Lost, MercenaryFightResult.Won], run.Fights.Select(fight => fight.Result));
+    }
+
     // 規格 level-up-popup：傭兵戰鬥造成的升級也進升級回報。同上的一級：LevelUps 帶 Lv2、成長 (2,0,1,0)（基礎 (12,12,12,10) → (14,12,13,10)）
     [Fact]
     public void 傭兵造成的升級併進回報()
