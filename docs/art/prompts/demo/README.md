@@ -103,6 +103,19 @@ No effects: no glow, no sparkles, no motion lines, no impact stars, no aura, no 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no noise, no speckles, no checkerboard, no shadow, no ground. No text, no numbers, no frame borders. Aspect ratio 3:2, highest resolution available.
 ```
 
+## Codex 直接產透明底（2026-12-26 起，新素材預設）
+
+Codex 內建的產圖工具會給真的透明底，介面零件、道具、物件不用再用洋紅打底去背。提示詞寫這句，其他地方不要提到洋紅：
+
+```text
+on a fully TRANSPARENT background (real alpha channel; do not paint any backdrop colour and do not draw a checkerboard) with an empty margin on all sides. The object itself is fully opaque.
+```
+
+- 實測兩張（五件一張、單件一張）：背景 alpha 0～3、物件內部 247～254，邊緣是自然的半透明，沒有紫紅邊。
+- 產完跑 `cutout.py`：背景殘值歸零、內部補成 255、依名稱切開，並做深淺底檢查圖；沒有透明底的圖會被擋下，重產就好。
+- 一張多件時寫明「exactly N separate pieces」與件跟件之間留空。
+- 仍用洋紅底的：grok（`gen.sh item`）。舊素材不用重產。
+
 ## 沒有提示詞的素材
 
 使用者另外提供的提示詞（Gemini 網頁版產的）會直接補進各板子的文件，例如旅館的瑪莎、鐵匠洛岡與商店店員。
