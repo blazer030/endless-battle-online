@@ -303,6 +303,8 @@ public static class AdventureSimulator
                 events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, monster.MaxHealthPoints, monster.MaxHealthPoints,
                     player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Pet.Name, carriedPet?.Pet.MonsterId)
                 {
+                    MonsterElement = definition.Element,
+                    PetElement = carriedPet?.Species.Element,
                     PetLevel = carriedPet?.Pet.Level,
                     PetMaxHealthPoints = pet?.State.MaxHealthPoints,
                     PetOnField = pet is null ? null : false,

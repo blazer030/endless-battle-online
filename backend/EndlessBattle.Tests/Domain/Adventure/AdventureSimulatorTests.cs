@@ -1090,6 +1090,24 @@ public class AdventureSimulatorTests
         Assert.Contains(run.Events.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Pet);
     }
 
+    // 規格 game-api-contract「Encounter events carry the elements of the monster and the pet」的例表
+    [Theory]
+    [InlineData(3, null, null)]
+    [InlineData(0, 5, 5)]
+    public void Encounter_carries_the_elements(int monsterElement, int? speciesElement, int? petElement)
+    {
+        var companions = speciesElement is { } element
+            ? new AdventureCompanions(new CarriedPet(TestPets.Create("小雪", "test-sprite", intimacy: 40), Sprite with { Element = element }))
+            : null;
+
+        var run = AdventureSimulator.Run(
+            Hero(), Warrior, [], Place, Rows([Brute with { Element = monsterElement }]), ItemOf, [], From, From.AddSeconds(1), new SeededRandom(7),
+            proficiency: 0, masterySkillName: null, Armor, companions: companions);
+
+        var encounter = run.Events.OfType<EncounterEvent>().First();
+        Assert.Equal((monsterElement, petElement), (encounter.MonsterElement, encounter.PetElement));
+    }
+
     // 規格 pet-combat「Battle events report the pet」的遭遇事件：Lv 7、親密度 40 → 物種在 Lv 7 的 HP 乘 (50 + 20) ÷ 100；每場從場外開始
     [Fact]
     public void Encounter_reports_pet_level_and_max_health()
