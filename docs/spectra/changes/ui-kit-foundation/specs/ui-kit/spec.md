@@ -140,7 +140,7 @@ The UI kit SHALL provide a slider for an integer between a minimum and a maximum
 
 ### Requirement: Dialogue box
 
-The UI kit SHALL provide a dialogue box that shows a speaker's name plate, an optional result line and the speaker's line. The result line SHALL be one of success, failure or warning, each with its own icon and colour, and is shown above the speaker's line. When a failure result appears the dialogue box SHALL shake once; a success or a warning SHALL NOT shake.
+The UI kit SHALL provide a dialogue box that shows a speaker's name plate, an optional result line and the speaker's line. The result line SHALL be one of success, failure or warning, each with its own icon and colour, and is shown above the speaker's line. Each time a failure result appears the dialogue box SHALL shake once, also when the result before it was a failure too; a success or a warning SHALL NOT shake. The caller tells one result from the next: a result given again unchanged by a re-render SHALL NOT shake again.
 
 A dialogue box SHALL be shown either with options or without. Without options it SHALL show a marker that there is more, and pressing the dialogue box or the background behind it SHALL call the advance action once. With options it SHALL show the options as buttons beside it, pressing an option SHALL call that option's action, and pressing the dialogue box or the background SHALL do nothing.
 
@@ -158,6 +158,11 @@ A dialogue box SHALL be shown either with options or without. Without options it
 
 - **WHEN** the dialogue box is given the failure result "精鍊失敗" and the line "唔，石頭碎了。"
 - **THEN** it shows "精鍊失敗" marked as a failure above the line and shakes once
+
+#### Scenario: Two failures in a row
+
+- **WHEN** the dialogue box shows the failure result "精鍊失敗", and the player tries again and the next result is also the failure "精鍊失敗"
+- **THEN** the dialogue box shakes once more for the second failure
 
 #### Scenario: A success result
 

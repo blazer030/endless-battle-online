@@ -152,7 +152,8 @@
 **範圍**
 
 - 在內：`frontend`（套件、Vite 設定、`theme.css`、`src/ui/kit`、`src/assets/ui`、`.storybook`、`timings.ts`）、根目錄 `.gitignore`。
-- 不在內：任何現有頁面的檔案、後端、admin、`tools`（只使用 `tools/assets` 的指令，不改它）、Docker 與部署設定、CLAUDE.md。
+- 不在內：任何現有頁面的檔案、後端、admin、`tools`（只使用 `tools/assets` 的指令，不改它）、部署設定、CLAUDE.md；展示頁不放進 Docker 映像。
+- 例外（2026-12-27 實作時發現、主 session 同意）：Storybook 帶進的 esbuild 有安裝腳本，pnpm 11 沒表態會讓 `pnpm install --frozen-lockfile` 失敗、web 映像建不起來。新增 `frontend/pnpm-workspace.yaml`（`allowBuilds: esbuild: false`），`frontend/Dockerfile` 的 `COPY` 多帶這個檔，只改這一行。`.claude/launch.json` 多一筆 `storybook`（6006）。
 
 ## Risks / Trade-offs
 
