@@ -70,7 +70,7 @@ The plaque SHALL take the missions of the first settlement response after the sc
 
 When a mission progress event of a mission on the plaque is played, the plaque SHALL set that mission's kill target for the event's `monsterId` to the event's `progress`, never lowering what is shown, and SHALL mark the mission ready when the event has `completed` true, `requiresDelivery` false and `skillTooLow` false. At that moment the plaque SHALL bounce once and a green "+1" SHALL float up beside it. Mission progress events of liberation missions and of missions that are not on the plaque SHALL change nothing on it.
 
-When a mission on the plaque turns from not ready to ready while the screen is open, whether through a played event or through a replacing response, the plaque SHALL flash a gold frame. A mission that is already ready when the plaque first shows it SHALL NOT flash.
+When a mission on the plaque turns from not ready to ready while the screen is open, whether through a played event or through a replacing response, the plaque SHALL flash a gold frame, and in the expanded list the row of every mission that turned ready SHALL flash with it. Missions that turn ready from events played together SHALL all flash their rows in that one flash, not only the last of them. A mission that is already ready when the plaque first shows it SHALL NOT flash.
 
 A daily mission SHALL leave the plaque once the current time reaches its `expiresAt`.
 
@@ -108,6 +108,11 @@ A daily mission SHALL leave the plaque once the current time reaches its `expire
 
 - **WHEN** the plaque shows a daily mission whose `expiresAt` is 01:00 UTC and the time reaches 01:00 UTC
 - **THEN** the mission's bar and row are gone, and the plaque itself is gone when it was the only mission
+
+#### Scenario: Two missions turn ready from the same kill
+
+- **WHEN** the list is expanded and the events played together complete two missions on the plaque that count the same monster
+- **THEN** the gold frame flashes once and both missions' rows flash
 
 #### Scenario: Already ready on entry
 
