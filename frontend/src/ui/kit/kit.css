@@ -81,6 +81,10 @@
     animation: kit-shake var(--shake) var(--move) ease-out;
   }
 
+  .kit-dialogue[data-shaking="again"] {
+    animation-name: kit-shake-again;
+  }
+
   /* 前層收起時停掉，下次打開又是失敗才會再晃一次 */
   [data-closed] .kit-dialogue[data-shaking] {
     animation: none;
@@ -98,6 +102,19 @@
 }
 
 @keyframes kit-shake {
+  20% {
+    transform: translateX(-7px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+/* 同 kit-shake；名稱不同，連續失敗時才會從頭播 */
+@keyframes kit-shake-again {
   20% {
     transform: translateX(-7px);
   }

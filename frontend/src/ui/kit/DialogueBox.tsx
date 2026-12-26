@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import { useState, type CSSProperties } from "react"
 import {
   DialogueMarkerMilliseconds,
   DialogueShakeMilliseconds,
@@ -24,8 +24,8 @@ type Speech = {
   name: string
   // 最多兩行
   line: string
-  // 做完一件事的結果，寫在台詞上面
-  result?: { kind: ResultKind; text: string }
+  // 做完一件事的結果，寫在台詞上面。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
+  result?: { kind: ResultKind; text: string; serial: number }
 }
 
 // 有選項時只能選，沒有選項時點哪裡都往下
@@ -55,72 +55,85 @@ const ResultIcon = ({ kind }: { kind: ResultKind }) => (
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
+// 每換一次失敗就在兩個標記之間換，兩個標記的動畫名稱不同，瀏覽器才會重播；
+// 不用換 key 重建，鍵盤焦點才不會掉
+const useShake = (result: Speech["result"]) => {
+  const failure = result?.kind === "failure" ? result.serial : null
+  const [shake, setShake] = useState({ failure, again: false })
+  if (shake.failure !== failure) setShake({ failure, again: !shake.again })
+  if (failure === null || prefersReducedMotion()) return undefined
+  return shake.again ? "again" : "once"
+}
+
 // 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
 const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
 
-export const DialogueBox = ({ name, line, result, options, onAdvance }: DialogueBoxProps) => (
-  <div
-    className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
-    style={
-      {
-        "--move": `${TalkMoveMilliseconds}ms`,
-        "--shake": `${DialogueShakeMilliseconds}ms`,
-        "--marker": `${DialogueMarkerMilliseconds}ms`,
-      } as CSSProperties
-    }
-    onClick={onAdvance}
-  >
-    {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
+export const DialogueBox = ({ name, line, result, options, onAdvance }: DialogueBoxProps) => {
+  const shake = useShake(result)
+  return (
     <div
-      className={`absolute right-[16px] bottom-[164px] grid w-[150px] gap-[12px] ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options ? "" : "invisible"}`}
+      className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
+      style={
+        {
+          "--move": `${TalkMoveMilliseconds}ms`,
+          "--shake": `${DialogueShakeMilliseconds}ms`,
+          "--marker": `${DialogueMarkerMilliseconds}ms`,
+        } as CSSProperties
+      }
+      onClick={onAdvance}
     >
-      {options?.map(({ label, kind = "secondary", amount, disabled, onSelect }) => (
-        <Button key={label} kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
-          {label}
-        </Button>
-      ))}
-    </div>
-    <div
-      className={`absolute inset-x-[8px] bottom-[8px] ${moving} motion-safe:group-data-closed/talk:translate-y-[18px] motion-safe:starting:translate-y-[18px]`}
-    >
+      {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
       <div
-        className={`kit-dialogue kit-grain relative h-[134px] rounded-[18px] px-[24px] pt-[24px] ${sans} text-secondary-900 [--face:var(--color-tertiary-50)] [--grain-width:230px]`}
-        data-shaking={result?.kind === "failure" && !prefersReducedMotion() ? "" : undefined}
+        className={`absolute right-[16px] bottom-[164px] grid w-[150px] gap-[12px] ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options ? "" : "invisible"}`}
       >
-        <span
-          className={`kit-cut absolute top-[-17px] left-[18px] isolate px-[20px] ${serif} text-[14px] leading-[30px] font-bold tracking-[.06em] [--cut:6px] [--edge:var(--color-tertiary-900)] [--face:var(--color-tertiary-300)]`}
+        {options?.map(({ label, kind = "secondary", amount, disabled, onSelect }) => (
+          <Button key={label} kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
+            {label}
+          </Button>
+        ))}
+      </div>
+      <div
+        className={`absolute inset-x-[8px] bottom-[8px] ${moving} motion-safe:group-data-closed/talk:translate-y-[18px] motion-safe:starting:translate-y-[18px]`}
+      >
+        <div
+          className={`kit-dialogue kit-grain relative h-[134px] rounded-[18px] px-[24px] pt-[24px] ${sans} text-secondary-900 [--face:var(--color-tertiary-50)] [--grain-width:230px]`}
+          data-shaking={shake}
         >
-          {name}
-        </span>
-        {result && (
-          <div
-            className={`mb-[3px] flex items-center gap-[7px] ${serif} text-[17px] leading-[1.4] font-bold whitespace-nowrap ${resultColors[result.kind]}`}
-            data-result={result.kind}
+          <span
+            className={`kit-cut absolute top-[-17px] left-[18px] isolate px-[20px] ${serif} text-[14px] leading-[30px] font-bold tracking-[.06em] [--cut:6px] [--edge:var(--color-tertiary-900)] [--face:var(--color-tertiary-300)]`}
           >
-            <ResultIcon kind={result.kind} />
-            <span>{result.text}</span>
-          </div>
-        )}
-        <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>
-        {onAdvance && (
-          // 按下去由外層處理；做成按鈕是讓鍵盤也能往下
-          <button
-            type="button"
-            className={`${plainButton} kit-marker absolute right-[26px] bottom-[20px] block bg-transparent text-secondary-600`}
-            aria-label="繼續"
-          >
-            <svg
-              className="block fill-current"
-              width="14"
-              height="10"
-              viewBox="0 0 14 10"
-              aria-hidden
+            {name}
+          </span>
+          {result && (
+            <div
+              className={`mb-[3px] flex items-center gap-[7px] ${serif} text-[17px] leading-[1.4] font-bold whitespace-nowrap ${resultColors[result.kind]}`}
+              data-result={result.kind}
             >
-              <path d="M1.5 1h11a.8.8 0 0 1 .6 1.3l-5.4 6.3a1 1 0 0 1-1.4 0L.9 2.3A.8.8 0 0 1 1.5 1z" />
-            </svg>
-          </button>
-        )}
+              <ResultIcon kind={result.kind} />
+              <span>{result.text}</span>
+            </div>
+          )}
+          <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>
+          {onAdvance && (
+            // 按下去由外層處理；做成按鈕是讓鍵盤也能往下
+            <button
+              type="button"
+              className={`${plainButton} kit-marker absolute right-[26px] bottom-[20px] block bg-transparent text-secondary-600`}
+              aria-label="繼續"
+            >
+              <svg
+                className="block fill-current"
+                width="14"
+                height="10"
+                viewBox="0 0 14 10"
+                aria-hidden
+              >
+                <path d="M1.5 1h11a.8.8 0 0 1 .6 1.3l-5.4 6.3a1 1 0 0 1-1.4 0L.9 2.3A.8.8 0 0 1 1.5 1z" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
     </div>
-  </div>
-)
+  )
+}

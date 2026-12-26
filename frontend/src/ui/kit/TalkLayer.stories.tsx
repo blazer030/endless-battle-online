@@ -58,22 +58,41 @@ export const Choosing = story("有選項", (close) => ({
 }))
 export const Success = story("成功", (close) => ({
   name: "葛雷",
-  result: { kind: "success", text: "合成成功" },
+  result: { kind: "success", text: "合成成功", serial: 1 },
   line: "成了，拿好。",
   onAdvance: close,
 }))
 export const Failure = story("失敗（晃一次）", (close) => ({
   name: "葛雷",
-  result: { kind: "failure", text: "合成失敗" },
+  result: { kind: "failure", text: "合成失敗", serial: 1 },
   line: "唔，爐子不聽話。",
   onAdvance: close,
 }))
 export const Warning = story("提醒", (close) => ({
   name: "葛雷",
-  result: { kind: "warning", text: "魔石可能會碎" },
+  result: { kind: "warning", text: "魔石可能會碎", serial: 1 },
   line: "拆下來的石頭\n大多保不住，要拆嗎？",
   options: [
     { label: "拆下", kind: "danger", onSelect: close },
     { label: "取消", onSelect: close },
   ],
 }))
+
+// 前層不收起，每按一次「再精鍊」都再晃一次
+const FailingAgain = () => {
+  const [serial, setSerial] = useState(1)
+  return (
+    <Example
+      dialogue={(close) => ({
+        name: "葛雷",
+        result: { kind: "failure", text: "精鍊失敗", serial },
+        line: "唔，石頭碎了。",
+        options: [
+          { label: "再精鍊", kind: "primary", onSelect: () => setSerial((count) => count + 1) },
+          { label: "算了", onSelect: close },
+        ],
+      })}
+    />
+  )
+}
+export const Failures: StoryObj = { name: "連續失敗（每次都晃）", render: () => <FailingAgain /> }

@@ -35,19 +35,19 @@ export const Choosing = story("選項", {
 })
 export const Success = story("成功", {
   name: "葛雷",
-  result: { kind: "success", text: "精鍊成功" },
+  result: { kind: "success", text: "精鍊成功", serial: 1 },
   line: "成了，拿好。",
   onAdvance,
 })
 export const Failure = story("失敗（晃一次）", {
   name: "葛雷",
-  result: { kind: "failure", text: "精鍊失敗" },
+  result: { kind: "failure", text: "精鍊失敗", serial: 1 },
   line: "唔，石頭碎了。",
   onAdvance,
 })
 export const Warning = story("提醒", {
   name: "葛雷",
-  result: { kind: "warning", text: "魔石可能會碎" },
+  result: { kind: "warning", text: "魔石可能會碎", serial: 1 },
   line: "拆下來的石頭\n大多保不住，要拆嗎？",
   onAdvance,
 })

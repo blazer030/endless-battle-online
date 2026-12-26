@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { expect, test, vi } from "vitest"
 import { TalkLayer } from "./TalkLayer"
 
@@ -19,4 +21,33 @@ test("TalkLayer_WhileOpen_BlocksTheControlsBehindIt", () => {
 
   expect(isBlocked("合成")).toBe(false)
   expect(isBlocked("繼續")).toBe(true)
+})
+
+// 規格 Two failures in a row：前層一直開著，再試一次還是失敗
+test("TalkLayer_FailingTwiceInARow_ShakesForEachFailure", async () => {
+  const Refining = () => {
+    const [failures, setFailures] = useState(1)
+    return (
+      <TalkLayer
+        open
+        name="葛雷"
+        result={{ kind: "failure", text: "精鍊失敗", serial: failures }}
+        line="唔，石頭碎了。"
+        options={[{ label: "再精鍊", onSelect: () => setFailures((count) => count + 1) }]}
+      >
+        <p>面板</p>
+      </TalkLayer>
+    )
+  }
+  const { container } = render(<Refining />)
+  const shake = () => container.querySelector("[data-shaking]")?.getAttribute("data-shaking")
+  const seen = [shake()]
+  for (let count = 0; count < 2; count++) {
+    await userEvent.click(screen.getByRole("button", { name: "再精鍊" }))
+    seen.push(shake())
+  }
+
+  expect(seen).not.toContain(undefined)
+  expect(seen[1]).not.toBe(seen[0])
+  expect(seen[2]).not.toBe(seen[1])
 })

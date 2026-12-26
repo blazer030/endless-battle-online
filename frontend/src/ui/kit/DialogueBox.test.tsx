@@ -50,7 +50,7 @@ test("DialogueBox_WithAFailure_ShowsItAboveTheLineAndShakes", () => {
   const { container } = render(
     <DialogueBox
       name="葛雷"
-      result={{ kind: "failure", text: "精鍊失敗" }}
+      result={{ kind: "failure", text: "精鍊失敗", serial: 1 }}
       line="唔，石頭碎了。"
       onAdvance={vi.fn()}
     />,
@@ -70,7 +70,7 @@ test("DialogueBox_WithReducedMotion_ShowsTheFailureWithoutShaking", () => {
   const { container } = render(
     <DialogueBox
       name="葛雷"
-      result={{ kind: "failure", text: "精鍊失敗" }}
+      result={{ kind: "failure", text: "精鍊失敗", serial: 1 }}
       line="唔，石頭碎了。"
       onAdvance={vi.fn()}
     />,
@@ -85,7 +85,7 @@ test("DialogueBox_WithASuccess_DoesNotShake", () => {
   const { container } = render(
     <DialogueBox
       name="葛雷"
-      result={{ kind: "success", text: "精鍊成功" }}
+      result={{ kind: "success", text: "精鍊成功", serial: 1 }}
       line="成了，拿好。"
       onAdvance={vi.fn()}
     />,
@@ -96,4 +96,26 @@ test("DialogueBox_WithASuccess_DoesNotShake", () => {
     "success",
   )
   expect(container.querySelector("[data-shaking]")).toBeNull()
+})
+
+// 換一次晃動，標記的值就換，CSS 動畫才會重新開始
+test("DialogueBox_WithAnotherFailure_ShakesAgainButNotOnARerender", () => {
+  const failed = (serial: number) => (
+    <DialogueBox
+      name="葛雷"
+      result={{ kind: "failure", text: "精鍊失敗", serial }}
+      line="唔，石頭碎了。"
+      onAdvance={vi.fn()}
+    />
+  )
+  const { container, rerender } = render(failed(1))
+  const shake = () => container.querySelector("[data-shaking]")?.getAttribute("data-shaking")
+  const first = shake()
+
+  rerender(failed(1))
+  expect(shake()).toBe(first)
+
+  rerender(failed(3))
+  expect(shake()).toBeDefined()
+  expect(shake()).not.toBe(first)
 })
