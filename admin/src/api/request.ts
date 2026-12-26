@@ -19,10 +19,22 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const body: unknown = text === "" ? undefined : JSON.parse(text)
   if (!response.ok) {
     throw new AdminApiError(
-      `${init?.method ?? "GET"} ${url} 失敗：${response.status}`,
+      invalidDraftMessage(body) ?? `${init?.method ?? "GET"} ${url} 失敗：${response.status}`,
       response.status,
       body,
     )
   }
   return body as T
+}
+
+// 草稿讀不成紀錄（409 invalidDraft）時，用回應帶的訊息當錯誤訊息；其他回應是 null
+function invalidDraftMessage(body: unknown): string | null {
+  return typeof body === "object" &&
+    body !== null &&
+    "reason" in body &&
+    body.reason === "invalidDraft" &&
+    "error" in body &&
+    typeof body.error === "string"
+    ? body.error
+    : null
 }
