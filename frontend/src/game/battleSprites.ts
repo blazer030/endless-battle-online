@@ -14,7 +14,7 @@ export type SpriteSheet = {
   readonly frameReach: readonly FrameReach[]
 }
 
-// 站位（舞台寬 390）與縮放：全部同一個縮放，不依格高縮放
+// 站位（舞台寬 390）與縮放：主角與怪物都是同一個縮放，不依格高縮放
 export const StageWidth = 390
 export const SpriteScale = 0.5
 export const HeroStandingX = 104
@@ -28,20 +28,25 @@ const SkillNameHeight = 150
 const SkillNameHeadGap = 22
 
 // 一格在舞台上的框：格中線對站位、腳底那一列對地面線
-export const frameBox = (sheet: SpriteSheet, standingX: number, groundLine: number) => {
-  const width = sheet.cellWidth * SpriteScale
+export const frameBox = (
+  sheet: SpriteSheet,
+  standingX: number,
+  groundLine: number,
+  scale = SpriteScale,
+) => {
+  const width = sheet.cellWidth * scale
   return {
     left: standingX - width / 2,
-    top: groundLine - sheet.cellHeight * sheet.anchorY * SpriteScale,
+    top: groundLine - sheet.cellHeight * sheet.anchorY * scale,
     width,
-    height: sheet.cellHeight * SpriteScale,
+    height: sheet.cellHeight * scale,
   }
 }
 
 // 這一格在整張圖裡的位移（background-position）；加 0 免得出現 -0
-export const frameOffset = (sheet: SpriteSheet, frame: number) => ({
-  x: 0 - (frame % sheet.columns) * sheet.cellWidth * SpriteScale,
-  y: 0 - Math.floor(frame / sheet.columns) * sheet.cellHeight * SpriteScale,
+export const frameOffset = (sheet: SpriteSheet, frame: number, scale = SpriteScale) => ({
+  x: 0 - (frame % sheet.columns) * sheet.cellWidth * scale,
+  y: 0 - Math.floor(frame / sheet.columns) * sheet.cellHeight * scale,
 })
 
 // 圖再寬也站在同一個地方（才不會離主角太近），超出舞台右緣的部分由冒險頁裁掉；名牌跟著站位。

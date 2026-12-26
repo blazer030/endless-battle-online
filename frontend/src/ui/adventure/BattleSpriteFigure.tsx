@@ -10,19 +10,20 @@ const pixels = (value: number) => `${value}px`
 type Props = {
   sprite: LoadingSprite
   label: string
+  scale?: number
   // 這一刻的樣子，time 是 performance.now()
   poseAt: (sheet: SpriteSheet, time: number) => Pose
 }
 
 // 一張戰鬥圖的一格，外層把腳底中線放在站位；每一幀問姿勢，直接寫行內樣式。圖載入完才畫
-export const BattleSpriteFigure = ({ sprite, label, poseAt }: Props) => {
+export const BattleSpriteFigure = ({ sprite, label, scale = SpriteScale, poseAt }: Props) => {
   const { sheet, loaded, onLoad, onError } = sprite
   const figure = useRef<HTMLDivElement>(null)
   const whitening = useRef<HTMLDivElement>(null)
   useEachFrame((now) => {
     if (figure.current === null || whitening.current === null) return
     const pose = poseAt(sheet, now)
-    const offset = frameOffset(sheet, pose.frame)
+    const offset = frameOffset(sheet, pose.frame, scale)
     const position = `${pixels(offset.x)} ${pixels(offset.y)}`
     figure.current.dataset.frame = String(pose.frame)
     figure.current.style.backgroundPosition = position
@@ -31,11 +32,11 @@ export const BattleSpriteFigure = ({ sprite, label, poseAt }: Props) => {
     whitening.current.style.backgroundPosition = position
     whitening.current.style.opacity = String(pose.flash * HitFlashStrength)
   }, loaded)
-  const box = frameBox(sheet, 0, 0)
+  const box = frameBox(sheet, 0, 0, scale)
   const picture = {
     backgroundImage: `url("${sheet.url}")`,
-    backgroundSize: `${pixels(sheet.columns * sheet.cellWidth * SpriteScale)} ${pixels(
-      Math.ceil(sheet.frames / sheet.columns) * sheet.cellHeight * SpriteScale,
+    backgroundSize: `${pixels(sheet.columns * sheet.cellWidth * scale)} ${pixels(
+      Math.ceil(sheet.frames / sheet.columns) * sheet.cellHeight * scale,
     )}`,
   }
   return (
