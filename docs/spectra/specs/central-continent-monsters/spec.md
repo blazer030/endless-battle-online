@@ -75,553 +75,101 @@ The numbers are the `monster-<n>` ids: 1, 2, 3, 4, 5, 6, 9, 11, 14, 15, 16, 17, 
 ---
 ### Requirement: Level 1 values of the central continent monsters
 
-Each of the 43 monsters SHALL have the level 1 values of the table below. A column marked "—" SHALL NOT be written in the monster record, so that value is derived from the monster's stats by the default weights. `stability` and `armorPenetration` SHALL NOT be written for any of them. A monster whose physical damage is at least its magic damage attacks physically, and the others attack mostly with magic, by the existing rule; the table relies on that rule and adds no field.
+Each of the 43 monsters SHALL have the level 1 values of the table below. They SHALL be derived by the rule of `monster-baseline` — a kind, an attack side, a role and a rank chosen for each monster, with the same multipliers and the same factors 1.04 for health points, 1.06 for damage and 1.17 for armour — from one level 1 baseline per place, given in the baseline example. Each of these baselines SHALL be higher than that of the place before it, and no number of the baseline of 13 水晶之間 SHALL be above that of 2 試鍊洞窟. No monster of the 43 SHALL have the same value in all four stats. A column marked "—" SHALL NOT be written in the monster record, so that value is derived from the monster's stats by the default weights. `evasion` and `armorPenetration` SHALL NOT be written for any of them. A monster whose physical damage is at least its magic damage attacks physically, and the others attack mostly with magic, by the existing rule; the table relies on that rule and adds no field.
 
 #### Scenario: Level 1 values
 
 - **WHEN** the official content is loaded
 - **THEN** every one of the 43 monster records has exactly the values of its row
 
+##### Example: baselines
+
+| Place | Health points | Damage | Armour | Stat |
+| --- | --- | --- | --- | --- |
+| 1 中央平原 | 34.7 | 12.2 | 4.1 | 9.1 |
+| 3 黑暗沼澤 | 56.0 | 15.8 | 6.3 | 13.75 |
+| 7 王者之路 | 72.7 | 20.9 | 8.3 | 16.02 |
+| 13 水晶之間 | 76.0 | 21.11 | 10.83 | 17.0 |
+
 ##### Example: values
 
-HP = `healthPoints`, SP = `manaPoints`, PD = `physicalDamage`, MD = `magicDamage`, PA = `physicalArmor`, MA = `magicArmor`, STR/INT/AGI/SPI = `strength`/`intelligence`/`agility`/`spirit`, EVA = `evasion`, PCRIT = `physicalCritical`, Rate = `encounterRate`, EXP = `experience`.
+HP = `healthPoints`, SP = `manaPoints`, PD = `physicalDamage`, MD = `magicDamage`, PA = `physicalArmor`, MA = `magicArmor`, STR/INT/AGI/SPI = `strength`/`intelligence`/`agility`/`spirit`, HIT = `hit`, PCRIT = `physicalCritical`, MCRIT = `magicCritical`, STAB = `stability`, Rate = `encounterRate`, EXP = `experience`, Money = `money`.
 
-| Id | Name | HP | SP | PD | MD | PA | MA | STR | INT | AGI | SPI | EVA | PCRIT | Rate | EXP | Money |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `monster-1001` | 香茅史萊姆 | 26 | 20 | 8 | 4 | 2 | 2 | 8 | 6 | 6 | 8 | — | — | 0 | 14 | 3 |
-| `monster-1002` | 草帽菇 | 48 | 20 | 8 | 4 | 4 | 4 | 10 | 8 | 7 | 10 | — | — | 0 | 21 | 5 |
-| `monster-1003` | 綠風蜂 | 19 | 20 | 11 | 6 | 2 | 2 | 7 | 7 | 13 | 8 | 22 | — | 0 | 21 | 5 |
-| `monster-1004` | 草原飛兔 | 29 | 20 | 11 | 6 | 3 | 3 | 9 | 8 | 17 | 9 | 13 | 10 | 0 | 23 | 5 |
-| `monster-1005` | 草地哥布林 | 34 | 20 | 15 | 8 | 4 | 3 | 11 | 7 | 10 | 8 | — | — | 0 | 25 | 6 |
-| `monster-1006` | 泥蟾 | 51 | 40 | 6 | 11 | 4 | 5 | 10 | 10 | 6 | 11 | — | — | 0 | 26 | 6 |
-| `monster-1007` | 白沙蟹 | 34 | 20 | 12 | 6 | 12 | 2 | 12 | 6 | 8 | 7 | — | — | 0 | 26 | 6 |
-| `monster-1008` | 淺灣水妖 | 24 | 20 | 8 | 16 | 3 | 5 | 7 | 13 | 10 | 11 | — | — | 0 | 26 | 6 |
-| `monster-1009` | 洞穴棕熊 | 58 | 20 | 17 | 9 | 5 | 3 | 15 | 6 | 6 | 9 | — | — | 0 | 37 | 8 |
-| `monster-1010` | 眠洞幽影 | 24 | 20 | 7 | 13 | 12 | 2 | 10 | 12 | 10 | 8 | — | — | 0 | 28 | 6 |
-| `monster-1011` | 謎語貓 | 41 | 50 | 4 | 7 | 4 | 4 | 10 | 12 | 15 | 12 | 35 | — | 85 | 92 | 20 |
-| `monster-1012` | 沼地毒蝠 | 38 | 50 | 14 | 7 | 4 | 4 | 11 | 10 | 21 | 11 | — | — | 0 | 43 | 11 |
-| `monster-1013` | 泥沼蛇女 | 52 | 50 | 10 | 19 | 4 | 6 | 11 | 18 | 14 | 15 | — | — | 0 | 47 | 12 |
-| `monster-1014` | 腐藤南瓜 | 93 | 50 | 10 | 5 | 6 | 6 | 15 | 11 | 8 | 20 | — | — | 0 | 47 | 12 |
-| `monster-1015` | 沼原餓狼 | 52 | 30 | 16 | 8 | 4 | 4 | 14 | 8 | 20 | 11 | — | 31 | 0 | 49 | 13 |
-| `monster-1016` | 腐葉甲蟲 | 58 | 30 | 14 | 7 | 15 | 4 | 18 | 8 | 10 | 13 | — | — | 0 | 47 | 12 |
-| `monster-1017` | 祭壇火靈 | 35 | 30 | 12 | 24 | 3 | 6 | 10 | 21 | 15 | 14 | — | — | 0 | 49 | 13 |
-| `monster-1018` | 祭火巫徒 | 58 | 50 | 8 | 15 | 5 | 6 | 13 | 17 | 14 | 15 | — | — | 0 | 49 | 13 |
-| `monster-1019` | 沼霧精 | 46 | 30 | 8 | 15 | 4 | 6 | 11 | 15 | 18 | 15 | 31 | — | 0 | 49 | 13 |
-| `monster-1020` | 墳場鏡妖 | 58 | 30 | 8 | 15 | 2 | 18 | 10 | 17 | 13 | 21 | — | — | 0 | 49 | 13 |
-| `monster-1021` | 鏽釜骷髏兵 | 70 | 30 | 16 | 8 | 15 | 4 | 18 | 7 | 8 | 11 | — | — | 0 | 52 | 13 |
-| `monster-1022` | 盜墓者 | 93 | 60 | 18 | 9 | 6 | 5 | 15 | 13 | 28 | 14 | 21 | 36 | 85 | 172 | 44 |
-| `monster-1023` | 見習劍士 | 65 | 60 | 19 | 10 | 9 | 5 | 16 | 13 | 16 | 14 | — | — | 0 | 64 | 21 |
-| `monster-1024` | 石道衛兵 | 72 | 40 | 17 | 9 | 21 | 5 | 21 | 10 | 11 | 14 | — | — | 0 | 67 | 22 |
-| `monster-1025` | 幼火蜥 | 59 | 40 | 28 | 14 | 3 | 4 | 16 | 11 | 18 | 13 | — | — | 0 | 67 | 22 |
-| `monster-1026` | 棧橋遊魂 | 42 | 40 | 11 | 21 | 6 | 7 | 11 | 18 | 21 | 18 | 35 | — | 0 | 67 | 22 |
-| `monster-1027` | 落魄貴族亡靈 | 62 | 60 | 12 | 24 | 7 | 8 | 13 | 21 | 14 | 19 | — | — | 0 | 70 | 23 |
-| `monster-1028` | 塔底石像 | 124 | 40 | 12 | 6 | 18 | 12 | 24 | 8 | 8 | 19 | — | — | 0 | 79 | 26 |
-| `monster-1029` | 高塔刺客 | 42 | 40 | 22 | 11 | 6 | 5 | 14 | 11 | 24 | 13 | — | 42 | 0 | 70 | 23 |
-| `monster-1030` | 塔樓鬥士 | 72 | 40 | 26 | 13 | 9 | 5 | 32 | 10 | 16 | 13 | — | — | 0 | 76 | 25 |
-| `monster-1031` | 熔岩蟲 | 104 | 60 | 9 | 17 | 9 | 7 | 19 | 16 | 10 | 18 | — | — | 0 | 73 | 24 |
-| `monster-1032` | 灰翼墮者 | 85 | 40 | 12 | 23 | 11 | 9 | 19 | 21 | 19 | 19 | — | — | 0 | 98 | 32 |
-| `monster-1033` | 熔岩幼龍 | 150 | 90 | 13 | 26 | 12 | 10 | 22 | 22 | 14 | 21 | — | — | 85 | 305 | 100 |
-| `monster-1034` | 幻影兵 | 48 | 50 | 20 | 10 | 5 | 8 | 13 | 13 | 21 | 16 | 35 | — | 0 | 78 | 32 |
-| `monster-1035` | 晶霜石人 | 111 | 50 | 17 | 9 | 18 | 10 | 22 | 10 | 10 | 18 | — | — | 0 | 85 | 35 |
-| `monster-1036` | 步道幽靈 | 59 | 50 | 11 | 21 | 21 | 3 | 14 | 19 | 18 | 14 | — | — | 0 | 78 | 32 |
-| `monster-1037` | 鏡面妖 | 74 | 50 | 10 | 20 | 5 | 24 | 13 | 19 | 16 | 22 | — | — | 0 | 85 | 35 |
-| `monster-1038` | 水池晶精 | 74 | 70 | 10 | 19 | 6 | 10 | 14 | 18 | 16 | 19 | — | — | 0 | 81 | 33 |
-| `monster-1039` | 藍晶魔石 | 67 | 50 | 15 | 29 | 7 | 11 | 13 | 38 | 6 | 19 | — | — | 0 | 96 | 39 |
-| `monster-1040` | 晶甲騎士 | 96 | 50 | 24 | 12 | 13 | 11 | 21 | 11 | 14 | 18 | — | — | 0 | 104 | 42 |
-| `monster-1041` | 礦脈晶蟲 | 74 | 70 | 18 | 9 | 18 | 7 | 19 | 10 | 13 | 14 | — | — | 0 | 85 | 35 |
-| `monster-1042` | 晶核人偶 | 81 | 50 | 11 | 22 | 7 | 11 | 16 | 19 | 14 | 42 | — | — | 0 | 93 | 38 |
-| `monster-1043` | 水晶王 | 192 | 100 | 13 | 25 | 14 | 16 | 24 | 24 | 18 | 26 | — | — | 85 | 444 | 180 |
+| Id | Name | HP | SP | PD | MD | PA | MA | STR | INT | AGI | SPI | HIT | PCRIT | MCRIT | STAB | Rate | EXP | Money |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `monster-1001` | 香茅史萊姆 | 32 | 20 | 11 | 5.5 | 4.8 | 7.8 | 6.4 | 12.7 | 9.1 | 11.5 | — | — | — | — | 0 | 18 | 3 |
+| `monster-1002` | 草帽菇 | 63 | 20 | 11.6 | 5.8 | 4.8 | 4.3 | 9.1 | 8.2 | 3.2 | 11.8 | — | — | — | — | 0 | 29 | 5 |
+| `monster-1003` | 綠風蜂 | 32 | 20 | 12.9 | 6.5 | 4.3 | 4.3 | 10.9 | 6.4 | 13.1 | 8.2 | — | — | — | — | 0 | 30 | 5 |
+| `monster-1004` | 草原飛兔 | 36 | 20 | 12.9 | 6.5 | 3.7 | 3.7 | 10.9 | 6.4 | 12 | 8.2 | 14 | 14 | — | — | 0 | 28 | 5 |
+| `monster-1005` | 草地哥布林 | 31 | 20 | 14.9 | 7.4 | 4.8 | 4.8 | 11.5 | 8.2 | 9.1 | 9.1 | — | — | — | — | 0 | 24 | 6 |
+| `monster-1006` | 泥蟾 | 49 | 40 | 5.8 | 11.6 | 4.3 | 4.3 | 10.9 | 6.4 | 7.6 | 8.2 | — | — | — | — | 0 | 26 | 6 |
+| `monster-1007` | 白沙蟹 | 36 | 20 | 11 | 5.5 | 5.4 | 5.4 | 10.9 | 6.4 | 10.9 | 9.4 | — | — | — | — | 0 | 26 | 6 |
+| `monster-1008` | 淺灣水妖 | 28 | 20 | 7.4 | 14.9 | 4.3 | 5.8 | 8.2 | 13.6 | 9.1 | 11.8 | — | — | — | — | 0 | 27 | 6 |
+| `monster-1009` | 洞穴棕熊 | 52 | 20 | 13.2 | 6.6 | 5.2 | 5.2 | 15.1 | 7.6 | 11.8 | 9.8 | — | — | — | — | 0 | 33 | 10 |
+| `monster-1010` | 眠洞幽影 | 24 | 20 | 6.5 | 12.9 | 3.8 | 5.8 | 5.5 | 10.9 | 15.3 | 10.9 | — | — | — | — | 0 | 28 | 6 |
+| `monster-1011` | 謎語貓 | 93 | 50 | 8.4 | 16.8 | 5.6 | 5.6 | 14.2 | 8.3 | 17 | 10.6 | — | — | — | — | 85 | 215 | 20 |
+| `monster-1012` | 沼地毒蝠 | 52 | 50 | 16.7 | 8.4 | 6.6 | 6.6 | 16.5 | 9.6 | 19.8 | 12.4 | — | — | — | — | 0 | 55 | 11 |
+| `monster-1013` | 泥沼蛇女 | 45 | 50 | 9.6 | 19.3 | 6.6 | 8.8 | 12.4 | 20.6 | 13.8 | 17.9 | — | — | — | — | 0 | 44 | 12 |
+| `monster-1014` | 腐藤南瓜 | 102 | 50 | 15.1 | 7.5 | 7.4 | 6.6 | 13.8 | 12.4 | 4.8 | 17.9 | — | — | — | — | 0 | 60 | 12 |
+| `monster-1015` | 沼原餓狼 | 58 | 30 | 16.7 | 8.4 | 5.6 | 5.6 | 16.5 | 9.6 | 18.2 | 12.4 | 22 | 22 | — | — | 0 | 53 | 13 |
+| `monster-1016` | 腐葉甲蟲 | 58 | 30 | 14.2 | 7.1 | 8.3 | 8.3 | 16.5 | 9.6 | 16.5 | 14.2 | — | — | — | — | 0 | 47 | 12 |
+| `monster-1017` | 祭壇火靈 | 52 | 30 | 10.9 | 21.8 | 4.1 | 6.7 | 9.6 | 23.1 | 13.8 | 12.1 | — | — | — | 50 | 0 | 57 | 13 |
+| `monster-1018` | 祭火巫徒 | 58 | 50 | 8.4 | 16.7 | 6.3 | 6.3 | 12.4 | 15.1 | 15.1 | 13.8 | 18 | — | 18 | — | 0 | 52 | 13 |
+| `monster-1019` | 沼霧精 | 47 | 30 | 8.4 | 16.7 | 5.9 | 9.6 | 9.6 | 19.3 | 16.5 | 15.1 | — | — | — | — | 0 | 52 | 13 |
+| `monster-1020` | 墳場鏡妖 | 44 | 30 | 7.1 | 14.2 | 7.4 | 11.1 | 8.3 | 16.5 | 19.3 | 19 | — | — | — | — | 0 | 42 | 13 |
+| `monster-1021` | 鏽釜骷髏兵 | 101 | 30 | 17.1 | 8.5 | 8.8 | 7.1 | 19 | 13.2 | 10.4 | 21.5 | — | — | — | — | 0 | 70 | 17 |
+| `monster-1022` | 盜墓者 | 167 | 60 | 21.8 | 10.9 | 8.1 | 8.1 | 19.7 | 16.1 | 19.7 | 17.9 | 24 | 24 | — | — | 85 | 254 | 44 |
+| `monster-1023` | 見習劍士 | 64 | 60 | 25.5 | 12.7 | 9.7 | 9.7 | 20.3 | 14.4 | 16 | 16 | — | — | — | — | 0 | 74 | 21 |
+| `monster-1024` | 石道衛兵 | 76 | 40 | 18.8 | 9.4 | 12.1 | 12.1 | 17.6 | 14.4 | 16 | 18.4 | — | — | — | — | 0 | 72 | 22 |
+| `monster-1025` | 幼火蜥 | 76 | 40 | 28.8 | 14.4 | 6.1 | 6.1 | 23.1 | 11.2 | 19.2 | 11.5 | — | — | — | 50 | 0 | 77 | 22 |
+| `monster-1026` | 棧橋遊魂 | 51 | 40 | 11.1 | 22.2 | 7.8 | 11.7 | 9.6 | 19.2 | 26.9 | 19.2 | — | — | — | — | 0 | 76 | 22 |
+| `monster-1027` | 落魄貴族亡靈 | 91 | 60 | 9.4 | 18.8 | 12.1 | 9.7 | 16 | 12.8 | 11.2 | 23.9 | — | — | — | — | 0 | 75 | 23 |
+| `monster-1028` | 塔底石像 | 112 | 40 | 19.9 | 10 | 14.6 | 6.8 | 20.8 | 9.6 | 6.7 | 11.2 | — | — | — | — | 0 | 97 | 26 |
+| `monster-1029` | 高塔刺客 | 76 | 40 | 22.2 | 11.1 | 8.3 | 8.3 | 17.6 | 14.4 | 17.6 | 16 | 21 | 21 | — | — | 0 | 95 | 23 |
+| `monster-1030` | 塔樓鬥士 | 91 | 40 | 18.8 | 9.4 | 9.7 | 9.7 | 20.3 | 14.4 | 14.4 | 16 | — | — | — | — | 0 | 73 | 25 |
+| `monster-1031` | 熔岩蟲 | 102 | 60 | 10 | 19.9 | 8.7 | 8.7 | 19.2 | 11.2 | 13.5 | 14.4 | — | — | — | — | 0 | 78 | 24 |
+| `monster-1032` | 灰翼墮者 | 69 | 40 | 15.3 | 30.6 | 10.5 | 14 | 17.3 | 28.7 | 19.2 | 25 | — | — | — | — | 0 | 110 | 42 |
+| `monster-1033` | 熔岩幼龍 | 221 | 90 | 16.6 | 33.1 | 15.1 | 13.9 | 27.1 | 26.3 | 16.7 | 20.8 | — | — | — | — | 85 | 418 | 100 |
+| `monster-1034` | 幻影兵 | 53 | 50 | 22.4 | 11.2 | 10.1 | 15.2 | 10.2 | 20.4 | 28.6 | 20.4 | — | — | — | — | 0 | 87 | 32 |
+| `monster-1035` | 晶霜石人 | 117 | 50 | 20.1 | 10.1 | 19 | 8.9 | 22.1 | 10.2 | 7.1 | 11.9 | — | — | — | — | 0 | 95 | 35 |
+| `monster-1036` | 步道幽靈 | 59 | 50 | 9.5 | 19 | 12.7 | 19 | 10.2 | 20.4 | 23.8 | 23.5 | — | — | — | — | 0 | 74 | 32 |
+| `monster-1037` | 鏡面妖 | 59 | 50 | 11.2 | 22.4 | 8.6 | 12.9 | 10.2 | 20.4 | 26.2 | 20.4 | 31 | — | 24 | — | 0 | 80 | 35 |
+| `monster-1038` | 水池晶精 | 60 | 70 | 12.9 | 25.7 | 10.1 | 16.5 | 11.9 | 27.4 | 17 | 18.7 | — | — | — | — | 0 | 85 | 33 |
+| `monster-1039` | 藍晶魔石 | 71 | 50 | 14.5 | 29.1 | 7.1 | 11.5 | 11.9 | 28.6 | 17 | 15 | — | — | — | 50 | 0 | 99 | 39 |
+| `monster-1040` | 晶甲騎士 | 114 | 50 | 22.8 | 11.4 | 15.2 | 15.2 | 25.8 | 18.4 | 18.4 | 20.4 | — | — | — | — | 0 | 120 | 55 |
+| `monster-1041` | 礦脈晶蟲 | 79 | 70 | 19 | 9.5 | 14.3 | 14.3 | 20.4 | 11.9 | 20.4 | 17.6 | — | — | — | — | 0 | 90 | 35 |
+| `monster-1042` | 晶核人偶 | 87 | 50 | 9.5 | 19 | 23.8 | 11.1 | 22.1 | 10.2 | 10.2 | 13.7 | — | — | — | — | 0 | 90 | 38 |
+| `monster-1043` | 水晶王 | 336 | 100 | 13.1 | 26.2 | 24.7 | 11.5 | 28.7 | 13.3 | 9.3 | 15.5 | — | — | — | — | 85 | 601 | 180 |
+
+#### Scenario: No monster has four equal stats
+
+- **WHEN** the official content is loaded
+- **THEN** no monster from `monster-1001` to `monster-1043` has the same value in strength, intelligence, agility and spirit
 
 #### Scenario: Values grow with the level
 
-- **GIVEN** `monster-1009` 洞穴棕熊 with 58 HP and 37 experience at level 1
+- **GIVEN** `monster-1009` 洞穴棕熊 with 52 HP and 33 experience at level 1
 - **WHEN** it is met at level 5
 - **THEN** its HP and experience are the level 1 values multiplied by 1.05 to the power of 4 by the existing level rule, with no rule specific to these monsters
 
 
 <!-- @trace
-source: central-continent-monsters
-updated: 2026-12-23
+source: monster-traits
+updated: 2026-12-26
 code:
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
-  - backend/content/monster-skills.json
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - admin/src/content/world/WorldConverter.ts
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/assets/placeholders/job-icons.svg
-  - backend/EndlessBattle.Tests/Infrastructure/PetRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
-  - frontend/src/game/battleEvents.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CastAmplifyTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Domain/Pets/PetCare.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterLandingTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SilenceChanceBonusTests.cs
-  - frontend/src/assets/adventure/star-lock.webp
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - docs/art/prompts/demo/MonsterCodexTrial.md
-  - backend/EndlessBattle.Tests/Content/CentralContinentOldDrops.json
-  - frontend/src/ui/character/JobRowButton.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/adventure/AdventureMap.css
-  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetConditionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsForMonstersTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
-  - admin/src/content/skills/skillLabels.ts
-  - frontend/src/ui/adventure/renderAdventure.tsx
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MageExistingPartsTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
-  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/content/encounters.json
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - frontend/src/game/companions.ts
-  - admin/src/content/shared/elements.ts
-  - tools/assets/src/process.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetEntryChanceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/ui/companions/StablePage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsForMonstersTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterExistingPartsTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Content/MageSkillsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ShortenCooldownTests.cs
-  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillsBattleTests.cs
-  - frontend/src/render/contentAssets.ts
-  - admin/src/content/world/testData.ts
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanJobTests.cs
-  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsScopeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetRestoreTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Content/TamerSkillScenarioTests.cs
-  - backend/content/missions.json
-  - backend/EndlessBattle.Domain/World/AreaKeys.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
-  - admin/src/content/encounters/EncounterVo.ts
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
-  - admin/src/content/shared/DropList.tsx
-  - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Tests/Content/HexerJobTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
-  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
-  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStar.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Domain/World/PlaceMove.cs
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsBesideOthersTests.cs
-  - frontend/src/ui/adventure/AreaStarCapsule.css
-  - backend/EndlessBattle.Domain/Pets/PetRules.cs
-  - backend/EndlessBattle.Domain/Pets/PetEntryChance.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
-  - frontend/src/api/schema.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingRoundsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/db/ddl/V000000043__add_character_area_stars.sql
-  - admin/src/content/shared/drops.ts
-  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
-  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
-  - admin/src/content/skills/SkillConditionCostFields.tsx
-  - backend/EndlessBattle.Tests/Content/AssassinSkillsTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Domain/Pets/PetBonuses.cs
-  - backend/EndlessBattle.Tests/TestContent/world.json
-  - backend/balance-baseline/report.json
-  - frontend/src/assets/adventure/star-next.webp
-  - frontend/src/ui/create/CreateScreen.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyConditionTests.cs
-  - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StackingStatChangeTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/TamerReviveBattleTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPremiseTests.cs
-  - admin/src/content/items/itemFormValues.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetAbilitiesTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
-  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/FighterPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetBonusesTests.cs
-  - docs/art/prompts/demo/SkillIcons.md
-  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetAssistTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
-  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
-  - admin/src/content/world/WorldVo.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - tools/assets/src/missing.ts
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/BardPartsBothSidesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
-  - frontend/src/ui/adventure/AreaStarCapsule.tsx
-  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/StarWorld.cs
-  - admin/src/content/encounters/EncounterListPage.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
-  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreOverTimeTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
-  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsBattleTests.cs
-  - admin/src/report/compare.ts
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/create/JobBook.css
-  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyRestoreTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPremiseTests.cs
-  - admin/src/content/encounters/testData.ts
-  - admin/src/content/world/PlaceListPage.tsx
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - backend/EndlessBattle.Tests/Content/MinstrelSkillsTests.cs
-  - frontend/src/game/missions.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/adventure/star-off.webp
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
-  - backend/content/job-skills.json
-  - backend/db/dml/V000000040__remove_old_poison_skill.sql
-  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
-  - backend/content/world.json
-  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStars.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - docs/art/prompts/demo/JobIcons.md
-  - backend/db/ddl/V000000042__drop_character_area_passes.sql
-  - frontend/src/ui/companions/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/HitPointsShareMultiplierTests.cs
-  - frontend/src/game/world.ts
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RestoreLowHitPointsTests.cs
-  - docs/art/prompts/demo/MonsterCentral.md
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
-  - backend/EndlessBattle.Tests/Content/FighterSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - admin/src/content/encounters/EncounterConverter.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - admin/src/content/world/AreaListPage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
-  - backend/EndlessBattle.Tests/Support/ElementRolls.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetStatChangeTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/jobPages.ts
-  - admin/src/content/items/ItemConverter.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - frontend/src/ui/adventure/LiberationSlip.css
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Tests/Domain/Battle/RandomElementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DirgePartsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Content/HexerSkillsBattleTests.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - frontend/src/game/honour.ts
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
-  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/worldData.ts
-  - CLAUDE.md
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryRateTests.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - frontend/src/ui/create/JobBook.tsx
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - frontend/src/ui/create/CreateScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/PetEntryEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageToSkillPointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillPointsBelowConditionTests.cs
-  - backend/EndlessBattle.Tests/Content/CompanionTableTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsBesideOthersTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
-  - frontend/src/game/jobTexts.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
-  - frontend/src/ui/adventure/AdventureScreen.css
-  - tools/assets/src/preview.ts
-  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/OwnSideTests.cs
-  - backend/EndlessBattle.Domain/Pets/CarriedPet.cs
-  - frontend/src/api/companionData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleArmorSubstitutionTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialLiberationContentTests.cs
-  - backend/EndlessBattle.Domain/World/LiberationMission.cs
-  - frontend/src/game/pets.ts
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - docs/art/README.md
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - backend/EndlessBattle.Tests/Content/ElementalSwordsmanSkillsTests.cs
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/HexerPartsBesideOthersTests.cs
-  - backend/EndlessBattle.Domain/Pets/PetAbilities.cs
-  - backend/EndlessBattle.Domain/Pets/Pet.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
-  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/TamerPartsEdgeTests.cs
-  - frontend/src/assets/adventure/star-on.webp
-  - docs/art/prompts/demo/BattleGeminiToCodex.md
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/useAdventureLoop.ts
-  - README.md
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Domain/World/Recommendation.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - docs/art/prompts/demo/MonsterRest.md
-  - frontend/src/ui/town/TownScreen.tsx
-  - admin/src/content/world/AreaStarFields.tsx
-  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
-  - backend/EndlessBattle.Tests/Content/TierTwoTamerContentTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PriestExistingPartsTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Content/PriestSkillsTests.cs
-  - backend/EndlessBattle.Domain/World/MonsterPool.cs
-  - backend/EndlessBattle.Domain/World/EncounterRow.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/PetReviveSettlementTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - frontend/src/ui/honour/testing.ts
   - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterValueFormat.cs
+  - backend/EndlessBattle.Tests/Content/CentralContinentMonstersTests.cs
   - backend/EndlessBattle.Tests/Content/CentralContinentTables.cs
-  - backend/db/ddl/V000000041__add_pet_growth_columns.sql
-  - docs/art/prompts/demo/AssetsJ.md
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
-  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WhileBuffedRestoreTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
-tests:
-  - frontend/src/api/skillData.test.ts
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - admin/src/test/skillTestPage.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/world/WorldPages.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/rebirthData.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/game/keptOfflineReport.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - tools/assets/src/missing.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/render/contentAssets.test.ts
-  - frontend/src/ui/adventure/LocationStars.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/world.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/api/worldData.test.ts
-  - tools/assets/src/cli.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - admin/src/content/encounters/EncounterPages.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/game/bagText.test.ts
-  - admin/src/content/skills/SkillConditionCost.test.tsx
-  - admin/src/report/compare.test.ts
-  - frontend/src/game/skills.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/offlineSummary.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/adventure/AreaStars.test.tsx
-  - frontend/src/game/companions.test.ts
-  - frontend/src/game/pets.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/render/portraitFigure.test.ts
-  - frontend/src/game/jobBonus.test.ts
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Content/MagicKingdomMonstersTests.cs
 -->
 
 ---
