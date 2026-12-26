@@ -41,4 +41,20 @@
     filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--color-secondary-900) 35%, transparent));
     transform: translateY(1px);
   }
+
+  /* 直接疊在場景上的字：貼邊一圈深色，外面再暈開 */
+  .kit-scene-text {
+    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--color-black) 85%, transparent))
+      drop-shadow(0 0 4px color-mix(in srgb, var(--color-black) 60%, transparent));
+  }
+
+  .kit-scene-shade {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-black) 50%, transparent) 0,
+      color-mix(in srgb, var(--color-black) 42%, transparent) 45%,
+      color-mix(in srgb, var(--color-black) 18%, transparent) 75%,
+      transparent 100%
+    );
+  }
 }
