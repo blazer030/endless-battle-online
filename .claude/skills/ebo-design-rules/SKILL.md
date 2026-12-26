@@ -104,7 +104,7 @@ description: Use when designing or reviewing an EBO screen or canvas board — c
 
 | 素材 | 工具 | 備註 |
 |---|---|---|
-| 新素材（道具、介面物件、場景、戰鬥背景） | 預設 Codex | 在空資料夾跑，否則會照描現有圖 |
+| 新素材（道具、介面物件、場景、戰鬥背景） | 預設 Codex | 在空資料夾跑，否則會照描現有圖；物件直接產透明底再跑 `cutout.py`（見 `ebo-canvas`），不用洋紅打底 |
 | 單件物件、場景也可以用 grok | `.claude/skills/ebo-canvas/scripts/gen.sh`（用法見 `ebo-canvas`） | 去背後看 `out/<名稱>.check.png` 的邊緣；grok 不能附參考圖 |
 | 同一張背景的不同時段 | Gemini（`agy`，不加 `--dangerously-skip-permissions`）附原圖，只換時間與光線 | 構圖完全相同，熱點座標才能共用 |
 

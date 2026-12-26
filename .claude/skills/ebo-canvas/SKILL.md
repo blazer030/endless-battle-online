@@ -77,7 +77,18 @@ https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布
 - **產生器**（從別的板子抽出來重排，例如 TitleFit）：`build.py` 讀 HomeJ 產出整塊板子，改的是 `build.py` 不是板子。改之前把 `build.py` 複製成 `build-v<目前畫布版本>.py`。目前版本是這個 session 上一次發布結果裡的版本號；不知道的話，改用日期命名 `build-<YYYYMMDD>.py`。
 - 替換字串要挑全檔唯一的那段；HomeJ 的 markup 縮排是 8 格，複製時連空白一起確認。
 
-## 產圖（grok，EBO 畫風）
+## 產圖
+
+**新素材預設用 Codex，直接產透明底**，不用洋紅打底：
+
+```bash
+zsh .claude/skills/ebo-character-art/scripts/codex_image.sh .design-work/raw/名稱.png 提示詞.txt 參考圖.png
+uv run -q --with pillow --with numpy --with scipy python $S/cutout.py .design-work/raw/名稱.png .design-work/out 名稱 [名稱2 …]
+```
+
+提示詞的背景句抄 `docs/art/prompts/demo/README.md`「Codex 直接產透明底」。`cutout.py` 會補滿內部的透明度、切件、做檢查圖（`out/<原圖檔名>.check.png`）；名稱給一個＝整張當一件，給多個＝由上到下、同排由左到右切，件數不合或沒有透明底就停下，重產。**檢查圖一定要看**。
+
+下面的 `gen.sh` 是 grok 用的（EBO 畫風），仍是洋紅底加去背：
 
 ```bash
 zsh $S/gen.sh 名稱 1:1 item "A single small leather coin purse tied with a cord…"
