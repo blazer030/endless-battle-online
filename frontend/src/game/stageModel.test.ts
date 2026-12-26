@@ -839,9 +839,45 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(skill({ lasting: true, heal: 30 }))).toEqual([])
     expect(stageCuesFor(skill({ triggered: true, triggerKind: "FollowUp" }))).toEqual([])
     expect(stageCuesFor(skill({ triggered: true, triggerKind: "Endured" }))).toEqual([])
-    expect(stageCuesFor(skill({ triggered: true, triggerKind: "Reflected", damage: 45 }))).toEqual(
-      [],
-    )
+  })
+
+  // 規格 adventure-screen「Battle presentation」的 Damage colours：反射一律跳白字，在出手的那一下落地時出現
+  it.each([
+    ["Monster", "Player", "hero"],
+    ["Monster", "Pet", "pet"],
+    ["Player", "Monster", "monster"],
+  ] as const)("%s 反射給 %s：白字跳在 %s", (caster, opponent, target) => {
+    for (const trueDamage of [false, true]) {
+      const reflected = skill({
+        caster,
+        opponent,
+        triggered: true,
+        triggerKind: "Reflected",
+        trueDamage,
+        damage: 45,
+      })
+
+      expect(stageCuesFor(reflected)).toEqual([
+        {
+          type: "damage",
+          delayMilliseconds: 225,
+          target,
+          lines: [line({ kind: "True", damage: 45 })],
+        },
+      ])
+    }
+  })
+
+  // 規格 adventure-screen「Pet poses」的 Guard：寵物跳出來擋技能，數字在命中時跳出
+  it("怪物技能直接打在寵物身上：命中時跳白字", () => {
+    const blast = skill({ caster: "Monster", opponent: "Pet", trueDamage: true, damage: 30 })
+
+    expect(stageCuesFor(blast)).toContainEqual({
+      type: "damage",
+      delayMilliseconds: 225,
+      target: "pet",
+      lines: [line({ kind: "True", damage: 30 })],
+    })
   })
 
   // 規格 adventure-screen：低血回復照回復的方式顯示（加回施放者的 HP），不演施展技能

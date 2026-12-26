@@ -384,13 +384,19 @@ const attackLines = (event: AttackEvent): DamageLine[] =>
       missed: !part.hit,
     }))
 
+// 反射、打在寵物身上的技能跟著出手的那一下落地，其他一播出就跳
+const trueDamageLands = (event: SkillEvent) =>
+  event.triggerKind === "Reflected" || (skillOpponent(event) === "Pet" && !event.lasting)
+    ? StrikeImpactDelayMilliseconds
+    : DamageNumberDelayMilliseconds
+
 const trueDamageCue = (event: SkillEvent): StageCue[] =>
-  event.trueDamage && event.damage > 0
+  (event.trueDamage || event.triggerKind === "Reflected") && event.damage > 0
     ? [
         {
           type: "damage",
           target: stageTarget(skillOpponent(event)),
-          delayMilliseconds: DamageNumberDelayMilliseconds,
+          delayMilliseconds: trueDamageLands(event),
           lines: [
             {
               kind: "True",
