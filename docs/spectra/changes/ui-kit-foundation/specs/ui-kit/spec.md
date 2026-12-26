@@ -1,0 +1,193 @@
+## Purpose
+
+The UI kit is the single set of interface components every redesigned screen of the game front end is built from: colour tokens, buttons, the top bar, panels, tabs, tags, sliders, the dialogue box and the talk layer, plus a showcase that lists each component in each of its states. It exists so that screens share one look and one behaviour instead of each writing its own.
+
+## ADDED Requirements
+
+### Requirement: Colour tokens
+
+The game front end SHALL define eight colour palettes named `primary`, `secondary`, `tertiary`, `grey`, `error`, `warning`, `info` and `success`, plus `black`, as tokens in `frontend/src/ui/theme.css`, with the values of the design source. Utility classes SHALL be generated only for these colours: the default colours of the utility framework SHALL NOT be available. The UI kit components SHALL take every colour from these tokens. The colour variables that existed before the UI kit SHALL stay defined with the same values.
+
+#### Scenario: A token has the value of the design source
+
+- **WHEN** the theme stylesheet is read
+- **THEN** `--color-primary-600` is `#23518f` and `--color-secondary-50` is `#fdf9ef`
+
+#### Scenario: Earlier variables are kept
+
+- **WHEN** the theme stylesheet is read
+- **THEN** `--paper`, `--ink` and the other earlier colour variables have the values they had before
+
+### Requirement: Existing screens keep their look
+
+Adding the UI kit SHALL NOT change how the screens that do not use it look or behave: no global reset stylesheet SHALL be loaded, and the kit SHALL NOT add rules that select elements outside its own components.
+
+#### Scenario: A screen that does not use the kit
+
+- **WHEN** the title, town, bag and forge screens are shown at a 390 × 700 stage before and after the UI kit is added
+- **THEN** each screen looks the same in both
+
+### Requirement: Buttons
+
+The UI kit SHALL provide a button in the kinds `primary`, `secondary`, `gold` and `danger`, each with its own colours for rest, hover and press, and a round icon button in the colours of `secondary`. A button SHALL call its action once when pressed. A disabled button SHALL be drawn in the disabled colours whatever its kind, SHALL NOT call its action and SHALL give no hover or press feedback. A button SHALL accept an amount of money to show beside its label, written with thousands separators after the money icon. The pressable area of a button and of a round button SHALL be at least 44 px high.
+
+#### Scenario: Pressing a button
+
+- **WHEN** the player presses an enabled `primary` button
+- **THEN** its action is called once
+
+#### Scenario: A disabled button does nothing
+
+- **WHEN** the player presses a disabled `danger` button
+- **THEN** its action is not called and the button is exposed as disabled to assistive technology
+
+#### Scenario: A button with an amount
+
+- **WHEN** a button is given the label "住宿" and the amount 12500
+- **THEN** it shows "住宿" and "12,500"
+
+### Requirement: Top bar
+
+The UI kit SHALL provide a back control and a money display for the top of a screen. The back control SHALL be a text button showing an arrow and the name of where it leads, and SHALL call its action when pressed. The money display SHALL show the amount with thousands separators beside the money icon and SHALL NOT be pressable or focusable.
+
+#### Scenario: Back shows its destination
+
+- **WHEN** the back control is given the label "市集"
+- **THEN** it is a button named "市集" and pressing it calls its action
+
+#### Scenario: Money is only shown
+
+- **WHEN** the money display is given 51303076
+- **THEN** it shows "51,303,076" and is not a button
+
+### Requirement: Panel and action bar
+
+The UI kit SHALL provide a panel with an optional title row, a body that scrolls inside the panel when its content is taller, and an optional action bar fixed at the bottom of the panel that does not scroll with the body. The action bar SHALL show one line of text at the left and one button at the right. When the action cannot run, the caller gives a reason: the line SHALL show the reason in the error colour in place of the text and the button SHALL be disabled. A panel given no action SHALL NOT draw the action bar. The UI kit SHALL also provide the flat panel button, in the kinds `plain` and `primary`, for use inside a panel, with the disabled behaviour of "Buttons".
+
+#### Scenario: An action that can run
+
+- **WHEN** a panel is given the action "合成" with the text "可以做 3 次"
+- **THEN** the bar shows "可以做 3 次" and an enabled button "合成"
+
+#### Scenario: An action that cannot run
+
+- **WHEN** a panel is given the action "合成" with the reason "材料不足"
+- **THEN** the bar shows "材料不足", marked as an error, and the button "合成" is disabled
+
+#### Scenario: No action
+
+- **WHEN** a panel is given no action
+- **THEN** no action bar is drawn
+
+### Requirement: Tabs and level row
+
+The UI kit SHALL provide tabs: one row of labelled tabs of which exactly one is selected, exposed as a tab list to assistive technology. Pressing an enabled tab SHALL select it and report the selection to the caller. A tab the caller marks as empty SHALL be disabled. When the selected tab becomes empty, the tabs SHALL report the first tab that is not empty as the new selection; when every tab is empty the selection SHALL stay.
+
+The UI kit SHALL also provide a level row: a single-choice row of numbered cells, used as a second level of filtering under the tabs. Pressing a cell SHALL select it and report the selection.
+
+#### Scenario: Selecting a tab
+
+- **WHEN** the tabs 武器, 頭部, 身體 are shown with 武器 selected and the player presses 身體
+- **THEN** the caller is told 身體 is selected
+
+#### Scenario: An empty tab is disabled
+
+- **WHEN** 頭部 is marked empty and the player presses it
+- **THEN** nothing is reported and 頭部 is exposed as disabled
+
+#### Scenario: The selected tab becomes empty
+
+- **WHEN** 武器 is selected and becomes empty while 頭部 is empty and 身體 is not
+- **THEN** the caller is told 身體 is selected
+
+#### Scenario: Selecting a level
+
+- **WHEN** the level row shows 1 to 10 with 1 selected and the player presses 4
+- **THEN** the caller is told 4 is selected
+
+### Requirement: Tags
+
+The UI kit SHALL provide four tags: a level tag (a level number), a status tag (a short word), a stat tag (a stat name and its value on a filled background) and a requirement tag (a stat name and the required value in an outline). A requirement tag marked as unmet SHALL be drawn in the error colour and exposed as unmet; the tags beside it SHALL NOT change.
+
+#### Scenario: An unmet requirement
+
+- **WHEN** the requirement tags 力量 19 and 敏捷 12 are shown and only 力量 is marked unmet
+- **THEN** only the 力量 tag is marked unmet
+
+### Requirement: Slider and progress bar
+
+The UI kit SHALL provide a slider for an integer between a minimum and a maximum in steps the caller gives. Dragging the handle, pressing the left and right arrow keys while it is focused, and pressing the "−" and "+" buttons beside it SHALL each change the value by whole steps and report the new value; the value SHALL NOT leave the range. The slider SHALL be exposed as a slider with its minimum, maximum and current value. A disabled slider SHALL NOT change. The UI kit SHALL also provide a progress bar that shows a fraction between 0 and 1 and is not interactive.
+
+#### Scenario: Stepping with the buttons and the keys
+
+- **WHEN** a slider from 1 to 9 in steps of 1 is at 4
+- **THEN** each action in the example reports the value shown
+
+##### Example: Steps
+
+| Value before | Action | Reported value |
+| --- | --- | --- |
+| 4 | press "+" | 5 |
+| 4 | press "−" | 4 − 1 = 3 |
+| 4 | press the right arrow key | 5 |
+| 9 | press "+" | nothing is reported |
+| 1 | press "−" | nothing is reported |
+
+#### Scenario: Steps larger than one
+
+- **WHEN** a slider from 0 to 100 in steps of 5 is at 20 and the player presses "+"
+- **THEN** 25 is reported
+
+### Requirement: Dialogue box
+
+The UI kit SHALL provide a dialogue box that shows a speaker's name plate, an optional result line and the speaker's line. The result line SHALL be one of success, failure or warning, each with its own icon and colour, and is shown above the speaker's line. When a failure result appears the dialogue box SHALL shake once; a success or a warning SHALL NOT shake.
+
+A dialogue box SHALL be shown either with options or without. Without options it SHALL show a marker that there is more, and pressing the dialogue box or the background behind it SHALL call the advance action once. With options it SHALL show the options as buttons beside it, pressing an option SHALL call that option's action, and pressing the dialogue box or the background SHALL do nothing.
+
+#### Scenario: Advancing a line
+
+- **WHEN** a dialogue box without options is shown and the player presses the background
+- **THEN** the advance action is called once
+
+#### Scenario: Options block the background
+
+- **WHEN** a dialogue box is shown with the options 精鍊, 鑲嵌, 合成 and the player presses the background
+- **THEN** nothing is called, and pressing 鑲嵌 calls its action
+
+#### Scenario: A failure result
+
+- **WHEN** the dialogue box is given the failure result "精鍊失敗" and the line "唔，石頭碎了。"
+- **THEN** it shows "精鍊失敗" marked as a failure above the line and shakes once
+
+#### Scenario: A success result
+
+- **WHEN** the dialogue box is given the success result "精鍊成功"
+- **THEN** it shows "精鍊成功" marked as a success and does not shake
+
+### Requirement: Talk layer
+
+The UI kit SHALL provide a talk layer that puts a speaker's portrait, the dialogue box and its options in front of the screen and dims everything behind it. The portrait, the dialogue box and the options SHALL appear and disappear together as one layer. While the talk layer is shown, the controls behind it SHALL NOT be pressable. When the player's system asks for reduced motion, the talk layer SHALL appear without moving its parts and the dialogue box SHALL NOT shake.
+
+#### Scenario: Controls behind are blocked
+
+- **WHEN** the talk layer is shown over a panel with a button
+- **THEN** pressing where the button is does not call the button's action
+
+#### Scenario: Reduced motion
+
+- **WHEN** the system asks for reduced motion and a failure result appears
+- **THEN** the dialogue box does not shake
+
+### Requirement: Component showcase
+
+The front end SHALL have a component showcase, run with `pnpm storybook` in `frontend`, that lists every component of the UI kit with each of its kinds and states (rest, disabled, selected, empty, unmet, each result kind, with and without options). The showcase SHALL use the same theme stylesheet and fonts as the game. `pnpm build-storybook` SHALL finish without errors. The showcase SHALL NOT be part of the game build or of the Docker images.
+
+#### Scenario: A component's states are listed
+
+- **WHEN** the showcase is opened at the button's page
+- **THEN** the four kinds and the disabled state are each shown
+
+#### Scenario: The game build leaves the showcase out
+
+- **WHEN** `pnpm build` is run in `frontend`
+- **THEN** the output contains no showcase page
