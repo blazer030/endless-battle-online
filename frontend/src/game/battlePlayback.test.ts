@@ -36,6 +36,8 @@ function encounter(atSeconds: number): EncounterEvent {
     petLevel: null,
     petMaxHealthPoints: null,
     petOnField: null,
+    monsterElement: 0,
+    petElement: null,
   }
 }
 
@@ -235,6 +237,8 @@ describe("BattlePlayback", () => {
       petLevel: 11,
       petMaxHealthPoints: 228,
       petOnField: false,
+      monsterElement: 0,
+      petElement: null,
     }
     const hit: BattleEvent = {
       type: "attack",
@@ -256,6 +260,7 @@ describe("BattlePlayback", () => {
       targetHealthPointsAfter: 188,
       targetManaPointsLoss: 0,
       stunned: false,
+      skillId: null,
     }
     playback.enqueue(
       response([
@@ -435,6 +440,7 @@ describe("BattlePlayback", () => {
       targetHealthPointsAfter: 100,
       targetManaPointsLoss: 0,
       stunned: false,
+      skillId: null,
     }
     const next = encounter(2)
     playback.enqueue(response([round, delayed, hit, next]), 1000)

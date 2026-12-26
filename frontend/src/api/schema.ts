@@ -2560,6 +2560,7 @@ export interface components {
             /** Format: int32 */
             targetManaPointsLoss: number;
             stunned: boolean;
+            skillId: null | string;
             /** Format: double */
             atSeconds: number;
         };
@@ -2596,6 +2597,10 @@ export interface components {
             /** Format: int32 */
             petMaxHealthPoints: null | number;
             petOnField: null | boolean;
+            /** Format: int32 */
+            monsterElement: number;
+            /** Format: int32 */
+            petElement: null | number;
             /** Format: double */
             atSeconds: number;
         };

@@ -42,7 +42,9 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.PetMonsterId,
             encounter.PetLevel,
             encounter.PetMaxHealthPoints,
-            encounter.PetOnField),
+            encounter.PetOnField,
+            encounter.MonsterElement,
+            encounter.PetElement),
         RoundEvent round => new RoundEventResponse(round.AtSeconds, round.Round),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
@@ -53,7 +55,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,
             attack.TargetManaPointsLoss,
-            attack.Stunned),
+            attack.Stunned,
+            attack.SkillId),
         SkillEvent skill => new SkillEventResponse(
             skill.AtSeconds,
             skill.Caster,
@@ -123,7 +126,7 @@ public abstract record BattleEventResponse(double AtSeconds)
     };
 }
 
-// 寵物的五欄只在帶寵物出戰時才有值；寵物每場從場外開始，PetOnField 是 false
+// 寵物的六欄只在帶寵物出戰時才有值；寵物每場從場外開始，PetOnField 是 false。MonsterElement、PetElement 是內容檔的屬性編號
 public sealed record EncounterEventResponse(
     double AtSeconds,
     string MonsterId,
@@ -139,7 +142,9 @@ public sealed record EncounterEventResponse(
     string? PetMonsterId,
     int? PetLevel,
     int? PetMaxHealthPoints,
-    bool? PetOnField) : BattleEventResponse(AtSeconds);
+    bool? PetOnField,
+    int MonsterElement,
+    int? PetElement) : BattleEventResponse(AtSeconds);
 
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 
@@ -154,7 +159,9 @@ public sealed record AttackEventResponse(
     double ElementMultiplier,
     int TargetHealthPointsAfter,
     int TargetManaPointsLoss,
-    bool Stunned) : BattleEventResponse(AtSeconds);
+    bool Stunned,
+    // 打出這一下的技能；普通攻擊與暈眩時 null
+    string? SkillId) : BattleEventResponse(AtSeconds);
 
 // 一份的結果：Damage 是扣過護甲、魔法抵抗與減傷後的傷害，沒中時為 0；Resisted 表示魔法抵抗生效
 // Kind 是判定面（命中與暴擊照哪一面），DamageType 是造成的類型（過哪一種防禦）

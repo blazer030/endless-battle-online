@@ -28,6 +28,7 @@ const strike = (parts: StrikePart[]): AttackEvent => ({
   targetHealthPointsAfter: 12,
   targetManaPointsLoss: 0,
   stunned: parts.length === 0,
+  skillId: null,
 })
 
 // 戰報的合計：任一份命中就算命中、任一份暴擊就算暴擊，種類取第一份

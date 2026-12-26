@@ -46,6 +46,8 @@ const wolfEncounter: BattleEvent = {
   petLevel: null,
   petMaxHealthPoints: null,
   petOnField: null,
+  monsterElement: 0,
+  petElement: null,
 }
 
 // 進場時還在等（還要 4 秒）：不會立刻送 advance，由輪詢或時間線決定下一個請求
@@ -512,6 +514,7 @@ test("asks for the next fight only when the received one and its wait are played
         targetHealthPointsAfter: 0,
         targetManaPointsLoss: 0,
         stunned: false,
+        skillId: null,
       },
       { type: "defeat", atSeconds: 1.5, loser: "Monster" },
       { type: "interval", atSeconds: 1.5, waitSeconds: 5 },

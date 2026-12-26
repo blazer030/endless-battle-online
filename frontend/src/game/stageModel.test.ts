@@ -40,6 +40,8 @@ const encounter: EncounterEvent = {
   petLevel: null,
   petMaxHealthPoints: null,
   petOnField: null,
+  monsterElement: 0,
+  petElement: null,
   atSeconds: 0,
 }
 
@@ -62,6 +64,7 @@ const attack = ({
     targetHealthPointsAfter: 70,
     targetManaPointsLoss: 0,
     stunned: false,
+    skillId: null,
     atSeconds: 1,
     ...overrides,
   }
@@ -115,6 +118,8 @@ const withPet = (event: EncounterEvent): EncounterEvent => ({
   petLevel: 11,
   petMaxHealthPoints: 228,
   petOnField: false,
+  monsterElement: 0,
+  petElement: null,
 })
 
 const round = (number: number): BattleEvent => ({ type: "round", atSeconds: 1, round: number })

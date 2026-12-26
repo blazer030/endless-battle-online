@@ -95,6 +95,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
           `${path}.petMaxHealthPoints`,
         ),
         petOnField: dto.petOnField === null ? null : flag("petOnField"),
+        monsterElement: number("monsterElement"),
+        petElement: parseNullableNumber(dto.petElement, `${path}.petElement`),
       }
     case "round":
       return { type, atSeconds, round: number("round") }
@@ -110,6 +112,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         targetHealthPointsAfter: number("targetHealthPointsAfter"),
         targetManaPointsLoss: number("targetManaPointsLoss"),
         stunned: flag("stunned"),
+        skillId: nullableText("skillId"),
       }
     case "skill":
       return {

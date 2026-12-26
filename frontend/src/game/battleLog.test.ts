@@ -45,6 +45,8 @@ const encounter = (overrides: Partial<EncounterEvent> = {}) =>
     petLevel: null,
     petMaxHealthPoints: null,
     petOnField: null,
+    monsterElement: 0,
+    petElement: null,
     ...overrides,
   })
 
@@ -66,6 +68,7 @@ const attack = ({
     targetHealthPointsAfter: 5,
     targetManaPointsLoss: 0,
     stunned: false,
+    skillId: null,
     ...overrides,
   })
 }
@@ -742,6 +745,7 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     targetHealthPointsAfter: 5,
     targetManaPointsLoss: 0,
     stunned: false,
+    skillId: null,
   })
   const onMonster = resisted("Player", 321)
   const onHero = resisted("Monster", 58)
@@ -1145,6 +1149,8 @@ test("兩場各自升級是兩筆", () => {
     petLevel: null,
     petMaxHealthPoints: null,
     petOnField: null,
+    monsterElement: 0,
+    petElement: null,
   })
   const playback = new BattlePlayback(makeCharacter({ level: 3 }))
   playback.enqueue(

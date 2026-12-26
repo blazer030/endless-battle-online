@@ -742,6 +742,8 @@ describe("AdventureStage", () => {
     petLevel: 11,
     petMaxHealthPoints: 228,
     petOnField: false,
+    monsterElement: 0,
+    petElement: null,
   }
   const petEnter: BattleEvent = {
     type: "petEnter",

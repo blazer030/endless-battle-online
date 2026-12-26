@@ -111,6 +111,8 @@ export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEve
   petLevel: null,
   petMaxHealthPoints: null,
   petOnField: null,
+  monsterElement: 0,
+  petElement: null,
   ...overrides,
 })
 
@@ -137,6 +139,7 @@ export const attack = ({
     targetHealthPointsAfter: 46,
     targetManaPointsLoss: 0,
     stunned: false,
+    skillId: null,
     ...overrides,
   }
 }

@@ -30,6 +30,8 @@ const eventDtos = [
     petLevel: 11,
     petMaxHealthPoints: 228,
     petOnField: false,
+    monsterElement: 2,
+    petElement: 5,
   },
   { type: "round", atSeconds: 0, round: 1 },
   {
@@ -52,6 +54,7 @@ const eventDtos = [
     targetHealthPointsAfter: 12,
     targetManaPointsLoss: 0,
     stunned: false,
+    skillId: "skill-701",
   },
   {
     type: "skill",
@@ -227,6 +230,7 @@ const attackDto = (parts: unknown[], damage: number, stunned = false) => ({
   targetHealthPointsAfter: 12,
   targetManaPointsLoss: 0,
   stunned,
+  skillId: null,
 })
 
 const attackOf = (dto: unknown) => AdvanceConverter.toVo({ ...advanceDto, events: [dto] }).events[0]

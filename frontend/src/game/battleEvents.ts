@@ -16,7 +16,8 @@ export const stageTarget = (side: CombatSide): StageTarget =>
 // atSeconds 是相對於這批事件起點的秒數
 type EventBase<Type extends string> = { readonly type: Type; readonly atSeconds: number }
 
-// 寵物的五欄只在帶寵物出戰時才有值；寵物每場從場外開始，petOnField 是 false
+// 寵物的六欄只在帶寵物出戰時才有值；寵物每場從場外開始，petOnField 是 false；
+// monsterElement、petElement 是屬性編號（0 無，1～6 地水火木風毒）
 export type EncounterEvent = EventBase<"encounter"> & {
   readonly monsterId: string
   readonly monsterName: string
@@ -32,6 +33,8 @@ export type EncounterEvent = EventBase<"encounter"> & {
   readonly petLevel: number | null
   readonly petMaxHealthPoints: number | null
   readonly petOnField: boolean | null
+  readonly monsterElement: number
+  readonly petElement: number | null
 }
 
 export type RoundEvent = EventBase<"round"> & { readonly round: number }
@@ -48,7 +51,7 @@ export type StrikePart = {
 }
 
 // damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的；targetHealthPointsAfter 是 target 的 HP；
-// targetManaPointsLoss 是這一下改扣 target SP 的量，沒有時為 0
+// targetManaPointsLoss 是這一下改扣 target SP 的量，沒有時為 0；skillId 是打出這一下的技能，普通攻擊與暈眩時 null
 export type AttackEvent = EventBase<"attack"> & {
   readonly attacker: CombatSide
   readonly target: CombatSide
@@ -58,6 +61,7 @@ export type AttackEvent = EventBase<"attack"> & {
   readonly targetHealthPointsAfter: number
   readonly targetManaPointsLoss: number
   readonly stunned: boolean
+  readonly skillId: string | null
 }
 
 // 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住、反射、斬殺、HP 低時回復、施放時的放大、延後的出手落下、

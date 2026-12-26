@@ -2311,6 +2311,7 @@
           "targetHealthPointsAfter",
           "targetManaPointsLoss",
           "stunned",
+          "skillId",
           "atSeconds"
         ],
         "properties": {
@@ -2350,6 +2351,12 @@
           },
           "stunned": {
             "type": "boolean"
+          },
+          "skillId": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "atSeconds": {
             "type": "number",
@@ -2394,6 +2401,8 @@
           "petLevel",
           "petMaxHealthPoints",
           "petOnField",
+          "monsterElement",
+          "petElement",
           "atSeconds"
         ],
         "properties": {
@@ -2468,6 +2477,17 @@
               "null",
               "boolean"
             ]
+          },
+          "monsterElement": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "petElement": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "atSeconds": {
             "type": "number",

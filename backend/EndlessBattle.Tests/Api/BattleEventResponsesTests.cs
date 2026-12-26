@@ -63,6 +63,27 @@ public sealed class BattleEventResponsesTests
         Assert.Equal(0, Serialize(hit).GetProperty("targetManaPointsLoss").GetInt32());
     }
 
+    // 規格 game-api-contract「Attack events name the skill that struck」：普通攻擊時欄位在、值是 null
+    [Fact]
+    public void AttackEvent_CarriesTheSkillThatStruck()
+    {
+        var hit = TestAttacks.One(0, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 10, elementMultiplier: 1.0, targetHealthPointsAfter: 0);
+
+        Assert.Equal("skill-701", Serialize(hit with { SkillId = "skill-701" }).GetProperty("skillId").GetString());
+        Assert.Equal(JsonValueKind.Null, Serialize(hit).GetProperty("skillId").ValueKind);
+    }
+
+    // 規格 game-api-contract「Encounter events carry the elements of the monster and the pet」
+    [Fact]
+    public void Encounter_CarriesTheElements()
+    {
+        var alone = Serialize(Encounter() with { MonsterElement = 3 });
+        var withPet = Serialize(Encounter("小白") with { PetElement = 5 });
+
+        Assert.Equal((3, JsonValueKind.Null), (alone.GetProperty("monsterElement").GetInt32(), alone.GetProperty("petElement").ValueKind));
+        Assert.Equal((0, 5), (withPet.GetProperty("monsterElement").GetInt32(), withPet.GetProperty("petElement").GetInt32()));
+    }
+
     // 暈眩的那一下沒有出手：parts 是空的
     [Fact]
     public void AttackEvent_StunnedHasNoParts()
