@@ -82,7 +82,7 @@ When the player comes back from any of them, the forge SHALL show the same ledge
 
 Clicking a recipe SHALL open its card with the result, "成功率 X%", the result's details, each material, a count with "−", "+" and "最多" between 1 and the make count, the cost labelled "花費", and a "合成" seal. The seal SHALL be disabled when the make count is 0. For a locked recipe the seal SHALL be disabled and the line "需完成「mission title」" SHALL be shown in red above it.
 
-The result's details SHALL be: for equipment, every stat of its bonus as name and value (negative values included), followed by one line `需要 <requirements>　N 孔　精鍊上限 +N` (`需要 無` when it has no requirement); for a magic stone, the effect it gives when socketed, written as the bag's item details write it; for every other result, nothing.
+The result's details SHALL be: for equipment, every stat of its bonus as name and signed value (`+21`, `-3`; negative values included), followed by one line `需要 <requirements>　N 孔　精鍊上限 +N` (`需要 無` when it has no requirement); for a magic stone, the effect it gives when socketed, written as the bag's item details write it; for every other result, nothing.
 
 Each material SHALL show its picture, its name and, at the right, `owned/needed` where needed is the recipe's quantity × the count and owned counts only the bag, red when owned is below needed. Under the name the material's sources SHALL be listed as buttons (see "Material sources on the recipe card").
 
@@ -116,7 +116,7 @@ The cost SHALL be the cost per attempt × the count: written as that amount when
 #### Scenario: Details of an equipment result
 
 - **WHEN** the player opens the recipe of a weapon with physical attack 21, a strength requirement of 19, 1 hole and refine maximum 3
-- **THEN** the card lists the physical attack as 21 and the line `需要 力量 19　1 孔　精鍊上限 +3`
+- **THEN** the card lists the physical attack as `+21` and the line `需要 力量 19　1 孔　精鍊上限 +3`
 
 #### Scenario: A material result has no details
 
@@ -125,7 +125,7 @@ The cost SHALL be the cost per attempt × the count: written as that amount when
 
 ### Requirement: Refine card
 
-Clicking an item on the refine page SHALL open its card with the item, `<category>・上限 +M` under its name, "+N → +N+1" (or "上限" at the maximum), "成功率 X%" where X = 101 − 10 × (N + 1), and the refine bonus so far labelled `目前加成` (`無` when none). The card SHALL list only the refine stones in the bag whose level is N + 1, each with its name, stat ranges and "持有 n". The safe refine stone row SHALL show "持有 n" and toggle using it, and SHALL be disabled when n is 0. The "精鍊" seal SHALL be disabled at the refine maximum or when no stone is listed.
+Clicking an item on the refine page SHALL open its card with the item, `<category>・上限 +M` under its name (`<category>・裝備中・上限 +M` when the item is worn), "+N → +N+1" (or "上限" at the maximum), "成功率 X%" where X = 101 − 10 × (N + 1), and the refine bonus so far labelled `目前加成` (`無` when none). The card SHALL list only the refine stones in the bag whose level is N + 1, each with its name, stat ranges and "持有 n". The safe refine stone row SHALL show "持有 n" and toggle using it, and SHALL be disabled when n is 0. The "精鍊" seal SHALL be disabled at the refine maximum or when no stone is listed.
 
 When the bag has no refine stone of level N + 1 and the item is below its maximum, the card SHALL show the heading `Lv N+1 精鍊石` and, from the refine stone catalogue, where to get one:
 
@@ -143,6 +143,11 @@ Pressing `去合成 ›` SHALL close the refine card and open the synthesis ledg
 
 - **WHEN** the player opens the card of a weapon with refine maximum +5 and no refine bonus
 - **THEN** the line under the name reads `武器・上限 +5` and `目前加成` reads `無`
+
+#### Scenario: A worn item says so
+
+- **WHEN** the player opens the card of a worn weapon with refine maximum +3
+- **THEN** the line under the name reads `武器・裝備中・上限 +3`
 
 #### Scenario: No level 1 stone
 
