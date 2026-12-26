@@ -41,3 +41,9 @@
   - Modified: backend/EndlessBattle.Application/Skills/EquippedSkills.cs、backend/EndlessBattle.Application/Adventure、backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs、backend/EndlessBattle.Infrastructure/Content/JobCodec.cs、backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs、backend/EndlessBattle.Tests、backend/openapi、admin/src/api/schema.ts、frontend/src/ui/character/CharacterScreen.css
   - New: (none)
   - Removed: (none)
+
+## 審查後補上（2026-12-26）
+
+- 讀取：值型別不對或缺欄位也算讀不成紀錄，同樣回 409（Codex 審查發現第一版只接住兩種例外）。
+- 寫入：草稿讀不成紀錄時，新增、修改、刪除與存檔時的交叉檢查也回 409 `invalidDraft`，不回 500（使用者：「1 一起改」）。
+- 後台畫面顯示 409 帶的訊息，不只寫「失敗：409」（使用者：「2 可以顯示訊息」）。這一項會改 admin 的畫面程式。
