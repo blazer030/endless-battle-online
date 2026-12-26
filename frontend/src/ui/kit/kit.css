@@ -1,0 +1,44 @@
+/* 共用元件裡 utilities 寫不出來的部分：切角、紙紋、晃動。顏色只用色票變數 */
+@layer components {
+  /* 兩層切角：外層填邊框色 --edge，內層內縮 1px 填底色 --face＋紙紋；--cut 是斜切的長度 */
+  .kit-cut::before,
+  .kit-cut::after {
+    --corner: var(--cut);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--edge);
+    clip-path: polygon(
+      var(--corner) 0,
+      calc(100% - var(--corner)) 0,
+      100% var(--corner),
+      100% calc(100% - var(--corner)),
+      calc(100% - var(--corner)) 100%,
+      var(--corner) 100%,
+      0 calc(100% - var(--corner)),
+      0 var(--corner)
+    );
+  }
+
+  /* 少切 .6，斜邊的邊框才會跟直邊一樣是 1px */
+  .kit-cut::after {
+    --corner: calc(var(--cut) - 0.6px);
+    inset: 1px;
+  }
+
+  .kit-cut::after,
+  .kit-grain {
+    background: url("../../assets/ui/grain.webp") 0 0 / var(--grain-width, 125px) auto var(--face);
+    transition: background-color 0.1s;
+  }
+
+  .kit-raised {
+    filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--color-secondary-900) 35%, transparent));
+  }
+
+  .kit-raised:enabled:active {
+    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--color-secondary-900) 35%, transparent));
+    transform: translateY(1px);
+  }
+}
