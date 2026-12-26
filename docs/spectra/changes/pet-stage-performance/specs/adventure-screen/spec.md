@@ -73,7 +73,7 @@ The pet's frame, displacement, scale change and visibility SHALL be a function o
 | A `lasting` skill event with damage on the pet | The pet stays at its standing place and shows the hit frame for 320 milliseconds from the event. |
 | A `triggered` skill event with damage on the pet (damage reflected from the pet's own strike) | The pet does not jump to the guard place: the motion in progress goes on. The damage lands when the pet's strike lands, 225 after the event: the hit frame shows for 320 milliseconds from then and the number floats up, white, over where the pet is, whether or not the event is marked `trueDamage`. |
 | Idle for the round (a pet-idle event) | Idle frame flattened and greyed, on the ground, until the next round event. |
-| Fall (a pet-defeat event) | From the moment the defeating damage lands (225 after an attack event or a `triggered` skill event, at once for a `lasting` event): the hit frame, the down frame (4) from 150, fading from 330, gone by 600. The pet falls where it is and does not jump back. |
+| Fall (a pet-defeat event) | The hits left in the action that brought the pet to 0 HP land on it first, as guards with its bar at 0 (capability `battle-turn-flow`, requirement "An action is thrown in full at the target it began with"), and the pet-defeat event follows the last of them. From the moment the damage of the event before the pet-defeat event lands (225 after an attack event or a `triggered` skill event, at once for a `lasting` event): the hit frame, the down frame (4) from 150, fading from 330, gone by 600. The pet falls where it is and does not jump back. |
 
 An attack by the pet that begins while its strike is still on its way to the monster or held there SHALL continue that strike instead of starting it again: the pet stays in front of the monster for the further hit, which lands 225 after its own event, and jumps back after the last one. A guard that begins while the pet is still on its way to the guard place or held there SHALL continue it: the pet stays for the further strike, which lands 225 after its own event, and returns after the last one. A guard that begins while the pet is already on its way back SHALL start again from where the pet is. A `stunned` attack whose `target` is `Pet` SHALL NOT move the pet. A newer action of the pet SHALL otherwise replace the one in progress. A round event SHALL NOT cut a fall, a return or a leave short: each plays for its own time.
 
@@ -138,6 +138,11 @@ An attack by the pet that begins while its strike is still on its way to the mon
 - **WHEN** a round event is played 250 milliseconds after the pet-defeat event of "A fall in front of the hero"
 - **THEN** the pet still shows its down frame and is gone 825 after the attack event, as without the round event
 
+#### Scenario: A pet at 0 HP takes the rest of the attack
+
+- **WHEN** three attacks with `target` `Pet` are played 167 milliseconds apart, the first with `targetHealthPointsAfter` 0, followed by the pet-defeat event at the third's `atSeconds`
+- **THEN** the pet stays at x 164 through all three with its bar at 0, shows its down frame from 375 after the third attack event and is gone 825 after it, and no number floats over the hero
+
 #### Scenario: A fall in front of the hero
 
 - **WHEN** the monster's attack with `target` `Pet` and `targetHealthPointsAfter` 0 is played, followed by the pet-defeat event
@@ -186,7 +191,7 @@ The stage SHALL show the layered background of the current place (see "The stage
 | --- | --- |
 | The hero's hit | The hero plays the strike or the cast chosen by "Which frames a strike plays". The monster's HP bar drops when the event is played; when the strike lands, the monster plays the reaction of "Monster poses" and one damage number per part of the strike floats up above it, stacked in the order physical, magic, each line slightly later than the one above. |
 | The monster's hit | The monster plays the lunge or the cast chosen by "Which frames a strike plays"; when the strike lands, the hero plays the reaction of "Hero poses" and the damage number of the monster's part floats up above the hero. |
-| Damage colours | A physical number is red, a magic number blue, and true damage (damage over time and direct HP loss from skills) white on a line of its own. Damage numbers floating over a combatant are written without thousands separators (`1234`, not `1,234`). No word is attached to a number. |
+| Damage colours | A physical number is red, a magic number blue, and true damage (damage over time and direct HP loss from skills) white on a line of its own. Reflected damage (a skill event with `triggerKind` `Reflected` and damage) SHALL show as a white number over the combatant it falls on — the hero, the pet or the monster — whether or not the event is marked `trueDamage`. Damage numbers floating over a combatant are written without thousands separators (`1234`, not `1,234`). No word is attached to a number. |
 | A critical part | Its number is larger, snaps in with a recoil, and a burst of rays in the part's colour flashes behind it. |
 | A magic part reduced by magic resistance | Its number is smaller and greyish blue without the outer glow, and pale blue motes scatter from the target and fade. A critical part that is also resisted keeps a smaller burst together with denser motes. |
 | A physical part that misses | Its line reads "MISS" in a lighter red, smaller than a damage number, drifting up and aside without a burst. When no part of the strike hits, the target plays no hit reaction: the hero dodges and the monster hops back, as the pose requirements say. Magic parts never show "MISS". |
