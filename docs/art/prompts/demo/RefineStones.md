@@ -53,7 +53,7 @@ Bottom row, the finer stones:
 Rules: every icon is shown from the same three-quarter view, centred in its cell, similar size. They will be displayed as small as 40 pixels, so each one needs one simple bold silhouette, one clearly dominant colour, strong light-dark contrast and NO tiny details. Outline thickness the same on all six. No text, letters or numbers, no frame, no hands, no ground, no drop shadow, no glow or sparkles outside the object, no watermark. The objects are fully opaque.
 ```
 
-## 整批 72 張（2026-12-27，使用者還沒看過）
+## 整批 72 張（2026-12-27 使用者定案）
 
 使用者的決定：「3 6 9 10 這樣分／一種就只要4張」「天然原礦吧，有名字的要有專屬造型」。
 
