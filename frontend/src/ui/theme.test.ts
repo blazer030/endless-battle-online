@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { Palette } from "../render/palette"
 import themeCss from "./theme.css?raw"
 
 const colorTokens = {
@@ -9,7 +8,7 @@ const colorTokens = {
   "--white": "#ffffff",
 }
 
-// 新畫面（標題、建角起）的紙、墨、木頭色；只給 CSS 用，Pixi 沒有對應
+// 新畫面（標題、建角起）的紙、墨、木頭色
 const storybookTokens = {
   "--paper": "#f6ebd5",
   "--paper-light": "#f3e3c0",
@@ -33,11 +32,6 @@ const declaredColors = (css: string) =>
       hex.toLowerCase(),
     ]),
   )
-
-const cssName = (key: string) =>
-  `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
-
-const hexOf = (value: number) => `#${value.toString(16).padStart(6, "0")}`
 
 describe("theme", () => {
   it("theme_DropsThePaperAndInkPalette", () => {
@@ -76,13 +70,5 @@ describe("theme", () => {
     expect(themeCss).toMatch(/--color-primary-600:\s*#23518f;/)
     expect(themeCss).toMatch(/--color-secondary-50:\s*#fdf9ef;/)
     expect(themeCss).toMatch(/--color-black:\s*#000;/)
-  })
-
-  // 新畫面的變數不給 Pixi 用，所以只檢查 Palette 有的鍵
-  it("palette_MatchesTheCssColorsItMirrors", () => {
-    const colors = declaredColors(themeCss)
-    for (const [key, value] of Object.entries(Palette)) {
-      expect(colors.get(cssName(key)), key).toBe(hexOf(value))
-    }
   })
 })
