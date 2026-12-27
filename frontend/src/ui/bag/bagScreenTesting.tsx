@@ -122,3 +122,22 @@ export const chooseCategory = async (label: string) => {
   fireEvent.click(tab(label))
   await wait()
 }
+
+// 前層的卡片：標題與副標、某一段（「能力」等）每一列的字
+const card = () => shown("group", "卡片")
+export const cardHeading = () => {
+  const name = card().querySelector("b")
+  return [name?.textContent, name?.nextElementSibling?.textContent]
+}
+export const sections = () =>
+  within(card())
+    .queryAllByRole("heading")
+    .map((heading) => heading.textContent)
+export const section = (title: string) =>
+  within(card()).getByRole("heading", { name: title }).parentElement!
+export const sectionRows = (title: string) =>
+  within(section(title))
+    .getAllByRole("listitem")
+    .map((row) => [...row.children].map((part) => part.textContent))
+export const isStruck = (title: string) => section(title).querySelector("[data-struck]") !== null
+export const cardText = () => card().textContent

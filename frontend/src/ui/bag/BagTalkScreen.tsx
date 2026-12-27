@@ -157,6 +157,7 @@ export const BagTalkScreen = ({
         open={speaking !== null}
         step={speaking ?? lastSpoken}
         character={data?.character ?? initialCharacter}
+        data={data}
         actions={{
           openPlace: (kind) => {
             setVisit((count) => count + 1)
@@ -167,6 +168,9 @@ export const BagTalkScreen = ({
             setLoadAttempt((count) => count + 1)
           },
           leave: onBack,
+          chooseOnCard: (action) => {
+            if (action === "cancel") setStep(null)
+          },
         }}
       >
         <EquipmentPage
@@ -185,7 +189,9 @@ export const BagTalkScreen = ({
             data={data}
             sort={sortFor(preferences, slotCategory(pickList.slot))}
             onSort={(key) => chooseSort(slotCategory(pickList.slot), key)}
-            onOpenItem={() => undefined}
+            onOpenItem={(item, location) =>
+              setStep({ kind: "card", item, location, origin: "pickList" })
+            }
           />
         )}
         <BagPage
@@ -199,7 +205,8 @@ export const BagTalkScreen = ({
           batch={batch}
           onBatchChange={setBatch}
           onSellBatch={() => undefined}
-          onOpenItem={() => undefined}
+          openedId={speaking?.kind === "card" ? speaking.item.inventoryId : null}
+          onOpenItem={(item) => setStep({ kind: "card", item, location: "bag", origin: "bag" })}
           onExpand={() => undefined}
         />
       </BagTalkLayer>

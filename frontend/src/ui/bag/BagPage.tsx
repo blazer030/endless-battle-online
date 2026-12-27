@@ -41,6 +41,8 @@ type Props = {
   batch: BatchSelection | null
   onBatchChange: (batch: BatchSelection | null) => void
   onSellBatch: () => void
+  // 正開著卡的那一格
+  openedId: number | null
   onOpenItem: (item: InventoryItem) => void
   onExpand: () => void
 }
@@ -72,6 +74,7 @@ export const BagPage = ({
   batch,
   onBatchChange,
   onSellBatch,
+  openedId,
   onOpenItem,
   onExpand,
 }: Props) => {
@@ -138,6 +141,7 @@ export const BagPage = ({
             loading={data === null}
             lockedIds={lockedIds}
             selection={batch}
+            openedId={openedId}
             onOpen={onOpenItem}
             onToggle={(item) => batch !== null && onBatchChange(toggleCell(batch, item))}
             onExpand={onExpand}

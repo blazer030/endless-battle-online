@@ -1,32 +1,51 @@
 import type { ReactNode } from "react"
 import {
   entranceTalk,
+  itemCardTalk,
   loadFailureTalk,
   type BagOption,
   type BagTalk,
+  type CardOrigin,
+  type ItemCardAction,
   type Talk,
 } from "../../game/bagTalk"
 import type { CharacterVo } from "../../game/character"
 import { portraitOffset } from "../../game/characterScreen"
+import type { EquipmentSlot, InventoryItem } from "../../game/inventory"
 import { portraitKey } from "../../game/portrait"
 import { portraitFigure } from "../../render/portraitFigure"
 import type { DialogueBoxProps } from "../kit/DialogueBox"
 import { TalkLayer } from "../kit/TalkLayer"
+import type { BagData } from "./EquipmentPage"
+import { ItemCard } from "./ItemCard"
+
+// 開著的道具卡：哪一件、在背包裡還是身上哪一欄、從哪裡開的
+export type ItemCardStep = {
+  readonly kind: "card"
+  readonly item: InventoryItem
+  readonly location: "bag" | EquipmentSlot
+  readonly origin: CardOrigin
+}
 
 // 主角在前層說的事；serial 是第幾次的結果
 export type BagStep =
-  { readonly kind: "entrance" } | { readonly kind: "loadFailure"; readonly serial: number }
+  | { readonly kind: "entrance" }
+  | { readonly kind: "loadFailure"; readonly serial: number }
+  | ItemCardStep
 
 export type BagStepActions = {
   readonly openPlace: (place: "equipment" | "bag") => void
   readonly retry: () => void
   readonly leave: () => void
+  readonly chooseOnCard: (action: ItemCardAction, card: ItemCardStep) => void
 }
 
 type Props = {
   open: boolean
   step: BagStep
   character: CharacterVo
+  // 開卡時一定已經讀到
+  data: BagData | null
   actions: BagStepActions
   children: ReactNode
 }
@@ -65,7 +84,7 @@ const choice = <Action extends string>(
   serial?: number,
 ) => ({ ...speech(name, talk, serial), options: optionsOf(talk.options, onSelect) })
 
-const dialogueOf = ({ step, character, actions }: Props): DialogueBoxProps => {
+const dialogueOf = ({ step, character, data, actions }: Props): DialogueBoxProps => {
   const { name } = character
   switch (step.kind) {
     case "entrance":
@@ -77,6 +96,16 @@ const dialogueOf = ({ step, character, actions }: Props): DialogueBoxProps => {
         (action) => (action === "retry" ? actions.retry() : actions.leave()),
         step.serial,
       )
+    case "card": {
+      if (data === null) return choice(name, entranceTalk, actions.openPlace)
+      const { item, location, origin } = step
+      return {
+        ...choice(name, itemCardTalk(item, location, origin, data), (action) =>
+          actions.chooseOnCard(action, step),
+        ),
+        card: <ItemCard item={item} location={location} data={data} />,
+      }
+    }
   }
 }
 

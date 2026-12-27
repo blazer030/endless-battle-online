@@ -18,6 +18,8 @@ type Props = {
   lockedIds: ReadonlySet<number>
   // 批次賣出選了哪些；null 是平常
   selection: BatchSelection | null
+  // 正開著卡的那一格
+  openedId: number | null
   onOpen: (item: InventoryItem) => void
   onToggle: (item: InventoryItem) => void
   onExpand: () => void
@@ -33,18 +35,19 @@ type ItemCellProps = {
   locked: boolean
   // null：不在批次賣出模式
   selected: boolean | null
+  opened: boolean
   onPress: () => void
 }
 
 // 一格道具；批次賣出時按了是勾選，不能賣的變淡、停用
-const ItemCell = ({ item, locked, selected, onPress }: ItemCellProps) => {
+const ItemCell = ({ item, locked, selected, opened, onPress }: ItemCellProps) => {
   const batching = selected !== null
   const sellable = isBatchSellable(item)
   const disabled = batching && !sellable
   return (
     <button
       type="button"
-      className={`${plainButton} ${cellLook} bg-secondary-100 text-secondary-900 transition-[scale,filter,opacity] duration-100 [&>img]:absolute [&>img]:inset-[7px] [&>img]:size-[calc(100%-14px)] [&>img]:object-contain ${disabled ? "opacity-38" : "active:scale-95 active:brightness-88"} ${selected ? "shadow-[0_0_0_2px_var(--color-secondary-900),0_0_0_4px_var(--color-tertiary-300)]" : ""} ${locked && !batching ? "before:absolute before:inset-0 before:z-1 before:rounded-[5px] before:bg-error-600/55" : ""}`}
+      className={`${plainButton} ${cellLook} bg-secondary-100 text-secondary-900 transition-[scale,filter,opacity] duration-100 [&>img]:absolute [&>img]:inset-[7px] [&>img]:size-[calc(100%-14px)] [&>img]:object-contain ${disabled ? "opacity-38" : "active:scale-95 active:brightness-88"} ${selected || opened ? "shadow-[0_0_0_2px_var(--color-secondary-900),0_0_0_4px_var(--color-tertiary-300)]" : ""} ${locked && !batching ? "before:absolute before:inset-0 before:z-1 before:rounded-[5px] before:bg-error-600/55" : ""}`}
       aria-label={refinedName(item)}
       aria-pressed={selected ?? undefined}
       disabled={disabled}
@@ -79,6 +82,7 @@ export const BagGrid = ({
   loading,
   lockedIds,
   selection,
+  openedId,
   onOpen,
   onToggle,
   onExpand,
@@ -103,6 +107,7 @@ export const BagGrid = ({
               item={item}
               locked={lockedIds.has(item.inventoryId)}
               selected={selection && selection.has(item.inventoryId)}
+              opened={item.inventoryId === openedId}
               onPress={() => (selection === null ? onOpen(item) : onToggle(item))}
             />
           )
