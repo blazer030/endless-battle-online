@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { expect, test, vi } from "vitest"
+import portraitPlaceholder from "../../assets/placeholders/portraits.svg"
 import { TalkLayer } from "./TalkLayer"
 
 // jsdom 不處理 inert 的點擊，只看按鈕在不在 inert 裡；按不按得到在真的瀏覽器確認
@@ -107,4 +108,35 @@ test("TalkLayer_WithoutACard_DrawsNone", () => {
 
   expect(screen.getAllByRole("button")).toHaveLength(3)
   expect(screen.queryByTestId("talk-card")).toBeNull()
+})
+
+const withJobPortrait = (portraitKey: string) => (
+  <TalkLayer
+    open
+    portrait={{ portraitKey, height: 560, left: -62 }}
+    name="收尾者"
+    line="我要換上這件嗎？"
+    options={[{ label: "取消", onSelect: vi.fn() }]}
+  >
+    <p>面板</p>
+  </TalkLayer>
+)
+
+test("TalkLayer_WithAJobPortrait_DrawsTheFigureAtItsHeight", () => {
+  const { container } = render(withJobPortrait("job-6-male"))
+
+  const figure = container.querySelector<HTMLElement>(".portrait-figure")
+  expect(figure?.style.height).toBe("560px")
+  expect(figure?.querySelector("img")).toHaveAttribute("data-asset", "portraits/job-6-male")
+})
+
+test("TalkLayer_WithAJobPortraitWithoutAPicture_ShowsThePlaceholderAndTheOptions", () => {
+  const { container } = render(withJobPortrait("job-0-male"))
+
+  expect(container.querySelector(".portrait-figure img")).toHaveAttribute(
+    "src",
+    portraitPlaceholder,
+  )
+  expect(isBlocked("取消")).toBe(false)
+  expect(screen.getByText("我要換上這件嗎？")).toBeInTheDocument()
 })

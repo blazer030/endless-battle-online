@@ -93,6 +93,30 @@ export const WithCard = story("有資料卡的確認", (close) => ({
   ],
 }))
 
+export const JobPortrait: StoryObj = {
+  name: "職業立繪",
+  render: () => (
+    <StoryStage>
+      <TalkLayer
+        open
+        portrait={{ portraitKey: "job-6-male", height: 560, left: -62 }}
+        name="收尾者"
+        line={"出發前，\n我該先整理哪邊？"}
+        options={[
+          { label: "裝備", onSelect: () => {} },
+          { label: "背包", onSelect: () => {} },
+        ]}
+        dimmed={false}
+      >
+        <TopBar>
+          <BackButton label="城鎮" onClick={() => {}} />
+          <MoneyPill amount={1250} />
+        </TopBar>
+      </TalkLayer>
+    </StoryStage>
+  ),
+}
+
 // 前層不收起，每按一次「再精鍊」都再晃一次
 const FailingAgain = () => {
   const [serial, setSerial] = useState(1)
