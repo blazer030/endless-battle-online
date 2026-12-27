@@ -135,17 +135,17 @@ tests:
 ---
 ### Requirement: Shop list
 
-The shop list SHALL show the seven shops in level order as cards, each with the shop's background, the shopkeeper's portrait, a red "Lv N" tag, the shop name and the shopkeeper's name; it SHALL NOT show the number of goods or a price range. Every shop SHALL be enterable regardless of the character's level. The list SHALL scroll within its area and show the scroll hints. The shop data SHALL be defined in the frontend; a "／" in a line marks a line break the speech bubble SHALL keep:
+The shop list SHALL be a panel titled `商店街` showing the seven shops in level order as cards, each with the shop's background, the shopkeeper's portrait, a level tag `Lv N`, the shop name and the shopkeeper's title and name; it SHALL NOT show the number of goods or a price range. Every shop SHALL be enterable regardless of the character's level. The list SHALL scroll inside the panel. The shop data SHALL be defined in the frontend:
 
-| Level | Shop name | Shopkeeper | Greeting | On opening the menu | On closing the menu |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 轉角雜貨鋪 | 見習商人・莉可 | 歡迎光臨～冒險要用的小東西，這裡都有喔！ | 請慢慢挑～ | 謝謝光臨，／下次再來喔！ |
-| 2 | 鐵砧鍛冶屋 | 矮人鐵匠・巴爾克 | 哼，要買就挑把結實的，別讓鐵砧丟臉。 | 看仔細點。 | 用壞了再來找我。 |
-| 3 | 月銀細工坊 | 精靈銀匠・希爾薇 | 每一件都是在月光下細細打磨的作品。 | 請過目。 | 願月光照亮你的路。 |
-| 4 | 冒險者補給站 | 退役冒險者・葛雷 | 出遠門前，背包和捕獸籠記得備齊。 | 挑吧，別客氣。 | 路上小心，／別逞強。 |
-| 5 | 魔導具工房 | 魔女・梅露 | 嘿嘿，這些道具可是很危險的唷～小心拿。 | 嘿嘿，看中哪個？ | 用的時候可別／炸到自己唷～ |
-| 6 | 星鐵商會 | 商會千金・艾蓮娜 | 本商會只經手一流的貨色，價錢自然也是。 | 本商會的目錄，請。 | 期待您再度光臨。 |
-| 7 | 龍鱗秘庫 | 龍人守庫者・薩格 | 能走到這裡的冒險者……已經不多了。 | ……看吧。 | 活著回來。 |
+| Level | Shop name | Shopkeeper | Greeting |
+| --- | --- | --- | --- |
+| 1 | 轉角雜貨鋪 | 見習商人・莉可 | 歡迎光臨～冒險要用的小東西，這裡都有喔！ |
+| 2 | 鐵砧鍛冶屋 | 矮人鐵匠・巴爾克 | 哼，要買就挑把結實的，別讓鐵砧丟臉。 |
+| 3 | 月銀細工坊 | 精靈銀匠・希爾薇 | 每一件都是在月光下細細打磨的作品。 |
+| 4 | 冒險者補給站 | 退役冒險者・葛雷 | 出遠門前，背包和捕獸籠記得備齊。 |
+| 5 | 魔導具工房 | 魔女・梅露 | 嘿嘿，這些道具可是很危險的唷～小心拿。 |
+| 6 | 星鐵商會 | 商會千金・艾蓮娜 | 本商會只經手一流的貨色，價錢自然也是。 |
+| 7 | 龍鱗秘庫 | 龍人守庫者・薩格 | 能走到這裡的冒險者……已經不多了。 |
 
 #### Scenario: Cards carry no goods summary
 
@@ -154,919 +154,113 @@ The shop list SHALL show the seven shops in level order as cards, each with the 
 
 #### Scenario: High-level shop is enterable
 
-- **WHEN** a level 1 character clicks the "龍鱗秘庫" card
+- **WHEN** a level 1 character clicks the `龍鱗秘庫` card
 - **THEN** the level 7 shop opens
 
 
 <!-- @trace
-source: shop-screen
-updated: 2026-12-03
+source: shop-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/game/shopGoods.ts
   - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Inside a shop
-
-Clicking a card SHALL zoom the card's background to fill the stage and then show the shop: the shopkeeper's portrait, a speech bubble with the shop's greeting, the counter, the character's money at the top right and the closed menu on the counter with "Lv N" and the shop name on its nameplate. The back button "商店街" SHALL return to the shop list, scrolled to where it was when the player entered the shop, with the scroll hints matching that position. Entering a shop SHALL request that shop's goods (`GET /api/shop/{level}`).
-
-#### Scenario: Enter and go back
-
-- **WHEN** the player clicks the "鐵砧鍛冶屋" card, then "商店街"
-- **THEN** the shop shows 巴爾克 with "哼，要買就挑把結實的，別讓鐵砧丟臉。" and the menu nameplate "Lv 2 鐵砧鍛冶屋", and going back shows the shop list
-
-#### Scenario: Going back keeps the list position
-
-- **WHEN** the player scrolls the shop list down, enters the "龍鱗秘庫" shop and presses "商店街"
-- **THEN** the shop list is shown at the same scroll position as before entering, and the scroll hints match that position
-
-##### Example: Scroll position restored
-
-- **GIVEN** the shop list is scrolled to 490 px
-- **WHEN** the player enters the level 7 shop and presses "商店街"
-- **THEN** the shop list's scroll position is 490 px
-
-
-<!-- @trace
-source: shop-list-scroll-position
-updated: 2026-12-03
-tests:
-  - frontend/src/ui/bag/useScrollHints.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
--->
-
----
-### Requirement: Menu book
-
-Clicking the menu on the counter SHALL open it into a full page with a PixiJS animation of the cover opening and the pages flying, and the leather strap at the bottom right of the open page SHALL close it back onto the counter with the reverse animation. Choosing another category SHALL turn one page with a PixiJS animation. While an animation plays, the menu SHALL ignore further open, close and category clicks. The speech bubble SHALL show the shop's opening line while the menu opens, the closing line while it closes and the greeting while it is closed; while the menu is open the bubble SHALL be hidden. If PixiJS cannot start, the menu SHALL switch to the end state without the animation. The book animation SHALL live in a shared module so the forge can reuse it, and at most one PixiJS `Application` SHALL exist at a time.
-
-#### Scenario: Opening and closing lines
-
-- **WHEN** the player opens the menu in the level 1 shop and later closes it
-- **THEN** the bubble says "請慢慢挑～" while it opens, is hidden while it is open, and says "謝謝光臨，" and "下次再來喔！" on two lines while it closes
-
-#### Scenario: Animation fallback
-
-- **WHEN** PixiJS fails to start and the player opens the menu
-- **THEN** the open page is shown at once
-
-
-<!-- @trace
-source: shop-screen
-updated: 2026-12-03
-code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
   - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
   - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
   - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
   - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Menu page
-
-The open page SHALL show bookmarks along its top edge for the categories this shop sells, in the order 武器, 頭部, 身體, 手部, 腳部, 道具, 材料, each bookmark showing only the category icon with the label as its accessible name, the first one selected. Below SHALL be the shop name and the character's money, then the goods of the selected category in the order returned by the server. Each row SHALL show the item picture (or the category placeholder), the name, the price, and below them the effect line and, for equipment with requirements, a requirement line "需要 力量 211、智力 85". The effect line SHALL list the bonus of equipment with full names as "物理攻擊 +280、魔法攻擊 +100", SHALL take at most two lines, SHALL NOT split a name from its value and SHALL NOT mention holes; equipment with holes SHALL show them as empty sockets along the bottom of the item picture, drawn like the bag screen's cells. The effect line SHALL use the bag screen's effect text for consumables; materials have no effect line. The price SHALL be red when it is more than the money; the requirement line SHALL be red when any requirement is not met by the character's base stats. The list SHALL scroll within the page and show the scroll hints.
-
-#### Scenario: Bookmarks follow the stock
-
-- **WHEN** the player opens the menu of each shop
-- **THEN** the bookmarks match the categories that shop sells
-
-##### Example: Bookmarks per shop (current content)
-
-| Level | Bookmarks |
-| --- | --- |
-| 1 | 武器、頭部、身體、手部、腳部、道具、材料 |
-| 2, 3, 5, 6 | 武器、頭部、身體、手部、腳部 |
-| 4 | 武器、頭部、身體、手部、腳部、道具、材料 |
-| 7 | 武器 |
-
-#### Scenario: Holes on the picture
-
-- **WHEN** the menu lists a weapon with physical attack 2,000 and 1 hole
-- **THEN** its effect line reads "物理攻擊 +2,000" and its picture shows one empty socket
-
-#### Scenario: Row colours
-
-- **WHEN** a character with 52,300 money and strength 48 views a weapon priced 54,760 that needs strength 470
-- **THEN** the price and the requirement line are red
-
-
-<!-- @trace
-source: combat-formula-revamp
-updated: 2026-12-08
-code:
-  - frontend/src/ui/bag/BagScreen.css
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SocketTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Support/Damage.cs
-  - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/TestContent/inn.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/content/skills.json
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
-  - frontend/src/game/character.ts
-  - admin/src/api/schema.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - admin/src/content/items/testData.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - frontend/src/game/settings.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Pets/PetCare.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - frontend/src/game/buffs.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/format.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
-  - backend/content/mercenaries.json
-  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
   - frontend/src/ui/shop/PictureHoles.tsx
-  - backend/EndlessBattle.Infrastructure/Content/AbbreviatedContentKeys.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - frontend/src/ui/theme.css
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/content/monsters.json
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogDamage.cs
-  - backend/EndlessBattle.Tests/Domain/AdventureSettingsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - frontend/src/ui/shop/MenuPage.tsx
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Characters/AdventureSettings.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/EscapeRulesTests.cs
-  - backend/content/items.json
-  - admin/src/content/items/ItemVo.ts
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/shop/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/content/inn.json
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureStage.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/adventure/AdventureSettings.tsx
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogDamageTests.cs
-  - frontend/src/ui/shop/ShopInterior.css
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/adventure/useStageMarks.ts
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - backend/EndlessBattle.Domain/Rest/Hotel.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/ui/adventure/AdventureSettings.css
-  - backend/EndlessBattle.Domain/Forge/Socket.cs
-  - admin/src/content/items/itemFormValues.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EnhancementJson.cs
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - admin/src/content/jobs/JobVo.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Domain/Battle/EscapeRules.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Items/Buffs.cs
-  - backend/EndlessBattle.Domain/Pets/PetBattle.cs
-  - backend/EndlessBattle.Domain/Forge/Refine.cs
-  - backend/EndlessBattle.Tests/TestContent/mercenaries.json
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Application/Admin/Content/RatingChecks.cs
-  - frontend/src/game/bag.ts
-tests:
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/game/inn.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/shop.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/test/apiDto.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - tools/content-sheet/src/workbook.test.ts
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/honour.test.ts
-  - frontend/src/api/lodgingData.test.ts
-  - frontend/src/game/settings.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/api/forgeData.test.ts
--->
-
----
-### Requirement: Purchase card
-
-Clicking a row SHALL open the purchase card over the page; clicking the same row again or "×" SHALL close it. The card SHALL show the item picture, name, category, and its holes drawn as empty sockets along the bottom of the picture (the category line SHALL NOT mention holes), and:
-
-- for equipment: every stat that the item or the item worn in the same slot has, with the item's value and the difference against the worn item ("▲N" green when higher, "▼N" red when lower, "—" when equal), using the same comparison as the bag screen's item details; and the equipment requirements, red when the character's base stats do not meet them (or "無" when there are none). Unmet requirements SHALL NOT disable buying.
-- for other items: the effect line.
-- for stackable items: a quantity row with "−", "+" and "+10", between 1 and 99, "−" disabled at 1 and "+" and "+10" disabled at 99. Equipment has no quantity row and buys one.
-- the total, price × quantity, and the "購買" seal.
-
-When the total is more than the money, the total SHALL be red and the seal SHALL be disabled with no press feedback.
-
-#### Scenario: Comparing with the worn weapon
-
-- **WHEN** a character wearing a weapon with attack +37 opens the purchase card of a weapon with attack +50
-- **THEN** the card shows "物理攻擊 +50" with "▲13"
-
-#### Scenario: Quantity limits
-
-- **WHEN** the player opens the purchase card of a supply item, presses "+10" ten times and then "+" once
-- **THEN** the quantity is 99 and "+" and "+10" are disabled
-
-#### Scenario: Not enough money
-
-- **WHEN** the total is more than the character's money
-- **THEN** the total is red and the seal cannot be pressed
-
-
-<!-- @trace
-source: combat-formula-revamp
-updated: 2026-12-08
-code:
-  - frontend/src/ui/bag/BagScreen.css
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SocketTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Support/Damage.cs
-  - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/TestContent/inn.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/content/skills.json
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
-  - frontend/src/game/character.ts
-  - admin/src/api/schema.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - admin/src/content/items/testData.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - frontend/src/game/settings.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Pets/PetCare.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - frontend/src/game/buffs.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/format.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
-  - backend/content/mercenaries.json
-  - frontend/src/api/adventureData.ts
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - backend/EndlessBattle.Infrastructure/Content/AbbreviatedContentKeys.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - frontend/src/ui/theme.css
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/content/monsters.json
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogDamage.cs
-  - backend/EndlessBattle.Tests/Domain/AdventureSettingsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - frontend/src/ui/shop/MenuPage.tsx
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Characters/AdventureSettings.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/EscapeRulesTests.cs
-  - backend/content/items.json
-  - admin/src/content/items/ItemVo.ts
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/shop/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/content/inn.json
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureStage.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/adventure/AdventureSettings.tsx
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogDamageTests.cs
-  - frontend/src/ui/shop/ShopInterior.css
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/adventure/useStageMarks.ts
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - backend/EndlessBattle.Domain/Rest/Hotel.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/ui/adventure/AdventureSettings.css
-  - backend/EndlessBattle.Domain/Forge/Socket.cs
-  - admin/src/content/items/itemFormValues.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EnhancementJson.cs
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - admin/src/content/jobs/JobVo.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Domain/Battle/EscapeRules.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Items/Buffs.cs
-  - backend/EndlessBattle.Domain/Pets/PetBattle.cs
-  - backend/EndlessBattle.Domain/Forge/Refine.cs
-  - backend/EndlessBattle.Tests/TestContent/mercenaries.json
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Application/Admin/Content/RatingChecks.cs
-  - frontend/src/game/bag.ts
-tests:
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/game/inn.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/shop.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/test/apiDto.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - tools/content-sheet/src/workbook.test.ts
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/honour.test.ts
-  - frontend/src/api/lodgingData.test.ts
-  - frontend/src/game/settings.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/api/forgeData.test.ts
--->
-
----
-### Requirement: Purchase feedback
-
-Pressing the seal SHALL call `POST /api/shop/buy` with the item and quantity. While the request is pending the shared waiting dots SHALL block input. On failure the shared failure popup SHALL show the reason text and the purchase card SHALL stay open: `BAG_FULL` SHALL read "哎呀，（分類）的格子已經滿了……" with the item's category label, and other reasons SHALL use the existing reason texts. On success the screen SHALL take the returned inventory, reload the character, close the purchase card and show the one-line notice "買了 X，放進背包" (with " ×N" after the name when N is more than 1) for 2.4 seconds.
-
-#### Scenario: Buying several
-
-- **WHEN** the player buys 5 of "300HP回復劑" successfully
-- **THEN** the card closes, the money shown drops by the total and the notice reads "買了 300HP回復劑 ×5，放進背包"
-
-#### Scenario: Bag full
-
-- **WHEN** a purchase of a weapon is refused with `BAG_FULL`
-- **THEN** the failure popup says "哎呀，武器的格子已經滿了……" and after "確定" the purchase card is still open
-
-
-<!-- @trace
-source: shop-screen
-updated: 2026-12-03
-code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
   - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
   - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
   - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
   - frontend/src/ui/shop/ShopMenu.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
 -->
 
 ---
 ### Requirement: Loading the shop screen
 
-Opening the shop screen SHALL load the character and the inventory; entering a shop SHALL load that shop's goods. While the character is loading the money tags SHALL keep their space and show no text. While the goods are loading the menu SHALL still open and the page SHALL show six pale empty rows and no bookmarks. If the goods fail to load, the screen SHALL at once, whether or not the menu is open, hide the shopkeeper's speech bubble and show the load failure popup with `關閉` (see the `action-feedback` capability, "Shared load failure popup"); behind it the page SHALL keep its six pale empty rows, pressing `再試一次` SHALL load the goods again and pressing `關閉` SHALL return to the shop list. If the character or inventory fails to load, the screen SHALL show the load failure popup with `回城鎮`; behind it the shop list SHALL keep its loading look and pressing `再試一次` SHALL load both again.
+Opening the shop screen SHALL load the character and the inventory; entering a shop SHALL load that shop's goods. While the character is loading the money SHALL show `—`. While the goods, the character or the inventory are loading, the goods panel SHALL show six blank placeholder rows and no tabs; the greeting SHALL be spoken without waiting for them.
+
+If a shop's goods fail to load, the screen SHALL NOT show the shared load failure popup: the shopkeeper SHALL come to the front as a talk step, replacing the greeting when it is still shown, with the failure result `讀取失敗`, that shopkeeper's `Not bought` line of "Purchase results" and the options `再試一次` and `回商店街`; behind it the goods panel SHALL keep its placeholder rows. `再試一次` SHALL load the goods again and, once they arrive, SHALL show the goods panel; when they fail again the same talk step SHALL be shown again. `回商店街` SHALL return to the shop street as the back control does.
+
+If the character or the inventory fails to load, at the shop street or inside a shop, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the screen SHALL keep its loading look, pressing `再試一次` SHALL load both again, and no shopkeeper SHALL speak a load failure while the popup is shown.
 
 #### Scenario: Goods fail and retry
 
-- **WHEN** loading a shop's goods fails and the player presses "再試一次" and the second load succeeds
-- **THEN** the popup is shown first, and then the bookmarks and goods
+- **WHEN** loading the level 1 shop's goods fails, the player chooses `再試一次` and the second load succeeds
+- **THEN** the dialogue box first shows the failure `讀取失敗` and `咦，帳本卡住了……／等一下再試試看好嗎？` with `再試一次` and `回商店街` and no popup, and then the tabs and goods are shown
+
+#### Scenario: Leaving after the goods fail
+
+- **WHEN** a shop's goods fail to load and the player chooses `回商店街`
+- **THEN** the shop street is shown, and entering that shop again requests its goods again
+
+#### Scenario: Goods still loading after the greeting
+
+- **WHEN** the player dismisses the greeting before the goods have arrived
+- **THEN** the goods panel shows six blank placeholder rows and no tabs
 
 #### Scenario: Shop list fails
 
@@ -1075,464 +269,712 @@ Opening the shop screen SHALL load the character and the inventory; entering a s
 
 
 <!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
+source: shop-talk-screen
+updated: 2026-12-28
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
--->
-
----
-### Requirement: Shop screen layout
-
-The shop screen SHALL lay out on the 390-wide stage of height H from 624 to 780. Inside a shop, the area above y 336 (shopkeeper, bubble, counter back plank, money tag at top 318) SHALL keep its size and position at every height; the closed menu (222 × 315, not scaled) SHALL sit at top 356 + (H − 624) × 0.1795; when it does not fit, the stage bottom SHALL clip only the part below its nameplate. The open page SHALL fill 390 × H: bookmarks in y 0–120, the shop name row at top 96, the goods list from y 150 to H − 76, the purchase card from y 150 to H − 74 and the strap at bottom 20. The success notice SHALL sit at bottom 106. Text SHALL be at least 11px at the base size and no part of the screen SHALL extend outside the stage.
-
-#### Scenario: Closed menu position
-
-- **WHEN** a shop is shown on stages 624 and 780 tall
-- **THEN** the closed menu's top is at 356 and at 384
-
-
-<!-- @trace
-source: shop-screen
-updated: 2026-12-03
-code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
   - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/game/shopGoods.ts
   - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
   - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
   - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
   - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
   - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
   - frontend/src/ui/shop/ShopMenu.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Scroll hints
-
-The shop list, the goods list and the purchase card SHALL show a fade at the edge that has more content beyond it, and no fade at an edge that is already at the end; the shop list and the goods list SHALL also show a small arrow at each faded end. A list that cannot scroll SHALL show no hints.
-
-#### Scenario: Goods list at the top
-
-- **WHEN** the level 5 weapon page (28 rows) is opened at the top
-- **THEN** only the bottom fade and the down arrow are shown
-
-<!-- @trace
-source: shop-screen
-updated: 2026-12-03
-code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Back button while the menu book is open
-
-While the menu book inside a shop is not closed (opening, open, turning or closing), the "商店街" back button SHALL be disabled and drawn at 0.45 opacity; once the book is closed it SHALL be enabled again and leave the shop.
-
-#### Scenario: Back is disabled while the menu is open
-
-- **WHEN** the player opens the menu book inside a shop
-- **THEN** the "商店街" button is disabled, and after the book is closed pressing it returns to the shop list
-
-<!-- @trace
-source: screen-consistency
-updated: 2026-12-04
-code:
-  - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/companions/PenButton.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/feedback/Popup.css
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/feedback/LoadingStatus.tsx
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/feedback/LoadingStatus.css
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/feedback/reloadCharacter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/feedback/HiddenAlert.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/game/inn.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/game/errorText.ts
-  - frontend/src/ui/feedback/useActionFeedback.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/companions/KeeperSay.test.tsx
-  - frontend/src/game/companions.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/inventory.test.ts
 -->
 
 ---
 ### Requirement: Arriving from the forge
 
-When the forge opens the shop screen for a shop level and an item, the shop screen SHALL show that shop from the inside with its menu open on the page that lists the item and the item's purchase card open, after requesting that shop's goods, without showing the shop list and without the shopkeeper's lines for entering and opening the menu being required first. While the shop screen was opened this way its back button SHALL read `鐵舖` in every state (purchase card open, menu open, menu closed) and pressing it SHALL return to the forge with the latest character the shop screen holds; the shop list SHALL NOT be reachable. Buying SHALL work as from the town. When the goods fail to load, the shared load failure popup's leave button SHALL return to the forge.
+When the forge opens the shop screen for a shop level and an item, the shop screen SHALL show that shop from the inside without the shop street and without the greeting: after requesting that shop's goods it SHALL show the goods panel on the tab that lists the item with that item's purchase confirmation open, as if its row had been pressed. When that shop does not sell the item, the goods panel SHALL be shown on its first tab with no confirmation. Cancelling or finishing the purchase SHALL leave the player at the goods panel, where buying works as from the town. While the shop screen was opened this way its back control SHALL read `鐵舖` and pressing it SHALL return to the forge with the latest character the shop screen holds; the shop street SHALL NOT be reachable. When the goods fail to load, the second option of the shopkeeper's load failure SHALL read `回鐵舖` and SHALL return to the forge; when the character or the inventory fails to load, the load failure popup's leave button SHALL read `關閉` and SHALL return to the forge.
 
 #### Scenario: Opened on the item
 
 - **WHEN** the forge opens the shop for level 6 and an item that shop sells
-- **THEN** the level 6 shop is shown with its menu open and that item's purchase card open, and the back button reads `鐵舖`
+- **THEN** the level 6 shop is shown with that item's purchase confirmation open and no greeting was spoken, and the back control reads `鐵舖` once the confirmation is closed
 
 #### Scenario: Back returns to the forge
 
-- **WHEN** the player closes the purchase card and presses `鐵舖`
-- **THEN** the forge is shown, not the shop list
+- **WHEN** the player cancels the confirmation and presses `鐵舖`
+- **THEN** the forge is shown, not the shop street
+
+#### Scenario: The item is no longer sold there
+
+- **WHEN** the forge opens the shop for level 6 and an item that shop does not sell
+- **THEN** the goods panel is shown on its first tab and no confirmation is open
+
+#### Scenario: Goods fail when arriving from the forge
+
+- **WHEN** the forge opens the shop and the goods fail to load
+- **THEN** the shopkeeper's load failure offers `再試一次` and `回鐵舖`, and `回鐵舖` shows the forge
+
 
 <!-- @trace
-source: forge-material-sources
-updated: 2026-12-26
+source: shop-talk-screen
+updated: 2026-12-28
 code:
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
   - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - backend/balance-baseline/report.json
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - admin/src/content/jobs/testData.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/game/itemSources.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/content/jobs.json
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/character/JobList.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
   - frontend/src/ui/shop/MenuPage.tsx
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - frontend/src/api/client.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - frontend/src/api/characterData.ts
-  - admin/src/content/jobs/JobVo.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/game/forgeResults.ts
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
   - frontend/src/ui/GameScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/game/bagText.ts
-  - admin/src/api/schema.ts
-  - frontend/src/ui/adventure/renderAdventure.tsx
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - frontend/src/game/forgeCards.ts
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/create/JobBook.css
-  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/forge.ts
-  - frontend/src/api/adventureData.ts
-  - backend/content/monsters.json
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
   - frontend/src/ui/shop/ShopScreen.tsx
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
 tests:
-  - frontend/src/test/setup.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/game/statDetail.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
   - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/forgeResults.test.ts
+-->
+
+---
+### Requirement: Shopkeeper greeting and layers
+
+The shop screen SHALL show the back control at the top left and the character's money at the top right at every place. It SHALL be at one of two places: the shop street (the shop list) or inside a shop (that shop's goods panel). The background SHALL be the street at the shop street and the shop's own background inside a shop.
+
+Pressing a shop's card SHALL enter that shop and request its goods (`GET /api/shop/{level}`) unless they were already received since the shop screen was opened. Entering SHALL first show the greeting: the shopkeeper's portrait and the dialogue box with the shopkeeper's name (the part of the shopkeeper's title after `・`) and the shop's greeting, with no options, no result line and nothing dimmed behind; the goods panel SHALL NOT be shown yet. Pressing the dialogue box or the background SHALL put the shopkeeper and the dialogue box away and show the goods panel. The greeting SHALL be spoken every time a shop is entered from the shop street.
+
+Inside a shop the back control SHALL read `商店街`; pressing it, during the greeting included, SHALL return to the shop street scrolled to where it was when the player entered the shop. While a purchase confirmation, a purchase result or a load failure is spoken, the back control SHALL NOT be pressable.
+
+#### Scenario: Greeting before the goods
+
+- **WHEN** the player presses the `鐵砧鍛冶屋` card
+- **THEN** the dialogue box names `巴爾克` and says `哼，要買就挑把結實的，別讓鐵砧丟臉。` with no options, and no goods are shown
+
+#### Scenario: Dismissing the greeting
+
+- **WHEN** the greeting is shown and the player presses the background
+- **THEN** the dialogue box is put away and the goods panel titled `鐵砧鍛冶屋` is shown
+
+#### Scenario: Back during the greeting
+
+- **WHEN** the greeting of the level 2 shop is shown and the player presses `商店街`
+- **THEN** the shop street is shown
+
+#### Scenario: Going back keeps the list position
+
+- **WHEN** the player scrolls the shop list down, enters the `龍鱗秘庫` shop and presses `商店街`
+- **THEN** the shop list is shown at the same scroll position as before entering
+
+##### Example: Scroll position restored
+
+- **GIVEN** the shop list is scrolled to 490 px
+- **WHEN** the player enters the level 7 shop and presses `商店街`
+- **THEN** the shop list's scroll position is 490 px
+
+#### Scenario: Greeting again on re-entering
+
+- **WHEN** the player enters the level 1 shop, goes back to the shop street and enters it again
+- **THEN** the greeting is spoken again and the goods are not requested a second time
+
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Goods panel
+
+The goods panel SHALL be a panel titled with the shop's name. Under the title it SHALL show tabs for the categories this shop sells, in the order 武器, 頭部, 身體, 手部, 腳部, 道具, 材料, with no tab for all goods and the first tab selected when the shop is entered. Selecting a tab SHALL show that category's goods in the order returned by the server, scrolled to the top. The goods SHALL scroll inside the panel. A shop that sells nothing SHALL show the panel with its title, no tabs and no rows.
+
+Each row SHALL show the item picture (or the category placeholder) with the item's holes drawn as empty sockets along the bottom of the picture, the name, and the price beside the money icon. Under the name:
+
+- equipment SHALL show one tag per bonus with the full stat name and the signed value (`物理攻擊 +280`), rating bonuses after the others, and SHALL NOT mention holes;
+- a consumable SHALL show its effect as tags carrying the words of the bag screen's effect text, one tag per part that the text joins with `、`;
+- a material SHALL show no tags.
+
+Equipment with requirements SHALL show, under the tags, `需要` followed by one tag per requirement with the stat name and the required value. A requirement the character would not meet with the item worn (the same check as the bag screen's item details) SHALL be marked unmet, and a row with any unmet requirement SHALL draw its picture frame in the error colour. The price SHALL be marked as short when it is more than the character's money. Every row SHALL be pressable whatever its price and requirements.
+
+#### Scenario: Tabs follow the stock
+
+- **WHEN** the player opens the goods panel of each shop
+- **THEN** the tabs match the categories that shop sells
+
+##### Example: Tabs per shop (current content)
+
+| Level | Tabs |
+| --- | --- |
+| 1 | 武器、頭部、身體、手部、腳部、道具、材料 |
+| 2, 3, 5, 6 | 武器、頭部、身體、手部、腳部 |
+| 4 | 武器、頭部、身體、手部、腳部、道具、材料 |
+| 7 | 武器 |
+
+#### Scenario: Changing the tab goes back to the top
+
+- **WHEN** the weapon list is scrolled down and the player selects 頭部 and then 武器
+- **THEN** the weapon list is shown from its first row
+
+#### Scenario: Holes on the picture
+
+- **WHEN** the panel lists a weapon with physical attack 2,000 and 1 hole
+- **THEN** its row shows the tag `物理攻擊 +2,000` and one empty socket on its picture
+
+#### Scenario: A consumable's effect
+
+- **WHEN** the panel lists `背包擴充券`
+- **THEN** its row shows the tag `背包任一分類 +5 格`
+
+#### Scenario: Short of money and of a requirement
+
+- **WHEN** a character with 52,300 money and strength 48 views a weapon priced 54,760 that needs strength 470 and agility 10, with agility met
+- **THEN** the price is marked short, only the 力量 tag is marked unmet, the picture frame is in the error colour, and pressing the row opens its confirmation
+
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Purchase confirmation
+
+Pressing a goods row SHALL open the purchase confirmation without sending a request: the shopkeeper and the dialogue box come to the front with what lies behind dimmed, a card above the options, and the options `購買` (primary, carrying the total price beside the money icon) and `取消`. Choosing `取消` SHALL close the confirmation and show the goods panel on the same tab at the same scroll position. Pressing the background SHALL do nothing while the options are shown.
+
+The card SHALL show the item picture with its holes, the name and the category, and:
+
+- for equipment: one line for every stat that the item or the item worn in the same slot has, with the stat name, the item's signed value and the difference against the worn item (`▲N` when higher, `▼N` when lower, `—` when equal; an empty slot counts as 0), using the same comparison as the bag screen's item details, with thousands separators; then, only when the item has requirements, one line per requirement reading `需要<stat>` and the value, marked unmet by the same check as the goods row. Unmet requirements SHALL NOT disable buying.
+- for a consumable: its effect tags as on the goods row. A material has no such block.
+- for a consumable or a material: the quantity, with `−`, `+` and a slider. The quantity SHALL start at 1 and range from 1 to the number the character's money pays for, at most 99 and never less than 1; `−` SHALL be disabled at 1 and `+` at the upper end. Equipment has no quantity and buys one.
+
+The total SHALL be the price times the quantity and SHALL follow the quantity.
+
+When the character's money pays for the item at least once, the dialogue box SHALL say the shopkeeper's confirmation line. Otherwise the confirmation SHALL open all the same with `購買` disabled, the failure result `金錢不足` and the shopkeeper's line for too little money.
+
+| Level | Shopkeeper | Confirmation line | Line for too little money |
+| --- | --- | --- | --- |
+| 1 | 莉可 | 要帶這個嗎？／我幫你包起來～ | 啊……金幣好像／還差一點點耶。 |
+| 2 | 巴爾克 | 眼光不差。／就這個了？ | 錢不夠。／攢夠了再來。 |
+| 3 | 希爾薇 | 它似乎也很喜歡你。／要帶走嗎？ | 還差一些呢。／它會在這裡等你。 |
+| 4 | 葛雷 | 這個不錯，實用。／來一份？ | 錢不夠啊。／別勉強，下次再說。 |
+| 5 | 梅露 | 嘿嘿，真的要買？／後果自負唷～ | 嘿嘿，錢包空空的呢。／賺夠了再來唷～ |
+| 6 | 艾蓮娜 | 這件相當適合您。／需要為您包起來嗎？ | 很抱歉，／本商會不賒帳的。 |
+| 7 | 薩格 | ……要這個？ | ……還不夠。 |
+
+A `／` marks a line break the dialogue box SHALL keep.
+
+#### Scenario: Comparing with the worn weapon
+
+- **WHEN** a character wearing a weapon with attack +37 opens the confirmation of a weapon with attack +50 in the level 1 shop
+- **THEN** the card shows `物理攻擊` `+50` `▲13`, the dialogue box says `要帶這個嗎？／我幫你包起來～`, and the options are `購買` with the weapon's price and `取消`
+
+#### Scenario: No requirements, no requirement lines
+
+- **WHEN** the confirmation of a weapon without requirements is opened
+- **THEN** the card shows no line starting with `需要`
+
+#### Scenario: Quantity follows the money
+
+- **WHEN** a character with 35,000 money opens the confirmation of `背包擴充券` (10,000) and presses `+` three times
+- **THEN** the quantity is 3, `+` is disabled and `購買` carries `30,000`
+
+##### Example: Upper end of the quantity
+
+| Money | Price | Upper end |
+| --- | --- | --- |
+| 35,000 | 10,000 | 3 |
+| 9,999,999 | 8 | 99 |
+| 10,000 | 10,000 | 1 |
+| 5 | 8 | 1 (and `購買` disabled) |
+
+#### Scenario: Too little money for one
+
+- **WHEN** a character with 1,250 money presses the row of `靈爪` (14,366) in the level 5 shop
+- **THEN** the confirmation opens with the failure `金錢不足` and `嘿嘿，錢包空空的呢。／賺夠了再來唷～`, `購買` is disabled and `取消` closes it
+
+#### Scenario: Cancelling keeps the place
+
+- **WHEN** the player scrolls the 身體 tab down, opens a row's confirmation and chooses `取消`
+- **THEN** the goods panel shows the 身體 tab at the same scroll position and no request was sent
+
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Purchase results
+
+Choosing `購買` SHALL call `POST /api/shop/buy` with the item and the quantity, using the shared action waiting (see the `action-feedback` capability, "Waiting ink dots while an action is sent"); the options SHALL keep their look while waiting. The outcome SHALL be a talk step with a result line above the shopkeeper's line, no options and no card; pressing the dialogue box or the background SHALL close it and show the goods panel on the same tab at the same scroll position, after a failure as well as after a success. No popup and no timed notice SHALL be shown.
+
+| Outcome | Result line |
+| --- | --- |
+| The purchase succeeded | success `買到 <name>`, with ` ×N` after the name when N is more than 1 |
+| Rejected with `NOT_ENOUGH_MONEY` | failure `金錢不足` |
+| Rejected with `BAG_FULL` | failure `<category>的格子滿了`, with the item's category label |
+| Any other failure, a request that did not reach the server included | failure `沒有買成` |
+
+| Level | Shopkeeper | Bought | Too little money | Category full | Not bought |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 莉可 | 謝謝惠顧！／還有想要的嗎？ | 啊……金幣好像／還差一點點耶。 | 哎呀，背包塞不下了。／先整理一下再來吧！ | 咦，帳本卡住了……／等一下再試試看好嗎？ |
+| 2 | 巴爾克 | 拿去。／好好用，別讓它生鏽。 | 錢不夠。／攢夠了再來。 | 你那背包都滿了，／塞哪去？ | 哼，爐子鬧脾氣。／等會兒再來。 |
+| 3 | 希爾薇 | 願它一路陪著你。 | 還差一些呢。／它會在這裡等你。 | 背包已經滿了，／先為它騰個位置吧。 | 月光被雲遮住了……／請稍後再試。 |
+| 4 | 葛雷 | 收好了。／路上用得著。 | 錢不夠啊。／別勉強，下次再說。 | 背包滿了就別硬塞，／先清一清。 | 補給單沒送出去。／等等再來一次。 |
+| 5 | 梅露 | 成交～／小心別弄炸了唷。 | 嘿嘿，錢包空空的呢。／賺夠了再來唷～ | 背包滿滿的，／再塞可是會爆炸的唷～ | 哎呀，魔法陣斷線了。／再試一次唷～ |
+| 6 | 艾蓮娜 | 感謝您的惠顧。 | 很抱歉，／本商會不賒帳的。 | 您的背包似乎滿了，／請先整理一下。 | 帳目沒有送達，／請您稍後再試。 |
+| 7 | 薩格 | ……好好使用它。 | ……還不夠。 | ……你帶不走。／先放下一些。 | ……門沒開。／等一下。 |
+
+After a success the screen SHALL take the returned inventory, request the character again and show its money, and report the character to the game screen; when that request fails the money SHALL stay as it was. After a rejection with `NOT_ENOUGH_MONEY` the screen SHALL reload the character and show the reloaded money (see the `action-feedback` capability, "Money is reloaded after NOT_ENOUGH_MONEY"). The price marks and requirement marks of the goods rows SHALL follow the new money and inventory.
+
+#### Scenario: Buying several
+
+- **WHEN** the player buys 5 of `300HP回復劑` in the level 1 shop successfully
+- **THEN** the dialogue box shows the success `買到 300HP回復劑 ×5` and `謝謝惠顧！／還有想要的嗎？`, the money drops by the total, and after pressing the background the goods panel is shown on the same tab
+
+#### Scenario: Buying one
+
+- **WHEN** the player buys `短劍` successfully
+- **THEN** the result line reads `買到 短劍`
+
+#### Scenario: Category full returns to the list
+
+- **WHEN** a purchase of a weapon in the level 2 shop is rejected with `BAG_FULL`
+- **THEN** the dialogue box shows the failure `武器的格子滿了` and `你那背包都滿了，／塞哪去？`, no popup is shown, and after pressing the dialogue box the goods panel is shown without the confirmation
+
+#### Scenario: Money spent elsewhere
+
+- **WHEN** the shop shows 5,000 money, the stored character has 800, and buying an item costing 1,000 is rejected with `NOT_ENOUGH_MONEY`
+- **THEN** the dialogue box shows the failure `金錢不足` with the shopkeeper's line for too little money, and the money shows `800`
+
+#### Scenario: Connection failure
+
+- **WHEN** a purchase in the level 7 shop fails with a network error
+- **THEN** the dialogue box shows the failure `沒有買成` and `……門沒開。／等一下。`, and no popup is shown
+
+#### Scenario: Slow purchase shows the waiting ink dots
+
+- **WHEN** the player chooses `購買` and the purchase has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the result is shown only after the answer arrives and the ink dots are removed
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->

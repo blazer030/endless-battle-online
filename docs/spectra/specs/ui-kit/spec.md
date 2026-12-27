@@ -2273,3 +2273,194 @@ tests:
   - frontend/src/game/innThresholds.test.ts
   - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
+
+---
+### Requirement: List row price
+
+The list row SHALL accept a price in place of the text at its right side: the amount with thousands separators beside the money icon. The row's accessible name SHALL include the amount followed by `金錢`. A price the caller marks as short SHALL be drawn in the error colour and exposed as short; the row SHALL stay pressable. A row given the text at the right side, or nothing, SHALL look as before.
+
+#### Scenario: A price on a row
+
+- **WHEN** a row named `靈爪` is given the price 14366 and an action
+- **THEN** it shows `14,366` beside the money icon and is a button whose name holds `靈爪` and `14,366 金錢`
+
+#### Scenario: A price the character cannot pay
+
+- **WHEN** a row is given a price marked short and an action
+- **THEN** the price is exposed as short and pressing the row calls the action
+
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Stat comparison lines
+
+The UI kit SHALL provide stat comparison lines for a card: one line per stat with the stat's name, its signed value with thousands separators and, when the caller gives a difference, the difference in a column at the right — `▲N` in the success colour when positive, `▼N` in the error colour when negative and `—` when zero, N with thousands separators and without a sign. A line given no difference SHALL show none.
+
+#### Scenario: Higher, lower and equal
+
+- **WHEN** the lines 物理攻擊 +280 with difference 243, 魔法護甲 +10 with difference −1200 and 敏捷 +5 with difference 0 are shown
+- **THEN** they read `物理攻擊` `+280` `▲243`, `魔法護甲` `+10` `▼1,200` and `敏捷` `+5` `—`
+
+#### Scenario: No difference given
+
+- **WHEN** a line 物理攻擊 +50 is shown without a difference
+- **THEN** it reads `物理攻擊` `+50` and shows no difference
+
+<!-- @trace
+source: shop-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/shop/StreetPanel.tsx
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/ui/kit/CardBlock.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - docs/art/README.md
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/shopMenuBook.ts
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PictureHoles.tsx
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/shop/GoodsPicture.tsx
+  - frontend/src/ui/items/SocketedItemPicture.tsx
+  - frontend/src/ui/items/tagsOf.tsx
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/book.ts
+  - frontend/src/game/itemTags.ts
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/theme.css
+tests:
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/shop/ShopStreet.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/feedback/answerOrder.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
