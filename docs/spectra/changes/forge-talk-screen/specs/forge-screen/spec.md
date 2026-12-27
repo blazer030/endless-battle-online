@@ -409,7 +409,7 @@ Under each material of a recipe page, and under each stone of a refine page that
 
 | Source | Label | Button | After the button |
 | --- | --- | --- | --- |
-| each drop place | `掉落` (once) | `<place name>` | `Lv <recommendedMinimum>` |
+| each drop place | `掉落` (once) | `<place name>` followed, inside the button, by `Lv <recommendedMinimum>` | |
 | the shop | `商店` | `Lv <level>` | `<price> 金錢` with thousands separators |
 | the honour hall | `兌換` | `勳章所` | |
 | each recipe that makes it | `合成` (once) | `配方` when one recipe makes it; `配方1`, `配方2` and so on, in the order of `recipeIds`, when several do | |
@@ -493,7 +493,7 @@ The refine, drill and synthesis results SHALL have two options: `再精鍊`, `�
 | Drill | `持有 n` of 劣質打孔石; `成功率 8%` | `孔已滿`; `劣質打孔石用完了` |
 | Synthesis | `C 次` | `需完成「mission title」`; `材料不夠了`; `金錢不夠了` |
 
-The stone of the next refine SHALL be, among the stacks of the new next level in the bag, the stone of the same kind as the one just used (same name without the `LV` suffix), or else the first listed stone; when it is of another kind than the one just used, its name SHALL be written `改用 <stone name>`. When the attempt just made used the safe refine stone and none is left, the block SHALL also show `安全精鍊石用完了` and the next refine SHALL NOT use one. The count of the next synthesis SHALL be the count just used, lowered to the new make count when that is smaller.
+The stone of the next refine SHALL be, among the stacks of the new next level in the bag, the stone of the same kind as the one just used (same name without the `LV` suffix), or else the first listed stone; when it is of another kind than the one just used, its name SHALL be written `改用 <stone name>`. When the attempt just made used the safe refine stone, none is left and the next refine can run, the block SHALL also show `安全精鍊石用完了` and the next refine SHALL NOT use one; when the next refine cannot run, the block SHALL show only the reason. The count of the next synthesis SHALL be the count just used, lowered to the new make count when that is smaller.
 
 While the repeat can run, the refine card SHALL show `+N → +N+1` and the drill card `N 孔 → N+1 孔` for the attempt the repeat option will make, not for the one just made; when it cannot run, the card SHALL show no arrow.
 

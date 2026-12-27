@@ -21,7 +21,7 @@
 | 頂列 | 上 8、左右 12、高 44；返回是文字按鈕（宋體 700 16）；金錢膠囊高 28、黑 55% |
 | 清單面板 | 上 56、左右 8、下 8；黑 70%、圓角 10 |
 | 分頁 | 高 44、字 15；選中 secondary-50、底線 3px tertiary-300；未選 secondary-200 |
-| 列 | 最低 68、內距 8/6；圖示框 48、底 secondary-100、圓角 5；失效或條件不足時底 error-300；名稱宋體 700 16；右邊的字 700 15 secondary-200（足夠 success-200、不足 error-300）；不能選的列圖和字透明度 .55 |
+| 列 | 最低 68、內距 8/6；圖示框 48、底 secondary-100、圓角 5；失效或條件不足時底 error-300；名稱宋體 700 16；右邊的字 500 14 secondary-200（足夠 success-200、不足 error-300，有顏色時 700）；不能選的列圖和字透明度 .55 |
 | 置頂列 | 邊距 8/8/4、底 secondary-50 12%、圓角 5、下緣 1px tertiary-300 |
 | 段標題 | 高 36、左右 6、宋體 700 15、tertiary-100；旁邊補充字 13 secondary-200；下緣 1px secondary-50 18%；空的時候寫一行 13 secondary-200 |
 | Lv 列 | 高 48，按鈕高 44；選中底 secondary-50、字 secondary-900 |
@@ -117,7 +117,7 @@
 - 開啟時讀：角色、背包、`GET /api/forge/recipes`、`GET /api/forge/stone-recipes`、`GET /api/forge/refine-stones`。
 - 動作：`POST /api/forge/refine`、`/socket`、`/unsocket`、`/drill`、`/synthesize`，請求與回應的形狀都不變。
 - `ForgeScreen` 對外的 props（`away`、去來源的回呼、回市集、回報角色）維持現有的意義，`GameScreen.tsx` 只需要跟著調整引用。
-- kit 新元件的名稱由實作決定，放 `frontend/src/ui/kit` 並從 `kit.ts` 匯出，各有 story。
+- kit 新元件的名稱由實作決定，放 `frontend/src/ui/kit`，各有 story；沒有統一匯出的檔，用的地方直接從元件的檔案匯入。
 
 **失敗時**
 
