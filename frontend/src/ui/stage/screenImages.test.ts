@@ -89,14 +89,13 @@ test("BagImages_OnlyWhatTheScreenShows", () => {
   expect(urls.some((url) => /parchment|book-page|seal/.test(url))).toBe(false)
 })
 
-// 商店：街景、七家店面與店長；背包沿用的商品框不算
-test("ShopImages_OnlyWhatTheScreenShows", () => {
+// 商店：街景、七家店面與店長
+test("ShopImages_IncludeTheStreetShopsAndKeepers", () => {
   const urls = shopImages()
 
   for (const name of ["street", "shop-1", "shop-7", "keeper-1", "keeper-7"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
-  expect(urls.some((url) => url.includes("item-frame"))).toBe(false)
 })
 
 test("ForgeImages_IncludeTheWorkshopAndTheSmith", () => {

@@ -112,11 +112,8 @@ export const characterImages = (): string[] => [...urlsOf(characterArt), ...urls
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
 export const bagImages = (): string[] => urlsOf(bagArt)
 
-// 商店：街景、七家店面與店長（同一個資料夾的商品框是背包沿用的；道具圖是內容圖，打開清單時才載）
-export const shopImages = (): string[] =>
-  Object.entries(shopArt)
-    .filter(([path]) => /\/(street|shop-\d|keeper-\d)\.webp$/.test(path))
-    .map(([, url]) => url)
+// 商店：街景、七家店面與店長；道具圖是內容圖，打開清單時才載
+export const shopImages = (): string[] => urlsOf(shopArt)
 
 // 鐵舖：工坊與洛岡；其餘是內容圖，打開清單時才載
 export const forgeImages = (): string[] => urlsOf(forgeArt)
