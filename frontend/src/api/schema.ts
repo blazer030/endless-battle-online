@@ -179,6 +179,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/info/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InfoGuideResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/settings": {
         parameters: {
             query?: never;
@@ -3167,6 +3202,53 @@ export interface components {
         InfoAreaResponse: {
             id: string;
             name: string;
+        };
+        InfoGuideAreaResponse: {
+            areaId: string;
+            areaName: string;
+            stars: components["schemas"]["InfoGuideStarResponse"][];
+        };
+        InfoGuideInnResponse: {
+            /** Format: int32 */
+            seconds: number;
+            rooms: components["schemas"]["InfoGuideInnRoomResponse"][];
+        };
+        InfoGuideInnRoomResponse: {
+            name: string;
+            kind: components["schemas"]["BuffKind"];
+            /** Format: double */
+            multiplier: number;
+            /** Format: int64 */
+            pricePerLevel: number;
+        };
+        InfoGuideMercenaryResponse: {
+            name: string;
+            /** Format: int32 */
+            fights: number;
+            /** Format: int32 */
+            experiencePercent: number;
+            /** Format: int32 */
+            moneyPercent: number;
+            /** Format: int32 */
+            dropPercent: number;
+            /** Format: int32 */
+            deathCost: number;
+        };
+        InfoGuideResponse: {
+            areaStars: components["schemas"]["InfoGuideAreaResponse"][];
+            inn: components["schemas"]["InfoGuideInnResponse"];
+            mercenaries: components["schemas"]["InfoGuideMercenaryResponse"][];
+            proficiencyLevelTotals: null | number[];
+        };
+        InfoGuideStarResponse: {
+            /** Format: int32 */
+            stars: number;
+            /** Format: int32 */
+            levelBonus: number;
+            /** Format: double */
+            experienceMultiplier: number;
+            /** Format: int32 */
+            liberationKills: null | number;
         };
         InfoHonourSourceResponse: {
             /** Format: int32 */

@@ -3,7 +3,7 @@ import type { ItemCategory } from "./inventory"
 
 // 資訊頁的網址就是狀態：
 // /info/jobs[/<職業 id>][?view=growth]、/info/monsters[/<怪物 id>][?area=<大區 id>&stars=<1～5>]、
-// /info/items[/<道具 id>][?category=<分類>&source=<取得方式>]
+// /info/items[/<道具 id>][?category=<分類>&source=<取得方式>]、/info/guide/<類別>
 export type JobRoute = {
   readonly section: "jobs"
   readonly view: "list" | "growth"
@@ -33,7 +33,15 @@ export type ItemRoute = {
   readonly itemId: string | null
 }
 
-export type InfoRoute = JobRoute | MonsterRoute | ItemRoute
+export const guideTopics = ["battle", "adventure", "pets", "growth", "forge"] as const
+export type GuideTopic = (typeof guideTopics)[number]
+
+export type GuideRoute = {
+  readonly section: "guide"
+  readonly topic: GuideTopic
+}
+
+export type InfoRoute = JobRoute | MonsterRoute | ItemRoute | GuideRoute
 export type InfoSection = InfoRoute["section"]
 
 // 各分頁剛點進去的樣子
@@ -41,6 +49,7 @@ export const sectionStarts = {
   jobs: { section: "jobs", view: "list", jobId: null },
   monsters: { section: "monsters", area: null, stars: 1, monsterId: null },
   items: { section: "items", category: null, source: null, itemId: null },
+  guide: { section: "guide", topic: "battle" },
 } as const satisfies Record<InfoSection, InfoRoute>
 
 // 網址上的分類寫法；武器是預設，不寫
@@ -63,7 +72,7 @@ export const isInfoPath = (pathname: string) => /^\/info(\/|$)/.test(pathname)
 
 // 不認得的路徑都當成職業清單
 export const parseInfoPath = (pathname: string, search: string): InfoRoute => {
-  const match = /^\/info\/(jobs|monsters|items)(?:\/([^/]+))?$/.exec(pathname)
+  const match = /^\/info\/(jobs|monsters|items|guide)(?:\/([^/]+))?$/.exec(pathname)
   if (match === null) return sectionStarts.jobs
   const query = new URLSearchParams(search)
   const id = match[2] ?? null
@@ -93,6 +102,8 @@ export const parseInfoPath = (pathname: string, search: string): InfoRoute => {
         itemId: id,
       }
     }
+    case "guide":
+      return { section: "guide", topic: guideTopics.find((topic) => topic === id) ?? "battle" }
   }
 }
 
@@ -104,6 +115,8 @@ export const detailId = (route: InfoRoute) => {
       return route.monsterId
     case "items":
       return route.itemId
+    case "guide":
+      return null
   }
 }
 
@@ -116,6 +129,8 @@ export const withoutDetail = (route: InfoRoute): InfoRoute => {
       return { ...route, monsterId: null }
     case "items":
       return { ...route, itemId: null }
+    case "guide":
+      return route
   }
 }
 
@@ -138,6 +153,7 @@ const queryOf = (route: InfoRoute) => {
 }
 
 export const infoPath = (route: InfoRoute) => {
+  if (route.section === "guide") return `/info/guide/${route.topic}`
   const id = detailId(route)
   const query = queryOf(route)
   return `/info/${route.section}${id === null ? "" : `/${id}`}${query === "" ? "" : `?${query}`}`

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import type { InfoJobVo } from "../../game/infoJobs"
 import {
+  makeInfoGuide,
   makeInfoItems,
   makeInfoJob,
   makeInfoJobs,
@@ -21,6 +22,7 @@ const openPage = async (path: string, jobs: InfoJobVo[] = makeInfoJobs()) => {
         getInfoJobs: async () => jobs,
         getInfoMonsters: async () => makeInfoMonsters(),
         getInfoItems: async () => makeInfoItems(),
+        getInfoGuide: async () => makeInfoGuide(),
       }}
     />,
   )
@@ -161,6 +163,7 @@ describe("the job list", () => {
           getInfoJobs,
           getInfoMonsters: async () => makeInfoMonsters(),
           getInfoItems: async () => makeInfoItems(),
+          getInfoGuide: async () => makeInfoGuide(),
         }}
       />,
     )

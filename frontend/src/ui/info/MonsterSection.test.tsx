@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InfoMonster, InfoMonstersVo } from "../../game/infoMonsters"
 import {
+  makeInfoGuide,
   makeInfoItems,
   makeInfoJobs,
   makeInfoMonster,
@@ -21,6 +22,7 @@ const openPage = async (path: string, data: InfoMonstersVo = makeInfoMonsters())
     getInfoJobs: vi.fn(async () => makeInfoJobs()),
     getInfoMonsters: vi.fn(async () => data),
     getInfoItems: vi.fn(async () => makeInfoItems()),
+    getInfoGuide: vi.fn(async () => makeInfoGuide()),
   }
   render(<InfoPage api={api} />)
   await loaded()
@@ -102,6 +104,7 @@ describe("the sections", () => {
           getInfoJobs: async () => makeInfoJobs(),
           getInfoMonsters,
           getInfoItems: async () => makeInfoItems(),
+          getInfoGuide: async () => makeInfoGuide(),
         }}
       />,
     )
@@ -255,6 +258,7 @@ describe("the monster list", () => {
           getInfoJobs: async () => makeInfoJobs(),
           getInfoMonsters,
           getInfoItems: async () => makeInfoItems(),
+          getInfoGuide: async () => makeInfoGuide(),
         }}
       />,
     )

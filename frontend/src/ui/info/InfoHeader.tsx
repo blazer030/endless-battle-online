@@ -6,6 +6,7 @@ const tabs: readonly { readonly id: InfoSection; readonly text: string }[] = [
   { id: "jobs", text: "職業" },
   { id: "monsters", text: "怪物" },
   { id: "items", text: "道具" },
+  { id: "guide", text: "機制" },
 ]
 
 type Props = {

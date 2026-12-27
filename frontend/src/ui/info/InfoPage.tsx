@@ -6,6 +6,7 @@ import { resolveMonsterRoute } from "../../game/infoMonsterPage"
 import { detailId, sectionStarts, withoutDetail, type InfoSection } from "../../game/infoPath"
 import { InfoListFadeMilliseconds, InfoPressMilliseconds } from "../../motion/timings"
 import { DetailWindow } from "./DetailWindow"
+import { GuideSection } from "./GuideSection"
 import { InfoHeader } from "./InfoHeader"
 import { ItemSection } from "./ItemSection"
 import { JobSection } from "./JobSection"
@@ -14,7 +15,9 @@ import { useInfoRoute } from "./useInfoRoute"
 import { useSectionData, type SectionData } from "./useSectionData"
 import "./info.css"
 
-type Props = { api: Pick<ApiClient, "getInfoJobs" | "getInfoMonsters" | "getInfoItems"> }
+type Props = {
+  api: Pick<ApiClient, "getInfoJobs" | "getInfoMonsters" | "getInfoItems" | "getInfoGuide">
+}
 
 const dataOf = <Data,>({ loaded }: SectionData<Data>) =>
   loaded.status === "ready" ? loaded.data : null
@@ -24,12 +27,14 @@ export const InfoPage = ({ api }: Props) => {
   const { route: opened, list: listUnder, ...navigation } = useInfoRoute()
   const { open, replace, canGoBack, goBack } = navigation
   // 怪物與道具的明細互相連，開著其中一個就兩份都要
-  const isLinked = opened.section !== "jobs" && detailId(opened) !== null
+  const isLinked =
+    (opened.section === "monsters" || opened.section === "items") && detailId(opened) !== null
   const isNeeded = (section: InfoSection) =>
     opened.section === section || listUnder?.section === section
   const jobs = useSectionData(api.getInfoJobs, isNeeded("jobs"))
   const monsters = useSectionData(api.getInfoMonsters, isLinked || isNeeded("monsters"))
   const items = useSectionData(api.getInfoItems, isLinked || isNeeded("items"))
+  const guide = useSectionData(api.getInfoGuide, isNeeded("guide"))
   const monsterData = dataOf(monsters)
   const itemData = dataOf(items)
 
@@ -47,7 +52,8 @@ export const InfoPage = ({ api }: Props) => {
 
   const list = useMemo(() => listUnder ?? withoutDetail(route), [listUnder, route])
   const isBehindWindow =
-    detailId(route) !== null && { jobs, monsters, items }[route.section].loaded.status === "ready"
+    detailId(route) !== null &&
+    { jobs, monsters, items, guide }[route.section].loaded.status === "ready"
 
   // 從地點連過來時重來一次，不留著清單上的搜尋文字
   const [listVisit, setListVisit] = useState(0)
@@ -105,7 +111,14 @@ export const InfoPage = ({ api }: Props) => {
           onOpen={openItem}
         />
       )}
-      {route.section !== "jobs" && isBehindWindow && (
+      {route.section === "guide" && (
+        <GuideSection
+          section={guide}
+          route={route}
+          onSelect={(topic) => open({ section: "guide", topic })}
+        />
+      )}
+      {(route.section === "monsters" || route.section === "items") && isBehindWindow && (
         <DetailWindow
           route={route}
           monsters={monsterData}

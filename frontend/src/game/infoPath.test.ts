@@ -55,6 +55,10 @@ describe("the address of the information page", () => {
     ["/info/items", "?category=refine-stone", items({ category: "RefineStone" })],
     ["/info/items", "?category=sword&source=gift", items()],
     ["/info/items/item-2", "?source=shop", items({ source: "shop", itemId: "item-2" })],
+    // 規格「Guide addresses」
+    ["/info/guide", "", { section: "guide", topic: "battle" }],
+    ["/info/guide/pets", "", { section: "guide", topic: "pets" }],
+    ["/info/guide/cooking", "", { section: "guide", topic: "battle" }],
   ])("%s%s names a view", (pathname, search, route) => {
     expect(parseInfoPath(pathname, search)).toEqual(route)
   })
@@ -74,6 +78,8 @@ describe("the address of the information page", () => {
       "/info/items?category=refine-stone&source=honour",
     ],
     [items({ category: "Material", itemId: "item-2" }), "/info/items/item-2?category=material"],
+    [{ section: "guide", topic: "battle" }, "/info/guide/battle"],
+    [{ section: "guide", topic: "forge" }, "/info/guide/forge"],
   ])("a view is written as its address", (route, address) => {
     expect(infoPath(route)).toBe(address)
   })

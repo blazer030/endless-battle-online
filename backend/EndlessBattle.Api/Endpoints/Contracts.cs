@@ -8,6 +8,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Mercenaries;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
@@ -1360,6 +1361,44 @@ public sealed record InfoRecipeResponse(string Id, int ResultQuantity, int Succe
 public sealed record InfoHonourSourceResponse(int Quantity, IReadOnlyList<InfoItemQuantityResponse> Cost);
 
 public sealed record InfoItemQuantityResponse(string ItemId, int Quantity);
+
+// 資訊頁機制分頁裡來自遊戲內容的數字。ProficiencyLevelTotals：熟練度各級的累積點數，職業之間不同時 null
+public sealed record InfoGuideResponse(
+    IReadOnlyList<InfoGuideAreaResponse> AreaStars,
+    InfoGuideInnResponse Inn,
+    IReadOnlyList<InfoGuideMercenaryResponse> Mercenaries,
+    IReadOnlyList<long>? ProficiencyLevelTotals)
+{
+    public static InfoGuideResponse From(InfoGuideView view) => new(
+        view.Areas.Select(InfoGuideAreaResponse.From).ToList(),
+        new InfoGuideInnResponse(
+            view.InnSeconds,
+            view.InnRooms.Select(entry => new InfoGuideInnRoomResponse(entry.Room.Name, entry.Room.Kind, entry.Room.Multiplier, entry.PricePerLevel)).ToList()),
+        view.Mercenaries.Select(InfoGuideMercenaryResponse.From).ToList(),
+        view.ProficiencyLevelTotals);
+}
+
+public sealed record InfoGuideAreaResponse(string AreaId, string AreaName, IReadOnlyList<InfoGuideStarResponse> Stars)
+{
+    public static InfoGuideAreaResponse From(AreaDefinition area) => new(
+        area.Id,
+        area.Name,
+        area.Stars.Select((star, index) => new InfoGuideStarResponse(
+            index + 1, star.LevelBonus, star.ExperienceMultiplier, star.Liberation?.Kills.Sum(kill => kill.Count))).ToList());
+}
+
+// ExperienceMultiplier 不含大區自己的倍率；LiberationKills 是解放到這顆星要打倒的總隻數，不用解放時 null
+public sealed record InfoGuideStarResponse(int Stars, int LevelBonus, double ExperienceMultiplier, int? LiberationKills);
+
+public sealed record InfoGuideInnResponse(int Seconds, IReadOnlyList<InfoGuideInnRoomResponse> Rooms);
+
+public sealed record InfoGuideInnRoomResponse(string Name, BuffKind Kind, double Multiplier, long PricePerLevel);
+
+public sealed record InfoGuideMercenaryResponse(string Name, int Fights, int ExperiencePercent, int MoneyPercent, int DropPercent, int DeathCost)
+{
+    public static InfoGuideMercenaryResponse From(MercenaryDefinition mercenary) => new(
+        mercenary.Name, mercenary.Fights, mercenary.ExperiencePercent, mercenary.MoneyPercent, mercenary.DropPercent, mercenary.DeathCost);
+}
 
 public sealed record RebirthTierResponse(int Level, int Percent);
 

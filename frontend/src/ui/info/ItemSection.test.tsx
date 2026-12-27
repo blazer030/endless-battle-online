@@ -6,6 +6,7 @@ import type { InfoMonstersVo } from "../../game/infoMonsters"
 import {
   emptyBonus,
   makeInfoItem,
+  makeInfoGuide,
   makeInfoItems,
   makeInfoJobs,
   makeInfoMonster,
@@ -31,6 +32,7 @@ const openPage = async (
     getInfoJobs: vi.fn(async () => makeInfoJobs()),
     getInfoMonsters: vi.fn(async () => monsters),
     getInfoItems: vi.fn(async () => items),
+    getInfoGuide: vi.fn(async () => makeInfoGuide()),
   }
   const page = render(<InfoPage api={api} />)
   await loaded()
@@ -129,6 +131,7 @@ describe("the section", () => {
           getInfoJobs: async () => makeInfoJobs(),
           getInfoMonsters: async () => makeInfoMonsters(),
           getInfoItems,
+          getInfoGuide: async () => makeInfoGuide(),
         }}
       />,
     )

@@ -13,6 +13,7 @@ import {
 import {
   makeCharacter,
   makeCreationOptions,
+  makeInfoGuide,
   makeInfoItems,
   makeInfoJobs,
   makeInfoMonsters,
@@ -66,6 +67,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   getInfoJobs: vi.fn().mockResolvedValue(makeInfoJobs()),
   getInfoMonsters: vi.fn().mockResolvedValue(makeInfoMonsters()),
   getInfoItems: vi.fn().mockResolvedValue(makeInfoItems()),
+  getInfoGuide: vi.fn().mockResolvedValue(makeInfoGuide()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn(),
   changeJob: vi.fn(),

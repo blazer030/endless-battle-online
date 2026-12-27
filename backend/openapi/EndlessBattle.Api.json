@@ -106,6 +106,25 @@
         }
       }
     },
+    "/api/public/info/guide": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoGuideResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/settings": {
       "get": {
         "tags": [
@@ -4125,6 +4144,174 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "InfoGuideAreaResponse": {
+        "required": [
+          "areaId",
+          "areaName",
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "areaId": {
+            "type": "string"
+          },
+          "areaName": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoGuideStarResponse"
+            }
+          }
+        }
+      },
+      "InfoGuideInnResponse": {
+        "required": [
+          "seconds",
+          "rooms"
+        ],
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoGuideInnRoomResponse"
+            }
+          }
+        }
+      },
+      "InfoGuideInnRoomResponse": {
+        "required": [
+          "name",
+          "kind",
+          "multiplier",
+          "pricePerLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BuffKind"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePerLevel": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "InfoGuideMercenaryResponse": {
+        "required": [
+          "name",
+          "fights",
+          "experiencePercent",
+          "moneyPercent",
+          "dropPercent",
+          "deathCost"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fights": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experiencePercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moneyPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dropPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deathCost": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "InfoGuideResponse": {
+        "required": [
+          "areaStars",
+          "inn",
+          "mercenaries",
+          "proficiencyLevelTotals"
+        ],
+        "type": "object",
+        "properties": {
+          "areaStars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoGuideAreaResponse"
+            }
+          },
+          "inn": {
+            "$ref": "#/components/schemas/InfoGuideInnResponse"
+          },
+          "mercenaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoGuideMercenaryResponse"
+            }
+          },
+          "proficiencyLevelTotals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "InfoGuideStarResponse": {
+        "required": [
+          "stars",
+          "levelBonus",
+          "experienceMultiplier",
+          "liberationKills"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levelBonus": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experienceMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "liberationKills": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

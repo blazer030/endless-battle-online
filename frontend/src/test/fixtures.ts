@@ -5,6 +5,7 @@ import type {
   MonsterNumbers,
 } from "../game/infoMonsters"
 import { InfoJobVo, type InfoSkill } from "../game/infoJobs"
+import type { InfoGuideVo } from "../game/infoGuide"
 import type { InfoItem, InfoItemSources, InfoItemsVo } from "../game/infoItems"
 import type { ItemSources, RecipeResult } from "../game/forge"
 import { HonourShopVo, type HonourItemDetail } from "../game/honour"
@@ -1017,3 +1018,32 @@ export const makeInfoItems = (): InfoItemsVo => [
     },
   }),
 ]
+
+export const makeInfoGuide = (overrides: Partial<InfoGuideVo> = {}): InfoGuideVo => ({
+  areaStars: [
+    {
+      areaId: "central",
+      areaName: "中央大陸",
+      stars: [
+        { stars: 1, levelBonus: 0, experienceMultiplier: 1, liberationKills: null },
+        { stars: 2, levelBonus: 12, experienceMultiplier: 1.2, liberationKills: 30 },
+      ],
+    },
+  ],
+  inn: {
+    seconds: 28800,
+    rooms: [{ name: "學徒閣樓", kind: "Experience", multiplier: 1.1, pricePerLevel: 100 }],
+  },
+  mercenaries: [
+    {
+      name: "F級傭兵",
+      fights: 850,
+      experiencePercent: 65,
+      moneyPercent: 30,
+      dropPercent: 30,
+      deathCost: 5,
+    },
+  ],
+  proficiencyLevelTotals: [100, 300, 700, 1500, 3100],
+  ...overrides,
+})

@@ -98,8 +98,8 @@ export const useInfoRoute = () => {
         listUnder !== undefined && { infoList: infoPath(listUnder), infoVisit: visit }),
     }
     window.history.pushState(state, "", infoPath(next))
-    // 換分頁從頭看起；上一頁由瀏覽器捲回原處
-    if (!isDetail && next.section !== (list ?? route).section)
+    // 換分頁或機制的類別從頭看起；上一頁由瀏覽器捲回原處
+    if (!isDetail && (next.section === "guide" || next.section !== (list ?? route).section))
       document.documentElement.scrollTop = 0
     read()
   }
