@@ -1,6 +1,6 @@
 import { categoryLabel, type InventoryItem, type ItemCategory } from "../../game/inventory"
 import { detailRequirements } from "../../game/bagText"
-import { bookmarkCategories, goodsOf, priceTooHigh } from "../../game/shop"
+import { goodsCategories, goodsOf, priceTooHigh } from "../../game/shop"
 import { goodsTags } from "../../game/shopGoods"
 import { tagsOf } from "../items/tagsOf"
 import { ListRow, PlaceholderRows, RowList } from "../kit/ListRow"
@@ -65,7 +65,7 @@ export const GoodsPanel = ({
   onSelectCategory,
   onSelect,
 }: Props) => {
-  const categories = goods === null ? [] : bookmarkCategories(goods.items)
+  const categories = goods === null ? [] : goodsCategories(goods.items)
   const selected = category ?? categories[0]
   return (
     <Panel

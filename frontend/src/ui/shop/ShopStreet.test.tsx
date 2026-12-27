@@ -15,7 +15,7 @@ import {
   shown,
   tabNames,
   wait,
-} from "./shopTalkTesting"
+} from "./shopScreenTesting"
 
 beforeEach(() => {
   vi.useFakeTimers()

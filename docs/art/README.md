@@ -256,14 +256,14 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圖示放在 CSS 畫的主動技能圓角方框裡；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
 
-### `shop/`：商店頁（設計板 ShopFit）
+### `shop/`：商店頁（設計板 ShopTalk）
 
 2026-12-10 起重畫的店長立繪來源是 `.design-work/work/npc-regen/out/<名字>-2026-12-10.webp`（blob id 欄寫名字），先照 EBO-design 的裁切框（人物外框四邊各加 6px，右、下不含）裁好再轉，括號裡是 `--max-width`。
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `street` | 店列表的商店街背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
-| `shop-1`～`shop-7` | 各家店的店面背景：列表卡片與進店後的全景（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
+| `street` | 商店街的背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
+| `shop-1`～`shop-7` | 各家店的背景：商店街的店卡與進店後的整個舞台（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
 | `keeper-1` | 店長立繪：莉可（516，裁 (162, 82)–(1166, 1948)） | `riko` |
 | `keeper-2` | 店長立繪：巴爾克（604，裁 (154, 130)–(1297, 1947)；伸出的右手比其他人寬） | `balk` |
 | `keeper-3` | 店長立繪：希爾薇（423，裁 (285, 74)–(1113, 1951)） | `sylvie` |
@@ -271,12 +271,9 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `keeper-5` | 店長立繪：梅露（435，裁 (227, 48)–(1093, 1960)，含大帽子） | `meru` |
 | `keeper-6` | 店長立繪：艾蓮娜（364，裁 (283, 61)–(1008, 1971)） | `elena` |
 | `keeper-7` | 店長立繪：薩格（604，裁 (93, 61)–(1293, 1969)；含角、權杖、尾巴） | `sarg` |
-| `menu-cover` | 櫃檯上的菜單封面，翻書時也當封面貼圖（原圖 741，顯示 222×315） | `40515345` |
-| `menu-inside` | 菜單封面內側的大理石紋，翻書時用（原圖 585） | `a23368eb` |
-| `strap` | 翻開整頁右下角的皮扣帶（336，原圖 600，顯示 168×42） | `49af717d` |
-| `item-frame` | 清單列與購買卡的商品圖框（128，原圖 256，顯示 46） | `10959e19` |
+| `item-frame` | 背包的商品圖框（128，原圖 256，顯示 46） | `10959e19` |
 
-對話框、紅印章（購買、再試一次）、錢袋、失敗彈窗紙框、× 鈕沿用 `title/bubble`、`title/seal`、`town/purse`、`title/note`、`inn/close`；翻開整頁的紙與金錢紙籤沿用 `title/book-page`；櫃檯的後板木條沿用 `inn/counter-edge`、櫃檯木台沿用 `bag/tray-wood`；四色書籤沿用 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`（設計稿的 blob 與這些檔案逐位元相同）；書籤上的分類圖示沿用 `bag/icon-*`。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
+錢袋 `town/purse`、空孔 `bag/socket-empty` 沿用既有素材。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 
 ### `forge/`：鐵舖（設計板 SmithTalk）
 

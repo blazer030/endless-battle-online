@@ -2,7 +2,7 @@ import { within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { InventoryItem } from "../../game/inventory"
 import { bonusOf, buyer, createShopApi, goods, ironSword, leatherCap, ore, potion } from "./testing"
-import { goInside, renderShop, scrollerOf, selectTab, shown, tabNames } from "./shopTalkTesting"
+import { goInside, renderShop, scrollerOf, selectTab, shown, tabNames } from "./shopScreenTesting"
 
 beforeEach(() => {
   vi.useFakeTimers()

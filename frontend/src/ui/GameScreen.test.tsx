@@ -113,9 +113,7 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   expect(preloads).toHaveLength(2)
   expect(preloads[1]!.urls.some((url) => url.includes("stall-gate"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("medal-case"))).toBe(true)
-  // 商店只預載店列表；菜單等店裡的圖打開商店街才載
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
-  expect(preloads[1]!.urls.some((url) => url.includes("menu-cover"))).toBe(false)
   expect(preloads[1]!.urls.some((url) => url.includes("forge/workshop"))).toBe(true)
 })
 
@@ -627,7 +625,7 @@ test("GameScreen_ShopStreetOpensTheShopScreen", async () => {
 
   await openShop()
 
-  expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "商店街" })).toBeInTheDocument()
   expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
@@ -643,7 +641,7 @@ test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => 
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("list", { name: "商店" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("region", { name: "商店街" })).not.toBeInTheDocument()
   expect(segmentOf()).toBe("1")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
 })

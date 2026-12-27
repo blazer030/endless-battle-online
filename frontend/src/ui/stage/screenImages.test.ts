@@ -8,8 +8,7 @@ import {
   innImages,
   missionsImages,
   templeImages,
-  shopInteriorImages,
-  shopListImages,
+  shopImages,
   characterImages,
   townImages,
 } from "./screenImages"
@@ -98,37 +97,14 @@ test("BagImages_IncludeTheBagArtAndSharedPieces", () => {
   }
 })
 
-// 商店：城鎮只預載店列表（商店街、七家店面與店長），菜單等店裡的圖打開商店街才載
-test("ShopListImages_OnlyWhatTheListShows", () => {
-  const urls = shopListImages()
+// 商店：街景、七家店面與店長；背包沿用的商品框不算
+test("ShopImages_OnlyWhatTheScreenShows", () => {
+  const urls = shopImages()
 
   for (const name of ["street", "shop-1", "shop-7", "keeper-1", "keeper-7"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
-  for (const name of ["menu-cover", "menu-inside", "strap", "item-frame"]) {
-    expect(urls.some((url) => url.includes(name))).toBe(false)
-  }
-})
-
-test("ShopInteriorImages_IncludeTheMenuAndCounter", () => {
-  const urls = shopInteriorImages()
-
-  for (const name of [
-    "menu-cover",
-    "menu-inside",
-    "strap",
-    "item-frame",
-    "bookmark-warrior",
-    "book-page",
-    "tray-wood",
-    "counter-edge",
-    "icon-weapon",
-    "bubble",
-    "seal",
-  ]) {
-    expect(urls.some((url) => url.includes(name))).toBe(true)
-  }
-  expect(urls.some((url) => url.includes("keeper-1"))).toBe(false)
+  expect(urls.some((url) => url.includes("item-frame"))).toBe(false)
 })
 
 test("ForgeImages_IncludeTheWorkshopAndTheSmith", () => {

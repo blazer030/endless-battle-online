@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { makeItem } from "../test/fixtures"
 import type { InventoryItem, ItemCategory } from "./inventory"
-import { bookmarkCategories, goodsOf, shopOf, shopRevealOrigin, shops } from "./shop"
+import { goodsCategories, goodsOf, shopOf, shopRevealOrigin, shops } from "./shop"
 
 const goods = (category: ItemCategory, itemId: string, overrides: Partial<InventoryItem> = {}) =>
   makeItem({ inventoryId: 0, category, itemId, name: itemId, ...overrides })
@@ -45,7 +45,7 @@ describe("shopRevealOrigin", () => {
   })
 })
 
-describe("bookmarkCategories", () => {
+describe("goodsCategories", () => {
   test("只列有的分類，照武器→頭部→身體→手部→腳部→道具→材料", () => {
     const stock = [
       goods("Material", "ore"),
@@ -56,7 +56,7 @@ describe("bookmarkCategories", () => {
       goods("Head", "helm"),
       goods("Weapon", "sword"),
     ]
-    expect(bookmarkCategories(stock)).toEqual([
+    expect(goodsCategories(stock)).toEqual([
       "Weapon",
       "Head",
       "Body",
@@ -69,12 +69,12 @@ describe("bookmarkCategories", () => {
 
   test("只有裝備的店沒有道具與材料", () => {
     expect(
-      bookmarkCategories([goods("Head", "helm"), goods("Weapon", "sword"), goods("Foot", "boots")]),
+      goodsCategories([goods("Head", "helm"), goods("Weapon", "sword"), goods("Foot", "boots")]),
     ).toEqual(["Weapon", "Head", "Foot"])
   })
 
   test("Lv7 只有武器", () => {
-    expect(bookmarkCategories([goods("Weapon", "a"), goods("Weapon", "b")])).toEqual(["Weapon"])
+    expect(goodsCategories([goods("Weapon", "a"), goods("Weapon", "b")])).toEqual(["Weapon"])
   })
 
   test("某分類的商品照伺服器給的順序", () => {

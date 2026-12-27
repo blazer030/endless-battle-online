@@ -21,7 +21,7 @@ import {
   innImages,
   missionsImages,
   templeImages,
-  shopListImages,
+  shopImages,
   townImages,
 } from "./stage/screenImages"
 import { timeOfDay } from "../game/timeOfDay"
@@ -104,7 +104,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...missionsImages(),
           ...characterImages(),
           ...bagImages(),
-          ...shopListImages(),
+          ...shopImages(),
           ...forgeImages(),
           ...adventureImages(),
           ...templeImages(),

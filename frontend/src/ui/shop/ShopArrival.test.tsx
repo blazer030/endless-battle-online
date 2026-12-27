@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { ShopScreenApi } from "./ShopTalkScreen"
+import type { ShopScreenApi } from "./ShopScreen"
 import { buyer, createShopApi, ironSword, potion } from "./testing"
 import {
   allShown,
@@ -13,7 +13,7 @@ import {
   shown,
   tabNames,
   wait,
-} from "./shopTalkTesting"
+} from "./shopScreenTesting"
 
 // 規格 shop-screen「Arriving from the forge」
 

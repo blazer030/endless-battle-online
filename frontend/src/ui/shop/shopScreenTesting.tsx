@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within, type ByRoleOptions } from "@testing-library/react"
 import { expect, vi } from "vitest"
 import { StageContext } from "../stage/stageContext"
-import { ShopTalkScreen, type ShopArrival, type ShopScreenApi } from "./ShopTalkScreen"
+import { ShopScreen, type ShopArrival, type ShopScreenApi } from "./ShopScreen"
 import { buyer, createShopApi } from "./testing"
 
 export const wait = (milliseconds = 0) =>
@@ -16,7 +16,7 @@ export const renderShop = async ({ api = createShopApi(), arrival }: Options = {
   const onCharacterChange = vi.fn()
   render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <ShopTalkScreen
+      <ShopScreen
         api={api}
         character={buyer}
         arrival={arrival}

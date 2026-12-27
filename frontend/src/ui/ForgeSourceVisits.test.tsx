@@ -12,8 +12,6 @@ import { createShopApi, goods } from "./shop/testing"
 
 // 從鐵舖的配方頁直接到地圖、商店、勳章所再回來（規格 forge-screen「Opening a source outside the forge」）
 
-vi.mock("../render/shopMenuBook", () => ({ createShopMenuBook: async () => null }))
-
 const character = makeCharacter({
   name: "收尾者",
   level: 6,
@@ -110,7 +108,7 @@ test("ForgeSource_BackFromTheShopShowsTheSamePageWithTheNewCount", async () => {
   expect(within(recipePage()).getByText("0/1")).toBeInTheDocument()
 
   await press("Lv 6", recipePage())
-  expect(screen.queryByRole("list", { name: "商店" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("region", { name: "商店街" })).not.toBeInTheDocument()
   expect(api.getShopGoods).toHaveBeenCalledExactlyOnceWith(6)
   vi.mocked(api.buy).mockResolvedValue(forgeInventoryWith({ bag: [fangInBag] }))
   vi.mocked(api.getInventory).mockResolvedValue(forgeInventoryWith({ bag: [fangInBag] }))

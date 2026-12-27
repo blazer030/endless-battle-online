@@ -29,7 +29,7 @@ import {
   shopNames,
   shown,
   wait,
-} from "./shopTalkTesting"
+} from "./shopScreenTesting"
 
 beforeEach(() => {
   vi.useFakeTimers()

@@ -1,11 +1,4 @@
-import {
-  canAfford,
-  isEquipment,
-  MaxStackQuantity,
-  shopCategories,
-  type InventoryItem,
-  type ItemCategory,
-} from "./inventory"
+import { canAfford, shopCategories, type InventoryItem, type ItemCategory } from "./inventory"
 import { facilitySignCenter } from "./town"
 
 // 七家店的資料與購買的規則
@@ -68,8 +61,8 @@ export const shopOf = (level: number): ShopInfo =>
 // 從市集「商店街」名牌中心展開
 export const shopRevealOrigin = (stageHeight: number) => facilitySignCenter("shop", stageHeight)
 
-// 書籤照固定分類順序，只列這家店有賣的
-export const bookmarkCategories = (goods: readonly InventoryItem[]): ItemCategory[] => {
+// 分頁照固定分類順序，只列這家店有賣的
+export const goodsCategories = (goods: readonly InventoryItem[]): ItemCategory[] => {
   const present = new Set(goods.map((item) => item.category))
   return shopCategories.map(({ id }) => id).filter((category) => present.has(category))
 }
@@ -78,10 +71,6 @@ export const goodsOf = (goods: readonly InventoryItem[], category: ItemCategory)
   goods.filter((item) => item.category === category)
 
 export const priceTooHigh = (price: number, money: number) => !canAfford(money, price, 1)
-
-// 裝備一次買一件、沒有數量列；可疊的 1～99
-export const maxQuantity = (item: Pick<InventoryItem, "category">) =>
-  isEquipment(item.category) ? 1 : MaxStackQuantity
 
 export const purchaseTotal = (item: Pick<InventoryItem, "price">, quantity: number) =>
   item.price * quantity
