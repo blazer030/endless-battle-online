@@ -3,7 +3,7 @@
 編號、名字、屬性、技能照變更 `restricted-zone-monsters`（已封存）的 design.md。畫風、規格沿用前四個大區，見 [MonsterCentral.md](MonsterCentral.md)、[MonsterRest.md](MonsterRest.md)、[MonsterMagic.md](MonsterMagic.md)、[MonsterWild.md](MonsterWild.md) 與 [MonsterDoom.md](MonsterDoom.md)。分四批：廢棄洞窟、日沒碉堡、靜止之城、黑曜神廟；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster18` 起；產生器 `.design-work/work/assetlib/monster/build.py rcave`）。
-- 狀態：廢棄洞窟 10 隻（使用者：「這10隻可以定案了」）、日沒碉堡 10 隻（使用者：「可以，定案」）2026-12-27 定案。
+- 狀態：廢棄洞窟 10 隻（使用者：「這10隻可以定案了」）、日沒碉堡 10 隻（使用者：「可以，定案」）、靜止之城 10 隻（使用者：「可以，定案」）2026-12-27 定案。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -14,6 +14,7 @@
 2. `portraits.sh <編號…>` 產立繪：每個地點先產材質標準那隻，其他附它當圖 4；`sheets.sh <編號…>` 產五格。
 3. 廢棄洞窟（標準 1180）：`prompts_c1.py` → `fixjobs.sh jobs-c1.txt a` → `swap_c1.py`（從 `old/cave-r1/` 換格）→ `post.py` → 複製到 `old/before-eyes/` → `eyes.py`（1176、1177、1179、1180、1181、1183）→ `nose79.py`。
 4. 日沒碉堡：底圖 `old/fort-r1/` → `swap_f1.py`（第一輪）→ 存成 `old/fort-r2/` → `swap_f2.py <編號>`（後面各輪的採用版都在裡面）→ `post.py` → `after_f1.py`（1187、1190 對位，暈眼，1187 撲擊校色；跑之前 1184、1186～1188、1190～1192 都要先重跑 `post.py`）。
+5. 靜止之城（標準 1198）：立繪在 `mood/` 產（`gen.py`、`v2.py`、`1202c.txt`、`1203b.txt`、`1199b.txt`，圖 2 用 `monster-1165`），採用版複製到 `raw/`；五格 `sheets.sh` → `regroup.py` → `swap_g1.py`（從 `old/city-s1/` 換格，只有 1195～1197）→ `post.py` → `after_city.py`（只有 1201）→ `center_city.py 1194 1202`（倒下移回格子中間）。五格表情不變，不跑 `eyes.py`。
 
 ## 修過的地方
 
@@ -34,6 +35,13 @@
 | monster-1191 反射裝甲 | 使用者：「撲擊，手會跑到鏡子上，看是不是要讓他有點側身」「側身好像側錯方向了」 | `1191-side`（作廢）→ `1191-open`：出拳的肩膀在前、鏡子朝觀者 |
 | monster-1193 末代守備官 | 使用者：「受擊多了一隻手」「受擊動作變的很不自然」 | `1193-hit`（作廢）→ `1193-hug`：雙手握劍後仰 |
 | 1184、1186、1187、1188、1190、1191、1192 | 倒下的暈眼像同心圓 | `after_f1.py` 用程式畫螺旋 |
+| 靜止之城整區 | 使用者：「希望在這一區的怪看起來要強一點」→「有點跳太大了 XD」→「我覺得是那種氛圍感，不是靠變很壯或是裝備營造的」 | 10 隻立繪重新設計：身材修長、姿勢安靜、臉被遮住或沒有表情，只留一點紫光 |
+| monster-1196 敲鐘人、monster-1202 鐘擺行者 | 使用者：「敲鐘人和鐘擺行人我不太想要就是那個物體」→「敲鐘人乙、行者甲」 | 改成帶著鐘、鐘擺的人；行者的衣服再改成中世紀 |
+| monster-1203 最後一刻 | 使用者：「最後一刻的臉我想看看不要那個鐘，就是黑黑的這樣就好，有種神秘感」 | 兜帽裡全黑 |
+| monster-1195 先到者 | 受擊有三隻手；使用者：「先到者撲擊拿武器的手應該是要用另外一隻」 | `1195-hit`、`1195-swap`（`1195-swapb` 是沒採用的候選） |
+| monster-1196 敲鐘人 | 施法的小鈴只有三個 | `1196-cast`；受擊沒有小槌，使用者說不用修 |
+| monster-1197 沉澱物 | 倒下有四張臉 | `1197-down` |
+| monster-1199 昨日的殘影 | 使用者：「我覺得他的動作和手上拿的武器比較容易有問題，所以把武器拿掉好了」 | 立繪拿掉鏡子，五格整張重產 |
 
 學到的：
 
@@ -41,6 +49,9 @@
 - 擦掉舊圈圈的半徑太大會削到鼻子與臉的外框，擦完要放大看，用 `nose79.py` 的做法從擦之前的圖貼回來。
 - 武器在某一格變形時，把待機格那把轉方向貼上去當底稿，再請 Codex 只收接縫，比用文字描述形狀準。
 - 側身出拳：出拳那側的肩膀在前、胸口朝觀者，才不會露出背面、也不會遮到胸口的東西。
+- 想讓怪物有壓迫感時，寫安靜的姿勢、遮住的臉與留白，不要寫變壯、加甲；怪物也不要直接就是那個物體，改成帶著物體的人。
+- 飄在身旁的碎片、水滴會被切到隔壁格，先用 `regroup.py` 歸位再後製；重產過的圖要先移走 `old/city-sheet/` 的舊備份。
+- 手上的東西換手時，把兩隻手臂各從哪個肩膀出來、在身體前面還是後面都寫清楚，一次就對。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -66,6 +77,16 @@
 | monster-1191 | 反射裝甲 | 345 |  |
 | monster-1192 | 司令迴路 | 305 | 50 |
 | monster-1193 | 末代守備官 | 400 |  |
+| monster-1194 | 停步的衛兵 | 345 |  |
+| monster-1195 | 先到者 | 305 |  |
+| monster-1196 | 敲鐘人 | 335 |  |
+| monster-1197 | 沉澱物 | 235 |  |
+| monster-1198 | 無聲者 | 345 | 35 |
+| monster-1199 | 昨日的殘影 | 325 | 40 |
+| monster-1200 | 未落的雨 | 345 | 50 |
+| monster-1201 | 蝕時蟲 | 330 | 55 |
+| monster-1202 | 鐘擺行者 | 365 |  |
+| monster-1203 | 最後一刻 | 410 |  |
 
 ## 範本
 
@@ -407,6 +428,154 @@ hands: FACE RULE: the head keeps the same shape, size and the same nose as in ce
 (5) down: knocked out, lying flat on the BACK on the ground (not on the belly, not kneeling, not sitting): the big head at the RIGHT end, the feet or hem at the LEFT end, belly and face up, the face turned a little toward the viewer in a three-quarter view with the nose clearly visible, one arm limp on the ground with the open palm up, the other arm on the belly; same big head and same short wide body as in cell 1, only laid down; the sun disc lies flat under his back and shoulders and is seen as a flat oval, the cape spread flat on the ground, the greatsword lies free and flat on the SAME ground line as the body, directly in front of it and touching it, no gap, nobody holds it, its line dark; two eyes, each ONE single open sunset-orange spiral line winding outward like a snail shell (not closed rings), wavy mouth, the nose clearly visible;
 ```
 
+## 靜止之城（`AssetsJMonster20`）
+
+全區共同材質（接在每張立繪提示詞後面；材質標準 1198，其他隻附它當圖 4）：
+
+```text
+SHARED LOOK OF THIS REGION (very important): all beings of this region come from ONE old city in which time stopped at one single moment. They are the most UNCANNY, high-ranking enemies of the game, and their power is felt only through ATMOSPHERE: absolute STILLNESS, silence, mystery, a face that is hidden or empty, deep darkness inside with a cold light in it, and things that hang motionless in the air because time does not move around them. NOT through muscles, NOT through armour, spikes or big weapons, NOT through an angry face. Calm, upright, symmetrical, almost sacred poses. Body slender or simple, never muscular. Few materials: very dark, smoky SLATE-BLUE cloth or shadow that takes up most of the figure; smooth, matte, pale IVORY-WHITE porcelain; a little thin antique SILVER; and ONE cold, pale VIOLET light that shines from inside and softly tints the edges next to it. The mark of the city is ONE plain CLOCK FACE: an ivory disc with a silver rim, NO numbers, NO letters, only TWO simple dark hands, the long one straight up, the short one to the right; it appears exactly ONCE, only where it is named above. Clean: no rust, no dirt, no blood. Medieval fantasy, no machines, no cables. Big, simple, clear shapes, calm matte shading, few details.
+```
+
+### 停步的衛兵（monster-1194）
+
+```text
+name: HALTED GUARD
+design: a city GUARD in whom time stopped in the middle of a step, a hundred years ago, facing left. A tall, quiet, slender figure completely wrapped in ONE long, heavy, smoky slate-blue watchman's CLOAK that falls in a few big, still folds to the ground and hides the arms and legs. On the shoulders a smooth, ivory-white porcelain head like an unfinished statue: a calm, closed, sleeping face with two closed eyelids and a closed mouth, under ONE wide, flat, dark slate-blue brimmed hat. Main feature: a long, clean, vertical CRACK runs from the forehead over one closed eye down the cheek; ONE violet light shines out of it, and exactly FIVE pieces of the porcelain have come loose at the back of the head and hang motionless in the air, in the moment of breaking. ONE slim ivory porcelain hand comes out of the cloak at the left side and holds ONE tall, thin, plain dark pole with ONE small, hanging, old silver lantern with violet light, whose flame does not move. The clock face is the clasp of the cloak at the throat. In all: one hat, one head, one cloak, one hand, one lantern pole, five floating pieces. No armour, no axe, no shield, no beard.
+short: a tall, quiet, slender watchman with a smooth ivory porcelain head with closed eyes and closed mouth, ONE violet glowing vertical crack over the face, a wide flat dark slate-blue brimmed hat, ONE long heavy slate-blue cloak to the ground, the clock face as clasp at the throat, ONE porcelain hand holding ONE tall thin dark crook pole with ONE small hanging lantern with violet light, and a few loose porcelain pieces hanging in the air behind the head
+hands: FIGURE RULE, for every cell: ONE hat, ONE head, ONE cloak, ONE pole with ONE lantern in the hand at the left, always the same length and straight, FOUR loose porcelain pieces close behind the head. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: standing upright and still, the pole upright at the left with its end on the ground, the lantern hanging;
+(2) attack: gliding forward to the left, the whole figure leaning forward, the cloak streaming back to the right, the pole swung down and forward so that the lantern strikes far to the left toward the hero, at chest height;
+(3) cast: standing upright, the pole lifted high, the lantern in front of the face at the left and shining very bright violet, the crack in the face shining bright too, the cloak spread a little like a bell;
+(4) hit: thrown back to the right, the body bent backward, the hat tilted, the crack much wider and brighter, exactly SIX porcelain pieces now flying off behind the head, the pole still in the hand but tilted;
+(5) down: collapsed: the figure lies on its side on the ground, the head at the RIGHT end, the cloak spread flat to the left like an empty cloth, the hat lying on the ground beside the head, the pole flat on the ground in front of it, the lantern dark; the porcelain pieces lie on the ground beside the head;
+```
+
+### 先到者（monster-1195）
+
+```text
+name: THE ONE WHO ARRIVED FIRST
+design: a being that is already standing before you although it has not yet set out, facing left. A slender, barefoot, weightless figure like a dancer in the middle of ONE long, silent step, leaning forward, only the tip of ONE foot touching the ground, wrapped in short, close, smoky slate-blue cloth, the whole body as dark as a shadow. The head is a small, smooth, ivory-white porcelain mask, completely blank except for ONE thin vertical slit of violet light. Main feature: behind it, to the right, hang exactly THREE earlier moments of the same step, simple flat silhouettes of itself, one behind the other, each paler and more violet than the one before, so that one sees where it came from. ONE long, narrow, dark scarf streams FORWARD to the left, the wrong way, ahead of it. In the lowered hand at the left ONE slim, plain silver needle-like blade, held loosely; the other hand is open. The clock face is a small disc at the hip. In all: one figure, one mask, one slit, three silhouettes, one scarf, two arms, two legs, one needle. No armour, no hood, no robe, no wings.
+short: a slender, barefoot, weightless, shadow-dark figure in short close slate-blue cloth with a small smooth ivory porcelain mask that has only ONE thin vertical violet slit, ONE long narrow dark scarf that streams FORWARD to the left, the clock face hanging at the hip, ONE slim silver needle blade, and flat violet silhouettes of itself behind it to the right
+hands: FIGURE RULE, for every cell: ONE figure with exactly two arms and two legs, a little STURDIER and LARGER than in image 2, ONE mask, ONE scarf, ONE needle blade. The silhouettes are simple flat shapes without lines, the first dark violet, the second pale violet, close behind the figure and partly covered by it. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: standing lightly on the tips of both feet, leaning a little forward, the needle low in the hand at the right, the other hand open in front, the scarf blowing to the left, TWO silhouettes close behind to the right;
+(2) attack: one huge gliding step to the left, the arm with the needle stretched completely straight to the left toward the hero, the other arm and one leg stretched back, TWO silhouettes close behind;
+(3) cast: standing upright on one tip of the foot, legs crossed, both arms spread wide and calm, the needle pointing up, the slit in the mask shining very bright; TWO silhouettes, one leaning out to the left behind it and one to the right, in the same pose;
+(4) hit: thrown back to the right, the body bent like a bow, arms and legs trailing to the left, the scarf wound around it, ONE silhouette still standing upright at the left where it was before;
+(5) down: lying flat on the ground on its side, the head at the RIGHT end, the legs to the left, limp, the scarf flat on the ground, the needle lying in front of it, the slit dark; ONE pale silhouette lying flat directly behind it;
+```
+
+### 敲鐘人（monster-1196）
+
+```text
+name: BELL RINGER
+design: a silent BELL BEARER, a PERSON, not an object, facing left. A tall, slender, stooping figure in a wide, sleeveless, smoky slate-blue mantle that reaches to the knees, open in front over dark wrappings, with long, thin, bare ivory porcelain arms and bare porcelain feet. The head is a smooth, ivory porcelain face with closed eyes and a closed mouth, framed by a flat, dark cloth cap, bowed deeply. Main feature: across the shoulders lies ONE long, thin, curved dark wooden YOKE, and from its RIGHT end behind the back hangs ONE big, old, dark silver BELL, about as big as the torso, tilted, stopped in mid-swing; from its left end hang exactly THREE small bells on threads of different lengths. The hand nearer to the left edge is raised with ONE small, slim striker, stopped just before the nearest small bell; the other hand holds the yoke. ONE thin, violet, circular wave of sound stands frozen in the air around the big bell, broken off in the middle. The clock face is the clasp of the mantle. In all: one person, one cap, one yoke, one big bell, three small bells, one striker, two arms, two legs. No hood, no floor-long robe, no hammer, no beard.
+short: a tall, slender, stooping bell bearer with a smooth ivory porcelain face with closed eyes, bowed head, a flat dark cloth cap, a sleeveless slate-blue mantle to the knees over dark wrappings, the clock face as clasp, thin bare porcelain arms and feet, ONE curved dark wooden yoke across the shoulders with ONE big dark silver bell at its right end and FOUR small bells on threads at its left end, ONE slim small striker in the hand at the left
+hands: FIGURE RULE, for every cell: ONE person, exactly two arms and two legs, ONE yoke always of the same length, ONE big bell at its right end, exactly FOUR small bells at its left end, ONE striker. The big bell is a little smaller and closer to the body than in image 2. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: standing still with bowed head, the yoke across the shoulders, one hand holding it, the striker raised just before the nearest small bell;
+(2) attack: a big step to the left, the whole body turned so that the yoke swings around and the ONE big bell flies in front at the far LEFT toward the hero, both hands holding the yoke, the four small bells now at the right behind the back;
+(3) cast: standing upright, the head bowed, the striker touching the big bell at the right, the inside of the big bell glowing bright violet, the bell tilted, all four small bells swung outward to the left;
+(4) hit: staggering back to the right on one foot, the yoke tilted steeply, the big bell and the four small bells flung upward, the cap slipping;
+(5) down: lying flat on the ground on its side, the head at the RIGHT end, bare feet at the LEFT end, the yoke lying on the ground behind it, the big bell lying on its side on the ground at the right behind the back, the four small bells scattered on the ground in front, the striker beside the open hand;
+```
+
+### 沉澱物（monster-1197）
+
+```text
+name: SEDIMENT
+design: everything that sank to the bottom of time, ONE very wide, low, silent mass, facing left. A broad, heavy, perfectly calm hill of dark, smooth, matte silt in exactly THREE clear, horizontal, softly curved layers like settled ink: black-blue at the bottom, smoky slate-blue in the middle, pale ash-ivory on top. Main feature: out of the top layer rise, half sunk and tilted, exactly THREE calm, ivory porcelain FACES with closed eyes and closed mouths, one large in front, two smaller behind, like sleepers in snow; through a gap in the layers below the big face shines ONE long, thin, horizontal line of cold violet light like an eye that is just about to open. At the left ONE long, slim porcelain arm reaches up out of the mud with an open, motionless hand. At the right side the clock face is sunk to half in the silt, and above the hill exactly FOUR round drops of mud hang motionless in the air. In all: one mass, three layers, three faces, one line of light, one arm, one clock face, four drops. No body, no legs, no teeth, no monster mouth, no angry eyes.
+short: a wide, low, silent, heavy hill of matte silt in three soft layers, black-blue at the bottom, slate-blue in the middle, pale ash-ivory on top, out of which rise THREE calm porcelain faces with closed eyes, one large in front and two small behind, ONE thin horizontal line of violet light below the big face, ONE slim porcelain arm reaching up at the left, the clock face half sunk at the right side, FOUR dark round mud drops hanging in the air above
+hands: HILL RULE, for every cell: the same hill with the same three layers and the same width, exactly THREE faces, ONE porcelain arm with ONE hand, FOUR mud drops close above the hill. The line of violet light is clearly visible, a little longer and thicker than in image 2, like an eye that opens. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: the calm low hill, the arm reaching up at the left with an open hand, the line of light thin, the four drops hanging above;
+(2) attack: the hill rises and rolls forward to the left like ONE heavy, high wave leaning to the left over the hero, its crest at the upper left, the big face in the crest, the arm stretched far to the left;
+(3) cast: the hill upright and a little higher, the line of light opened WIDE like one long almond-shaped violet eye shining very bright, the arm raised straight up, the four drops standing higher in a curved row;
+(4) hit: the hill pushed back and squeezed to the right with a deep dent at the left, the arm flung back, the four drops thrown to the right, the line of light broken into two short pieces;
+(5) down: the hill has melted into ONE flat, wide, low pool of the three colors, the three faces lie flat on it side by side looking up with closed eyes, the arm lies limp on the ground at the left, the clock face lies flat at the right, the line of light is dark, the four drops lie on the ground as small flat blots;
+```
+
+### 無聲者（monster-1198）
+
+```text
+name: THE SILENT ONE
+design: the one who took away every voice in the city, facing left. A tall, slim, perfectly upright figure in ONE long, closed, smoky slate-blue robe that falls like a column to the ground and dissolves at the hem into a thin, dark, still mist; no feet. The head is a smooth, ivory-white porcelain MASK, long and oval, with two narrow, dark, empty eye openings with only ONE tiny violet point of light deep inside each; main feature: there is NO mouth at all, the lower half of the mask is completely smooth and blank. A deep, soft, dark hood around the mask. Behind the head stands ONE thin, large, plain silver ring like a halo, around which exactly SIX small, silver BELLS without clappers hang motionless in the air. ONE long, slim porcelain hand lifts ONE finger before the place where the mouth should be; the other hand rests flat on the chest over the clock face, which hangs there as a pendant. In all: one hood, one mask, one ring, six bells, two hands, one pendant. No weapon, no armour, no belt, no visible hair.
+short: a tall, slim, upright silent figure in a deep soft slate-blue hood and a long closed slate-blue robe that dissolves at the hem into thin dark mist, a long smooth oval ivory porcelain mask with two narrow dark eye openings and NO mouth, ONE thin large silver ring behind the head with SIX small silver bells, the clock face as a pendant on the chest, two slim porcelain hands
+hands: FIGURE RULE, for every cell: ONE mask without any mouth, ONE hood, exactly two arms with ONE slim hand each, ONE round silver ring behind the head always of the same size with exactly SIX bells hanging from it. No feet. In cells 1 to 4 it floats. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: upright and still, ONE finger lifted before the place where the mouth should be, the other hand flat on the chest below the pendant;
+(2) attack: gliding forward to the left, bent forward, ONE long arm stretched far to the left with a flat open hand, as if to cover somebody's mouth, the other hand held back, the robe trailing to the right, the ring still behind the head;
+(3) cast: upright, both hands lifted to the sides with open palms to the front, the head bowed a little, the ring and the six bells shining violet, the bells all swung outward;
+(4) hit: thrown back to the right, bent backward, both hands flung to the left, the ring tilted, the bells swinging, ONE thin violet crack across the mask;
+(5) down: lying flat on the ground, the head at the RIGHT end, the robe spread flat to the left and thinning into mist, both hands limp on the ground, the mask slipped half off the hood, showing only black darkness in the hood, the ring lying flat on the ground behind the head with its six bells on the ground;
+```
+
+### 昨日的殘影（monster-1199）
+
+```text
+name: YESTERDAY'S AFTERIMAGE
+design: a woman who walked here yesterday and of whom only the picture remained, facing left, floating. A slender, upright young woman turned halfway away, looking back over her shoulder, in ONE long, simple, old-fashioned, smoky slate-blue dress with long sleeves; long, straight, ash-violet hair floats weightlessly up and to the right as if under water. Main feature: her face is an ivory porcelain oval without any features, only ONE soft violet light where the eyes would be, and she exists as exactly THREE slightly shifted layers like a picture printed three times: herself in front, and to the right two flat, paler silhouettes of the same outline, violet-gray and pale violet. From the knees down the dress is torn into exactly SIX clean, flat, paper-like strips that drift apart and hang still in the air; no legs, no feet. The empty hand nearer to the left edge is gently lifted and open, as if reaching for somebody; the other hand hangs down. In all: one woman, two silhouettes, two arms, six strips. No clock, no mirror. No crown, no weapon, no hood, no veil, no claws, no wings.
+short: a slender, upright, floating woman without a face, an ivory porcelain oval with only ONE soft violet light, long weightless ash-violet hair flowing up and to the right, a long old-fashioned slate-blue dress with long sleeves whose skirt is torn below the knees into SIX flat paper-like strips, two slim EMPTY porcelain hands, the one at the left gently lifted and open, and TWO flat paler violet silhouettes of herself behind her to the right
+hands: FIGURE RULE, for every cell: ONE woman, exactly two arms with ONE empty hand each, no legs, no feet, six skirt strips. She holds NOTHING: no mirror, no clock, no weapon. The TWO silhouettes are simple flat copies of her own outline in the SAME pose, without lines, one dark violet, one pale violet, each shifted to the right by HALF of her width, so that one clearly recognises a separate head, shoulder and skirt of each. 
+(1) idle: floating upright, looking to the left, the hand at the left gently lifted and open, the other arm hanging down;
+(2) attack: gliding forward to the left, the upper body leaning forward, BOTH arms stretched straight to the left with open hands toward the hero, the hair and the skirt strips streaming to the right;
+(3) cast: floating upright and calm, both arms spread to the sides at the height of the shoulders with open palms, the light in her face very bright, the hair rising straight up; the two silhouettes stand one at the LEFT and one at the RIGHT of her, half covered by her;
+(4) hit: pushed back to the right, the upper body leaning backward, both arms trailing forward to the left, the skirt strips blown to the left;
+(5) down: lying flat on the ground on her side, the head at the RIGHT end, both arms limp on the ground, the hair spread around the head, the skirt strips lying flat to the left, the light in the face dark, the two silhouettes lying flat behind her;
+```
+
+### 未落的雨（monster-1200）
+
+```text
+name: THE RAIN THAT NEVER FELL
+design: the rain that has been hanging over the city for a hundred years, in the shape of ONE silent, floating being, facing left. Main feature: ONE wide, dark, smoky slate-blue storm CLOUD in the shape of a broad, low veil or hat, and from under it hangs a slender, simple, faceless figure of dark, matte, still water: a smooth, drop-shaped head without nose and mouth, bowed a little, with ONE single, large, round, calm violet eye light glowing from deep inside; broad, softly sloping shoulders, two long, heavy water arms hanging quietly down with open palms turned forward, and a WIDE, heavy, bell-shaped body like a hanging curtain of water, at its widest as wide as two thirds of the cloud, that narrows only at the very bottom into ONE short point that stops in the air: no legs. All around, under the cloud, hang exactly EIGHT clear, pale violet-gray raindrops of different sizes, motionless, perfectly vertical, each a clean drop with the point up. In the breast of the figure, seen through the dark water, the one clock face shines pale. Endless, quiet, sad in a frightening way. In all: one cloud, one head, one eye light, two arms, eight drops, one clock face. No angry face, no muscles, no fists, no spears, no lightning, no puddle.
+short: a silent being of dark slate-blue water under ONE wide dark storm cloud: a bowed drop-shaped faceless head with ONE large round violet eye light half under the cloud, broad soft shoulders, two long heavy water arms hanging down with open palms, a wide bell-shaped body like a hanging curtain of water ending in ONE short point in the air, the clock face in the breast, pale violet-gray raindrops hanging motionless around it
+hands: FIGURE RULE, for every cell: ONE cloud on top of the head, ONE eye light, exactly two arms with ONE hand each, ONE body without legs, exactly SIX raindrops, three at the left and three at the right, close to the body, unless a cell says otherwise. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: hanging still in the air, the arms down, the palms open, the six drops hanging point up;
+(2) attack: the whole being leaning and pouring forward to the left, both long arms stretched far to the left with open hands like a wave, the cloud pulled forward over it, the six drops all in front at the left pointing to the left;
+(3) cast: upright, both arms slowly lifted to the sides with the palms up, the eye light very bright, the clock face shining, the six drops risen high above the hands beside the cloud;
+(4) hit: pushed back to the right, the body bent like a curtain in the wind, the arms flung to the left, the cloud torn into two parts at the left side, the six drops scattered to the left;
+(5) down: fallen at last: the body has become ONE wide flat pool of dark water on the ground, the head with the eye light, now dim, and one arm lie on it at the right, the clock face lies in the middle of the pool, the cloud lies thin and flat on the ground behind it, the six drops have fallen and lie as small round flat drops around it;
+```
+
+### 蝕時蟲（monster-1201）
+
+```text
+name: TIME-EATING MOTH
+design: a silent, sacred giant MOTH that eats the hours, seen almost from the front with the head turned a little to the left, hanging motionless in the air, wings fully spread. Main feature: exactly TWO huge, soft, velvety WINGS, one on each side, much bigger than the body, dark smoky slate-blue, with a broad pale ash edge, their lower ends drawn out into one long soft point each; on each wing ONE large round hole goes right through, perfectly clean, and around its edge glows a thin, cold violet ring, like an eye made of nothing. The body is small, slim and upright like a wrapped mummy, in dark soft fur with an ivory-white fur collar; the head is a small, smooth, ivory porcelain mask with two big, black, calm, oval eyes and no mouth, and two long, thin, feathery antennae. TWO thin arms are folded before the chest and hold the clock face, from which ONE clean bite is missing at the edge; two or three small crumbs of it hang still in the air. In all: two wings, two holes, one mask, two antennae, two arms, one clock face. No third or fourth wing, no legs, no teeth, no mandibles, no armour.
+short: a silent giant moth hanging motionless in the air, TWO huge velvety slate-blue wings with a broad pale ash edge, each with ONE long soft lower point and ONE large round clean hole with a thin glowing violet ring, a small slim dark body wrapped like a mummy that ends in one point, an ivory fur collar, a small ivory porcelain mask with two big black calm oval eyes and no mouth, two long feathery antennae, two thin arms that hold the clock face with ONE bite missing at its upper left edge
+hands: MOTH RULE, for every cell: exactly TWO wings, ONE hole in each wing which is really empty (transparent), exactly two antennae, exactly two arms, no legs, ONE clock face held in front of the chest. The wings are a little less wide than in image 2. The long hand of the clock points up, the short hand to the right. 
+(1) idle: hanging still, the wings fully spread to the sides, both hands holding the clock before the chest;
+(2) attack: swooping down to the left, the body slanted, the head forward at the left, both wings lifted high and swept back to the right, ONE thin arm stretched far to the left to seize the hero, the other holding the clock to the chest;
+(3) cast: upright, the wings raised high like a gate, the two rings around the holes glowing very bright violet, the clock lifted above the head with both hands;
+(4) hit: thrown back to the right, the body bent, both wings blown forward to the left and crumpled, the antennae bent, the clock still held with one hand;
+(5) down: lying on the ground, the body flat on its belly, the head at the LEFT resting on the ground, both wings lying limp and flat, spread on the ground to the right and the left, the rings around the holes dark, the clock lying on the ground in front of the head;
+```
+
+### 鐘擺行者（monster-1202）
+
+```text
+name: PENDULUM WALKER
+design: a silent WALKER, a PERSON, not a clock and not an object, who keeps the time of a city that has none, facing left. An extremely tall, slender, elegant figure with very long legs in ONE wide, slow, exact step, in a close, high-collared, medieval smoky slate-blue tunic-coat with ONE thin pale silver border and a plain dark belt, whose TWO long, narrow tails swing out behind to the right, dark leggings with a few broad cloth bands below the knee and soft, flat, pointed cloth boots. The head is a small, smooth, ivory porcelain face, noble and calm, with closed eyes and a closed mouth, and smooth, dark hair combed back. Main feature: from the outstretched, slim porcelain hand at the left hangs ONE long, thin silver chain with ONE round disc of cold violet light, a PENDULUM, that has stopped far out at the left at the highest point of its swing; behind it in the air stand exactly THREE paler afterimages of the disc on one curved line. The other hand is held behind the back. The clock face is a small disc on the chest. In all: one person, two arms, two legs, two coat tails, one chain with one disc, three afterimages. No hat, no hood, no robe, no clock case, no door, no stilts, no weapon.
+short: an extremely tall, slender, noble man with a calm ivory porcelain face with closed eyes and closed mouth, wavy dark hair combed back, a close high-collared slate-blue medieval tunic-coat with a thin pale border, a dark belt and TWO long narrow tails, dark leggings with cloth bands, soft pointed boots, the clock face on the chest, and in the hand at the left ONE long thin chain with ONE round violet disc, a pendulum that is stopped in mid-swing
+hands: FIGURE RULE, for every cell: ONE man, exactly two arms and two legs, ONE chain always of the same length with ONE solid violet disc, TWO coat tails. Paler flat discs behind the violet disc only where a cell says so. The ONE clock face stays at the same place as in image 2 in every cell, the long hand up, the short hand to the right. 
+(1) idle: standing upright in a calm narrow step, one hand behind the back, the other arm stretched to the left holding the chain, the disc stopped slanting out to the left, TWO paler discs behind it on a curved line;
+(2) attack: one very long stride to the left, the arm swinging the chain straight out to the left, the disc at the far left at the height of the chest of the hero, TWO paler discs behind it on the curve, the coat tails streaming to the right;
+(3) cast: standing upright with closed legs, the arm raised high, the chain hanging perfectly straight down in front of him, the disc glowing very bright violet at the height of his belt, the other hand lifted with an open palm to the left;
+(4) hit: staggering back to the right on one leg, the upper body bent backward, the free arm flung out, the chain and disc flung up to the left, the hair and coat tails blown to the left;
+(5) down: lying flat on the BACK on the ground, the head at the RIGHT end, the feet at the LEFT end, straight and calm like someone laid to rest, the arms at the sides, the coat tails spread on the ground, the chain lying on the ground in front of him, the disc dark at its end;
+```
+
+### 最後一刻（monster-1203）
+
+```text
+name: THE LAST MOMENT
+design: the last moment of the city itself, the highest being of this region, a silent, faceless SOVEREIGN, facing left, floating just above the ground, very tall, perfectly calm. ONE immense, long, smoky slate-blue mantle hangs from narrow shoulders and spreads below into a wide, dark, still train like spilled night; its open front shows no body, only deep darkness in which hangs the main feature: ONE simple silver HOURGLASS, the upper bulb empty, the lower full of violet light, and between them ONE single last grain that does not fall. Under a deep hood there is NO face, only smooth, matte, almost black darkness that flows into the darkness inside the mantle: no eyes, no mouth, no light, no clock. Above the hood floats, touching nothing, ONE thin silver crown of exactly seven slim, separate rays like clock hands. TWO long, slim ivory porcelain hands come out of the wide sleeves: the one at the left edge is lifted with the palm to the left as if telling the world to stop, the other lies open under the hourglass. Around the lifted hand exactly FOUR small ivory shards and petals of stone hang motionless in the air. In all: one hood, one crown, one mantle, two hands, one hourglass, four shards. No armour, no sword, no visible eyes, no legs, no flames, no wings.
+short: a tall, silent, faceless sovereign in ONE immense slate-blue hooded mantle with a pale border that spreads below into a wide train, inside the hood and the open front only deep black darkness without any face, above the hood a floating crown of SEVEN slim separate silver rays like clock hands, two slim ivory porcelain hands, the one at the left lifted with the palm to the left with FOUR small ivory shards hanging around it, the other holding ONE silver hourglass whose lower bulb glows violet
+hands: SOVEREIGN RULE, for every cell: ONE hood with NOTHING but smooth black darkness inside: no face, no eyes, no light, no clock; exactly SEVEN separate rays above the hood, exactly two hands, ONE hourglass always of the same size, FOUR shards. No legs, no feet, no weapon. 
+(1) idle: upright and still, the hand at the left lifted with the palm to the left, the four shards around it, the other hand holding the hourglass before the dark chest;
+(2) attack: the whole mantle gliding and leaning forward to the left, the long arm at the left stretched far to the left, the open hand with spread fingers reaching for the hero, the four shards flying ahead of it, the hourglass held back at the right, the train streaming to the right;
+(3) cast: upright, taller, the hourglass turned UPSIDE DOWN and lifted high with both hands in front of the hood, the violet sand now in the upper bulb and shining very bright, the mantle spread wide open to both sides showing the darkness inside, the four shards in a row above the hourglass;
+(4) hit: pushed back to the right, the hood and the mantle bent backward and blown to the right, the lifted hand thrown back, the seven rays knocked out of order and tilted, the hourglass tilted in the hand;
+(5) down: the mantle has collapsed EMPTY on the ground into ONE wide, low heap of cloth, the empty hood with its black darkness at the RIGHT end, the two hands lying limp on the ground in front of it, the hourglass lying on its side on the ground at the left, its light faint, the seven rays and the four shards scattered on the ground;
+```
+
 ## 修圖提示詞
 
 ### 1174-cast
@@ -573,4 +742,34 @@ Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and cha
 
 ```text
 Image 1 is the approved battle sprite of a monster in its normal standing pose. Draw the SAME monster in ONE new pose, as one more frame of the same sprite set: exactly the same design, proportions, head size, colors, details, outline thickness and drawing style as image 1. Image 2 shows an earlier try of this pose, only for the drawing style and scale; do not copy its mistakes. NEW POSE: HIT, a heavy blow from the left makes him stagger. The whole body leans back to the right in one natural line, hips and shoulders together, the head tucked down toward the chest. Both eyes squeezed shut as > <, brows pressed together, wavy pained mouth in the beard. Weight on the bent back leg at the right, the front foot at the left slides with only the heel on the ground. BOTH hands keep holding the hilt of the greatsword in front of the belly as in image 1, elbows bent and close to the body, the blade points diagonally down to the left and still glows. Cape and beard swing to the left from the jolt. Exactly two arms and two hands, shoulders at the same height as in image 1, no arm stretched out stiffly. Sun disc on the back as in image 1. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1195-hit
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the ARMS. In image 1 the dark figure has THREE arms, which is wrong; it has exactly TWO. REMOVE the LOWER of the two empty open hands at the left together with its forearm (the one in front of the hip cloth) and paint there the slate-blue cloth, the body and empty background. Keep the UPPER open arm that trails to the left from the shoulder, and keep the arm at the right that holds the silver needle. In all: one free open hand at the left, one hand with the needle at the right. The mask, the scarf, the clock, the legs and both violet silhouettes stay exactly the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1195-swap
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the two ARMS. In image 1 the silver needle is held by the wrong arm. As image 2 shows, the needle belongs to the arm of the NEAR shoulder, the shoulder closest to the viewer, at the RIGHT side of the chest, whose arm lies IN FRONT of the body. Repaint the arms like this: (1) the NEAR arm starts at that near shoulder at the right side of the chest, crosses IN FRONT of the chest and the scarf end, and is stretched long and straight to the LEFT at shoulder height; its fist holds the ONE silver needle, which points straight to the left, at the same place and with the same length as in image 1. The whole upper arm, elbow and forearm of this arm are visible and drawn over the chest. (2) The FAR arm belongs to the hidden shoulder on the other side of the body: it trails BACK to the right BEHIND the body; its upper part is hidden by the back, and only the forearm and the EMPTY open hand come out behind the back at the right, at the same height as the trailing hand in image 1. In all exactly two arms and two hands. The mask, the scarf, the cloth, the clock, both legs and the two violet silhouettes stay exactly the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1195-swapb
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the two ARMS. In image 1 the silver needle is held by the wrong arm. As image 2 shows, the needle belongs to the arm of the NEAR shoulder, the shoulder closest to the viewer, at the RIGHT side of the chest, whose arm lies IN FRONT of the body. Repaint the arms like this: (1) the NEAR arm starts at that near shoulder at the right side of the chest, crosses IN FRONT of the chest and the scarf end, and is stretched long and straight to the LEFT at shoulder height; its fist holds the ONE silver needle, which points straight to the left, at the same place and with the same length as in image 1. The whole upper arm, elbow and forearm of this arm are visible and drawn over the chest. (2) The FAR arm belongs to the hidden shoulder on the other side of the body: it is bent and held low behind the body, so that only the EMPTY open hand and a little of the forearm are visible behind the waist at the right. In all exactly two arms and two hands. The mask, the scarf, the cloth, the clock, both legs and the two violet silhouettes stay exactly the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1196-cast
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the SMALL BELLS at the left end of the yoke. In image 1 only THREE small bells hang there, but there must be exactly FOUR, as in image 2. Add ONE more small bell of the same size, shape, color and line width on its own thin thread of a different length, swung outward to the left in the same direction as the others, hanging from the free place on the yoke between the other threads and the left end, clearly separated from the other three. Everything else stays the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1197-down
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the FACES. In image 1 FOUR porcelain faces lie on the mud, but there must be exactly THREE, as in image 2: one large and two small. REMOVE the small face at the far right, next to the clock face, completely, and paint there the smooth, soft, pale ash-ivory upper layer of the mud with the same wavy edge. The large face and the two other small faces, the arm, the clock face, the dark slit, the layers and the four flat drops stay exactly the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
 ```
