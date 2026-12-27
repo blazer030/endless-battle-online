@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react"
-import { plainButton } from "../kit/classes"
-import { focusRing, primaryFace } from "./classes"
+import { mainLayout } from "./classes"
+import { SectionStatus } from "./SectionStatus"
 import type { SectionData } from "./useSectionData"
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 export const SectionList = ({ listRef, isBehindWindow, section, filter, children }: Props) => (
   <main
     ref={listRef}
-    className={`mx-auto w-[min(1160px,calc(100%-16px))] pt-[10px] pb-[56px] transition-opacity duration-(--list-fade) md:w-[min(1160px,calc(100%-32px))] md:pt-[20px] md:pb-[72px] ${isBehindWindow ? "opacity-0" : ""}`}
+    className={`${mainLayout} transition-opacity duration-(--list-fade) ${isBehindWindow ? "opacity-0" : ""}`}
     inert={isBehindWindow}
   >
     {filter}
@@ -24,20 +24,7 @@ export const SectionList = ({ listRef, isBehindWindow, section, filter, children
       children
     ) : (
       <StatusPanel>
-        {section.loaded.status === "loading" ? (
-          "讀取中"
-        ) : (
-          <>
-            <p className="m-0">讀取失敗</p>
-            <button
-              type="button"
-              className={`${plainButton} ${focusRing} ${primaryFace} mt-[14px] h-[38px] px-[18px] font-[inherit]`}
-              onClick={section.retry}
-            >
-              重試
-            </button>
-          </>
-        )}
+        <SectionStatus section={section} />
       </StatusPanel>
     )}
   </main>

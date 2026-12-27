@@ -42,7 +42,10 @@ export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpe
       isBehindWindow={isBehindWindow}
       section={section}
       filter={
-        <FilterPanel title="怪物" placeholder="怪物名稱" search={search} onSearch={setSearch}>
+        <FilterPanel
+          title="怪物"
+          search={{ text: search, placeholder: "怪物名稱", onChange: setSearch }}
+        >
           <UnderlineTabs
             label="大區"
             options={areas.map(({ id, name }) => ({ value: id, text: name }))}

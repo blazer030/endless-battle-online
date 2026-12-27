@@ -65,9 +65,7 @@ export const ItemSection = ({ section, route, isBehindWindow, onChange, onOpen }
       filter={
         <FilterPanel
           title="道具"
-          placeholder="道具名稱"
-          search={search}
-          onSearch={changeSearch}
+          search={{ text: search, placeholder: "道具名稱", onChange: changeSearch }}
           middle={
             <div className="mt-[10px] flex flex-wrap items-center gap-x-[20px] gap-y-[12px] md:px-[20px]">
               <SegmentedSwitch
