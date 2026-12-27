@@ -2149,6 +2149,10 @@ const weakeningSorcererApi = (overrides: Partial<CharacterScreenApi> = {}) =>
     ...overrides,
   })
 const inactiveConfirm = () => screen.getByRole("dialog", { name: "裝備會失效" })
+const inactiveRows = () =>
+  within(inactiveConfirm())
+    .getAllByRole("listitem")
+    .map((row) => row.textContent)
 
 // 規格「A change that makes equipment inactive asks first」
 test("JobChange_AsksFirstWhenEquipmentWouldBecomeInactive", async () => {
@@ -2160,8 +2164,74 @@ test("JobChange_AsksFirstWhenEquipmentWouldBecomeInactive", async () => {
 
   expect(api.getInventory).toHaveBeenCalledTimes(1)
   expect(api.changeJob).not.toHaveBeenCalled()
-  expect(inactiveConfirm()).toHaveTextContent("還要轉職成術士嗎？")
-  expect(within(inactiveConfirm()).getByRole("list")).toHaveTextContent("鐵靴")
+  expect(within(inactiveConfirm()).getByText("轉職後以下裝備會失效")).toBeInTheDocument()
+  expect(within(inactiveConfirm()).getByText("還要轉職成術士嗎？")).toBeInTheDocument()
+  expect(inactiveRows()).toEqual(["鐵靴腳部"])
+  expect(
+    within(inactiveConfirm())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["取消", "轉職"])
+})
+
+// 規格 action-feedback「a chain is listed in slot order」：力量 412 → 371，戒指需求 400 先失效；
+// 戒指的敏捷 +5 沒了，靴子需求的敏捷跟著不夠
+test("JobChange_AChainIsListedInSlotOrder", async () => {
+  const { refineBonus: zero } = makeItem()
+  const { agility } = warrior.baseStats
+  const ring = makeItem({
+    inventoryId: 22,
+    name: "力士指環",
+    category: "Accessory",
+    bonus: { ...zero, agility: 5 },
+    requires: { strength: 400, intelligence: 0, agility: 0, spirit: 0 },
+  })
+  const nimbleBoots = makeItem({
+    ...heavyBoots,
+    name: "旅人長靴",
+    bonus: zero,
+    requires: { strength: 0, intelligence: 0, agility: agility + 5, spirit: 0 },
+  })
+  const wearing = makeInventory([], {
+    bonus: { ...zero, agility: 5 },
+    equipment: [
+      { slot: "Accessory", quantity: 1, item: ring, active: true },
+      { slot: "Foot", quantity: 1, item: nimbleBoots, active: true },
+    ],
+  })
+  await renderCharacter({
+    api: weakeningSorcererApi({ getInventory: vi.fn().mockResolvedValue(wearing) }),
+  })
+  openDetailOf("術士")
+
+  pressJobChange()
+  await settle()
+
+  expect(inactiveRows()).toEqual(["旅人長靴腳部", "力士指環飾品"])
+})
+
+// 規格 action-feedback「Already inactive equipment is not listed」
+test("JobChange_AlreadyInactiveEquipmentIsNotAsked", async () => {
+  const inactiveBoots = makeInventory([], {
+    equipment: [
+      {
+        slot: "Foot",
+        quantity: 1,
+        item: { ...heavyBoots, requires: { ...heavyBoots.requires, strength: 900 } },
+        active: false,
+      },
+    ],
+  })
+  const { api } = await renderCharacter({
+    api: weakeningSorcererApi({ getInventory: vi.fn().mockResolvedValue(inactiveBoots) }),
+  })
+  openDetailOf("術士")
+
+  pressJobChange()
+  await settle()
+
+  expect(screen.queryByRole("dialog", { name: "裝備會失效" })).toBeNull()
+  expect(api.changeJob).toHaveBeenCalledExactlyOnceWith("job-7")
 })
 
 // 規格「Confirming goes on to the certificate」
@@ -2174,7 +2244,7 @@ test("JobChange_ConfirmingGoesOnToTheCertificate", async () => {
   fireEvent.click(within(inactiveConfirm()).getByRole("button", { name: "轉職" }))
   await settle()
 
-  expect(api.changeJob).toHaveBeenCalledWith("job-7")
+  expect(api.changeJob).toHaveBeenCalledExactlyOnceWith("job-7")
   const popup = screen.getByRole("dialog", { name: "轉職成功" })
   expect(popup).toHaveTextContent("術士")
   expect(popup).not.toHaveTextContent("鐵靴")
@@ -2184,13 +2254,15 @@ test("JobChange_ConfirmingGoesOnToTheCertificate", async () => {
 })
 
 // 規格「Cancelling keeps the job」
-test("JobChange_CancellingSendsNothing", async () => {
+test.each(["取消", "遮罩"])("JobChange_CancellingByThe%sSendsNothing", async (how) => {
   const { api } = await renderCharacter({ api: weakeningSorcererApi() })
   openDetailOf("術士")
   pressJobChange()
   await settle()
 
-  fireEvent.click(within(inactiveConfirm()).getByRole("button", { name: "取消" }))
+  if (how === "取消")
+    fireEvent.click(within(inactiveConfirm()).getByRole("button", { name: "取消" }))
+  else fireEvent.click(document.querySelector(".popup-scrim")!)
   await settle()
 
   expect(api.changeJob).not.toHaveBeenCalled()
