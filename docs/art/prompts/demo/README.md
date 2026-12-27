@@ -29,6 +29,7 @@
 | `MonsterWild.md` | 蠻荒邊境新怪物（monster-1084 起）的立繪與 5 格戰鬥圖（Codex，2026-12-25 起，迷霧森林、無淵洞窟、冷峰寒地、星落河谷共 40 隻都定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-wild/make_doc.py` 產生 |
 | `MonsterDoom.md` | 末日王城新怪物（monster-1124 起）的立繪與 5 格戰鬥圖（Codex，2026-12-25 起，灼熱荒漠、古代遺跡、久遠戰場、失落古船、血之魔域各 10 隻已定案）：各隻造型與動作、範本、使用者的修改意見與修圖提示詞；由 `.design-work/work/monsters-doom/make_doc.py` 產生 |
 | `RefineStones.md` | 精鍊石道具圖（Codex，2026-12-27）：兩種造型的樣張，以及選定天然原礦後的 18 種 × 4 階 |
+| `MagicStones.md` | 魔石道具圖（Codex，2026-12-27）：三種造型的樣張，以及選定圓形鑲座後的九種 × 五級、頂級六顆 |
 | `JobIcons.md` | 備用、不匯入：一階、二階 14 張職業圖示（Codex，2026-12-22；同日決定畫面不再放職業圖示）：圖案、重產原因、提示詞全文；由 `.design-work/work/job-icons/make_doc.py` 產生 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
