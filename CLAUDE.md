@@ -139,7 +139,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - 新增 migration、重新產生 EF Core model → `ebo-db-change`
 - 發版（git flow）→ `ebo-release`
 
-硬規則另有 hook 把關（`.claude/hooks/`）：手改產生檔、改已 commit 的 migration、手改內容圖清單、測試檔寫進 `scripts/test-rules.tsv` 禁止的寫法、印出金鑰檔內容、背景跑 `check.sh` 又接會蓋掉 exit code 的指令，都會被擋下；migration 出現 `DROP`／`TRUNCATE` 會先問使用者。
+硬規則另有 hook 把關（`.claude/hooks/`）：手改產生檔、改已 commit 的 migration、手改內容圖清單、測試檔寫進 `scripts/test-rules.tsv` 禁止的寫法、印出金鑰檔內容、背景跑 `check.sh` 又接會蓋掉 exit code 的指令，都會被擋下；改完 `.spectra/todos.json` 會檢查格式（每筆六個欄位、`created_at` 是整數），不對就要求馬上修；migration 出現 `DROP`／`TRUNCATE` 會先問使用者。
 
 ## 開發流程
 
