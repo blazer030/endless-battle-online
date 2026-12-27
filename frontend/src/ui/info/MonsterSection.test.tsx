@@ -293,6 +293,38 @@ describe("the monster list", () => {
     expect(starChoices()).toEqual(["1", "2"])
     expect(pressed("星數")).toEqual(["1"])
     expect(placeNames()).toEqual(["中央平原"])
+    // 上一次搜尋選的星數不留到下一次
+    await userEvent.type(search(), "龍")
+    expect(pressed("星數")).toEqual(["1"])
+  })
+
+  // 規格「Monster detail window of the information page」：明細的星數跟清單的是同一個，搜尋中也一樣。
+  // 清單所在的大區有 2 級星數，明細的冰龍有 5 級：選大區有的與沒有的都要跟著換
+  it.each([
+    ["2", "Lv 13～14"],
+    ["5", "Lv 49～50"],
+  ])("star level %s chosen in a detail over a search changes the list", async (chosen, levels) => {
+    const stars = levelsPerStar(1, 2, [1, 2])
+    const { places, monsters } = makeInfoMonsters()
+    await openPage(
+      "/info/monsters",
+      makeInfoMonsters({
+        places: [{ ...places[0], stars }, places[1]],
+        monsters: monsters.map((monster) =>
+          monster.placeId === 1 ? { ...monster, stars: stars.map(makeInfoMonsterStar) } : monster,
+        ),
+      }),
+    )
+    await userEvent.type(search(), "龍")
+    await press("4")
+    await userEvent.click(card("冰龍"))
+
+    await press(chosen, detail())
+    await press("關閉")
+
+    expect(pressed("星數")).toEqual([chosen])
+    expect(placeNames()).toContain("魔法森林")
+    expect(card("冰龍")).toHaveTextContent(levels)
   })
 
   // 規格「The request fails」

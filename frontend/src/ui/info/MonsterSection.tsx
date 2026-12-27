@@ -19,23 +19,35 @@ type Props = {
   route: MonsterRoute
   isBehindWindow: boolean
   onChange: (route: MonsterRoute) => void
+  // 搜尋時選的、所在大區沒有的星數；不寫進網址，null 時照網址
+  searchStars: number | null
+  onStarsChange: (stars: number) => void
+  onSearchStarsClear: () => void
   onOpen: (monsterId: string, stars: number) => void
 }
 
 const noMonsters: InfoMonstersVo = { areas: [], places: [], monsters: [] }
 
-export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpen }: Props) => {
+export const MonsterSection = ({
+  section,
+  route,
+  isBehindWindow,
+  onChange,
+  searchStars,
+  onStarsChange,
+  onSearchStarsClear,
+  onOpen,
+}: Props) => {
   const [search, setSearchText] = useState("")
-  // 搜尋時選了所在大區沒有的星數：不寫進網址，清掉搜尋就沒了
-  const [searchStars, setSearchStars] = useState<number | null>(null)
+  // 開始與清掉搜尋都不留 searchStars
   const setSearch = (text: string) => {
+    if (search.trim() === "" || text.trim() === "") onSearchStarsClear()
     setSearchText(text)
-    if (text.trim() === "") setSearchStars(null)
   }
   const data = section.loaded.status === "ready" ? section.loaded.data : noMonsters
   const { areas } = data
   const areaId = route.area ?? areas[0]?.id ?? ""
-  const stars = searchStars ?? route.stars
+  const stars = (search.trim() === "" ? null : searchStars) ?? route.stars
   const levels = useMemo(() => starLevels(data, areaId, search), [data, areaId, search])
   const blocks = useMemo(
     () => placeBlocks(data, { areaId, search, stars }),
@@ -67,11 +79,7 @@ export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpe
             levels={levels}
             stars={stars}
             className="max-md:w-full max-md:border-0 max-md:border-t max-md:border-solid max-md:border-secondary-50/16 max-md:px-[12px] max-md:py-[10px] md:h-[46px] md:px-[6px]"
-            onChange={(next) => {
-              const isInArea = starLevels(data, areaId, "").includes(next)
-              setSearchStars(isInArea ? null : next)
-              if (isInArea) onChange({ ...route, stars: next })
-            }}
+            onChange={onStarsChange}
           />
         </FilterPanel>
       }

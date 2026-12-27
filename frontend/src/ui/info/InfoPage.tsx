@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import type { ApiClient } from "../../api/client"
 import panorama from "../../assets/town/panorama-day.webp"
 import { resolveItemRoute } from "../../game/infoItemPage"
-import { resolveMonsterRoute } from "../../game/infoMonsterPage"
+import { resolveMonsterRoute, starLevels } from "../../game/infoMonsterPage"
 import { detailId, sectionStarts, withoutDetail, type InfoSection } from "../../game/infoPath"
 import { InfoListFadeMilliseconds, InfoPressMilliseconds } from "../../motion/timings"
 import { DetailWindow } from "./DetailWindow"
@@ -62,6 +62,14 @@ export const InfoPage = ({ api }: Props) => {
     detailId(route) !== null &&
     { jobs, monsters, items, guide }[route.section].loaded.status === "ready"
 
+  // 怪物清單與開在上面的明細共用一個星數。搜尋中可以選所在大區沒有的，清單的網址寫不了，記在這裡
+  const [searchStars, setSearchStars] = useState<number | null>(null)
+  const isInListArea = (stars: number) =>
+    list.section === "monsters" &&
+    monsterData !== null &&
+    starLevels(monsterData, list.area ?? monsterData.areas[0]?.id ?? "", "").includes(stars)
+  const keepSearchStars = (stars: number) => setSearchStars(isInListArea(stars) ? null : stars)
+
   // 從地點連過來時重來一次，不留著清單上的搜尋文字
   const [listVisit, setListVisit] = useState(0)
   const openArea = (area: string) => {
@@ -113,6 +121,12 @@ export const InfoPage = ({ api }: Props) => {
           route={list}
           isBehindWindow={isBehindWindow}
           onChange={replace}
+          searchStars={searchStars}
+          onStarsChange={(stars) => {
+            keepSearchStars(stars)
+            if (isInListArea(stars)) replace({ ...list, stars })
+          }}
+          onSearchStarsClear={() => setSearchStars(null)}
           onOpen={openMonster}
         />
       )}
@@ -138,7 +152,9 @@ export const InfoPage = ({ api }: Props) => {
           monsters={monsterData}
           items={itemData}
           onStarsChange={(stars) => {
-            if (route.section === "monsters") replace({ ...route, stars })
+            if (route.section !== "monsters") return
+            keepSearchStars(stars)
+            replace({ ...route, stars })
           }}
           onOpenItem={openItem}
           onOpenMonster={openMonster}
