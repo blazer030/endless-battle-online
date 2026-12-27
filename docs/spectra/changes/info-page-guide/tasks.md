@@ -18,4 +18,4 @@
 ## 4. 驗證
 
 - [x] 4.1 [after: 3.4] 實機對照稿（`.spectra/design-cache/info-page-guide/InfoFit.dc.html` 與 `.design-work/shots/info-mech-pc.png`、`info-mech-m.png`、`info-mechPet-*.png`）並截圖五類，1280 與 390（另抽 360、768）：沒有整頁橫向捲動；直接開各類網址、重新整理、瀏覽器上一頁正確；攔掉 API 時四塊顯示失敗、其餘照常；前三個分頁照常。回報沒驗到的項目與自行對應的色碼。
-- [ ] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。
+- [x] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。
