@@ -13,16 +13,18 @@ type Props = DialogueBoxProps & {
   portrait?: { source: string; left: number }
   // 後面的畫面：前層出現時壓暗、按不到
   children: ReactNode
+  // 沒有要壓暗的東西時（例如頁面入口的選單）給 false
+  dimmed?: boolean
 }
 
 // 收起時台詞由呼叫端留著，淡出的過程才不會變空
-export const TalkLayer = ({ open, portrait, children, ...dialogue }: Props) => (
+export const TalkLayer = ({ open, portrait, children, dimmed = true, ...dialogue }: Props) => (
   <>
     <div className="contents" inert={open}>
       {children}
     </div>
     <div
-      className={`pointer-events-none absolute inset-0 bg-secondary-900/60 transition-[opacity,visibility] duration-(--scrim) starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}
+      className={`pointer-events-none absolute inset-0 bg-secondary-900/60 transition-[opacity,visibility] duration-(--scrim) starting:opacity-0 ${open && dimmed ? "" : "invisible opacity-0"}`}
       style={{ "--scrim": `${TalkScrimMilliseconds}ms` } as CSSProperties}
     />
     <div

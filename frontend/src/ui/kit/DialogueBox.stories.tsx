@@ -39,6 +39,12 @@ export const Success = story("成功", {
   line: "成了，拿好。",
   onAdvance,
 })
+export const Counted = story("成功（第幾次）", {
+  name: "葛雷",
+  result: { kind: "success", text: "精鍊成功", serial: 1, note: "第 2 次" },
+  line: "成了，拿好。",
+  onAdvance,
+})
 export const Failure = story("失敗（晃一次）", {
   name: "葛雷",
   result: { kind: "failure", text: "精鍊失敗", serial: 1 },

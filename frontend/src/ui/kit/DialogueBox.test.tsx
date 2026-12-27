@@ -119,3 +119,40 @@ test("DialogueBox_WithAnotherFailure_ShakesAgainButNotOnARerender", () => {
   expect(shake()).toBeDefined()
   expect(shake()).not.toBe(first)
 })
+
+test("DialogueBox_WithANote_ShowsItAfterTheResult", () => {
+  const box = (note?: string) => (
+    <DialogueBox
+      name="葛雷"
+      result={{ kind: "success", text: "精鍊成功", serial: 1, note }}
+      line="成了！"
+      onAdvance={vi.fn()}
+    />
+  )
+  const { container, rerender } = render(box("第 2 次"))
+  const result = () => container.querySelector("[data-result]")
+  expect(result()).toHaveTextContent(/^精鍊成功\s*第 2 次$/)
+
+  rerender(box())
+
+  expect(result()).toHaveTextContent(/^精鍊成功$/)
+})
+
+// 規格 action-feedback「Loading and failures are announced」
+test("DialogueBox_AnnouncesAFailureAsAnAlertAndOthersAsAStatus", () => {
+  const box = (kind: "failure" | "success") => (
+    <DialogueBox
+      name="葛雷"
+      result={{ kind, text: "結果", serial: 1 }}
+      line="台詞"
+      onAdvance={vi.fn()}
+    />
+  )
+  const { rerender } = render(box("failure"))
+  expect(screen.getByRole("alert")).toHaveTextContent("結果台詞")
+
+  rerender(box("success"))
+
+  expect(screen.queryByRole("alert")).toBeNull()
+  expect(screen.getByRole("status")).toHaveTextContent("結果台詞")
+})

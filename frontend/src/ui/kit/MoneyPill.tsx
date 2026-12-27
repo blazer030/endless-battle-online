@@ -1,6 +1,9 @@
 import { Amount } from "./Amount"
 
-type Props = { amount: number }
+type Props = {
+  // 讀取中是 null
+  amount: number | null
+}
 
 // 只是顯示，不能按
 export const MoneyPill = ({ amount }: Props) => (

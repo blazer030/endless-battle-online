@@ -51,3 +51,37 @@ test("TalkLayer_FailingTwiceInARow_ShakesForEachFailure", async () => {
   expect(seen[1]).not.toBe(seen[0])
   expect(seen[2]).not.toBe(seen[1])
 })
+
+test("TalkLayer_WithACard_ShowsItWithTheOptions", async () => {
+  const cancel = vi.fn()
+  render(
+    <TalkLayer
+      open
+      name="葛雷"
+      line="要敲上去了。"
+      card={<p>成功率 81%</p>}
+      options={[
+        { label: "精鍊", kind: "primary", onSelect: vi.fn() },
+        { label: "取消", onSelect: cancel },
+      ]}
+    >
+      <p>面板</p>
+    </TalkLayer>,
+  )
+
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("成功率 81%")
+  await userEvent.click(screen.getByRole("button", { name: "取消" }))
+  expect(cancel).toHaveBeenCalledTimes(1)
+})
+
+test("TalkLayer_WithoutACard_DrawsNone", () => {
+  const options = ["精鍊", "鑲嵌", "合成"].map((label) => ({ label, onSelect: vi.fn() }))
+  render(
+    <TalkLayer open name="葛雷" line="今天要敲什麼？" options={options}>
+      <p>面板</p>
+    </TalkLayer>,
+  )
+
+  expect(screen.getAllByRole("button")).toHaveLength(3)
+  expect(screen.queryByTestId("talk-card")).toBeNull()
+})

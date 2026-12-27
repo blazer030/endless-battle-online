@@ -90,12 +90,17 @@
     animation: none;
   }
 
+  .kit-hop {
+    animation: kit-hop var(--hop) ease-out;
+  }
+
   .kit-marker {
     animation: kit-bob var(--marker) ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .kit-marker {
+    .kit-marker,
+    .kit-hop {
       animation: none;
     }
   }
@@ -123,6 +128,15 @@
   }
   70% {
     transform: translateX(-3px);
+  }
+}
+
+@keyframes kit-hop {
+  0% {
+    transform: scale(0.5);
+  }
+  55% {
+    transform: scale(1.18);
   }
 }
 

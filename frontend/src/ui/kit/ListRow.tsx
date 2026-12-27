@@ -1,0 +1,122 @@
+import { useId, type ReactNode } from "react"
+import { plainButton, sans, serif } from "./classes"
+import { PictureFrame } from "./PictureFrame"
+
+type Tone = "plain" | "good" | "bad"
+
+type Props = {
+  // 圖示框裡的東西，可以在道具圖上再疊別的（例如裝備的孔）
+  picture: ReactNode
+  name: string
+  // 名稱旁邊的狀態標籤
+  status?: ReactNode
+  // 右側的字
+  side?: string
+  sideTone?: Tone
+  // 名稱下面一排能力標籤
+  tags?: ReactNode
+  // 再下面一排條件標籤，前面可以有字（材料、需要）
+  requirements?: ReactNode
+  // 最下面的內容，例如材料的取得方式
+  children?: ReactNode
+  // 變淡；還給了 onSelect 就照樣能按
+  unavailable?: boolean
+  // 圖示框變紅
+  unmet?: boolean
+  onSelect?: () => void
+}
+
+const sideTones: Record<Tone, string> = {
+  plain: "font-medium text-secondary-200",
+  good: "font-bold text-success-200",
+  bad: "font-bold text-error-300",
+}
+
+export const ListRow = ({
+  picture,
+  name,
+  status,
+  side,
+  sideTone = "plain",
+  tags,
+  requirements,
+  children,
+  unavailable = false,
+  unmet = false,
+  onSelect,
+}: Props) => {
+  const id = useId()
+  const dimmed = unavailable ? "opacity-55" : ""
+  const content = (
+    <>
+      <span className={dimmed}>
+        <PictureFrame unmet={unmet}>{picture}</PictureFrame>
+      </span>
+      <span className={`flex min-w-0 flex-1 flex-col ${dimmed}`}>
+        <span className="flex gap-[8px]">
+          <b id={`${id}-name`} className={`${serif} text-[16px] leading-[1.5] font-bold`}>
+            {name}
+          </b>
+          <span id={`${id}-state`} className="flex flex-1 items-center gap-[8px]">
+            {status}
+            {side !== undefined && (
+              <span
+                className={`ml-auto flex-none text-[14px] leading-[24px] tabular-nums ${sideTones[sideTone]}`}
+                data-tone={sideTone}
+              >
+                {side}
+              </span>
+            )}
+          </span>
+        </span>
+        <span id={`${id}-more`} className="contents">
+          {tags && <span className="my-[2px] flex flex-wrap gap-[4px]">{tags}</span>}
+          {requirements && (
+            <span className="mt-[3px] mb-px flex flex-wrap items-center gap-[4px] text-[12px] leading-[16px] font-medium text-secondary-200">
+              {requirements}
+            </span>
+          )}
+        </span>
+        {children}
+      </span>
+    </>
+  )
+  const layout = `flex w-full gap-[10px] rounded-[5px] px-[6px] text-left ${sans} text-secondary-50 ${children ? "items-start py-[10px]" : "min-h-[68px] items-center py-[8px]"}`
+
+  if (onSelect === undefined) {
+    return (
+      <div className={layout} data-unavailable={unavailable ? "" : undefined}>
+        {content}
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={`${plainButton} ${layout} bg-transparent transition-[scale,background-color] duration-100 hover:bg-secondary-50/8 active:scale-[.985] active:bg-secondary-50/12`}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-state ${id}-more`}
+      data-unavailable={unavailable ? "" : undefined}
+      onClick={onSelect}
+    >
+      {content}
+    </button>
+  )
+}
+
+// 置頂列：放在面板固定不捲的部分（Panel 的 header）
+export const PinnedRow = (props: Props) => (
+  <div className="mx-[8px] mt-[8px] mb-[4px] flex-none rounded-[5px] bg-secondary-50/12 shadow-[0_1px_0_var(--color-tertiary-300)]">
+    <ListRow {...props} />
+  </div>
+)
+
+// 列與列之間一條細線
+export const RowList = ({ label, children }: { label?: string; children: ReactNode }) => (
+  <ul
+    className="m-0 list-none p-0 [&>li+li]:shadow-[0_-1px_0_--alpha(var(--color-secondary-50)/12%)]"
+    aria-label={label}
+  >
+    {children}
+  </ul>
+)

@@ -144,3 +144,24 @@ test("Slider_WhenTheStepDoesNotDivideTheRange_DraggingFollowsTheHandle", () => {
 
   expect(shown).toEqual([4, 8, 8, 8, 4, 0])
 })
+
+test("Slider_Stacked_ShowsTheValueBetweenTheButtons", async () => {
+  const onChange = vi.fn()
+  render(
+    <Slider
+      stacked
+      label="數量"
+      fill="quantity"
+      minimum={1}
+      maximum={2}
+      step={1}
+      value={1}
+      onChange={onChange}
+    />,
+  )
+
+  expect(screen.getByText("1")).toBeInTheDocument()
+  expect(screen.getByRole("slider", { name: "數量" })).toHaveAttribute("aria-valuemax", "2")
+  await userEvent.click(screen.getByRole("button", { name: "數量增加" }))
+  expect(onChange.mock.calls).toEqual([[2]])
+})

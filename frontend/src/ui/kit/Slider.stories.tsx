@@ -35,4 +35,16 @@ export const Quantity: Story = {
   name: "數量（1～9）",
   args: { label: "數量", fill: "quantity", minimum: 1, maximum: 9, step: 1, initial: 4 },
 }
+export const Stacked: Story = {
+  name: "數量（數字在按鈕中間，1～9）",
+  args: {
+    label: "數量",
+    fill: "quantity",
+    minimum: 1,
+    maximum: 9,
+    step: 1,
+    initial: 1,
+    stacked: true,
+  },
+}
 export const Disabled: Story = { name: "停用", args: { disabled: true } }

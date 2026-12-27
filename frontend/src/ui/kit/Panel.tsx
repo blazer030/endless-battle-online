@@ -13,6 +13,12 @@ type Action = {
 
 type Props = {
   title?: string
+  // 沒有標題列時給輔助技術的名稱
+  label?: string
+  // 固定撐到舞台底（清單頁），不隨內容縮短
+  tall?: boolean
+  // 換了就捲回最上面，例如換分頁
+  scrollKey?: string
   // 標題列下面固定不捲的部分，例如分頁
   header?: ReactNode
   action?: Action
@@ -43,11 +49,20 @@ const ActionBar = ({ label, text, reason, onAction }: Action) => {
   )
 }
 
-export const Panel = ({ title, header, action, open = true, children }: Props) => (
+export const Panel = ({
+  title,
+  label,
+  tall = false,
+  scrollKey,
+  header,
+  action,
+  open = true,
+  children,
+}: Props) => (
   <section
-    className={`absolute inset-x-[8px] top-[60px] flex max-h-[calc(100%-68px)] flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
+    className={`absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
     style={{ "--appear": `${PanelAppearMilliseconds}ms` } as CSSProperties}
-    aria-label={title}
+    aria-label={title ?? label}
     inert={!open}
   >
     {title !== undefined && (
@@ -58,7 +73,12 @@ export const Panel = ({ title, header, action, open = true, children }: Props) =
       </h2>
     )}
     {header}
-    <div className="min-h-0 flex-auto [scrollbar-width:none] overflow-y-auto">{children}</div>
+    <div
+      key={scrollKey}
+      className={`min-h-0 flex-auto [scrollbar-width:none] overflow-y-auto ${tall ? "[mask:linear-gradient(0deg,transparent_0,var(--color-black)_14px)] px-[8px] pt-[2px] pb-[16px]" : ""}`}
+    >
+      {children}
+    </div>
     {action !== undefined && <ActionBar {...action} />}
   </section>
 )

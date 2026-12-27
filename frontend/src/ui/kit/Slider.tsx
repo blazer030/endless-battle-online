@@ -20,6 +20,8 @@ type Props = {
   step: number
   value: number
   disabled?: boolean
+  // 數字放在兩顆按鈕中間、滑桿換到下面一行（窄的卡片用）
+  stacked?: boolean
   onChange: (value: number) => void
 }
 
@@ -31,6 +33,7 @@ export const Slider = ({
   step,
   value,
   disabled = false,
+  stacked = false,
   onChange,
 }: Props) => {
   const [isDragging, setIsDragging] = useState(false)
@@ -70,47 +73,69 @@ export const Slider = ({
 
   const ratio = maximum === minimum ? 0 : (value - minimum) / (maximum - minimum)
 
+  const decrease = (
+    <RoundButton
+      label={`${label}減少`}
+      disabled={disabled || steps[-1] < 0}
+      onClick={() => moveTo(steps[-1])}
+    >
+      <MinusIcon />
+    </RoundButton>
+  )
+  const increase = (
+    <RoundButton
+      label={`${label}增加`}
+      disabled={disabled || steps[1] > lastStep}
+      onClick={() => moveTo(steps[1])}
+    >
+      <PlusIcon />
+    </RoundButton>
+  )
+  const track = (
+    <span
+      className={`group relative h-[44px] min-w-0 ${stacked ? "-mb-[4px]" : "flex-1"} touch-none outline-none ${disabled ? "" : "cursor-grab active:cursor-grabbing"}`}
+      style={{ "--ratio": Math.min(1, Math.max(0, ratio)) } as CSSProperties}
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuemin={minimum}
+      aria-valuemax={maximum}
+      aria-valuenow={value}
+      aria-disabled={disabled}
+      onPointerDown={handlePointerDown}
+      onPointerMove={(event) => {
+        if (isDragging) moveTo(stepAt(event))
+      }}
+      onPointerUp={() => setIsDragging(false)}
+      onPointerCancel={() => setIsDragging(false)}
+      onKeyDown={handleKeyDown}
+    >
+      <span className="absolute inset-x-0 top-[18px] h-[8px] overflow-hidden rounded-[4px] bg-secondary-50/22">
+        <span className={`block h-full w-[calc(11px+(100%-22px)*var(--ratio))] ${fills[fill]}`} />
+      </span>
+      <span
+        className={`absolute top-[11px] left-[calc((100%-22px)*var(--ratio))] size-[22px] rounded-full bg-secondary-100 shadow-[inset_0_0_0_1px_var(--color-secondary-700)] drop-shadow-[0_1px_2px_--alpha(var(--color-black)/50%)] transition-[scale] duration-100 group-focus-visible:shadow-[inset_0_0_0_1px_var(--color-secondary-700),0_0_0_2px_var(--color-tertiary-300)] ${isDragging ? "scale-[1.18]" : ""}`}
+      />
+    </span>
+  )
+
+  if (stacked) {
+    return (
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between">
+          {decrease}
+          <b className="text-[20px] font-bold tabular-nums">{value}</b>
+          {increase}
+        </div>
+        {track}
+      </div>
+    )
+  }
   return (
     <div className="flex items-center gap-[8px]">
-      <RoundButton
-        label={`${label}減少`}
-        disabled={disabled || steps[-1] < 0}
-        onClick={() => moveTo(steps[-1])}
-      >
-        <MinusIcon />
-      </RoundButton>
-      <span
-        className={`group relative h-[44px] min-w-0 flex-1 touch-none outline-none ${disabled ? "" : "cursor-grab active:cursor-grabbing"}`}
-        style={{ "--ratio": Math.min(1, Math.max(0, ratio)) } as CSSProperties}
-        role="slider"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={label}
-        aria-valuemin={minimum}
-        aria-valuemax={maximum}
-        aria-valuenow={value}
-        aria-disabled={disabled}
-        onPointerDown={handlePointerDown}
-        onPointerMove={(event) => {
-          if (isDragging) moveTo(stepAt(event))
-        }}
-        onPointerUp={() => setIsDragging(false)}
-        onPointerCancel={() => setIsDragging(false)}
-        onKeyDown={handleKeyDown}
-      >
-        <span className="absolute inset-x-0 top-[18px] h-[8px] overflow-hidden rounded-[4px] bg-secondary-50/22">
-          <span className={`block h-full w-[calc(11px+(100%-22px)*var(--ratio))] ${fills[fill]}`} />
-        </span>
-        <span
-          className={`absolute top-[11px] left-[calc((100%-22px)*var(--ratio))] size-[22px] rounded-full bg-secondary-100 shadow-[inset_0_0_0_1px_var(--color-secondary-700)] drop-shadow-[0_1px_2px_--alpha(var(--color-black)/50%)] transition-[scale] duration-100 group-focus-visible:shadow-[inset_0_0_0_1px_var(--color-secondary-700),0_0_0_2px_var(--color-tertiary-300)] ${isDragging ? "scale-[1.18]" : ""}`}
-        />
-      </span>
-      <RoundButton
-        label={`${label}增加`}
-        disabled={disabled || steps[1] > lastStep}
-        onClick={() => moveTo(steps[1])}
-      >
-        <PlusIcon />
-      </RoundButton>
+      {decrease}
+      {track}
+      {increase}
     </div>
   )
 }

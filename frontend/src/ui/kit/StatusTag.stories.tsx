@@ -10,6 +10,16 @@ const meta = {
 
 export default meta
 
+export const Kinds: StoryObj<typeof meta> = {
+  name: "失效、選不了",
+  render: () => (
+    <div className="flex gap-[8px]">
+      <StatusTag kind="error">失效</StatusTag>
+      <StatusTag kind="muted">已鑲嵌</StatusTag>
+    </div>
+  ),
+}
+
 export const Default: StoryObj<typeof meta> = {
   name: "平常",
   decorators: [

@@ -78,6 +78,21 @@ export const Warning = story("提醒", (close) => ({
   ],
 }))
 
+export const WithCard = story("有資料卡的確認", (close) => ({
+  name: "葛雷",
+  line: "要敲上去了。\n準備好了嗎？",
+  card: (
+    <>
+      <b>木杖 +1</b>
+      <p className="m-0 text-[13px]">成功率 81%</p>
+    </>
+  ),
+  options: [
+    { label: "精鍊", kind: "primary", onSelect: close },
+    { label: "取消", onSelect: close },
+  ],
+}))
+
 // 前層不收起，每按一次「再精鍊」都再晃一次
 const FailingAgain = () => {
   const [serial, setSerial] = useState(1)

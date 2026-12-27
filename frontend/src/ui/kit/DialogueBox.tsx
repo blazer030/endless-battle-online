@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 import {
   DialogueMarkerMilliseconds,
   DialogueShakeMilliseconds,
+  ResultHopMilliseconds,
   TalkMoveMilliseconds,
 } from "../../motion/timings"
 import { Button } from "./Button"
@@ -25,7 +26,10 @@ type Speech = {
   // 最多兩行
   line: string
   // 做完一件事的結果，寫在台詞上面。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
-  result?: { kind: ResultKind; text: string; serial: number }
+  // note 是結果後面的附註，例如「第 2 次」；hops 是再做一次的結果，圖示彈一下
+  result?: { kind: ResultKind; text: string; serial: number; note?: string; hops?: boolean }
+  // 對話框上方的資料卡；選項跟它同寬，放在它與對話框之間
+  card?: ReactNode
 }
 
 // 有選項時只能選，沒有選項時點哪裡都往下
@@ -68,8 +72,9 @@ const useShake = (result: Speech["result"]) => {
 // 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
 const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
 
-export const DialogueBox = ({ name, line, result, options, onAdvance }: DialogueBoxProps) => {
+export const DialogueBox = ({ name, line, result, card, options, onAdvance }: DialogueBoxProps) => {
   const shake = useShake(result)
+  const hasCard = card !== undefined
   return (
     <div
       className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
@@ -78,14 +83,24 @@ export const DialogueBox = ({ name, line, result, options, onAdvance }: Dialogue
           "--move": `${TalkMoveMilliseconds}ms`,
           "--shake": `${DialogueShakeMilliseconds}ms`,
           "--marker": `${DialogueMarkerMilliseconds}ms`,
+          "--hop": `${ResultHopMilliseconds}ms`,
         } as CSSProperties
       }
       onClick={onAdvance}
     >
       {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
       <div
-        className={`absolute right-[16px] bottom-[164px] grid w-[150px] gap-[12px] ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options ? "" : "invisible"}`}
+        className={`absolute top-0 right-[16px] flex flex-col justify-end ${hasCard ? "bottom-[158px] w-[208px] gap-[10px]" : "bottom-[164px] w-[150px] gap-[12px]"} ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options || hasCard ? "" : "invisible"}`}
       >
+        {/* 最高到舞台高 − 334：這一欄的高是舞台高 − 158 */}
+        {hasCard && (
+          <div
+            className={`max-h-[calc(100%-176px)] [scrollbar-width:none] overflow-y-auto rounded-[10px] bg-black/86 px-[12px] py-[10px] ${sans} text-secondary-50`}
+            data-testid="talk-card"
+          >
+            {card}
+          </div>
+        )}
         {options?.map(({ label, kind = "secondary", amount, disabled, onSelect }) => (
           <Button key={label} kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
             {label}
@@ -104,16 +119,28 @@ export const DialogueBox = ({ name, line, result, options, onAdvance }: Dialogue
           >
             {name}
           </span>
-          {result && (
-            <div
-              className={`mb-[3px] flex items-center gap-[7px] ${serif} text-[17px] leading-[1.4] font-bold whitespace-nowrap ${resultColors[result.kind]}`}
-              data-result={result.kind}
-            >
-              <ResultIcon kind={result.kind} />
-              <span>{result.text}</span>
-            </div>
-          )}
-          <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>
+          <div role={result?.kind === "failure" ? "alert" : "status"}>
+            {result && (
+              <div
+                className={`mb-[3px] flex items-center gap-[7px] ${serif} text-[17px] leading-[1.4] font-bold whitespace-nowrap ${resultColors[result.kind]}`}
+                data-result={result.kind}
+              >
+                {/* 換 key 重建，每次結果都從頭彈 */}
+                <span key={result.serial} className={`flex ${result.hops ? "kit-hop" : ""}`}>
+                  <ResultIcon kind={result.kind} />
+                </span>
+                <span>{result.text}</span>
+                {result.note !== undefined && (
+                  <span
+                    className={`ml-auto ${sans} text-[13px] leading-[1.4] font-medium text-secondary-700`}
+                  >
+                    {result.note}
+                  </span>
+                )}
+              </div>
+            )}
+            <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>
+          </div>
           {onAdvance && (
             // 按下去由外層處理；做成按鈕是讓鍵盤也能往下
             <button
