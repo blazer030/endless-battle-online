@@ -1,7 +1,7 @@
 import { placedFailures, type Wearer } from "./equipmentActivity"
 import type { BonusSources } from "./jobBonus"
 import { equipmentContribution } from "./equipmentStats"
-import { buffLabel, durationMinutes } from "./buffs"
+import { buffLabel } from "./buffs"
 import { formatNumber } from "./format"
 import { statLabel } from "./stats"
 import {
@@ -9,13 +9,9 @@ import {
   bonusText,
   NoBreakSpace,
   RangeSeparator,
-  categoryLabel,
-  itemUseResultLines,
   requirementStats,
   type InventoryItem,
   type InventoryVo,
-  type ItemCategory,
-  type ItemUseVo,
   type StatBonus,
 } from "./inventory"
 
@@ -168,59 +164,4 @@ export const bonusDifferences = (
       value: own[key],
       difference: compareWith === "worn" ? null : own[key] - (other?.[key] ?? 0),
     }))
-}
-
-export type Notice =
-  | {
-      readonly kind: "use"
-      readonly item: InventoryItem
-      readonly result: Pick<ItemUseVo, "obtained" | "hatchedPet" | "buff">
-      readonly now: Date
-    }
-  | { readonly kind: "supply"; readonly item: InventoryItem; readonly quantity: number }
-  | { readonly kind: "equip" | "unequip"; readonly item: InventoryItem }
-  | {
-      readonly kind: "sell"
-      readonly item: InventoryItem
-      readonly quantity: number
-      readonly money: number
-    }
-  | { readonly kind: "sellBatch"; readonly quantity: number; readonly money: number }
-  | {
-      readonly kind: "expand"
-      readonly category: ItemCategory
-      readonly added: number
-      readonly capacity: number
-    }
-
-const noticeForUse = (notice: Extract<Notice, { kind: "use" }>) => {
-  const { item, result, now } = notice
-  if (result.buff !== null)
-    return `${item.name} 生效：${buffLabel(result.buff.kind)} ×${result.buff.multiplier}，持續 ${durationMinutes(result.buff.endsAt, now)} 分鐘`
-  const lines = [
-    ...(result.obtained.length > 0
-      ? [`獲得 ${result.obtained.map((item) => item.name).join("、")}`]
-      : []),
-    ...itemUseResultLines(item, { ...result, obtained: [] }, now),
-  ]
-  return lines.length === 0 ? `使用了 ${item.name}` : `使用了 ${item.name}：${lines.join("，")}`
-}
-
-export const noticeText = (notice: Notice): string => {
-  switch (notice.kind) {
-    case "use":
-      return noticeForUse(notice)
-    case "supply":
-      return `${notice.item.name} ×${notice.quantity} 放進補給欄`
-    case "equip":
-      return `已裝備 ${notice.item.name}`
-    case "unequip":
-      return `已卸下 ${notice.item.name}`
-    case "sell":
-      return `賣出 ${notice.item.name}${notice.quantity > 1 ? ` ×${notice.quantity}` : ""}，獲得 ${formatNumber(notice.money)} 金錢`
-    case "sellBatch":
-      return `賣出 ${formatNumber(notice.quantity)} 件，獲得 ${formatNumber(notice.money)} 金錢`
-    case "expand":
-      return `${categoryLabel(notice.category)}欄 +${notice.added} 格，共 ${notice.capacity} 格`
-  }
 }

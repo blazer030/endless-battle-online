@@ -1,13 +1,6 @@
-import { isEquipment, type InventoryItem } from "../../game/inventory"
+import type { InventoryItem } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
-import { SocketHole } from "./SocketHole"
-
-// 鑲了魔石的孔排前面，其餘是空孔
-const holesOf = (item: InventoryItem): (string | null)[] => [
-  ...item.sockets.map((socket) => socket.stoneId),
-  ...Array.from({ length: Math.max(0, item.holes - item.sockets.length) }, () => null),
-]
 
 export const ItemPicture = ({ item }: { item: Pick<InventoryItem, "itemId" | "category"> }) => (
   <ContentImage
@@ -17,24 +10,3 @@ export const ItemPicture = ({ item }: { item: Pick<InventoryItem, "itemId" | "ca
     placeholder={categoryPlaceholders[item.category]}
   />
 )
-
-type Props = { item: InventoryItem; showHoles?: boolean }
-
-// 格子裡的道具：圖、精鍊「+N」、非裝備的「×N」、孔
-export const CellContent = ({ item, showHoles = true }: Props) => {
-  const holes = showHoles ? holesOf(item) : []
-  return (
-    <>
-      <ItemPicture item={item} />
-      {item.refineLevel > 0 && <span className="bag-cell__refine">+{item.refineLevel}</span>}
-      {!isEquipment(item.category) && <span className="bag-cell__quantity">×{item.quantity}</span>}
-      {holes.length > 0 && (
-        <span className="bag-cell__holes">
-          {holes.map((stoneId, index) => (
-            <SocketHole key={index} stoneId={stoneId} />
-          ))}
-        </span>
-      )}
-    </>
-  )
-}

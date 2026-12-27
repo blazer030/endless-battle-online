@@ -1,14 +1,7 @@
 import { describe, expect, test } from "vitest"
-import {
-  emptyBonus,
-  makeCharacter,
-  makeInventory,
-  makeItem,
-  makeLevelUpReport,
-} from "../test/fixtures"
-import { bonusDifferences, detailRequirements, effectRow, noticeText } from "./bagText"
-import { BuffVo } from "./buffs"
-import { ItemUseVo, type InventoryItem, type StatBonus } from "./inventory"
+import { emptyBonus, makeCharacter, makeInventory, makeItem } from "../test/fixtures"
+import { bonusDifferences, detailRequirements, effectRow } from "./bagText"
+import { type InventoryItem, type StatBonus } from "./inventory"
 
 const zero = makeItem().refineBonus
 const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
@@ -208,112 +201,6 @@ describe("bonusDifferences", () => {
   })
 })
 
-describe("noticeText", () => {
-  const now = new Date(Date.UTC(2026, 11, 2, 12))
-  const used = (values: Partial<Parameters<typeof ItemUseVo.create>[0]>) =>
-    ItemUseVo.create({
-      inventory: makeInventory(),
-      obtained: [],
-      hatchedPet: null,
-      buff: null,
-      offline: null,
-      levelUp: null,
-      ...values,
-    })
-
-  test.each([
-    [
-      "魔石寶箱",
-      {
-        kind: "use" as const,
-        item: consumable({ name: "魔石寶箱", consumable: "StoneBox" }),
-        result: used({
-          obtained: [
-            { itemId: "a", name: "A", category: "Stone" as const, quantity: 1 },
-            { itemId: "b", name: "B", category: "Stone" as const, quantity: 1 },
-          ],
-        }),
-        now,
-      },
-      "使用了 魔石寶箱：獲得 A、B",
-    ],
-    [
-      "經驗膠囊升級也只寫經驗值（升級改開彈窗）",
-      {
-        kind: "use" as const,
-        item: consumable({ name: "經驗膠囊", consumable: "ExperienceCapsule", amount: 9000 }),
-        result: used({ levelUp: makeLevelUpReport() }),
-        now,
-      },
-      "使用了 經驗膠囊：經驗值 +9,000",
-    ],
-    [
-      "密藥",
-      {
-        kind: "use" as const,
-        item: consumable({ name: "力量密藥", consumable: "Elixir" }),
-        result: used({
-          buff: BuffVo.create({
-            kind: "Attack",
-            multiplier: 1.05,
-            startsAt: now,
-            endsAt: new Date(now.getTime() + 7200 * 1000),
-            itemId: "x",
-            itemName: "力量密藥",
-          }),
-        }),
-        now,
-      },
-      "力量密藥 生效：物理傷害 ×1.05，持續 120 分鐘",
-    ],
-    [
-      "能力藥水沒有結果行",
-      {
-        kind: "use" as const,
-        item: consumable({ name: "力量藥水", consumable: "StatPotion" }),
-        result: used({}),
-        now,
-      },
-      "使用了 力量藥水",
-    ],
-    [
-      "放進補給欄",
-      { kind: "supply" as const, item: consumable({ name: "小補給藥劑" }), quantity: 30 },
-      "小補給藥劑 ×30 放進補給欄",
-    ],
-    ["裝備", { kind: "equip" as const, item: makeItem({ name: "鐵劍" }) }, "已裝備 鐵劍"],
-    ["卸下", { kind: "unequip" as const, item: makeItem({ name: "頭盔" }) }, "已卸下 頭盔"],
-    [
-      "賣出一疊",
-      { kind: "sell" as const, item: consumable({ name: "小補給藥劑" }), quantity: 3, money: 30 },
-      "賣出 小補給藥劑 ×3，獲得 30 金錢",
-    ],
-    [
-      "賣出一件（規格範例）",
-      { kind: "sell" as const, item: makeItem({ name: "鐵劍" }), quantity: 1, money: 100 },
-      "賣出 鐵劍，獲得 100 金錢",
-    ],
-    [
-      "賣出一件（千分位）",
-      { kind: "sell" as const, item: makeItem({ name: "鐵劍" }), quantity: 1, money: 1000 },
-      "賣出 鐵劍，獲得 1,000 金錢",
-    ],
-    [
-      "批次賣出（規格範例）",
-      { kind: "sellBatch" as const, quantity: 12, money: 1307 },
-      "賣出 12 件，獲得 1,307 金錢",
-    ],
-    [
-      "擴充",
-      { kind: "expand" as const, category: "Consumable" as const, added: 5, capacity: 25 },
-      "道具欄 +5 格，共 25 格",
-    ],
-  ])("%s", (_, notice, text) => {
-    expect(noticeText(notice)).toBe(text)
-  })
-})
-
-// 詳情卡的裝備條件：職業在前，能力比對裸點；沒有條件時是空陣列（畫面寫「無」）
 describe("detailRequirements", () => {
   const character = makeCharacter({
     jobId: "job-6",

@@ -56,15 +56,10 @@ const characterArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
-// 背包頁沿用正式紙（彈窗）與標題的紙紋（容量紙條、排序選單）
-const bagArt = import.meta.glob<string>(
-  [
-    "../../assets/bag/*.webp",
-    "../../assets/inn/parchment-formal.webp",
-    "../../assets/title/book-page.webp",
-  ],
-  { eager: true, import: "default" },
-)
+const bagArt = import.meta.glob<string>("../../assets/bag/*.webp", {
+  eager: true,
+  import: "default",
+})
 // 紅印章、對話框：還沒改版的各頁共用（錢袋在城鎮資料夾，進城時已載）
 const sharedArt = import.meta.glob<string>(
   ["../../assets/title/seal.webp", "../../assets/title/bubble.webp"],
@@ -115,7 +110,7 @@ export const missionsImages = (): string[] => [
 export const characterImages = (): string[] => [...urlsOf(characterArt), ...urlsOf(sharedArt)]
 
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
-export const bagImages = (): string[] => [...urlsOf(bagArt), ...urlsOf(sharedArt)]
+export const bagImages = (): string[] => urlsOf(bagArt)
 
 // 商店：街景、七家店面與店長（同一個資料夾的商品框是背包沿用的；道具圖是內容圖，打開清單時才載）
 export const shopImages = (): string[] =>

@@ -79,22 +79,14 @@ test("CharacterImages_IncludeTheRoomArt", () => {
   }
 })
 
-test("BagImages_IncludeTheBagArtAndSharedPieces", () => {
+// 背包：房間、分類圖示與空孔；舊版的彈窗紙不用了
+test("BagImages_OnlyWhatTheScreenShows", () => {
   const urls = bagImages()
 
-  for (const name of [
-    "armory",
-    "tray-wood",
-    "tag",
-    "icon-weapon",
-    "icon-key",
-    "socket-empty",
-    "seal",
-    "parchment-formal",
-    "book-page",
-  ]) {
+  for (const name of ["armory", "icon-weapon", "icon-key", "socket-empty"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
+  expect(urls.some((url) => /parchment|book-page|seal/.test(url))).toBe(false)
 })
 
 // 商店：街景、七家店面與店長；背包沿用的商品框不算

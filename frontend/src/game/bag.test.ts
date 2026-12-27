@@ -3,7 +3,6 @@ import { makeInventory, makeItem } from "../test/fixtures"
 import {
   sameItemLeft,
   isBox,
-  bagLayout,
   bagRevealOrigin,
   defaultSort,
   expansionTickets,
@@ -11,7 +10,6 @@ import {
   itemActions,
   LoadingCellCount,
   readSortPreferences,
-  scrollHints,
   sortItems,
   sortOptions,
   sortFor,
@@ -249,40 +247,28 @@ describe("itemActions", () => {
   )
 
   test.each([
-    [
-      "背包裡的裝備",
-      sword,
-      "bag",
-      true,
-      { sell: true, main: { kind: "equip", disabled: false, note: null } },
-    ],
+    ["背包裡的裝備", sword, "bag", true, { sell: true, main: { kind: "equip", disabled: false } }],
     [
       "條件不符的裝備",
       sword,
       "bag",
       false,
-      { sell: true, main: { kind: "equip", disabled: true, note: null } },
+      { sell: true, main: { kind: "equip", disabled: true } },
     ],
-    [
-      "補給藥劑",
-      supply,
-      "bag",
-      true,
-      { sell: true, main: { kind: "supply", disabled: false, note: null } },
-    ],
+    ["補給藥劑", supply, "bag", true, { sell: true, main: { kind: "supply", disabled: false } }],
     [
       "地區蛋",
       makeItem({ category: "Consumable", consumable: "PetEgg", eggPlaceName: "中央平原" }),
       "bag",
       true,
-      { sell: true, main: { kind: "use", disabled: false, note: null } },
+      { sell: true, main: { kind: "use", disabled: false } },
     ],
     [
       "可以使用的消耗品",
       makeItem({ category: "Consumable", consumable: "StoneBox" }),
       "bag",
       true,
-      { sell: true, main: { kind: "use", disabled: false, note: null } },
+      { sell: true, main: { kind: "use", disabled: false } },
     ],
     [
       "背包擴充券",
@@ -301,23 +287,17 @@ describe("itemActions", () => {
       sword,
       "Weapon",
       true,
-      { sell: false, main: { kind: "unequip", disabled: false, note: null } },
+      { sell: false, main: { kind: "unequip", disabled: false } },
     ],
-    [
-      "補給欄",
-      supply,
-      "Supply",
-      true,
-      { sell: false, main: { kind: "unequip", disabled: false, note: null } },
-    ],
+    ["補給欄", supply, "Supply", true, { sell: false, main: { kind: "unequip", disabled: false } }],
   ] as const)("%s", (_, item, location, meets, expected) => {
     expect(itemActions(item, location, { inventory: empty, meetsRequirements: meets })).toEqual(
       expected,
     )
   })
 
-  test("卸下時該類滿了停用並說明", () => {
-    const blocked = { kind: "unequip", disabled: true, note: "背包這一類已滿，卸不下來" }
+  test("卸下時該類滿了停用", () => {
+    const blocked = { kind: "unequip", disabled: true }
 
     expect(
       itemActions(sword, "Weapon", { inventory: fullWeapons, meetsRequirements: true }).main,
@@ -353,37 +333,12 @@ describe("itemActions", () => {
     const actionsWith = (inventory: ReturnType<typeof makeInventory>) =>
       itemActions(equipped, "Supply", { inventory, meetsRequirements: true }).main
 
-    expect(actionsWith(potions(51))).toEqual({ kind: "unequip", disabled: false, note: null })
+    expect(actionsWith(potions(51))).toEqual({ kind: "unequip", disabled: false })
     expect(actionsWith(potions(80))?.disabled).toBe(true)
     expect(actionsWith(potions(51, true))?.disabled).toBe(true)
   })
 })
 
-describe("scrollHints", () => {
-  test.each([
-    [0, 284, 516, false, true],
-    [100, 284, 516, true, true],
-    [232, 284, 516, true, false],
-    [0, 440, 440, false, false],
-  ])(
-    "scrollTop %i、clientHeight %i、scrollHeight %i",
-    (scrollTop, clientHeight, scrollHeight, top, bottom) => {
-      expect(scrollHints({ scrollTop, clientHeight, scrollHeight })).toEqual({ top, bottom })
-    },
-  )
-})
-
-describe("bagLayout", () => {
-  test.each([
-    [624, 284, 250, 370],
-    [700, 360, 326, 446],
-    [780, 440, 406, 526],
-  ])("H %i", (height, tagColumnHeight, gridHeight, detailMaxHeight) => {
-    expect(bagLayout(height)).toEqual({ tagColumnHeight, gridHeight, detailMaxHeight })
-  })
-})
-
-// 擴充券可能分成好幾疊：數量加總，擴充時用第一疊
 describe("expansionTickets", () => {
   const ticket = (inventoryId: number, quantity: number) =>
     makeItem({ inventoryId, category: "Consumable", consumable: "BagExpansion", quantity })
