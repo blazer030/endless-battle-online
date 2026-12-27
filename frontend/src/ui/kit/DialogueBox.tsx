@@ -106,12 +106,18 @@ export const DialogueBox = ({
   options,
   onAdvance,
   cardKey,
+  spreadOptions = false,
 }: DialogueBoxProps & {
   // 換了就重建資料卡，捲動位置才會回到頂端
   cardKey?: number
+  // 選項橫著排滿一列，中間讓給別的東西
+  spreadOptions?: boolean
 }) => {
   const shake = useShake(result)
   const hasCard = card !== undefined
+  const optionsPlace = spreadOptions
+    ? "bottom-[164px] left-[16px] grid auto-cols-fr grid-flow-col gap-[12px]"
+    : `top-0 flex flex-col justify-end ${hasCard ? "bottom-[158px] w-[208px] gap-[10px]" : "bottom-[164px] w-[150px] gap-[12px]"}`
   return (
     <div
       className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
@@ -127,7 +133,7 @@ export const DialogueBox = ({
     >
       {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
       <div
-        className={`absolute top-0 right-[16px] flex flex-col justify-end ${hasCard ? "bottom-[158px] w-[208px] gap-[10px]" : "bottom-[164px] w-[150px] gap-[12px]"} ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options || hasCard ? "" : "invisible"}`}
+        className={`absolute right-[16px] ${optionsPlace} ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options || hasCard ? "" : "invisible"}`}
       >
         {/* 最高到舞台高 − 334：這一欄的高是舞台高 − 158 */}
         {hasCard && (

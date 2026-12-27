@@ -117,6 +117,33 @@ export const JobPortrait: StoryObj = {
   ),
 }
 
+export const Showcase: StoryObj = {
+  name: "東西放大在中間",
+  render: () => (
+    <StoryStage>
+      <TalkLayer
+        open
+        portrait={{ portraitKey: "job-6-male", height: 560, left: -62 }}
+        name="收尾者"
+        result={{ kind: "success", text: "打開了 魔石寶箱", serial: 1 }}
+        line={"我拿到這個！\n剩 2 個，還要開嗎？"}
+        options={[
+          { label: "再開一個", kind: "primary", onSelect: () => {} },
+          { label: "收好", onSelect: () => {} },
+        ]}
+        showcase={
+          <div className="absolute inset-x-[60px] top-[100px] h-[200px] rounded-[10px] bg-secondary-50/20" />
+        }
+      >
+        <TopBar>
+          <BackButton label="返回" onClick={() => {}} />
+          <MoneyPill amount={1250} />
+        </TopBar>
+      </TalkLayer>
+    </StoryStage>
+  ),
+}
+
 // 前層不收起，每按一次「再精鍊」都再晃一次
 const FailingAgain = () => {
   const [serial, setSerial] = useState(1)

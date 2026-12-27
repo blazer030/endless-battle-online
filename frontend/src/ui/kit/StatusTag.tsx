@@ -1,7 +1,12 @@
 import { sans } from "./classes"
 
-// 平常、不好的狀態（失效）、選不了的原因（已鑲嵌）
-const kinds = { plain: "bg-primary-600", error: "bg-error-600", muted: "bg-grey-600" }
+// 平常、不好的狀態（失效）、選不了的原因（已鑲嵌）、少見的（稀有）
+const kinds = {
+  plain: "bg-primary-600",
+  error: "bg-error-600",
+  muted: "bg-grey-600",
+  rare: "bg-tertiary-600",
+}
 
 type Props = {
   // 很短的字，例如「入住中」

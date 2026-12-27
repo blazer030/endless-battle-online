@@ -6,6 +6,13 @@ export const serif = "font-[family-name:var(--font-serif)]"
 export const sans = "font-[family-name:var(--font-ui)]"
 export const number = "font-[family-name:var(--font-number)]"
 
+// 能力標籤的字。large 是舞台中間的名牌用的
+export type TagSize = "medium" | "large"
+export const tagSizes: Record<TagSize, string> = {
+  medium: "text-[12px] leading-[17px]",
+  large: "text-[13px] leading-[19px]",
+}
+
 // 紙紋按鈕的底色（平常、滑過、按下）、字與邊框
 export const paperFaces = {
   primary:

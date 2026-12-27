@@ -1,4 +1,4 @@
-import { sans } from "./classes"
+import { sans, tagSizes, type TagSize } from "./classes"
 
 type Props = {
   name: string
@@ -6,11 +6,12 @@ type Props = {
   value: string
   // 對玩家不利的值
   negative?: boolean
+  size?: TagSize
 }
 
-export const StatTag = ({ name, value, negative = false }: Props) => (
+export const StatTag = ({ name, value, negative = false, size = "medium" }: Props) => (
   <span
-    className={`rounded-[3px] bg-secondary-50/12 px-[7px] ${sans} text-[12px] leading-[17px] font-medium whitespace-nowrap text-secondary-50 tabular-nums`}
+    className={`rounded-[3px] bg-secondary-50/12 px-[7px] ${sans} ${tagSizes[size]} font-medium whitespace-nowrap text-secondary-50 tabular-nums`}
   >
     {name}
     <b className={`ml-[5px] font-bold ${negative ? "text-error-300" : "text-success-200"}`}>
