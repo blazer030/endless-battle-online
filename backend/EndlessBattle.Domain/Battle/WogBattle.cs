@@ -1098,7 +1098,7 @@ public static class WogBattle
             return new(opponent.HealthPoints, opponent.ManaPoints, opponent.Initial.MaxManaPoints, ResistanceOf(opponent, caster), opponent.Initial.MaxHealthPoints);
         }
 
-        // 攻擊技能的一下打中：施放者持續中的效果延長，其中的暈眩跟著加到對手身上
+        // 攻擊技能的一下打中：施放者持續中的效果延長，其中的暈眩與沉默跟著加到對手身上
         void AttackSkillHitLanded(Fighter attacker)
         {
             foreach (var extended in attacker.Caster.AttackSkillHitLanded())

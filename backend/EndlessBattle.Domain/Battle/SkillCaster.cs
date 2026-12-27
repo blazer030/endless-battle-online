@@ -43,7 +43,7 @@ public sealed record SkillCast(
 // 一個擲中的暈眩或沉默：Rounds 是持續幾回合，Order 同 Affliction 的 Order
 public sealed record AppliedAilment(int Rounds, int Order);
 
-// 攻擊技能打中後延長的暈眩：哪一招的第幾個效果（從 0 起）多了幾回合，上在誰身上
+// 攻擊技能打中後延長的暈眩或沉默：哪一招的第幾個效果（從 0 起）多了幾回合，上在誰身上
 public sealed record ExtendedAilment(EquippedSkill Skill, int Order, int Rounds, CombatSide? On);
 
 // 主角帶的寵物此刻的狀態，給寵物的發動條件看；EntryChance 是此刻的登場率（含技能的點數）
@@ -518,13 +518,19 @@ public sealed class SkillCaster
         stuns.Add((from, skill, stun.Order, first, first + stun.Rounds - 1));
     }
 
-    // 對手的暈眩效果延長了：最近一次上的那個晚幾回合結束；已經結束的不再暈
+    // 對手的暈眩或沉默效果延長了：最近一次上的那個晚幾回合結束；已經結束的不再生效
     public void ExtendAilment(CombatSide from, ExtendedAilment extended)
     {
         var index = stuns.FindLastIndex(stun => stun.From == from && ReferenceEquals(stun.Skill, extended.Skill) && stun.Order == extended.Order);
         if (index >= 0 && stuns[index] is var latest && latest.Last >= CurrentRound)
         {
             stuns[index] = latest with { Last = latest.Last + extended.Rounds };
+        }
+
+        index = silences.FindLastIndex(silence => silence.From == from && ReferenceEquals(silence.Skill, extended.Skill) && silence.Order == extended.Order);
+        if (index >= 0 && silences[index] is var silenced && silenced.Last >= CurrentRound)
+        {
+            silences[index] = silenced with { Last = silenced.Last + extended.Rounds };
         }
     }
 
@@ -1011,7 +1017,7 @@ public sealed class SkillCaster
 
     // 攻擊技能出手的一下打中（規格 skill-effects「Lasting effects can be extended by attack skill hits」）：持續中、帶延長的效果各加回合，
     // 同一次發動累計到上限為止；技能的持續跟著拉長，所以延長期間也不能再發動。
-    // 回傳延長的暈眩，由戰鬥加到被暈的那一方身上（規格「An extension also lengthens the stun its effect has applied」）
+    // 回傳延長的暈眩與沉默，由戰鬥加到對手身上（規格「An extension also lengthens the stun its effect has applied」與沉默的那一條）
     public IReadOnlyList<ExtendedAilment> AttackSkillHitLanded()
     {
         List<ExtendedAilment> extendedAilments = [];
@@ -1039,7 +1045,7 @@ public sealed class SkillCaster
                 added = Math.Min(extension.Maximum, added + extension.Rounds);
                 (extendedRounds.TryGetValue(equipped, out var extended) ? extended : extendedRounds[equipped] = [])[index] = added;
                 remainingRounds[equipped] = Math.Max(remainingRounds[equipped], effect.Rounds + added - age);
-                if (effect is StunEffect)
+                if (effect is StunEffect or SilenceEffect)
                 {
                     extendedAilments.Add(new ExtendedAilment(equipped, index, added - before, afflicted.GetValueOrDefault(equipped)));
                 }

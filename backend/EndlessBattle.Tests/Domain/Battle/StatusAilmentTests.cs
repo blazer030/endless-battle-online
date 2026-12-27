@@ -114,6 +114,51 @@ public class StatusAilmentTests
         Assert.False(opponent.IsStunned);
     }
 
+    // 規格「An extension also lengthens the silence its effect has applied」：同暈眩的三種情況，怪物每回合都想發動的技能在沉默期間發動不了
+    [Theory]
+    [InlineData(false, null, new[] { false, false, true, true })]
+    [InlineData(true, null, new[] { false, false, false, true })]
+    [InlineData(true, 1, new[] { false, false, false, true })]
+    public void A_silence_is_extended_by_an_attack_skill_hit(bool attacks, int? strikeDelay, bool[] cast)
+    {
+        var bash = Bash();
+        var attack = bash with { Skill = bash.Skill with { Levels = [bash.Skill.LevelAt(1) with { StrikeDelayRounds = strikeDelay }] } };
+        var howl = Skill("howl", SkillRole.Support, 0, [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 1)]);
+
+        var outcome = WogBattle.Run(Fighter(), Fighter(), [.. attacks ? [attack] : Array.Empty<EquippedSkill>(), Support("hush", 2, LongSilence)], null, new ScriptedRandom(0.3), null,
+            monsterSkills: [howl]);
+
+        Assert.Equal(cast, Enumerable.Range(1, 4).Select(round => Round(outcome, round).OfType<SkillEvent>().Any(skill => skill.SkillId == "howl")));
+    }
+
+    private static readonly SilenceEffect LongSilence = new(100, Rounds: 2) { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, Rounds: 1, Maximum: 1) };
+
+    // 同一條的最小重現：第 1 回合上的 2 回合沉默延長後到第 3 回合；沒延長的第 3 回合就能發動，已經結束的不再沉默
+    [Theory]
+    [InlineData(1, 3, false)]
+    [InlineData(1, 4, true)]
+    [InlineData(3, 3, true)]
+    public void The_silenced_side_adds_the_rounds_to_its_silence(int extendedIn, int castIn, bool casts)
+    {
+        var hush = Support("hush", 1, LongSilence);
+        var opponent = new SkillCaster(Fighter(), [Support("howl", 1, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 1))], Fighter());
+        for (var round = 1; round <= castIn; round++)
+        {
+            opponent.ExpireAtRoundStart();
+            if (round == 1)
+            {
+                opponent.Silence(CombatSide.Player, hush, new AppliedAilment(Rounds: 2, Order: 0));
+            }
+
+            if (round == extendedIn)
+            {
+                opponent.ExtendAilment(CombatSide.Player, new ExtendedAilment(hush, Order: 0, Rounds: 1, On: CombatSide.Monster));
+            }
+        }
+
+        Assert.Equal(casts, opponent.CastBeforeAttack(100, 100, new ScriptedRandom(0.5)).Count > 0);
+    }
+
     // 第 1 回合主角對怪物上了 LongStun
     private static (SkillCaster Caster, SkillCaster Opponent, EquippedSkill Skill) StunnedOpponent(double opponentResistance)
     {
