@@ -24,6 +24,8 @@ type Props = {
   // 標題列下面固定不捲的部分，例如分頁
   header?: ReactNode
   action?: Action
+  // 捲動時上緣淡出（沒有 tall 時用；tall 是下緣淡出）
+  fadeTop?: boolean
   // 收起時淡出但留在畫面上，下次打開才有起點可以動
   open?: boolean
   children: ReactNode
@@ -59,6 +61,7 @@ export const Panel = ({
   scrollKey,
   header,
   action,
+  fadeTop = false,
   open = true,
   children,
 }: Props) => (
@@ -77,7 +80,8 @@ export const Panel = ({
     {header}
     <div
       key={scrollKey}
-      className={`min-h-0 flex-auto [scrollbar-width:none] overflow-y-auto ${tall ? "[mask:linear-gradient(0deg,transparent_0,var(--color-black)_14px)] px-[8px] pt-[2px] pb-[16px]" : ""}`}
+      className={`min-h-0 flex-auto [scrollbar-width:none] overflow-y-auto ${tall ? "[mask:linear-gradient(0deg,transparent_0,var(--color-black)_14px)] px-[8px] pt-[2px] pb-[16px]" : ""} ${fadeTop ? "[mask:linear-gradient(180deg,transparent_0,var(--color-black)_10px)]" : ""}`}
+      data-testid="panel-body"
     >
       {children}
     </div>
