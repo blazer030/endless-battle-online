@@ -24,7 +24,7 @@ type Props = {
 
 // 左邊一條部位軌（菱形與直線），右邊是那個部位的裝備
 const rowLook =
-  "relative box-border grid h-[54px] w-full grid-cols-[44px_1fr] items-center gap-x-[15px] rounded-[3px] bg-[linear-gradient(90deg,--alpha(var(--color-black)/88%)_40px,--alpha(var(--color-black)/72%)_40px)] pr-[12px] pl-[55px] text-left text-secondary-50 before:absolute before:top-1/2 before:left-[36px] before:size-[8px] before:-translate-y-1/2 before:rotate-45 before:bg-tertiary-300 after:absolute after:inset-y-0 after:left-[40px] after:w-px after:bg-[linear-gradient(transparent,var(--color-tertiary-300),transparent)]"
+  "relative box-border grid h-[54px] w-full grid-cols-[44px_1fr] items-center gap-x-[15px] rounded-[3px] bg-transparent bg-[linear-gradient(90deg,--alpha(var(--color-black)/88%)_40px,--alpha(var(--color-black)/72%)_40px)] pr-[12px] pl-[55px] text-left text-secondary-50 before:absolute before:top-1/2 before:left-[36px] before:size-[8px] before:-translate-y-1/2 before:rotate-45 before:bg-tertiary-300 after:absolute after:inset-y-0 after:left-[40px] after:w-px after:bg-[linear-gradient(transparent,var(--color-tertiary-300),transparent)]"
 
 const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => {
   const { slot, slotName, title, tags, worn } = row
