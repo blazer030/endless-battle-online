@@ -32,6 +32,9 @@ type Props = {
   onBack: () => void
 }
 
+const findRoom = (inn: InnVo | null, room: InnRoom) =>
+  inn?.rooms.find(({ id }) => id === room.id) ?? room
+
 // 旅館「暖爐亭」：瑪莎在入口問要做什麼，選了換成黑色面板；確認、結果與失敗都由瑪莎在前層說
 export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
   const [inn, setInn] = useState<InnVo | null>(null)
@@ -84,8 +87,25 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
       alive.current = false
     }
   }, [])
+
+  // 房價與住宿費跟著等級走：角色的等級跟清單的不同就在背景重讀，失敗維持原樣、下次動作再試
+  const listedLevel = useRef(character.level)
+  const refreshPrices = async (level: number) => {
+    const previous = listedLevel.current
+    listedLevel.current = level
+    try {
+      const { rooms, restFee } = await api.getInn()
+      if (listedLevel.current !== level) return
+      // 入住只會由這一頁改變，重讀送出後可能又訂了房，留著畫面上的
+      setInn((current) => current && InnVo.create({ rooms, restFee, lodging: current.lodging }))
+    } catch {
+      if (listedLevel.current === level) listedLevel.current = previous
+    }
+  }
   const changeCharacter = (next: CharacterVo) => {
-    if (alive.current) onCharacterChange(next)
+    if (!alive.current) return
+    onCharacterChange(next)
+    if (next.level !== listedLevel.current) void refreshPrices(next.level)
   }
 
   // 剩餘時間每秒重算，到期就換成沒有入住
@@ -97,6 +117,12 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
   const isEntrance = place === "entrance"
   const isTalking = talk.open
   const stay = inn === null ? undefined : activeRoom(inn.lodging, inn.rooms, now)
+
+  // 確認中的房間用最新的清單，價錢才會跟著換
+  const shownTalk =
+    talk.content?.kind === "booking"
+      ? { ...talk.content, room: findRoom(inn, talk.content.room) }
+      : talk.content
 
   const selectRoom = (room: InnRoom) => {
     if (canAfford(character.money, room.price, 1)) show({ kind: "booking", room })
@@ -168,7 +194,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
         open={isEntrance || isTalking}
         dimmed={isTalking}
         // 沒在說事情的入口是選單，不是上一次說的
-        talk={isEntrance && !isTalking ? null : talk.content}
+        talk={isEntrance && !isTalking ? null : shownTalk}
         arrival={arrival}
         stay={stay}
         onOpenPanel={goTo}

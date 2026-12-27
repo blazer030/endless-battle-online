@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { InnVo } from "../../game/inn"
+import { InnBookVo, InnVo } from "../../game/inn"
+import { makeCharacter } from "../../test/fixtures"
 import { PollIntervalMilliseconds } from "../../motion/timings"
 import {
   allShown,
@@ -12,6 +13,7 @@ import {
   innWith,
   panel,
   renderInn,
+  rooms,
   shown,
   wait,
 } from "./innScreenTesting"
@@ -145,4 +147,91 @@ test("旅館開著時不送冒險請求", async () => {
   await wait(PollIntervalMilliseconds * 5)
 
   expect(api.advance).not.toHaveBeenCalled()
+})
+
+// 存門檻會結算冒險，回來的角色可能升級了；房價與住宿費跟著等級走
+const pricierInn = InnVo.create({
+  rooms: rooms.map((room) => ({ ...room, price: room.price + 250 })),
+  lodging: null,
+  restFee: 1200,
+})
+const saveAndReachLevel = async (level: number, api = createApi()) => {
+  vi.mocked(api.updateSettings).mockResolvedValue(makeCharacter({ level, money: 1000 }))
+  await renderInn({ api })
+  await click("自動住宿")
+  await click("HP 門檻增加")
+  await click("確認")
+  return api
+}
+const goToRooms = async () => {
+  await click("繼續")
+  await click("旅館")
+  await click("客房")
+}
+
+test("存門檻後升級了，在背景重讀房價與住宿費", async () => {
+  const api = createApi()
+  let answer: (inn: InnVo) => void = () => {}
+  vi.mocked(api.getInn)
+    .mockResolvedValueOnce(innWith(null))
+    .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  await saveAndReachLevel(9, api)
+  await wait(1000)
+  expect(screen.queryByRole("status", { name: "等待中" })).toBeNull()
+  expect(shown("status")).toHaveTextContent("設定好了")
+
+  answer(pricierInn)
+  await wait(0)
+
+  expect(screen.getByTestId("rest-fee")).toHaveTextContent("一次 1,200 起")
+  await goToRooms()
+  expect(shown("button", /鬥士通鋪/)).toHaveTextContent("550")
+})
+
+test("等級沒變就不重讀", async () => {
+  const api = await saveAndReachLevel(6)
+
+  expect(api.getInn).toHaveBeenCalledTimes(1)
+})
+
+test("背景重讀失敗：維持原樣，也不說失敗", async () => {
+  const api = createApi()
+  vi.mocked(api.getInn)
+    .mockResolvedValueOnce(innWith(null))
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  await saveAndReachLevel(9, api)
+
+  expect(api.getInn).toHaveBeenCalledTimes(2)
+  expect(allShown("alert")).toEqual([])
+  await goToRooms()
+  expect(shown("button", /鬥士通鋪/)).toHaveTextContent("300")
+})
+
+test("重讀還沒回來就入住：新的入住不被舊清單蓋掉，確認中的價錢也跟著換", async () => {
+  const api = createApi()
+  let answer: (inn: InnVo) => void = () => {}
+  vi.mocked(api.getInn)
+    .mockResolvedValueOnce(innWith(null))
+    .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  vi.mocked(api.bookInn).mockResolvedValue(
+    InnBookVo.create({
+      character: makeCharacter({ level: 9, money: 700 }),
+      lodging: bunkUntil(at(16, 1)),
+      cost: 300,
+    }),
+  )
+  await saveAndReachLevel(9, api)
+  await goToRooms()
+  await click(/鬥士通鋪/)
+  await click(/入住/)
+  await click("繼續")
+  await click(/鬥士通鋪/)
+  expect(shown("button", /入住/)).toHaveTextContent("300")
+
+  answer(pricierInn)
+  await wait(0)
+
+  expect(shown("button", /入住/)).toHaveTextContent("550")
+  await click("取消")
+  expect(shown("button", /鬥士通鋪/)).toHaveTextContent("入住中")
 })
