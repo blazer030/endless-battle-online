@@ -1,3 +1,4 @@
+import { findForgeItem } from "../../game/forgeRules"
 import { useState } from "react"
 import type { ForgeResultVo, RefineStoneSource } from "../../game/forge"
 import {
@@ -7,7 +8,6 @@ import {
   type RefineSelection,
 } from "../../game/forgeCards"
 import {
-  findForgeItem,
   refineAgain,
   refineResult,
   type ForgeResultPopup,

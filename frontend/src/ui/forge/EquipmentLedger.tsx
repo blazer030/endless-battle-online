@@ -4,9 +4,9 @@ import {
   equipmentBookmarks,
   equipmentCells,
   type EquipmentCell,
-  type EquipmentLedger as EquipmentLedgerId,
   type LedgerInfo,
-} from "../../game/forgeScreen"
+} from "../../game/forgeLedgers"
+import type { EquipmentList as EquipmentLedgerId } from "../../game/forgeRules"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { ItemPicture } from "../bag/BagCell"
 import { categoryIcons } from "../bag/categoryIcons"

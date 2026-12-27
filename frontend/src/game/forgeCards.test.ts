@@ -1,7 +1,8 @@
+import { holeStones } from "./forgeRules"
 import { describe, expect, it } from "vitest"
 import { emptyBonus, makeInventory, makeItem, noSources } from "../test/fixtures"
 import type { DropPlace, RefineStoneSource } from "./forge"
-import { holeStones, missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
+import { missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
 import { ForgeTools } from "./inventory"
 
 const refineStone = (

@@ -1,9 +1,9 @@
+import { recipeBookmarks } from "../../game/forgeRecipeRules"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import { closedBook, nextBook, type BookEvent, type BookState } from "../../game/book"
 import type { CharacterVo } from "../../game/character"
 import type { RecipeVo, RefineStoneSource } from "../../game/forge"
-import { recipeBookmarks } from "../../game/forgeRecipes"
 import type { SourceTarget } from "../../game/itemSources"
 import {
   ledgerOffset,
@@ -13,7 +13,7 @@ import {
   shelfGesture,
   smithLine,
   turnLedger,
-} from "../../game/forgeScreen"
+} from "../../game/forgeLedgers"
 import { formatNumber } from "../../game/format"
 import { forgeFailureText } from "../../game/forgeResults"
 import type { InventoryVo } from "../../game/inventory"

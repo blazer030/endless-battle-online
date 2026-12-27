@@ -1,12 +1,12 @@
+import { stoneSeries, holeStones, bonusDifference } from "./forgeRules"
 import { refineRangesText } from "./bagText"
 import { DrillSuccessPercent, type ObtainedItemVo, type RecipeVo } from "./forge"
 import type { RecipeCard, MergeCard } from "./forgeRecipes"
-import { holeStones, type RefineCard, type SocketCard } from "./forgeCards"
-import { nextLevelName, stoneSeries } from "./forgeRecipes"
+import type { RefineCard, SocketCard } from "./forgeCards"
+import { nextLevelName } from "./forgeRecipes"
 import { formatNumber } from "./format"
 import {
   bagItems,
-  bonusLabels,
   bonusText,
   categoryLabel,
   failureText,
@@ -14,7 +14,6 @@ import {
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
-  type StatBonus,
 } from "./inventory"
 
 // 鐵舖的結果彈窗內容、「再一次」那行與失敗文字（設計：ForgeFit 回饋 B）
@@ -72,15 +71,6 @@ const pictureOf = (item: InventoryItem): ResultPicture => ({
   name: item.name,
   category: item.category,
 })
-
-// 身上或背包
-export const findForgeItem = (inventory: InventoryVo, inventoryId: number) =>
-  inventory.equipment.find(({ item }) => item.inventoryId === inventoryId)?.item ??
-  bagItems(inventory).find((item) => item.inventoryId === inventoryId) ??
-  null
-
-const bonusDifference = (before: StatBonus, after: StatBonus): StatBonus =>
-  Object.fromEntries(bonusLabels.map(({ key }) => [key, after[key] - before[key]])) as StatBonus
 
 // 擲出的能力＝精鍊加成的前後差值
 export const refineResult = (params: {

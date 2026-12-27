@@ -1,10 +1,10 @@
+import { equipmentHeading, holeStones, findForgeItem } from "../../game/forgeRules"
 import { useState } from "react"
 import type { ForgeResultVo, UnsocketVo } from "../../game/forge"
-import { equipmentHeading, holeStones, socketCard } from "../../game/forgeCards"
+import { socketCard } from "../../game/forgeCards"
 import {
   drillAgain,
   drillResult,
-  findForgeItem,
   socketResult,
   unsocketResult,
   type ForgeResultPopup,

@@ -4,7 +4,7 @@ import insideUrl from "../assets/shop/menu-inside.webp"
 import refineCoverUrl from "../assets/forge/ledger-refine.webp"
 import socketCoverUrl from "../assets/forge/ledger-socket.webp"
 import synthesisCoverUrl from "../assets/forge/ledger-synthesis.webp"
-import { ledgerScale, ledgerTop } from "../game/forgeScreen"
+import { ledgerScale, ledgerTop } from "../game/forgeLedgers"
 import { createBookFlip, type BookFlip, type BookRect } from "./bookFlip"
 
 // 櫃檯上的帳簿翻成整頁：共用翻書模組＋各本的封面；動畫播完時 Promise 結束

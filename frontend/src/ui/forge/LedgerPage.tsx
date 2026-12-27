@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
-import type { LedgerInfo } from "../../game/forgeScreen"
+import type { LedgerInfo } from "../../game/forgeLedgers"
 import purse from "../../assets/town/purse.webp"
 import bookmarkWarrior from "../../assets/title/bookmark-warrior.webp"
 import bookmarkThief from "../../assets/title/bookmark-thief.webp"
