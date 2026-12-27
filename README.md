@@ -1,6 +1,6 @@
 # 無盡戰記 Endless Battle Online
 
-現代奇幻風的單人放置 RPG，從 WOG 4.5 出發的單機翻新版。後端 .NET 10 Web API＋MySQL 8.4，前端 React＋PixiJS，另有給開發者用的內容後台。
+現代奇幻風的單人放置 RPG，從 WOG 4.5 出發的單機翻新版。後端 .NET 10 Web API＋MySQL 8.4，前端 React，另有給開發者用的內容後台。
 
 ## 無盡戰記是什麼
 
@@ -148,7 +148,7 @@ cd admin && pnpm install && pnpm dev                   # 內容後台：http://l
 | 目錄 | 內容 |
 |---|---|
 | `backend/` | Domain（遊戲規則）、Application、Infrastructure、Api、Tests；`content/` 是遊戲內容 JSON，`db/` 是 Flyway migration |
-| `frontend/` | 遊戲前端（Vite＋React＋PixiJS） |
+| `frontend/` | 遊戲前端（Vite＋React） |
 | `admin/` | 內容後台（Vite＋React＋Refine＋Ant Design），只在 `Admin:Enabled` 打開時可用 |
 | `tools/assets/` | 內容圖轉檔、上傳 Cloudflare R2、維護清單 |
 | `tools/content-sheet/` | 遊戲內容與試算表（.xlsx）互轉，方便查閱與批次修改 |
