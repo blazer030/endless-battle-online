@@ -199,16 +199,16 @@ test("重讀角色失敗留著舊的；比較晚送的那次先回來時，舊�
 })
 
 test("放進補給欄送整疊，最多 99", async () => {
-  const potions = { ...smallSupply, quantity: 30 }
+  const potions = { ...smallSupply, quantity: 120 }
   const { api } = await openCell("小補給藥劑", "道具", {
     inventory: bagWith([potions]),
     api: { equip: vi.fn().mockResolvedValue(bagWith([])) },
   })
   await click("放進補給欄")
 
-  expect(api.equip).toHaveBeenCalledExactlyOnceWith(potions.inventoryId, 30)
+  expect(api.equip).toHaveBeenCalledExactlyOnceWith(potions.inventoryId, 99)
   expect(spoken()).toMatchObject({
-    result: "小補給藥劑 ×30 放進補給欄",
+    result: "小補給藥劑 ×99 放進補給欄",
     line: "這樣我就能安心上路了。",
   })
 })
