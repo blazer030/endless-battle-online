@@ -565,7 +565,7 @@ test("GameScreen_JobChangeOpensTheJobList", async () => {
   expect(screen.queryByText(/舊外殼/)).toBeNull()
 })
 
-// 規格 bag-screen「Entering and leaving the bag screen」：城門口「背包」展開背包頁，不開舊外殼
+// 規格 bag-screen「Entering and leaving the bag screen」：城門口「背包」展開背包的入口，不開舊外殼
 const bagApi = (money = 1000) =>
   ({
     ...createApi(),
@@ -584,7 +584,7 @@ test("GameScreen_BagOpensTheBagScreen", async () => {
 
   await openBag()
 
-  expect(screen.getByRole("tablist", { name: "道具分類" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "裝備" })).toBeInTheDocument()
   expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
@@ -600,7 +600,7 @@ test("GameScreen_BackFromBagShowsTheGateWithTheLatestCharacter", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("tablist", { name: "道具分類" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "裝備" })).not.toBeInTheDocument()
   expect(segmentOf()).toBe("0")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("555")
 })
@@ -863,16 +863,42 @@ const settlingBagApi = () =>
     enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character })),
   }) as unknown as ApiClient
 
+// 入口 → 背包頁 → 道具分類 → 用掉 → 說完 → 回入口 → 回城鎮
 const useElixirInTheBag = async () => {
   await openBag()
+  click("背包")
   fireEvent.click(screen.getByRole("tab", { name: "道具" }))
-  fireEvent.click(screen.getByRole("button", { name: "經驗藥水" }))
-  fireEvent.click(screen.getByRole("button", { name: "使用" }))
+  click("經驗藥水")
+  click("使用")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  click("繼續")
+  click("返回")
+  await backToTown()
+}
+
+// 用完道具不等角色重讀回來就能離開：之後又打開過別的畫面，晚到的那次不蓋掉比較新的角色
+test("GameScreen_AnEarlierBagAnswerArrivingLateKeepsTheLaterCharacter", async () => {
+  let arriveLate: (late: typeof character) => void = () => {}
+  const api = settlingBagApi()
+  api.getMyCharacter = vi
+    .fn()
+    .mockResolvedValueOnce(character)
+    .mockReturnValueOnce(new Promise((resolve) => (arriveLate = resolve)))
+    .mockResolvedValue({ ...character, money: 800 })
+  renderGame(api)
+  await useElixirInTheBag()
+
+  await openBag()
+  arriveLate({ ...character, money: 500 })
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
   await backToTown()
-}
+
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("800")
+})
 
 const timeAway = () => screen.queryByRole("dialog", { name: "離開期間" })
 

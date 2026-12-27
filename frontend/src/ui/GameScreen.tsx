@@ -38,7 +38,7 @@ import { bagRevealOrigin } from "../game/bag"
 import { shopRevealOrigin } from "../game/shop"
 import { forgeRevealOrigin } from "../game/forgeScreen"
 import { adventureRevealOrigin } from "../game/adventureScreen"
-import { BagScreen } from "./bag/BagScreen"
+import { BagTalkScreen } from "./bag/BagTalkScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
@@ -164,6 +164,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const close = () => {
     if (view.name === "revealed") setView({ ...view, phase: "closing" })
   }
+  // 離開後才回來的角色：之後又打開過別的畫面就不收，免得蓋掉比較新的
+  const setLatestCharacter = (latest: CharacterVo) => {
+    if (view.name === "revealed" && view.opening === latestOpening.current) setCharacter(latest)
+  }
   return (
     <StageFrame>
       {arriving && <div className="game-arrival">{arrival}</div>}
@@ -260,10 +264,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               )}
             </>
           ) : view.facility === "bag" ? (
-            <BagScreen
+            <BagTalkScreen
               api={api}
               character={character}
-              onCharacterChange={setCharacter}
+              onCharacterChange={setLatestCharacter}
               onAdventureSettled={keepOffline}
               onBack={close}
             />
@@ -272,9 +276,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               keptOffline={adventureKept}
-              onCharacterChange={(latest) => {
-                if (view.opening === latestOpening.current) setCharacter(latest)
-              }}
+              onCharacterChange={setLatestCharacter}
               onAdventureSettled={keepOffline}
               onBack={close}
             />
