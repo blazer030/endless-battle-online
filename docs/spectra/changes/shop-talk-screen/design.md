@@ -139,6 +139,14 @@
 
 `game/book.ts`、`render/shopMenuBook.ts`、`render/bookFlip.ts` 目前只有商店的正式程式引用（主 session 2026-12-28 用 grep 查過 `frontend/src`，測試檔除外）；刪之前實作再查一次。`assets/shop/` 的 `menu-cover`、`menu-inside`、`strap` 同樣先查再刪。有別頁在用的留著：`item-frame.webp`（背包）、書籤圖（在 `assets/title/`，建立角色用）、`ShopScreen.css` 與 `InnScreen.css` 裡被別頁引用的樣式。`theme.css` 的 `--shop-*` 變數沒有人用了才刪。
 
+### 實作與驗收時補的決定
+
+- 共用檔放 `ui/items/`（`SocketedItemPicture`、`ItemTags`、`tagsOf`），標籤規則是 `game/itemTags.ts`；對話卡的標題與區塊抽成 kit 的 `CardHeading`、`CardBlock`；`Panel` 多了 `fadeTop`（商店街清單頂端淡出）。
+- 角色與背包都讀到後，店長才說商品讀取失敗，不跟彈窗同時出現；從鐵舖來時重試成功照樣開那件的確認。
+- 確認卡上條件不足的圖格也是錯誤色；身上那件才有的能力列成 `+0` 與差值。
+- 驗收（Codex 審查，主 session 查證）後修的三項：讀取失敗時不再有「讀取中」狀態；讀角色照送出順序採用、購買等待中回來的重讀留到結果出來才處理（`ui/feedback/answerOrder.ts`）；對話層每次打開卡片從頂端開始（kit `TalkLayer`，鐵舖與旅館也一樣）。
+- 沒處理、留給之後：共用彈窗開著時鍵盤還能按到後面的控制項（各頁都一樣）；鐵舖、旅館、角色、勳章所的金錢重讀沒有照順序採用（看程式碼的判斷，沒有重現）；PixiJS 與 GSAP 套件與 `render/pixiHost.ts` 已沒有畫面使用，去留由使用者決定。
+
 ## Implementation Contract
 
 **行為**（細節以 specs 為準）
