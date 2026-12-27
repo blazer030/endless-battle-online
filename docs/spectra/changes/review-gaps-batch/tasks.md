@@ -54,5 +54,6 @@ Codex 審查的兩項與 EBO-dev 回報的兩項；主 session 查證過程式�
 - [x] 9.5 [after: 9.6] `./scripts/check.sh` exit code 0
 - [ ] 9.7 （Codex 第二輪）搜尋中的星數要跟著瀏覽器的上一頁還原：搜尋中選 2 星、開一隻怪、明細改 5 星、按瀏覽器上一頁，清單要回到 2 星（`InfoPage`／`MonsterSection` 的 `searchStars` 不屬於任何一筆歷史紀錄）；明確關掉明細時仍保留改過的星數。補元件測試
 - [ ] 9.8 （Codex 第二輪）`tools/content-sheet`：匯出時有空物件標記欄的表，匯入時少了那一欄要報缺欄，不能默默把空物件丟掉；補測試
-- [ ] 9.9 [after: 9.8] `./scripts/check.sh` exit code 0
+- [ ] 9.10 規格 info-page「The monster filter panel stays at the top while the list scrolls」（使用者 2026-12-27：「filter 會維持在上方，要改星數會比較方便」）：怪物分頁的篩選面板在清單捲動時固定在頁首下方。樣式不寫測試，實機在 1280 與 375 寬確認；量 375 寬時面板的高度，若超過可見高度的三分之一，先回報高度與做法選項（例如只固定星數那一列），不要自己決定
+- [ ] 9.9 [after: 9.10] `./scripts/check.sh` exit code 0
 

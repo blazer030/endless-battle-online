@@ -10,6 +10,16 @@ In the item detail window, a recipe whose data has a `requiredMissionTitle` SHAL
 - **WHEN** the item's detail is shown
 - **THEN** the first recipe shows `需先完成任務「鐵匠的請託」` under its materials and the second shows no such line
 
+### Requirement: The monster filter panel stays at the top while the list scrolls
+
+In the monster section, the filter panel SHALL stay at the top of the viewport, under the page header, while the list of places scrolls under it, so that the area and the star level can be changed from anywhere in the list. This holds at every width. It SHALL NOT apply while a detail is shown as a full page (below 768 pixels).
+
+#### Scenario: Changing the star level far down the list
+
+- **GIVEN** the monster list scrolled down to its last place
+- **WHEN** the visitor looks at the top of the viewport
+- **THEN** the filter panel with the star levels is there and selecting another star level changes the list without scrolling back up
+
 ## MODIFIED Requirements
 
 ### Requirement: The information page is public and addressed by its path
