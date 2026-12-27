@@ -1,6 +1,6 @@
 import { errorText, knownErrorText } from "./errorText"
-import { formatNumber, formatSigned } from "./format"
-import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
+import { formatSigned } from "./format"
+import type { BuffKind, BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { AdventureOfflineVo, LevelUpReport } from "./battleEvents"
 import type { BaseStats } from "./character"
@@ -349,24 +349,6 @@ const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
 
 // 能從背包直接使用的消耗品；補給品要放到補給欄，擴充券在分類最後的「＋」格用
 export const isUsable = (item: InventoryItem) => usableKinds.has(item.consumable)
-
-// 使用後的結果行；寶箱沿用 WOG xmas_item 的「恭喜抽到」，名稱以空白分隔
-export const itemUseResultLines = (
-  item: Pick<InventoryItem, "consumable" | "amount" | "name">,
-  result: Pick<ItemUseVo, "obtained" | "hatchedPet" | "buff">,
-  now: Date,
-): string[] => {
-  const lines: string[] = []
-  if (result.obtained.length > 0)
-    lines.push(`恭喜抽到 ${result.obtained.map((item) => item.name).join(" ")}`)
-  if (result.hatchedPet !== null) lines.push(`獲得寵物 ${result.hatchedPet.name}`)
-  if (item.consumable === "ExperienceCapsule") lines.push(`經驗值 +${formatNumber(item.amount)}`)
-  if (result.buff !== null)
-    lines.push(
-      `${item.name}生效：${buffLabel(result.buff.kind)} ×${result.buff.multiplier}，持續 ${durationMinutes(result.buff.endsAt, now)} 分鐘`,
-    )
-  return lines
-}
 
 export const bagSlotsOf = (
   inventory: Pick<InventoryVo, "bag">,

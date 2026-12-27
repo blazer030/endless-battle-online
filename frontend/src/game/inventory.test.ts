@@ -1,6 +1,5 @@
 import { describe, expect, it, test } from "vitest"
-import { makeCharacter, makeHatchedPet, makeInventory, makeItem } from "../test/fixtures"
-import type { InventoryItem } from "./inventory"
+import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import {
   bagSlotsOf,
   bonusLabels,
@@ -20,7 +19,6 @@ import {
   shopCategories,
   supplyEquipQuantity,
   isUsable,
-  itemUseResultLines,
 } from "./inventory"
 
 describe("shopCategories", () => {
@@ -308,100 +306,8 @@ describe("isUsable", () => {
   })
 })
 
-describe("itemUseResultLines", () => {
-  const nothing = { obtained: [], hatchedPet: null, buff: null }
-  const now = new Date("2026-10-23T03:00:00Z")
-  const used = (consumable: InventoryItem["consumable"], amount = 1) =>
-    makeItem({ category: "Consumable", consumable, amount })
-
-  it("寶箱列出抽到的道具，以空白分隔", () => {
-    expect(
-      itemUseResultLines(
-        used("StoneBox", 2),
-        {
-          ...nothing,
-          obtained: [
-            { itemId: "stone-a", name: "攻擊魔石", category: "Stone" as const, quantity: 1 },
-            { itemId: "stone-b", name: "疾風魔石", category: "Stone" as const, quantity: 1 },
-          ],
-        },
-        now,
-      ),
-    ).toEqual(["恭喜抽到 攻擊魔石 疾風魔石"])
-    expect(
-      itemUseResultLines(
-        used("RefineBox", 3),
-        {
-          ...nothing,
-          obtained: [
-            {
-              itemId: "refine-3",
-              name: "秘法精鍊石 Lv3",
-              category: "RefineStone" as const,
-              quantity: 1,
-            },
-          ],
-        },
-        now,
-      ),
-    ).toEqual(["恭喜抽到 秘法精鍊石 Lv3"])
-  })
-
-  // 心得書已移除；膠囊升級時改開升級彈窗，結果行不再接「，升級了！」
-  it("寵物蛋與經驗膠囊", () => {
-    expect(
-      itemUseResultLines(
-        used("PetEgg", 280),
-        {
-          ...nothing,
-          hatchedPet: makeHatchedPet({ name: "流浪絨球" }),
-        },
-        now,
-      ),
-    ).toEqual(["獲得寵物 流浪絨球"])
-    expect(itemUseResultLines(used("ExperienceCapsule", 20000), nothing, now)).toEqual([
-      "經驗值 +20,000",
-    ])
-  })
-
-  it("其他道具沒有結果行", () => {
-    expect(itemUseResultLines(used("StatPotion"), nothing, now)).toEqual([])
-  })
-
-  it("密藥列出效果、倍率與持續分鐘", () => {
-    const elixir = makeItem({ category: "Consumable", consumable: "Elixir", name: "經驗密藥" })
-    const buff = {
-      kind: "Experience",
-      multiplier: 1.5,
-      startsAt: new Date("2026-10-23T03:00:00Z"),
-      endsAt: new Date("2026-10-23T04:00:00Z"),
-      itemId: null,
-      itemName: null,
-    } as const
-    expect(itemUseResultLines(elixir, { ...nothing, buff }, now)).toEqual([
-      "經驗密藥生效：經驗 ×1.5，持續 60 分鐘",
-    ])
-  })
-
-  it("裝置時鐘比伺服器慢幾秒時，一小時的密藥仍顯示 60 分鐘", () => {
-    const elixir = makeItem({ category: "Consumable", consumable: "Elixir", name: "經驗密藥" })
-    const buff = {
-      kind: "Experience",
-      multiplier: 1.5,
-      startsAt: new Date("2026-10-23T03:00:00Z"),
-      endsAt: new Date("2026-10-23T04:00:00Z"),
-      itemId: null,
-      itemName: null,
-    } as const
-    const slowClock = new Date("2026-10-23T02:59:58Z")
-    expect(itemUseResultLines(elixir, { ...nothing, buff }, slowClock)).toEqual([
-      "經驗密藥生效：經驗 ×1.5，持續 60 分鐘",
-    ])
-  })
-
-  it("獸欄已滿的錯誤文案", () => {
-    expect(reasonText("PETS_FULL")).toBe("獸欄已滿，放不下新的寵物了")
-  })
+test("獸欄已滿的錯誤文案", () => {
+  expect(reasonText("PETS_FULL")).toBe("獸欄已滿，放不下新的寵物了")
 })
 
 // 背包詳情與商店購買卡的差值基準：同部位身上那件；失效的本來就沒有加成，當成沒穿

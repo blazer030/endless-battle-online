@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buffLabel, buffLines, remainingMinutes } from "./buffs"
+import { buffLabel, buffLines, durationMinutes, remainingMinutes } from "./buffs"
 import type { BuffVo } from "./buffs"
 
 const now = new Date("2026-10-23T03:00:00Z")
@@ -51,4 +51,9 @@ describe("buffLines", () => {
       ),
     ).toEqual([])
   })
+})
+
+it("裝置時鐘比伺服器慢幾秒時，一小時的密藥仍是 60 分鐘", () => {
+  const endsAt = new Date("2026-10-23T04:00:00Z")
+  expect(durationMinutes(endsAt, new Date("2026-10-23T02:59:58Z"))).toBe(60)
 })

@@ -190,7 +190,7 @@ test("入口與讀取失敗的台詞", () => {
 // 規格「Action results」的表與 Example
 describe("actionResultTalk", () => {
   const now = new Date("2026-12-28T00:00:00Z")
-  const nothing = { obtained: [], hatchedPet: null, buff: null }
+  const nothing = { buff: null }
   const elixir = makeItem({ name: "神力秘藥", category: "Consumable", consumable: "Elixir" })
   const capsule = makeItem({
     name: "經驗膠囊",

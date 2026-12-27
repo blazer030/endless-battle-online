@@ -12,7 +12,6 @@ import {
   failureText,
   firstKnownReason,
   isStaleSale,
-  itemUseResultLines,
   meetsRequirements,
   sellPrice,
   type EquipmentSlot,
@@ -156,7 +155,7 @@ export type ActionOutcome =
   | {
       readonly kind: "use"
       readonly item: InventoryItem
-      readonly result: Pick<ItemUseVo, "obtained" | "hatchedPet" | "buff">
+      readonly result: Pick<ItemUseVo, "buff">
       readonly now: Date
     }
 
@@ -177,8 +176,10 @@ const usedTalk = ({ item, result, now }: Extract<ActionOutcome, { kind: "use" }>
       `${buffLabel(kind)} ×${multiplier}，持續 ${durationMinutes(endsAt, now)} 分鐘。`,
     )
   }
-  const lines = itemUseResultLines(item, result, now)
-  return success(`使用了 ${item.name}`, lines.length === 0 ? ReadyLine : `${lines.join("，")}。`)
+  return success(
+    `使用了 ${item.name}`,
+    item.consumable === "ExperienceCapsule" ? `經驗值 +${formatNumber(item.amount)}。` : ReadyLine,
+  )
 }
 
 export const actionResultTalk = (outcome: ActionOutcome): BagTalk => {
