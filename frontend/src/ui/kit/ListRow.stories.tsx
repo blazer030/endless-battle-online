@@ -30,8 +30,12 @@ export const Rows: StoryObj = {
               <>
                 {picture}
                 <span className="absolute inset-x-0 bottom-[2px] flex justify-center gap-px">
-                  <SocketHole className="size-[11px]" stoneId={null} />
-                  <SocketHole className="size-[11px]" stoneId={null} />
+                  <span className="size-[11px]">
+                    <SocketHole stoneId={null} />
+                  </span>
+                  <span className="size-[11px]">
+                    <SocketHole stoneId={null} />
+                  </span>
                 </span>
               </>
             }

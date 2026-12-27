@@ -34,9 +34,6 @@ vi.mock("./stage/preloadImages", () => ({
     new Promise<void>((resolve) => preloads.push({ urls, finish: resolve })),
 }))
 
-// 鐵舖的帳簿翻書要 WebGL；這裡只看進出，換成起不來的版本
-vi.mock("../render/forgeLedgerBook", () => ({ createForgeLedgerBook: async () => null }))
-
 const character = makeCharacter({ name: "收尾者", level: 6, money: 1000 })
 
 const loft = {
@@ -119,7 +116,7 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   // 商店只預載店列表；菜單等店裡的圖打開商店街才載
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("menu-cover"))).toBe(false)
-  expect(preloads[1]!.urls.some((url) => url.includes("ledger-refine"))).toBe(true)
+  expect(preloads[1]!.urls.some((url) => url.includes("forge/workshop"))).toBe(true)
 })
 
 // 進城：城鎮從舞台正中間圓形展開，底下墊著過場；展開完拿掉過場，城鎮不重新掛載
@@ -650,7 +647,7 @@ test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => 
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
 })
 
-// 規格 forge-screen「Entering and leaving the forge screen」：市集「鐵舖」展開鐵舖頁，不開舊外殼
+// 規格 forge-screen「Entering and leaving the forge screen」：市集「鐵舖」展開鐵舖頁
 const forgeApi = (money = 1000) =>
   ({
     ...createApi(),
@@ -670,7 +667,7 @@ test("GameScreen_ForgeOpensTheForgeScreen", async () => {
   click("市集")
   click("鐵舖")
 
-  const layer = screen.getByRole("group", { name: "帳簿" }).closest(".reveal-layer") as HTMLElement
+  const layer = screen.getByText(/爐子剛燒旺/).closest(".reveal-layer") as HTMLElement
   const origin = forgeRevealOrigin(fitStage(window.innerWidth, window.innerHeight).stageHeight)
   expect([layer.style.getPropertyValue("--ox"), layer.style.getPropertyValue("--oy")]).toEqual([
     `${origin.x}px`,
@@ -680,7 +677,7 @@ test("GameScreen_ForgeOpensTheForgeScreen", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.getByRole("group", { name: "帳簿" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "鑲嵌" })).toBeInTheDocument()
   expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
@@ -696,7 +693,7 @@ test("GameScreen_BackFromForgeShowsTheMarketWithTheLatestCharacter", async () =>
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("group", { name: "帳簿" })).not.toBeInTheDocument()
+  expect(screen.queryByText(/爐子剛燒旺/)).not.toBeInTheDocument()
   expect(segmentOf()).toBe("1")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("888")
 })

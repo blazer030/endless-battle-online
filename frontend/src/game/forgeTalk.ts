@@ -352,7 +352,7 @@ export const synthesisOutcome = (
 ): OutcomeOf<"synthesis"> => ({ kind: "synthesis", recipeId, successes, attempts, cost })
 
 // 下一次要送出什麼、卡上怎麼寫，或不能再做的原因
-export type NextAttempt =
+type NextAttempt =
   { readonly step: ForgeStep; readonly tags: readonly ForgeTag[] } | { readonly reason: string }
 
 const nextRefine = (outcome: OutcomeOf<"refine">, { inventory }: ForgeData): NextAttempt => {
@@ -405,20 +405,6 @@ const nextSynthesis = (
   return {
     step: { kind: "synthesis", recipeId, count },
     tags: [textTag(`${formatNumber(count)} 次`)],
-  }
-}
-
-export const nextAttempt = (
-  outcome: OutcomeOf<"refine" | "drill" | "synthesis">,
-  data: ForgeData,
-): NextAttempt => {
-  switch (outcome.kind) {
-    case "refine":
-      return nextRefine(outcome, data)
-    case "drill":
-      return nextDrill(outcome, data)
-    case "synthesis":
-      return nextSynthesis(outcome, data)
   }
 }
 

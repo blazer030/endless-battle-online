@@ -1,228 +1,278 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { StageContext } from "../stage/stageContext"
-import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
-import { createForgeApi, fakeLedgerBook, smithy } from "./testing"
+import { act, fireEvent, screen, within } from "@testing-library/react"
+import { expect, test, vi } from "vitest"
+import { emptyBonus, makeInventory, makeItem, noSources, plainResult } from "../../test/fixtures"
+import {
+  allShown,
+  click,
+  clickAndWait,
+  fangs,
+  inventoryOf,
+  optionNames,
+  panel,
+  renderForge,
+  rows,
+  shown,
+  weaponRecipe,
+} from "./forgeScreenTesting"
+import { ironSword, leatherCap, silverRing } from "./testing"
 
-beforeEach(() => {
-  vi.useFakeTimers()
+// 鐵舖的入口、換頁、讀取與清單（規格 forge-screen）
+
+const staff = makeItem({
+  inventoryId: 5,
+  itemId: "staff",
+  name: "木杖",
+  refineLevel: 1,
+  holes: 3,
+  sockets: [
+    {
+      hole: 1,
+      stoneId: "attack-1",
+      stoneName: "物理攻擊魔石LV1",
+      kind: "physicalAttack",
+      rolled: { ...emptyBonus, attack: 5 },
+    },
+  ],
+})
+const bagStaff = (inventoryId: number, name: string) =>
+  makeItem({ inventoryId, itemId: name, name, holes: 1 })
+
+test("選了選項換成那個清單，返回寫鐵舖", async () => {
+  await renderForge()
+  expect(screen.getByText(/爐子剛燒旺/)).toBeInTheDocument()
+  expect(optionNames()).toEqual(["市集", "精鍊", "鑲嵌", "合成"])
+
+  click("鑲嵌")
+
+  expect(panel()).toHaveAccessibleName("鑲嵌")
+  expect(shown("button", "鐵舖")).toBeInTheDocument()
+  expect(allShown("button", { name: "精鍊" })).toEqual([])
 })
 
-afterEach(() => {
-  vi.useRealTimers()
-})
+test("返回一次退一層，最後回到市集", async () => {
+  const { onBack } = await renderForge({ inventory: inventoryOf([staff]) })
+  click("鑲嵌")
+  click(/木杖 \+1/)
+  fireEvent.click(allShown("button", { name: "空孔" })[0])
+  expect(panel()).toHaveAccessibleName("第 2 孔")
 
-const flush = () =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
+  click("木杖")
+  click("鑲嵌")
+  click("鐵舖")
+  expect(optionNames()).toEqual(["市集", "精鍊", "鑲嵌", "合成"])
 
-const noAnimation: LedgerBookFactory = async () => null
-
-type Options = {
-  api?: ForgeScreenApi
-  onCharacterChange?: () => void
-  onBack?: () => void
-  createLedgerBook?: LedgerBookFactory
-}
-
-const renderForge = async ({
-  api = createForgeApi(),
-  onCharacterChange = vi.fn(),
-  onBack = vi.fn(),
-  createLedgerBook = noAnimation,
-}: Options = {}) => {
-  render(
-    <StageContext value={{ height: 624, scale: 1 }}>
-      <ForgeScreen
-        api={api}
-        character={smithy}
-        onCharacterChange={onCharacterChange}
-        onBack={onBack}
-        onOpenSource={vi.fn()}
-        createLedgerBook={createLedgerBook}
-      />
-    </StageContext>,
-  )
-  await flush()
-  return { api, onCharacterChange, onBack }
-}
-
-const never = () => new Promise<never>(() => {})
-const smithSays = () => screen.queryByTestId("smith-line")?.textContent ?? null
-const middleLedger = () => screen.getByTestId("ledger-name").textContent
-const shelf = () => screen.getByRole("group", { name: "帳簿" })
-
-const drag = (target: HTMLElement, dx: number) => {
-  fireEvent.pointerDown(target, { clientX: 200 })
-  fireEvent.pointerUp(target, { clientX: 200 + dx })
-}
-
-// 規格 forge-screen「Loading the forge screen」：打開時讀角色、背包、配方，讀到的角色交回城鎮
-test("ForgeScreen_LoadsCharacterInventoryAndRecipes", async () => {
-  const { api, onCharacterChange } = await renderForge()
-
-  expect(api.getMyCharacter).toHaveBeenCalledOnce()
-  expect(api.getInventory).toHaveBeenCalledOnce()
-  expect(api.getRecipes).toHaveBeenCalledOnce()
-  expect(api.getRefineStones).toHaveBeenCalledOnce()
-  expect(onCharacterChange).toHaveBeenCalledWith(smithy)
-  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("52,300")
-})
-
-// 讀取中金錢不寫字
-test("ForgeScreen_MoneyIsBlankWhileLoading", async () => {
-  await renderForge({ api: createForgeApi({ getRecipes: vi.fn(never) }) })
-
-  expect(screen.getByLabelText("持有金錢")).toHaveTextContent(/^$/)
-})
-
-// 「市集」回城鎮
-test("ForgeScreen_BackReturnsToTheMarket", async () => {
-  const { onBack } = await renderForge()
-
-  fireEvent.click(screen.getByRole("button", { name: "市集" }))
-
+  click("市集")
   expect(onBack).toHaveBeenCalledOnce()
 })
 
-// 規格「The smith does not speak the failure」：讀取失敗時鐵匠不說找不到帳簿
-test("the smith does not speak the load failure", async () => {
+test("回到清單時分頁照舊", async () => {
+  await renderForge({ inventory: inventoryOf([], [leatherCap]) })
+  click("精鍊")
+  click("頭部", "tab")
+  click(/皮帽/)
+
+  click("精鍊")
+
+  expect(shown("tab", "頭部")).toHaveAttribute("aria-selected", "true")
+  expect(rows()).toHaveLength(1)
+})
+
+test("精鍊清單沒有飾品分頁；身上的排前面、寫裝備中", async () => {
   await renderForge({
-    api: createForgeApi({ getInventory: vi.fn().mockRejectedValue(new Error("斷線")) }),
+    inventory: inventoryOf([ironSword, silverRing], [bagStaff(7, "長槍"), bagStaff(8, "短弓")]),
   })
+  click("精鍊")
 
-  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
-  expect(smithSays()).not.toBe("嘖，帳簿一時找不到……")
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(allShown("tab").map((tab) => tab.textContent)).toEqual([
+    "武器",
+    "頭部",
+    "身體",
+    "手部",
+    "腳部",
+  ])
+  const pinned = shown("button", /鐵劍 \+1/)
+  expect(pinned).toHaveTextContent("裝備中")
+  expect(pinned).toHaveTextContent("上限 +3")
+  expect(pinned.closest("li")).toBeNull()
+  expect(rows()).toEqual([expect.stringContaining("長槍"), expect.stringContaining("短弓")])
 })
 
-// 規格 action-feedback「The speech bubble is hidden under the popup」：重讀時才回到帳簿的招呼
-test("the speech bubble is hidden under the load failure popup", async () => {
-  const getInventory = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockImplementation(never)
-  await renderForge({ api: createForgeApi({ getInventory }) })
+test("鑲嵌清單寫孔數與鑲上的能力，沒有孔的也能打開", async () => {
+  await renderForge({ inventory: inventoryOf([staff], [silverRing]) })
+  click("鑲嵌")
+  const row = shown("button", /木杖/)
+  expect(row).toHaveTextContent("物理攻擊+5")
+  expect(row).toHaveTextContent("孔 1/3")
 
-  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
-  expect(screen.queryByTestId("smith-line")).not.toBeInTheDocument()
+  click("飾品", "tab")
+  expect(shown("button", "銀戒指")).toHaveTextContent("無孔")
+  click("銀戒指")
 
-  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(150)
-  })
-  expect(smithSays()).toBe("鐵砧空著呢。放上來，\n我幫你把鈍邊都砸平整。")
+  expect(panel()).toHaveTextContent("沒有孔")
 })
 
-// 帳簿闔著時也跳彈窗；「回城鎮」離開鐵舖
-test("回城鎮 leaves the forge after a failed load", async () => {
+test("失效的裝備寫失效，照樣能打開", async () => {
+  const boots = makeItem({ inventoryId: 9, name: "皮靴", category: "Foot", refineMax: 3 })
+  await renderForge({
+    inventory: makeInventory([], {
+      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: false }],
+    }),
+  })
+  click("精鍊")
+  click("腳部", "tab")
+
+  expect(shown("button", "皮靴")).toHaveTextContent("失效")
+  click("皮靴")
+
+  expect(panel()).toHaveTextContent("Lv 1 精鍊石")
+})
+
+test.each([
+  ["精鍊", "手部", "沒有可精鍊的裝備"],
+  ["鑲嵌", "手部", "沒有可鑲嵌的裝備"],
+  ["合成", "其他", "沒有配方"],
+])("%s清單的空分頁", async (list, tab, text) => {
+  await renderForge()
+  click(list)
+  click(tab, "tab")
+
+  expect(panel()).toHaveTextContent(text)
+})
+
+test("讀取中：選項能用，清單是空白列、金錢是 —", async () => {
+  await renderForge({ api: { getInventory: vi.fn(() => new Promise<never>(() => {})) } })
+  click("精鍊")
+
+  expect(screen.getByTestId("placeholder-rows").children).toHaveLength(6)
+  expect(screen.getByText("—")).toBeInTheDocument()
+  expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
+})
+
+test("讀取失敗由洛岡說，後面照舊；再試一次五個都重讀", async () => {
+  const getStoneRecipes = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([])
+  const { api } = await renderForge({ api: { getStoneRecipes } })
+
+  expect(screen.getByRole("alert")).toHaveTextContent("讀取失敗")
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(screen.queryByRole("status", { name: "讀取中" })).not.toBeInTheDocument()
+  expect(screen.getByText(/爐子出了點毛病/)).toBeInTheDocument()
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  expect(optionNames()).toEqual(["再試一次", "回市集"])
+
+  await clickAndWait("再試一次")
+
+  for (const read of [
+    api.getMyCharacter,
+    api.getInventory,
+    api.getRecipes,
+    api.getStoneRecipes,
+    api.getRefineStones,
+  ])
+    expect(read).toHaveBeenCalledTimes(2)
+  expect(screen.queryByText("讀取失敗")).not.toBeInTheDocument()
+  expect(optionNames()).toEqual(["市集", "精鍊", "鑲嵌", "合成"])
+})
+
+test("在清單上讀取失敗：重試成功後留在清單", async () => {
+  let fail: (error: Error) => void = () => {}
+  const getInventory = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject
+      }),
+    )
+    .mockResolvedValue(inventoryOf([ironSword]))
+  await renderForge({ api: { getInventory } })
+  click("精鍊")
+  await act(async () => fail(new Error("offline")))
+  expect(screen.getByTestId("placeholder-rows")).toBeInTheDocument()
+
+  await clickAndWait("再試一次")
+
+  expect(shown("button", /鐵劍 \+1/)).toBeInTheDocument()
+})
+
+test("讀取失敗可以回市集", async () => {
   const { onBack } = await renderForge({
-    api: createForgeApi({ getRecipes: vi.fn().mockRejectedValue(new Error("斷線")) }),
+    api: { getRecipes: vi.fn().mockRejectedValue(new Error("offline")) },
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(150)
-  })
+  click("回市集")
+
   expect(onBack).toHaveBeenCalledOnce()
 })
 
-// 規格「Back button while a ledger is open」：帳簿沒闔上時「市集」停用，闔上後才能回去
-test("ForgeScreen_BackDisabledWhileALedgerIsOpen", async () => {
-  const ledgerBook = fakeLedgerBook()
-  const { onBack } = await renderForge({ createLedgerBook: ledgerBook.create })
-  const back = () => screen.getByRole("button", { name: "市集" })
+test("配方列寫材料、可以做幾次；鎖住的寫任務、不寫次數", async () => {
+  await renderForge({
+    inventory: inventoryOf([], [fangs(2)]),
+    recipes: [
+      weaponRecipe("a", "鐵刃"),
+      weaponRecipe(
+        "b",
+        "玉刀",
+        {},
+        { requiredMission: { id: "m", title: "玉鋼之力", completed: false } },
+      ),
+    ],
+  })
+  click("合成")
+  expect(shown("tab", "魔石")).toHaveAttribute("aria-selected", "true")
+  click("武器", "tab")
 
-  fireEvent.click(screen.getByRole("button", { name: "精鍊" }))
-  await flush()
-  expect(back()).toBeDisabled()
-  await act(async () => ledgerBook.finish())
-  expect(back()).toBeDisabled()
+  expect(rows()).toEqual([
+    expect.stringMatching(/鐵刃.*可以做 2.*60%.*獠牙 ?2\/1/),
+    expect.stringMatching(/玉刀.*需完成「玉鋼之力」/),
+  ])
+  expect(rows()[1]).not.toContain("可以做")
 
-  fireEvent.click(screen.getByRole("button", { name: "闔上帳簿" }))
-  await flush()
-  expect(back()).toBeDisabled()
-  await act(async () => ledgerBook.finish())
-
-  expect(back()).toBeEnabled()
-  fireEvent.click(back())
-  expect(onBack).toHaveBeenCalledOnce()
+  click("玉刀")
+  expect(panel()).toHaveAccessibleName("玉刀")
+  expect(within(panel()).getByRole("button", { name: "合成" })).toBeDisabled()
 })
 
-// 規格 forge-screen「Smith and ledger shelf」：三本依精鍊、鑲嵌、合成；精鍊在中間，鐵匠聊精鍊
-test("ForgeScreen_ShelfHoldsThreeLedgersWithRefineInTheMiddle", async () => {
-  await renderForge()
+const stoneRecipe = (level: number) =>
+  weaponRecipe(
+    `stone-merge-white-${level}`,
+    `白精鍊石LV${level}`,
+    {},
+    {
+      resultCategory: "RefineStone",
+      result: { ...plainResult, refine: { level, kind: 1, refineRanges: [] } },
+      materials: [
+        {
+          itemId: `white-${level - 1}`,
+          name: `白精鍊石LV${level - 1}`,
+          quantity: 2,
+          sources: noSources,
+        },
+      ],
+      successRate: 100,
+      costPerAttempt: 0,
+    },
+  )
 
-  expect(
-    Array.from(shelf().querySelectorAll("button"), (button) => button.getAttribute("aria-label")),
-  ).toEqual(["精鍊", "鑲嵌", "合成"])
-  expect(middleLedger()).toBe("精鍊")
-  expect(smithSays()).toBe("鐵砧空著呢。放上來，\n我幫你把鈍邊都砸平整。")
-})
+test.each([
+  [2, "Lv 2", ["白精鍊石LV2"]],
+  [0, "Lv 1", []],
+])("有 %i 顆 LV1 時精鍊石分頁停在%s", async (quantity, level, names) => {
+  const white = makeItem({
+    inventoryId: 70,
+    itemId: "white-1",
+    category: "RefineStone",
+    refineStoneLevel: 1,
+    quantity,
+  })
+  await renderForge({
+    inventory: inventoryOf([], quantity > 0 ? [white] : []),
+    api: { getStoneRecipes: vi.fn().mockResolvedValue([stoneRecipe(2), stoneRecipe(3)]) },
+  })
+  click("合成")
+  click("精鍊石", "tab")
 
-// 點旁邊那本換到中間，台詞跟著換
-test("ForgeScreen_ClickingASideLedgerBringsItToTheMiddle", async () => {
-  await renderForge()
+  expect(shown("button", level)).toHaveAttribute("aria-pressed", "true")
+  expect(within(panel()).queryAllByRole("listitem")).toHaveLength(names.length)
 
-  fireEvent.click(screen.getByRole("button", { name: "合成" }))
-
-  expect(middleLedger()).toBe("合成")
-  expect(smithSays()).toBe("材料都帶齊了吧？剩下的，\n交給我的爐子跟鎚子。")
-})
-
-// 規格「Swipe changes the ledger and the line」：精鍊在中間時左滑 60px，鑲嵌到中間
-test("ForgeScreen_SwipeLeftBringsTheNextLedger", async () => {
-  await renderForge()
-
-  drag(shelf(), -60)
-
-  expect(middleLedger()).toBe("鑲嵌")
-  expect(smithSays()).toBe("裝備上的槽可不是裝飾品。\n挑顆合適的石頭放進去吧。")
-})
-
-// 右滑回上一本（循環：精鍊的上一本是合成）
-test("ForgeScreen_SwipeRightBringsThePreviousLedger", async () => {
-  await renderForge()
-
-  drag(shelf(), 60)
-
-  expect(middleLedger()).toBe("合成")
-})
-
-// 滑動放開後的 click 不算點到書
-test("ForgeScreen_ClickAfterASwipeIsIgnored", async () => {
-  await renderForge()
-  const socket = screen.getByRole("button", { name: "鑲嵌" })
-
-  drag(socket, -60)
-  fireEvent.click(socket)
-
-  expect(middleLedger()).toBe("鑲嵌")
-  expect(smithSays()).toBe("裝備上的槽可不是裝飾品。\n挑顆合適的石頭放進去吧。")
-})
-
-// 規格「Ledger book」：開書動畫播放時點旁邊那本或滑動都不換本
-test("ForgeScreen_SideLedgerIgnoredWhileTheBookOpens", async () => {
-  const ledgerBook = fakeLedgerBook()
-  await renderForge({ createLedgerBook: ledgerBook.create })
-
-  fireEvent.click(screen.getByRole("button", { name: "精鍊" }))
-  await flush()
-  fireEvent.click(screen.getByRole("button", { name: "鑲嵌" }))
-  drag(shelf(), -60)
-
-  expect(ledgerBook.book.open).toHaveBeenCalledTimes(1)
-  expect(middleLedger()).toBe("精鍊")
-})
-
-// 規格「Short drag is a click」：在中間那本拖 20px 放開，翻開那本、不換本
-test("ForgeScreen_ShortDragOnTheMiddleLedgerOpensIt", async () => {
-  const ledgerBook = fakeLedgerBook()
-  await renderForge({ createLedgerBook: ledgerBook.create })
-  const refine = screen.getByRole("button", { name: "精鍊" })
-
-  drag(refine, -20)
-  fireEvent.click(refine)
-
-  expect(middleLedger()).toBe("精鍊")
-  expect(smithSays()).toBe("嗯，我瞧瞧。")
-  expect(ledgerBook.book.open).toHaveBeenCalledWith(0, 624)
+  click("Lv 3")
+  expect(rows()).toEqual([expect.stringContaining("白精鍊石LV3")])
 })

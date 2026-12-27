@@ -13,7 +13,6 @@ import {
   confirmationTalk,
   drillOutcome,
   failureTalk,
-  nextAttempt,
   outcomeTalk,
   refineOutcome,
   removeOutcome,
@@ -460,9 +459,9 @@ describe("合成結果", () => {
   it("剩下的材料不夠做同樣次數時降下來", () => {
     const data = dataWith([ore(1)])
 
-    expect(nextAttempt(outcomeOf(data, 1, 3), data)).toMatchObject({
-      step: { count: 1 },
-      tags: [{ text: "1 次" }],
+    expect(outcomeTalk(outcomeOf(data, 1, 3), data)).toMatchObject({
+      card: { next: [{ text: "1 次" }] },
+      action: { step: { count: 1 } },
     })
   })
 
@@ -477,7 +476,10 @@ describe("合成結果", () => {
       "需完成「玉鋼之力」",
     ],
   ])("不能再做：%s", (_, data, reason) => {
-    expect(nextAttempt(outcomeOf(data, 1, 1), data)).toEqual({ reason })
+    expect(outcomeTalk(outcomeOf(data, 1, 1), data)).toMatchObject({
+      card: { next: [{ kind: "note", text: reason }] },
+      action: { step: null },
+    })
   })
 })
 

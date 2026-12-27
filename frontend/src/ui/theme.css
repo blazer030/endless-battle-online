@@ -584,36 +584,6 @@
   --shop-seal-ink-rgb: 120 20 10;
   --shop-seal-shadow-rgb: 80 20 10;
   /* 鐵舖頁（設計板 ForgeFit）：櫃檯、帳簿與書頁沿用商店頁的變數，這裡只放鐵舖新增的 */
-  --forge-hero-wash-rgb: 251 236 214;
-  --forge-dot-rgb: 240 220 180;
-  --forge-dot-on: #f0cf8a;
-  --forge-safe-on-rgb: 47 122 106;
-  --forge-dot-empty: #b8a27e;
-  --forge-tally: #5a4026;
-  --forge-rule: #b08850;
-  --forge-cell-selected-rgb: 176 106 16;
-  --forge-refine-level: #9a3a10;
-  --forge-refine-halo: #fff6e0;
-  --forge-paper-glow: #fbf3e2;
-  --forge-paper-glow-rgb: 251 243 226;
-  --forge-inactive-tag: #ffe6d8;
-  --forge-inactive-tag-shadow-rgb: 60 10 4;
-  --forge-big-rim: #a88a5a;
-  --forge-big-dark-rgb: 220 190 140;
-  --forge-next-level: #b06a10;
-  --forge-rate-low: #b0601e;
-  --forge-chosen-rgb: 201 140 60;
-  --forge-check-wash-rgb: 255 250 235;
-  --forge-cost: #7a4e14;
-  --forge-separator: #9a8060;
-  --forge-lock: #9a3a10;
-  --forge-switch: #8a7050;
-  --forge-retry-shadow-rgb: 60 20 8;
-  --forge-sub-line-rgb: 176 122 42;
-  --forge-hole-glow-rgb: 255 196 80;
-  --forge-mini-shadow-rgb: 80 20 10;
-  --forge-stepper-light: #4a3420;
-  --forge-stepper-dark: #20150a;
   /* 舞台外的空間：所有新畫面共用，之後換成靜態大圖只改這裡 */
   /* 冒險頁（AdventureFit）；狀態框沿用城鎮狀態板的 --town-* */
   --adventure-ground: #efe7d6;

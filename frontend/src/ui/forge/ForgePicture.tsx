@@ -20,9 +20,11 @@ export const ForgePicture = ({ itemId, category, stones = [] }: Props) => (
       placeholder={categoryPlaceholders[category]}
     />
     {stones.length > 0 && (
-      <span className="absolute inset-x-0 bottom-[2px] flex justify-center gap-px [&>span]:size-[11px]">
+      <span className="absolute inset-x-0 bottom-[2px] flex justify-center gap-px">
         {stones.map((stoneId, index) => (
-          <SocketHole key={index} stoneId={stoneId} />
+          <span key={index} className="size-[11px] flex-none">
+            <SocketHole stoneId={stoneId} />
+          </span>
         ))}
       </span>
     )}

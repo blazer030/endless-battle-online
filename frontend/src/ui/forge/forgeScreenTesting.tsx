@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, within, type ByRoleOptions } from "@testing-library/react"
 import { expect, vi } from "vitest"
-import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { RecipeVo, type DropPlace, type ItemSources } from "../../game/forge"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { makeItem, noSources, plainResult } from "../../test/fixtures"
-import { ForgeTalkScreen, type ForgeScreenApi } from "./ForgeTalkScreen"
+import { ForgeScreen, type ForgeScreenApi } from "./ForgeScreen"
 import { createForgeApi, forgeInventoryWith, smithy } from "./testing"
 
 // 收起的前層與後面的面板都還在 DOM 裡、是 inert 的：只算按得到、看得到的
@@ -42,12 +41,7 @@ export const clickInPanel = (name: string) =>
 export const rows = () => [...panel().querySelectorAll("li")].map((row) => row.textContent)
 export const optionNames = () => allShown("button").map((button) => button.textContent)
 
-export type ForgeApiOverrides = Partial<ForgeScreenApi & Pick<ApiClient, "getStoneRecipes">>
-export const createTalkApi = (overrides: ForgeApiOverrides = {}): ForgeScreenApi => ({
-  ...createForgeApi(),
-  getStoneRecipes: vi.fn().mockResolvedValue([]),
-  ...overrides,
-})
+export type ForgeApiOverrides = Partial<ForgeScreenApi>
 
 export const inventoryOf = (worn: InventoryItem[], bag: InventoryItem[] = []): InventoryVo =>
   forgeInventoryWith({ worn, bag })
@@ -59,8 +53,8 @@ type Options = {
   api?: ForgeApiOverrides
 }
 
-export const renderTalkForge = async ({ inventory, character, recipes, api }: Options = {}) => {
-  const talkApi = createTalkApi({
+export const renderForge = async ({ inventory, character, recipes, api }: Options = {}) => {
+  const forgeApi = createForgeApi({
     ...(inventory && { getInventory: vi.fn().mockResolvedValue(inventory) }),
     ...(character && { getMyCharacter: vi.fn().mockResolvedValue(character) }),
     ...(recipes && { getRecipes: vi.fn().mockResolvedValue(recipes) }),
@@ -68,11 +62,11 @@ export const renderTalkForge = async ({ inventory, character, recipes, api }: Op
   })
   const handlers = { onBack: vi.fn(), onOpenSource: vi.fn(), onCharacterChange: vi.fn() }
   const screenOf = (away: boolean) => (
-    <ForgeTalkScreen api={talkApi} character={smithy} away={away} {...handlers} />
+    <ForgeScreen api={forgeApi} character={smithy} away={away} {...handlers} />
   )
   const { rerender } = render(screenOf(false))
   await act(async () => {})
-  return { api: talkApi, ...handlers, setAway: (away: boolean) => rerender(screenOf(away)) }
+  return { api: forgeApi, ...handlers, setAway: (away: boolean) => rerender(screenOf(away)) }
 }
 
 export const drop = (

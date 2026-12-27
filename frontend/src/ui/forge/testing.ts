@@ -10,7 +10,7 @@ import {
 import { makeCharacter, makeInventory, makeItem, noSources, plainResult } from "../../test/fixtures"
 import type { ForgeScreenApi } from "./ForgeScreen"
 
-// 示範角色：錢 52,300（同 ForgeFit）
+// 示範角色：錢 52,300
 export const smithy = makeCharacter({ name: "收尾者", money: 52_300 })
 
 const zero = makeItem().refineBonus
@@ -173,25 +173,12 @@ export const createForgeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeSc
   getMyCharacter: vi.fn().mockResolvedValue(smithy),
   getInventory: vi.fn().mockResolvedValue(forgeInventory()),
   getRecipes: vi.fn().mockResolvedValue([shieldRecipe]),
+  getStoneRecipes: vi.fn().mockResolvedValue([]),
   getRefineStones: vi.fn().mockResolvedValue([]),
   refine: vi.fn(),
   synthesize: vi.fn(),
-  mergeStones: vi.fn(),
-  mergeCrossStones: vi.fn(),
   socket: vi.fn(),
   unsocket: vi.fn(),
   drill: vi.fn(),
   ...overrides,
 })
-
-// 翻書動畫的替身：open／close／turn 掛著，finish() 才播完
-export const fakeLedgerBook = () => {
-  const pending: (() => void)[] = []
-  const play = () => new Promise<void>((resolve) => pending.push(resolve))
-  const book = { open: vi.fn(play), close: vi.fn(play), turn: vi.fn(play), dispose: vi.fn() }
-  return {
-    book,
-    create: vi.fn(async () => book),
-    finish: () => pending.shift()?.(),
-  }
-}

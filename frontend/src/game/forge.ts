@@ -1,7 +1,6 @@
-import { bagItems, isEquipment } from "./inventory"
+import { bagItems } from "./inventory"
 import type {
   EquipmentRequirement,
-  InventoryItem,
   InventoryVo,
   ItemCategory,
   ItemStone,
@@ -209,12 +208,6 @@ export class SynthesisVo {
 export const MaxHoles = 4
 export const DrillSuccessPercent = 8
 export const MaxRefineStoneLevel = 10
-
-// 鍛造對象：先列裝備欄（補給欄除外），再列背包裡的裝備
-export const forgeTargets = (inventory: InventoryVo): InventoryItem[] => [
-  ...inventory.equipment.filter(({ item }) => isEquipment(item.category)).map(({ item }) => item),
-  ...bagItems(inventory).filter((item) => isEquipment(item.category)),
-]
 
 export const countInBag = (inventory: InventoryVo, itemId: string) =>
   bagItems(inventory)

@@ -324,7 +324,7 @@
   text-align: right;
 }
 
-/* 讀取中、讀取失敗：金錢不寫字，留一塊淡色（同 ShopFit、ForgeFit） */
+/* 讀取中、讀取失敗：金錢不寫字，留一塊淡色（同 ShopFit） */
 .shop-menu__money b:empty {
   height: 16px;
   border-radius: 3px;
@@ -371,7 +371,7 @@
   top: 156px;
 }
 
-/* 店內菜單、鐵舖帳簿與卡片共用：往上的箭頭把往下的圖轉過來 */
+/* 往上的箭頭把往下的圖轉過來 */
 .shop-menu__arrow--up svg {
   transform: rotate(180deg);
 }
@@ -599,7 +599,7 @@
   pointer-events: none;
 }
 
-/* 只藏清單的箭頭；鐵舖卡片裡的照常出現 */
+/* 只藏清單的箭頭 */
 .shop-menu--picking > .shop-menu__arrow {
   visibility: hidden;
 }

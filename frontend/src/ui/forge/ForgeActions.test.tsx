@@ -13,12 +13,12 @@ import {
   inventoryOf,
   optionNames,
   panel,
-  renderTalkForge,
+  renderForge,
   rows,
   shown,
   weaponRecipe,
   type ForgeApiOverrides,
-} from "./forgeTalkTesting"
+} from "./forgeScreenTesting"
 import {
   attackStoneLevel1,
   attackStoneLevel3,
@@ -43,7 +43,7 @@ const refined = (success: boolean, item: Partial<InventoryItem>, bag: InventoryI
 const rejectedWith = (reason: string) => vi.fn().mockRejectedValue(new ApiError(409, [reason]))
 
 const openRefine = async (bag: InventoryItem[], api: ForgeApiOverrides = {}) => {
-  const forge = await renderTalkForge({ inventory: inventoryOf([ironSword], bag), api })
+  const forge = await renderForge({ inventory: inventoryOf([ironSword], bag), api })
   click("精鍊")
   click("鐵劍 +1")
   return forge
@@ -190,7 +190,7 @@ const openSocket = async (
   bag: InventoryItem[],
   api: ForgeApiOverrides = {},
 ) => {
-  const forge = await renderTalkForge({ inventory: inventoryOf([item], bag), api })
+  const forge = await renderForge({ inventory: inventoryOf([item], bag), api })
   click("鑲嵌")
   click("鐵劍 +1")
   return forge
@@ -306,7 +306,7 @@ test("四個孔都打好就沒有鑽孔", async () => {
 })
 
 const openSynthesis = async (owned: number, api: ForgeApiOverrides = {}) => {
-  const forge = await renderTalkForge({
+  const forge = await renderForge({
     inventory: inventoryOf([], [fangs(owned)]),
     recipes: [weaponRecipe("a", "鐵刃")],
     api,

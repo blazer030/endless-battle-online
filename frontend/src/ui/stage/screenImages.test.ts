@@ -129,24 +129,12 @@ test("ShopInteriorImages_IncludeTheMenuAndCounter", () => {
   expect(urls.some((url) => url.includes("keeper-1"))).toBe(false)
 })
 
-// 鐵舖：工坊、鐵匠、三本帳簿封面，與沿用的帳簿內側、紙頁、櫃檯、木條
-test("ForgeImages_IncludeTheWorkshopSmithAndLedgers", () => {
+test("ForgeImages_IncludeTheWorkshopAndTheSmith", () => {
   const urls = forgeImages()
 
-  for (const name of [
-    "workshop",
-    "smith",
-    "ledger-refine",
-    "ledger-socket",
-    "ledger-synthesis",
-    "menu-inside",
-    "book-page",
-    "tray-wood",
-    "counter-edge",
-    "bubble",
-  ]) {
+  expect(urls).toHaveLength(2)
+  for (const name of ["workshop", "smith"])
     expect(urls.some((url) => url.includes(name))).toBe(true)
-  }
 })
 
 test("AdventureImages_IncludeTheFiguresAndTheMap", () => {

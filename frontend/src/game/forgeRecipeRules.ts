@@ -70,6 +70,3 @@ export const costText = (recipe: RecipeVo, attempts: number) => {
   const highest = formatNumber(recipe.costPerAttempt * attempts)
   return recipe.successRate >= 100 ? highest : `0～${highest}`
 }
-
-// 次數夾在 1～可做次數；做不了時停在 1
-export const clampCount = (count: number, maximum: number) => Math.max(1, Math.min(count, maximum))

@@ -278,15 +278,14 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 對話框、紅印章（購買、再試一次）、錢袋、失敗彈窗紙框、× 鈕沿用 `title/bubble`、`title/seal`、`town/purse`、`title/note`、`inn/close`；翻開整頁的紙與金錢紙籤沿用 `title/book-page`；櫃檯的後板木條沿用 `inn/counter-edge`、櫃檯木台沿用 `bag/tray-wood`；四色書籤沿用 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`（設計稿的 blob 與這些檔案逐位元相同）；書籤上的分類圖示沿用 `bag/icon-*`。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 
-### `forge/`：鐵舖（設計板 ForgeFit）
+### `forge/`：鐵舖（設計板 SmithTalk）
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `workshop` | 上方的工坊背景（原圖 960，顯示寬 390、高 330） | `d3201d8f` |
-| `smith` | 鐵匠洛岡立繪，全身圖、顯示高 521 露到腰帶下（382，2026-12-10 換圖：裁 (256, 63)–(1012, 1962)） | `logan` |
-| `ledger-refine`、`ledger-socket`、`ledger-synthesis` | 精鍊、鑲嵌、合成三本帳簿的封面，翻書時也當封面貼圖（原圖 494／466／509，顯示 222×340） | `15b1606f`、`7835fc3c`、`e003a93b` |
+| `workshop` | 整個舞台的工坊背景（原圖 960，鋪滿舞台、靠右 78%） | `d3201d8f` |
+| `smith` | 鐵匠洛岡立繪，全身圖、顯示高 560 露到腰帶下（382，2026-12-10 換圖：裁 (256, 63)–(1012, 1962)） | `logan` |
 
-以下和既有素材逐位元相同，直接沿用：封面內側 `shop/menu-inside`、皮扣帶 `shop/strap`、道具圖框 `shop/item-frame`、櫃檯木台 `inn/counter-wood`、櫃檯木條 `inn/counter-edge`、翻開整頁的紙 `title/book-page`、對話框 `title/bubble`、紅印章 `title/seal`、錢袋 `town/purse`、× 鈕 `inn/close`、書籤 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`、分類圖示 `bag/icon-*`、空孔與寶石 `bag/socket-empty`、`bag/gem-*`。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
+錢袋 `town/purse`、空孔 `bag/socket-empty` 沿用既有素材。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 
 ### `adventure/`：冒險頁舞台的通用戰鬥圖、行進背景與床
 

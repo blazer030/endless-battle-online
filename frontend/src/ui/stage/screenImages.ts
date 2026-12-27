@@ -148,26 +148,8 @@ export const shopInteriorImages = (): string[] => [
   ...urlsOf(sharedArt),
 ]
 
-// 鐵舖：工坊、鐵匠、三本帳簿封面；櫃檯、木條沿用背包與旅館，翻開的內側、紙頁、書籤沿用商店與標題
-// （道具、魔石、精鍊石是內容圖，翻開時才載）
-const forgeSharedArt = import.meta.glob<string>(
-  [
-    "../../assets/shop/menu-inside.webp",
-    "../../assets/title/bookmark-*.webp",
-    "../../assets/title/book-page.webp",
-    "../../assets/bag/tray-wood.webp",
-    "../../assets/bag/icon-*.webp",
-    "../../assets/inn/counter-edge.webp",
-    "../../assets/inn/close.webp",
-  ],
-  { eager: true, import: "default" },
-)
-
-export const forgeImages = (): string[] => [
-  ...urlsOf(forgeArt),
-  ...urlsOf(forgeSharedArt),
-  ...urlsOf(sharedArt),
-]
+// 鐵舖：工坊與洛岡；其餘是內容圖，打開清單時才載
+export const forgeImages = (): string[] => urlsOf(forgeArt)
 
 // 冒險頁：主角與怪物示意圖、地圖、木桌、地圖分頁、小地區卡、緞帶、齒輪、關閉；
 // 沿用的羊皮紙（設定與技能欄位）、字條（離線摘要）、印章底盤、資訊框、寵物剪影

@@ -497,7 +497,7 @@ export const BagScreen = ({
     if (boxResult === null || data === null) return
     const next = boxesLeft(data.inventory, boxResult.box).next
     if (next === null) return
-    // 同鐵舖的「再一次」：先收掉結果，等待墨點才不會被彈窗蓋住；成功再跳新的結果，失敗由失敗彈窗說原因
+    // 先收掉結果，等待墨點才不會被彈窗蓋住；成功再跳新的結果，失敗由失敗彈窗說原因
     setBoxResult(null)
     void consume(next)
   }
