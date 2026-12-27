@@ -285,7 +285,8 @@ describe("the monster list", () => {
     await press("4")
 
     expect(pressed("星數")).toEqual(["4"])
-    expect(placeNames()).toEqual(["魔法森林"])
+    // 中央平原的火龍只到 2 星，照樣列出來
+    expect(placeNames()).toEqual(["中央平原", "魔法森林"])
     await userEvent.click(card("冰龍"))
     expect(pressed("星數", detail())).toEqual(["4"])
     await press("關閉")
@@ -296,6 +297,24 @@ describe("the monster list", () => {
     // 上一次搜尋選的星數不留到下一次
     await userEvent.type(search(), "龍")
     expect(pressed("星數")).toEqual(["1"])
+  })
+
+  // 規格「Searching finds a monster of a higher star level」
+  it("a search lists a monster met only from a higher star level", async () => {
+    const stars = levelsPerStar(6, 8, [3, 4, 5]).map(makeInfoMonsterStar)
+    await openPage("/info/monsters", withMonster({ name: "暗影獵手", rarity: "Rare", stars }))
+    expect(screen.queryByText("暗影獵手")).toBeNull()
+
+    await userEvent.type(search(), "暗影")
+
+    expect(card("暗影獵手")).toHaveTextContent("稀有3 星起暗影獵手Lv 30～32")
+    await userEvent.click(card("暗影獵手"))
+    expect(pressed("星數", detail())).toEqual(["3"])
+    await press("關閉")
+    // 打開明細不動下面的清單
+    expect(pressed("星數")).toEqual(["1"])
+    await press("3")
+    expect(card("暗影獵手")).not.toHaveTextContent("星起")
   })
 
   // 規格「Monster detail window of the information page」：明細的星數跟清單的是同一個，搜尋中也一樣。

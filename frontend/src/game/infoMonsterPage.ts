@@ -29,14 +29,24 @@ export type MonsterCardView = {
   readonly levels: string
   readonly element: string
   readonly isRare: boolean
+  // 卡片顯示、點開時用的星數
+  readonly stars: number
+  // 選的星數遇不到牠時，牠最低的星數
+  readonly startsAt: number | null
 }
 
-const toCard = (monster: InfoMonster, star: InfoMonsterStar): MonsterCardView => ({
+const toCard = (
+  monster: InfoMonster,
+  star: InfoMonsterStar,
+  selected: number,
+): MonsterCardView => ({
   id: monster.id,
   name: monster.name,
   levels: levelText(star),
   element: elementText(monster),
   isRare: isRare(monster),
+  stars: star.stars,
+  startsAt: star.stars === selected ? null : star.stars,
 })
 
 export type PlaceBlock = {
@@ -63,22 +73,25 @@ export const starLevels = (data: InfoMonstersVo, areaId: string, search: string)
         .map(({ id }) => areaStarLevels(data, id))
         .reduce((most, levels) => (levels.length > most.length ? levels : most), [1])
 
-// 有搜尋文字時不看大區；那個星數遇不到的怪物不列，沒有怪物可列的地點不出現
+// 那個星數遇不到的怪物不列，沒有怪物可列的地點不出現；有搜尋文字時不看大區，
+// 名稱相符的都列，那個星數沒有的怪物與地點改用自己最低的星數
 export const placeBlocks = (
   { places, monsters }: InfoMonstersVo,
   { areaId, search, stars }: ListFilter,
 ): PlaceBlock[] => {
   const text = search.trim()
+  const entryAt = <Entry extends LevelsAtStar>(entries: readonly Entry[]) =>
+    starEntry(entries, stars) ?? (text === "" ? undefined : entries[0])
   return places
     .filter((place) => text !== "" || place.areaId === areaId)
     .flatMap((place) => {
-      const placeLevels = starEntry(place.stars, stars)
+      const placeLevels = entryAt(place.stars)
       if (placeLevels === undefined) return []
       const cards = monsters
         .filter((monster) => monster.placeId === place.id && monster.name.includes(text))
         .flatMap((monster) => {
-          const star = starEntry(monster.stars, stars)
-          return star === undefined ? [] : [toCard(monster, star)]
+          const star = entryAt(monster.stars)
+          return star === undefined ? [] : [toCard(monster, star, stars)]
         })
       return [
         {

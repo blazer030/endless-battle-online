@@ -104,8 +104,6 @@ test.each([
       ["魔法高塔", ["雪怪"]],
     ],
   ],
-  // 中央平原只到 2 星
-  [3, "史萊姆", []],
 ])("at star level %i with the search %j the list has %j", (stars, search, expected) => {
   const blocks = placeBlocks(uneven, { areaId: "magic", search, stars })
 
@@ -113,6 +111,22 @@ test.each([
     expected,
   )
 })
+
+// 規格「Searching finds a monster of a higher star level」；怪物的最高星數就是地點的，選的星數比那還高時一樣用最低的
+test.each([
+  [1, "冰龍", "魔法森林", "Lv 21～25", "Lv 45～46", 3],
+  [3, "冰龍", "魔法森林", "Lv 45～49", "Lv 45～46", null],
+  [4, "史萊姆", "中央平原", "Lv 1～5", "Lv 1～2", 1],
+])(
+  "at star level %i a search for %s lists it",
+  (stars, search, place, placeLevels, levels, startsAt) => {
+    const [block, ...others] = placeBlocks(uneven, { areaId: "central", search, stars })
+
+    expect(others).toEqual([])
+    expect(block).toMatchObject({ name: place, levels: placeLevels })
+    expect(block.monsters).toMatchObject([{ name: search, levels, startsAt }])
+  },
+)
 
 test("the stats are ranges, or one number when both ends are equal", () => {
   const star = makeInfoMonsterStar({

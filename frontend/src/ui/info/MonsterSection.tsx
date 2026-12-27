@@ -120,7 +120,7 @@ export const MonsterSection = ({
                 card={card}
                 onOpen={() => {
                   rememberOpener(card.id)
-                  onOpen(card.id, stars)
+                  onOpen(card.id, card.stars)
                 }}
               />
             ))}
@@ -138,11 +138,12 @@ const MonsterCard = ({ card, onOpen }: { card: MonsterCardView; onOpen: () => vo
     data-opener={card.id}
     onClick={onOpen}
   >
-    {card.isRare && (
-      <span className="absolute top-[14px] left-[14px]">
-        <InfoTag className="bg-tertiary-600">稀有</InfoTag>
-      </span>
-    )}
+    <span className="absolute top-[14px] left-[14px] flex gap-[4px]">
+      {card.isRare && <InfoTag className="bg-tertiary-600">稀有</InfoTag>}
+      {card.startsAt !== null && (
+        <InfoTag className="bg-tertiary-600">{`${card.startsAt} 星起`}</InfoTag>
+      )}
+    </span>
     <ContentImage
       category="monsters"
       assetKey={card.id}
