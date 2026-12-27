@@ -213,7 +213,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
   }
 
   const shop = shopOf(level)
-  const isLoading = data === null || (isInside && levelGoods === undefined)
+  const isLoading = load !== "failed" && (load === null || (isInside && levelGoods === undefined))
 
   return (
     <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">

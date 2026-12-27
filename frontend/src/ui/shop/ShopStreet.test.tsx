@@ -227,6 +227,7 @@ test("LoadFailure_OfTheInventoryShowsThePopup", async () => {
   await renderShop({ api })
 
   expect(loadFailurePopup()).toBeInTheDocument()
+  expect(screen.queryByRole("status", { name: "讀取中" })).toBeNull()
   expect(money()).toContain("—")
   expect(shown("button", "回城鎮")).toBeEnabled()
   await click("再試一次")
