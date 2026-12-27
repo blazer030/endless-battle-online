@@ -1519,3 +1519,537 @@ tests:
   - frontend/src/game/battleLog.test.ts
   - frontend/src/api/adventureData.test.ts
 -->
+
+---
+### Requirement: List rows
+
+The UI kit SHALL provide a list row for use inside a panel: a picture frame, a name, optional status tags beside the name, optional tags under the name, optional content under those (for example the sources of a material) and an optional text at the right side. A row given an action SHALL be a button named with the row's name and SHALL call the action when pressed; a row given no action SHALL NOT be a button. A row the caller marks as unavailable SHALL be dimmed, and when it is also given no action it SHALL NOT be pressable. A row the caller marks as unmet SHALL draw its picture frame in the error colour. The caller SHALL be able to draw over the picture frame (for example an item's holes).
+
+The UI kit SHALL also provide the pinned row, a list row drawn with the pinned look that stays at the top of the panel's body and does not scroll with the rows under it, and a section heading with an optional text beside it and an optional line under it for when the section has nothing to list.
+
+#### Scenario: Pressing a row
+
+- **WHEN** a row named "木杖 +1" is given an action and the player presses it
+- **THEN** it is a button named "木杖 +1" and the action is called once
+
+#### Scenario: A row without an action
+
+- **WHEN** a row is given no action
+- **THEN** it is not a button
+
+#### Scenario: An unavailable row can still open
+
+- **WHEN** a row is marked unavailable and given an action
+- **THEN** it is dimmed and pressing it calls the action
+
+#### Scenario: An empty section
+
+- **WHEN** a section heading "第 2 孔" is given the line "背包裡沒有魔石"
+- **THEN** the heading and the line are shown
+
+
+<!-- @trace
+source: forge-talk-screen
+updated: 2026-12-27
+code:
+  - frontend/src/ui/kit/Slider.tsx
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/game/forgeRules.ts
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - frontend/src/game/forgeCards.ts
+  - docs/art/README.md
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/content-manifest.json
+tests:
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+-->
+
+---
+### Requirement: Talk layer card
+
+The talk layer SHALL accept a card: content shown on a dark card above the dialogue box, at the side of the speaker's portrait, appearing and disappearing with the rest of the layer. With a card the options SHALL be as wide as the card and placed between the card and the dialogue box. The card SHALL be no taller than the stage height minus 334 pixels and SHALL scroll inside itself when its content is taller. A talk layer given no card SHALL show its options as before.
+
+#### Scenario: A card with options
+
+- **WHEN** the talk layer is shown with a card holding "成功率 81%" and the options 精鍊 and 取消
+- **THEN** "成功率 81%" is shown and pressing 取消 calls its action
+
+#### Scenario: No card
+
+- **WHEN** the talk layer is shown with the options 精鍊, 鑲嵌, 合成 and no card
+- **THEN** no card is drawn
+
+
+<!-- @trace
+source: forge-talk-screen
+updated: 2026-12-27
+code:
+  - frontend/src/ui/kit/Slider.tsx
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/game/forgeRules.ts
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - frontend/src/game/forgeCards.ts
+  - docs/art/README.md
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/content-manifest.json
+tests:
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+-->
+
+---
+### Requirement: Result note
+
+The dialogue box's result line SHALL accept a short note shown after the result's text (for example `第 2 次`). A result given no note SHALL show its text alone.
+
+#### Scenario: A counted result
+
+- **WHEN** the dialogue box is given the success result "精鍊成功" with the note "第 2 次"
+- **THEN** it shows "精鍊成功" followed by "第 2 次"
+
+
+<!-- @trace
+source: forge-talk-screen
+updated: 2026-12-27
+code:
+  - frontend/src/ui/kit/Slider.tsx
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/game/forgeRules.ts
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - frontend/src/game/forgeCards.ts
+  - docs/art/README.md
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/content-manifest.json
+tests:
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+-->
+
+---
+### Requirement: Switch
+
+The UI kit SHALL provide a switch row: a name, an optional note under it and a switch at the right, exposed as a switch (`role="switch"`) named with the row's name and carrying its on or off state. Pressing anywhere on the row SHALL report the opposite state to the caller. A disabled switch SHALL NOT report anything when pressed.
+
+#### Scenario: Turning a switch on
+
+- **WHEN** a switch named "安全精鍊石" is off and the player presses its row
+- **THEN** it reports on
+
+#### Scenario: A disabled switch
+
+- **WHEN** a disabled switch is pressed
+- **THEN** nothing is reported
+
+<!-- @trace
+source: forge-talk-screen
+updated: 2026-12-27
+code:
+  - frontend/src/ui/kit/Slider.tsx
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - frontend/src/game/forgeRules.ts
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/api/forgeData.ts
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - frontend/src/game/forgeCards.ts
+  - docs/art/README.md
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/content-manifest.json
+tests:
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+-->
