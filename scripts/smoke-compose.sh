@@ -65,4 +65,12 @@ for path in / "$asset_path" /api/health; do
     fi
 done
 
+# 程式檔與內容資料要壓縮；帶 Via 是模擬經過 Cloudflare Tunnel 的請求
+for path in "$asset_path" /api/public/info/items; do
+    if ! curl -fsS -o /dev/null -D - -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "$base_url$path" | grep -qi '^content-encoding: gzip'; then
+        echo "smoke failed: $base_url$path is not compressed" >&2
+        exit 1
+    fi
+done
+
 echo "smoke passed"
