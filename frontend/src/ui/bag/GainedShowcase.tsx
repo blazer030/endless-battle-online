@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
+import type { MonsterRarity } from "../../game/infoMonsters"
 import type { ItemTag } from "../../game/itemTags"
 import { BagGainedMilliseconds } from "../../motion/timings"
 import { ItemTags } from "../items/ItemTags"
@@ -9,7 +10,8 @@ import "./GainedShowcase.css"
 export type Gained = {
   kind: "item" | "pet"
   name: string
-  rare?: boolean
+  // 寵物的稀有度；道具沒有
+  rarity?: MonsterRarity
   picture: ReactNode
   tags: readonly ItemTag[]
 }
@@ -32,7 +34,7 @@ export const GainedShowcase = ({ gained, compact }: Props) => {
         className={`absolute inset-x-0 top-[56px] isolate m-0 flex list-none flex-wrap content-center items-start justify-center gap-[12px] p-0 ${compact ? "bottom-[220px]" : "bottom-[173px]"}`}
         aria-label="得到的東西"
       >
-        {gained.map(({ kind, name, rare = false, picture, tags }, index) => (
+        {gained.map(({ kind, name, rarity, picture, tags }, index) => (
           <li
             key={index}
             className="gained relative flex min-w-0 flex-col items-center"
@@ -52,7 +54,8 @@ export const GainedShowcase = ({ gained, compact }: Props) => {
                 >
                   {name}
                 </b>
-                {rare && <StatusTag kind="rare">稀有</StatusTag>}
+                {rarity === "Rare" && <StatusTag kind="rare">稀有</StatusTag>}
+                {rarity === "Legendary" && <StatusTag kind="legendary">傳說</StatusTag>}
               </div>
               {tags.length > 0 && (
                 <div

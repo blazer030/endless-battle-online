@@ -47,7 +47,7 @@
 
 變更紀錄（2026-12-28）：原本的 6.9「孵蛋卡」還沒開始做就被設計定案取代，改成上面的 6.9～6.11；6.7 已完成的開箱卡片由 6.10 改成新的呈現，6.7 的紀錄保留。
 
-- [ ] 6.12 [after: 6.11] 傳說的標籤（bag-screen「Hatching an egg」的「A legendary pet」；design 尺寸表的「傳說標籤」）：孵出 `Legendary` 的寵物時名牌在名字後放「傳說」標籤、不放「稀有」；`Rare` 照舊。`StatusTag` 多一種傳說的樣式（漸層底、深色字、外圈光，數值照 design），Storybook 補上。先把該 Scenario 寫成失敗的測試，再實作；樣式不寫測試。
+- [x] 6.12 [after: 6.11] 傳說的標籤（bag-screen「Hatching an egg」的「A legendary pet」；design 尺寸表的「傳說標籤」）：孵出 `Legendary` 的寵物時名牌在名字後放「傳說」標籤、不放「稀有」；`Rare` 照舊。`StatusTag` 多一種傳說的樣式（漸層底、深色字、外圈光，數值照 design），Storybook 補上。先把該 Scenario 寫成失敗的測試，再實作；樣式不寫測試。
 
 ## 7. 換上新畫面與清理
 

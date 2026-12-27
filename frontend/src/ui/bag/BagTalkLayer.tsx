@@ -303,7 +303,7 @@ const dialogueOf = (props: Props): Dialogue => {
         {
           kind: "pet",
           name: pet.name,
-          rare: pet.rarity === "Rare" || pet.rarity === "Legendary",
+          rarity: pet.rarity,
           picture: <ContentImage category="monsters" assetKey={pet.monsterId} alt="" />,
           tags: hatchedPetTags(pet),
         },

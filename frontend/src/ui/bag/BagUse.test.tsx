@@ -272,7 +272,7 @@ describe("孵蛋", () => {
     ["Common", "香茅史萊姆"],
     ["Uncommon", "香茅史萊姆"],
     ["Rare", "香茅史萊姆稀有"],
-    ["Legendary", "香茅史萊姆稀有"],
+    ["Legendary", "香茅史萊姆傳說"],
   ] as const)("%s 的名牌", async (rarity, name) => {
     await use(eggs(1), vi.fn().mockResolvedValue(hatched(0, { rarity })))
 
