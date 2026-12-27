@@ -351,16 +351,19 @@ describe("expansionTalk", () => {
 
 // 規格「Opening a box」
 test("開箱：還有同一種時可以再開", () => {
-  const more = boxTalk("魔石寶箱", 2)
+  const more = boxTalk("魔石寶箱", { obtained: 1, left: 2 })
   expect(more).toMatchObject({
-    line: "我拿到這些！\n剩 2 個，還要開嗎？",
+    line: "我拿到這個！\n剩 2 個，還要開嗎？",
     result: { kind: "success", text: "打開了 魔石寶箱" },
   })
   expect(optionTexts(more)).toEqual([
     ["再開一個", "primary"],
     ["收好", "secondary"],
   ])
-  expect(boxTalk("精鍊寶盒", 0)).toMatchObject({ line: "我拿到這些！", options: [] })
+  expect(boxTalk("大魔石寶箱", { obtained: 2, left: 0 })).toMatchObject({
+    line: "我拿到這些！",
+    options: [],
+  })
 })
 
 // 規格 level-up-popup「Level-up popup after an item gives levels」

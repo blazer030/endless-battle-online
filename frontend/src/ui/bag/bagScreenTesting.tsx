@@ -141,8 +141,20 @@ export const sectionRows = (title: string) =>
     .map((row) => [...row.children].map((part) => part.textContent))
 export const isStruck = (title: string) => section(title).querySelector("[data-struck]") !== null
 export const cardText = () => card().textContent
-// 沒有小標題的清單卡（會失效的裝備、批次賣出、開箱）每一列的字
+// 沒有小標題的清單卡（會失效的裝備、批次賣出）每一列的字
 export const cardRows = () =>
   within(shown("list"))
     .getAllByRole("listitem")
     .map((row) => row.textContent)
+
+// 舞台中間放大的東西：圖、名稱（連同「稀有」）與標籤
+export const gained = () =>
+  allShown("list", { name: "得到的東西" })
+    .flatMap((list) => within(list).getAllByRole("listitem"))
+    .map((entry) => ({
+      picture: entry.querySelector("img")?.getAttribute("data-asset"),
+      name: entry.querySelector("[data-gained-name]")?.textContent,
+      tags: [...entry.querySelectorAll("[data-gained-tags] > *")].map((tag) => tag.textContent),
+    }))
+// 主角的立繪
+export const portrait = () => document.querySelector('[data-asset^="portraits/"]')

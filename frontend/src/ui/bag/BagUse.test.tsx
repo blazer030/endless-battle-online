@@ -1,22 +1,24 @@
 import { screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import type { InventoryItem, ObtainedItem } from "../../game/inventory"
+import { RangeSeparator, type InventoryItem } from "../../game/inventory"
 import { makeItem, makeLevelUpReport, makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
 import type { BagScreenApi } from "./BagTalkScreen"
 import {
-  cardRows,
   cardText,
   cellNames,
   chooseCategory,
   click,
+  gained,
   isSpeaking,
   openBag,
   options,
   pages,
+  portrait,
   pressBackground,
   renderBag,
+  shown,
   spoken,
 } from "./bagScreenTesting"
 import { bagWith, usedResult } from "./testing"
@@ -55,8 +57,52 @@ const boxOf = (name: string, quantity: number, consumable: "StoneBox" | "RefineB
     amount: 1,
     quantity,
   })
-const opened = (box: InventoryItem, left: number, obtained: ObtainedItem[]) =>
-  usedResult(bagWith(left > 0 ? [{ ...box, quantity: left }] : []), { obtained })
+// 進背包的那一件，效果由它來
+const stoneOf = (name: string, strength: number) => {
+  const { refineBonus: zero } = makeItem()
+  return makeItem({
+    inventoryId: 70 + strength,
+    itemId: `stone-${name}`,
+    name,
+    category: "Stone",
+    stone: {
+      kind: null,
+      random: false,
+      fixed: { ...zero, strength },
+      minimum: null,
+      maximum: null,
+    },
+  })
+}
+const strengthStone = stoneOf("力量魔石LV1", 10)
+const largeStone = stoneOf("力量魔石LV2", 20)
+const refineStone = makeItem({
+  inventoryId: 90,
+  itemId: "stone-初級精鍊石",
+  name: "初級精鍊石",
+  category: "RefineStone",
+  refineStoneLevel: 1,
+  refineRanges: [{ stat: "strength", minimum: 1, maximum: 2 }],
+})
+const opened = (box: InventoryItem, left: number, stones: InventoryItem[]) =>
+  usedResult(bagWith([...(left > 0 ? [{ ...box, quantity: left }] : []), ...stones]), {
+    obtained: stones.map(({ name, category }) => makeObtainedItem(name, { category })),
+  })
+const shownStrength = {
+  picture: "items/stone-力量魔石LV1",
+  name: "力量魔石LV1",
+  tags: ["力量+10"],
+}
+const shownLarge = {
+  picture: "items/stone-力量魔石LV2",
+  name: "力量魔石LV2",
+  tags: ["力量+20"],
+}
+const shownRefine = {
+  picture: "items/stone-初級精鍊石",
+  name: "初級精鍊石",
+  tags: [`力量+1${RangeSeparator}2`],
+}
 
 // 規格「Opening a box」
 describe("開箱", () => {
@@ -64,35 +110,29 @@ describe("開箱", () => {
     {
       box: boxOf("魔石寶箱", 3),
       left: 2,
-      names: ["火之魔石"],
-      line: "我拿到這些！／剩 2 個，還要開嗎？",
+      stones: [strengthStone],
+      seen: [shownStrength],
+      line: "我拿到這個！／剩 2 個，還要開嗎？",
       choices: ["再開一個", "收好"],
     },
     {
       box: boxOf("大魔石寶箱", 1),
       left: 0,
-      names: ["火之魔石", "水之魔石"],
+      stones: [strengthStone, largeStone],
+      seen: [shownStrength, shownLarge],
       line: "我拿到這些！",
       choices: [],
     },
     {
       box: boxOf("精鍊寶盒", 2, "RefineBox"),
       left: 1,
-      names: ["初級精鍊石"],
-      line: "我拿到這些！／剩 1 個，還要開嗎？",
+      stones: [refineStone],
+      seen: [shownRefine],
+      line: "我拿到這個！／剩 1 個，還要開嗎？",
       choices: ["再開一個", "收好"],
     },
-  ])("$box.name 剩 $left 個", async ({ box, left, names, line, choices }) => {
-    const { api } = await use(
-      box,
-      vi.fn().mockResolvedValue(
-        opened(
-          box,
-          left,
-          names.map((name) => makeObtainedItem(name)),
-        ),
-      ),
-    )
+  ])("$box.name 剩 $left 個", async ({ box, left, stones, seen, line, choices }) => {
+    const { api } = await use(box, vi.fn().mockResolvedValue(opened(box, left, stones)))
 
     expect(api.useItem).toHaveBeenCalledExactlyOnceWith(60)
     expect(spoken()).toEqual({
@@ -102,13 +142,15 @@ describe("開箱", () => {
       line,
       alert: false,
     })
-    expect(cardRows()).toEqual(names.map((name) => `${name}×1`))
+    expect(gained()).toEqual(seen)
+    expect(portrait()).not.toBeVisible()
     expect(options()).toEqual(choices)
   })
 
   test("最後一個：點背景回背包頁", async () => {
     const box = boxOf("精鍊寶盒", 1, "RefineBox")
-    await use(box, vi.fn().mockResolvedValue(opened(box, 0, [makeObtainedItem("初級精鍊石")])))
+    await use(box, vi.fn().mockResolvedValue(opened(box, 0, [refineStone])))
+    expect(spoken().line).toBe("我拿到這個！")
     await pressBackground()
 
     expect(isSpeaking()).toBe(false)
@@ -122,33 +164,51 @@ describe("開箱", () => {
       box,
       vi
         .fn()
-        .mockResolvedValueOnce(opened(box, 2, [makeObtainedItem("火之魔石")]))
-        .mockResolvedValueOnce(opened(box, 1, [makeObtainedItem("水之魔石")])),
+        .mockResolvedValueOnce(opened(box, 2, [strengthStone]))
+        .mockResolvedValueOnce(opened(box, 1, [largeStone])),
     )
     await click("再開一個")
 
     expect(api.useItem).toHaveBeenCalledTimes(2)
-    expect(cardRows()).toEqual(["水之魔石×1"])
-    expect(spoken().line).toBe("我拿到這些！／剩 1 個，還要開嗎？")
+    expect(gained()).toEqual([shownLarge])
+    expect(spoken().line).toBe("我拿到這個！／剩 1 個，還要開嗎？")
 
     await click("收好")
     expect(isSpeaking()).toBe(false)
     expect(pages()).toEqual(["背包"])
   })
 
-  test("再開一個失敗：卡片收掉、說失敗，點掉回背包頁", async () => {
+  // 重新掛上，出現的動畫才會再播一次
+  test("連續開到一樣的，當成新的結果再出現一次", async () => {
     const box = boxOf("魔石寶箱", 3)
     await use(
       box,
       vi
         .fn()
-        .mockResolvedValueOnce(opened(box, 2, [makeObtainedItem("火之魔石")]))
+        .mockResolvedValueOnce(opened(box, 2, [strengthStone]))
+        .mockResolvedValueOnce(opened(box, 1, [strengthStone])),
+    )
+    const first = shown("list", "得到的東西")
+    await click("再開一個")
+
+    expect(gained()).toEqual([shownStrength])
+    expect(shown("list", "得到的東西")).not.toBe(first)
+  })
+
+  test("再開一個失敗：東西收掉、說失敗，點掉回背包頁", async () => {
+    const box = boxOf("魔石寶箱", 3)
+    await use(
+      box,
+      vi
+        .fn()
+        .mockResolvedValueOnce(opened(box, 2, [strengthStone]))
         .mockRejectedValueOnce(new ApiError(409, ["BAG_FULL"])),
     )
     await click("再開一個")
 
     expect(spoken()).toMatchObject({ result: "背包已滿", kind: "failure" })
-    expect(screen.queryByTestId("talk-card")).toBeNull()
+    expect(gained()).toEqual([])
+    expect(portrait()).toBeVisible()
     await pressBackground()
     expect(isSpeaking()).toBe(false)
     expect(pages()).toEqual(["背包"])
@@ -223,6 +283,7 @@ describe("用道具升級", () => {
     )
 
     expect(spoken()).toMatchObject({ result: "使用了 經驗膠囊", line: "經驗值 +9,000。" })
+    expect(gained()).toEqual([])
     expect(onAdventureSettled).toHaveBeenCalledExactlyOnceWith(report)
   })
 })

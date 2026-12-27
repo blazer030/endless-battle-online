@@ -17,6 +17,7 @@ import {
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
+  type ObtainedItem,
 } from "./inventory"
 import { bonusTags, rangeTags, textTag, type ItemTag } from "./itemTags"
 import { levelUpPopup } from "./levelUpPopup"
@@ -146,6 +147,15 @@ export const effectBlock = (item: InventoryItem): EffectBlock | null => {
   return tags.length === 0
     ? null
     : { heading: item.category === "Stone" ? "鑲嵌效果" : "效果", tags }
+}
+
+// 開箱拿到的東西的效果：寶箱只回報是哪一種，內容看它進背包的那一件
+export const obtainedTags = (
+  inventory: Pick<InventoryVo, "bag">,
+  { itemId, category }: Pick<ObtainedItem, "itemId" | "category">,
+): readonly ItemTag[] => {
+  const item = bagSlotsOf(inventory, category).items.find((item) => item.itemId === itemId)
+  return (item && effectBlock(item)?.tags) ?? []
 }
 
 // 升級卡：熟練度（這次有加才有）與有成長的能力

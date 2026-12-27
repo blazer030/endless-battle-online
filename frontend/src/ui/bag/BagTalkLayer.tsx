@@ -16,6 +16,7 @@ import {
   type ItemCardAction,
   type Talk,
 } from "../../game/bagTalk"
+import { obtainedTags } from "../../game/bagCard"
 import { saleRows, type BatchSelection } from "../../game/batchSale"
 import type { LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
@@ -36,9 +37,10 @@ import { BatchSaleCard } from "./BatchSaleCard"
 import type { BagData } from "./EquipmentPage"
 import { ExpansionCard, type CapacityGrowth } from "./ExpansionCard"
 import { InactiveEquipmentCard } from "./InactiveEquipmentCard"
+import { SocketedItemPicture } from "../items/SocketedItemPicture"
 import { ItemCard } from "./ItemCard"
 import { LevelUpCard } from "./LevelUpCard"
-import { ObtainedCard } from "./ObtainedCard"
+import { GainedShowcase } from "./GainedShowcase"
 import { SaleCard } from "./SaleCard"
 
 // 開著的道具卡：哪一件、在背包裡還是身上哪一欄、從哪裡開的
@@ -162,7 +164,9 @@ const choice = <Action extends string>(
   serial?: number,
 ) => ({ ...speech(name, talk, serial), options: optionsOf(talk.options, onSelect) })
 
-const dialogueOf = ({ step, character, data, batch, actions }: Props): DialogueBoxProps => {
+type Dialogue = DialogueBoxProps & { showcase?: ReactNode }
+
+const dialogueOf = ({ step, character, data, batch, actions }: Props): Dialogue => {
   const { name } = character
   const atEntrance = choice(name, entranceTalk, actions.openPlace)
   switch (step.kind) {
@@ -244,10 +248,25 @@ const dialogueOf = ({ step, character, data, batch, actions }: Props): DialogueB
       }
     }
     case "box": {
-      const { options, ...talk } = boxTalk(step.box.name, step.left)
+      const { options, ...talk } = boxTalk(step.box.name, {
+        obtained: step.obtained.length,
+        left: step.left,
+      })
       const spokenResult = {
         ...speech(name, talk, step.serial),
-        card: <ObtainedCard obtained={step.obtained} />,
+        showcase: (
+          // 每次結果都重新掛上，連續開到一樣的也會再播一次
+          <GainedShowcase
+            key={step.serial}
+            compact={options.length > 0}
+            gained={step.obtained.map((item) => ({
+              kind: "item",
+              name: item.name,
+              picture: <SocketedItemPicture itemId={item.itemId} category={item.category} />,
+              tags: data === null ? [] : obtainedTags(data.inventory, item),
+            }))}
+          />
+        ),
       }
       return options.length > 0
         ? {

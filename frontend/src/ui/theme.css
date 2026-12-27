@@ -501,6 +501,9 @@
   --bag-meta: #c9b58e;
   --bag-close: #c9a464;
   --bag-close-pressed: #ffe7b0;
+  /* 開箱、孵蛋：得到的東西後面的光暈，由內到外 */
+  --bag-gained-glow-rgb: 255 243 205;
+  --bag-gained-glow-edge-rgb: 255 226 150;
   --bag-box-rgb: 0 0 0;
   --bag-value: #f6e8c8;
   --bag-faint: #8a7a60;

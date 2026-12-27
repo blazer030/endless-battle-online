@@ -275,6 +275,8 @@ export const TalkScrimMilliseconds = 200
 // 背包擴充成功：現在的格數亮一下、浮起的「+S」多久散掉
 export const BagCapacityGrewMilliseconds = 500
 export const BagCapacityGainMilliseconds = 800
+// 開箱、孵蛋：得到的東西從剪影變回原色、落地站好
+export const BagGainedMilliseconds = 850
 
 // 戰鬥特效（game/skillEffects.ts）：命中從 StrikeImpactDelayMilliseconds 起。刀光留多久、命中多久收完、
 // 飛射的箭在事件後多久離手、噴出的火在命中後多久散掉

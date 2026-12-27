@@ -279,10 +279,16 @@ export const expansionTalk = ({
 }
 
 // left：背包裡還剩幾個同一種箱子；沒有了就沒有選項
-export const boxTalk = (name: string, left: number): Talk<"openAnother" | "close"> => ({
+export const boxTalk = (
+  name: string,
+  { obtained, left }: { obtained: number; left: number },
+): Talk<"openAnother" | "close"> => ({
   ...success(
     `打開了 ${name}`,
-    left > 0 ? `我拿到這些！\n剩 ${formatNumber(left)} 個，還要開嗎？` : "我拿到這些！",
+    [
+      obtained > 1 ? "我拿到這些！" : "我拿到這個！",
+      ...(left > 0 ? [`剩 ${formatNumber(left)} 個，還要開嗎？`] : []),
+    ].join("\n"),
   ),
   options:
     left > 0

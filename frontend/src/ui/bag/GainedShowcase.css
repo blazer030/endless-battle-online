@@ -1,0 +1,148 @@
+/* 得到的東西：大小、光暈與出現的動畫。100cqh 是舞台高 */
+.gained-stage {
+  container-type: size;
+}
+
+.gained {
+  --glow: 320px;
+  --glow-center: 88px;
+}
+
+.gained[data-size="half"] {
+  --glow: 230px;
+  --glow-center: 72px;
+}
+
+.gained[data-size="pet"] {
+  --side: min(340px, 100cqh - 296px);
+  --glow: 380px;
+  --glow-center: calc(var(--side) * 0.52);
+}
+
+.gained[data-size="pet"][data-compact] {
+  --side: min(340px, 100cqh - 344px);
+}
+
+.gained::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - var(--glow) / 2);
+  top: calc(var(--glow-center) - var(--glow) / 2);
+  width: var(--glow);
+  height: var(--glow);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--bag-gained-glow-rgb) / 0.8),
+    rgb(var(--bag-gained-glow-edge-rgb) / 0.3) 55%,
+    transparent
+  );
+  animation: gained-glow var(--gained) ease-out both;
+}
+
+.gained-picture {
+  width: 176px;
+  height: 176px;
+  margin-bottom: 14px;
+  transform-origin: 50% 60%;
+  animation: gained-appear var(--gained) ease-out both;
+}
+
+.gained[data-size="half"] .gained-picture {
+  width: 144px;
+  height: 144px;
+  margin-bottom: 12px;
+}
+
+.gained[data-size="pet"] .gained-picture {
+  width: var(--side);
+  height: var(--side);
+  margin-bottom: 2px;
+  transform-origin: 50% 96%;
+}
+
+.gained-picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 線條佔位圖縮小、提亮，在壓暗的背景上才看得清楚 */
+.gained:not([data-size="pet"]) .gained-picture > img[data-placeholder] {
+  box-sizing: border-box;
+  padding: 19%;
+  filter: brightness(1.7);
+}
+
+.gained-plate {
+  animation: gained-plate var(--gained) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gained::before,
+  .gained-picture,
+  .gained-plate {
+    animation: none;
+  }
+}
+
+/* 先 saturate 再 brightness，順序對調的話深色處不會變白 */
+@keyframes gained-appear {
+  0% {
+    transform: scale(0.25);
+    filter: saturate(0) brightness(40);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.06, 0.96);
+    filter: saturate(0) brightness(40);
+  }
+
+  68% {
+    transform: translateY(-14px) scale(0.98, 1.03);
+    filter: none;
+  }
+
+  84% {
+    transform: scale(1.04, 0.97);
+  }
+
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes gained-glow {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  45% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes gained-plate {
+  0%,
+  60% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}

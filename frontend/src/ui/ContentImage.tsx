@@ -23,6 +23,8 @@ export const ContentImage = ({ category, assetKey, alt, className, placeholder }
       src={src}
       alt={alt}
       data-asset={current}
+      // 最後一個一定是佔位圖
+      data-placeholder={index >= candidates.length - 1 ? "" : undefined}
       onError={() => setFailed({ key: current, count: index + 1 })}
     />
   )
