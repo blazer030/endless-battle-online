@@ -60,6 +60,8 @@ export type InactiveQuestionStep = {
   readonly action: "equip" | "unequip"
   readonly card: ItemCardStep
   readonly equipment: readonly WornEquipment[]
+  // 什麼時候開始問的（performance.now()）
+  readonly askedAt: number
 }
 
 export type SaleStep = {

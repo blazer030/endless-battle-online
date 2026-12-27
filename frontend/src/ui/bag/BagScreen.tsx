@@ -44,6 +44,7 @@ import {
   type InventoryVo,
   type ItemCategory,
 } from "../../game/inventory"
+import { InactiveQuestionGuardMilliseconds } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
 import { createAnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
@@ -347,7 +348,7 @@ export const BagScreen = ({
       action === "equip" ? { equip: card.item } : { unequip: card.item },
     )
     if (equipment.length === 0) void change[action](card)
-    else setStep({ kind: "question", action, card, equipment })
+    else setStep({ kind: "question", action, card, equipment, askedAt: performance.now() })
   }
 
   const chooseOnCard = (action: ItemCardAction, card: ItemCardStep) => {
@@ -416,10 +417,11 @@ export const BagScreen = ({
           },
           leave: onBack,
           chooseOnCard: (action, card) => unlessBusy(() => chooseOnCard(action, card))(),
-          answerQuestion: (action, { action: kind, card }) =>
+          answerQuestion: (action, { action: kind, card, askedAt }) =>
             unlessBusy(() => {
-              if (action === "confirm") void change[kind](card)
-              else setStep(card)
+              if (action === "cancel") setStep(card)
+              else if (performance.now() - askedAt >= InactiveQuestionGuardMilliseconds)
+                void change[kind](card)
             })(),
           changeSaleQuantity: (quantity) =>
             unlessBusy(() =>

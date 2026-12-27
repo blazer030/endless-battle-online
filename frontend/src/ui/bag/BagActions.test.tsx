@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
+import { InactiveQuestionGuardMilliseconds } from "../../motion/timings"
 import { offlineResponse } from "../adventure/testing"
 import {
   backButton,
@@ -80,6 +81,11 @@ const elixir = makeItem({
   consumable: "Elixir",
   amount: 1,
 })
+// 瀏覽器在按鈕上按 Enter：keydown 沒被擋下就送一次 click，按住時每次重複都算
+const pressEnter = async (button: HTMLElement, { repeat = false } = {}) => {
+  if (fireEvent.keyDown(button, { key: "Enter", repeat })) fireEvent.click(button)
+  await wait()
+}
 const refused = (reason: string) => vi.fn().mockRejectedValue(new ApiError(409, [reason]))
 
 // 規格「Item card actions」「Action results」
@@ -396,6 +402,38 @@ describe("會失效的提問", () => {
     expect(api.unequip).not.toHaveBeenCalled()
   })
 
+  // 提問的確認鈕跟卡片的主要按鈕在同一個位置：開卡那一下的連點、按住 Enter 都不算確認
+  test("提問剛出現時的第二下不算確認，看到之後再按才算", async () => {
+    const { api } = await openPickList("飾品", {
+      character: agile,
+      inventory: dressed,
+      api: { unequip: unequip() },
+    })
+    await click("敏捷戒指")
+    await click("卸下")
+    await wait(InactiveQuestionGuardMilliseconds - 1)
+    await click("卸下")
+    expect(api.unequip).not.toHaveBeenCalled()
+    expect(spoken().result).toBe("有裝備會失效")
+
+    await wait(1)
+    await click("卸下")
+    expect(api.unequip).toHaveBeenCalledExactlyOnceWith("Accessory")
+  })
+
+  test("按住 Enter 不會連帶確認", async () => {
+    const { api } = await openPickList("飾品", { character: agile, inventory: dressed })
+    await click("敏捷戒指")
+    await pressEnter(shown("button", "卸下"))
+    expect(spoken().result).toBe("有裝備會失效")
+
+    await wait(InactiveQuestionGuardMilliseconds)
+    await pressEnter(shown("button", "卸下"), { repeat: true })
+
+    expect(api.unequip).not.toHaveBeenCalled()
+    expect(spoken().result).toBe("有裝備會失效")
+  })
+
   test("確認送一次，之後不再問", async () => {
     const { api } = await openPickList("飾品", {
       character: agile,
@@ -404,6 +442,7 @@ describe("會失效的提問", () => {
     })
     await click("敏捷戒指")
     await click("卸下")
+    await wait(InactiveQuestionGuardMilliseconds)
     await click("卸下")
 
     expect(api.unequip).toHaveBeenCalledExactlyOnceWith("Accessory")

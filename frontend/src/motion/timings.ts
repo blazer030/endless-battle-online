@@ -270,6 +270,8 @@ export const DialogueMarkerMilliseconds = 1_200
 export const TalkFadeMilliseconds = 140
 export const TalkMoveMilliseconds = 240
 export const TalkScrimMilliseconds = 200
+// 「有裝備會失效」剛出現時，這段時間內的確認不算：按鈕跟前一步在同一個位置，連點會按到
+export const InactiveQuestionGuardMilliseconds = 500
 // 背包擴充成功：現在的格數亮一下、浮起的「+S」多久散掉
 export const BagCapacityGrewMilliseconds = 500
 export const BagCapacityGainMilliseconds = 800

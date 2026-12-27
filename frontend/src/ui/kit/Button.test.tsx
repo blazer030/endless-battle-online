@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, test, vi } from "vitest"
 import { Button } from "./Button"
@@ -39,4 +39,18 @@ test("Button_WithAnAmount_ShowsItWithThousandsSeparators", () => {
   )
 
   expect(screen.getByRole("button")).toHaveTextContent("住宿12,500")
+})
+
+// 按住 Enter 時瀏覽器每次重複都會送 click：擋下重複的那幾次，按住只算一次
+test("Button_HeldEnter_CountsOnce", () => {
+  render(
+    <Button kind="danger" onClick={() => undefined}>
+      卸下
+    </Button>,
+  )
+  const button = screen.getByRole("button", { name: "卸下" })
+
+  expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(true)
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(false)
+  expect(fireEvent.keyDown(button, { key: "Tab", repeat: true })).toBe(true)
 })
