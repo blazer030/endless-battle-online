@@ -65,7 +65,7 @@ const bagArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
-// 紅印章、對話框：旅館與同伴共用（錢袋在城鎮資料夾，進城時已載）
+// 紅印章、對話框：還沒改版的各頁共用（錢袋在城鎮資料夾，進城時已載）
 const sharedArt = import.meta.glob<string>(
   ["../../assets/title/seal.webp", "../../assets/title/bubble.webp"],
   { eager: true, import: "default" },
@@ -80,11 +80,10 @@ export const townImages = (time: TimeOfDay): string[] =>
     .filter(([path]) => !path.includes("/panorama-") || path.endsWith(`/panorama-${time}.webp`))
     .map(([, url]) => url)
 
+// 旅館：大廳、瑪莎與房間圖；同一個資料夾的其他圖是別頁沿用的
 export const innImages = (): string[] => [
-  ...urlsOf(innArt),
-  ...urlsOf(sharedArt),
+  ...urlsOf(innArt).filter((url) => /(lobby|innkeeper)/.test(url)),
   ...firstArt("room-backgrounds", contentArtKeys("room-backgrounds")),
-  ...firstArt("room-badges", contentArtKeys("room-badges")),
 ]
 
 // 勳章所兌換的兩枚勳章畫在傭兵所的名冊便條上

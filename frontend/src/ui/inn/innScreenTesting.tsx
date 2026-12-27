@@ -6,7 +6,7 @@ import type { CharacterVo } from "../../game/character"
 import { InnBookVo, InnVo, type InnRoom, type Lodging } from "../../game/inn"
 import { makeCharacter } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
-import { InnScreen, type InnApi } from "./InnTalkScreen"
+import { InnScreen, type InnApi } from "./InnScreen"
 
 // 測試裡的「今天」固定是這一天，時間用 UTC
 export const at = (hour: number, minute = 0) => new Date(Date.UTC(2026, 10, 12, hour, minute))

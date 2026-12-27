@@ -1,14 +1,6 @@
 import { expect, test } from "vitest"
 import { counterTop } from "./stageLayout"
-import {
-  innRevealOrigin,
-  remainingClock,
-  stayRemainingClock,
-  restFeeText,
-  roomEffect,
-  stayLength,
-  stepThreshold,
-} from "./inn"
+import { innRevealOrigin, stayRemainingClock, roomEffect, stayLength, stepThreshold } from "./inn"
 import type { InnRoom } from "./inn"
 import type { BuffKind } from "./buffs"
 
@@ -60,14 +52,6 @@ test.each([
   expect(stepThreshold(value, -1)).toBe(down)
 })
 
-// 規格 inn-screen：rest fee text 表
-test.each([
-  [0, "免費"],
-  [1200, "1,200 起"],
-])("restFeeText_%i", (fee, text) => {
-  expect(restFeeText(fee)).toBe(text)
-})
-
 // 規格 inn-screen：reveal origin 表
 test.each([
   [624, 93, 258],
@@ -88,13 +72,7 @@ test.each([
   expect(counterTop(height)).toBe(top)
 })
 
-// 規格 inn-screen：Banner for an active stay（08:00–16:00、現在 08:01 → 剩 7:59）
-test("remainingClock_ShowsHoursAndMinutes", () => {
-  expect(remainingClock(endsIn(479 * 60_000), now)).toBe("7:59")
-  expect(remainingClock(endsIn(102 * 60_000), now)).toBe("1:42")
-})
-
-// 剛入住時畫面的「現在」可能比住宿開始還早（每 30 秒才更新、或伺服器時鐘略快）：剩餘不超過整段時長
+// 剛入住時畫面的「現在」可能比住宿開始還早（伺服器時鐘略快）：剩餘不超過整段時長
 test("stayRemainingClock_NeverExceedsTheStay", () => {
   const lodging = {
     roomId: "fighters-bunk",

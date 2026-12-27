@@ -25,7 +25,9 @@ test("TownImages_OnlyTheCurrentPanorama", () => {
 
 // 旅館的房型圖、傭兵所的兩枚勳章是內容圖，也一起預載
 test("InnerPageImages_IncludeContentArt", () => {
-  expect(innImages().some((url) => url.includes("room-backgrounds/apprentice-loft"))).toBe(true)
+  for (const name of ["lobby", "innkeeper", "room-backgrounds/apprentice-loft"])
+    expect(innImages().some((url) => url.includes(name))).toBe(true)
+  expect(innImages().some((url) => url.includes("parchment"))).toBe(false)
   expect(companionsImages().some((url) => url.includes("items/item-1304"))).toBe(true)
   expect(companionsImages().some((url) => url.includes("stall-gate"))).toBe(true)
 })

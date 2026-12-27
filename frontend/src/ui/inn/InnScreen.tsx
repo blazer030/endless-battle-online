@@ -1,42 +1,28 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState } from "react"
+import lobby from "../../assets/inn/lobby.webp"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
-import { formatNumber } from "../../game/format"
-import {
-  activeRoom,
-  InnVo,
-  roomEffect,
-  stayRemainingClock,
-  stayLength,
-  stayProgress,
-  type InnRoom,
-} from "../../game/inn"
-import {
-  innkeeperLine,
-  isInnkeeperFailure,
-  replaceNotice,
-  type InnkeeperEvent,
-} from "../../game/innCounter"
+import { activeRoom, InnVo, type InnRoom } from "../../game/inn"
+import { backLabelOf, type InnArrival, type InnOutcome, type InnPlace } from "../../game/innTalk"
 import { canAfford } from "../../game/inventory"
+import {
+  restThresholdsOf,
+  settingsWithRestThresholds,
+  type RestThresholds,
+} from "../../game/innThresholds"
 import { CountdownTickMilliseconds } from "../../motion/timings"
-import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
-import { ContentImage } from "../ContentImage"
-import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
-import { InnAutoRest } from "./InnAutoRest"
-import innkeeper from "../../assets/inn/innkeeper.webp"
-import purse from "../../assets/town/purse.webp"
-import "./InnScreen.css"
-import { counterTop } from "../../game/stageLayout"
+import { BackButton } from "../kit/BackButton"
+import { MoneyPill } from "../kit/MoneyPill"
+import { TopBar } from "../kit/TopBar"
+import { InnkeeperTalk, type Talk } from "./InnkeeperTalk"
+import { RestPanel } from "./RestPanel"
+import { RoomsPanel } from "./RoomsPanel"
 
 export type InnApi = Pick<ApiClient, "getInn" | "bookInn" | "updateSettings" | "getMyCharacter">
-
-type Tab = "rooms" | "auto"
 
 type Props = {
   api: InnApi
@@ -46,300 +32,171 @@ type Props = {
   onBack: () => void
 }
 
-const RoomArt = ({ room, className }: { room: InnRoom; className: string }) => (
-  <ContentImage className={className} category="room-backgrounds" assetKey={room.id} alt="" />
-)
-
-const RoomBadge = ({ room, className }: { room: InnRoom; className: string }) => (
-  <ContentImage className={className} category="room-badges" assetKey={room.id} alt="" />
-)
-
-// 旅館「暖爐亭」（設計板 InnFit）：上半部大廳與老闆娘瑪莎，下半部木台上是目前入住、客房與自動住宿
+// 旅館「暖爐亭」：瑪莎在入口問要做什麼，選了換成黑色面板；確認、結果與失敗都由瑪莎在前層說
 export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
-  const stage = useStage()
   const [inn, setInn] = useState<InnVo | null>(null)
-  const [tab, setTab] = useState<Tab>("rooms")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  // 詳情滑出去時沿用最後一間的內容，才不會在收起途中變空白
-  const [shownId, setShownId] = useState<string | null>(null)
-  const [event, setEvent] = useState<InnkeeperEvent | null>(null)
-  const feedback = useActionFeedback()
-  const [loadFailed, setLoadFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const [leaving, setLeaving] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [place, setPlace] = useState<InnPlace>("entrance")
+  const [arrival, setArrival] = useState<InnArrival>("opened")
+  // 關掉之後內容留著，淡出的過程才不會變空；換到別的位置才清掉
+  const [talk, setTalk] = useState<{ open: boolean; content: Talk | null; serial: number }>({
+    open: false,
+    content: null,
+    serial: 0,
+  })
   const [now, setNow] = useState(() => new Date())
-  const alive = useRef(true)
+  // 改了還沒存的門檻；沒改過是 null
+  const [changedThresholds, setChangedThresholds] = useState<RestThresholds | null>(null)
+  const saved = restThresholdsOf(character.settings)
+  const thresholds = changedThresholds ?? saved
+  const feedback = useActionFeedback()
+  const { unlessBusy } = feedback
 
+  const show = (content: Talk) => setTalk((current) => ({ ...current, open: true, content }))
+  const showOutcome = (outcome: InnOutcome) =>
+    setTalk(({ serial }) => ({
+      open: true,
+      content: { kind: "outcome", outcome, serial: serial + 1 },
+      serial: serial + 1,
+    }))
+  const close = () => setTalk((current) => ({ ...current, open: false }))
+
+  useEffect(() => {
+    let isCurrent = true
+    api.getInn().then(
+      (loaded) => {
+        if (isCurrent) setInn(loaded)
+      },
+      () => {
+        if (isCurrent) showOutcome("loadFailed")
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [api, loadAttempt])
+
+  // 離開後才回來的角色不交上去，可能比外面的舊
+  const alive = useRef(true)
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
     }
   }, [])
+  const changeCharacter = (next: CharacterVo) => {
+    if (alive.current) onCharacterChange(next)
+  }
 
-  useEffect(() => {
-    let isCurrent = true
-    api.getInn().then(
-      (loaded) => {
-        if (!isCurrent) return
-        setInn(loaded)
-        setLoadFailed(false)
-      },
-      () => {
-        if (!isCurrent) return
-        setLoadFailed(true)
-      },
-    )
-    return () => {
-      isCurrent = false
-    }
-  }, [api, attempt])
-
-  // 剩餘時間定時重算，到期後橫幅換成沒有入住
+  // 剩餘時間每秒重算，到期就換成沒有入住
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), CountdownTickMilliseconds)
     return () => clearInterval(timer)
   }, [])
 
-  const select = (roomId: string) => {
-    setEvent(null)
-    setSelectedId(roomId)
-    setShownId(roomId)
+  const isEntrance = place === "entrance"
+  const isTalking = talk.open
+  const stay = inn === null ? undefined : activeRoom(inn.lodging, inn.rooms, now)
+
+  const selectRoom = (room: InnRoom) => {
+    if (canAfford(character.money, room.price, 1)) show({ kind: "booking", room })
+    else showOutcome("notEnoughMoney")
   }
 
-  // 入住：等待層收掉後才換資料、關卡片、瑪莎說話；錢不夠時在背景重讀角色
   const book = async (room: InnRoom) => {
-    if (inn === null) return
-    setEvent(null)
-    const outcome = await feedback.run(() => api.bookInn(room.id))
-    if (!alive.current) return
-    if (outcome.ok) {
-      const booked = outcome.value
-      onCharacterChange(booked.character)
-      setInn(InnVo.create({ rooms: inn.rooms, lodging: booked.lodging, restFee: inn.restFee }))
-      setSelectedId(null)
-      setEvent({ kind: "booked", roomName: room.name })
+    const answer = await feedback.run(() => api.bookInn(room.id))
+    if (answer.ok) {
+      const { character: paid, lodging } = answer.value
+      changeCharacter(paid)
+      setInn((current) => current && InnVo.create({ ...current, lodging }))
+      showOutcome("booked")
       return
     }
-    const { error } = outcome
+    const { error } = answer
     if (error instanceof ApiError && error.reasons.includes("NOT_ENOUGH_MONEY")) {
-      setEvent({ kind: "notEnoughMoney" })
-      await reloadCharacter(api, (character) => {
-        if (alive.current) onCharacterChange(character)
-      })
-    } else {
-      setEvent({ kind: "bookFailed" })
+      showOutcome("notEnoughMoney")
+      void reloadCharacter(api, changeCharacter)
+      return
     }
+    showOutcome("bookFailed")
   }
 
-  const stay = inn === null ? undefined : activeRoom(inn.lodging, inn.rooms, now)
-  const lodging = stay === undefined ? null : (inn?.lodging ?? null)
-  const shown = inn?.rooms.find((room) => room.id === shownId)
-  const notice =
-    inn === null || shown === undefined
-      ? null
-      : replaceNotice(inn.lodging, inn.rooms, shown.id, now)
-  const affordable = shown !== undefined && canAfford(character.money, shown.price, 1)
-  const sheetOpen = selectedId !== null && shown !== undefined
-  const leave = () => {
-    setLeaving(true)
-    onBack()
+  const saveThresholds = async () => {
+    const settings = settingsWithRestThresholds(character.settings, thresholds)
+    const answer = await feedback.run(() => api.updateSettings(settings))
+    if (!answer.ok) {
+      showOutcome("saveFailed")
+      return
+    }
+    changeCharacter(answer.value)
+    setChangedThresholds(null)
+    showOutcome("saved")
+  }
+
+  const goTo = (next: InnPlace) => {
+    setPlace(next)
+    // 打開時才放掉沒存的，離開時面板還在淡出，數字不跳回去
+    if (next !== "entrance") setChangedThresholds(null)
+    setTalk((current) => ({ ...current, open: false, content: null }))
+  }
+  const goBack = () => {
+    if (isEntrance) {
+      onBack()
+      return
+    }
+    setArrival("returned")
+    goTo("entrance")
   }
 
   return (
-    <div className="inn" style={{ "--pt": `${counterTop(stage.height)}px` } as CSSProperties}>
-      <div className="inn__lobby" aria-hidden="true" />
-      <img className="inn__innkeeper" src={innkeeper} alt="老闆娘 瑪莎" />
-      <BackButton label="市集" onClick={leave} />
-      {!loadFailed && (
-        <p
-          className="inn__bubble"
-          data-testid="innkeeper-line"
-          role={isInnkeeperFailure(event) ? "alert" : undefined}
-          aria-live={isInnkeeperFailure(event) ? undefined : "polite"}
-        >
-          <span key={`${event?.kind ?? "greet"}-${stay !== undefined}`}>
-            {innkeeperLine(event, stay !== undefined)}
-          </span>
-        </p>
-      )}
-
-      <section className="inn__counter" aria-label="旅館">
-        <header className="inn__header">
-          <span className="inn__name">
-            <b>暖爐亭</b>
-            <small>老闆娘・瑪莎</small>
-          </span>
-          <span className="inn__purse" aria-label="持有金錢">
-            <img src={purse} alt="" />
-            <b>{formatNumber(character.money)}</b>
-          </span>
-        </header>
-        <i className="inn__rule" aria-hidden="true" />
-
-        {inn !== null && (
-          <>
-            <section
-              className={`inn-now${stay === undefined ? " inn-now--none" : ""}`}
-              aria-label="目前入住"
-            >
-              {stay === undefined || lodging === null ? (
-                "目前沒有住宿加成"
-              ) : (
-                <>
-                  <RoomArt room={stay} className="inn-now__art" />
-                  <RoomBadge room={stay} className="inn-now__badge" />
-                  <div className="inn-now__text">
-                    <span className="inn-now__title">
-                      <b>{stay.name}</b>
-                      <em>{`剩 ${stayRemainingClock(lodging, now)}`}</em>
-                    </span>
-                    <span className="inn-now__effect">{roomEffect(stay)}</span>
-                    <span className="inn-now__bar">
-                      <i style={{ width: `${Math.round(stayProgress(lodging, now) * 100)}%` }} />
-                    </span>
-                  </div>
-                </>
-              )}
-            </section>
-
-            <div className="inn-tabs" role="tablist" aria-label="旅館分頁">
-              {(
-                [
-                  ["rooms", "客房"],
-                  ["auto", "自動住宿"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  className="inn-tabs__tab"
-                  aria-selected={tab === id}
-                  onClick={() => {
-                    setEvent(null)
-                    setSelectedId(null)
-                    setTab(id)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div
-              className="inn__body"
-              role="tabpanel"
-              aria-label={tab === "rooms" ? "客房" : "自動住宿"}
-            >
-              {tab === "rooms" && (
-                <ul className="inn-rooms" aria-label="客房">
-                  {inn.rooms.map((room) => {
-                    const current = stay?.id === room.id
-                    return (
-                      <li key={room.id}>
-                        <button
-                          type="button"
-                          className={`inn-room${current ? " inn-room--current" : ""}`}
-                          aria-label={`${room.name}，${roomEffect(room)}，${formatNumber(room.price)} 金錢${current ? "，入住中" : ""}`}
-                          onClick={() => select(room.id)}
-                        >
-                          <RoomArt room={room} className="inn-room__art" />
-                          <RoomBadge room={room} className="inn-room__badge" />
-                          {current && <span className="inn-room__current">入住中</span>}
-                          <span className="inn-room__text">
-                            <b>{room.name}</b>
-                            <span className="inn-room__effect">{roomEffect(room)}</span>
-                            <span className="inn-room__foot">
-                              <span>{stayLength(room.seconds)}</span>
-                              <span className="inn-room__price">
-                                <img src={purse} alt="" />
-                                {formatNumber(room.price)}
-                              </span>
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              {/* 一直掛著、切分頁只隱藏：切走時還在送的存檔結果才接得到 */}
-              <div hidden={tab !== "auto"}>
-                <InnAutoRest
-                  api={api}
-                  character={character}
-                  restFee={inn.restFee}
-                  onCharacterChange={onCharacterChange}
-                  onStep={() => setEvent(null)}
-                  onSaveFailed={() => setEvent({ kind: "thresholdFailed" })}
-                  leaving={leaving}
-                />
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-
-      {sheetOpen && (
-        <div className="inn-sheet__mask" aria-hidden="true" onClick={() => setSelectedId(null)} />
-      )}
-      <section
-        className={`inn-sheet${sheetOpen ? " inn-sheet--open" : ""}`}
-        role="dialog"
-        aria-label="入住"
-        aria-hidden={!sheetOpen}
-        inert={!sheetOpen}
+    <div
+      className="absolute inset-0 overflow-clip bg-secondary-900 bg-[length:auto_112%] bg-[position:62%_0] font-[family-name:var(--font-ui)]"
+      style={{ backgroundImage: `url(${lobby})` }}
+    >
+      {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
+      <div
+        className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}
+        inert={isTalking}
+        data-testid="inn-top-bar"
       >
-        {shown !== undefined && (
-          <>
-            <button
-              type="button"
-              className="inn-sheet__close"
-              aria-label="關閉"
-              onClick={() => setSelectedId(null)}
-            />
-            <div className="inn-sheet__head">
-              <RoomBadge room={shown} className="inn-sheet__badge" />
-              <span className="inn-sheet__name">
-                <b>{shown.name}</b>
-                <span>{roomEffect(shown)}</span>
-              </span>
-            </div>
-            {notice !== null && (
-              <p
-                className={`inn-sheet__notice${notice.replacing ? " inn-sheet__notice--warn" : ""}`}
-              >
-                {notice.text}
-              </p>
-            )}
-            <div className="inn-sheet__buy">
-              <span className="inn-sheet__cost" data-testid="inn-cost" data-short={!affordable}>
-                花費
-                <img src={purse} alt="" />
-                <b>{formatNumber(shown.price)}</b>
-              </span>
-              <Seal
-                className="inn-sheet__seal"
-                label="入住"
-                disabled={!affordable}
-                onClick={() => void book(shown)}
-              />
-            </div>
-          </>
-        )}
-      </section>
-      {inn === null && <LoadingStatus />}
-      {loadFailed && (
-        <LoadFailurePopup
-          leave="town"
-          onRetry={() => {
-            setLoadFailed(false)
-            setAttempt((count) => count + 1)
-          }}
-          onLeave={leave}
+        <TopBar>
+          <BackButton label={backLabelOf(place)} onClick={unlessBusy(goBack)} />
+          <MoneyPill amount={character.money} />
+        </TopBar>
+      </div>
+      <InnkeeperTalk
+        open={isEntrance || isTalking}
+        dimmed={isTalking}
+        // 沒在說事情的入口是選單，不是上一次說的
+        talk={isEntrance && !isTalking ? null : talk.content}
+        arrival={arrival}
+        stay={stay}
+        onOpenPanel={goTo}
+        onBook={(room) => void book(room)}
+        onClose={unlessBusy(close)}
+        onRetryLoad={() => {
+          close()
+          setLoadAttempt((count) => count + 1)
+        }}
+        onLeave={onBack}
+      >
+        <RoomsPanel
+          open={place === "rooms"}
+          inn={inn}
+          money={character.money}
+          now={now}
+          onSelect={selectRoom}
         />
-      )}
+        <RestPanel
+          open={place === "rest"}
+          inn={inn}
+          saved={saved}
+          thresholds={thresholds}
+          onChange={setChangedThresholds}
+          onConfirm={() => void saveThresholds()}
+        />
+      </InnkeeperTalk>
+      {inn === null && !isTalking && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </div>
   )

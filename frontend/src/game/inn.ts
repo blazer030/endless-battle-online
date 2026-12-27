@@ -1,5 +1,4 @@
-import { buffLabel, remainingMinutes, remainingText, type BuffKind } from "./buffs"
-import { formatNumber } from "./format"
+import { buffLabel, remainingText, type BuffKind } from "./buffs"
 import type { CharacterVo } from "./character"
 import { facilitySignCenter } from "./town"
 
@@ -65,12 +64,6 @@ export function stayLength(seconds: number): string {
   return hours === 0 ? `${minutes} 分` : `${hours} 小時 ${minutes} 分`
 }
 
-// 剩餘時間「H:MM」（分鐘無條件進位）
-export function remainingClock(endsAt: Date, now: Date): string {
-  const minutes = remainingMinutes(endsAt, now)
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
-}
-
 // 住宿剩餘時間的「現在」：本機時鐘比伺服器慢、早於住宿開始時，以開始時刻計，剩餘不會超過整段時長（旅館與城鎮共用）
 export const clampToStart = (lodging: Lodging, now: Date) =>
   now.getTime() < lodging.startsAt.getTime() ? lodging.startsAt : now
@@ -103,8 +96,6 @@ export function stepThreshold(value: number, direction: 1 | -1): number | null {
   if (value === 0) return ThresholdSkip
   return Math.max(0, Math.ceil(value / ThresholdStep) * ThresholdStep - ThresholdStep)
 }
-
-export const restFeeText = (fee: number) => (fee === 0 ? "免費" : `${formatNumber(fee)} 起`)
 
 // 旅館從城鎮市集的旅館名牌展開：圓心是名牌中心（舞台座標）
 export const innRevealOrigin = (stageHeight: number) => facilitySignCenter("inn", stageHeight)
