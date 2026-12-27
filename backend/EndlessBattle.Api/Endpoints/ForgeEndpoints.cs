@@ -42,25 +42,6 @@ public static class ForgeEndpoints
             return TypedResults.Ok(ToResponse(await service.DrillAsync(user.GetAccountId(), inventoryId, cancellationToken)));
         });
 
-        forge.MapPost("/merge-stones", async (MergeStonesRequest request, ClaimsPrincipal user, ForgeService service, CancellationToken cancellationToken) =>
-        {
-            var stoneInventoryId = request.StoneInventoryId ?? throw RequestErrors.Invalid("缺少精鍊石 id");
-            var quantityPairs = request.QuantityPairs ?? throw RequestErrors.Invalid("缺少合成組數");
-            return TypedResults.Ok(ToResponse(await service.MergeStonesAsync(user.GetAccountId(), stoneInventoryId, quantityPairs, cancellationToken)));
-        });
-
-        forge.MapPost("/merge-cross", async (MergeCrossRequest request, ClaimsPrincipal user, ForgeService service, CancellationToken cancellationToken) =>
-        {
-            var firstInventoryId = request.FirstInventoryId ?? throw RequestErrors.Invalid("缺少第一格精鍊石 id");
-            var secondInventoryId = request.SecondInventoryId ?? throw RequestErrors.Invalid("缺少第二格精鍊石 id");
-            var quantityPairs = request.QuantityPairs ?? throw RequestErrors.Invalid("缺少合成組數");
-            var result = await service.MergeCrossKindAsync(user.GetAccountId(), firstInventoryId, secondInventoryId, quantityPairs, cancellationToken);
-            return TypedResults.Ok(new MergeCrossResponse(
-                true,
-                result.Obtained.Select(item => new ObtainedItemResponse(item.ItemId, item.Name, item.Quantity)).ToList(),
-                InventoryEndpoints.ToResponse(result.Inventory)));
-        });
-
         forge.MapGet("/recipes", async (ClaimsPrincipal user, ForgeListService service, CancellationToken cancellationToken) =>
             TypedResults.Ok((await service.RecipesAsync(user.GetAccountId(), cancellationToken)).Select(ToResponse).ToList()));
 

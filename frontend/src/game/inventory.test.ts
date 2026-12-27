@@ -238,7 +238,6 @@ describe("reasonText", () => {
     ["MISSING_TOOL:item-3361", "缺少劣質打孔石"],
     ["MISSING_TOOL:safe-refine-stone", "缺少安全精鍊石"],
     ["MISSING_TOOL:mystery-tool", "缺少需要的道具"],
-    ["CANNOT_MERGE", "這種精鍊石無法再合成"],
     ["MISSING_MATERIALS", "材料不足"],
     ["MISSION_INCOMPLETE", "需先完成前置任務"],
   ])("translates %s", (code, text) => {

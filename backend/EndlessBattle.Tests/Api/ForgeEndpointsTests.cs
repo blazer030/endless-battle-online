@@ -355,48 +355,6 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
             .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Money, money), CancellationToken);
     }
 
-    // 鋼鐵 Lv2 + 秘法 Lv2 → 活力 Lv1；同種類 400 CANNOT_MERGE
-    [Fact]
-    public async Task MergeCross_Route()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var iron = await GiveAsync(characterId, "test-refine-stone-2", 2);
-        var arcane = await GiveAsync(characterId, "test-arcane-refine-stone-2", 1);
-
-        Assert.Equal(
-            ["CANNOT_MERGE"],
-            await ReasonsAsync(await client.PostAsJsonAsync(
-                "/api/forge/merge-cross", new { firstInventoryId = iron, secondInventoryId = iron, quantityPairs = 1 }, CancellationToken)));
-
-        var result = await ReadAsync(await client.PostAsJsonAsync(
-            "/api/forge/merge-cross", new { firstInventoryId = iron, secondInventoryId = arcane, quantityPairs = 1 }, CancellationToken));
-
-        Assert.True(result.GetProperty("success").GetBoolean());
-        Assert.Equal(
-            [("test-refine-stone-2", 1), ("test-vigor-refine-stone", 1)],
-            Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray()
-                .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
-    }
-
-    // 異類合成回傳擲出的精鍊石，前端不必比對背包
-    [Fact]
-    public async Task MergeCross_ReportsObtained()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var iron = await GiveAsync(characterId, "test-refine-stone-2", 2);
-        var arcane = await GiveAsync(characterId, "test-arcane-refine-stone-2", 2);
-
-        var result = await ReadAsync(await client.PostAsJsonAsync(
-            "/api/forge/merge-cross", new { firstInventoryId = iron, secondInventoryId = arcane, quantityPairs = 2 }, CancellationToken));
-
-        var obtained = Assert.Single(result.GetProperty("obtained").EnumerateArray());
-        Assert.Equal(
-            ("test-vigor-refine-stone", "測試活力精鍊石 Lv1", 2),
-            (obtained.GetProperty("itemId").GetString(), obtained.GetProperty("name").GetString(), obtained.GetProperty("quantity").GetInt32()));
-    }
-
     // 拆石器 24% 回收，成敗不寫死：孔位一律清空、拆石器用掉，回收時魔石回背包
     [Fact]
     public async Task Unsocket_Route()
@@ -466,25 +424,6 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(Items(inventory, "Material").EnumerateArray());
     }
 
-    // 同類合成：2 顆 Lv1 → 1 顆 Lv2，不收錢
-    [Fact]
-    public async Task MergeStones_Route()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var stone = await GiveAsync(characterId, "test-refine-stone", 3);
-        var moneyBefore = await MoneyAsync(characterId);
-
-        var result = await ReadAsync(await client.PostAsJsonAsync("/api/forge/merge-stones", new { stoneInventoryId = stone, quantityPairs = 1 }, CancellationToken));
-
-        Assert.True(result.GetProperty("success").GetBoolean());
-        Assert.Equal(
-            [("test-refine-stone", 1), ("test-refine-stone-2", 1)],
-            Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray()
-                .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
-        Assert.Equal(moneyBefore, await MoneyAsync(characterId));
-    }
-
     private async Task<long> MoneyAsync(long characterId)
     {
         await using var context = database.CreateDbContext();
@@ -496,8 +435,6 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("POST", "/api/forge/socket")]
     [InlineData("POST", "/api/forge/unsocket")]
     [InlineData("POST", "/api/forge/drill")]
-    [InlineData("POST", "/api/forge/merge-stones")]
-    [InlineData("POST", "/api/forge/merge-cross")]
     [InlineData("GET", "/api/forge/recipes")]
     [InlineData("GET", "/api/forge/refine-stones")]
     [InlineData("GET", "/api/forge/stone-recipes")]

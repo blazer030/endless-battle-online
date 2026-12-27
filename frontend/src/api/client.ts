@@ -11,7 +11,6 @@ import type { PetFeedVo, PetsVo } from "../game/pets"
 import type { MissionBoardVo, MissionCompletionVo } from "../game/missions"
 import type {
   ForgeResultVo,
-  MergeCrossVo,
   RecipeVo,
   RefineStoneSource,
   SynthesisVo,
@@ -45,7 +44,6 @@ import {
 } from "./characterData"
 import {
   ForgeResultConverter,
-  MergeCrossConverter,
   RecipeConverter,
   RefineStonesConverter,
   StoneRecipesConverter,
@@ -133,12 +131,6 @@ export type ApiClient = {
   socket: (inventoryId: number, hole: number, stoneInventoryId: number) => Promise<ForgeResultVo>
   unsocket: (inventoryId: number, hole: number) => Promise<UnsocketVo>
   drill: (inventoryId: number) => Promise<ForgeResultVo>
-  mergeStones: (stoneInventoryId: number, quantityPairs: number) => Promise<ForgeResultVo>
-  mergeCrossStones: (
-    firstInventoryId: number,
-    secondInventoryId: number,
-    quantityPairs: number,
-  ) => Promise<MergeCrossVo>
   getRecipes: () => Promise<RecipeVo[]>
   getStoneRecipes: () => Promise<RecipeVo[]>
   getRefineStones: () => Promise<RefineStoneSource[]>
@@ -363,19 +355,6 @@ export const createApiClient = (options: {
         await requestJson<unknown>("/api/forge/unsocket", "POST", { inventoryId, hole }),
       ),
     drill: (inventoryId) => requestForge("/api/forge/drill", "POST", { inventoryId }),
-    mergeStones: (stoneInventoryId, quantityPairs) =>
-      requestForge("/api/forge/merge-stones", "POST", {
-        stoneInventoryId,
-        quantityPairs,
-      }),
-    mergeCrossStones: async (firstInventoryId, secondInventoryId, quantityPairs) =>
-      MergeCrossConverter.toVo(
-        await requestJson<unknown>("/api/forge/merge-cross", "POST", {
-          firstInventoryId,
-          secondInventoryId,
-          quantityPairs,
-        }),
-      ),
     getRecipes: async () =>
       parseArray(await requestJson<unknown>("/api/forge/recipes", "GET"), "recipes", (item, path) =>
         RecipeConverter.toVo(item, path),

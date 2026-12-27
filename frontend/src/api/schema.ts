@@ -1455,84 +1455,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/forge/merge-stones": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MergeStonesRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ForgeResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/forge/merge-cross": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MergeCrossRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MergeCrossResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/forge/recipes": {
         parameters: {
             query?: never;
@@ -3890,25 +3812,6 @@ export interface components {
             placeId: null | number;
             name: null | string;
         };
-        MergeCrossRequest: {
-            /** Format: int64 */
-            firstInventoryId: null | number;
-            /** Format: int64 */
-            secondInventoryId: null | number;
-            /** Format: int32 */
-            quantityPairs: null | number;
-        };
-        MergeCrossResponse: {
-            success: boolean;
-            obtained: components["schemas"]["ObtainedItemResponse"][];
-            inventory: components["schemas"]["InventoryResponse"];
-        };
-        MergeStonesRequest: {
-            /** Format: int64 */
-            stoneInventoryId: null | number;
-            /** Format: int32 */
-            quantityPairs: null | number;
-        };
         MissionBoardResponse: {
             available: components["schemas"]["MissionResponse"][];
             active: components["schemas"]["MissionResponse"][];
@@ -4055,12 +3958,6 @@ export interface components {
         };
         /** @enum {unknown} */
         NormalAttack: "Physical" | "Magic" | "Both";
-        ObtainedItemResponse: {
-            itemId: string;
-            name: string;
-            /** Format: int32 */
-            quantity: number;
-        };
         OfflineItemResponse: {
             itemId: string;
             name: string;

@@ -91,8 +91,6 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   socket: vi.fn(),
   unsocket: vi.fn(),
   drill: vi.fn(),
-  mergeStones: vi.fn(),
-  mergeCrossStones: vi.fn(),
   getRecipes: vi.fn().mockResolvedValue([]),
   getRefineStones: vi.fn().mockResolvedValue([]),
   getStoneRecipes: vi.fn().mockResolvedValue([]),

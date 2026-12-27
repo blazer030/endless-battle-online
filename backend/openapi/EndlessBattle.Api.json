@@ -995,64 +995,6 @@
         }
       }
     },
-    "/api/forge/merge-stones": {
-      "post": {
-        "tags": [
-          "Forge"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MergeStonesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ForgeResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/forge/merge-cross": {
-      "post": {
-        "tags": [
-          "Forge"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MergeCrossRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MergeCrossResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/forge/recipes": {
       "get": {
         "tags": [
@@ -6822,82 +6764,6 @@
           }
         }
       },
-      "MergeCrossRequest": {
-        "required": [
-          "firstInventoryId",
-          "secondInventoryId",
-          "quantityPairs"
-        ],
-        "type": "object",
-        "properties": {
-          "firstInventoryId": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "secondInventoryId": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "quantityPairs": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "MergeCrossResponse": {
-        "required": [
-          "success",
-          "obtained",
-          "inventory"
-        ],
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "obtained": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ObtainedItemResponse"
-            }
-          },
-          "inventory": {
-            "$ref": "#/components/schemas/InventoryResponse"
-          }
-        }
-      },
-      "MergeStonesRequest": {
-        "required": [
-          "stoneInventoryId",
-          "quantityPairs"
-        ],
-        "type": "object",
-        "properties": {
-          "stoneInventoryId": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "quantityPairs": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "MissionBoardResponse": {
         "required": [
           "available",
@@ -7513,26 +7379,6 @@
           "Magic",
           "Both"
         ]
-      },
-      "ObtainedItemResponse": {
-        "required": [
-          "itemId",
-          "name",
-          "quantity"
-        ],
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
       },
       "OfflineItemResponse": {
         "required": [

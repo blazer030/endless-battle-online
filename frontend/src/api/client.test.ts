@@ -18,7 +18,6 @@ import {
   plainResult,
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
-import { InventoryConverter } from "./inventoryData"
 import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 import { asApiDto, toApiJson } from "../test/apiDto"
 
@@ -106,8 +105,6 @@ const forgeBodyFor = (path: string): unknown => {
     return { successes: 1, attempts: 2, cost: 100, inventory: makeInventory() }
   if (path === "/api/forge/unsocket")
     return { success: true, recovered: false, inventory: makeInventory() }
-  if (path === "/api/forge/merge-cross")
-    return { success: true, obtained: [], inventory: makeInventory() }
   return { success: true, inventory: makeInventory() }
 }
 
@@ -446,8 +443,6 @@ test("forgeCalls_UseTheirEndpoints", async () => {
   await client.socket(7, 2, 31)
   await client.unsocket(7, 1)
   await client.drill(7)
-  await client.mergeStones(30, 3)
-  await client.mergeCrossStones(30, 32, 2)
   await client.getRecipes()
   await client.getRefineStones()
   await client.getStoneRecipes()
@@ -463,12 +458,6 @@ test("forgeCalls_UseTheirEndpoints", async () => {
     ["POST", "/api/forge/socket", { inventoryId: 7, hole: 2, stoneInventoryId: 31 }],
     ["POST", "/api/forge/unsocket", { inventoryId: 7, hole: 1 }],
     ["POST", "/api/forge/drill", { inventoryId: 7 }],
-    ["POST", "/api/forge/merge-stones", { stoneInventoryId: 30, quantityPairs: 3 }],
-    [
-      "POST",
-      "/api/forge/merge-cross",
-      { firstInventoryId: 30, secondInventoryId: 32, quantityPairs: 2 },
-    ],
     ["GET", "/api/forge/recipes", undefined],
     ["GET", "/api/forge/refine-stones", undefined],
     ["GET", "/api/forge/stone-recipes", undefined],
@@ -496,19 +485,6 @@ test("getRecipes_CarriesResultCategory", async () => {
   const [recipe] = await client.getRecipes()
 
   expect(recipe.resultCategory).toBe("Weapon")
-})
-
-test("mergeCrossStones_ReturnsObtained", async () => {
-  const obtained = [{ itemId: "test-vigor-refine-stone", name: "測試活力精鍊石 Lv1", quantity: 2 }]
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue(jsonResponse({ success: true, obtained, inventory: makeInventory() }))
-  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
-
-  const result = await client.mergeCrossStones(30, 32, 2)
-
-  expect(result.obtained).toEqual(obtained)
-  expect(result.inventory).toEqual(InventoryConverter.toVo(asApiDto(makeInventory())))
 })
 
 test("missionCalls_UseTheirEndpoints", async () => {

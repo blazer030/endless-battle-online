@@ -18,11 +18,6 @@ public sealed record ForgeResult(bool Success, InventoryView Inventory);
 // Recovered 為 false：沒擲中回收
 public sealed record UnsocketResult(bool Recovered, InventoryView Inventory);
 
-// Obtained：異類合成擲出的精鍊石，依道具合併計數、照內容順序
-public sealed record MergeCrossResult(IReadOnlyList<ObtainedItem> Obtained, InventoryView Inventory);
-
-public sealed record ObtainedItem(string ItemId, string Name, int Quantity);
-
 public sealed record SynthesisResult(int Successes, int Attempts, long Cost, InventoryView Inventory);
 
 // 精鍊與鑲嵌的對象可以在背包或裝備欄；石頭與道具必須在背包。
@@ -147,68 +142,6 @@ public sealed class ForgeService(
             return new ForgeResult(outcome.Success, await inventoryService.GetAsync(accountId, cancellationToken));
         }, cancellationToken);
 
-    // 同類合成（規則見 StoneMerge）：從同一格扣 2 × quantityPairs 顆，得 quantityPairs 顆同種類 +1 級；放不下就整筆拒絕（400 BAG_FULL）
-    public Task<ForgeResult> MergeStonesAsync(long accountId, long stoneInventoryId, int quantityPairs, CancellationToken cancellationToken) =>
-        unitOfWork.RunAsync(async cancellationToken =>
-        {
-            var character = await FindCharacterAsync(accountId, cancellationToken);
-            var state = await LoadAsync(character.Id, cancellationToken);
-            var stone = FindInBag(state, stoneInventoryId);
-            var stoneItem = content.GetItem(stone.ItemId);
-            Check(StoneMerge.Check(stoneItem, stone.Quantity, quantityPairs, FindRefineStone), "無法合成");
-            var next = StoneMerge.SameKindNext(stoneItem, stoneItem, FindRefineStone) ?? throw new InvalidOperationException("Check 已確認可合成");
-            var consumed = quantityPairs * StoneMerge.StonesPerPair;
-            var added = InventoryRules.TryAdd(
-                SameCategory(InventoryRules.AfterConsuming(state.Bag, stone, consumed), next), next, quantityPairs, character.BagExpansions);
-            if (added.Discarded > 0)
-            {
-                throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
-            }
-
-            await LockAsync(character, cancellationToken);
-            await ConsumeAsync(character.Id, stone, consumed, cancellationToken);
-            await ApplyAsync(character.Id, added, cancellationToken);
-            return new ForgeResult(true, await inventoryService.GetAsync(accountId, cancellationToken));
-        }, cancellationToken);
-
-    // 異類合成（規則見 StoneMerge）：兩格各扣 quantityPairs 顆，每組獨立擲出一顆低一級的其他種類精鍊石；
-    // 先擲完、算好放不放得下（放不下 400 BAG_FULL，什麼都不寫），再以版本鎖寫入角色、扣石頭、放結果
-    public Task<MergeCrossResult> MergeCrossKindAsync(
-        long accountId, long firstInventoryId, long secondInventoryId, int quantityPairs, CancellationToken cancellationToken) =>
-        unitOfWork.RunAsync(async cancellationToken =>
-        {
-            var character = await FindCharacterAsync(accountId, cancellationToken);
-            var state = await LoadAsync(character.Id, cancellationToken);
-            var first = FindInBag(state, firstInventoryId);
-            var second = FindInBag(state, secondInventoryId);
-            var firstItem = content.GetItem(first.ItemId);
-            var secondItem = content.GetItem(second.ItemId);
-            var refineStones = content.AllItems.Where(item => item.Refine is not null).ToList();
-            Check(StoneMerge.CheckCrossKind(firstItem, first.Quantity, secondItem, second.Quantity, quantityPairs, refineStones), "無法合成");
-
-            var random = randomFactory.Create();
-            var results = Enumerable.Range(0, quantityPairs)
-                .Select(_ => StoneMerge.CrossKindPrevious(firstItem, secondItem, refineStones, random))
-                .ToList();
-            var bag = InventoryRules.AfterConsuming(InventoryRules.AfterConsuming(state.Bag, first, quantityPairs), second, quantityPairs);
-            var added = InventoryRules.TryAddEach(SameCategory(bag, results[0]), results, character.BagExpansions);
-            if (added.Discarded > 0)
-            {
-                throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
-            }
-
-            await LockAsync(character, cancellationToken);
-            await ConsumeAsync(character.Id, first, quantityPairs, cancellationToken);
-            await ConsumeAsync(character.Id, second, quantityPairs, cancellationToken);
-            await ApplyAsync(character.Id, added, cancellationToken);
-            var obtained = results
-                .GroupBy(result => result.Id)
-                .OrderBy(group => refineStones.FindIndex(item => item.Id == group.Key))
-                .Select(group => new ObtainedItem(group.Key, group.First().Name, group.Count()))
-                .ToList();
-            return new MergeCrossResult(obtained, await inventoryService.GetAsync(accountId, cancellationToken));
-        }, cancellationToken);
-
     // 合成（規則見 Synthesis）：金錢與背包先以全部成功檢查。花費取決於擲骰結果，所以先擲（不寫入），
     // 再以版本鎖扣錢（只算成功的次數），然後扣材料、放成品；衝突時什麼都不寫
     public Task<SynthesisResult> SynthesizeAsync(long accountId, string recipeId, int attempts, CancellationToken cancellationToken) =>
@@ -239,9 +172,6 @@ public sealed class ForgeService(
 
             return new SynthesisResult(outcome.Successes, attempts, outcome.Cost, await inventoryService.GetAsync(accountId, cancellationToken));
         }, cancellationToken);
-
-    private ItemDefinition? FindRefineStone(int kind, int level) =>
-        content.AllItems.FirstOrDefault(item => item.Refine is { } refine && refine.Kind == kind && refine.Level == level);
 
     private async Task ApplyAsync(long characterId, AddResult added, CancellationToken cancellationToken)
     {

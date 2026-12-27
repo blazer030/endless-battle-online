@@ -92,7 +92,7 @@ export type RecipeResult = {
   } | null
 }
 
-// 精鍊石總覽的一顆；kind 相同、level 差 1 的兩種可以用同類合成升上去
+// 精鍊石總覽的一顆；kind 相同、level 差 1 的兩種有往上合的精鍊石配方
 export type RefineStoneSource = {
   readonly itemId: string
   readonly name: string
@@ -153,32 +153,6 @@ export class RecipeVo {
   }
 }
 
-// 異類合成擲出的精鍊石，依道具合併計數
-export type ObtainedItemVo = {
-  readonly itemId: string
-  readonly name: string
-  readonly quantity: number
-}
-
-type MergeCrossVoParams = {
-  obtained: readonly ObtainedItemVo[]
-  inventory: InventoryVo
-}
-
-export class MergeCrossVo {
-  readonly obtained: readonly ObtainedItemVo[]
-  readonly inventory: InventoryVo
-
-  private constructor(params: MergeCrossVoParams) {
-    this.obtained = params.obtained
-    this.inventory = params.inventory
-  }
-
-  static create(params: MergeCrossVoParams): MergeCrossVo {
-    return new MergeCrossVo(params)
-  }
-}
-
 type SynthesisVoParams = {
   successes: number
   attempts: number
@@ -204,7 +178,7 @@ export class SynthesisVo {
   }
 }
 
-// 與後端 Socket／StoneMerge／Synthesis 的常數一致
+// 與後端 Socket 的常數與精鍊石的最高等級一致
 export const MaxHoles = 4
 export const DrillSuccessPercent = 8
 export const MaxRefineStoneLevel = 10

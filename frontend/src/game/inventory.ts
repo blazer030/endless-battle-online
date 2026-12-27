@@ -492,7 +492,6 @@ const toolNames: Record<string, string> = {
 const fixedReasonTexts: Record<string, string> = {
   ALREADY_EQUIPPED: "這件道具已經裝備中",
   AT_REFINE_MAX: "已達精鍊上限",
-  CANNOT_MERGE: "這種精鍊石無法再合成",
   DUPLICATE_STONE: "同一件裝備不能鑲嵌同種魔石",
   HOLE_EMPTY: "這個孔沒有魔石",
   HOLE_OCCUPIED: "這個孔已經鑲嵌了魔石",

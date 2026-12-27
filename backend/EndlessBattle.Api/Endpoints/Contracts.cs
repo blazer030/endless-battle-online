@@ -704,17 +704,8 @@ public sealed record UnsocketRequest(long? InventoryId, int? Hole);
 
 public sealed record DrillRequest(long? InventoryId);
 
-public sealed record MergeStonesRequest(long? StoneInventoryId, int? QuantityPairs);
-
-public sealed record MergeCrossRequest(long? FirstInventoryId, long? SecondInventoryId, int? QuantityPairs);
-
-// Success：精鍊、打洞為擲骰結果；鑲嵌、合成成功才會回 200，一律為 true
+// Success：精鍊、打洞為擲骰結果；鑲嵌成功才會回 200，一律為 true
 public sealed record ForgeResponse(bool Success, InventoryResponse Inventory);
-
-// 異類合成：Obtained 是擲出的精鍊石，依道具合併計數、照內容順序；Success 一律為 true
-public sealed record MergeCrossResponse(bool Success, IReadOnlyList<ObtainedItemResponse> Obtained, InventoryResponse Inventory);
-
-public sealed record ObtainedItemResponse(string ItemId, string Name, int Quantity);
 
 // 使用道具得到的道具：Category 是背包分類（前端找內容圖與佔位圖用）
 public sealed record GrantedItemResponse(string ItemId, string Name, ItemCategory Category, int Quantity);

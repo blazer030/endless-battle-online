@@ -53,7 +53,6 @@ public static partial class ErrorCodes
     public const string AtRefineMax = "AT_REFINE_MAX";
     public const string NotRefineStone = "NOT_REFINE_STONE";
     public const string WrongStoneLevel = "WRONG_STONE_LEVEL";
-    public const string CannotMerge = "CANNOT_MERGE";
     public const string MaxHoles = "MAX_HOLES";
     public const string HoleOutOfRange = "HOLE_OUT_OF_RANGE";
     public const string HoleOccupied = "HOLE_OCCUPIED";

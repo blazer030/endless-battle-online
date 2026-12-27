@@ -6,7 +6,7 @@
 //   蛋的掉落機率在 world.json
 // 成長：ExperienceCurve、LevelUp、ProficiencyRules、MasterySkill、SkillLearning、EquipmentRules、RebirthRules；
 //   轉職需要的熟練度在 jobs.json
-// 鍛造：Refine、Socket、ForgeTools、StoneMerge、RefineStoneRecipes、Synthesis；配方的費用在 JsonGameContent
+// 鍛造：Refine、Socket、ForgeTools、RefineStoneRecipes、Synthesis；配方的費用在 JsonGameContent
 import { buffLabel } from "./buffs"
 import { formatNumber, formatSigned } from "./format"
 import type { GuideArea, InfoGuideVo } from "./infoGuide"
