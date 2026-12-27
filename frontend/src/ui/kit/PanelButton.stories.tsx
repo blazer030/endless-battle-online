@@ -26,3 +26,14 @@ export const Kinds: StoryObj<typeof meta> = {
     </div>
   ),
 }
+
+export const Large: StoryObj<typeof meta> = {
+  name: "大尺寸（一般、停用）",
+  args: { kind: "primary", size: "large", children: "確認" },
+  render: (args) => (
+    <div className="grid w-[150px] gap-[8px]">
+      <PanelButton {...args} />
+      <PanelButton {...args} disabled />
+    </div>
+  ),
+}

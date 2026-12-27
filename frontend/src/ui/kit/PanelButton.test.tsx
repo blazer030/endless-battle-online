@@ -25,3 +25,18 @@ test("PanelButton_Pressed_CallsItsActionOnceUnlessDisabled", async () => {
   expect(button).toBeDisabled()
   expect(onClick).toHaveBeenCalledTimes(1)
 })
+
+test("PanelButton_LargeAndDisabled_CallsNothing", async () => {
+  const onClick = vi.fn()
+  render(
+    <PanelButton kind="primary" size="large" disabled onClick={onClick}>
+      確認
+    </PanelButton>,
+  )
+  const button = screen.getByRole("button", { name: "確認" })
+
+  await userEvent.click(button)
+
+  expect(button).toBeDisabled()
+  expect(onClick).not.toHaveBeenCalled()
+})
