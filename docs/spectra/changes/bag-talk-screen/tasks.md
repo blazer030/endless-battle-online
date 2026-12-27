@@ -47,6 +47,8 @@
 
 變更紀錄（2026-12-28）：原本的 6.9「孵蛋卡」還沒開始做就被設計定案取代，改成上面的 6.9～6.11；6.7 已完成的開箱卡片由 6.10 改成新的呈現，6.7 的紀錄保留。
 
+- [ ] 6.12 [after: 6.11] 傳說的標籤（bag-screen「Hatching an egg」的「A legendary pet」；design 尺寸表的「傳說標籤」）：孵出 `Legendary` 的寵物時名牌在名字後放「傳說」標籤、不放「稀有」；`Rare` 照舊。`StatusTag` 多一種傳說的樣式（漸層底、深色字、外圈光，數值照 design），Storybook 補上。先把該 Scenario 寫成失敗的測試，再實作；樣式不寫測試。
+
 ## 7. 換上新畫面與清理
 
 - [x] 7.1 [after: 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.11] 換上新畫面：`GameScreen.tsx` 改用新的背包畫面（props 不變）；把 `BagScreen.test.tsx`、`BagBatchSale.test.tsx`、`BagInactiveConfirm.test.tsx`、`BagInactiveMarks.test.tsx` 的每一條對到新畫面的測試，沒有對應的在 commit 訊息或回報裡列出並說明原因（例如紙娃娃、分頁的 ▲▼、「全部」鈕已經拿掉）；`GameScreen.test.tsx` 等經過背包的測試跟著改。驗證：`cd frontend && pnpm check` exit code 0，且對照清單交給主 session。
