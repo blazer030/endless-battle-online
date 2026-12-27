@@ -35,15 +35,11 @@ public sealed record InfoMonsterSkillView(string Id, string Name, int Rate, int 
 // 資訊頁怪物分頁的全部資料，不用登入；數字都照遊戲遇到時的規則（Domain）算好
 public sealed partial class InfoMonsterService(IGameContent content)
 {
-    // 還沒重做完、不公開的大區；做完就從這裡拿掉
-    private static readonly HashSet<string> UnpublishedAreaIds = ["restricted"];
-
     public InfoMonstersView GetAll()
     {
-        var areas = content.AllAreas.Where(area => !UnpublishedAreaIds.Contains(area.Id)).ToList();
-        var places = areas.SelectMany(area => area.PlaceIds.Select(placeId => (Area: area, Place: content.GetPlace(placeId)))).ToList();
+        var places = InfoWorld.PublicPlaces(content);
         return new(
-            areas,
+            InfoWorld.PublicAreas(content),
             [.. places.Select(entry => ToView(entry.Area, entry.Place))],
             [.. places.SelectMany(entry => MonstersOf(entry.Area, entry.Place)).DistinctBy(monster => monster.Monster.Id)]);
     }
@@ -53,8 +49,7 @@ public sealed partial class InfoMonsterService(IGameContent content)
 
     // 同地點照 id 的數字；id 沒有數字的照內容順序排在後面
     private IEnumerable<InfoMonsterView> MonstersOf(AreaDefinition area, PlaceDefinition place) =>
-        content.EncountersOf(place.Id)
-            .Where(encounter => encounter.Row.PlaceId == place.Id)
+        InfoWorld.EncountersIn(content, place)
             .GroupBy(encounter => encounter.Monster.Id)
             .OrderBy(rows => int.TryParse(TrailingNumber().Match(rows.Key).Value, out var number) ? number : int.MaxValue)
             .Select(rows => ToView(area, place, rows.First().Monster, [.. rows.Select(encounter => encounter.Row)]));
@@ -92,7 +87,7 @@ public sealed partial class InfoMonsterService(IGameContent content)
         return met.Count == place.SubPlaces.Count ? [] : [.. met.Select(subPlace => subPlace.Name)];
     }
 
-    private InfoDropView ToView(DropEntry drop) => new(drop, content.GetItem(drop.ItemId).Name, Math.Max(1, DropRoller.Denominator(drop)));
+    private InfoDropView ToView(DropEntry drop) => new(drop, content.GetItem(drop.ItemId).Name, InfoWorld.DenominatorOf(drop));
 
     private static IReadOnlyList<InfoStarLevelsView> StarLevels(AreaDefinition area, int minimum, int maximum) =>
         [.. area.Stars.Select((star, index) => new InfoStarLevelsView(index + 1, minimum + star.LevelBonus, maximum + star.LevelBonus))];

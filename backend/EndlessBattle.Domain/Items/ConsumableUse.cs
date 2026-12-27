@@ -59,7 +59,7 @@ public static class ConsumableUse
                 BaseMaxHealthPoints = character.BaseMaxHealthPoints + item.Bonus.MaxHealthPoints,
             }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
-            ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
+            ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item, random)]),
             ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggEncounters, now, random), 0),
             ConsumableKind.ExperienceCapsule => GainExperience(context, item.Amount, random),
             ConsumableKind.Elixir when item.Elixir is { } elixir => new UseOutcome(character, [], null, 0, Buffs.Start(item.Id, elixir, now)),
@@ -67,13 +67,21 @@ public static class ConsumableUse
         };
     }
 
+    // 這個寶箱開不開得出這件道具：魔石寶箱開出 BoxClass ≥ 1 的魔石，精鍊寶盒開出等級等於 Amount 的精鍊石；其他道具開不出東西
+    public static bool Gives(ItemDefinition box, ItemDefinition item) => box.Consumable switch
+    {
+        ConsumableKind.StoneBox => item.Stone is { BoxClass: >= 1 },
+        ConsumableKind.RefineBox => item.Refine?.Level == box.Amount,
+        _ => false,
+    };
+
     // 魔石寶箱開箱前的檢查（擲骰前呼叫，拒絕時不揭露結果）：寶箱能開出的魔石（BoxClass ≥ 1，等級 3 的候選池涵蓋等級 1、2）中，
     // 疊不上既有同種、數量未滿 StackLimit 的種類數 N；開出的魔石互不重複、各 1 顆，最壞情況需要 min(開出數量, N) 個新格子。
     // stoneBag 是背包裡魔石分類的道具
     public static bool StoneBoxFits(UseContext context, ItemDefinition box, IReadOnlyList<InventoryEntry> stoneBag)
     {
         var needsNewSlot = context.AllItems
-            .Where(item => item.Stone is { BoxClass: >= 1 })
+            .Where(item => Gives(box, item))
             .Count(stone => !stoneBag.Any(entry => entry.ItemId == stone.Id && !entry.IsEnhanced() && entry.Quantity < InventoryRules.StackLimit));
         var freeSlots = InventoryRules.Capacity(ItemCategory.Stone, context.Character.BagExpansions) - stoneBag.Count;
         return Math.Min(box.Amount, needsNewSlot) <= freeSlots;
@@ -100,9 +108,9 @@ public static class ConsumableUse
         return drawn;
     }
 
-    private static string OpenRefineBox(IReadOnlyList<ItemDefinition> items, int level, IRandomSource random)
+    private static string OpenRefineBox(IReadOnlyList<ItemDefinition> items, ItemDefinition box, IRandomSource random)
     {
-        var candidates = items.Where(item => item.Refine?.Level == level).ToList();
+        var candidates = items.Where(item => Gives(box, item)).ToList();
         return candidates[random.NextInt(candidates.Count)].Id;
     }
 

@@ -46,12 +46,10 @@ public sealed class ItemSourceFinder(
 
     private string? HonourExchangeOf(string itemId) => honourShop.FirstOrDefault(exchange => exchange.ItemId == itemId)?.Id;
 
-    private IReadOnlyList<RefineBoxSource> BoxesOf(ItemDefinition item) => item.Refine is not { } refine
-        ? []
-        : refineBoxes
-            .Where(box => box.Amount == refine.Level)
-            .Select(box => new RefineBoxSource(box, HonourExchangeOf(box.Id)))
-            .ToList();
+    private IReadOnlyList<RefineBoxSource> BoxesOf(ItemDefinition item) => refineBoxes
+        .Where(box => ConsumableUse.Gives(box, item))
+        .Select(box => new RefineBoxSource(box, HonourExchangeOf(box.Id)))
+        .ToList();
 
     // OrderBy 是穩定排序：下限相同時維持內容順序
     private IReadOnlyList<DropPlace> DropsOf(string itemId)
