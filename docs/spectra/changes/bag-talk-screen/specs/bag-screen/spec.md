@@ -135,7 +135,7 @@ The card SHALL show, from top to bottom, these blocks, each only when it has con
 
 1. the picture with its holes, the name with `+N`, and the category, followed by `・裝備中` for a worn item and by `・持有 N` for non-equipment;
 2. `能力`, for equipment: one line for every stat that the item or the item worn in the same slot has, with the stat's name, the item's signed value and the difference against the worn item (`▲N`, `▼N` or `—`, N with thousands separators); an empty slot counts as 0, a worn item whose `active` is false counts as no bonus, and the card of a worn item SHALL show no differences;
-3. `裝備條件`, for equipment with requirements: one line per requirement with its name and value, the job first as `職業` followed by the job's name (never its id), a requirement the character would not meet with the item worn in the error colour;
+3. `裝備條件`, for equipment with requirements: one line per requirement with its name and value, the job first as `職業` followed by the job's name (never its id; for a job other than the character's own the name comes from the game's job list, read in the background only when the inventory holds such an item, and `—` stands in until it is known), a requirement the character would not meet with the item worn in the error colour;
 4. `換上之後` for equipment in the bag and `拿下來之後` for worn equipment: one line for every stat of the stats block that the change would alter, with the stat's name, its value after the change with thousands separators, and `▲` when it rises or `▼` when it falls, in the order 力量, 智力, 敏捷, 精神, HP 上限, SP 上限, 物理傷害, 魔法傷害, 物理護甲, 魔法護甲, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 命中, 迴避, 魔法抵抗, 異常狀態抵抗. The values SHALL be computed with the same rules as the stats block after recomputing which worn items are active once the item is placed in its slot or removed (the `job-bonuses` capability), so that an item which becomes inactive or active again because of the change is reflected. The block SHALL NOT be shown when the item cannot be equipped, when no value would change, or for the supply slot;
 5. `附帶技能`, for a weapon with a skill: the skill's name, level and activation rate;
 6. `鑲嵌`, for equipment with holes: one row per hole with the stone's picture, name and bonus, or `空孔`;
@@ -284,7 +284,9 @@ A card opened from a pick list SHALL offer the same options without `賣出`. Eq
 
 ### Requirement: Question before equipment becomes inactive
 
-When pressing `裝備` or `卸下` on an item card would make other equipment newly inactive (as "Confirmation before equipment becomes inactive" of the `action-feedback` capability defines the list), the bag screen SHALL NOT send the request and SHALL NOT show the shared confirmation popup. It SHALL replace the item card with a question: the warning result `有裝備會失效`, the line `換上的話，／我就用不了這些了。` for equipping or `拿下來的話，／我就用不了這些了。` for unequipping, a card with one row per newly inactive item in the order 武器, 頭部, 身體, 手部, 腳部, 飾品 — its picture covered by the inactive red, its name with ` +N` when refined, and its slot's name — and the options `裝備` (primary) or `卸下` (danger) and `取消`. `取消` SHALL show the item card again and send nothing. The first option SHALL send the request exactly as when no question is needed; no further question or text about inactive equipment SHALL follow. When the list is empty the request SHALL be sent directly.
+When pressing `裝備` or `卸下` on an item card would make other equipment newly inactive (as "Confirmation before equipment becomes inactive" of the `action-feedback` capability defines the list), the bag screen SHALL NOT send the request and SHALL NOT show the shared confirmation popup. It SHALL replace the item card with a question: the warning result `有裝備會失效`, the line `換上的話，／我就用不了這些了。` for equipping or `拿下來的話，／我就用不了這些了。` for unequipping, a card with one row per newly inactive item in the order 武器, 頭部, 身體, 手部, 腳部, 飾品 — its picture covered by the inactive red, its name with ` +N` when refined, and its slot's name — and the options `裝備` (primary) or `卸下` (danger) and `取消`. `取消` SHALL show the item card again and send nothing. The first option SHALL send the request exactly as when no question is needed; no further question or text about inactive equipment SHALL follow. When the list is empty the request SHALL be sent directly. The question SHALL NOT be answered by the press that opened it: a confirmation within 0.5 seconds of the question appearing SHALL be ignored (the question stays and nothing is sent), and holding Enter on a button SHALL count as one press. `取消` is not delayed.
+
+Whether an action would make equipment newly inactive SHALL be judged with the character as read after the player's last action. While that read is still under way the bag screen SHALL wait for it (shown as an action in progress); when it fails the screen SHALL read the character once more, and when that also fails it SHALL send nothing and the character SHALL speak the failure `連線失敗`, returning to the item card when dismissed.
 
 #### Scenario: Equipping that makes another item inactive asks first
 
@@ -315,6 +317,18 @@ When pressing `裝備` or `卸下` on an item card would make other equipment ne
 - **GIVEN** boots that are already inactive and a helmet whose removal changes no other item
 - **WHEN** the player presses `卸下` on the helmet's card
 - **THEN** the request is sent without a question
+
+#### Scenario: A second press right after the question appears
+
+- **GIVEN** the question `有裝備會失效` appeared 0.2 seconds ago after the player pressed `卸下`
+- **WHEN** the player presses the option `卸下` in the same place
+- **THEN** no request is sent and the question stays; pressing it again 0.5 seconds or more after the question appeared sends the request once
+
+#### Scenario: The character is still being read
+
+- **GIVEN** the player has just used an item that raises agility and the character has not been read again yet
+- **WHEN** the player presses `卸下` on a ring whose removal makes boots inactive only with the new values
+- **THEN** the screen waits for the character, then decides with the values it read; when the character cannot be read twice in a row nothing is sent and the failure `連線失敗` is spoken
 
 ### Requirement: Action results
 
