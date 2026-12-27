@@ -229,6 +229,44 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.Equal([1, 2], refine["statusResistance"]!.AsArray().Select(value => (int)value!));
     }
 
+    // 規格 content-draft「The kind survives a round trip」：有種類的照原樣、沒有種類的不寫這個鍵
+    [Theory]
+    [InlineData("test-magic-armor-stone", "magicArmor")]
+    [InlineData("test-stone", null)]
+    public async Task AdminItem_StoneKindRoundTrips(string id, string? kind)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllTextAsync(Path.Combine(directories.Official, "items.json"), CancellationToken);
+        var item = await client.GetFromJsonAsync<JsonObject>($"/admin/content/items/{id}", CancellationToken);
+        Assert.Equal(kind, (string?)item!["stone"]!["kind"]);
+        Assert.Equal(kind is not null, item["stone"]!.AsObject().ContainsKey("kind"));
+
+        var response = await client.PutAsJsonAsync($"/admin/content/items/{id}", item, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A draft that breaks the kind is refused」
+    [Fact]
+    public async Task AdminItem_RefusesAStoneThatBreaksItsKind()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-magic-armor-stone", CancellationToken);
+        item!["stone"]!["kind"] = "strength";
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-magic-armor-stone", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("stone.kind", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格「A negative rating is refused」：加成的命中 −5 不寫草稿，回報 bonus.hit
     [Fact]
     public async Task AdminItem_RefusesANegativeRating()

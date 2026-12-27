@@ -103,7 +103,22 @@ export type ItemRefineVo = {
   readonly ranges: Readonly<Partial<Record<ItemRefineKey, ItemRangeVo>>>
 }
 
+// 魔石種類就是它加的那一項能力
+export const stoneKinds = [
+  "strength",
+  "intelligence",
+  "agility",
+  "spirit",
+  "physicalAttack",
+  "magicAttack",
+  "physicalArmor",
+  "magicArmor",
+  "maxHealthPoints",
+] as const satisfies readonly ItemStatKey[]
+export type StoneKind = (typeof stoneKinds)[number]
+
 export type ItemStoneVo = {
+  readonly kind: StoneKind | null
   readonly random: boolean
   readonly fixed: ItemStatsVo | null
   readonly minimum: ItemStatsVo | null

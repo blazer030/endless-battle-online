@@ -132,7 +132,7 @@ public sealed class PetService(
         var now = clock.UtcNow;
         var job = content.GetJob(character.JobId);
         var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
-        var bonus = EquipmentBonusCalculator.Sum(character, job, levelBonuses, await equipment.GetAsync(character.Id, cancellationToken), content.GetItem);
+        var bonus = EquipmentBonusCalculator.Sum(character, job, levelBonuses, await equipment.GetAsync(character.Id, cancellationToken), content.FindItem);
         var hero = CombatBridge.ToCombatant(character, job, levelBonuses, bonus);
         var views = (await pets.ListAsync(character.Id, cancellationToken))
             .Select(pet =>

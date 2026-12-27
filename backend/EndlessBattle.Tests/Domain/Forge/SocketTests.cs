@@ -4,7 +4,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Forge;
 
-// 孔位從 1 起算；魔石種類 = 魔石的道具 id
+// 孔位從 1 起算
 public class SocketTests
 {
     private static readonly ItemDefinition Sword = TestItems.Equipment("sword", holes: 2);
@@ -14,6 +14,17 @@ public class SocketTests
     private static ItemDefinition FixedStone(string id, StatBonus bonus) =>
         TestItems.Item(id, ItemCategory.Stone) with { Stone = new StoneSpec(false, bonus, null, null) };
 
+    private static ItemDefinition KindStone(string id, string kind) =>
+        TestItems.Item(id, ItemCategory.Stone) with { Stone = new StoneSpec(false, StatBonus.Zero, null, null) { Kind = kind } };
+
+    private static ItemDefinition? FindStone(string id) => id switch
+    {
+        "attack-stone" => Attack,
+        "guard-stone" => Guard,
+        "attack-1" => KindStone(id, "physicalAttack"),
+        _ => null,
+    };
+
     private static InventoryEntry Equipment(int holes = 2, params SocketedStone[] sockets) =>
         TestItems.Entry(1, "sword") with { Holes = holes, Sockets = sockets };
 
@@ -22,9 +33,48 @@ public class SocketTests
     {
         var equipment = Equipment(2, new SocketedStone(1, "attack-stone", Attack.Stone!.Fixed));
 
-        Assert.Equal(["DUPLICATE_STONE"], Socket.CheckInsert(equipment, Sword, 2, Attack));
-        Assert.Empty(Socket.CheckInsert(equipment, Sword, 2, Guard));
-        Assert.Throws<InvalidOperationException>(() => Socket.Insert(equipment, 2, Attack, new ScriptedRandom(0.0)));
+        Assert.Equal(["DUPLICATE_STONE"], Socket.CheckInsert(equipment, Sword, 2, Attack, FindStone));
+        Assert.Empty(Socket.CheckInsert(equipment, Sword, 2, Guard, FindStone));
+        Assert.Throws<InvalidOperationException>(() => Socket.Insert(equipment, 2, Attack, FindStone, new ScriptedRandom(0.0)));
+    }
+
+    // 規格 forge「Another level of the same kind is rejected」：等級、道具 id 都不同，種類一樣就算重複
+    [Fact]
+    public void Another_level_of_the_same_kind_is_rejected()
+    {
+        var equipment = Equipment(2, new SocketedStone(1, "attack-1", StatBonus.Zero with { Attack = 10 }));
+
+        Assert.Equal(["DUPLICATE_STONE"], Socket.CheckInsert(equipment, Sword, 2, KindStone("attack-3", "physicalAttack"), FindStone));
+        Assert.Throws<InvalidOperationException>(() => Socket.Insert(equipment, 2, KindStone("attack-3", "physicalAttack"), FindStone, new ScriptedRandom(0.0)));
+    }
+
+    // 規格 forge「Stones of different kinds share an item」
+    [Fact]
+    public void Stones_of_different_kinds_share_an_item()
+    {
+        var equipment = Equipment(2, new SocketedStone(1, "attack-1", StatBonus.Zero with { Attack = 10 }));
+
+        Assert.Empty(Socket.CheckInsert(equipment, Sword, 2, KindStone("strength-1", "strength"), FindStone));
+    }
+
+    // 規格 forge「Stones without a kind are compared by item」；跟有種類的也不算重複
+    [Fact]
+    public void Stones_without_a_kind_are_compared_by_item()
+    {
+        var equipment = Equipment(3, new SocketedStone(1, "attack-stone", Attack.Stone!.Fixed), new SocketedStone(2, "attack-1", StatBonus.Zero with { Attack = 10 }));
+        var sword = TestItems.Equipment("sword", holes: 3);
+
+        Assert.Empty(Socket.CheckInsert(equipment, sword, 3, Guard, FindStone));
+        Assert.Equal(["DUPLICATE_STONE"], Socket.CheckInsert(equipment, sword, 3, Attack, FindStone));
+    }
+
+    // 內容裡已經沒有的魔石不擋別的魔石
+    [Fact]
+    public void A_socketed_stone_missing_from_the_content_blocks_nothing()
+    {
+        var equipment = Equipment(2, new SocketedStone(1, "gone", StatBonus.Zero with { Attack = 10 }));
+
+        Assert.Empty(Socket.CheckInsert(equipment, Sword, 2, KindStone("attack-3", "physicalAttack"), FindStone));
     }
 
     // 孔位必須在 1～裝備自己的孔數之間且是空的
@@ -33,11 +83,11 @@ public class SocketTests
     {
         var equipment = Equipment(2, new SocketedStone(1, "guard-stone", Guard.Stone!.Fixed));
 
-        Assert.Equal(["NOT_EQUIPMENT"], Socket.CheckInsert(equipment, TestItems.Item("ore", ItemCategory.Material), 2, Attack));
-        Assert.Equal(["NOT_STONE"], Socket.CheckInsert(equipment, Sword, 2, TestItems.Item("ore", ItemCategory.Material)));
-        Assert.Equal(["HOLE_OUT_OF_RANGE"], Socket.CheckInsert(equipment, Sword, 0, Attack));
-        Assert.Equal(["HOLE_OUT_OF_RANGE"], Socket.CheckInsert(equipment, Sword, 3, Attack));
-        Assert.Equal(["HOLE_OCCUPIED"], Socket.CheckInsert(equipment, Sword, 1, Attack));
+        Assert.Equal(["NOT_EQUIPMENT"], Socket.CheckInsert(equipment, TestItems.Item("ore", ItemCategory.Material), 2, Attack, FindStone));
+        Assert.Equal(["NOT_STONE"], Socket.CheckInsert(equipment, Sword, 2, TestItems.Item("ore", ItemCategory.Material), FindStone));
+        Assert.Equal(["HOLE_OUT_OF_RANGE"], Socket.CheckInsert(equipment, Sword, 0, Attack, FindStone));
+        Assert.Equal(["HOLE_OUT_OF_RANGE"], Socket.CheckInsert(equipment, Sword, 3, Attack, FindStone));
+        Assert.Equal(["HOLE_OCCUPIED"], Socket.CheckInsert(equipment, Sword, 1, Attack, FindStone));
     }
 
     // 隨機魔石在鑲嵌當下依力量、智力、敏捷、精神、物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限的順序各擲一次 rand(min, max)，
@@ -57,7 +107,7 @@ public class SocketTests
         double[] zeros = [0.0, 0.0, 0.0, 0.0];
         var random = new ScriptedRandom(0.0, [.. zeros, 0.65, 0.25, 0.0, 0.0, 20.5 / 41]);
 
-        var outcome = Socket.Insert(equipment, 2, chaos, random);
+        var outcome = Socket.Insert(equipment, 2, chaos, FindStone, random);
 
         var rolled = StatBonus.Zero with { Attack = 7, MagicAttack = 3, MaxHealthPoints = 30 };
         Assert.Equal(new SocketedStone(2, "chaos-stone", rolled), outcome.Socket);
@@ -71,7 +121,7 @@ public class SocketTests
     {
         var random = new ScriptedRandom(0.0);
 
-        var outcome = Socket.Insert(Equipment(), 1, Attack, random);
+        var outcome = Socket.Insert(Equipment(), 1, Attack, FindStone, random);
 
         Assert.Equal(new SocketedStone(1, "attack-stone", StatBonus.Zero with { Attack = 5 }), outcome.Socket);
         Assert.Equal(0, random.Consumed);

@@ -238,6 +238,7 @@ describe("resultDetails", () => {
 
   it("魔石寫鑲嵌效果，跟背包詳情同一套", () => {
     const stone = {
+      kind: null,
       random: true,
       fixed: emptyBonus,
       minimum: { ...emptyBonus, attack: 2 },

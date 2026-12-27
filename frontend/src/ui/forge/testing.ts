@@ -83,21 +83,54 @@ export const oakStaff = makeItem({
   name: "橡木杖",
   holes: 3,
   sockets: [
-    { hole: 1, stoneId: "item-801", stoneName: "傷害魔石", rolled: bonusOf({ attack: 12 }) },
+    {
+      hole: 1,
+      stoneId: "item-801",
+      stoneName: "傷害魔石",
+      kind: null,
+      rolled: bonusOf({ attack: 12 }),
+    },
   ],
   contentOrder: 60,
 })
-const magicStone = (inventoryId: number, itemId: string, name: string, fixed: StatBonus) =>
+const magicStone = (
+  inventoryId: number,
+  itemId: string,
+  name: string,
+  fixed: StatBonus,
+  kind: string | null = null,
+) =>
   makeItem({
     inventoryId,
     itemId,
     name,
     category: "Stone",
     refineMax: 0,
-    stone: { random: false, fixed, minimum: null, maximum: null },
+    stone: { kind, random: false, fixed, minimum: null, maximum: null },
     contentOrder: 800 + inventoryId,
   })
 export const damageStone = magicStone(40, "item-801", "傷害魔石", bonusOf({ attack: 12 }))
+export const attackStoneLevel1 = magicStone(
+  42,
+  "item-811",
+  "物理攻擊魔石LV1",
+  bonusOf({ attack: 10 }),
+  "physicalAttack",
+)
+export const attackStoneLevel3 = magicStone(
+  43,
+  "item-813",
+  "物理攻擊魔石LV3",
+  bonusOf({ attack: 50 }),
+  "physicalAttack",
+)
+export const lifeStone = magicStone(
+  44,
+  "item-821",
+  "生命魔石LV1",
+  bonusOf({ maxHealthPoints: 300 }),
+  "maxHealthPoints",
+)
 export const spiritStone = magicStone(41, "item-802", "精神魔石", bonusOf({ spirit: 30 }))
 const tool = (inventoryId: number, itemId: string, name: string, quantity: number) =>
   makeItem({ inventoryId, itemId, name, category: "Material", quantity, refineMax: 0 })

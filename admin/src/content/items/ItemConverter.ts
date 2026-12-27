@@ -16,6 +16,7 @@ import {
   itemRequirementKeys,
   itemStatKeys,
   ItemVo,
+  stoneKinds,
   usesAmount,
   type ConsumableKind,
   type ItemCategory,
@@ -77,6 +78,7 @@ const parseStone = (value: unknown, path: string): ItemStoneVo | null => {
   }
   const stone = parseObject(value, path)
   return {
+    kind: isPresent(stone.kind) ? parseOneOf(stone.kind, `${path}.kind`, stoneKinds) : null,
     random: parseBoolean(stone.random, `${path}.random`),
     fixed: parseStats(stone.fixed, `${path}.fixed`),
     minimum: parseStats(stone.minimum, `${path}.minimum`),
@@ -190,7 +192,7 @@ export const ItemConverter = {
         random: vo.stone.random,
         ...(vo.stone.random
           ? { minimum: statsToDto(vo.stone.minimum), maximum: statsToDto(vo.stone.maximum) }
-          : { fixed: statsToDto(vo.stone.fixed) }),
+          : { fixed: statsToDto(vo.stone.fixed), kind: vo.stone.kind ?? undefined }),
         boxClass: vo.stone.boxClass ?? undefined,
       }
     }

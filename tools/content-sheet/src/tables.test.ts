@@ -105,6 +105,21 @@ describe("whole content folder", () => {
     expect(rowWhere(items, "id", "egg-2")[column(items, "eggPlaceId")]).toBe(2)
   })
 
+  // 規格 content-draft「The content sheet carries the kind」：有種類的照原樣、沒有種類的不寫出
+  test("FromTables_KeepsTheKindOfEveryStone", () => {
+    const tables = toTables(sampleContent)
+    const items = tableOf(tables, "items")
+    expect(rowWhere(items, "id", "gem-armor")[column(items, "stone.kind")]).toBe("physicalArmor")
+
+    for (const current of [sampleContent, new Map() as ContentFiles]) {
+      const after = JSON.parse(fromTables(tables, current).get("items.json") ?? "")
+      const stoneOf = (id: string) =>
+        after.items.find((item: { id: string }) => item.id === id).stone
+      expect(stoneOf("gem-armor").kind).toBe("physicalArmor")
+      expect(stoneOf("gem-plain")).not.toHaveProperty("kind")
+    }
+  })
+
   // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
   test("FromTables_ChangedCombatWeightRewritesOnlyThatJob", () => {
     const tables = toTables(sampleContent)

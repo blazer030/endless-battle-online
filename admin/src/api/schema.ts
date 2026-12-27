@@ -1996,6 +1996,7 @@ export interface components {
             fixed?: null | components["schemas"]["ItemStatsRecord"];
             minimum?: null | components["schemas"]["ItemStatsRecord"];
             maximum?: null | components["schemas"]["ItemStatsRecord"];
+            kind?: null | string;
             /** Format: int32 */
             boxClass?: null | number;
         };

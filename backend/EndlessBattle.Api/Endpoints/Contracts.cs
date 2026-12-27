@@ -604,12 +604,13 @@ public sealed record WeaponSkillResponse(string SkillId, string Name, int Level,
 
 public sealed record ItemElixirResponse(BuffKind Kind, double Multiplier, int Seconds);
 
-// Minimum、Maximum 只有隨機魔石有值
-public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum)
+// Kind 是魔石種類（九個能力名之一），沒有種類的為 null；Minimum、Maximum 只有隨機魔石有值
+public sealed record ItemStoneResponse(string? Kind, bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum)
 {
     internal static ItemStoneResponse? From(StoneSpec? stone) => stone is null
         ? null
         : new ItemStoneResponse(
+            stone.Kind,
             stone.Random,
             StatBonusResponse.From(stone.Fixed),
             stone.Min is { } minimum ? StatBonusResponse.From(minimum) : null,
@@ -645,7 +646,8 @@ public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum)
         .ToList();
 }
 
-public sealed record SocketResponse(int Hole, string StoneId, string StoneName, StatBonusResponse Rolled);
+// Kind 是魔石種類（九個能力名之一），沒有種類的魔石為 null；Rolled 是這顆現在加多少，固定魔石照內容
+public sealed record SocketResponse(int Hole, string StoneId, string StoneName, string? Kind, StatBonusResponse Rolled);
 
 // Quantity 只用於補給品，省略時整格裝上
 public sealed record EquipRequest(long? InventoryId, int? Quantity);

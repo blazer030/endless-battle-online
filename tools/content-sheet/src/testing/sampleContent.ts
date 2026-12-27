@@ -31,6 +31,8 @@ export const sampleContent: ContentFiles = new Map([
         '{"id": "scale", "name": "測試鱗片", "category": "Material", "price": 3, "shopSellable": false}',
         '{"id": "egg-1", "name": "測試蛋甲", "category": "Consumable", "price": 9, "shopSellable": false, "eggPlaceId": 1}',
         '{"id": "egg-2", "name": "測試蛋乙", "category": "Consumable", "price": 9, "shopSellable": false, "eggPlaceId": 2}',
+        '{"id": "gem-armor", "name": "測試護甲魔石", "category": "Stone", "price": 8, "shopSellable": false, "stone": {"random": false, "fixed": {"physicalArmor": 7}, "kind": "physicalArmor", "boxClass": 1}}',
+        '{"id": "gem-plain", "name": "測試雜色魔石", "category": "Stone", "price": 8, "shopSellable": false, "stone": {"random": false, "fixed": {"agility": 4, "spirit": 2}}}',
       ]),
     ),
   ],

@@ -74,6 +74,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Fixed = ToStats(stone.Fixed),
                 Minimum = ToStats(stone.Min),
                 Maximum = ToStats(stone.Max),
+                Kind = stone.Kind,
                 BoxClass = stone.BoxClass,
             }
             : null,
@@ -143,6 +144,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Fixed = ToStatsEntry(stone.Fixed),
                 Min = ToStatsEntry(stone.Minimum),
                 Max = ToStatsEntry(stone.Maximum),
+                Kind = stone.Kind,
                 BoxClass = stone.BoxClass,
             }
             : null,
@@ -439,6 +441,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StatsEntry? Max { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Kind { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? BoxClass { get; init; }

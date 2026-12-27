@@ -93,6 +93,8 @@ export type Socket = {
   readonly hole: number
   readonly stoneId: string
   readonly stoneName: string
+  // 魔石種類（它加的那一項能力）；沒有種類的魔石是 null
+  readonly kind: string | null
   readonly rolled: StatBonus
 }
 
@@ -111,6 +113,7 @@ export type ItemElixir = {
 
 // minimum、maximum 只有隨機魔石有值
 export type ItemStone = {
+  readonly kind: string | null
   readonly random: boolean
   readonly fixed: StatBonus
   readonly minimum: StatBonus | null

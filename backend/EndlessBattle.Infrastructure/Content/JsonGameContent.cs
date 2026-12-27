@@ -1195,6 +1195,11 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"魔石 {id} 的 boxClass 必須在 0～{MaximumBoxClass}");
         }
 
+        if (StoneKinds.ErrorOf(stone) is { } kindError)
+        {
+            throw new GameContentException($"魔石 {id}：{kindError}");
+        }
+
         if (!stone.Random)
         {
             if (stone.Fixed == StatBonus.Zero)
@@ -2164,7 +2169,7 @@ public sealed class JsonGameContent : IGameContent
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
-                stoneEntry.Random, stoneEntry.Fixed?.ToDomain() ?? StatBonus.Zero, stoneEntry.Min?.ToDomain(), stoneEntry.Max?.ToDomain(), stoneEntry.BoxClass)
+                stoneEntry.Random, stoneEntry.Fixed?.ToDomain() ?? StatBonus.Zero, stoneEntry.Min?.ToDomain(), stoneEntry.Max?.ToDomain(), stoneEntry.BoxClass) { Kind = stoneEntry.Kind }
             : null;
 
         return new ItemDefinition(
@@ -2430,7 +2435,7 @@ public sealed class JsonGameContent : IGameContent
         int[]? MagicResistance,
         int[]? StatusResistance) : StatKeysEntry;
 
-    private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
+    private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, string? Kind = null, int BoxClass = 0);
 
     // 內容檔的能力鍵是儲存格式，與 Domain 的命名脫鉤；省略的能力為 0
     private sealed record StatBonusEntry(

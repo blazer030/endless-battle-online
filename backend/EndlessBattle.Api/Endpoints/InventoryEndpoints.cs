@@ -99,7 +99,7 @@ public static class InventoryEndpoints
         item.Item.RefineMax,
         StatBonusResponse.From(item.Entry.RefineBonus),
         item.Entry.Holes,
-        item.Sockets.Select(view => new SocketResponse(view.Socket.Hole, view.Socket.StoneId, view.StoneName, StatBonusResponse.From(view.Bonus))).ToList(),
+        item.Sockets.Select(view => new SocketResponse(view.Socket.Hole, view.Socket.StoneId, view.StoneName, view.StoneKind, StatBonusResponse.From(view.Bonus))).ToList(),
         item.Item.Price,
         item.Item.Bound,
         item.Item.Refine?.Level,

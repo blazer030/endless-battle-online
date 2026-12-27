@@ -48,6 +48,7 @@ const wornSword = makeItem({
       hole: 1,
       stoneId: "s",
       stoneName: "s",
+      kind: null,
       rolled: bonusOf({ maxHealthPoints: 100, spirit: 1 }),
     },
   ],

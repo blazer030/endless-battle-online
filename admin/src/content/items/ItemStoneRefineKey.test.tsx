@@ -72,6 +72,49 @@ describe("ItemFormModal stones", () => {
     })
   })
 
+  const openKindField = async (dialog: HTMLElement, option: string) =>
+    chooseOption(within(dialog).getByRole("combobox", { name: "魔石種類" }), option)
+
+  it("sends the kind chosen for a stone", async () => {
+    const calls = renderItemPage([...items, stone])
+    const dialog = await openItemEdit("item-568")
+
+    await openKindField(dialog, "物理攻擊")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").stone).toEqual({
+      random: false,
+      fixed: stats({ physicalAttack: 5 }),
+      kind: "physicalAttack",
+      boxClass: 1,
+    })
+  })
+
+  it("sends no kind after the kind of a stone is cleared", async () => {
+    const withKind = { ...stone, stone: { ...stone.stone!, kind: "physicalAttack" } }
+    const calls = renderItemPage([...items, withKind])
+    const dialog = await openItemEdit("item-568")
+
+    await openKindField(dialog, "無")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").stone).not.toHaveProperty("kind")
+  })
+
+  // 隨機的魔石不能有種類：勾了隨機就不顯示、也不送出
+  it("offers and sends no kind for a random stone", async () => {
+    const withKind = { ...stone, stone: { ...stone.stone!, kind: "physicalAttack" } }
+    const calls = renderItemPage([...items, withKind])
+    const dialog = await openItemEdit("item-568")
+
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "隨機" }))
+    expect(within(dialog).queryByRole("combobox", { name: "魔石種類" })).not.toBeInTheDocument()
+    await setNumber(dialog, "最大 HP 上限", "1900")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").stone).not.toHaveProperty("kind")
+  })
+
   it("sends minimum and maximum and no fixed for a random stone", async () => {
     const calls = renderItemPage([...items, stone])
     const dialog = await openItemEdit("item-568")

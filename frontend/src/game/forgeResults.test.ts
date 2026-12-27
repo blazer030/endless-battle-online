@@ -120,8 +120,20 @@ describe("socketResult", () => {
       name: "木杖",
       holes: 3,
       sockets: [
-        { hole: 1, stoneId: "a", stoneName: "力之石", rolled: { ...emptyBonus, strength: 2 } },
-        { hole: 2, stoneId: "b", stoneName: "傷害魔石", rolled: { ...emptyBonus, attack: 5 } },
+        {
+          hole: 1,
+          stoneId: "a",
+          stoneName: "力之石",
+          kind: null,
+          rolled: { ...emptyBonus, strength: 2 },
+        },
+        {
+          hole: 2,
+          stoneId: "b",
+          stoneName: "傷害魔石",
+          kind: null,
+          rolled: { ...emptyBonus, attack: 5 },
+        },
       ],
     })
 

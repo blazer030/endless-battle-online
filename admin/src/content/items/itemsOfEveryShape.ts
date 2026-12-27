@@ -41,6 +41,12 @@ export const itemsOfEveryShape: ItemDto[] = [
     stone: { random: false, fixed: stats({ spirit: 3 }), boxClass: 2 },
   }),
   itemDto({
+    id: "item-111-kind",
+    name: "有種類的魔石",
+    category: "Stone",
+    stone: { random: false, fixed: stats({ strength: 10 }), kind: "strength", boxClass: 1 },
+  }),
+  itemDto({
     id: "item-112",
     name: "隨機魔石",
     category: "Stone",

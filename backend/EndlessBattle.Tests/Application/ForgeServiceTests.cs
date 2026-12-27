@@ -229,7 +229,7 @@ public class ForgeServiceTests
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { HealthPoints = 850 }, CancellationToken);
         var sword = await GiveAsync(character, "test-sword");
         await inventory.UpdateEnhancementAsync(
-            character.Id, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
+            character.Id, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-random-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
         await GiveAsync(character, "item-1378");
         random.Next = new ScriptedRandom(0.99);

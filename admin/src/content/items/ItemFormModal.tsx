@@ -29,6 +29,7 @@ import {
   itemRefineKeys,
   itemRequirementKeys,
   itemStatKeys,
+  stoneKinds,
   usesAmount,
   type ConsumableKind,
   type ItemCategory,
@@ -216,6 +217,18 @@ function StoneFields() {
             <InputNumber precision={0} min={0} style={{ width: "100%" }} />
           </Form.Item>
         </Col>
+        {!random && (
+          <Col span={8}>
+            <Form.Item name={["stone", "kind"]} label="魔石種類">
+              <Select
+                options={[
+                  { value: "", label: "無" },
+                  ...stoneKinds.map((value) => ({ value, label: itemStatLabels[value] })),
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        )}
       </Row>
       {random ? (
         <>

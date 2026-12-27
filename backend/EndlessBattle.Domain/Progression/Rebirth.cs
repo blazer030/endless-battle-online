@@ -18,7 +18,7 @@ public static class Rebirth
     // 未達 Lv 100 丟 LEVEL_TOO_LOW；六項照預覽的 After，本輪成長歸零、次數 +1；不碰地點。
     // settledAt 是轉生前那次結算的時刻：結算後還在住宿裡就結束住宿，其餘情況不碰結算時間
     public static RebirthResult Apply(
-        Character character, DateTimeOffset settledAt, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items)
+        Character character, DateTimeOffset settledAt, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition?> items)
     {
         if (!RebirthRules.Available(character.Level))
         {

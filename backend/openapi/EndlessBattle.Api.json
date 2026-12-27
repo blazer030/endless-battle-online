@@ -5672,6 +5672,7 @@
       },
       "ItemStoneResponse": {
         "required": [
+          "kind",
           "random",
           "fixed",
           "minimum",
@@ -5679,6 +5680,12 @@
         ],
         "type": "object",
         "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "random": {
             "type": "boolean"
           },
@@ -9150,6 +9157,7 @@
           "hole",
           "stoneId",
           "stoneName",
+          "kind",
           "rolled"
         ],
         "type": "object",
@@ -9163,6 +9171,12 @@
           },
           "stoneName": {
             "type": "string"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "rolled": {
             "$ref": "#/components/schemas/StatBonusResponse"

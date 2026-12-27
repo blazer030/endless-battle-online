@@ -117,6 +117,7 @@ describe("equipmentCells", () => {
         hole: 1,
         stoneId: "stone-a",
         stoneName: "力之石",
+        kind: null,
         rolled: makeItem().bonus,
       },
     ],

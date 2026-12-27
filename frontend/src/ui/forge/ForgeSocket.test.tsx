@@ -7,11 +7,14 @@ import { makeCharacter } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
 import {
+  attackStoneLevel1,
+  attackStoneLevel3,
   bonusOf,
   createForgeApi,
   damageStone,
   driller,
   forgeInventoryWith,
+  lifeStone,
   spiritStone,
   oakStaff,
   remover,
@@ -115,6 +118,33 @@ test("SocketCard_DuplicateStoneIsDisabled", async () => {
   expect(inCard("鑲嵌 精神魔石")).toBeEnabled()
 })
 
+// 規格「Duplicate stone is disabled」：鑲了 LV1 物理攻擊，背包裡同種類的每一級都停用
+test("SocketCard_EveryLevelOfTheSameKindIsDisabled", async () => {
+  const staff = staffWith({
+    sockets: [
+      {
+        hole: 1,
+        stoneId: attackStoneLevel1.itemId,
+        stoneName: attackStoneLevel1.name,
+        kind: "physicalAttack",
+        rolled: bonusOf({ attack: 10 }),
+      },
+    ],
+  })
+  await renderSocket(
+    withInventory(
+      forgeInventoryWith({ worn: [staff], bag: [attackStoneLevel1, attackStoneLevel3, lifeStone] }),
+    ),
+  )
+  openStaff()
+  fireEvent.click(inCard("孔 2 空孔"))
+
+  expect(inCard("鑲嵌 物理攻擊魔石LV1")).toBeDisabled()
+  expect(inCard("鑲嵌 物理攻擊魔石LV3")).toBeDisabled()
+  expect(within(card()).getAllByText("這件已經鑲了一顆")).toHaveLength(2)
+  expect(inCard("鑲嵌 生命魔石LV1")).toBeEnabled()
+})
+
 // 規格「Forge scroll hints」：展開孔讓卡內變長時，不用捲動就出現往下的箭頭；收起後消失
 test("SocketCard_ScrollHintFollowsTheExpandedHole", async () => {
   await renderSocket(withInventory(baseInventory()))
@@ -152,6 +182,7 @@ test("Socket_SendsTheStoneAndCollapsesTheHole", async () => {
         hole: 2,
         stoneId: spiritStone.itemId,
         stoneName: "精神魔石",
+        kind: null,
         rolled: bonusOf({ spirit: 30 }),
       },
     ],

@@ -81,10 +81,10 @@ public sealed class ForgeService(
             var target = FindTarget(state, inventoryId);
             var stone = FindInBag(state, stoneInventoryId);
             var stoneItem = content.GetItem(stone.ItemId);
-            Check(Socket.CheckInsert(target, content.GetItem(target.ItemId), hole, stoneItem), "無法鑲嵌");
+            Check(Socket.CheckInsert(target, content.GetItem(target.ItemId), hole, stoneItem, content.FindItem), "無法鑲嵌");
 
             await LockAsync(character, cancellationToken);
-            var outcome = Socket.Insert(target, hole, stoneItem, randomFactory.Create());
+            var outcome = Socket.Insert(target, hole, stoneItem, content.FindItem, randomFactory.Create());
             await ConsumeAsync(character.Id, stone, 1, cancellationToken);
             await SaveEnhancementAsync(character.Id, outcome.Entry, cancellationToken);
             return new ForgeResult(true, await inventoryService.GetAsync(accountId, cancellationToken));

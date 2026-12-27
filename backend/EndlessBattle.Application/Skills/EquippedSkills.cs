@@ -28,7 +28,7 @@ public static class EquippedSkills
         return (current, currentProficiency) => SkillLoadout.WithWeaponSkill(
             slots,
             EquipmentBonusCalculator.ActiveWeaponSkill(
-                current, content.GetJob(current.JobId), EquipmentBonusLoader.LevelBonusesAt(proficiency, current, currentProficiency, content), equipment, content.GetItem),
+                current, content.GetJob(current.JobId), EquipmentBonusLoader.LevelBonusesAt(proficiency, current, currentProficiency, content), equipment, content.FindItem),
             FindSkill);
     }
 }

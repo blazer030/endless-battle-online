@@ -55,7 +55,7 @@ public sealed class InventoryService(
             }
 
             var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
-            var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), levelBonuses, state.Loadout, entry, content.GetItem);
+            var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), levelBonuses, state.Loadout, entry, content.FindItem);
             if (reasons.Count > 0)
             {
                 throw new InputValidationException("無法裝備", reasons);
@@ -332,7 +332,7 @@ public sealed class InventoryService(
             .ToList();
         var job = content.GetJob(character.JobId);
         var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
-        var inactive = EquipmentBonusCalculator.InactiveSlots(character, job, levelBonuses, state.Loadout, content.GetItem);
+        var inactive = EquipmentBonusCalculator.InactiveSlots(character, job, levelBonuses, state.Loadout, content.FindItem);
         var equipped = state.Loadout.Equipped
             .OrderBy(pair => pair.Key)
             .Select(pair => new EquippedItem(
@@ -341,7 +341,7 @@ public sealed class InventoryService(
                 pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1,
                 !inactive.Contains(pair.Key)))
             .ToList();
-        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.GetItem), job.Damage, job.CombatWeights, job.Bonuses, levelBonuses);
+        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.FindItem), job.Damage, job.CombatWeights, job.Bonuses, levelBonuses);
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

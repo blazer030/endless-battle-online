@@ -74,7 +74,13 @@ describe("effectRow", () => {
       "固定魔石",
       makeItem({
         category: "Stone",
-        stone: { random: false, fixed: bonusOf({ attack: 5 }), minimum: null, maximum: null },
+        stone: {
+          kind: null,
+          random: false,
+          fixed: bonusOf({ attack: 5 }),
+          minimum: null,
+          maximum: null,
+        },
       }),
       "鑲嵌效果",
       "物理攻擊\u00A0+5",
@@ -84,6 +90,7 @@ describe("effectRow", () => {
       makeItem({
         category: "Stone",
         stone: {
+          kind: null,
           random: false,
           fixed: bonusOf({ attack: 5, magicDefense: -2 }),
           minimum: null,
@@ -98,6 +105,7 @@ describe("effectRow", () => {
       makeItem({
         category: "Stone",
         stone: {
+          kind: null,
           random: true,
           fixed: zero,
           minimum: bonusOf({ attack: 1, defense: 1 }),
@@ -150,7 +158,9 @@ describe("bonusDifferences", () => {
     inventoryId: 2,
     bonus: bonusOf({ attack: 12 }),
     refineBonus: bonusOf({ attack: 1 }),
-    sockets: [{ hole: 1, stoneId: "s", stoneName: "s", rolled: bonusOf({ strength: 2 }) }],
+    sockets: [
+      { hole: 1, stoneId: "s", stoneName: "s", kind: null, rolled: bonusOf({ strength: 2 }) },
+    ],
   })
 
   test("背包裡的裝備與同部位比：兩件有的加成都列出", () => {

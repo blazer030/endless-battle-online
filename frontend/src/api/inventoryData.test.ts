@@ -17,6 +17,7 @@ const sword = makeItem({
       hole: 1,
       stoneId: "attack-stone",
       stoneName: "攻擊魔石",
+      kind: null,
       rolled: { ...makeItem().refineBonus, attack: 5 },
     },
   ],
@@ -45,6 +46,7 @@ const randomStone = makeItem({
   itemId: "test-random-stone",
   category: "Stone",
   stone: {
+    kind: null,
     random: true,
     fixed: makeItem().refineBonus,
     minimum: { ...makeItem().refineBonus, attack: 1 },

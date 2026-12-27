@@ -9,6 +9,7 @@ import {
   type ItemRefineKey,
   type ItemRequirementVo,
   type ItemStatsVo,
+  type StoneKind,
 } from "./ItemVo"
 
 // 表單的能力值可以留白，留白就是 0
@@ -44,6 +45,8 @@ export type ItemFormValues = {
     ranges: Partial<Record<ItemRefineKey, RangeValues>>
   }
   stone: {
+    // 空字串是沒有種類
+    kind: StoneKind | ""
     random: boolean
     fixed: StatValues
     minimum: StatValues
@@ -74,7 +77,7 @@ export const blankItemValues: ItemFormValues = {
   elixir: { kind: "Experience", multiplier: null, seconds: null },
   eggPlaceId: null,
   refine: { level: null, kind: null, ranges: {} },
-  stone: { random: false, fixed: {}, minimum: {}, maximum: {}, boxClass: null },
+  stone: { kind: "", random: false, fixed: {}, minimum: {}, maximum: {}, boxClass: null },
 }
 
 // 0 在表單裡顯示成留白，只留下有數值的能力
@@ -107,6 +110,7 @@ export const itemToValues = (item: ItemVo): ItemFormValues => ({
     : blankItemValues.refine,
   stone: item.stone
     ? {
+        kind: item.stone.kind ?? "",
         random: item.stone.random,
         fixed: withoutZeros(item.stone.fixed),
         minimum: withoutZeros(item.stone.minimum),
@@ -173,6 +177,7 @@ export const itemFromValues = (values: ItemFormValues): ItemVo =>
       ranges: rangesFromValues(values.refine.ranges),
     },
     stone: {
+      kind: values.stone.kind || null,
       random: values.stone.random,
       fixed: statsFromValues(values.stone.fixed),
       minimum: statsFromValues(values.stone.minimum),

@@ -425,6 +425,7 @@ const buildObject = (
   columns: readonly ColumnSpec[],
   prefix: readonly string[],
   cellOf: (column: ColumnSpec) => Json | undefined,
+  optional = false,
 ): JsonObject | undefined => {
   const object: JsonObject = {}
   let filled = false
@@ -436,7 +437,7 @@ const buildObject = (
   for (const column of direct) {
     const key = column.path[depth] as string
     if (column.kind === "object") {
-      const nested = buildObject(columns, column.path, cellOf)
+      const nested = buildObject(columns, column.path, cellOf, column.blank === "omit")
       if (nested !== undefined) {
         object[key] = nested
         filled = true
@@ -449,7 +450,9 @@ const buildObject = (
     if (value !== null && value !== "" && !(Array.isArray(value) && value.length === 0))
       filled = true
   }
-  return filled || depth === 0 ? object : Object.keys(object).length > 0 ? object : undefined
+  if (filled || depth === 0) return object
+  // 可以不寫的物件整組空白就是沒寫；裡面每筆都有的子物件（魔石的 fixed）不能讓它冒出來
+  return !optional && Object.keys(object).length > 0 ? object : undefined
 }
 
 const canonical = (value: Json): string =>

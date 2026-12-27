@@ -44,13 +44,22 @@ describe("the ability tags", () => {
     ["裝備", { bonus: bonus({ attack: 15, agility: -5 }) }, ["物理攻擊 +15", "敏捷 -5"]],
     [
       "固定的魔石",
-      { stone: { random: false, fixed: bonus({ strength: 3 }), minimum: null, maximum: null } },
+      {
+        stone: {
+          kind: null,
+          random: false,
+          fixed: bonus({ strength: 3 }),
+          minimum: null,
+          maximum: null,
+        },
+      },
       ["力量 +3"],
     ],
     [
       "隨機的魔石",
       {
         stone: {
+          kind: null,
           random: true,
           fixed: emptyBonus,
           minimum: bonus({ strength: 1 }),

@@ -2054,7 +2054,7 @@ public class JsonGameContentTests
                 "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg",
                 "test-exp-elixir", "test-exp-capsule", "test-charm", "test-dragon-tonic", "test-health-refine-stone", "test-life-mail",
                 "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword", "item-1859", "test-wooden-sword", "test-cheap-ore",
-                "test-every-stat-axe", "test-every-stat-refine-stone", "test-every-stat-stone", "test-every-stat-random-stone", "test-refine-box", "test-sun-refine-stone-2",
+                "test-every-stat-axe", "test-every-stat-refine-stone", "test-every-stat-stone", "test-every-stat-random-stone", "test-refine-box", "test-sun-refine-stone-2", "test-attack-stone-1", "test-attack-stone-3", "test-magic-armor-stone",
             ],
             content.AllItems.Select(item => item.Id));
         Assert.Equal(ItemCategory.Key, content.GetItem("test-key").Category);
@@ -3149,6 +3149,55 @@ public class JsonGameContentTests
         """{ "id": "casket", "name": "盒", "category": "Consumable", "consumable": "RefineBox", "amount": 1, "price": 1500, "shopLevel": 1, "shopSellable": false }""";
 
     private static string ClassOneStone => Replace(ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"physicalAttack\": 5 }, \"boxClass\": 1");
+
+    private const string FixedAttackStone = "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }";
+
+    // 規格 forge「Magic stone kinds」：種類就是它加的那一項能力，加別的、多加一項或沒加到都拒絕
+    [Theory]
+    [InlineData("\"random\": false, \"fixed\": { \"agility\": 10 }, \"kind\": \"strength\"")]
+    [InlineData("\"random\": false, \"fixed\": { \"strength\": 10, \"agility\": 1 }, \"kind\": \"strength\"")]
+    [InlineData("\"random\": false, \"fixed\": { \"strength\": -3 }, \"kind\": \"strength\"")]
+    public void A_stone_of_a_kind_that_adds_another_stat_is_refused(string stone)
+    {
+        var message = ItemRejection($"{ValidItem}, {ValidOre}, {ValidSupply}, {ValidRefineStone}, {Replace(ValidStone, FixedAttackStone, stone)}");
+
+        Assert.Contains("gem", message);
+        Assert.Contains("strength", message);
+    }
+
+    [Fact]
+    public void A_random_stone_with_a_kind_is_refused()
+    {
+        var stone = Replace(
+            ValidStone, FixedAttackStone, "\"random\": true, \"min\": { \"spirit\": 1 }, \"max\": { \"spirit\": 3 }, \"kind\": \"spirit\"");
+
+        var message = ItemRejection($"{ValidItem}, {ValidOre}, {ValidSupply}, {ValidRefineStone}, {stone}");
+
+        Assert.Contains("gem", message);
+        Assert.Contains("kind", message);
+    }
+
+    [Theory]
+    [InlineData("hit")]
+    [InlineData("Strength")]
+    [InlineData("")]
+    public void A_stone_kind_outside_the_nine_is_refused(string kind)
+    {
+        var message = ItemRejection(
+            $"{ValidItem}, {ValidOre}, {ValidSupply}, {ValidRefineStone}, {Replace(ValidStone, FixedAttackStone, $"{FixedAttackStone}, \"kind\": \"{kind}\"")}");
+
+        Assert.Contains("gem", message);
+        Assert.Contains("kind", message);
+    }
+
+    [Fact]
+    public void A_stone_keeps_its_kind()
+    {
+        var content = TestGameContent.Instance;
+
+        Assert.Equal("magicArmor", content.GetItem("test-magic-armor-stone").Stone!.Kind);
+        Assert.Null(content.GetItem("test-stone").Stone!.Kind);
+    }
 
     // 魔石寶箱至少要有一顆 boxClass 1 的魔石；amount 1～3；boxClass 0～3
     [Fact]

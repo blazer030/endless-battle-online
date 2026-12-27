@@ -3593,6 +3593,7 @@ export interface components {
             boxes: components["schemas"]["BoxSourceResponse"][];
         };
         ItemStoneResponse: {
+            kind: null | string;
             random: boolean;
             fixed: components["schemas"]["StatBonusResponse"];
             minimum: null | components["schemas"]["StatBonusResponse"];
@@ -4503,6 +4504,7 @@ export interface components {
             hole: number;
             stoneId: string;
             stoneName: string;
+            kind: null | string;
             rolled: components["schemas"]["StatBonusResponse"];
         };
         StatBonusResponse: {

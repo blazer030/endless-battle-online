@@ -88,7 +88,11 @@ public sealed record RefineStoneSpec(
     StatRange? StatusResistance = null);
 
 // 固定魔石取 Fixed；隨機魔石鑲嵌當下各能力在 [Min, Max] 擲骰。BoxClass 1～3 是魔石寶箱的等級，0 不會從寶箱出現
-public sealed record StoneSpec(bool Random, StatBonus Fixed, StatBonus? Min, StatBonus? Max, int BoxClass = 0);
+public sealed record StoneSpec(bool Random, StatBonus Fixed, StatBonus? Min, StatBonus? Max, int BoxClass = 0)
+{
+    // 魔石種類（StoneKinds 的九個之一）：它加的那一項能力；沒有種類的為 null
+    public string? Kind { get; init; }
+}
 
 // 武器附帶的技能：Rate 是發動率，取代技能的 Chance 條件；SkillName 在內容載入時填入
 public sealed record WeaponSkillSpec(string SkillId, int Level, int Rate)

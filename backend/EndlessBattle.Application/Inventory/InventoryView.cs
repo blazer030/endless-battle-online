@@ -5,7 +5,7 @@ using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Application.Inventory;
 
-// Sockets 與 Entry.Sockets 同序，附上魔石名稱與加成；ContentOrder 是道具在內容清單的位置（從 0 起）；EggPlaceName 只有寵物蛋有值
+// Sockets 與 Entry.Sockets 同序，附上魔石名稱、種類與加成；ContentOrder 是道具在內容清單的位置（從 0 起）；EggPlaceName 只有寵物蛋有值
 public sealed record InventoryItem(
     InventoryEntry Entry, ItemDefinition Item, IReadOnlyList<SocketView> Sockets, int ContentOrder, string? EggPlaceName)
 {
@@ -15,13 +15,17 @@ public sealed record InventoryItem(
         return new(
             entry,
             item,
-            entry.Sockets.Select(socket => new SocketView(socket, content.GetItem(socket.StoneId).Name, SocketBonus.Of(socket))).ToList(),
+            entry.Sockets.Select(socket =>
+            {
+                var stone = content.GetItem(socket.StoneId);
+                return new SocketView(socket, stone.Name, stone.Stone?.Kind, SocketBonus.Of(socket, stone));
+            }).ToList(),
             contentOrder[item.Id],
             item.EggPlaceId is { } eggPlaceId ? content.GetPlace(eggPlaceId).Name : null);
     }
 }
 
-public sealed record SocketView(SocketedStone Socket, string StoneName, StatBonus Bonus);
+public sealed record SocketView(SocketedStone Socket, string StoneName, string? StoneKind, StatBonus Bonus);
 
 // 背包只列出沒有裝備上的道具；每個分類都會列出，含空分類
 public sealed record BagCategory(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItem> Items);

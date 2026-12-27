@@ -114,6 +114,27 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
             await ReasonsAsync(await client.PostAsJsonAsync("/api/forge/socket", new { inventoryId = sword, hole = 1, stoneInventoryId = stone }, CancellationToken)));
     }
 
+    // 規格 forge「Another level of the same kind is rejected」：魔石留在背包、孔還是空的
+    [Fact]
+    public async Task Socket_RejectsAnotherLevelOfTheSameKind()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword", holes: 2);
+        var first = await GiveAsync(characterId, "test-attack-stone-1");
+        var third = await GiveAsync(characterId, "test-attack-stone-3");
+        await ReadAsync(await client.PostAsJsonAsync("/api/forge/socket", new { inventoryId = sword, hole = 1, stoneInventoryId = first }, CancellationToken));
+
+        var response = await client.PostAsJsonAsync("/api/forge/socket", new { inventoryId = sword, hole = 2, stoneInventoryId = third }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["DUPLICATE_STONE"], await ReasonsAsync(response));
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+        Assert.Equal(["test-attack-stone-3"], Items(inventory, "Stone").EnumerateArray().Select(item => item.GetProperty("itemId").GetString()));
+        var socket = Assert.Single(Assert.Single(Items(inventory, "Weapon").EnumerateArray()).GetProperty("sockets").EnumerateArray());
+        Assert.Equal("test-attack-stone-1", socket.GetProperty("stoneId").GetString());
+    }
+
     // TestContent 只有一條配方：test-ore ×3 → test-sword ×1，成功率 70
     [Fact]
     public async Task Recipes_EndpointListsAll()
@@ -406,7 +427,7 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         await using (var context = database.CreateDbContext())
         {
             await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
-                characterId, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
+                characterId, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-random-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
         }
 
         var amulet = await GiveAsync(characterId, "test-life-amulet");

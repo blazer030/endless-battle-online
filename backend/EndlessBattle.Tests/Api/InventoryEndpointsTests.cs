@@ -7,6 +7,7 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Items;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Rest;
 using EndlessBattle.Infrastructure.Persistence;
@@ -684,6 +685,69 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var socket = Assert.Single(item.GetProperty("sockets").EnumerateArray());
         Assert.Equal("test-stone", socket.GetProperty("stoneId").GetString());
         Assert.Equal("測試攻擊魔石", socket.GetProperty("stoneName").GetString());
+    }
+
+    // 規格 forge「A stone changed after socketing」：存的是 +2，內容現在是 +5
+    [Fact]
+    public async Task Get_FixedStoneInASocketFollowsTheContent()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveSocketedSwordAsync(characterId, new SocketedStone(1, "test-stone", StatBonus.Zero with { Attack = 2 }));
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var item = Assert.Single(Category(inventory, "Weapon").GetProperty("items").EnumerateArray());
+        var socket = Assert.Single(item.GetProperty("sockets").EnumerateArray());
+        Assert.Equal(5, socket.GetProperty("rolled").GetProperty("physicalAttack").GetInt32());
+    }
+
+    // 規格 forge「A stone missing from the content」：背包照樣讀得到
+    [Fact]
+    public async Task Get_ReadsAnItemWhoseStoneLeftTheContent()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveSocketedSwordAsync(characterId, new SocketedStone(1, "removed-stone", StatBonus.Zero with { Attack = 500 }));
+        await using (var context = database.CreateDbContext())
+        {
+            await new EquipmentRepository(context, TestGameContent.Instance).SetSlotAsync(characterId, EquipmentSlot.Weapon, sword, null, CancellationToken);
+        }
+
+        var response = await client.GetAsync("/api/inventory", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var inventory = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(8, inventory.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
+    }
+
+    // 規格 forge「The kind is in the responses」
+    [Fact]
+    public async Task The_kind_is_in_the_responses()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-magic-armor-stone");
+        await GiveSocketedSwordAsync(
+            characterId,
+            new SocketedStone(1, "test-stone", StatBonus.Zero with { Attack = 5 }),
+            new SocketedStone(2, "test-attack-stone-1", StatBonus.Zero with { Attack = 3 }));
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var stone = Assert.Single(Category(inventory, "Stone").GetProperty("items").EnumerateArray());
+        Assert.Equal("magicArmor", stone.GetProperty("stone").GetProperty("kind").GetString());
+        var sockets = Assert.Single(Category(inventory, "Weapon").GetProperty("items").EnumerateArray()).GetProperty("sockets");
+        Assert.Equal([null, "physicalAttack"], sockets.EnumerateArray().Select(socket => socket.GetProperty("kind").GetString()));
+    }
+
+    private async Task<long> GiveSocketedSwordAsync(long characterId, params SocketedStone[] sockets)
+    {
+        var sword = await GiveAsync(characterId, "test-sword");
+        await using var context = database.CreateDbContext();
+        await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+            characterId, sword, 0, StatBonus.Zero, sockets, sockets.Length, CancellationToken);
+        return sword;
     }
 
     // 規格 Supply items use complete names：測試補給藥劑回復 50 HP、25 MP

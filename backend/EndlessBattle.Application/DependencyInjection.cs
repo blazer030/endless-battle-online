@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IContentRecordCheck<EncounterRecord>, EncounterStarsCheck>();
         services.AddScoped<IContentRecordCheck<ItemRecord>, ItemRatingCheck>();
         services.AddScoped<IContentRecordCheck<ItemRecord>, ItemEggPlaceCheck>();
+        services.AddScoped<IContentRecordCheck<ItemRecord>, ItemStoneKindCheck>();
         services.AddSingleton<BalanceReportService>();
         services.AddSingleton<JobAbilitiesService>();
         services.AddScoped<ContentReportService>();

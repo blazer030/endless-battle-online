@@ -11,18 +11,19 @@ public sealed record RemoveOutcome(bool Recovered, InventoryEntry Entry, string 
 
 public sealed record DrillOutcome(bool Success, InventoryEntry Entry);
 
-// 孔位從 1 起算；魔石種類 = 魔石的道具 id
+// 孔位從 1 起算；同一件裝備同一種魔石只能鑲一顆
 public static class Socket
 {
     public const int MaxHoles = 4;
 
     // 原因代碼依序為 NOT_EQUIPMENT、NOT_STONE、HOLE_OUT_OF_RANGE、HOLE_OCCUPIED、DUPLICATE_STONE，只回第一個
-    public static IReadOnlyList<string> CheckInsert(InventoryEntry equipment, ItemDefinition equipmentDef, int hole, ItemDefinition stone) =>
-        equipmentDef.IsEquipment ? InsertReasons(equipment, hole, stone) : [ErrorCodes.NotEquipment];
+    public static IReadOnlyList<string> CheckInsert(InventoryEntry equipment, ItemDefinition equipmentDef, int hole, ItemDefinition stone, Func<string, ItemDefinition?> findItem) =>
+        equipmentDef.IsEquipment ? InsertReasons(equipment, hole, stone, findItem) : [ErrorCodes.NotEquipment];
 
-    public static SocketOutcome Insert(InventoryEntry equipment, int hole, ItemDefinition stone, IRandomSource random)
+    public static SocketOutcome Insert(
+        InventoryEntry equipment, int hole, ItemDefinition stone, Func<string, ItemDefinition?> findItem, IRandomSource random)
     {
-        ForgeGuard.Ensure(InsertReasons(equipment, hole, stone));
+        ForgeGuard.Ensure(InsertReasons(equipment, hole, stone, findItem));
         var spec = stone.Stone ?? throw new InvalidOperationException("InsertReasons 已確認是魔石");
         var socket = new SocketedStone(hole, stone.Id, spec.Random ? Roll(spec.Min ?? StatBonus.Zero, spec.Max ?? StatBonus.Zero, random) : spec.Fixed);
         return new SocketOutcome(equipment with { Sockets = [.. equipment.Sockets.Append(socket).OrderBy(other => other.Hole)] }, socket);
@@ -102,7 +103,8 @@ public static class Socket
     private static int RollAdded(int minimum, int maximum, IRandomSource random) =>
         minimum == maximum ? minimum : PhpRandom.Between(random, minimum, maximum);
 
-    private static IReadOnlyList<string> InsertReasons(InventoryEntry equipment, int hole, ItemDefinition stone)
+    private static IReadOnlyList<string> InsertReasons(
+        InventoryEntry equipment, int hole, ItemDefinition stone, Func<string, ItemDefinition?> findItem)
     {
         if (stone.Stone is null)
         {
@@ -119,6 +121,11 @@ public static class Socket
             return [ErrorCodes.HoleOccupied];
         }
 
-        return equipment.Sockets.Any(socket => socket.StoneId == stone.Id) ? [ErrorCodes.DuplicateStone] : [];
+        return equipment.Sockets.Any(socket => IsDuplicate(socket)) ? [ErrorCodes.DuplicateStone] : [];
+
+        // 有種類的比種類（不論等級），沒有種類的比道具
+        bool IsDuplicate(SocketedStone socket) => stone.Stone.Kind is { } kind
+            ? findItem(socket.StoneId)?.Stone?.Kind == kind
+            : socket.StoneId == stone.Id;
     }
 }

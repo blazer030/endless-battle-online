@@ -202,6 +202,10 @@ public sealed record ItemStoneRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ItemStatsRecord? Maximum { get; init; }
 
+    // 九種種類之一（內容檔的能力名）；沒有種類的不寫
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kind { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BoxClass { get; init; }
 }

@@ -101,7 +101,13 @@ describe("sortItems", () => {
     const socketed = weapon(2, 2, 8, {
       name: "socketed",
       sockets: [
-        { hole: 1, stoneId: "s", stoneName: "s", rolled: { ...makeItem().refineBonus, attack: 5 } },
+        {
+          hole: 1,
+          stoneId: "s",
+          stoneName: "s",
+          kind: null,
+          rolled: { ...makeItem().refineBonus, attack: 5 },
+        },
       ],
     })
 

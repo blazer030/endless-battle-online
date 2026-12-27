@@ -492,6 +492,7 @@ test("Grid_ShowsRefineQuantityAndHoles", async () => {
         hole: 1,
         stoneId: "red-stone",
         stoneName: "紅魔石",
+        kind: null,
         rolled: { ...steelSword.refineBonus, attack: 5 },
       },
     ],
@@ -762,7 +763,13 @@ test("Details_WeaponSkillAndSockets", async () => {
     holes: 2,
     weaponSkill: { skillId: "skill-9", name: "連斬", level: 3, rate: 15 },
     sockets: [
-      { hole: 1, stoneId: "red-stone", stoneName: "紅魔石", rolled: bonusOf({ attack: 5 }) },
+      {
+        hole: 1,
+        stoneId: "red-stone",
+        stoneName: "紅魔石",
+        kind: null,
+        rolled: bonusOf({ attack: 5 }),
+      },
     ],
   })
   await renderBag({

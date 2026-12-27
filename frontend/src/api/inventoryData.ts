@@ -77,6 +77,7 @@ const toSocket = (value: unknown, path: string): Socket => {
     hole: parseNumber(dto.hole, `${path}.hole`),
     stoneId: parseString(dto.stoneId, `${path}.stoneId`),
     stoneName: parseString(dto.stoneName, `${path}.stoneName`),
+    kind: parseNullableString(dto.kind, `${path}.kind`),
     rolled: toStatBonus(dto.rolled, `${path}.rolled`),
   }
 }
@@ -109,6 +110,7 @@ export const toStone = (value: unknown, path: string): ItemStone | null => {
   if (value === null) return null
   const dto = parseObject(value, path)
   return {
+    kind: parseNullableString(dto.kind, `${path}.kind`),
     random: parseBoolean(dto.random, `${path}.random`),
     fixed: toStatBonus(dto.fixed, `${path}.fixed`),
     minimum: toNullableStatBonus(dto.minimum, `${path}.minimum`),

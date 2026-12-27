@@ -287,14 +287,26 @@ describe("socketCard", () => {
     name: "傷害魔石",
     category: "Stone",
     quantity: 2,
-    stone: { random: false, fixed: { ...emptyBonus, attack: 5 }, minimum: null, maximum: null },
+    stone: {
+      kind: null,
+      random: false,
+      fixed: { ...emptyBonus, attack: 5 },
+      minimum: null,
+      maximum: null,
+    },
   })
   const spirit = makeItem({
     inventoryId: 31,
     itemId: "spirit-stone",
     name: "精神魔石",
     category: "Stone",
-    stone: { random: false, fixed: { ...emptyBonus, spirit: 4 }, minimum: null, maximum: null },
+    stone: {
+      kind: null,
+      random: false,
+      fixed: { ...emptyBonus, spirit: 4 },
+      minimum: null,
+      maximum: null,
+    },
   })
   const staff = makeItem({
     inventoryId: 1,
@@ -305,6 +317,7 @@ describe("socketCard", () => {
         hole: 1,
         stoneId: "damage-stone",
         stoneName: "傷害魔石",
+        kind: null,
         rolled: { ...emptyBonus, attack: 5 },
       },
     ],
@@ -343,6 +356,49 @@ describe("socketCard", () => {
       ["spirit-stone", "精神魔石", "精神\u00A0+4", "持有 1", false, null],
     ])
     expect(card.noGemText).toBeNull()
+  })
+
+  describe("重複判斷", () => {
+    const attackStone = (inventoryId: number, level: number, fixed: number) =>
+      makeItem({
+        inventoryId,
+        itemId: `attack-${level}`,
+        name: `物理攻擊魔石LV${level}`,
+        category: "Stone",
+        stone: {
+          kind: "physicalAttack",
+          random: false,
+          fixed: { ...emptyBonus, attack: fixed },
+          minimum: null,
+          maximum: null,
+        },
+      })
+    const disabledOf = (item: typeof staff, ...bag: (typeof damage)[]) =>
+      socketCard(makeInventory(bag), item, 2).gems.map((gem) => [gem.itemId, gem.disabled])
+
+    it("disables every level of a kind the item already holds", () => {
+      const holding = {
+        ...staff,
+        sockets: [{ ...staff.sockets[0], stoneId: "attack-1", kind: "physicalAttack" }],
+      }
+
+      expect(
+        disabledOf(holding, attackStone(41, 1, 10), attackStone(42, 3, 50), damage, spirit),
+      ).toEqual([
+        ["attack-1", true],
+        ["attack-3", true],
+        ["damage-stone", false],
+        ["spirit-stone", false],
+      ])
+    })
+
+    it("compares stones without a kind by item", () => {
+      expect(disabledOf(staff, damage, spirit, attackStone(41, 1, 10))).toEqual([
+        ["damage-stone", true],
+        ["spirit-stone", false],
+        ["attack-1", false],
+      ])
+    })
   })
 
   it("點空孔但背包沒有魔石", () => {

@@ -43,9 +43,9 @@ public static class EquipmentRules
 
     // 放進它的欄位、取代原本那件之後，這件會失效就不能穿；回傳它不合的原因。穿脫讓別件失效不擋
     public static IReadOnlyList<string> CanEquip(
-        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, InventoryEntry entry, Func<string, ItemDefinition> items)
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, InventoryEntry entry, Func<string, ItemDefinition?> items)
     {
-        var item = items(entry.ItemId);
+        var item = items(entry.ItemId) ?? throw new InvalidOperationException($"要穿的 {entry.ItemId} 不在內容裡");
         if (!item.IsEquipment)
         {
             return [ErrorCodes.NotEquipment];

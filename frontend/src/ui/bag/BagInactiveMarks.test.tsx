@@ -72,6 +72,7 @@ test("InactiveWeapon_DetailsMarkBonusesStonesAndWeaponSkill", async () => {
         hole: 1,
         stoneId: "attack-stone",
         stoneName: "攻擊魔石",
+        kind: null,
         rolled: bonusOf({ attack: 5 }),
       },
     ],

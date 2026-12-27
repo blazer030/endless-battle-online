@@ -257,7 +257,11 @@ export const socketCard = (
   const openEmpty = opened !== null && !openFilled
   const gems = openEmpty
     ? stackRows(bagSlotsOf(inventory, "Stone").items).map(({ first, owned }) => {
-        const duplicate = item.sockets.some((socket) => socket.stoneId === first.itemId)
+        // 有種類的比種類（不論等級），沒有種類的比道具
+        const kind = first.stone?.kind ?? null
+        const duplicate = item.sockets.some((socket) =>
+          kind === null ? socket.stoneId === first.itemId : socket.kind === kind,
+        )
         return {
           inventoryId: first.inventoryId,
           itemId: first.itemId,

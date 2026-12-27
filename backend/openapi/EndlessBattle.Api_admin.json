@@ -2680,6 +2680,12 @@
               }
             ]
           },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "boxClass": {
             "type": [
               "null",
