@@ -244,17 +244,15 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。列表大頭的頭中心（`frontend/src/game/jobPages.ts` 的 `headCenters`）同樣要重量：頭髮（戴帽子的算帽子）左右的中點離人物框左緣的距離除以人物高。重量 `headCenters` 時，同一檔的 `detailPortraitLefts`（職業詳細的立繪 left）也要跟著重算：二階職業是照 `round(115 − 470 × headCenter)` 推的。
 
-### `bag/`：背包頁（設計板 BagFit）
+### `bag/`：背包頁（設計板 BagTalk）
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
 | `armory` | 裝備室背景（720） | `40d8cbd8` |
-| `tray-wood` | 下半部的木台（650） | `702d44ef` |
-| `tag` | 分類的皮革吊牌（164，原圖 916，顯示 82×45） | `aff0825d` |
 | `icon-weapon`、`icon-head`、`icon-body`、`icon-hand`、`icon-foot`、`icon-accessory`、`icon-consumable`、`icon-stone`、`icon-refine-stone`、`icon-material`、`icon-medal`、`icon-key` | 實心分類圖示，當 `mask` 用（裝備欄部位、吊牌、空格浮水印；96） | `6c56ac32`、`b60f2911`、`323e9bca`、`f31256cd`、`1eafd903`、`967cb04e`、`297c75bc`、`bbe7bd6b`、`2ed6ad7e`、`3a9ced37`、`fc823258`、`019dc383` |
 | `socket-empty` | 裝備上的孔（64，原圖 128）：空孔只畫這張；鑲了魔石的孔在上面疊那顆魔石的道具圖（`ui/bag/SocketHole.tsx`） | `30a43fb9` |
 
-紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圖示放在 CSS 畫的主動技能圓角方框裡；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
+錢袋沿用 `town/purse`；面板、卡片、標籤與按鈕都用共用元件（`ui/kit`），沒有另外的紙框圖。主角用正式職業立繪（內容圖 `portraits`），缺圖用立繪佔位圖。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）；孵出的寵物用怪物圖（內容圖 `monsters`），缺圖用怪物佔位圖。
 
 ### `shop/`：商店頁（設計板 ShopTalk）
 
@@ -271,7 +269,6 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `keeper-5` | 店長立繪：梅露（435，裁 (227, 48)–(1093, 1960)，含大帽子） | `meru` |
 | `keeper-6` | 店長立繪：艾蓮娜（364，裁 (283, 61)–(1008, 1971)） | `elena` |
 | `keeper-7` | 店長立繪：薩格（604，裁 (93, 61)–(1293, 1969)；含角、權杖、尾巴） | `sarg` |
-| `item-frame` | 背包的商品圖框（128，原圖 256，顯示 46） | `10959e19` |
 
 錢袋 `town/purse`、空孔 `bag/socket-empty` 沿用既有素材。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 

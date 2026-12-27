@@ -143,7 +143,7 @@
 
 ### 失敗回到剛才那張卡；成功後的去向
 
-失敗的結果點掉後回到送出時的那張卡（道具卡、賣出、批次確認、擴充、開箱），數量等選擇留著——跟現行「失敗時詳情卡留著」一樣，跟商店「失敗回清單」不同（商店是稿子另外定的）。成功的結果點掉後：從背包頁來的留在背包頁、分類與捲動位置不變；從換裝清單來的回裝備頁；擴充成功留在擴充那一步。
+失敗的結果點掉後回到送出時的那張卡（道具卡、賣出、批次確認、擴充），數量等選擇留著；「再開一個／再孵一個」失敗時結果已經收掉，點掉回背包頁——跟現行「失敗時詳情卡留著」一樣，跟商店「失敗回清單」不同（商店是稿子另外定的）。成功的結果點掉後：從背包頁來的留在背包頁、分類與捲動位置不變；從換裝清單來的回裝備頁；擴充成功留在擴充那一步。
 
 ### 批次賣出被拒絕
 
@@ -212,7 +212,7 @@
 
 ### 舊檔只清背包自己的
 
-刪之前逐一 grep：`ui/bag/BagCell.tsx` 的 `ItemPicture`（`InactiveConfirmPopup`、`RebirthConfirmPopup` 在用）、`SocketHole`（`SocketedItemPicture`、鐵舖、kit story 在用）、`useScrollHints`、`categoryIcons`、`ui/feedback/InactiveConfirmPopup`（轉職在用）、升級彈窗（冒險、任務在用）、`InnScreen.css` 裡被引用的樣式，還有別頁在用的都留著。只有背包用的才刪：紙娃娃、`StatsPanel`、`ItemDetails`、`DetailActions`、`Difference`、`SaleDialog`、`BatchSaleDialog`、`BatchSaleBar`、`BatchCell`、`ExpansionDialog`、`ChestResultPopup`、`SortSlip`、`BagDialog`、`BagScreen.css` 裡沒人用的部分、`assets/bag/` 的木台與吊牌、`game/bag.ts` 的 `bagLayout`、`UnequipBlockedNote`、`game/bagStats.ts` 的分頁標記、背包提示的時長常數。
+刪之前逐一 grep：`ui/bag/BagCell.tsx` 的 `ItemPicture`（`InactiveConfirmPopup`、`RebirthConfirmPopup` 在用）、`SocketHole`（`SocketedItemPicture`、鐵舖、kit story 在用）、`categoryIcons`、`ui/feedback/InactiveConfirmPopup`（轉職在用）、升級彈窗（冒險、任務在用）、`InnScreen.css` 裡被引用的樣式，還有別頁在用的都留著。只有背包用的才刪：紙娃娃、`StatsPanel`、`ItemDetails`、`DetailActions`、`Difference`、`SaleDialog`、`BatchSaleDialog`、`BatchSaleBar`、`BatchCell`、`ExpansionDialog`、`ChestResultPopup`、`SortSlip`、`BagDialog`、`BagScreen.css` 裡沒人用的部分、`assets/bag/` 的木台與吊牌、`game/bag.ts` 的 `bagLayout`、`UnequipBlockedNote`、`game/bagStats.ts` 的分頁標記、背包提示的時長常數。
 
 ## Implementation Contract
 
