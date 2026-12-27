@@ -23,6 +23,11 @@ export const elementText = ({ elementName }: InfoMonster) => `${elementName}屬�
 
 export const isRare = ({ rarity }: InfoMonster) => rarity === "Rare"
 
+const starsMark = (entries: readonly LevelsAtStar[], selected: number) => {
+  const [lowest, highest] = [entries[0].stars, entries[entries.length - 1].stars]
+  return lowest > selected ? `${lowest} 星起` : `${rangeText(lowest, highest)} 星`
+}
+
 export type MonsterCardView = {
   readonly id: string
   readonly name: string
@@ -31,8 +36,8 @@ export type MonsterCardView = {
   readonly isRare: boolean
   // 卡片顯示、點開時用的星數
   readonly stars: number
-  // 選的星數遇不到牠時，牠最低的星數
-  readonly startsAt: number | null
+  // 選的星數遇不到牠時，牠在哪些星數
+  readonly starsMark: string | null
 }
 
 const toCard = (
@@ -46,7 +51,7 @@ const toCard = (
   element: elementText(monster),
   isRare: isRare(monster),
   stars: star.stars,
-  startsAt: star.stars === selected ? null : star.stars,
+  starsMark: star.stars === selected ? null : starsMark(monster.stars, selected),
 })
 
 export type PlaceBlock = {

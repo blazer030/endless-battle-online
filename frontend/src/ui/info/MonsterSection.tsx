@@ -140,9 +140,7 @@ const MonsterCard = ({ card, onOpen }: { card: MonsterCardView; onOpen: () => vo
   >
     <span className="absolute top-[14px] left-[14px] flex gap-[4px]">
       {card.isRare && <InfoTag className="bg-tertiary-600">稀有</InfoTag>}
-      {card.startsAt !== null && (
-        <InfoTag className="bg-tertiary-600">{`${card.startsAt} 星起`}</InfoTag>
-      )}
+      {card.starsMark !== null && <InfoTag className="bg-tertiary-600">{card.starsMark}</InfoTag>}
     </span>
     <ContentImage
       category="monsters"

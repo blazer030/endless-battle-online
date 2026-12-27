@@ -287,6 +287,7 @@ describe("the monster list", () => {
     expect(pressed("星數")).toEqual(["4"])
     // 中央平原的火龍只到 2 星，照樣列出來
     expect(placeNames()).toEqual(["中央平原", "魔法森林"])
+    expect(card("火龍")).toHaveTextContent("1～2 星火龍")
     await userEvent.click(card("冰龍"))
     expect(pressed("星數", detail())).toEqual(["4"])
     await press("關閉")
