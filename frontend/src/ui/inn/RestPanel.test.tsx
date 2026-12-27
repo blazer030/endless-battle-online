@@ -1,6 +1,6 @@
-import { screen, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { AdventureSettings } from "../../game/character"
+import type { AdventureSettings, CharacterVo } from "../../game/character"
 import { makeCharacter } from "../../test/fixtures"
 import {
   allShown,
@@ -150,6 +150,29 @@ test("存得慢時出墨點", async () => {
   await wait(450)
 
   expect(shown("status", "等待中")).toBeInTheDocument()
+})
+
+test("存門檻等回應時不能改值", async () => {
+  const { api } = await openRest(25, 15)
+  let answer: () => void = () => {}
+  vi.mocked(api.updateSettings).mockImplementation(
+    (settings) =>
+      new Promise<CharacterVo>((resolve) => {
+        answer = () => resolve({ ...withThresholds(25, 15), settings })
+      }),
+  )
+  await click("HP 門檻增加")
+  await click("確認")
+
+  fireEvent.keyDown(shown("slider", "HP 門檻"), { key: "ArrowRight" })
+  await wait(0)
+
+  expect(value("HP")).toBe("30%")
+  answer()
+  await wait(0)
+  await click("繼續")
+  expect(value("HP")).toBe("30%")
+  expect(confirm()).toBeDisabled()
 })
 
 test("沒按確認就離開，再進來是存好的值", async () => {

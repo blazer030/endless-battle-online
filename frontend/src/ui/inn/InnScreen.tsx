@@ -192,7 +192,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           inn={inn}
           saved={saved}
           thresholds={thresholds}
-          onChange={setChangedThresholds}
+          onChange={(changed) => unlessBusy(() => setChangedThresholds(changed))()}
           onConfirm={() => void saveThresholds()}
         />
       </InnkeeperTalk>
