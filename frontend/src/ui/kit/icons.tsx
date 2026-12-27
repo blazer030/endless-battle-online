@@ -17,3 +17,5 @@ const LineIcon = ({ path, width = 2.2 }: LineIconProps) => (
 export const MinusIcon = () => <LineIcon path="M3.2 8h9.6" />
 export const PlusIcon = () => <LineIcon path="M8 3.2v9.6M3.2 8h9.6" />
 export const BackIcon = () => <LineIcon path="M10 3 5 8l5 5M5.5 8H14" width={1.7} />
+export const DownIcon = () => <LineIcon path="M8 2.8v10M4.2 9.2 8 13l3.8-3.8" width={1.7} />
+export const CheckIcon = () => <LineIcon path="M3.5 8.4l3 3 6-6.6" />

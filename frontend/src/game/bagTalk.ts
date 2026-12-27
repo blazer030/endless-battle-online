@@ -39,7 +39,9 @@ export type BagOption<Action extends string> = {
   readonly amount?: number
 }
 
-type Talk<Action extends string> = BagTalk & { readonly options: readonly BagOption<Action>[] }
+export type Talk<Action extends string> = BagTalk & {
+  readonly options: readonly BagOption<Action>[]
+}
 
 export type ItemCardAction = MainAction["kind"] | "sell" | "cancel"
 

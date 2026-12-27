@@ -1,0 +1,111 @@
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { expect, vi } from "vitest"
+import type { CharacterVo } from "../../game/character"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
+import type { SortStorage } from "../../game/bag"
+import type { InventoryVo } from "../../game/inventory"
+import { allShown, click, shown, wait } from "../../test/talkScreen"
+import { StageContext } from "../stage/stageContext"
+import { BagTalkScreen, type BagScreenApi } from "./BagTalkScreen"
+import { createBagApi, fighter } from "./testing"
+
+export { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
+
+export const memoryStorage = (): SortStorage => {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+  }
+}
+
+type Options = {
+  inventory?: InventoryVo
+  character?: CharacterVo
+  api?: Partial<BagScreenApi>
+  storage?: SortStorage
+  onAdventureSettled?: (report: AdventureOfflineVo) => void
+}
+
+export const renderBag = async ({
+  inventory,
+  character = fighter,
+  api: overrides = {},
+  storage = memoryStorage(),
+  onAdventureSettled,
+}: Options = {}) => {
+  const api = createBagApi({
+    ...(inventory && { getInventory: vi.fn().mockResolvedValue(inventory) }),
+    getMyCharacter: vi.fn().mockResolvedValue(character),
+    ...overrides,
+  })
+  const onBack = vi.fn()
+  const onCharacterChange = vi.fn()
+  const { unmount } = render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <BagTalkScreen
+        api={api}
+        character={character}
+        onCharacterChange={onCharacterChange}
+        onAdventureSettled={onAdventureSettled}
+        onBack={onBack}
+        storage={storage}
+      />
+    </StageContext>,
+  )
+  await wait()
+  return { api, onBack, onCharacterChange, unmount }
+}
+
+export const topBar = () => screen.getByTestId("bag-top-bar")
+export const backButton = () => within(topBar()).getByRole("button")
+export const goBack = async () => {
+  expect(backButton().closest("[inert]")).toBeNull()
+  fireEvent.click(backButton())
+  await wait()
+}
+
+// 對話框：說話的人、結果行、台詞（換行寫成「／」）
+export const spoken = () => {
+  const [region] = [...allShown("status"), ...allShown("alert")].filter(
+    (element) => element.closest(".kit-dialogue") !== null,
+  )
+  const box = region?.closest(".kit-dialogue")
+  return {
+    name: box?.querySelector("span")?.textContent,
+    result: region?.querySelector("[data-result]")?.textContent ?? null,
+    kind: region?.querySelector("[data-result]")?.getAttribute("data-result") ?? null,
+    line: region?.querySelector("p")?.textContent?.replaceAll("\n", "／"),
+    alert: region?.getAttribute("role") === "alert",
+  }
+}
+export const isSpeaking = () => spoken().line !== undefined
+
+// 前層的選項（卡片裡的按鈕、對話框的「繼續」不算）
+const optionButtons = () =>
+  isSpeaking()
+    ? allShown("button").filter(
+        (button) =>
+          button.closest('[data-testid="talk-card"]') === null &&
+          button.closest(".kit-dialogue") === null &&
+          button.closest('[data-testid="bag-top-bar"]') === null,
+      )
+    : []
+export const options = () => optionButtons().map((button) => button.textContent)
+
+// 目前看得到的頁：裝備、換裝清單的部位、背包
+export const pages = () => allShown("region").map((region) => region.getAttribute("aria-label"))
+export const equipmentPage = () => shown("region", "裝備")
+export const bagPage = () => shown("region", "背包")
+export const openEquipment = () => click("裝備")
+export const openBag = () => click("背包")
+
+// 能力區裡某一項的值；表格的一列回傳兩格
+export const statValues = (label: string) => {
+  const block = screen.getByRole("group", { name: "能力值", hidden: true })
+  const heading = within(block).getByText(label, { exact: true })
+  const row = heading.closest("tr")
+  return row === null
+    ? heading.nextElementSibling?.textContent
+    : [...row.querySelectorAll("td")].map((cell) => cell.textContent)
+}

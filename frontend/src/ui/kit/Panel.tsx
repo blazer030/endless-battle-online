@@ -67,7 +67,7 @@ export const PanelFrame = ({ label, tall = false, open = true, children }: Frame
   </section>
 )
 
-export const PanelTitle = ({ title, aside }: { title: string; aside?: ReactNode }) => (
+const PanelTitle = ({ title, aside }: { title: string; aside?: ReactNode }) => (
   <div className="flex h-[52px] flex-none items-center justify-between px-[14px]">
     <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>{title}</h2>
     {aside !== undefined && <span className={`${sans} text-[13px]`}>{aside}</span>}
