@@ -140,3 +140,25 @@ test("TalkLayer_WithAJobPortraitWithoutAPicture_ShowsThePlaceholderAndTheOptions
   expect(isBlocked("取消")).toBe(false)
   expect(screen.getByText("我要換上這件嗎？")).toBeInTheDocument()
 })
+
+// 規格 ui-kit「Talk layer portrait size」
+test.each([
+  [{}, "560px", "calc(100% - 420px)"],
+  [{ height: 720, aboveBottom: 560 }, "720px", "calc(100% - 560px)"],
+])("TalkLayer_PicturePortraitGiven%o_IsThatTallAndHigh", (size, height, top) => {
+  render(
+    <TalkLayer
+      open
+      portrait={{ source: "lise.webp", left: -6, ...size }}
+      name="莉瑟"
+      line="歡迎。"
+      onAdvance={vi.fn()}
+    >
+      <p>面板</p>
+    </TalkLayer>,
+  )
+
+  const portrait = document.querySelector<HTMLImageElement>('img[src="lise.webp"]')
+  expect(portrait?.style.height).toBe(height)
+  expect(portrait?.style.top).toBe(top)
+})

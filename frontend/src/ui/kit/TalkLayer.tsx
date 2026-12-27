@@ -11,7 +11,8 @@ import "./kit.css"
 
 // left 是離舞台左緣多遠，每張圖不同
 type Portrait =
-  | { source: string; left: number }
+  // height 是圖高、aboveBottom 是上緣離舞台底多遠
+  | { source: string; left: number; height?: number; aboveBottom?: number }
   // 職業立繪：height 是人物從頭頂到腳底的高，缺圖時是佔位圖
   | { portraitKey: string; height: number; left: number }
 
@@ -27,25 +28,37 @@ type Props = DialogueBoxProps & {
   showcase?: ReactNode
 }
 
-const portraitLook =
-  "kit-portrait absolute top-[calc(100%-420px)] transition-[translate] duration-(--move) ease-out group-data-closed/talk:-translate-x-[28px] motion-reduce:translate-x-0! motion-reduce:transition-none starting:-translate-x-[28px]"
+const DefaultPictureHeight = 560
+const DefaultAboveBottom = 420
 
-const SpeakerPortrait = ({ portrait, hidden }: { portrait: Portrait; hidden: boolean }) =>
-  "source" in portrait ? (
-    <img
-      className={`${portraitLook} h-[560px] max-w-none`}
-      style={{ left: portrait.left, visibility: hidden ? "hidden" : undefined }}
-      src={portrait.source}
-      alt=""
-    />
-  ) : (
-    <div
-      className={portraitLook}
-      style={{ left: portrait.left, visibility: hidden ? "hidden" : undefined }}
-    >
+const portraitLook =
+  "kit-portrait absolute transition-[translate] duration-(--move) ease-out group-data-closed/talk:-translate-x-[28px] motion-reduce:translate-x-0! motion-reduce:transition-none starting:-translate-x-[28px]"
+
+const placeOf = (left: number, aboveBottom: number, hidden: boolean): CSSProperties => ({
+  left,
+  top: `calc(100% - ${aboveBottom}px)`,
+  visibility: hidden ? "hidden" : undefined,
+})
+
+const SpeakerPortrait = ({ portrait, hidden }: { portrait: Portrait; hidden: boolean }) => {
+  if ("source" in portrait) {
+    const { source, left, height = DefaultPictureHeight } = portrait
+    const { aboveBottom = DefaultAboveBottom } = portrait
+    return (
+      <img
+        className={`${portraitLook} max-w-none`}
+        style={{ ...placeOf(left, aboveBottom, hidden), height }}
+        src={source}
+        alt=""
+      />
+    )
+  }
+  return (
+    <div className={portraitLook} style={placeOf(portrait.left, DefaultAboveBottom, hidden)}>
       <PortraitFigure portraitKey={portrait.portraitKey} height={portrait.height} alt="" />
     </div>
   )
+}
 
 // 收起時台詞由呼叫端留著，淡出的過程才不會變空
 export const TalkLayer = ({
