@@ -671,206 +671,6 @@ tests:
 -->
 
 ---
-### Requirement: Merging refine stones of one kind
-
-`POST /api/forge/merge-stones` with `stoneInventoryId` and `quantityPairs` SHALL take 2 × `quantityPairs` stones from that bag entry and add `quantityPairs` refine stones of the same kind one level higher; it SHALL always succeed and SHALL cost no money. The checks SHALL report, in this order, `NOT_REFINE_STONE`, `CANNOT_MERGE` (the stone is level 10 or no stone of the next level exists), `INVALID_QUANTITY` (`quantityPairs` below 1 or above the entry's quantity divided by 2). When the refine stone category has no room for the results after the stones are taken, the request SHALL be rejected with `BAG_FULL`.
-
-#### Scenario: Pairs become the next level
-
-- **WHEN** the player merges 2 pairs from a stack of 5 level 1 stones
-- **THEN** the stack has 1 stone left and the bag gains 2 level 2 stones of the same kind
-
-#### Scenario: Level 10 cannot merge
-
-- **WHEN** the player merges level 10 stones
-- **THEN** the response is 400 with reason `CANNOT_MERGE`
-
-
-<!-- @trace
-source: forge-screen
-updated: 2026-12-04
-code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
-  - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/game/forgeResults.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
--->
-
----
-### Requirement: Merging refine stones of two kinds
-
-`POST /api/forge/merge-cross` with `firstInventoryId`, `secondInventoryId` and `quantityPairs` SHALL take `quantityPairs` stones from each of two bag entries holding refine stones of different kinds and the same level, at least level 2, and SHALL give one refine stone per pair. Each result SHALL be drawn independently and uniformly from the refine stones one level lower whose kind is neither of the two, in content order. The checks SHALL report, in this order, `NOT_REFINE_STONE`, `CANNOT_MERGE` (same kind, different levels, level 1, or no candidate), `INVALID_QUANTITY` (`quantityPairs` below 1 or above the smaller of the two quantities). All results SHALL be drawn before writing; when the refine stone category has no room for them, the request SHALL be rejected with `BAG_FULL`. The response SHALL carry `success` true, `obtained` and the updated inventory. `obtained` SHALL list each item received once with its `itemId`, `name` and `quantity`, in content order.
-
-#### Scenario: Two kinds give the third kind one level lower
-
-- **WHEN** the player merges 1 pair of a level 2 kind-1 stone and a level 2 kind-2 stone, and the only level 1 stone of another kind is kind 3
-- **THEN** each stack loses one stone and the bag gains one level 1 kind-3 stone
-
-##### Example: Obtained list
-
-- **GIVEN** the bag holds `test-refine-stone-2` ×2 (kind 1, level 2) and `test-arcane-refine-stone-2` ×2 (kind 2, level 2), and the only level 1 refine stone of another kind is `test-vigor-refine-stone` (kind 3)
-- **WHEN** the player merges 2 pairs of them
-- **THEN** `obtained` is `[{ "itemId": "test-vigor-refine-stone", "name": "測試活力精鍊石 Lv1", "quantity": 2 }]` and both stacks are used up
-
-#### Scenario: Level 1 cannot cross merge
-
-- **WHEN** the player cross merges two level 1 stones
-- **THEN** the response is 400 with reason `CANNOT_MERGE`
-
-
-<!-- @trace
-source: forge-screen
-updated: 2026-12-04
-code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
-  - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/game/forgeResults.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
--->
-
----
 ### Requirement: Recipe list
 
 `GET /api/forge/recipes` SHALL list every recipe of the content in content order, including recipes whose required mission is not completed; it SHALL NOT list the refine stone recipes. Each entry SHALL carry `id`, `resultItemId`, `resultName`, `resultCategory` (the result item's category), `resultQuantity`, `materials` (each with `itemId`, `name`, `quantity` and `sources`, see "Item sources"), `result` (the result item's `bonus`, `requires`, `holes`, `refineMax`, `stone` and `refine`, in the shapes the shop goods and the inventory use; `stone` is null unless the result is a magic stone; `refine` is null unless the result is a refine stone, and then carries its `level`, `kind` and `refineRanges` as the refine stone catalogue does), `successRate`, `costPerAttempt` (the recipe's cost for each successful attempt: 1,000 for a recipe of the content) and `requiredMission` (as described by the `recipe-prerequisites` capability, or null).
@@ -1001,12 +801,11 @@ code:
 ---
 ### Requirement: Item sources
 
-The sources of an item SHALL be computed from the content and reported as `drops`, `shop`, `honour`, `recipeId`, `recipeIds` and `boxes`:
+The sources of an item SHALL be computed from the content and reported as `drops`, `shop`, `honour`, `recipeIds` and `boxes`:
 
 - `drops` SHALL have one entry per place where the item can drop: the place's drop table lists it, or a monster with an encounter at the place has it among its drops. Each entry SHALL carry `placeId`, `placeName`, `areaId`, `recommendedMinimum` (the lower end of the place's recommended level range as `GET /api/world` reports it for this character, which includes the level bonus of the stars the character selected on that continent) and `subPlace`. `subPlace` SHALL be the sub place's number when the place's drop table does not list the item and every encounter at the place of the monsters that drop it is in that one sub place; otherwise it SHALL be null. The entries SHALL be ordered by `recommendedMinimum` ascending and then by the place's order in the content.
 - `shop` SHALL carry `level` (the item's shop level) and `price` when the shop sells the item, and SHALL be null otherwise.
 - `honour` SHALL carry `exchangeId` of the first honour exchange in content order that gives the item, and SHALL be null when none does.
-- `recipeId` SHALL be the id of the first recipe of the content, in content order, whose result is the item, and SHALL be null when none is.
 - `recipeIds` SHALL list the id of every recipe whose result is the item: the recipes of the content in content order, then the item's merge recipe, then its combination recipe (see "Refine stone recipes"). It SHALL be empty when nothing makes the item.
 - `boxes` SHALL list, for a refine stone, every refine box of the content whose level is the stone's level, in content order, each with `itemId`, `name` and `honour` (the `exchangeId` of the first honour exchange in content order that gives the box, or null). It SHALL be empty for any other item.
 
@@ -1019,16 +818,16 @@ An item with no drop entry, a null `shop`, a null `honour`, an empty `recipeIds`
 
 ##### Example: one item per row
 
-| Item | Content | drops | shop | honour | recipeId | recipeIds | boxes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| ore | in the drop table of place 2 (recommended 6 to 10) and of place 1 (recommended 1 to 5) | place 1 with minimum 1, then place 2 with minimum 6, both with a null sub place | null | null | null | empty | empty |
-| fang | dropped by a monster met only in sub place 3 of place 2 | place 2 with sub place 3 | null | null | null | empty | empty |
-| hide | dropped by a monster met in sub places 1 and 2 of place 2 | place 2 with a null sub place | null | null | null | empty | empty |
-| claw | dropped by a monster met only in sub place 3 of place 2, and also in the drop table of place 2 | place 2 with a null sub place | null | null | null | empty | empty |
-| potion | sold by the shop at level 4 for 2,000 | none | level 4, price 2,000 | null | null | empty | empty |
-| crest | given by the honour exchange `honour-3` | none | null | `honour-3` | null | empty | empty |
-| ingot | the result of `recipe-7` and of the later `recipe-9` | none | null | null | `recipe-7` | `recipe-7`, `recipe-9` | empty |
-| relic | not dropped, sold, exchanged, made or opened from a box | none | null | null | null | empty | empty |
+| Item | Content | drops | shop | honour | recipeIds | boxes |
+| --- | --- | --- | --- | --- | --- | --- |
+| ore | in the drop table of place 2 (recommended 6 to 10) and of place 1 (recommended 1 to 5) | place 1 with minimum 1, then place 2 with minimum 6, both with a null sub place | null | null | empty | empty |
+| fang | dropped by a monster met only in sub place 3 of place 2 | place 2 with sub place 3 | null | null | empty | empty |
+| hide | dropped by a monster met in sub places 1 and 2 of place 2 | place 2 with a null sub place | null | null | empty | empty |
+| claw | dropped by a monster met only in sub place 3 of place 2, and also in the drop table of place 2 | place 2 with a null sub place | null | null | empty | empty |
+| potion | sold by the shop at level 4 for 2,000 | none | level 4, price 2,000 | null | empty | empty |
+| crest | given by the honour exchange `honour-3` | none | null | `honour-3` | empty | empty |
+| ingot | the result of `recipe-7` and of the later `recipe-9` | none | null | null | `recipe-7`, `recipe-9` | empty |
+| relic | not dropped, sold, exchanged, made or opened from a box | none | null | null | empty | empty |
 
 #### Scenario: The recommended level follows the selected stars
 
@@ -1040,7 +839,12 @@ An item with no drop entry, a null `shop`, a null `honour`, an empty `recipeIds`
 
 - **GIVEN** the refine stones and the combination of the example in "Refine stone recipes"
 - **WHEN** the sources of `sun-2` are computed
-- **THEN** `recipeId` is null and `recipeIds` is `stone-merge-sun-2`, `stone-combine-sun-2`
+- **THEN** `recipeIds` is `stone-merge-sun-2`, `stone-combine-sun-2`
+
+#### Scenario: No single recipe field
+
+- **WHEN** the sources of an item made by `recipe-7` are reported by the API
+- **THEN** they carry `recipeIds` with `recipe-7` and no `recipeId` field
 
 #### Scenario: A refine stone of a box's level
 
@@ -1056,49 +860,150 @@ An item with no drop entry, a null `shop`, a null `honour`, an empty `recipeIds`
 
 
 <!-- @trace
-source: refine-stone-recipes
-updated: 2026-12-26
+source: forge-merge-removal
+updated: 2026-12-27
 code:
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - backend/content/recipes.json
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/api/client.ts
   - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - backend/EndlessBattle.Domain/Items/Recipe.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
-  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - DESIGN.md
-  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/StoneMergeTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - docs/art/README.md
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/game/forgeCards.ts
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - backend/EndlessBattle.Domain/Forge/StoneMerge.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/forgeRules.ts
   - frontend/src/api/schema.ts
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/kit/Amount.tsx
   - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/assets/forge/ledger-refine.webp
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+tests:
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
 -->
 
 ---
 ### Requirement: Refine stone catalogue
 
-`GET /api/forge/refine-stones` SHALL list every refine stone of the content in content order as `stones`, each with `itemId`, `name`, `level`, `kind`, its stat ranges in the shape the inventory uses for a refine stone, `drops` computed as in "Item sources" for this character, and `sources` (all of the stone's sources as in "Item sources" for this character; its `drops` equals the entry's `drops`).
+`GET /api/forge/refine-stones` SHALL list every refine stone of the content in content order as `stones`, each with `itemId`, `name`, `level`, `kind`, its stat ranges in the shape the inventory uses for a refine stone, and `sources` (all of the stone's sources as in "Item sources" for this character). An entry SHALL NOT carry `drops` outside `sources`.
 
 #### Scenario: A level 1 stone with a drop place
 
 - **WHEN** the player requests the catalogue and 白精鍊石LV1 is in the drop table of place 1
-- **THEN** its entry has `level` 1, its `kind`, its ranges, one drop entry for place 1, and `sources.drops` with that same entry
+- **THEN** its entry has `level` 1, its `kind`, its ranges, and `sources.drops` with one entry for place 1
 
 #### Scenario: A stone that does not drop
 
 - **WHEN** the player requests the catalogue and 白精鍊石LV2 drops nowhere
-- **THEN** its entry has an empty `drops`
+- **THEN** its entry has an empty `sources.drops` and no `drops` field of its own
 
 #### Scenario: A stone made by merging
 
@@ -1107,33 +1012,134 @@ code:
 
 
 <!-- @trace
-source: refine-stone-recipes
-updated: 2026-12-26
+source: forge-merge-removal
+updated: 2026-12-27
 code:
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - backend/content/recipes.json
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - docs/art/prompts/demo/MonsterRestricted.md
+  - frontend/src/ui/forge/ForgePicture.tsx
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/game/forgeEquipment.ts
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/api/client.ts
   - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - backend/EndlessBattle.Domain/Items/Recipe.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
-  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - DESIGN.md
-  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/render/forgeLedgerBook.ts
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Forge/StoneMergeTests.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Switch.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/api/forgeData.ts
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/forge/SourceList.tsx
+  - frontend/src/ui/kit/Switch.stories.tsx
+  - docs/art/README.md
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/game/forgeCards.ts
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/forge/tagsOf.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/game/forgeRecipes.ts
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - backend/EndlessBattle.Domain/Forge/StoneMerge.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/forge/ForgeTalkCard.tsx
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/forgeRules.ts
   - frontend/src/api/schema.ts
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/kit/Amount.tsx
   - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - frontend/src/ui/forge/EquipmentPanels.tsx
+  - frontend/src/game/forgeSynthesis.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeTags.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/kit.css
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/game/forgeTags.ts
+  - frontend/src/game/forgeTalk.ts
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/assets/forge/ledger-refine.webp
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/forge/SynthesisPanels.tsx
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - frontend/src/ui/forge/smithSpeech.ts
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/ui/kit/MoneyPill.tsx
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/game/forgeRecipeRules.ts
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/forge/RecipeCards.tsx
+tests:
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/game/forgeRecipeRules.test.ts
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/game/forgeRules.test.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/kit/Switch.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/itemSources.test.ts
+  - frontend/src/game/forgeTalk.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/forgeSynthesis.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/forge/ForgeSources.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
 -->
 
 ---
