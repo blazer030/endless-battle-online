@@ -101,6 +101,10 @@
 
 三張 `ledger-*.webp`、`frontend/src/render/forgeLedgerBook.ts` 與它的測試、`screenImages.ts` 裡預載帳簿圖的部分、`timings.ts` 裡只有鐵舖帳簿在用的常數一起刪。`frontend/src/render/bookFlip.ts` 商店還在用（`shopMenuBook.ts`），不能刪。
 
+### 金錢不足被拒後，合成確認的「合成」維持可按
+
+被 `NOT_ENOUGH_MONEY` 拒絕後回到確認、數量保留；這時數量可能超過做得出的次數，「合成」仍可按，再按會再被拒一次。Codex 審查提出這點，使用者 2026-12-27 決定維持、不停用。
+
 ## Implementation Contract
 
 **行為**（細節以 `specs/forge-screen/spec.md` 為準）
