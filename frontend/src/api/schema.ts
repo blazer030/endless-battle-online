@@ -3208,6 +3208,16 @@ export interface components {
             id: string;
             name: string;
         };
+        InfoDropResponse: {
+            itemId: string;
+            itemName: string;
+            /** Format: int32 */
+            denominator: number;
+            /** Format: int32 */
+            minimumMonsterLevel: null | number;
+            /** Format: int32 */
+            maximumMonsterLevel: null | number;
+        };
         InfoGuideAreaResponse: {
             areaId: string;
             areaName: string;
@@ -3344,16 +3354,6 @@ export interface components {
             proficiencyLevelBonuses: components["schemas"]["InfoJobLevelBonusResponse"][];
             skills: components["schemas"]["InfoSkillResponse"][];
         };
-        InfoMonsterDropResponse: {
-            itemId: string;
-            itemName: string;
-            /** Format: int32 */
-            denominator: number;
-            /** Format: int32 */
-            minimumMonsterLevel: null | number;
-            /** Format: int32 */
-            maximumMonsterLevel: null | number;
-        };
         InfoMonsterDropSourceResponse: {
             monsterId: string;
             monsterName: string;
@@ -3397,7 +3397,7 @@ export interface components {
             /** Format: int32 */
             placeId: number;
             subPlaces: string[];
-            drops: components["schemas"]["InfoMonsterDropResponse"][];
+            drops: components["schemas"]["InfoDropResponse"][];
             stars: components["schemas"]["InfoMonsterStarResponse"][];
         };
         InfoMonsterSkillResponse: {
@@ -3425,12 +3425,6 @@ export interface components {
             maximum: components["schemas"]["InfoMonsterNumbersResponse"];
             skills: components["schemas"]["InfoMonsterSkillResponse"][];
         };
-        InfoPlaceDropResponse: {
-            itemId: string;
-            itemName: string;
-            /** Format: int32 */
-            denominator: number;
-        };
         InfoPlaceDropSourceResponse: {
             /** Format: int32 */
             placeId: number;
@@ -3447,7 +3441,7 @@ export interface components {
             areaId: string;
             subPlaces: string[];
             stars: components["schemas"]["InfoPlaceStarResponse"][];
-            drops: components["schemas"]["InfoPlaceDropResponse"][];
+            drops: components["schemas"]["InfoDropResponse"][];
         };
         InfoPlaceStarResponse: {
             /** Format: int32 */

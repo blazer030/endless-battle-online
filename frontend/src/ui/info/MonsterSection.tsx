@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { placeBlocks, type MonsterCardView } from "../../game/infoMonsterPage"
+import { placeBlocks, starLevels, type MonsterCardView } from "../../game/infoMonsterPage"
 import type { InfoMonstersVo } from "../../game/infoMonsters"
 import type { MonsterRoute } from "../../game/infoPath"
 import { ContentImage } from "../ContentImage"
@@ -19,19 +19,27 @@ type Props = {
   route: MonsterRoute
   isBehindWindow: boolean
   onChange: (route: MonsterRoute) => void
-  onOpen: (monsterId: string) => void
+  onOpen: (monsterId: string, stars: number) => void
 }
 
 const noMonsters: InfoMonstersVo = { areas: [], places: [], monsters: [] }
 
 export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpen }: Props) => {
-  const [search, setSearch] = useState("")
+  const [search, setSearchText] = useState("")
+  // 搜尋時選了所在大區沒有的星數：不寫進網址，清掉搜尋就沒了
+  const [searchStars, setSearchStars] = useState<number | null>(null)
+  const setSearch = (text: string) => {
+    setSearchText(text)
+    if (text.trim() === "") setSearchStars(null)
+  }
   const data = section.loaded.status === "ready" ? section.loaded.data : noMonsters
   const { areas } = data
   const areaId = route.area ?? areas[0]?.id ?? ""
+  const stars = searchStars ?? route.stars
+  const levels = useMemo(() => starLevels(data, areaId, search), [data, areaId, search])
   const blocks = useMemo(
-    () => placeBlocks(data, { areaId, search, stars: route.stars }),
-    [data, areaId, search, route.stars],
+    () => placeBlocks(data, { areaId, search, stars }),
+    [data, areaId, search, stars],
   )
   const { listRef, rememberOpener } = useReturnFocus(isBehindWindow)
   const searched = search.trim()
@@ -56,9 +64,14 @@ export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpe
             }}
           />
           <StarSwitch
-            stars={route.stars}
+            levels={levels}
+            stars={stars}
             className="max-md:w-full max-md:border-0 max-md:border-t max-md:border-solid max-md:border-secondary-50/16 max-md:px-[12px] max-md:py-[10px] md:h-[46px] md:px-[6px]"
-            onChange={(stars) => onChange({ ...route, stars })}
+            onChange={(next) => {
+              const isInArea = starLevels(data, areaId, "").includes(next)
+              setSearchStars(isInArea ? null : next)
+              if (isInArea) onChange({ ...route, stars: next })
+            }}
           />
         </FilterPanel>
       }
@@ -99,7 +112,7 @@ export const MonsterSection = ({ section, route, isBehindWindow, onChange, onOpe
                 card={card}
                 onOpen={() => {
                   rememberOpener(card.id)
-                  onOpen(card.id)
+                  onOpen(card.id, stars)
                 }}
               />
             ))}

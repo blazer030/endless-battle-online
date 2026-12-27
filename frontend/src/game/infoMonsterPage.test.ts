@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest"
-import { makeInfoMonster, makeInfoMonsterStar, makeInfoMonsters } from "../test/fixtures"
+import {
+  levelsPerStar,
+  makeInfoMonster,
+  makeInfoMonsterStar,
+  makeInfoMonsters,
+} from "../test/fixtures"
 import {
   chanceText,
   dropRows,
@@ -8,6 +13,7 @@ import {
   placeLine,
   resolveMonsterRoute,
   skillEntries,
+  starLevels,
 } from "./infoMonsterPage"
 import type { MonsterRoute } from "./infoPath"
 
@@ -57,6 +63,55 @@ describe("the places of the list", () => {
     })
     expect(block.monsters[0].isRare).toBe(false)
   })
+})
+
+// 第一個大區只有 2 級星數；魔法王國有 5 級，冰龍 3 星起才遇得到
+const uneven = makeInfoMonsters({
+  places: [
+    { ...plain, stars: levelsPerStar(1, 5, [1, 2]) },
+    data.places[1],
+    { ...data.places[1], id: 3, name: "魔法高塔" },
+  ],
+  monsters: [
+    makeInfoMonster({ stars: levelsPerStar(1, 2, [1, 2]).map(makeInfoMonsterStar) }),
+    makeInfoMonster({
+      id: "monster-2",
+      name: "冰龍",
+      placeId: 2,
+      stars: levelsPerStar(21, 22, [3, 4, 5]).map(makeInfoMonsterStar),
+    }),
+    makeInfoMonster({ id: "monster-4", name: "雪怪", placeId: 3 }),
+  ],
+})
+
+// 規格「An area with fewer than five star levels」；有搜尋文字時不看大區，到最多級的那個
+test.each([
+  ["central", "", [1, 2]],
+  ["magic", "", [1, 2, 3, 4, 5]],
+  ["central", "龍", [1, 2, 3, 4, 5]],
+])("the star levels of %s with the search %j", (areaId, search, expected) => {
+  expect(starLevels(uneven, areaId, search)).toEqual(expected)
+})
+
+// 規格「A monster met only from a higher star level」「A place with nothing to meet at the star level」
+test.each([
+  [2, "", [["魔法高塔", ["雪怪"]]]],
+  [
+    3,
+    "",
+    [
+      ["魔法森林", ["冰龍"]],
+      ["魔法高塔", ["雪怪"]],
+    ],
+  ],
+  // 中央平原只到 2 星
+  [3, "史萊姆", []],
+])("at star level %i with the search %j the list has %j", (stars, search, expected) => {
+  const blocks = placeBlocks(uneven, { areaId: "magic", search, stars })
+
+  expect(blocks.map(({ name, monsters }) => [name, monsters.map((card) => card.name)])).toEqual(
+    expected,
+  )
 })
 
 test("the stats are ranges, or one number when both ends are equal", () => {
@@ -144,10 +199,7 @@ describe("the drops", () => {
   test("of the monster and its place are ordered from the highest chance", () => {
     const place = {
       ...plain,
-      drops: [
-        { itemId: "乙", itemName: "乙", denominator: 3 },
-        { itemId: "丙", itemName: "丙", denominator: 100 },
-      ],
+      drops: [own("乙", 3), own("丙", 100)],
     }
 
     expect(
@@ -155,7 +207,7 @@ describe("the drops", () => {
     ).toEqual(["乙 33.3%", "甲 1%", "丙 1%"])
   })
 
-  // 規格「A drop outside the level range is left out」；範圍只要碰到就列
+  // 規格「A drop outside the level range is left out」「A place drop limited by monster level」；範圍只要碰到就列
   test.each([
     [3, 4, []],
     [9, 10, ["丁 1%"]],
@@ -165,9 +217,9 @@ describe("the drops", () => {
   ])("limited to levels 10 to 20, met at %i to %i", (minimumLevel, maximumLevel, expected) => {
     const star = makeInfoMonsterStar({ minimumLevel, maximumLevel })
 
-    expect(texts(makeInfoMonster({ drops: [own("丁", 100, 10, 20)] }), plain, star)).toEqual(
-      expected,
-    )
+    const limited = [own("丁", 100, 10, 20)]
+    expect(texts(makeInfoMonster({ drops: limited }), plain, star)).toEqual(expected)
+    expect(texts(makeInfoMonster(), { ...plain, drops: limited }, star)).toEqual(expected)
   })
 })
 
@@ -214,6 +266,17 @@ describe("an address resolved against the data", () => {
     ],
   ])("%s", (_, given, expected) => {
     expect(resolveMonsterRoute(data, route(given), false)).toEqual(route(expected))
+  })
+
+  // 規格「A star level the area does not have」「Opening a monster that is not met at the selected star level」
+  test.each<[string, Partial<MonsterRoute>, number]>([
+    ["a star level the first area lacks", { stars: 4 }, 1],
+    ["a star level another area has", { area: "magic", stars: 4 }, 4],
+    ["a monster not met at the star level", { monsterId: "monster-2", area: "magic" }, 3],
+    ["a monster met at the star level", { monsterId: "monster-2", area: "magic", stars: 4 }, 4],
+    ["a monster from an area with more star levels", { monsterId: "monster-2", stars: 4 }, 4],
+  ])("%s", (_, given, stars) => {
+    expect(resolveMonsterRoute(uneven, route(given), true).stars).toBe(stars)
   })
 
   test("the area is not completed over a list that is already there", () => {

@@ -2,8 +2,8 @@
 import { formatNumber } from "./format"
 import {
   monsterNumberKeys,
+  type InfoDrop,
   type InfoMonster,
-  type InfoMonsterDrop,
   type InfoMonsterStar,
   type InfoMonstersVo,
   type InfoPlace,
@@ -31,6 +31,14 @@ export type MonsterCardView = {
   readonly isRare: boolean
 }
 
+const toCard = (monster: InfoMonster, star: InfoMonsterStar): MonsterCardView => ({
+  id: monster.id,
+  name: monster.name,
+  levels: levelText(star),
+  element: elementText(monster),
+  isRare: isRare(monster),
+})
+
 export type PlaceBlock = {
   readonly id: number
   readonly name: string
@@ -41,7 +49,21 @@ export type PlaceBlock = {
 
 type ListFilter = { readonly areaId: string; readonly search: string; readonly stars: number }
 
-// 有搜尋文字時不看大區；沒有怪物可列的地點不出現
+export const starEntry = <Entry extends LevelsAtStar>(entries: readonly Entry[], stars: number) =>
+  entries.find((entry) => entry.stars === stars)
+
+const areaStarLevels = ({ places }: InfoMonstersVo, areaId: string | undefined) =>
+  places.find((place) => place.areaId === areaId)?.stars.map(({ stars }) => stars) ?? [1]
+
+// 可以選的星數：大區有的級數；有搜尋文字時不看大區，到最多級的那個大區為止
+export const starLevels = (data: InfoMonstersVo, areaId: string, search: string) =>
+  search.trim() === ""
+    ? areaStarLevels(data, areaId)
+    : data.areas
+        .map(({ id }) => areaStarLevels(data, id))
+        .reduce((most, levels) => (levels.length > most.length ? levels : most), [1])
+
+// 有搜尋文字時不看大區；那個星數遇不到的怪物不列，沒有怪物可列的地點不出現
 export const placeBlocks = (
   { places, monsters }: InfoMonstersVo,
   { areaId, search, stars }: ListFilter,
@@ -49,21 +71,25 @@ export const placeBlocks = (
   const text = search.trim()
   return places
     .filter((place) => text !== "" || place.areaId === areaId)
-    .map((place) => ({
-      id: place.id,
-      name: place.name,
-      levels: levelText(place.stars[stars - 1]),
-      subPlaces: place.subPlaces.join("、"),
-      monsters: monsters
+    .flatMap((place) => {
+      const placeLevels = starEntry(place.stars, stars)
+      if (placeLevels === undefined) return []
+      const cards = monsters
         .filter((monster) => monster.placeId === place.id && monster.name.includes(text))
-        .map((monster) => ({
-          id: monster.id,
-          name: monster.name,
-          levels: levelText(monster.stars[stars - 1]),
-          element: elementText(monster),
-          isRare: isRare(monster),
-        })),
-    }))
+        .flatMap((monster) => {
+          const star = starEntry(monster.stars, stars)
+          return star === undefined ? [] : [toCard(monster, star)]
+        })
+      return [
+        {
+          id: place.id,
+          name: place.name,
+          levels: levelText(placeLevels),
+          subPlaces: place.subPlaces.join("、"),
+          monsters: cards,
+        },
+      ]
+    })
     .filter((block) => block.monsters.length > 0)
 }
 
@@ -106,7 +132,7 @@ export const chanceText = (denominator: number) => {
 }
 
 const isWithinReach = (
-  { minimumMonsterLevel, maximumMonsterLevel }: InfoMonsterDrop,
+  { minimumMonsterLevel, maximumMonsterLevel }: InfoDrop,
   { minimumLevel, maximumLevel }: LevelsAtStar,
 ) =>
   maximumLevel >= (minimumMonsterLevel ?? -Infinity) &&
@@ -118,13 +144,14 @@ export type DropRow = {
   readonly chance: string
 }
 
-// 怪物自己的與地點的合在一起，機率高的在前；機率相同時怪物自己的在前
+// 怪物自己的與地點的合在一起、只留這個星數的等級掉得到的，機率高的在前；機率相同時怪物自己的在前
 export const dropRows = (
   monster: InfoMonster,
   place: InfoPlace,
   star: InfoMonsterStar,
 ): DropRow[] =>
-  [...monster.drops.filter((drop) => isWithinReach(drop, star)), ...place.drops]
+  [...monster.drops, ...place.drops]
+    .filter((drop) => isWithinReach(drop, star))
     .sort((left, right) => left.denominator - right.denominator)
     .map(({ itemId, itemName, denominator }) => ({
       itemId,
@@ -133,19 +160,25 @@ export const dropRows = (
     }))
 
 // 把網址對上資料：不認得的大區與怪物拿掉、第一個大區不寫，直接開著怪物又沒有大區時補上牠的大區
+// 星數不是大區有的就回到 1 星；開著怪物時看牠遇得到的星數，遇不到就換成牠的最低星數
 // isListKept：明細下面已經有清單，不為了這隻怪物換掉它
 export const resolveMonsterRoute = (
-  { areas, places, monsters }: InfoMonstersVo,
+  data: InfoMonstersVo,
   route: MonsterRoute,
   isListKept: boolean,
 ): MonsterRoute => {
+  const { areas, places, monsters } = data
   const monster = monsters.find(({ id }) => id === route.monsterId)
   const nonDefault = (areaId: string | null | undefined) =>
     areas.slice(1).find(({ id }) => id === areaId)?.id ?? null
   const ownArea = places.find(({ id }) => id === monster?.placeId)?.areaId
+  const area = nonDefault(route.area) ?? (isListKept ? null : nonDefault(ownArea))
+  const levels =
+    monster?.stars.map(({ stars }) => stars) ?? areaStarLevels(data, area ?? areas[0]?.id)
   return {
     ...route,
     monsterId: monster?.id ?? null,
-    area: nonDefault(route.area) ?? (isListKept ? null : nonDefault(ownArea)),
+    area,
+    stars: levels.includes(route.stars) ? route.stars : levels[0],
   }
 }

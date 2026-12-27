@@ -1165,7 +1165,7 @@ public sealed record InfoPlaceResponse(
     string AreaId,
     IReadOnlyList<string> SubPlaces,
     IReadOnlyList<InfoPlaceStarResponse> Stars,
-    IReadOnlyList<InfoPlaceDropResponse> Drops)
+    IReadOnlyList<InfoDropResponse> Drops)
 {
     public static InfoPlaceResponse From(InfoPlaceView view) => new(
         view.Place.Id,
@@ -1173,13 +1173,17 @@ public sealed record InfoPlaceResponse(
         view.Place.AreaId,
         view.Place.SubPlaces.Select(subPlace => subPlace.Name).ToList(),
         view.Stars.Select(star => new InfoPlaceStarResponse(star.Stars, star.MinimumLevel, star.MaximumLevel)).ToList(),
-        view.Drops.Select(drop => new InfoPlaceDropResponse(drop.Drop.ItemId, drop.ItemName, drop.Denominator)).ToList());
+        view.Drops.Select(InfoDropResponse.From).ToList());
 }
 
 public sealed record InfoPlaceStarResponse(int Stars, int MinimumLevel, int MaximumLevel);
 
-// Denominator 是掉落機率的分母，1 表示一定掉
-public sealed record InfoPlaceDropResponse(string ItemId, string ItemName, int Denominator);
+// Denominator 是掉落機率的分母，1 表示一定掉；怪物等級不在 MinimumMonsterLevel～MaximumMonsterLevel 內時不掉，null 是不限
+public sealed record InfoDropResponse(string ItemId, string ItemName, int Denominator, int? MinimumMonsterLevel, int? MaximumMonsterLevel)
+{
+    public static InfoDropResponse From(InfoDropView view) =>
+        new(view.Drop.ItemId, view.ItemName, view.Denominator, view.Drop.MinimumMonsterLevel, view.Drop.MaximumMonsterLevel);
+}
 
 // SubPlaces 是遇得到的分區；整個地點都遇得到時是空的
 public sealed record InfoMonsterResponse(
@@ -1190,7 +1194,7 @@ public sealed record InfoMonsterResponse(
     MonsterRarity Rarity,
     int PlaceId,
     IReadOnlyList<string> SubPlaces,
-    IReadOnlyList<InfoMonsterDropResponse> Drops,
+    IReadOnlyList<InfoDropResponse> Drops,
     IReadOnlyList<InfoMonsterStarResponse> Stars)
 {
     public static InfoMonsterResponse From(InfoMonsterView view) => new(
@@ -1201,12 +1205,9 @@ public sealed record InfoMonsterResponse(
         view.Monster.Rarity,
         view.PlaceId,
         view.SubPlaces,
-        view.Drops.Select(drop => new InfoMonsterDropResponse(
-            drop.Drop.ItemId, drop.ItemName, drop.Denominator, drop.Drop.MinimumMonsterLevel, drop.Drop.MaximumMonsterLevel)).ToList(),
+        view.Drops.Select(InfoDropResponse.From).ToList(),
         view.Stars.Select(InfoMonsterStarResponse.From).ToList());
 }
-
-public sealed record InfoMonsterDropResponse(string ItemId, string ItemName, int Denominator, int? MinimumMonsterLevel, int? MaximumMonsterLevel);
 
 // Minimum、Maximum 是等級範圍兩端的數值；Skills 是最低等級時的技能
 public sealed record InfoMonsterStarResponse(

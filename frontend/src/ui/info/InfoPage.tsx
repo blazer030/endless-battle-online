@@ -50,7 +50,13 @@ export const InfoPage = ({ api }: Props) => {
   // 對上資料之後的網址；已經一樣時不會動
   useEffect(() => replace(route), [route, replace])
 
-  const list = useMemo(() => listUnder ?? withoutDetail(route), [listUnder, route])
+  const list = useMemo(() => {
+    const kept = listUnder ?? withoutDetail(route)
+    // 明細的星數可能是所在大區沒有的，清單只用大區有的
+    return kept.section === "monsters" && monsterData !== null
+      ? resolveMonsterRoute(monsterData, kept, true)
+      : kept
+  }, [listUnder, route, monsterData])
   const isBehindWindow =
     detailId(route) !== null &&
     { jobs, monsters, items, guide }[route.section].loaded.status === "ready"
@@ -64,8 +70,10 @@ export const InfoPage = ({ api }: Props) => {
   }
   const openItem = (itemId: string) =>
     open({ ...(list.section === "items" ? list : sectionStarts.items), itemId }, list)
-  const openMonster = (monsterId: string) =>
-    open({ ...(list.section === "monsters" ? list : sectionStarts.monsters), monsterId }, list)
+  const openMonster = (monsterId: string, stars?: number) => {
+    const under = list.section === "monsters" ? list : sectionStarts.monsters
+    open({ ...under, monsterId, stars: stars ?? under.stars }, list)
+  }
 
   return (
     <div

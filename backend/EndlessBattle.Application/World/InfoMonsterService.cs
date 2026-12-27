@@ -45,7 +45,7 @@ public sealed partial class InfoMonsterService(IGameContent content)
     }
 
     private InfoPlaceView ToView(AreaDefinition area, PlaceDefinition place) =>
-        new(place, StarLevels(area, place.Recommended.Minimum, place.Recommended.Maximum), [.. place.Drops.Select(ToView)]);
+        new(place, [.. area.Stars.Select((star, index) => Levels(index + 1, star, place.Recommended.Minimum, place.Recommended.Maximum))], [.. place.Drops.Select(ToView)]);
 
     // 同地點照 id 的數字；id 沒有數字的照內容順序排在後面
     private IEnumerable<InfoMonsterView> MonstersOf(AreaDefinition area, PlaceDefinition place) =>
@@ -59,7 +59,14 @@ public sealed partial class InfoMonsterService(IGameContent content)
         place.Id,
         SubPlacesOf(place, rows),
         [.. monster.Drops.Select(ToView)],
-        [.. StarLevels(area, rows.Min(row => row.MinimumLevel), rows.Max(row => row.MaximumLevel)).Select(levels => ToView(monster, levels, PlaceConditions.Of(area, place, levels.Stars)))]);
+        [.. StarLevels(area, rows).Select(levels => ToView(monster, levels, PlaceConditions.Of(area, place, levels.Stars)))]);
+
+    // 只有遇得到的星數，等級範圍也只算那個星數遇得到的列
+    private static IEnumerable<InfoStarLevelsView> StarLevels(AreaDefinition area, IReadOnlyList<EncounterRow> rows) =>
+        area.Stars
+            .Select((star, index) => (Star: star, Number: index + 1, Met: rows.Where(row => row.MinimumStars <= index + 1).ToList()))
+            .Where(entry => entry.Met.Count > 0)
+            .Select(entry => Levels(entry.Number, entry.Star, entry.Met.Min(row => row.MinimumLevel), entry.Met.Max(row => row.MaximumLevel)));
 
     private InfoMonsterStarView ToView(MonsterDefinition monster, InfoStarLevelsView levels, PlaceConditions conditions)
     {
@@ -89,8 +96,8 @@ public sealed partial class InfoMonsterService(IGameContent content)
 
     private InfoDropView ToView(DropEntry drop) => new(drop, content.GetItem(drop.ItemId).Name, InfoWorld.DenominatorOf(drop));
 
-    private static IReadOnlyList<InfoStarLevelsView> StarLevels(AreaDefinition area, int minimum, int maximum) =>
-        [.. area.Stars.Select((star, index) => new InfoStarLevelsView(index + 1, minimum + star.LevelBonus, maximum + star.LevelBonus))];
+    private static InfoStarLevelsView Levels(int number, AreaStar star, int minimum, int maximum) =>
+        new(number, minimum + star.LevelBonus, maximum + star.LevelBonus);
 
     [GeneratedRegex("[0-9]+$")]
     private static partial Regex TrailingNumber();

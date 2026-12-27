@@ -4,7 +4,6 @@ import {
   monsterStars,
   type InfoDrop,
   type InfoMonster,
-  type InfoMonsterDrop,
   type InfoMonsterSkill,
   type InfoMonsterStar,
   type InfoMonstersVo,
@@ -29,13 +28,6 @@ const toDrop = (value: unknown, path: string): InfoDrop => {
     itemId: parseString(dto.itemId, `${path}.itemId`),
     itemName: parseString(dto.itemName, `${path}.itemName`),
     denominator: parseNumber(dto.denominator, `${path}.denominator`),
-  }
-}
-
-const toMonsterDrop = (value: unknown, path: string): InfoMonsterDrop => {
-  const dto = parseObject(value, path)
-  return {
-    ...toDrop(value, path),
     minimumMonsterLevel: parseNullableNumber(
       dto.minimumMonsterLevel,
       `${path}.minimumMonsterLevel`,
@@ -47,23 +39,16 @@ const toMonsterDrop = (value: unknown, path: string): InfoMonsterDrop => {
   }
 }
 
-// 畫面用星數當索引，必須剛好是 1 星到 5 星
-const toStars = <T>(
-  value: unknown,
-  path: string,
-  toStar: (value: unknown, path: string) => T,
-): T[] => {
-  const stars = parseArray(value, path, (item, itemPath) =>
-    parseNumber(parseObject(item, itemPath).stars, `${itemPath}.stars`),
-  )
-  if (stars.join() !== monsterStars.join())
-    throw new ParseError(path, `星數 ${monsterStars.join("、")} 各一筆`)
-  return parseArray(value, path, toStar)
+// 至少一筆，照星數連續排
+const requireConsecutive = (stars: readonly LevelsAtStar[], path: string) => {
+  if (stars.length === 0 || stars.some((star, index) => star.stars !== stars[0].stars + index))
+    throw new ParseError(path, "至少一筆、連續的星數")
 }
 
 const toLevels = (value: unknown, path: string): LevelsAtStar => {
   const dto = parseObject(value, path)
   return {
+    stars: parseNumber(dto.stars, `${path}.stars`),
     minimumLevel: parseNumber(dto.minimumLevel, `${path}.minimumLevel`),
     maximumLevel: parseNumber(dto.maximumLevel, `${path}.maximumLevel`),
   }
@@ -71,12 +56,16 @@ const toLevels = (value: unknown, path: string): LevelsAtStar => {
 
 const toPlace = (value: unknown, path: string): InfoPlace => {
   const dto = parseObject(value, path)
+  const stars = parseArray(dto.stars, `${path}.stars`, toLevels)
+  requireConsecutive(stars, `${path}.stars`)
+  if (stars[0].stars !== 1 || stars.length > monsterStars.length)
+    throw new ParseError(`${path}.stars`, `從 1 星起，最多 ${monsterStars.length} 級`)
   return {
     id: parseNumber(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
     areaId: parseString(dto.areaId, `${path}.areaId`),
     subPlaces: parseArray(dto.subPlaces, `${path}.subPlaces`, parseString),
-    stars: toStars(dto.stars, `${path}.stars`, toLevels),
+    stars,
     drops: parseArray(dto.drops, `${path}.drops`, toDrop),
   }
 }
@@ -112,8 +101,12 @@ const toMonsterStar = (value: unknown, path: string): InfoMonsterStar => {
 const toMonster = (value: unknown, path: string, places: readonly InfoPlace[]): InfoMonster => {
   const dto = parseObject(value, path)
   const placeId = parseNumber(dto.placeId, `${path}.placeId`)
-  if (!places.some(({ id }) => id === placeId))
-    throw new ParseError(`${path}.placeId`, "places 裡有的地點")
+  const place = places.find(({ id }) => id === placeId)
+  if (place === undefined) throw new ParseError(`${path}.placeId`, "places 裡有的地點")
+  const stars = parseArray(dto.stars, `${path}.stars`, toMonsterStar)
+  requireConsecutive(stars, `${path}.stars`)
+  if (stars.at(-1)?.stars !== place.stars.length)
+    throw new ParseError(`${path}.stars`, "到地點最高的星數為止")
   return {
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
@@ -121,8 +114,8 @@ const toMonster = (value: unknown, path: string, places: readonly InfoPlace[]): 
     rarity: parseOneOf(dto.rarity, monsterRarities, `${path}.rarity`),
     placeId,
     subPlaces: parseArray(dto.subPlaces, `${path}.subPlaces`, parseString),
-    drops: parseArray(dto.drops, `${path}.drops`, toMonsterDrop),
-    stars: toStars(dto.stars, `${path}.stars`, toMonsterStar),
+    drops: parseArray(dto.drops, `${path}.drops`, toDrop),
+    stars,
   }
 }
 

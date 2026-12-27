@@ -156,12 +156,46 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
             {
               "id": 1, "name": "測試平原", "areaId": "central", "subPlaces": ["甲地", "乙地", "丙地", "丁地"],
               "stars": [{ "stars": 1, "minimumLevel": 1, "maximumLevel": 10 }, { "stars": 2, "minimumLevel": 13, "maximumLevel": 22 }],
-              "drops": [{ "itemId": "test-ore", "itemName": "測試礦石", "denominator": 100 }]
+              "drops": [{ "itemId": "test-ore", "itemName": "測試礦石", "denominator": 100, "minimumMonsterLevel": null, "maximumMonsterLevel": null }]
             }
             """,
             List(data, "places")[0]);
         var drop = Assert.Single(List(Monster(data, "test-wolf"), "drops"));
         Assert.Equal(("test-supply", 3), (drop.GetProperty("itemId").GetString(), drop.GetProperty("denominator").GetInt32()));
+    }
+
+    // 規格「A place drop with a level limit」
+    [Fact]
+    public async Task A_place_drop_carries_its_level_limit()
+    {
+        var data = await InfoMonstersAsync(EditedTestContent.Load(("world.json", world =>
+            world["places"]![0]!["drops"] = JsonNode.Parse("""[{ "itemId": "test-ore", "dropRarity": 112, "minimumMonsterLevel": 10 }]"""))));
+
+        AssertJson(
+            """[{ "itemId": "test-ore", "itemName": "測試礦石", "denominator": 100, "minimumMonsterLevel": 10, "maximumMonsterLevel": null }]""",
+            List(data, "places")[0].GetProperty("drops"));
+    }
+
+    // 規格「A monster met from star level 3」
+    [Fact]
+    public async Task A_monster_met_from_star_level_3_has_no_lower_star_levels()
+    {
+        var data = await InfoMonstersAsync(EditedTestContent.Load(
+            EditedTestContent.Central(area => area["stars"] = JsonNode.Parse(FlatStars(5))),
+            Encounters("test-wolf", """{ "placeId": 1, "subPlace": 1, "minimumLevel": 3, "maximumLevel": 4, "minimumStars": 3 }""")));
+
+        Assert.Equal([3, 4, 5], List(Monster(data, "test-wolf"), "stars").Select(star => star.GetProperty("stars").GetInt32()));
+        Assert.Equal([1, 2, 3, 4, 5], List(Monster(data, "test-sprite"), "stars").Select(star => star.GetProperty("stars").GetInt32()));
+    }
+
+    // 規格「An area with two star levels」
+    [Fact]
+    public async Task An_area_with_two_star_levels_has_no_more_entries()
+    {
+        var data = await InfoMonstersAsync(EditedTestContent.Load(EditedTestContent.Central(area => area["stars"] = JsonNode.Parse(FlatStars(2)))));
+
+        Assert.All(List(data, "places").Concat(List(data, "monsters")), entry =>
+            Assert.Equal([1, 2], List(entry, "stars").Select(star => star.GetProperty("stars").GetInt32())));
     }
 
     // 等級 3～4 的怪，2 星加 12 級、經驗 1.2 倍
@@ -244,6 +278,11 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
             ["id", "name", "type", "description", "icon", "maxLevel", "mastery", "levels"],
             jobs[0].GetProperty("skills")[0].EnumerateObject().Select(field => field.Name));
     }
+
+    // count 級星數，都不加級；2 星以上要有解放條件
+    private static string FlatStars(int count) => $"[{string.Join(", ", Enumerable.Range(1, count).Select(star => star == 1
+        ? """{ "levelBonus": 0, "experienceMultiplier": 1 }"""
+        : """{ "levelBonus": 0, "experienceMultiplier": 1, "liberation": { "title": "解放", "kills": [{ "monsterId": "test-sprite", "count": 1 }] } }"""))}]";
 
     private const string TwoStars =
         """

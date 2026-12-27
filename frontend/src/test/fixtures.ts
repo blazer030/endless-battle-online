@@ -876,6 +876,7 @@ const monsterNumbers = (overrides: Partial<MonsterNumbers> = {}): MonsterNumbers
   ...overrides,
 })
 
+// 沒指定時是 1 星
 export const makeInfoMonsterStar = ({
   minimum,
   maximum,
@@ -884,6 +885,7 @@ export const makeInfoMonsterStar = ({
   minimum?: Partial<MonsterNumbers>
   maximum?: Partial<MonsterNumbers>
 } = {}): InfoMonsterStar => ({
+  stars: 1,
   minimumLevel: 1,
   maximumLevel: 1,
   skills: [],
@@ -893,10 +895,15 @@ export const makeInfoMonsterStar = ({
 })
 
 // 每多一星加 12 級
-const levelsPerStar = (minimumLevel: number, maximumLevel: number) =>
-  [0, 12, 24, 36, 48].map((bonus) => ({
-    minimumLevel: minimumLevel + bonus,
-    maximumLevel: maximumLevel + bonus,
+export const levelsPerStar = (
+  minimumLevel: number,
+  maximumLevel: number,
+  starLevels: readonly number[] = [1, 2, 3, 4, 5],
+) =>
+  starLevels.map((stars) => ({
+    stars,
+    minimumLevel: minimumLevel + (stars - 1) * 12,
+    maximumLevel: maximumLevel + (stars - 1) * 12,
   }))
 
 export const makeInfoMonster = (overrides: Partial<InfoMonster> = {}): InfoMonster => ({

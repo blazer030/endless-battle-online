@@ -4,7 +4,7 @@ import type { SkillDetailRow } from "./skillOverview"
 export const monsterRarities = ["Common", "Uncommon", "Rare", "Legendary"] as const
 export type MonsterRarity = (typeof monsterRarities)[number]
 
-// 每個星數各一筆，依這個順序
+// 大區最多到 5 星
 export const monsterStars = [1, 2, 3, 4, 5] as const
 
 export const monsterNumberKeys = [
@@ -25,22 +25,22 @@ export type MonsterNumbers = Readonly<Record<(typeof monsterNumberKeys)[number],
 
 export type InfoArea = { readonly id: string; readonly name: string }
 
-export type LevelsAtStar = { readonly minimumLevel: number; readonly maximumLevel: number }
+export type LevelsAtStar = {
+  readonly stars: number
+  readonly minimumLevel: number
+  readonly maximumLevel: number
+}
 
-// denominator 是掉落機率的分母，1 表示一定掉
+// denominator 是掉落機率的分母，1 表示一定掉；minimumMonsterLevel、maximumMonsterLevel 是 null 的那一端不限怪物等級
 export type InfoDrop = {
   readonly itemId: string
   readonly itemName: string
   readonly denominator: number
-}
-
-// null 的那一端不限怪物等級
-export type InfoMonsterDrop = InfoDrop & {
   readonly minimumMonsterLevel: number | null
   readonly maximumMonsterLevel: number | null
 }
 
-// stars 依序是 1 星到 5 星
+// stars 從 1 星起連續，到大區的最高星
 export type InfoPlace = {
   readonly id: number
   readonly name: string
@@ -65,7 +65,7 @@ export type InfoMonsterStar = LevelsAtStar & {
   readonly skills: readonly InfoMonsterSkill[]
 }
 
-// subPlaces 空的是整個地點都遇得到
+// subPlaces 空的是整個地點都遇得到；stars 只有遇得到的星數，連續到大區的最高星
 export type InfoMonster = {
   readonly id: string
   readonly name: string
@@ -73,7 +73,7 @@ export type InfoMonster = {
   readonly rarity: MonsterRarity
   readonly placeId: number
   readonly subPlaces: readonly string[]
-  readonly drops: readonly InfoMonsterDrop[]
+  readonly drops: readonly InfoDrop[]
   readonly stars: readonly InfoMonsterStar[]
 }
 

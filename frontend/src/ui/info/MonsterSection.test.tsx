@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InfoMonster, InfoMonstersVo } from "../../game/infoMonsters"
 import {
+  levelsPerStar,
   makeInfoGuide,
   makeInfoItems,
   makeInfoJobs,
@@ -246,6 +247,54 @@ describe("the monster list", () => {
     expect(placeNames()).toEqual(["中央平原"])
   })
 
+  const starChoices = () =>
+    within(screen.getByRole("group", { name: "星數" }))
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+
+  // 規格「An area with fewer than five star levels」「A star level the area does not have」
+  it("an area with two star levels offers only those", async () => {
+    const stars = levelsPerStar(1, 2, [1, 2])
+    await openPage(
+      "/info/monsters?stars=4",
+      withMonster({ stars: stars.map(makeInfoMonsterStar) }, { stars }),
+    )
+
+    expect(card("史萊姆")).toBeInTheDocument()
+    expect(starChoices()).toEqual(["1", "2"])
+    expect(pressed("星數")).toEqual(["1"])
+    await waitFor(() => expect(address()).toBe("/info/monsters"))
+  })
+
+  // 有搜尋文字時星數到公開大區中最多的級數，選了所在大區沒有的星數也算數；清掉搜尋就回到大區有的
+  it("a search offers the star levels of every area", async () => {
+    const stars = levelsPerStar(1, 2, [1, 2])
+    const { places, monsters } = makeInfoMonsters()
+    await openPage(
+      "/info/monsters",
+      makeInfoMonsters({
+        places: [{ ...places[0], stars }, places[1]],
+        monsters: monsters.map((monster) =>
+          monster.placeId === 1 ? { ...monster, stars: stars.map(makeInfoMonsterStar) } : monster,
+        ),
+      }),
+    )
+    await userEvent.type(search(), "龍")
+    expect(starChoices()).toEqual(["1", "2", "3", "4", "5"])
+
+    await press("4")
+
+    expect(pressed("星數")).toEqual(["4"])
+    expect(placeNames()).toEqual(["魔法森林"])
+    await userEvent.click(card("冰龍"))
+    expect(pressed("星數", detail())).toEqual(["4"])
+    await press("關閉")
+    await press("清除")
+    expect(starChoices()).toEqual(["1", "2"])
+    expect(pressed("星數")).toEqual(["1"])
+    expect(placeNames()).toEqual(["中央平原"])
+  })
+
   // 規格「The request fails」
   it("a failed request can be retried", async () => {
     const getInfoMonsters = vi
@@ -334,6 +383,7 @@ describe("the monster detail window", () => {
       maximum: { healthPoints: 116, experience: 58, money: 23 },
     })
     const second = makeInfoMonsterStar({
+      stars: 2,
       minimumLevel: 15,
       maximumLevel: 15,
       minimum: { healthPoints: 1198 },
@@ -341,7 +391,7 @@ describe("the monster detail window", () => {
     })
     await openPage(
       "/info/monsters/monster-1",
-      withMonster({ stars: [first, second, second, second, second] }),
+      withMonster({ stars: [first, second] }, { stars: levelsPerStar(1, 5, [1, 2]) }),
     )
     expect(detail()).toHaveTextContent("Lv 3～4")
     expect(values()).toMatchObject({ HP: "110～116", 經驗: "55～58", 金錢: "22～23" })
@@ -366,7 +416,9 @@ describe("the monster detail window", () => {
         { kind: "Effect", text: "魔法傷害 120%" },
       ],
     } as const
-    const stars = [1, 2, 3, 4, 5].map(() => makeInfoMonsterStar({ skills: [skill] }))
+    const stars = levelsPerStar(1, 1).map((levels) =>
+      makeInfoMonsterStar({ ...levels, skills: [skill] }),
+    )
     await openPage("/info/monsters/monster-1", withMonster({ stars }))
 
     const skills = within(detail()).getByRole("region", { name: "技能" })
@@ -401,8 +453,20 @@ describe("the monster detail window", () => {
         },
         {
           drops: [
-            { itemId: "item-2", itemName: "乙", denominator: 3 },
-            { itemId: "item-3", itemName: "丙", denominator: 100 },
+            {
+              itemId: "item-2",
+              itemName: "乙",
+              denominator: 3,
+              minimumMonsterLevel: null,
+              maximumMonsterLevel: null,
+            },
+            {
+              itemId: "item-3",
+              itemName: "丙",
+              denominator: 100,
+              minimumMonsterLevel: null,
+              maximumMonsterLevel: null,
+            },
           ],
         },
       ),
@@ -411,11 +475,9 @@ describe("the monster detail window", () => {
     expect(drops()).toEqual(["乙33.3%", "甲1%", "丙1%"])
   })
 
-  // 規格「A drop outside the level range is left out」
+  // 規格「A drop outside the level range is left out」「A place drop limited by monster level」
   it("leaves out a drop the levels do not reach", async () => {
-    const stars = [3, 15, 27, 39, 51].map((level) =>
-      makeInfoMonsterStar({ minimumLevel: level, maximumLevel: level + 1 }),
-    )
+    const stars = levelsPerStar(3, 4).map(makeInfoMonsterStar)
     const drop = {
       itemId: "item-4",
       itemName: "丁",
@@ -423,11 +485,30 @@ describe("the monster detail window", () => {
       minimumMonsterLevel: 10,
       maximumMonsterLevel: null,
     }
-    await openPage("/info/monsters/monster-1", withMonster({ stars, drops: [drop] }))
+    await openPage(
+      "/info/monsters/monster-1",
+      withMonster({ stars, drops: [drop] }, { drops: [{ ...drop, itemName: "戊" }] }),
+    )
     expect(drops()).toEqual([])
 
     await press("2", detail())
 
-    expect(drops()).toEqual(["丁1%"])
+    expect(drops()).toEqual(["丁1%", "戊1%"])
+  })
+
+  // 規格「Opening a monster that is not met at the selected star level」
+  it("a monster met only from a higher star level opens at its lowest", async () => {
+    const stars = levelsPerStar(3, 4, [3, 4, 5]).map(makeInfoMonsterStar)
+    await openPage("/info/monsters/monster-1", withMonster({ stars }))
+
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("stars")).toBe("3"))
+    const choices = within(detail()).getByRole("group", { name: "星數" })
+    expect(
+      within(choices)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["3", "4", "5"])
+    expect(pressed("星數", detail())).toEqual(["3"])
+    expect(pressed("星數", document.querySelector("main")!)).toEqual(["3"])
   })
 })

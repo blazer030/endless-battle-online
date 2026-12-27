@@ -6,6 +6,7 @@ import {
   monsterStatRows,
   placeLine,
   skillEntries,
+  starEntry,
 } from "../../game/infoMonsterPage"
 import type { InfoMonster, InfoPlace } from "../../game/infoMonsters"
 import { ContentImage } from "../ContentImage"
@@ -31,7 +32,7 @@ type Props = {
 const column = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px]"
 
 export const MonsterDetail = ({ monster, place, stars, itemLink, onStarsChange }: Props) => {
-  const star = monster.stars[stars - 1]
+  const star = starEntry(monster.stars, stars) ?? monster.stars[0]
   const skills = skillEntries(star)
   const drops = dropRows(monster, place, star)
   return (
@@ -87,7 +88,8 @@ export const MonsterDetail = ({ monster, place, stars, itemLink, onStarsChange }
                 <>
                   <span className="text-[14px] font-bold tabular-nums">{levelText(star)}</span>
                   <StarSwitch
-                    stars={stars}
+                    levels={monster.stars.map((entry) => entry.stars)}
+                    stars={star.stars}
                     className="max-md:w-full md:ml-auto"
                     height="h-[40px] md:h-[32px]"
                     onChange={onStarsChange}

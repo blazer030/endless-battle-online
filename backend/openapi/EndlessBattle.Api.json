@@ -4170,6 +4170,42 @@
           }
         }
       },
+      "InfoDropResponse": {
+        "required": [
+          "itemId",
+          "itemName",
+          "denominator",
+          "minimumMonsterLevel",
+          "maximumMonsterLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maximumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "InfoGuideAreaResponse": {
         "required": [
           "areaId",
@@ -4727,42 +4763,6 @@
           }
         }
       },
-      "InfoMonsterDropResponse": {
-        "required": [
-          "itemId",
-          "itemName",
-          "denominator",
-          "minimumMonsterLevel",
-          "maximumMonsterLevel"
-        ],
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string"
-          },
-          "itemName": {
-            "type": "string"
-          },
-          "denominator": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minimumMonsterLevel": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "maximumMonsterLevel": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "InfoMonsterDropSourceResponse": {
         "required": [
           "monsterId",
@@ -4897,7 +4897,7 @@
           "drops": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/InfoMonsterDropResponse"
+              "$ref": "#/components/schemas/InfoDropResponse"
             }
           },
           "stars": {
@@ -5005,26 +5005,6 @@
           }
         }
       },
-      "InfoPlaceDropResponse": {
-        "required": [
-          "itemId",
-          "itemName",
-          "denominator"
-        ],
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string"
-          },
-          "itemName": {
-            "type": "string"
-          },
-          "denominator": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "InfoPlaceDropSourceResponse": {
         "required": [
           "placeId",
@@ -5090,7 +5070,7 @@
           "drops": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/InfoPlaceDropResponse"
+              "$ref": "#/components/schemas/InfoDropResponse"
             }
           }
         }

@@ -1,16 +1,15 @@
-import { monsterStars } from "../../game/infoMonsters"
 import { SegmentedSwitch } from "./SegmentedSwitch"
 
 type Props = {
+  // 可以選的星數
+  levels: readonly number[]
   stars: number
   className?: string
   height?: string
   onChange: (stars: number) => void
 }
 
-const options = monsterStars.map((star) => ({ value: star as number, text: String(star) }))
-
-export const StarSwitch = ({ stars, className = "", height, onChange }: Props) => (
+export const StarSwitch = ({ levels, stars, className = "", height, onChange }: Props) => (
   <div
     className={`flex items-center gap-[10px] text-[13px] whitespace-nowrap text-secondary-200 ${className}`}
   >
@@ -20,7 +19,7 @@ export const StarSwitch = ({ stars, className = "", height, onChange }: Props) =
       className="max-md:flex-1"
       buttonClassName="px-[12px] max-md:flex-1"
       height={height}
-      options={options}
+      options={levels.map((level) => ({ value: level, text: String(level) }))}
       value={stars}
       onChange={onChange}
     />
