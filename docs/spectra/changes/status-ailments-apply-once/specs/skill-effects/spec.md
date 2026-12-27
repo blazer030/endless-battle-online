@@ -2,7 +2,7 @@
 
 ### Requirement: Stun, silence and damage over time are applied once
 
-A `Stun`, a `Silence` and a `DamageOverTime` SHALL be status ailments. A status ailment SHALL be rolled once, at the moment it starts — the activation of its level, the landing hit of its `onHit` entry, the firing of its `when` or trigger, or, for a `Stun` with `openingRounds`, the beginning of the battle — at its chance × (1 − the afflicted combatant's status resistance rate against the caster, capability `combat-formulas`). A `Stun` and a `Silence` SHALL use their own `chance` (a `Silence` with its `chanceBonus` where it has one); a `DamageOverTime`, layered or not, SHALL have a chance of 100. The rolls of one activation SHALL be made in this order: each effect's own chance as today, then `Stun`, then `Silence`, then `DamageOverTime`, each in the order of the effect list.
+A `Stun`, a `Silence` and a `DamageOverTime` SHALL be status ailments. A status ailment SHALL be rolled once, at the moment it starts — the activation of its level, the landing hit of its `onHit` entry, the firing of its `when` or trigger, or, for a `Stun` with `openingRounds`, the beginning of the battle — at its chance × (1 − the afflicted combatant's status resistance rate against the caster, capability `combat-formulas`). A `Stun` with `openingRounds` held by a pet SHALL NOT be applied, as the pet is off the field when the battle begins. A `Stun` and a `Silence` SHALL use their own `chance` (a `Silence` with its `chanceBonus` where it has one); a `DamageOverTime`, layered or not, SHALL have a chance of 100. The rolls of one activation SHALL be made in this order: each effect's own chance as today, then `Stun`, then `Silence`, then `DamageOverTime`, each in the order of the effect list.
 
 When the roll fails the ailment is not applied: it SHALL do nothing, SHALL NOT count as an effect in force, SHALL NOT be rolled again by that activation, and by itself SHALL record no event. When it passes the ailment SHALL work in full for its rounds: no further roll SHALL be made for it and status resistance SHALL NOT reduce it. A tick of a `DamageOverTime` that was applied SHALL be its full amount.
 
@@ -45,7 +45,9 @@ The rule SHALL be the same for the player, the pet and the monster, and for skil
 
 In a round for which a combatant is stunned it SHALL do nothing of its own: it SHALL try no skill of any timing — support, attack, `AfterHit`, `AfterMagicHit`, `AfterNormalAttackHit`, `RoundEnd` — and none of its always-on effects that fire on a trigger or throw a hit SHALL fire (an execution, a reflection, a follow-up strike, a cooldown shortened by a hit, a guaranteed strike gained by evading); it SHALL NOT attack; a stunned player SHALL drink no supply potion and SHALL make no escape check; a stunned pet SHALL make no vigor roll and SHALL be skipped as after a failed one. Skills it does not try SHALL draw no random number, pay no cost and start no cooldown.
 
-Everything else SHALL go on: it is hit, and evades, resists criticals and reduces damage as usual; damage over time on it and restores over rounds on it are settled; its always-on `StatChange` effects and the lasting effects it cast before stay in force and keep counting down, as do its cooldowns.
+An always-on `StatChange` with the trigger `Evaded` SHALL NOT start from an evasion made in such a round either.
+
+Everything else SHALL go on: it is hit, and evades, resists criticals and reduces damage as usual; the effects that answer a blow it takes — `Endure`, `Rescue` and `PetRevive` — fire as usual; a hero's `PetAssist` still throws its hit in a round in which only the pet is stunned, as in any round the pet is skipped; damage over time on it and restores over rounds on it are settled; its always-on `StatChange` effects and the lasting effects it cast before stay in force and keep counting down, as do its cooldowns.
 
 The turn in which a stunned player or monster would have attacked SHALL be recorded as an attack event with `stunned` true, as today, once per round; a pet stunned at the pet step SHALL be recorded as a pet-idle event with `stunned` true, and a pet stunned later in the round as an attack event with attacker `Pet` and `stunned` true (capability `pet-combat`).
 
@@ -173,3 +175,155 @@ The effects SHALL be ended in this order: every `Stun` before any `Silence`, eve
 - **GIVEN** an ally of the caster on whom an opponent's skills have put a `Stun` with 1 round left and a `Silence` with 2 rounds left
 - **WHEN** a `Cleanse` with target `Ally` and `count` 2 is activated for that ally
 - **THEN** both are ended, and that ally's skills are tried again from its next step of the round on
+
+### Requirement: Activation conditions are a list
+
+Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent`, `StatAbove`, `SkillPointsBelow`, `PetAbsentOrHitPointsBelow` and `AllyHitPointsBelow`. `AllyHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold when the HP × 100 of any ally of the caster (requirement "Restores and cleanses can go to an ally") is below `percent` × that ally's maximum HP; for a caster whose only ally is itself it SHALL hold exactly when `HitPointsBelow` with the same percent would. `PetAbsentOrHitPointsBelow` SHALL have `percent` from 1 to 100, SHALL need no roll, and SHALL hold only when the caster is the hero (requirement "The tamer parts act only for a hero with a pet") with a carried pet that has not fallen and either that pet is off the field and its entry chance (capability `pet-combat`) is above 0, or that pet is on the field and its HP × 100 is below `percent` × its maximum HP. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` and `Silence` SHALL roll once when they start (requirement "Stun, silence and damage over time are applied once"). A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
+
+#### Scenario: Two conditions must both hold
+
+- **GIVEN** a skill level with conditions `HitPointsBelow` 30 and `Chance` 30
+- **WHEN** the player is at 50% HP
+- **THEN** the skill does not activate and no random number is drawn for it
+
+##### Example: combined conditions
+
+| Player HP | Roll (1–100) | Activates |
+| --------- | ------------ | --------- |
+| 50% | not drawn | no |
+| 20% | 25 | yes |
+| 20% | 31 | no |
+
+#### Scenario: Chance covers all effects
+
+- **GIVEN** 施毒 with condition `Chance` 25 and effects `StatChange` opponent attack −8% and `DamageOverTime` intelligence × 10%
+- **WHEN** the roll is 20
+- **THEN** both effects apply
+
+#### Scenario: An effect's own chance is rolled after activation
+
+- **GIVEN** 斯巴達 with conditions `StatAbove` strength and `Chance` 40, and effects `StatChange` caster physicalCriticalChance +20 and `Stun` chance 12
+- **WHEN** the player's strength is above the monster's, the activation roll is 30 and the stun roll made at the activation, against a monster with status resistance rate 0, is 50
+- **THEN** the critical chance rises by 20 and the monster is not stunned
+
+#### Scenario: A silenced side does not use skills
+
+- **GIVEN** a combatant hit by `Silence` lasting 2 rounds, whose own skill has condition `Chance` 100
+- **WHEN** the next two rounds are resolved
+- **THEN** that combatant's skill does not activate and no random number is drawn for it, and it activates again in the round after
+
+#### Scenario: A chance on an effect kind without chance support is rejected
+
+- **WHEN** a `MultiHit` effect has a `chance` value
+- **THEN** loading fails with a `GameContentException` that names the skill id and level
+
+#### Scenario: No conditions means always on
+
+- **GIVEN** a passive skill whose levels have no conditions
+- **WHEN** the player enters a battle with it equipped
+- **THEN** its effects apply from the first round without any roll
+
+#### Scenario: A lasting skill does not activate again
+
+- **GIVEN** a skill level with conditions `HitPointsBelow` 50 and `Chance` 100, and an effect lasting 3 rounds
+- **WHEN** it activates in round 1 and the player's HP stays below 50% through round 4
+- **THEN** it does not activate in rounds 2 and 3, no random number is drawn for it in those rounds, and it activates again in round 4
+
+#### Scenario: A stat condition blocks the skill
+
+- **GIVEN** 劍雨 with conditions `StatAbove` magicAttack and `Chance` 40
+- **WHEN** the player's magic attack is 50 and the monster's magic attack is 60
+- **THEN** the skill does not activate, no SP is spent, and no random number is drawn for it
+
+#### Scenario: An always-on level cannot have costs
+
+- **WHEN** a skill level lists no conditions and a `SkillPoints` cost of 3
+- **THEN** loading fails with a `GameContentException` that names the skill id and level
+
+#### Scenario: A stat change on the caster can have its own chance
+
+- **GIVEN** a skill level with condition `Chance` 100 and the effect `StatChange` caster physicalDamage +50% for 3 rounds with `chance` 50
+- **WHEN** the content is loaded
+- **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
+---
+
+#### Scenario: The pet condition
+
+- **GIVEN** a skill level whose only condition is `PetAbsentOrHitPointsBelow` 50, with a skill point cost and a cooldown
+- **WHEN** the condition does not hold
+- **THEN** the skill does not activate, no SP is spent, no cooldown starts and no random number is drawn for it
+
+##### Example: when it holds
+
+| The caster's pet | Holds |
+| --- | --- |
+| none carried | no |
+| off the field, entry chance 26% | yes |
+| off the field, entry chance 0% | no |
+| on the field at 400 of 1000 HP | yes |
+| on the field at 500 of 1000 HP | no |
+| fallen | no |
+
+### Requirement: Keeping the pet active
+
+An effect of kind `PetAlwaysActs` SHALL have `rounds` of at least 1 and SHALL be allowed only as a level effect of a support skill's level that has conditions. While it is in force, the hero's pet on the field SHALL act in each pet step without a vigor roll (capability `pet-combat`, requirement "A pet on the field acts only when its vigor roll passes"); a pet that is stunned for the round SHALL still be skipped (requirement "A stunned combatant does nothing"). `rounds` SHALL count as for every lasting effect, the round of the activation included; as the pet step of that round has passed when a support skill activates, an effect with `rounds` 3 covers the pet steps of the two rounds that follow. The effect SHALL NOT change the entry roll of a pet off the field.
+
+#### Scenario: Two rounds without a vigor roll
+
+- **GIVEN** a scripted random source, a pet on the field at 10% HP, and a hero's support skill with `PetAlwaysActs` for 3 rounds activated in round 2
+- **WHEN** rounds 3, 4 and 5 run and the pet is not stunned
+- **THEN** no random number is consumed for vigor in rounds 3 and 4 and the pet acts in both, and in round 5 the vigor roll is made again
+
+### Requirement: Strengthening damage over time
+
+An effect of kind `DamageOverTimeBoost` SHALL have `rounds` 0 and at least one of `percent`, a number greater than 0 and at most 1000, and `critical` true, and SHALL be allowed only in a level without conditions. While its holder has it in force, every tick of damage over time dealt by the holder's own skills, layered or not, SHALL be changed: with `percent` the tick SHALL be multiplied by 1 + (the sum of the `percent` of all such effects of the holder ÷ 100); with `critical` the tick SHALL be rolled once for a critical, with the chance and the critical damage percent that a hit of the holder judged as magic uses against the afflicted combatant, and a critical tick SHALL be multiplied by that critical damage percent ÷ 100. These factors SHALL be applied before the rounding of the tick. No tick, layered or not, is reduced by status resistance: resistance is rolled once when the damage over time starts (requirement "Stun, silence and damage over time are applied once"). For a layered damage over time the amount they multiply SHALL be the unrounded amount × layers; for a damage over time without `layers` it SHALL be the scaled amount as it was rounded before this requirement, so that a tick without any boost is unchanged. The critical roll SHALL be made when the tick is settled, one roll per tick, and only for a holder that has `critical`. Nothing else SHALL make a tick critical: an `AlwaysCritical` adjustment, a guaranteed critical after an evasion and any other effect that makes a hit critical SHALL NOT apply to a tick. A critical tick SHALL carry `critical` true in its skill event.
+
+A critical tick SHALL NOT count as a hit or as a critical hit: it SHALL start no `Execute`, no on-hit effect, layer, extension or follow-up. The effect SHALL stay in force while its holder is silenced. It SHALL NOT change the ticks of another combatant's skills: a hero's boost SHALL NOT change the pet's damage over time, nor the pet's the hero's. A battle in which no combatant has the effect SHALL consume the same random numbers as before this requirement.
+
+#### Scenario: Ticks are raised and can be critical
+
+- **GIVEN** a holder whose tick would deal 100 without the effect
+
+##### Example: the tick with the effect
+
+| Effects of the holder | Critical roll | Tick |
+| --- | --- | --- |
+| `percent` 15 | — | 115 |
+| `percent` 15 in one skill and `percent` 10 in another | — | 125 |
+| `critical` true, magic critical damage 150 | passes | 150 |
+| `critical` true, magic critical damage 150 | fails | 100 |
+| `percent` 15 and `critical` true, magic critical damage 150 | passes | 173 |
+
+- **WHEN** the tick of a row is settled
+- **THEN** it deals the damage of the row, and its skill event carries `critical` true only in the rows whose roll passes
+
+#### Scenario: Rounding with and without layers
+
+##### Example: `percent` 15
+
+| Damage over time | Scaled amount | Tick |
+| --- | --- | --- |
+| without `layers` | 12.6, rounded to 13 before the boost | 15 |
+| layered, 1 layer | 12.6 per layer, not rounded before the boost | 14 |
+| layered, 3 layers | 12.6 per layer | 43 |
+
+- **WHEN** the tick of a row is settled
+- **THEN** it deals the damage of the row
+
+#### Scenario: A guaranteed critical does not reach a tick
+
+- **GIVEN** a holder with a `DamageOverTimeBoost` with `critical` true and a magic critical chance of 0 against the opponent, who in the same round has a guaranteed critical after an evasion
+- **WHEN** a tick of the holder's damage over time is settled
+- **THEN** the tick is not a critical, and the holder's hits of that round are critical exactly as they would be without the tick
+
+#### Scenario: A critical tick executes nothing
+
+- **GIVEN** a holder with a `DamageOverTimeBoost` with `critical` true and an always-on `Execute` with `opponentHitPointsBelow` 15
+- **WHEN** a critical tick leaves the opponent at 100 of 1000 HP
+- **THEN** the opponent stays at 100 HP and no skill event with `triggerKind` `Executed` is recorded
+
+#### Scenario: Plain damage over time is strengthened too
+
+- **GIVEN** a holder with `percent` 15 whose support skill has a `DamageOverTime` without `layers` of 100
+- **WHEN** a tick is settled against an opponent with status resistance rate 30%, on whom the damage over time was applied
+- **THEN** it deals 115

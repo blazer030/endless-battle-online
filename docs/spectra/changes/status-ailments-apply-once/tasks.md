@@ -19,6 +19,7 @@
 
 - [ ] 4.1 [after: 1.4, 1.5, 2.2] 結構性：移除不再使用的暈眩機率修正（`BattleModifiers.StunChance`、`StunSources`、`StunChanceExcept`）與相關死碼；行為不變，獨立一個 commit。
 - [ ] 4.2 [after: 4.1, 3.1] 平衡報告基準重算，回報前後差異最大的職業與地點；因亂數消耗改變而改了期望值的既有測試列出檔名與原因（design.md「擲骰順序」）。不調任何數值。
+- [ ] 4.6 [after: 2.2] 跟新規則衝突的舊條文對應的既有測試改成新規則，各條情境都有測試：`skill-effects`「Activation conditions are a list」「Keeping the pet active」「Strengthening damage over time」（每跳不乘抵抗率，30% 抵抗時仍是 115）、`skill-strikes`「Skills can follow the caster's normal attack」（追加出手的暈眩在打中時擲一次）、`monster-skills`「The activation rate replaces the Chance condition」、`job-bonuses`「Damage over time bonuses strengthen the character's own damage over time」；另有四點補充（design.md「實作時補的決定」）：不屈、神恩、不離不棄在暈眩中照常發動，只有寵物暈眩時夾擊照補，暈眩中迴避不啟動必中與能力增減，寵物持有的開場暈眩不套用，各寫一條測試。
 - [ ] 4.5 [after: 4.2] 資訊頁機制分頁（`frontend/src/game/infoGuidePage.ts`）三張卡片的文字改成符合新規則：「一次出手」的暈眩、「異常狀態抵抗」、寵物「在場上」的暈眩那句；回報時列出前後對照，由主 session 定稿。規格 info-page 沒有釘這些文字，不用改規格。
 - [ ] 4.3 [after: 4.2] 實機確認（design.md Implementation Contract「驗收」三項）並截圖；回報沒驗到的項目。
 - [ ] 4.4 [after: 4.3] `./scripts/check.sh` exit code 0。
