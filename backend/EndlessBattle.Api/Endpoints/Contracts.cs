@@ -1340,12 +1340,13 @@ public sealed record InfoItemSourcesResponse(
         view.MonsterDrops.Select(drop => new InfoMonsterDropSourceResponse(drop.Monster.Id, drop.Monster.Name, drop.Place.Name, drop.Denominator)).ToList(),
         view.PlaceDrops.Select(drop => new InfoPlaceDropSourceResponse(
             drop.Place.Id, drop.Place.Name, drop.Area.Id, drop.Area.Name, drop.Denominator)).ToList(),
-        view.Recipes.Select(recipe => new InfoRecipeResponse(
-            recipe.Id,
-            recipe.ResultQuantity,
-            recipe.SuccessRate,
-            recipe.Cost,
-            recipe.Materials.Select(material => new InfoItemQuantityResponse(material.ItemId, material.Quantity)).ToList())).ToList(),
+        view.Recipes.Select(source => new InfoRecipeResponse(
+            source.Recipe.Id,
+            source.Recipe.ResultQuantity,
+            source.Recipe.SuccessRate,
+            source.Recipe.Cost,
+            source.Recipe.Materials.Select(material => new InfoItemQuantityResponse(material.ItemId, material.Quantity)).ToList(),
+            source.RequiredMissionTitle)).ToList(),
         view.Honour.Select(exchange => new InfoHonourSourceResponse(
             exchange.Quantity, exchange.Cost.Select(cost => new InfoItemQuantityResponse(cost.ItemId, cost.Quantity)).ToList())).ToList(),
         view.Boxes,
@@ -1359,7 +1360,9 @@ public sealed record InfoMonsterDropSourceResponse(string MonsterId, string Mons
 
 public sealed record InfoPlaceDropSourceResponse(int PlaceId, string PlaceName, string AreaId, string AreaName, int Denominator);
 
-public sealed record InfoRecipeResponse(string Id, int ResultQuantity, int SuccessRate, long Cost, IReadOnlyList<InfoItemQuantityResponse> Materials);
+// RequiredMissionTitle 是要先完成的任務，不用時 null
+public sealed record InfoRecipeResponse(
+    string Id, int ResultQuantity, int SuccessRate, long Cost, IReadOnlyList<InfoItemQuantityResponse> Materials, string? RequiredMissionTitle);
 
 public sealed record InfoHonourSourceResponse(int Quantity, IReadOnlyList<InfoItemQuantityResponse> Cost);
 

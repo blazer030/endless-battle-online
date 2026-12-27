@@ -3460,6 +3460,7 @@ export interface components {
             /** Format: int64 */
             cost: number;
             materials: components["schemas"]["InfoItemQuantityResponse"][];
+            requiredMissionTitle: null | string;
         };
         InfoShopSourceResponse: {
             /** Format: int32 */

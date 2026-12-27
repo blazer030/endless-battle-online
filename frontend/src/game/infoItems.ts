@@ -40,6 +40,8 @@ export type RecipeSource = {
   readonly successRate: number
   readonly cost: number
   readonly materials: readonly ItemAmount[]
+  // 要先完成的任務，不用時 null
+  readonly requiredMissionTitle: string | null
 }
 
 export type HonourSource = { readonly quantity: number; readonly cost: readonly ItemAmount[] }

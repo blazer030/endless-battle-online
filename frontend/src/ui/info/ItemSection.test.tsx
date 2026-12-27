@@ -341,11 +341,40 @@ describe("the item detail window", () => {
   it("a recipe says how many it makes at a time", async () => {
     await openItem({
       sources: {
-        recipes: [{ id: "r", resultQuantity: 3, successRate: 100, cost: 0, materials: [] }],
+        recipes: [
+          {
+            id: "r",
+            resultQuantity: 3,
+            successRate: 100,
+            cost: 0,
+            materials: [],
+            requiredMissionTitle: null,
+          },
+        ],
       },
     })
 
     expect(group("配方\u3000成功率 100%\u30000 金錢\u3000一次 3 個")).toBeInTheDocument()
+  })
+
+  // 規格「A recipe that needs a mission」：那一行在自己的材料下面，不要任務的配方沒有
+  it("a recipe names the mission it needs under its materials", async () => {
+    const recipe = (id: string, successRate: number, requiredMissionTitle: string | null) => ({
+      id,
+      resultQuantity: 1,
+      successRate,
+      cost: 0,
+      materials: [{ itemId: "iron", quantity: 1 }],
+      requiredMissionTitle,
+    })
+    await openItem(
+      { sources: { recipes: [recipe("a", 80, "鐵匠的請託"), recipe("b", 100, null)] } },
+      material("iron", "鐵礦", { sources: sold }),
+    )
+
+    const text = sources().textContent
+    expect(text.match(/需先完成任務/g)).toHaveLength(1)
+    expect(text).toMatch(/成功率 80%.*鐵礦× 1需先完成任務「鐵匠的請託」配方.*成功率 100%/)
   })
 
   // 規格「Honour exchange and boxes」

@@ -35,7 +35,14 @@ const placeDrop = {
   areaName: "中央大陸",
   denominator: 100,
 }
-const recipe = { id: "recipe-1", resultQuantity: 1, successRate: 100, cost: 0, materials: [] }
+const recipe = {
+  id: "recipe-1",
+  resultQuantity: 1,
+  successRate: 100,
+  cost: 0,
+  materials: [],
+  requiredMissionTitle: null,
+}
 const bonus = (values: Partial<InfoItem["bonus"]>) => ({ ...emptyBonus, ...values })
 
 describe("the ability tags", () => {
@@ -227,6 +234,18 @@ describe("the groups of 取得方式", () => {
           { kind: "item", id: "item-3", name: "木刀", value: "× 1" },
         ],
       },
+    ])
+  })
+
+  // 規格「A recipe that needs a mission」
+  test("a recipe names the mission it needs", () => {
+    const item = makeInfoItem({
+      sources: { recipes: [{ ...recipe, requiredMissionTitle: "鐵匠的請託" }, recipe] },
+    })
+
+    expect(sourceGroups(item, byId([])).map(({ note }) => note)).toEqual([
+      "需先完成任務「鐵匠的請託」",
+      undefined,
     ])
   })
 

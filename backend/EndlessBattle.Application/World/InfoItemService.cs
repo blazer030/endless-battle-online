@@ -20,7 +20,7 @@ public sealed record InfoItemSourcesView(
     ShopSource? Shop,
     IReadOnlyList<InfoMonsterDropSourceView> MonsterDrops,
     IReadOnlyList<InfoPlaceDropSourceView> PlaceDrops,
-    IReadOnlyList<Recipe> Recipes,
+    IReadOnlyList<InfoRecipeSourceView> Recipes,
     IReadOnlyList<HonourExchange> Honour,
     IReadOnlyList<string> Boxes,
     bool UnreleasedDrop);
@@ -28,6 +28,9 @@ public sealed record InfoItemSourcesView(
 public sealed record InfoMonsterDropSourceView(MonsterDefinition Monster, PlaceDefinition Place, int Denominator);
 
 public sealed record InfoPlaceDropSourceView(PlaceDefinition Place, AreaDefinition Area, int Denominator);
+
+// RequiredMissionTitle 是要先完成的任務，不用時 null
+public sealed record InfoRecipeSourceView(Recipe Recipe, string? RequiredMissionTitle);
 
 // 資訊頁道具分頁的全部資料，不用登入：拿得到的道具，加上配方的材料與勳章所收的東西
 public sealed class InfoItemService(IGameContent content)
@@ -82,7 +85,8 @@ public sealed class InfoItemService(IGameContent content)
                 item.ShopSellable ? new ShopSource(item.ShopLevel, item.Price) : null,
                 [.. monsterDrops[item.Id]],
                 [.. placeDrops[item.Id]],
-                [.. recipesByResult[item.Id]],
+                [.. recipesByResult[item.Id].Select(recipe => new InfoRecipeSourceView(
+                    recipe, recipe.RequiredMissionId is { } missionId ? content.GetMission(missionId).Title : null))],
                 [.. honourByResult[item.Id]],
                 [.. boxes.Where(box => ConsumableUse.Gives(box, item)).Select(box => box.Id)],
                 UnreleasedDrop: false);

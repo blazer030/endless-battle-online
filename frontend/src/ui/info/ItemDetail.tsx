@@ -102,10 +102,13 @@ export const ItemDetail = ({ item, items, links }: Props) => {
             {groups.length === 0 && (
               <p className="m-0 pb-[8px] font-medium text-error-300">目前沒有取得方式</p>
             )}
-            {groups.map(({ title, rows }, index) => (
+            {groups.map(({ title, rows, note }, index) => (
               <div key={index} className="mt-[12px] first-of-type:mt-0">
                 <h4 className="m-0 text-[13px] font-bold text-tertiary-100">{title}</h4>
                 <RowList label={title} rows={rows} links={links} />
+                {note !== undefined && (
+                  <small className="block text-[12px] text-secondary-200">{note}</small>
+                )}
               </div>
             ))}
           </DetailSection>

@@ -74,6 +74,7 @@ const sword: InfoItemDto = {
         successRate: 80,
         cost: 1000,
         materials: [{ itemId: "item-2", quantity: 2 }],
+        requiredMissionTitle: "鐵匠的請託",
       },
     ],
     honour: [{ quantity: 1, cost: [{ itemId: "item-2", quantity: 13 }] }],

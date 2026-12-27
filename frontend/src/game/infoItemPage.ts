@@ -193,7 +193,12 @@ export type SourceRow =
     }
   | { readonly kind: "text"; readonly name: string; readonly value?: string }
 
-export type SourceGroup = { readonly title: string; readonly rows: readonly SourceRow[] }
+export type SourceGroup = {
+  readonly title: string
+  readonly rows: readonly SourceRow[]
+  // 寫在那幾列下面的一行
+  readonly note?: string
+}
 
 type ItemsById = ReadonlyMap<string, InfoItem>
 
@@ -247,7 +252,7 @@ export const sourceGroups = ({ sources }: InfoItem, items: ItemsById): SourceGro
         value: chanceText(denominator),
       })),
     },
-    ...recipes.map(({ resultQuantity, successRate, cost, materials }) => ({
+    ...recipes.map(({ resultQuantity, successRate, cost, materials, requiredMissionTitle }) => ({
       title: heading(
         "配方",
         `成功率 ${successRate}%`,
@@ -255,6 +260,7 @@ export const sourceGroups = ({ sources }: InfoItem, items: ItemsById): SourceGro
         ...perTime(resultQuantity),
       ),
       rows: materials.map((material) => materialRow(material, items)),
+      ...(requiredMissionTitle !== null && { note: `需先完成任務「${requiredMissionTitle}」` }),
     })),
     ...honour.map(({ quantity, cost }) => ({
       title: heading("勳章所", ...perTime(quantity)),

@@ -1008,6 +1008,7 @@ export const makeInfoItems = (): InfoItemsVo => [
             { itemId: "item-2", quantity: 2 },
             { itemId: "item-3", quantity: 1 },
           ],
+          requiredMissionTitle: null,
         },
       ],
     },

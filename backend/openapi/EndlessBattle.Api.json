@@ -5103,7 +5103,8 @@
           "resultQuantity",
           "successRate",
           "cost",
-          "materials"
+          "materials",
+          "requiredMissionTitle"
         ],
         "type": "object",
         "properties": {
@@ -5127,6 +5128,12 @@
             "items": {
               "$ref": "#/components/schemas/InfoItemQuantityResponse"
             }
+          },
+          "requiredMissionTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

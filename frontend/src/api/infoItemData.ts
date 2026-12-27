@@ -67,6 +67,10 @@ const toSources = (value: unknown, path: string): InfoItemSources => {
         successRate: parseNumber(recipe.successRate, `${itemPath}.successRate`),
         cost: parseNumber(recipe.cost, `${itemPath}.cost`),
         materials: parseArray(recipe.materials, `${itemPath}.materials`, toAmount),
+        requiredMissionTitle: parseNullableString(
+          recipe.requiredMissionTitle,
+          `${itemPath}.requiredMissionTitle`,
+        ),
       }
     }),
     honour: parseArray(dto.honour, `${path}.honour`, (item, itemPath) => {

@@ -129,7 +129,7 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
 
         AssertJson("""["box"]""", Item(items, "white-1").GetProperty("sources").GetProperty("boxes"));
         AssertJson(
-            """[{ "id": "stone-merge-white-2", "resultQuantity": 1, "successRate": 100, "cost": 0, "materials": [{ "itemId": "white-1", "quantity": 2 }] }]""",
+            """[{ "id": "stone-merge-white-2", "resultQuantity": 1, "successRate": 100, "cost": 0, "materials": [{ "itemId": "white-1", "quantity": 2 }], "requiredMissionTitle": null }]""",
             Item(items, "white-2").GetProperty("sources").GetProperty("recipes"));
         Assert.DoesNotContain("black-2", Ids(items));
     }
@@ -185,7 +185,7 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal([2, 1], List(sources, "placeDrops").Select(drop => drop.GetProperty("placeId").GetInt32()));
     }
 
-    // 測試內容：test-sword 兩張配方，test-ore 由勳章甲 ×2 換
+    // 測試內容：test-sword 兩張配方（第二張要先完成任務，規格「A recipe that requires a mission」），test-ore 由勳章甲 ×2 換
     [Fact]
     public async Task Recipes_and_honour_exchanges_are_listed()
     {
@@ -194,8 +194,8 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
         AssertJson(
             """
             [
-              { "id": "test-forge-sword", "resultQuantity": 1, "successRate": 70, "cost": 1000, "materials": [{ "itemId": "test-ore", "quantity": 3 }] },
-              { "id": "test-forge-locked", "resultQuantity": 1, "successRate": 100, "cost": 1000, "materials": [{ "itemId": "test-ore", "quantity": 1 }] }
+              { "id": "test-forge-sword", "resultQuantity": 1, "successRate": 70, "cost": 1000, "materials": [{ "itemId": "test-ore", "quantity": 3 }], "requiredMissionTitle": null },
+              { "id": "test-forge-locked", "resultQuantity": 1, "successRate": 100, "cost": 1000, "materials": [{ "itemId": "test-ore", "quantity": 1 }], "requiredMissionTitle": "測試討伐" }
             ]
             """,
             Item(items, "test-sword").GetProperty("sources").GetProperty("recipes"));
