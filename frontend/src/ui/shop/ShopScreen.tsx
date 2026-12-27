@@ -10,7 +10,8 @@ import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
-import { purchaseFailureText, purchaseNotice, shopOf, shops } from "../../game/shop"
+import { shopOf, shops } from "../../game/shop"
+import { purchaseFailureText, purchaseNotice } from "../../game/shopMenu"
 import {
   ShopLeaveMilliseconds,
   ShopNoticeMilliseconds,

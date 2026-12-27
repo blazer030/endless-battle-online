@@ -9,7 +9,8 @@ import {
   type InventoryVo,
   type ItemCategory,
 } from "../../game/inventory"
-import { goodsOf, priceTooHigh, rowEffect, rowRequirement, type ShopInfo } from "../../game/shop"
+import { goodsOf, priceTooHigh, type ShopInfo } from "../../game/shop"
+import { rowEffect, rowRequirement } from "../../game/shopMenu"
 import { ItemPicture } from "../bag/BagCell"
 import { categoryIcons } from "../bag/categoryIcons"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"

@@ -4,6 +4,7 @@ import { bookLine, closedBook, nextBook, type BookEvent, type BookState } from "
 import { formatNumber } from "../../game/format"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { bookmarkCategories, type ShopInfo } from "../../game/shop"
+import { menuLinesOf } from "../../game/shopMenu"
 import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
@@ -109,7 +110,7 @@ export const ShopInterior = ({
   }
 
   const categories = goods === null || goods === "failed" ? [] : bookmarkCategories(goods)
-  const line = bookLine(book, shop)
+  const line = bookLine(book, { greeting: shop.greeting, ...menuLinesOf(shop.level) })
   const arrivalCategory =
     goods === null || goods === "failed" || !atArrival
       ? undefined

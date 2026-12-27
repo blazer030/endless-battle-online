@@ -1,7 +1,8 @@
 import { Assets, type Texture } from "pixi.js"
 import pageUrl from "../assets/title/book-page.webp"
 import insideUrl from "../assets/shop/menu-inside.webp"
-import { menuTop, type ShopInfo } from "../game/shop"
+import type { ShopInfo } from "../game/shop"
+import { menuTop } from "../game/shopMenu"
 import { createBookFlip } from "./bookFlip"
 import { createShopMenuCover, menuCoverBoard, menuCoverSize } from "./shopMenuCover"
 

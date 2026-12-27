@@ -8,13 +8,8 @@ import {
   type InventoryItem,
   type InventoryVo,
 } from "../../game/inventory"
-import {
-  canPurchase,
-  purchaseTotal,
-  quantityControls,
-  rowEffect,
-  stepQuantity,
-} from "../../game/shop"
+import { canPurchase, purchaseTotal } from "../../game/shop"
+import { quantityControls, rowEffect, stepQuantity } from "../../game/shopMenu"
 import { ItemPicture } from "../bag/BagCell"
 import { Difference } from "../bag/Difference"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
