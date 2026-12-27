@@ -106,3 +106,5 @@
 - 暈眩中迴避，不啟動迴避後的必中，也不啟動迴避後的能力增減。
 - 寵物持有開場暈眩時不套用（開戰時寵物在場外；正式內容目前沒有）。
 - 另外四個能力的舊條文跟新規則衝突，一併改寫：skill-effects「Activation conditions are a list」「Keeping the pet active」「Strengthening damage over time」、skill-strikes「Skills can follow the caster's normal attack」、monster-skills「The activation rate replaces the Chance condition」、job-bonuses「Damage over time bonuses…」。持續傷害每跳不再乘抵抗率。
+- 已經出過手才被上的暈眩（下一回合才生效）算已經在身上：當回合結束時機的淨化可以解掉它（Codex 審查提出，主 session 決定照現在的做法）。
+- 已知缺口，不在這次修：暈眩帶「攻擊技能打中後延長回合」（`AttackSkillHit` extension）時，延長不會套到已上的暈眩；正式內容沒有這種暈眩，記在待辦。
