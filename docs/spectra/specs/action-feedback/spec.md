@@ -33,7 +33,7 @@ While a player action's request is in flight, the screen SHALL cover the stage w
 ---
 ### Requirement: Shared failure popup
 
-When a player action fails on any screen but the forge, the screen SHALL show the failure popup: a parchment frame like the logout confirmation, a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures").
+When a player action fails on any screen but the forge and the inn, the screen SHALL show the failure popup: a parchment frame like the logout confirmation, a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures"). The inn screen SHALL NOT show it either; its failures are spoken by the innkeeper (see the `inn-screen` capability, "Booking results" and "Automatic rest panel").
 
 #### Scenario: Connection failure
 
@@ -61,120 +61,53 @@ When a player action fails on any screen but the forge, the screen SHALL show th
 - **THEN** no failure popup is shown and the smith's dialogue box shows the failure
 
 
+#### Scenario: The inn does not use the popup
+
+- **WHEN** an inn booking is rejected
+- **THEN** no failure popup is shown and the innkeeper's dialogue box shows the failure
+
+
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
   - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
   - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
   - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
   - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
 
 ---
@@ -271,7 +204,7 @@ tests:
 ---
 ### Requirement: Loading and failures are announced
 
-On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge screen a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
+On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge and the inn a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge and inn screens a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
 
 #### Scenario: Loading is announced
 
@@ -294,120 +227,53 @@ On the inn, companions, honour, missions, character, bag, shop and forge screens
 - **THEN** one alert holding `讀取失敗` exists and no alert dialog is shown
 
 
+#### Scenario: An inn load failure is announced by the dialogue box
+
+- **WHEN** the inn listing request fails
+- **THEN** one alert holding `讀取失敗` exists and no alert dialog is shown
+
+
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
   - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
   - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
   - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
   - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
 
 ---
@@ -545,7 +411,7 @@ tests:
 ---
 ### Requirement: Disabled controls look
 
-On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, red buttons such as "轉職", the red companions buttons, the bag's primary button, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge screen is built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to it.
+On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, red buttons such as "轉職", the red companions buttons, the bag's primary button, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge and inn screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
 
 #### Scenario: Disabled levels
 
@@ -564,129 +430,55 @@ On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its
 
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
   - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
   - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
   - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
   - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
 
 ---
 ### Requirement: Shared load failure popup
 
-When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen").
+When loading the data a screen, a page or a sheet needs fails on any screen but the forge and the inn, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure").
 
 | Screen | Failed load | Left button | Left button leads to |
 | --- | --- | --- | --- |
-| inn | opening the inn | 回城鎮 | town |
 | companions | pets or mercenaries at the entrance | 回城鎮 | town |
 | companions | pets on the stable page | 關閉 | the entrance |
 | companions | mercenaries on the hall page | 關閉 | the entrance |
@@ -711,7 +503,7 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 #### Scenario: Leaving for the town
 
-- **WHEN** the inn fails to load and the player presses `回城鎮`
+- **WHEN** the honour listing fails to load and the player presses `回城鎮`
 - **THEN** the town is shown
 
 #### Scenario: Closing a failed part
@@ -721,8 +513,8 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 #### Scenario: The speech bubble is hidden under the popup
 
-- **WHEN** the inn fails to load
-- **THEN** the load failure popup is shown and the innkeeper's speech bubble is not shown
+- **WHEN** the honour listing fails to load
+- **THEN** the load failure popup is shown and Lise's speech bubble is not shown
 
 #### Scenario: Pressing outside does nothing
 
@@ -731,119 +523,46 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
   - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
   - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
   - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
   - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
 
 ---
@@ -858,7 +577,7 @@ On the new-design screens every popup and system note SHALL be drawn on one of t
 
 A popup that reports a failure SHALL NOT use the certificate paper. A new popup SHALL use the certificate paper only when it reports a success or a gain, and the formal paper otherwise. The formal paper SHALL be the default of the shared popup.
 
-Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip), the honour hall's exchange slip, the inn's room detail, the pet detail, and the mercenary roster note and contract.
+Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip), the honour hall's exchange slip, the pet detail, and the mercenary roster note and contract.
 
 Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice frame over a sheet colour that fills the whole box, so that no seam shows between the slices at any stage scale, including a stage scaled up to 1.1 times. The corner flourishes of the certificate paper SHALL NOT be covered by the popup's title, seal or buttons.
 
@@ -884,119 +603,46 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
   - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
   - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
   - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
   - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
 
 ---

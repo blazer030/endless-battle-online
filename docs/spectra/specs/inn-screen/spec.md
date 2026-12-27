@@ -137,43 +137,224 @@ tests:
 -->
 
 ---
-### Requirement: Inn layout follows the stage height
+### Requirement: Rest fee display
 
-The counter SHALL start at pt = 250 − (844 − H) × 0.4 for stage height H, the lobby SHALL be pt + 40 tall, the innkeeper portrait SHALL stay 420 tall at top 30 without scaling, and the room list or the automatic rest panel SHALL fill the counter's remaining height and scroll inside it; the page itself SHALL NOT scroll.
+The automatic rest panel SHALL show the rest fee for the character's level at the right of its title row, after the word `一次`: `免費` in the success colour when the inn's `restFee` is 0, otherwise the fee with thousands separators followed by `起`. The level SHALL NOT be written beside it.
 
-#### Scenario: Counter top for stage heights
+#### Scenario: Rest fee text
 
-- **WHEN** the inn is shown on stages of different heights
-- **THEN** the counter starts at pt
+- **WHEN** the inn reports a rest fee
+- **THEN** the text follows the fee
 
-##### Example: counter top
+##### Example: rest fee text
 
-| Stage height | pt |
-| --- | --- |
-| 624 | 162 |
-| 683 | 186 |
-| 720 | 200 |
-| 780 | 224 |
+| Level | restFee | Text |
+| --- | --- | --- |
+| 6 | 0 | 一次 免費 |
+| 120 | 1200 | 一次 1,200 起 |
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
 
 ---
-### Requirement: Current stay banner
+### Requirement: Inn load failure
 
-The counter SHALL show the stay in effect as a banner with the room badge, the room name, the effect as `<kind name> ×<multiplier>` with two decimals, `剩 <remaining>` in the same remaining time format as the town's bonus row (`HH:MM` from one hour up, `MM:SS` below one hour, counted from the stay's start when the local clock is earlier than it) and a remaining bar of (end − now) / (end − start), recalculated every second; when no stay is in effect it SHALL show `目前沒有住宿加成`. When the stay ends while the inn is open the banner SHALL change to `目前沒有住宿加成`.
+Opening the inn SHALL request the inn listing. While it loads, the entrance and its options SHALL be usable and an opened panel SHALL show blank placeholder rows in place of its content. When the request fails, the inn SHALL NOT show the shared load failure popup: whatever place the player is at, the innkeeper SHALL say it in a talk step with the failure result `讀取失敗`, the line `登記簿不知道放哪了，／我再找找。` and the options `再試一次` and `回市集`, while what lies behind keeps its loading look. Choosing `再試一次` SHALL close the talk step and load the inn again, and when that load fails the talk step SHALL be shown again. Choosing `回市集` SHALL leave the inn for the market the same way the back control does at the entrance.
 
-#### Scenario: Banner for an active stay
+#### Scenario: Retry after a failed load
 
-- **WHEN** a stay in `apprentice-loft` (Experience ×1.10) runs from 08:00 to 16:00 and it is 08:01
-- **THEN** the banner shows `學徒閣樓`, `經驗 ×1.10` and `剩 07:59`
+- **WHEN** loading the inn fails once, the player chooses `再試一次`, the second load succeeds and the player opens `客房`
+- **THEN** the talk step closes and the six room rows are shown
 
-#### Scenario: Banner counts seconds under an hour
+#### Scenario: The innkeeper speaks the failure
+
+- **WHEN** loading the inn fails
+- **THEN** the dialogue box shows the failure `讀取失敗` and `登記簿不知道放哪了，／我再找找。` with the options `再試一次` and `回市集`, and no popup is shown
+
+#### Scenario: Leaving after a load failure
+
+- **WHEN** loading the inn fails and the player chooses `回市集`
+- **THEN** the town is shown at the market segment
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
+
+---
+### Requirement: Innkeeper talk and layers
+
+The inn screen SHALL show the lobby behind everything, with the back control at the top left and the money at the top right. It SHALL be at one of these places: the entrance, the rooms panel or the automatic rest panel; a confirmation, a result or a failure is a talk step shown in front of the place the player is at.
+
+At the entrance the innkeeper 瑪莎 SHALL be shown with the dialogue box, name plate `瑪莎`, and the options `客房` and `自動住宿`, both of the secondary kind. Her line SHALL follow the situation (a "／" marks a line break the dialogue box SHALL keep):
+
+| Situation | Line |
+| --- | --- |
+| The inn was just opened and no stay is in effect | 歡迎光臨暖爐亭！／今天想做什麼？ |
+| The inn was just opened and a stay is in effect | 房間還幫你留著呢。／今天想做什麼？ |
+| The player came back from a panel | 還有什麼要幫忙的嗎？ |
+
+Choosing an option SHALL hide the innkeeper and the dialogue box and show that option's panel, titled with the option's name. During a talk step the innkeeper and the dialogue box SHALL be in front, what lies behind SHALL be dimmed and SHALL NOT be pressable.
+
+The back control SHALL go back one place each time it is pressed, and its label SHALL name where it leads: `市集` at the entrance (see "Enter and leave the inn from the market") and `旅館` on a panel, where pressing it shows the entrance. The back control SHALL NOT be pressable during a talk step. The page itself SHALL NOT scroll.
+
+#### Scenario: Greeting follows the stay
+
+- **WHEN** the inn is opened with a stay in effect
+- **THEN** the dialogue box of `瑪莎` shows `房間還幫你留著呢。／今天想做什麼？` with the options `客房` and `自動住宿`
+
+#### Scenario: Choosing a panel and coming back
+
+- **WHEN** the player chooses `客房` and then presses the back control reading `旅館`
+- **THEN** the rooms panel was shown without the innkeeper, and afterwards the entrance shows `還有什麼要幫忙的嗎？` and the back control reads `市集`
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
+
+---
+### Requirement: Rooms panel
+
+The rooms panel SHALL be titled `客房` with `一次 <stay length>` at the right of the title row, where the stay length is the first listed room's stay seconds (the content gives every room the same length) in the hour and minute format (see "Stay length text"). Under the title it SHALL show the stay in effect on one line: the room name, the effect as `<kind name> ×<multiplier>` with two decimals, and `剩 <remaining>`, with a progress bar of the time left below it. The remaining time SHALL be `HH:MM` from one hour up and `MM:SS` below one hour, counted from the stay's start when the local clock is earlier than the start, and SHALL be updated every second. When no stay is in effect, or when the stay in effect ends while the panel is shown, the line SHALL read `目前沒有住宿加成` and no progress bar SHALL be drawn.
+
+Below it the panel SHALL list every room of the inn in the inn's order, one row per room: the room background from the content image `room-backgrounds/<room id>` (the category's placeholder when missing) filling the row, and at the right the room name, the effect and the price with thousands separators. The row of the room whose stay is in effect SHALL carry the tag `入住中` before the name. The price of a room that costs more than the character's money SHALL be drawn in the error colour; the row SHALL stay pressable. Rows SHALL NOT show room badges.
+
+Room prices and the rest fee follow the character's level. When an action in the inn answers with a character whose level differs from the one the listing was loaded for, the inn SHALL request the listing again without the waiting ink dots and SHALL show the new prices, stay length and rest fee when it arrives; when that request fails, what is shown SHALL stay as it was and no failure SHALL be spoken.
+
+#### Scenario: Stay line for an active stay
+
+- **WHEN** a stay in `fighters-bunk` (物理傷害 ×1.05) has 1 hour 42 minutes left and the rooms panel is shown
+- **THEN** the stay line shows `鬥士通鋪`, `物理傷害 ×1.05` and `剩 01:42`, and the row of `鬥士通鋪` carries `入住中`
+
+#### Scenario: Stay line counts seconds under an hour
 
 - **WHEN** a stay has 10 minutes left and one second passes
-- **THEN** the banner changes from `剩 10:00` to `剩 09:59`
+- **THEN** the stay line changes from `剩 10:00` to `剩 09:59`
 
----
-### Requirement: Room cards
+#### Scenario: The stay ends while the panel is shown
 
-The "客房" tab SHALL list every room as a card with the room background, the room badge, the name, the effect, the stay length and the price with thousands separators; the room of the stay in effect SHALL carry the badge `入住中`. Room badges and backgrounds SHALL come from the content images `room-badges/<room id>` and `room-backgrounds/<room id>`, falling back to each category's placeholder. The stay length SHALL be written from `seconds`: whole hours as `H 小時`, less than an hour as `M 分`, otherwise `H 小時 M 分`, where M is the remaining minutes rounded.
+- **WHEN** the stay in effect reaches its end while the rooms panel is shown
+- **THEN** the stay line reads `目前沒有住宿加成` and no row carries `入住中`
 
 #### Scenario: Stay length text
 
@@ -189,392 +370,325 @@ The "客房" tab SHALL list every room as a card with the room background, the r
 | 2700 | `45 分` |
 | 86400 | `24 小時` |
 
----
-### Requirement: Room detail and booking
+#### Scenario: Prices follow a level gained in the inn
 
-Clicking a room card SHALL slide up a detail sheet with the badge, name, effect, cost and a seal button "入住"; clicking outside the sheet or its close button SHALL close it. When a different room is in effect the sheet SHALL show `會取代目前的<room name>（<effect>，剩 <remaining>）`; when the same room is in effect it SHALL show `正在住這間，剩 <remaining>`, both in that remaining time format. When the money is less than the cost, the cost SHALL be marked as insufficient and the seal SHALL be disabled. Pressing the seal SHALL send the booking with the shared waiting ink dots (see the `action-feedback` capability): the stage blocks every click at once and the ink dots appear when the answer takes longer than 0.45 seconds; the seal SHALL keep its look while waiting. A successful booking SHALL, after the waiting layer is removed, replace the banner with the booked stay, update the money, close the sheet and report the new character to the game screen.
+- **WHEN** the listing shows `鬥士通鋪` at 700, saving the thresholds answers with the character at a higher level, and the listing requested again gives 950
+- **THEN** the row of `鬥士通鋪` shows `950`
+
+#### Scenario: A room the character cannot afford
+
+- **WHEN** a level 6 character with 450 money opens the rooms panel and `apprentice-loft` costs 600
+- **THEN** the price `600` is marked insufficient and the row can be pressed
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
+
+---
+### Requirement: Booking confirmation
+
+Pressing the row of a room the character can afford SHALL open a confirmation talk step and SHALL NOT send a request. The dialogue box SHALL show, above the innkeeper's line, the room name and `<effect>・<stay length>` with that room's own stay seconds, and the options `入住` with the room's price (primary kind) and `取消`. The innkeeper's line SHALL follow the stay in effect:
+
+| Stay in effect | Line |
+| --- | --- |
+| none | 床已經鋪好囉，／要住下來嗎？ |
+| another room | 要換過去嗎？／<that room's name>就先幫你退掉囉。 |
+| the same room | 還想再住一會兒？／那就重新算時間囉。 |
+
+Choosing `取消` SHALL close the talk step and show the rooms panel unchanged. Choosing `入住` SHALL send the booking. Pressing the background SHALL do nothing while the options are shown.
+
+Pressing the row of a room that costs more than the character's money SHALL NOT open the confirmation and SHALL NOT send a request: the innkeeper SHALL answer at once with the not-enough-money failure of "Booking results".
+
+#### Scenario: Confirming a first stay
+
+- **WHEN** a character with 1,000 money and no stay presses `學徒閣樓` (經驗 ×1.10, 600, 8 hours)
+- **THEN** the dialogue box shows `學徒閣樓`, `經驗 ×1.10・8 小時`, `床已經鋪好囉，／要住下來嗎？` and the options `入住` with `600` and `取消`, and no booking has been sent
+
+#### Scenario: Confirming a change of room
+
+- **WHEN** a stay in `鬥士通鋪` is in effect and the player presses `學徒閣樓`
+- **THEN** the innkeeper says `要換過去嗎？／鬥士通鋪就先幫你退掉囉。`
+
+#### Scenario: Confirming the same room again
+
+- **WHEN** a stay in `鬥士通鋪` is in effect and the player presses `鬥士通鋪`
+- **THEN** the innkeeper says `還想再住一會兒？／那就重新算時間囉。`
+
+#### Scenario: Cancelling
+
+- **WHEN** the player chooses `取消` on a booking confirmation
+- **THEN** the rooms panel is shown, the money is unchanged and no booking has been sent
+
+#### Scenario: Pressing a room that costs too much
+
+- **WHEN** a character with 450 money presses `學徒閣樓` (600)
+- **THEN** no confirmation is shown, no booking is sent, and the dialogue box shows the failure `金錢不足` with `哎呀，這間的錢／好像還差一點呢。`
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
+
+---
+### Requirement: Booking results
+
+A booking SHALL use the shared action waiting (see the `action-feedback` capability, "Waiting ink dots while an action is sent"); the options SHALL keep their look while waiting. Its outcome SHALL be a talk step with a result line above the innkeeper's line and no options; pressing the dialogue box or the background SHALL close it and show the rooms panel. No popup SHALL be shown.
+
+| Outcome | Result line | Innkeeper's line |
+| --- | --- | --- |
+| The booking succeeded | success `入住成功` | 房間收拾好了，／好好睡一覺吧！ |
+| The booking was rejected with `NOT_ENOUGH_MONEY`, or the room costs more than the character's money | failure `金錢不足` | 哎呀，這間的錢／好像還差一點呢。 |
+| The booking failed otherwise | failure `沒有入住成功` | 咦，登記簿沒寫上去……／等會兒再來吧。 |
+
+After a success the money SHALL show the amount the booking answered, the stay line SHALL show the new stay with its time counted from the start, and the booked room's row SHALL carry `入住中`. After a rejection with `NOT_ENOUGH_MONEY` the inn SHALL reload the character and show the reloaded money (see the `action-feedback` capability, "Money is reloaded after NOT_ENOUGH_MONEY"); when reloading fails the money SHALL stay as it was. After any failure the stay in effect and the rows SHALL be as they were before the booking.
 
 #### Scenario: Booking succeeds
 
-- **WHEN** a level 6 character with 1,000 money and no stay books `apprentice-loft`
-- **THEN** the banner shows `學徒閣樓`, the money shows `400`, the sheet closes and the innkeeper says `學徒閣樓收拾好了，好好睡一覺吧！`
-
-#### Scenario: Slow booking shows the waiting ink dots
-
-- **WHEN** the player presses "入住" and the booking has not answered after 0.45 seconds
-- **THEN** the waiting ink dots named `等待中` are shown, and the sheet closes and the innkeeper speaks only after the answer arrives and the ink dots are removed
-
-#### Scenario: Not enough money in the sheet
-
-- **WHEN** a level 6 character with 500 money opens `apprentice-loft` (600)
-- **THEN** the cost is marked insufficient and the seal "入住" is disabled
-
-#### Scenario: Replacing another room
-
-- **WHEN** a stay in `fighters-bunk` has 1:42 left and the player opens `apprentice-loft`
-- **THEN** the sheet shows `會取代目前的鬥士通鋪（物理傷害 ×1.05，剩 01:42）`
-
-
-<!-- @trace
-source: combat-formula-revamp
-updated: 2026-12-08
-code:
-  - frontend/src/ui/bag/BagScreen.css
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SocketTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Support/Damage.cs
-  - frontend/src/ui/adventure/DamageNumbers.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/TestContent/inn.json
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/content/skills.json
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
-  - frontend/src/game/character.ts
-  - admin/src/api/schema.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - admin/src/content/items/testData.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - frontend/src/game/settings.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Domain/Pets/PetCare.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - frontend/src/game/buffs.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/TestAttacks.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/format.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
-  - backend/content/mercenaries.json
-  - frontend/src/api/adventureData.ts
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - backend/EndlessBattle.Infrastructure/Content/AbbreviatedContentKeys.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - frontend/src/ui/theme.css
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/content/monsters.json
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogDamage.cs
-  - backend/EndlessBattle.Tests/Domain/AdventureSettingsTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - frontend/src/ui/shop/MenuPage.tsx
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Characters/AdventureSettings.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/EscapeRulesTests.cs
-  - backend/content/items.json
-  - admin/src/content/items/ItemVo.ts
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/shop/testing.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/content/inn.json
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureStage.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/adventure/AdventureSettings.tsx
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogDamageTests.cs
-  - frontend/src/ui/shop/ShopInterior.css
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/adventure/useStageMarks.ts
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - backend/EndlessBattle.Domain/Rest/Hotel.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/ui/adventure/AdventureSettings.css
-  - backend/EndlessBattle.Domain/Forge/Socket.cs
-  - admin/src/content/items/itemFormValues.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EnhancementJson.cs
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - admin/src/content/jobs/JobVo.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Pets/PetOwnerLimits.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Domain/Battle/EscapeRules.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Items/Buffs.cs
-  - backend/EndlessBattle.Domain/Pets/PetBattle.cs
-  - backend/EndlessBattle.Domain/Forge/Refine.cs
-  - backend/EndlessBattle.Tests/TestContent/mercenaries.json
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Application/Admin/Content/RatingChecks.cs
-  - frontend/src/game/bag.ts
-tests:
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/game/inn.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/shop.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/test/apiDto.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - tools/content-sheet/src/workbook.test.ts
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/battleEvents.test.ts
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/honour.test.ts
-  - frontend/src/api/lodgingData.test.ts
-  - frontend/src/game/settings.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/api/forgeData.test.ts
--->
-
----
-### Requirement: Innkeeper lines
-
-The innkeeper's speech bubble SHALL show one line chosen from the latest event, and SHALL return to the greeting at the next action (opening a room, stepping a threshold, retrying, switching tabs).
-
-#### Scenario: Line for each situation
-
-- **WHEN** the inn shows the innkeeper's line
-- **THEN** the line matches the situation
-
-##### Example: innkeeper lines
-
-| Situation | Line |
-| --- | --- |
-| No event, no stay | 歡迎光臨暖爐亭！今晚想住哪一間？ |
-| No event, a stay in effect | 房間還幫你留著呢。要換一間，還是續住？ |
-| Booked `學徒閣樓` | 學徒閣樓收拾好了，好好睡一覺吧！ |
-| Booking rejected with `NOT_ENOUGH_MONEY` | 哎呀，這間的錢好像還差一點呢。 |
-| Booking failed otherwise | 咦，登記簿沒寫上去……等會兒再來吧。 |
-| Saving a threshold failed | 剛剛那個沒記下來，再調一次好嗎？ |
-
-
-<!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
--->
-
----
-### Requirement: Booking failures
-
-When a booking is rejected with reason `NOT_ENOUGH_MONEY`, the inn SHALL reload the character, show the reloaded money and keep the detail sheet open; when reloading fails the money SHALL stay as it was. When a booking fails for any other reason the detail sheet SHALL stay open with the seal enabled. No system message box SHALL be shown.
+- **WHEN** a level 6 character with 1,000 money and no stay confirms `學徒閣樓` (600)
+- **THEN** the dialogue box shows the success `入住成功` and `房間收拾好了，／好好睡一覺吧！`, and after pressing the background the rooms panel shows the stay line `學徒閣樓`, the money `400` and `入住中` on the row of `學徒閣樓`
 
 #### Scenario: Money spent elsewhere
 
-- **WHEN** the inn shows 1,000 money, the stored character has 500, and booking `apprentice-loft` is rejected with `NOT_ENOUGH_MONEY`
-- **THEN** the money shows `500`, the sheet stays open with the seal disabled, and the innkeeper says `哎呀，這間的錢好像還差一點呢。`
+- **WHEN** the inn shows 1,000 money, the stored character has 500, and confirming `學徒閣樓` is rejected with `NOT_ENOUGH_MONEY`
+- **THEN** the dialogue box shows the failure `金錢不足` and `哎呀，這間的錢／好像還差一點呢。`, the money shows `500`, and the stay line is unchanged
 
 #### Scenario: Connection failure
 
-- **WHEN** booking fails with a network error
-- **THEN** the sheet stays open with the seal enabled and the innkeeper says `咦，登記簿沒寫上去……等會兒再來吧。`
+- **WHEN** confirming a booking fails with a network error
+- **THEN** the dialogue box shows the failure `沒有入住成功` and `咦，登記簿沒寫上去……／等會兒再來吧。`, no popup is shown, and after pressing the dialogue box the rooms panel is shown as before
+
+#### Scenario: Slow booking shows the waiting ink dots
+
+- **WHEN** the player chooses `入住` and the booking has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the result is shown only after the answer arrives and the ink dots are removed
+
+
+<!-- @trace
+source: inn-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
+-->
 
 ---
-### Requirement: Automatic rest thresholds
+### Requirement: Automatic rest panel
 
-The "自動住宿" tab SHALL show the HP and SP rest thresholds with a gauge, the value as `N%` or `略過` for −1, and − and ＋ buttons that step the value; ＋ SHALL be disabled at 100 and − SHALL be disabled at 略過. The displayed value SHALL change at once; `InnThresholdSaveDelayMilliseconds` after the last step the inn SHALL save the character's adventure settings with the two thresholds replaced, and leaving the inn SHALL save a pending change at once. When saving fails both thresholds SHALL return to the last saved values and the innkeeper SHALL say the threshold failure line.
+The automatic rest panel SHALL be titled `自動住宿` and SHALL show one row for HP and one for SP: the tag `HP` or `SP`, the word `低於`, a slider from 0 to 100 in steps of 5 with − and ＋ beside it, and the value as `N%`. At the left end the value SHALL read `略過`, the slider SHALL be drawn in its off look and − SHALL be disabled; ＋ SHALL be disabled at 100. A saved threshold of −1 and a saved threshold of 0 SHALL both be shown at the left end as `略過`. A saved threshold that is not a multiple of 5 SHALL be shown as it is until the player changes it; − and ＋ SHALL then move it to the neighbouring multiple of 5.
+
+Changing a value SHALL NOT send a request. Below the rows the panel SHALL show the button `確認`: it SHALL be disabled while both values equal the saved ones, where the left end equals a saved −1 and a saved 0 alike. Pressing `確認` SHALL send one settings update with both thresholds, sending −1 for a value at the left end, using the shared action waiting. While the update is waiting for its answer the thresholds SHALL NOT change, by pointer or by keyboard. Leaving the panel without pressing `確認` SHALL discard the changes: the panel opened again SHALL show the saved values.
+
+The outcome of saving SHALL be a talk step with a result line and no options; pressing the dialogue box or the background SHALL close it and show the automatic rest panel:
+
+| Outcome | Result line | Innkeeper's line | Panel afterwards |
+| --- | --- | --- | --- |
+| Saved | success `設定好了` | 好，我記下來了。／累了就進來躺一下吧。 | the saved values, `確認` disabled |
+| Saving failed | failure `沒有存成功` | 剛剛那個沒記下來，／再試一次好嗎？ | the values the player set, `確認` enabled |
 
 #### Scenario: Stepping a threshold
 
 - **WHEN** − or ＋ is pressed
-- **THEN** the value steps to the neighbouring multiple of 5, with −1 for 略過
+- **THEN** the value moves as in the example and no request is sent
 
 ##### Example: threshold steps
 
 | Value | ＋ | − |
 | --- | --- | --- |
-| −1 | 0 | disabled |
-| 0 | 5 | −1 |
-| 33 | 35 | 30 |
-| 35 | 40 | 30 |
-| 100 | disabled | 95 |
+| 略過 (saved −1) | 5% | disabled |
+| 略過 (saved 0) | 5% | disabled |
+| 5% | 10% | 略過 |
+| 33% | 35% | 30% |
+| 35% | 40% | 30% |
+| 100% | disabled | 95% |
 
-#### Scenario: Several steps save once
+#### Scenario: Confirm is disabled until something changes
 
-- **WHEN** the player presses HP ＋ three times within the save delay starting from 15
-- **THEN** one settings update is sent with the HP threshold 30
+- **WHEN** the saved thresholds are HP 33 and SP −1 and the panel is opened
+- **THEN** HP reads `33%`, SP reads `略過` and `確認` is disabled
+
+#### Scenario: Skip and zero count as the same value
+
+- **WHEN** the saved SP threshold is 0, the player presses SP ＋ and then SP −
+- **THEN** SP reads `略過` and `確認` is disabled
+
+#### Scenario: Saving sends both thresholds once
+
+- **WHEN** the saved thresholds are HP 15 and SP 0, the player presses HP ＋ three times and then `確認`
+- **THEN** no request was sent before `確認`, and one settings update is sent with the HP threshold 30 and the SP threshold −1
+
+#### Scenario: Saved
+
+- **WHEN** saving HP 30 succeeds
+- **THEN** the dialogue box shows the success `設定好了` and `好，我記下來了。／累了就進來躺一下吧。`, and after pressing the background the panel shows HP `30%` with `確認` disabled
 
 #### Scenario: Saving fails
 
-- **WHEN** the saved HP threshold is 15, the player steps it to 20 and saving fails
-- **THEN** the HP threshold shows `15%` again and the innkeeper says `剛剛那個沒記下來，再調一次好嗎？`
+- **WHEN** the saved HP threshold is 15, the player sets it to 20, presses `確認` and saving fails
+- **THEN** the dialogue box shows the failure `沒有存成功` and `剛剛那個沒記下來，／再試一次好嗎？`, and after pressing the dialogue box HP still reads `20%` and `確認` is enabled
 
----
-### Requirement: Rest fee display
+#### Scenario: No edits while saving
 
-The "自動住宿" tab SHALL show the rest fee for the character's level: `免費` when the inn's `restFee` is 0, otherwise the fee with thousands separators followed by ` 起`, next to `Lv N`.
+- **WHEN** the player presses `確認` with HP at 30, and before the answer arrives presses the right arrow key on the HP slider
+- **THEN** HP still reads `30%`, and after the save succeeds the panel shows HP `30%` with `確認` disabled
 
-#### Scenario: Rest fee text
+#### Scenario: Leaving without confirming
 
-- **WHEN** the inn reports a rest fee
-- **THEN** the text follows the fee
-
-##### Example: rest fee text
-
-| Level | restFee | Text |
-| --- | --- | --- |
-| 6 | 0 | 免費 |
-| 120 | 1200 | 1,200 起 |
-
----
-### Requirement: Inn load failure
-
-When loading the inn fails, the inn SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the counter SHALL look as it does while loading, and the innkeeper SHALL NOT say a line for the failure. Pressing `再試一次` SHALL load the inn again and show the rooms when it succeeds.
-
-#### Scenario: Retry after a failed load
-
-- **WHEN** loading the inn fails once and the player presses `再試一次`
-- **THEN** the inn loads again and the six room cards are shown
+- **WHEN** the saved HP threshold is 15, the player sets it to 40, presses the back control and opens `自動住宿` again
+- **THEN** HP reads `15%` and no settings update has been sent
 
 <!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
+source: inn-talk-screen
+updated: 2026-12-28
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/kit/PanelButton.stories.tsx
+  - frontend/src/ui/kit/Panel.stories.tsx
+  - frontend/src/game/innTalk.ts
+  - frontend/src/ui/inn/RoomsPanel.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/kit/PanelButton.tsx
+  - frontend/src/ui/kit/Slider.stories.tsx
+  - frontend/src/game/inn.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/innThresholds.ts
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/inn/innScreenTesting.tsx
+  - frontend/src/ui/inn/RestPanel.tsx
+  - frontend/src/ui/inn/InnkeeperTalk.tsx
+tests:
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/inn/InnAutoRest.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/kit/Slider.test.tsx
+  - frontend/src/ui/kit/PanelButton.test.tsx
+  - frontend/src/ui/inn/RestPanel.test.tsx
+  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/innThresholds.test.ts
+  - frontend/src/ui/inn/RoomsPanel.test.tsx
 -->
