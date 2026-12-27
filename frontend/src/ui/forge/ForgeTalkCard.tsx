@@ -2,6 +2,8 @@ import type { ReactNode } from "react"
 import type { TalkCard } from "../../game/forgeTalk"
 import type { ItemTag } from "../../game/itemTags"
 import { ForgeToolNames } from "../../game/inventory"
+import { CardBlock } from "../kit/CardBlock"
+import { CardHeading } from "../kit/CardHeading"
 import { number, sans, serif } from "../kit/classes"
 import { PictureFrame } from "../kit/PictureFrame"
 import { Slider } from "../kit/Slider"
@@ -24,21 +26,15 @@ const Hop = ({ hop, children }: { hop: number | null; children: ReactNode }) => 
   <span className={hop === null ? undefined : "kit-hop"}>{children}</span>
 )
 
-const Block = ({ children }: { children: ReactNode }) => (
-  <div className="mt-[8px] border-0 border-t border-solid border-secondary-50/18 pt-[6px] first:mt-0 first:border-t-0 first:pt-0">
-    {children}
-  </div>
-)
-
 const TagBlock = ({ title, tags }: { title: string; tags: readonly ItemTag[] }) => (
-  <Block>
+  <CardBlock>
     <h4 className={`m-0 ${sans} text-[12px] leading-[1.6] font-medium text-secondary-200`}>
       {title}
     </h4>
     <span className="mt-[3px] mb-[2px] flex flex-wrap gap-[4px]">
       <ItemTags tags={tags} />
     </span>
-  </Block>
+  </CardBlock>
 )
 
 // 確認與結果的資料卡
@@ -47,17 +43,17 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
   return (
     <>
       {heading !== undefined && (
-        <div className="flex items-center gap-[10px]">
-          <Hop key={hop} hop={hop}>
-            <PictureFrame>
-              <SocketedItemPicture {...heading} />
-            </PictureFrame>
-          </Hop>
-          <span className="min-w-0">
-            <b className={`block ${serif} text-[16px] leading-[1.35] font-bold`}>{heading.title}</b>
-            <span className="text-[13px] text-secondary-200">{heading.subtitle}</span>
-          </span>
-        </div>
+        <CardHeading
+          picture={
+            <Hop key={hop} hop={hop}>
+              <PictureFrame>
+                <SocketedItemPicture {...heading} />
+              </PictureFrame>
+            </Hop>
+          }
+          title={heading.title}
+          subtitle={heading.subtitle}
+        />
       )}
       {arrow !== undefined && (
         <div
@@ -96,7 +92,7 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
         <TagBlock key={section.title} {...section} />
       ))}
       {lines.length > 0 && (
-        <Block>
+        <CardBlock>
           {lines.map(({ label, value, tone }) => (
             <div
               key={label}
@@ -111,11 +107,11 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
               </b>
             </div>
           ))}
-        </Block>
+        </CardBlock>
       )}
       {next !== undefined && <TagBlock title="下一次" tags={next} />}
       {safeStone !== undefined && (
-        <Block>
+        <CardBlock>
           <Switch
             name={ForgeToolNames.safeRefineStone}
             note={`持有 ${safeStone.owned}`}
@@ -123,10 +119,10 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
             disabled={safeStone.owned === 0}
             onChange={onSafeStoneChange}
           />
-        </Block>
+        </CardBlock>
       )}
       {count !== undefined && (
-        <Block>
+        <CardBlock>
           <Slider
             label="數量"
             fill="quantity"
@@ -137,7 +133,7 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
             stacked
             onChange={onCountChange}
           />
-        </Block>
+        </CardBlock>
       )}
     </>
   )
