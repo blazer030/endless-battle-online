@@ -4,11 +4,11 @@ using EndlessBattle.Domain.Skills;
 namespace EndlessBattle.Domain.Battle;
 
 // Heal、ManaPointsGain 是實際回復的 HP 與 SP（已扣掉超過上限的部分）；OpponentDamage、OpponentManaPointsLoss 是這次發動對對手造成的傷害與削減的 SP
-// HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗；SilenceRounds 是對手要被封鎖的回合數（含目前回合），沒擲中或沒有封鎖效果時為 0
+// HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗
 // ManaPointsCost 是實際扣掉的 SP；SkillPointsSpent 是這次發動算出的 SP 消耗量（不耗 SP 生效時也照算），給依 SP 消耗量加傷害的調整
 public sealed record SkillCast(
     EquippedSkill Equipped, int HealthPointsAfter, int ManaPointsAfter, int Heal, int OpponentDamage = 0, int OpponentManaPointsLoss = 0,
-    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SilenceRounds = 0, int SkillPointsSpent = 0)
+    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SkillPointsSpent = 0)
 {
     // 這次生效的效果裡有落在對手身上的持續效果（對手的能力增減、暈眩、持續傷害；沒擲中的不算）
     public bool AfflictsOpponent { get; init; }
@@ -31,18 +31,23 @@ public sealed record SkillCast(
     // 對象是我方、選到寵物的 HP 回復量（已算到寵物的最大 HP 為止）；只有主角的才由戰鬥處理
     public int PetHeal { get; init; }
 
-    // 這次擲中、要上在對手身上的暈眩（規格 skill-effects「Stun, silence and damage over time are applied once」）
-    public IReadOnlyList<AppliedStun> Stuns { get; init; } = [];
+    // 這次擲中、要上在對手身上的暈眩與沉默（規格 skill-effects「Stun, silence and damage over time are applied once」）
+    public IReadOnlyList<AppliedAilment> Stuns { get; init; } = [];
+
+    public IReadOnlyList<AppliedAilment> Silences { get; init; } = [];
+
+    // 對手要被沉默的回合數（含目前回合），取最長的；沒擲中或沒有沉默效果時為 0
+    public int SilenceRounds => Silences.Select(silence => silence.Rounds).DefaultIfEmpty(0).Max();
 }
 
-// 一個擲中的暈眩：Rounds 是要暈幾回合，Order 同 Affliction 的 Order
-public sealed record AppliedStun(int Rounds, int Order);
+// 一個擲中的暈眩或沉默：Rounds 是持續幾回合，Order 同 Affliction 的 Order
+public sealed record AppliedAilment(int Rounds, int Order);
 
 // 主角帶的寵物此刻的狀態，給寵物的發動條件看；EntryChance 是此刻的登場率（含技能的點數）
 public sealed record PetStatus(bool OnField, bool Fallen, int HealthPoints, int MaxHealthPoints, double EntryChance);
 
 // 對手的技能落在某一方身上、可以被解除的減益（規格 skill-effects「Removing harmful effects from the caster」）：
-// Rank 是種類的順序（暈眩 0、持續傷害 1、能力降低 2），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
+// Rank 是種類的順序（暈眩 0、沉默 1、持續傷害 2、能力降低 3），Order 是效果在那一級清單裡的順序（觸發的效果接在清單之後、照觸發的先後）
 public sealed record Affliction(EquippedSkill Skill, int Rank, int RemainingRounds, int Order);
 
 // 一招這一回合的持續傷害：Amount 還沒乘抵抗率；疊層的帶層數
@@ -98,11 +103,11 @@ public sealed class SkillCaster
     // 身上的暈眩：誰的哪一招上的，從第幾回合暈到第幾回合。重複上不疊加，各自到各自的結束回合，合起來就是較晚的那個
     private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int First, int Last)> stuns = [];
 
+    // 身上的沉默，記法同暈眩：到最晚的那個結束為止不發動技能、不判斷條件
+    private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int Last)> silences = [];
+
     // 最近一次輪到自己出手（被暈掉的、寵物整回合跳過的也算）在第幾回合；開戰前是 0，所以開場的暈眩從第 1 回合起算
     private int actedRound;
-
-    // 被對手封鎖技能的剩餘回合（含目前回合）；期間不發動、不判斷條件
-    private int silencedRounds;
 
     // 這次出手發動的攻擊技能；出手結束時它作用在自己身上的效果失效
     private EquippedSkill? attacking;
@@ -340,7 +345,7 @@ public sealed class SkillCaster
     {
         round++;
         stuns.RemoveAll(stun => stun.Last < round);
-        silencedRounds = Math.Max(0, silencedRounds - 1);
+        silences.RemoveAll(silence => silence.Last < round);
         foreach (var skill in cooldowns.Keys.ToList())
         {
             if (--cooldowns[skill] <= 0)
@@ -492,43 +497,58 @@ public sealed class SkillCaster
     // 這一回合暈眩中
     public bool IsStunned => stuns.Any(stun => stun.First <= CurrentRound && CurrentRound <= stun.Last);
 
+    // 這一回合被沉默
+    private bool IsSilenced => silences.Any(silence => CurrentRound <= silence.Last);
+
     // 這一回合輪到自己出手了；之後才上的暈眩從下一回合起算
     public void MarkActed() => actedRound = CurrentRound;
 
     // 上了一個暈眩（已經擲中）：這一回合的出手還沒到就從這一回合算起，否則從下一回合（規格 skill-effects「Stun, silence and damage over time are applied once」）
-    public void Stun(CombatSide from, EquippedSkill skill, AppliedStun stun)
+    public void Stun(CombatSide from, EquippedSkill skill, AppliedAilment stun)
     {
         var first = actedRound == CurrentRound ? CurrentRound + 1 : CurrentRound;
         stuns.Add((from, skill, stun.Order, first, first + stun.Rounds - 1));
     }
 
     // 開戰時擲常駐技能的開場暈眩，照技能欄位與效果的順序；回傳擲中的（規格 skill-effects「Effects limited to the opening rounds」）
-    public IReadOnlyList<(EquippedSkill Skill, AppliedStun Stun)> RollOpeningStuns(IRandomSource random, double opponentResistance) =>
+    public IReadOnlyList<(EquippedSkill Skill, AppliedAilment Stun)> RollOpeningStuns(IRandomSource random, double opponentResistance) =>
         [.. skills.Where(equipped => equipped.Skill.IsAlwaysOn)
             .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.Select((effect, index) => (equipped, effect, index)))
             .Where(entry => entry.effect is StunEffect { OpeningRounds: not null } stun && CombatFormulas.Roll(CombatFormulas.Resist(stun.Chance, opponentResistance), random))
-            .Select(entry => (entry.equipped, new AppliedStun(entry.effect.OpeningRounds!.Value, entry.index)))];
+            .Select(entry => (entry.equipped, new AppliedAilment(entry.effect.OpeningRounds!.Value, entry.index)))];
 
-    // 身上還沒結束、有發動條件的技能上的暈眩，給淨化挑
+    // 身上還沒結束、有發動條件的技能上的暈眩與沉默，給淨化挑
     public IReadOnlyList<(CombatSide From, Affliction Affliction)> Ailments() =>
         [.. stuns.Where(stun => stun.Last >= CurrentRound && !stun.Skill.Skill.IsAlwaysOn)
-            .Select(stun => (stun.From, new Affliction(stun.Skill, StunRank, stun.Last - Math.Max(stun.First, CurrentRound) + 1, stun.Order)))];
+            .Select(stun => (stun.From, new Affliction(stun.Skill, StunRank, stun.Last - Math.Max(stun.First, CurrentRound) + 1, stun.Order)))
+            .Concat(silences.Where(silence => silence.Last >= CurrentRound)
+                .Select(silence => (silence.From, new Affliction(silence.Skill, SilenceRank, silence.Last - CurrentRound + 1, silence.Order))))];
 
-    // 淨化解掉身上的一個暈眩
-    public void EndAilment(CombatSide from, Affliction ailment) =>
-        stuns.RemoveAll(stun => stun.From == from && ReferenceEquals(stun.Skill, ailment.Skill) && stun.Order == ailment.Order);
+    // 淨化解掉身上的一個暈眩或沉默
+    public void EndAilment(CombatSide from, Affliction ailment)
+    {
+        if (ailment.Rank == StunRank)
+        {
+            stuns.RemoveAll(stun => stun.From == from && ReferenceEquals(stun.Skill, ailment.Skill) && stun.Order == ailment.Order);
+        }
+        else
+        {
+            silences.RemoveAll(silence => silence.From == from && ReferenceEquals(silence.Skill, ailment.Skill) && silence.Order == ailment.Order);
+        }
+    }
 
     // from 倒下（寵物）：牠上的暈眩跟著牠其他的持續效果一起結束
     public void EndStunsFrom(CombatSide from) => stuns.RemoveAll(stun => stun.From == from);
 
-    // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
-    public void Silence(int rounds) => silencedRounds = Math.Max(silencedRounds, rounds > 0 ? rounds + LandingOffset : 0);
+    // 上了一個沉默（已經擲中）：從目前回合起算，這一方的技能都不發動
+    public void Silence(CombatSide from, EquippedSkill skill, AppliedAilment silence) =>
+        silences.Add((from, skill, silence.Order, CurrentRound + silence.Rounds - 1));
 
     // 這一方倒下（寵物）：對手上的暈眩與封鎖跟著對手落在牠身上的其他效果一起結束
     public void EndAilments()
     {
         stuns.Clear();
-        silencedRounds = 0;
+        silences.Clear();
     }
 
     private readonly Dictionary<EquippedSkill, int> enduredUses = new(ByReference);
@@ -598,7 +618,7 @@ public sealed class SkillCaster
     // 門檻相同時取先裝的那一個
     public (EquippedSkill Skill, ExecuteEffect Effect)? Execution()
     {
-        if (silencedRounds > 0)
+        if (IsSilenced)
         {
             return null;
         }
@@ -693,14 +713,15 @@ public sealed class SkillCaster
         return afflictions;
     }
 
-    // 暈眩記在被暈的一方身上（Ailments），種類順序排最前
+    // 暈眩與沉默記在被上的一方身上（Ailments），種類順序排最前
     private const int StunRank = 0;
+    private const int SilenceRank = 1;
 
     // 減益的種類順序：持續傷害、數值為負的對手能力增減（scaling 照當下算出來的量）；其他效果不是這裡的減益
     private int? AfflictionRank(SkillEffect effect, EquippedSkill equipped) => effect switch
     {
-        DamageOverTimeEffect => 1,
-        StatChangeEffect { Target: SkillTarget.Opponent } change when (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) < 0 => 2,
+        DamageOverTimeEffect => 2,
+        StatChangeEffect { Target: SkillTarget.Opponent } change when (change.Percent ?? change.Amount ?? UnroundedScaled(change.Scaling!, equipped)) < 0 => 3,
         _ => null,
     };
 
@@ -932,7 +953,7 @@ public sealed class SkillCaster
     public IReadOnlyList<SkillCast> NormalAttackLanded(int healthPoints, int manaPoints)
     {
         List<SkillCast> casts = [];
-        if (silencedRounds > 0)
+        if (IsSilenced)
         {
             return casts;
         }
@@ -1101,8 +1122,9 @@ public sealed class SkillCaster
             triggeredEffects[equipped] = inForce = [];
         }
 
-        var stuns = RollStuns(effects, missed, random, opponent, firstOrder: equipped.Skill.LevelAt(equipped.Level).Effects.Count + inForce.Count);
-        var silenceRounds = RollSilence(effects, random, opponent);
+        var firstOrder = equipped.Skill.LevelAt(equipped.Level).Effects.Count + inForce.Count;
+        var stuns = RollStuns(effects, missed, random, opponent, firstOrder);
+        var silences = RollSilences(effects, missed, random, opponent, firstOrder);
         RollDamageOverTime(effects, missed, random, opponent);
         foreach (var effect in effects.Where((_, index) => !missed.Contains(index)))
         {
@@ -1126,10 +1148,11 @@ public sealed class SkillCaster
 
         Recompute();
         return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-            ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds)
+            ManaPointsGain: instant.ManaPointsGain)
         {
             AfflictsOpponent = effects.Where((_, index) => !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
             Stuns = stuns,
+            Silences = silences,
             PetEntries = [.. effects.OfType<PetEntryEffect>().Select(entry => entry.Rolled)],
         };
     }
@@ -1172,7 +1195,7 @@ public sealed class SkillCaster
             }
 
             // 暈眩中或被封鎖時連條件都不判斷
-            if (IsStunned || silencedRounds > 0)
+            if (IsStunned || IsSilenced)
             {
                 break;
             }
@@ -1282,7 +1305,7 @@ public sealed class SkillCaster
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
             liftedEffects.Remove(equipped);
             var stuns = RollStuns(level.Effects, missedEffects[equipped], random, opponent, rolled: effect => effect.When is null);
-            var silenceRounds = RollSilence(atActivation, random, opponent);
+            var silences = RollSilences(level.Effects, missedEffects[equipped], random, opponent, rolled: effect => effect.When is null);
             RollDamageOverTime(level.Effects, missedEffects[equipped], random, opponent, rolled: effect => effect.When is null);
             var amplifiedBy = RollCastAmplify(equipped, atActivation, random);
             StartCooldown(equipped, level);
@@ -1290,10 +1313,11 @@ public sealed class SkillCaster
             Recompute();
             var missed = missedEffects[equipped];
             settle(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost)
+                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, SkillPointsSpent: manaPointsCost)
             {
                 AfflictsOpponent = level.Effects.Where((effect, index) => effect.When is null && !missed.Contains(index)).Any(SkillPartRules.LandsOnOpponent),
                 Stuns = stuns,
+                Silences = silences,
                 Cleanses = atActivation.OfType<CleanseEffect>().Where(effect => effect.Target is null).Sum(effect => effect.Count),
                 AllyCleanses = atActivation.OfType<CleanseEffect>().Where(effect => effect.Target == AllyTarget.Ally).Sum(effect => effect.Count),
                 AmplifiedBy = amplifiedBy,
@@ -1467,22 +1491,33 @@ public sealed class SkillCaster
         return missed;
     }
 
-    // 暈眩在效果自己的機率之後、封鎖之前依序擲，機率乘（1−對手的抵抗率）；沒擲中的記進 missed。只在發動回合生效的也算 1 回合。
+    // 暈眩在效果自己的機率之後依序擲，機率乘（1−對手的抵抗率）；沒擲中的記進 missed。只在發動回合生效的也算 1 回合。
     // rolled 同 RollEffectChances；firstOrder 是 effects 第一個效果的 Order
-    private static List<AppliedStun> RollStuns(IReadOnlyList<SkillEffect> effects, HashSet<int> missed, IRandomSource random, SkillOpponent opponent, int firstOrder = 0,
-        Func<SkillEffect, bool>? rolled = null)
+    private static List<AppliedAilment> RollStuns(IReadOnlyList<SkillEffect> effects, HashSet<int> missed, IRandomSource random, SkillOpponent opponent, int firstOrder = 0,
+        Func<SkillEffect, bool>? rolled = null) =>
+        RollAilments<StunEffect>(effects, stun => stun.Chance, missed, random, opponent, firstOrder, rolled);
+
+    // 沉默在暈眩之後依序擲，其他同暈眩。
+    // 機率加成看擲的當下對手的 HP（規格 skill-effects「A silence can be likelier against a healthy opponent」），加完最多 100、再乘抵抗
+    private static List<AppliedAilment> RollSilences(IReadOnlyList<SkillEffect> effects, HashSet<int> missed, IRandomSource random, SkillOpponent opponent, int firstOrder = 0,
+        Func<SkillEffect, bool>? rolled = null) =>
+        RollAilments<SilenceEffect>(effects, silence => SilenceChance(silence, opponent), missed, random, opponent, firstOrder, rolled);
+
+    private static List<AppliedAilment> RollAilments<TEffect>(IReadOnlyList<SkillEffect> effects, Func<TEffect, double> chance, HashSet<int> missed, IRandomSource random,
+        SkillOpponent opponent, int firstOrder, Func<SkillEffect, bool>? rolled)
+        where TEffect : SkillEffect
     {
-        List<AppliedStun> stuns = [];
+        List<AppliedAilment> applied = [];
         for (var index = 0; index < effects.Count; index++)
         {
-            if (effects[index] is not StunEffect stun || rolled?.Invoke(stun) == false)
+            if (effects[index] is not TEffect effect || rolled?.Invoke(effect) == false)
             {
                 continue;
             }
 
-            if (CombatFormulas.Roll(CombatFormulas.Resist(stun.Chance, opponent.Resistance), random))
+            if (CombatFormulas.Roll(CombatFormulas.Resist(chance(effect), opponent.Resistance), random))
             {
-                stuns.Add(new AppliedStun(Math.Max(1, stun.Rounds), firstOrder + index));
+                applied.Add(new AppliedAilment(Math.Max(1, effect.Rounds), firstOrder + index));
             }
             else
             {
@@ -1490,7 +1525,7 @@ public sealed class SkillCaster
             }
         }
 
-        return stuns;
+        return applied;
     }
 
     // 持續傷害最後依序擲：不管疊不疊層，機率都是 100 乘（1−對手的抵抗率）；沒擲中的記進 missed
@@ -1505,15 +1540,6 @@ public sealed class SkillCaster
             }
         }
     }
-
-    // 封鎖在暈眩之後依序擲，機率乘（1−對手的抵抗率）；只在發動回合生效的封鎖也算 1 回合
-    // 機率加成看擲的當下對手的 HP（規格 skill-effects「A silence can be likelier against a healthy opponent」），加完最多 100、再乘抵抗
-    private static int RollSilence(IReadOnlyList<SkillEffect> effects, IRandomSource random, SkillOpponent opponent) =>
-        effects.OfType<SilenceEffect>()
-            .Where(silence => CombatFormulas.Roll(CombatFormulas.Resist(SilenceChance(silence, opponent), opponent.Resistance), random))
-            .Select(silence => Math.Max(1, silence.Rounds))
-            .DefaultIfEmpty(0)
-            .Max();
 
     private static int SilenceChance(SilenceEffect silence, SkillOpponent opponent) =>
         silence.ChanceBonus is { } bonus && (long)opponent.HealthPoints * 100 > (long)bonus.OpponentHitPointsAbove * opponent.MaxHealthPoints

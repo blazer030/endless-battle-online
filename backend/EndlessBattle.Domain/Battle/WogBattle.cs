@@ -1119,7 +1119,11 @@ public static class WogBattle
                 opponent.Caster.Stun(caster.Side, cast.Equipped, stun);
             }
 
-            opponent.Caster.Silence(cast.SilenceRounds);
+            foreach (var silence in cast.Silences)
+            {
+                opponent.Caster.Silence(caster.Side, cast.Equipped, silence);
+            }
+
             // 對象是我方：帶著在場寵物的主角先解沒寫對象的（自己的），再只選一次對象——先看主角身上有沒有減益，沒有再看寵物——
             // 同一級的數量全給牠（規格 skill-effects「Restores and cleanses can go to an ally」）；其他施放者和沒寫對象的一樣解自己的
             var allies = caster == playerFighter && PetOnField();
@@ -1136,7 +1140,7 @@ public static class WogBattle
             return cast;
         }
 
-        // fighter 身上解得掉的減益與它的來源：主角、寵物身上的是怪物施加的，怪物身上的是主角與在場寵物施加的。OnHolder 是記在被上的一方身上的（暈眩）
+        // fighter 身上解得掉的減益與它的來源：主角、寵物身上的是怪物施加的，怪物身上的是主角與在場寵物施加的。OnHolder 是記在被上的一方身上的（暈眩與沉默）
         IEnumerable<(Fighter Source, Affliction Affliction, bool OnHolder)> AfflictionsOf(Fighter fighter)
         {
             Fighter[] sources = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
@@ -1145,7 +1149,7 @@ public static class WogBattle
         }
 
         // 解除 fighter 身上最多 count 個減益（規格 skill-effects「Removing harmful effects from the caster」）：
-        // 先暈眩、再持續傷害、最後能力降低；同一種先解剩餘回合多的，再來主角的先於寵物的、技能欄位、效果順序
+        // 先暈眩、再沉默、再持續傷害、最後能力降低；同一種先解剩餘回合多的，再來主角的先於寵物的、技能欄位、效果順序
         void Cleanse(Fighter fighter, int count)
         {
             var chosen = AfflictionsOf(fighter)

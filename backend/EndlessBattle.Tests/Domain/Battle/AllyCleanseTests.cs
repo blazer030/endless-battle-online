@@ -135,6 +135,25 @@ public class AllyCleanseTests
         Assert.Equal(50, DamageBy(outcome, 3, CombatSide.Pet));
     }
 
+    // 規格「A silence is ended after a stun」：怪物第 1 回合在寵物身上放暈眩 5 回合、沉默 6 回合，主角第 3 回合淨化。
+    // 寵物這回合在主角淨化之前就跳過了，看第 4 回合：解一個只解暈眩（出手、放不出技能），解兩個都解掉；只有沉默時也算身上有減益，選得到寵物
+    [Theory]
+    [InlineData(1, true, true, false)]
+    [InlineData(2, true, true, true)]
+    [InlineData(1, false, true, true)]
+    public void A_silence_is_ended_after_a_stun(int count, bool withStun, bool strikes, bool casts)
+    {
+        SkillEffect[] ailments = withStun ? [new SilenceEffect(100, Rounds: 6), new StunEffect(100, Rounds: 5)] : [new SilenceEffect(100, Rounds: 6)];
+        var howl = Support("howl", 1, 0, Always, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 10, null, null, 1));
+        var purify = Support("purify", 1, 1, Always, new CleanseEffect(count) { Target = AllyTarget.Ally });
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [purify], null, new ScriptedRandom(0.5), Pet() with { Skills = [howl] }, monsterSkills: [Support("roar", 1, 200, Always, ailments)]);
+
+        bool PetCasts(int round) => Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, SkillId: "howl" });
+        Assert.False(PetCasts(2));
+        Assert.Equal((strikes, casts), (Round(outcome, 4).Any(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet, Stunned: false }), PetCasts(4)));
+    }
+
     // 沒帶寵物：同一顆種子下，事件和沒寫 target 的淨化完全相同
     [Fact]
     public void Without_a_pet_it_cleanses_as_without_target()
