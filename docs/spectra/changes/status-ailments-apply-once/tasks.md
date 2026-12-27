@@ -19,5 +19,6 @@
 
 - [ ] 4.1 [after: 1.4, 1.5, 2.2] 結構性：移除不再使用的暈眩機率修正（`BattleModifiers.StunChance`、`StunSources`、`StunChanceExcept`）與相關死碼；行為不變，獨立一個 commit。
 - [ ] 4.2 [after: 4.1, 3.1] 平衡報告基準重算，回報前後差異最大的職業與地點；因亂數消耗改變而改了期望值的既有測試列出檔名與原因（design.md「擲骰順序」）。不調任何數值。
+- [ ] 4.5 [after: 4.2] 資訊頁機制分頁（`frontend/src/game/infoGuidePage.ts`）三張卡片的文字改成符合新規則：「一次出手」的暈眩、「異常狀態抵抗」、寵物「在場上」的暈眩那句；回報時列出前後對照，由主 session 定稿。規格 info-page 沒有釘這些文字，不用改規格。
 - [ ] 4.3 [after: 4.2] 實機確認（design.md Implementation Contract「驗收」三項）並截圖；回報沒驗到的項目。
 - [ ] 4.4 [after: 4.3] `./scripts/check.sh` exit code 0。
