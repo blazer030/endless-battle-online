@@ -38,6 +38,10 @@ export const Blocked: Story = {
   args: { action: { label: "合成", reason: "材料不足", onAction: () => {} } },
 }
 export const WithoutAction: Story = { name: "沒有動作", args: { action: undefined } }
+export const WithAside: Story = {
+  name: "標題列右側",
+  args: { title: "客房", aside: "一次 8 小時", action: undefined },
+}
 export const LongContent: Story = {
   name: "內容超長：底列不動",
   args: { children: rows(30) },

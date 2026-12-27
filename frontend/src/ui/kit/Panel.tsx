@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 import { PanelAppearMilliseconds } from "../../motion/timings"
-import { flatFaces, plainButton, serif } from "./classes"
+import { flatFaces, plainButton, sans, serif } from "./classes"
 
 type Action = {
   label: string
@@ -13,6 +13,8 @@ type Action = {
 
 type Props = {
   title?: string
+  // 標題列右端的內容，跟標題同一行；沒有標題就不顯示
+  aside?: ReactNode
   // 沒有標題列時給輔助技術的名稱
   label?: string
   // 固定撐到舞台底（清單頁），不隨內容縮短
@@ -51,6 +53,7 @@ const ActionBar = ({ label, text, reason, onAction }: Action) => {
 
 export const Panel = ({
   title,
+  aside,
   label,
   tall = false,
   scrollKey,
@@ -66,11 +69,10 @@ export const Panel = ({
     inert={!open}
   >
     {title !== undefined && (
-      <h2
-        className={`m-0 flex h-[52px] flex-none items-center px-[14px] ${serif} text-[18px] leading-[1.4] font-bold`}
-      >
-        {title}
-      </h2>
+      <div className="flex h-[52px] flex-none items-center justify-between px-[14px]">
+        <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>{title}</h2>
+        {aside !== undefined && <span className={`${sans} text-[13px]`}>{aside}</span>}
+      </div>
     )}
     {header}
     <div

@@ -165,3 +165,31 @@ test("Slider_Stacked_ShowsTheValueBetweenTheButtons", async () => {
   await userEvent.click(screen.getByRole("button", { name: "數量增加" }))
   expect(onChange.mock.calls).toEqual([[2]])
 })
+
+// 規格 ui-kit「Slider off position」
+test("Slider_OffAtTheMinimum_IsMarkedOffAndStillReportsTheNextStep", async () => {
+  const onChange = vi.fn()
+  const slider = (value: number, offLabel?: string) => (
+    <Slider
+      label="數量"
+      fill="hp"
+      minimum={0}
+      maximum={100}
+      step={5}
+      value={value}
+      offLabel={offLabel}
+      onChange={onChange}
+    />
+  )
+  const { rerender } = render(slider(0, "略過"))
+  expect(screen.getByRole("slider")).toHaveAttribute("data-off")
+  expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "略過")
+
+  await press("+")
+
+  expect(onChange.mock.calls).toEqual([[5]])
+  rerender(slider(5, "略過"))
+  expect(screen.getByRole("slider")).not.toHaveAttribute("data-off")
+  rerender(slider(0))
+  expect(screen.getByRole("slider")).not.toHaveAttribute("data-off")
+})

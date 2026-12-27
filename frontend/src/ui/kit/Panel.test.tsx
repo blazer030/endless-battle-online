@@ -36,3 +36,18 @@ test("Panel_WithoutAnAction_DrawsNoActionBar", () => {
   expect(screen.getByRole("heading", { name: "熔爐" })).toBeInTheDocument()
   expect(screen.queryByRole("button")).toBeNull()
 })
+
+// 規格 ui-kit「Panel title aside」
+test("Panel_WithATitleAside_ShowsItInTheTitleRow", () => {
+  const { rerender } = render(
+    <Panel title="客房" aside="一次 8 小時">
+      內容
+    </Panel>,
+  )
+  const heading = screen.getByRole("heading", { name: "客房" })
+  expect(heading.parentElement).toHaveTextContent(/^客房一次 8 小時$/)
+
+  rerender(<Panel title="客房">內容</Panel>)
+
+  expect(screen.queryByText("一次 8 小時")).toBeNull()
+})

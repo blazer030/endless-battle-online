@@ -33,6 +33,15 @@ export const Choosing = story("選項", {
     { label: "合成", disabled: true, onSelect },
   ],
 })
+export const Confirming = story("確認（主題）", {
+  name: "瑪莎",
+  subject: { name: "學徒閣樓", note: "經驗 ×1.10・8 小時" },
+  line: "床已經鋪好囉，\n要住下來嗎？",
+  options: [
+    { label: "入住", kind: "primary", amount: 600, onSelect },
+    { label: "取消", onSelect },
+  ],
+})
 export const Success = story("成功", {
   name: "葛雷",
   result: { kind: "success", text: "精鍊成功", serial: 1 },

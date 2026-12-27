@@ -25,15 +25,23 @@ type Speech = {
   name: string
   // 最多兩行
   line: string
-  // 做完一件事的結果，寫在台詞上面。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
-  // note 是結果後面的附註，例如「第 2 次」；hops 是再做一次的結果，圖示彈一下
-  result?: { kind: ResultKind; text: string; serial: number; note?: string; hops?: boolean }
   // 對話框上方的資料卡；選項跟它同寬，放在它與對話框之間
   card?: ReactNode
 }
 
+// 做完一件事的結果。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
+// note 是結果後面的附註，例如「第 2 次」；hops 是再做一次的結果，圖示彈一下
+type Result = { kind: ResultKind; text: string; serial: number; note?: string; hops?: boolean }
+
+// 確認的是什麼，例如房間與它的效果
+type Subject = { name: string; note: string }
+
+// 台詞上面那一行：結果或主題，只能有一個
+type Heading = { result?: Result; subject?: undefined } | { result?: undefined; subject: Subject }
+
 // 有選項時只能選，沒有選項時點哪裡都往下
 export type DialogueBoxProps = Speech &
+  Heading &
   (
     | { options: readonly Option[]; onAdvance?: undefined }
     | { options?: undefined; onAdvance: () => void }
@@ -61,7 +69,7 @@ const prefersReducedMotion = () =>
 
 // 每換一次失敗就在兩個標記之間換，兩個標記的動畫名稱不同，瀏覽器才會重播；
 // 不用換 key 重建，鍵盤焦點才不會掉
-const useShake = (result: Speech["result"]) => {
+const useShake = (result: Result | undefined) => {
   const failure = result?.kind === "failure" ? result.serial : null
   const [shake, setShake] = useState({ failure, again: false })
   if (shake.failure !== failure) setShake({ failure, again: !shake.again })
@@ -72,7 +80,15 @@ const useShake = (result: Speech["result"]) => {
 // 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
 const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
 
-export const DialogueBox = ({ name, line, result, card, options, onAdvance }: DialogueBoxProps) => {
+export const DialogueBox = ({
+  name,
+  line,
+  result,
+  subject,
+  card,
+  options,
+  onAdvance,
+}: DialogueBoxProps) => {
   const shake = useShake(result)
   const hasCard = card !== undefined
   return (
@@ -137,6 +153,16 @@ export const DialogueBox = ({ name, line, result, card, options, onAdvance }: Di
                     {result.note}
                   </span>
                 )}
+              </div>
+            )}
+            {subject && (
+              <div className="mb-[3px] flex items-center gap-[10px]">
+                <span className={`flex-none ${serif} text-[16px] leading-[1.4] font-bold`}>
+                  {subject.name}
+                </span>
+                <span className="text-[15px] leading-[1.5] font-medium text-success-600">
+                  {subject.note}
+                </span>
               </div>
             )}
             <p className="m-0 text-[15px] leading-[1.65] whitespace-pre-line">{line}</p>

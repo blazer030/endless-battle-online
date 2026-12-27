@@ -31,6 +31,10 @@ export const SkillPoints: Story = {
   name: "SP（在最小值）",
   args: { label: "SP 門檻", fill: "sp", initial: 0 },
 }
+export const Off: Story = {
+  name: "SP（最小值是略過）",
+  args: { label: "SP 門檻", fill: "sp", initial: 0, offLabel: "略過" },
+}
 export const Quantity: Story = {
   name: "數量（1～9）",
   args: { label: "數量", fill: "quantity", minimum: 1, maximum: 9, step: 1, initial: 4 },

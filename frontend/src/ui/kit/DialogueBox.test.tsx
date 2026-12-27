@@ -156,3 +156,22 @@ test("DialogueBox_AnnouncesAFailureAsAnAlertAndOthersAsAStatus", () => {
   expect(screen.queryByRole("alert")).toBeNull()
   expect(screen.getByRole("status")).toHaveTextContent("結果台詞")
 })
+
+// 規格 ui-kit「Dialogue subject line」
+test("DialogueBox_WithASubject_NamesItAboveTheLine", () => {
+  const options = [{ label: "取消", onSelect: vi.fn() }]
+  const line = "床已經鋪好囉，\n要住下來嗎？"
+  const { rerender } = render(
+    <DialogueBox
+      name="瑪莎"
+      subject={{ name: "學徒閣樓", note: "經驗 ×1.10・8 小時" }}
+      line={line}
+      options={options}
+    />,
+  )
+  expect(screen.getByRole("status").textContent).toBe(`學徒閣樓經驗 ×1.10・8 小時${line}`)
+
+  rerender(<DialogueBox name="瑪莎" line={line} options={options} />)
+
+  expect(screen.getByRole("status").textContent).toBe(line)
+})

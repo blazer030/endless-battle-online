@@ -20,6 +20,8 @@ type Props = {
   step: number
   value: number
   disabled?: boolean
+  // 最小值代表關閉時怎麼稱呼（例如「略過」）；有給時，停在最小值就畫成關閉的樣子
+  offLabel?: string
   // 數字放在兩顆按鈕中間、滑桿換到下面一行（窄的卡片用）
   stacked?: boolean
   onChange: (value: number) => void
@@ -33,6 +35,7 @@ export const Slider = ({
   step,
   value,
   disabled = false,
+  offLabel,
   stacked = false,
   onChange,
 }: Props) => {
@@ -73,6 +76,8 @@ export const Slider = ({
 
   const ratio = maximum === minimum ? 0 : (value - minimum) / (maximum - minimum)
 
+  const isOff = offLabel !== undefined && value === minimum
+
   const decrease = (
     <RoundButton
       label={`${label}減少`}
@@ -101,7 +106,9 @@ export const Slider = ({
       aria-valuemin={minimum}
       aria-valuemax={maximum}
       aria-valuenow={value}
+      aria-valuetext={isOff ? offLabel : undefined}
       aria-disabled={disabled}
+      data-off={isOff ? "" : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={(event) => {
         if (isDragging) moveTo(stepAt(event))
@@ -111,10 +118,12 @@ export const Slider = ({
       onKeyDown={handleKeyDown}
     >
       <span className="absolute inset-x-0 top-[18px] h-[8px] overflow-hidden rounded-[4px] bg-secondary-50/22">
-        <span className={`block h-full w-[calc(11px+(100%-22px)*var(--ratio))] ${fills[fill]}`} />
+        {!isOff && (
+          <span className={`block h-full w-[calc(11px+(100%-22px)*var(--ratio))] ${fills[fill]}`} />
+        )}
       </span>
       <span
-        className={`absolute top-[11px] left-[calc((100%-22px)*var(--ratio))] size-[22px] rounded-full bg-secondary-100 shadow-[inset_0_0_0_1px_var(--color-secondary-700)] drop-shadow-[0_1px_2px_--alpha(var(--color-black)/50%)] transition-[scale] duration-100 group-focus-visible:shadow-[inset_0_0_0_1px_var(--color-secondary-700),0_0_0_2px_var(--color-tertiary-300)] ${isDragging ? "scale-[1.18]" : ""}`}
+        className={`absolute top-[11px] left-[calc((100%-22px)*var(--ratio))] size-[22px] rounded-full ${isOff ? "bg-grey-200" : "bg-secondary-100"} shadow-[inset_0_0_0_1px_var(--color-secondary-700)] drop-shadow-[0_1px_2px_--alpha(var(--color-black)/50%)] transition-[scale] duration-100 group-focus-visible:shadow-[inset_0_0_0_1px_var(--color-secondary-700),0_0_0_2px_var(--color-tertiary-300)] ${isDragging ? "scale-[1.18]" : ""}`}
       />
     </span>
   )
