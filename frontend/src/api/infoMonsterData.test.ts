@@ -158,6 +158,11 @@ test.each<[string, unknown, string]>([
     { ...monster, stars: monster.stars.filter(({ stars }) => stars !== 3) },
     "monsters.monsters[0].stars",
   ],
+  [
+    "star levels that start below 1",
+    { ...monster, stars: [{ ...monster.stars[0], stars: 0 }, ...monster.stars] },
+    "monsters.monsters[0].stars",
+  ],
   ["no star level", { ...monster, stars: [] }, "monsters.monsters[0].stars"],
   ["a place that is not listed", { ...monster, placeId: 9 }, "monsters.monsters[0].placeId"],
 ])("getInfoMonsters rejects %s", async (_, changed, path) => {

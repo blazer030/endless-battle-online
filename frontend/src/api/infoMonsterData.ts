@@ -39,10 +39,14 @@ const toDrop = (value: unknown, path: string): InfoDrop => {
   }
 }
 
-// 至少一筆，照星數連續排
+// 至少一筆，從 1 以上起照星數連續排
 const requireConsecutive = (stars: readonly LevelsAtStar[], path: string) => {
-  if (stars.length === 0 || stars.some((star, index) => star.stars !== stars[0].stars + index))
-    throw new ParseError(path, "至少一筆、連續的星數")
+  if (
+    stars.length === 0 ||
+    stars[0].stars < 1 ||
+    stars.some((star, index) => star.stars !== stars[0].stars + index)
+  )
+    throw new ParseError(path, "至少一筆、從 1 以上起連續的星數")
 }
 
 const toLevels = (value: unknown, path: string): LevelsAtStar => {
