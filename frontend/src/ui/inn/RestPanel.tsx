@@ -7,9 +7,9 @@ import {
   type RestThresholds,
 } from "../../game/innThresholds"
 import { Amount } from "../kit/Amount"
-import { Button } from "../kit/Button"
 import { PlaceholderRows } from "../kit/ListRow"
 import { Panel } from "../kit/Panel"
+import { PanelButton } from "../kit/PanelButton"
 import { Slider } from "../kit/Slider"
 
 type Props = {
@@ -108,13 +108,14 @@ export const RestPanel = ({ open, inn, saved, thresholds, onChange, onConfirm }:
           />
         </div>
         <div className="mx-auto grid w-[150px] pt-[6px] pb-[14px]">
-          <Button
+          <PanelButton
             kind="primary"
+            size="large"
             disabled={sameRestThresholds(saved, thresholds)}
             onClick={onConfirm}
           >
             確認
-          </Button>
+          </PanelButton>
         </div>
       </>
     )}
