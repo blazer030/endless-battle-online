@@ -114,8 +114,8 @@ public static class WogBattle
             monsterFighter.Caster.ExpireAtRoundStart();
             DrinkPotion();
 
-            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
-            if (round > 1 && EscapeRules.ShouldTry(playerFighter.HealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && Escapes())
+            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑，暈眩中不擲；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
+            if (round > 1 && !playerFighter.Caster.IsStunned && EscapeRules.ShouldTry(playerFighter.HealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && Escapes())
             {
                 Record(new EscapeEvent(Act()));
                 return Outcome(null, round) with { Escaped = true };
@@ -977,11 +977,11 @@ public static class WogBattle
         bool Over() => playerFighter.HealthPoints == 0 || monsterFighter.HealthPoints == 0;
 
         // 打中 holder 的一下結算、事件記下之後，holder 生效中的反射照生效的順序各反射一次（規格 skill-effects「Reflecting damage back」）：
-        // 這一下把 holder 打到 0 HP 時不反射；攻擊方倒下後後面的不再反射。每次反射記一筆觸發的技能事件，時間跟著那一下。
+        // 這一下把 holder 打到 0 HP 時、holder 暈眩中不反射；攻擊方倒下後後面的不再反射。每次反射記一筆觸發的技能事件，時間跟著那一下。
         // 反射落在打出這一下的那一方（寵物打的反射回寵物）
         void Reflect(Fighter holder, Fighter attacker, StrikeResult result, double atSeconds)
         {
-            if (holder.HealthPoints == 0)
+            if (holder.HealthPoints == 0 || holder.Caster.IsStunned)
             {
                 return;
             }
@@ -1013,10 +1013,10 @@ public static class WogBattle
         }
 
         // 攻擊方的一下打中而且暴擊（兩面的一下任一份暴擊就算）、結算之後，守方還站著且 HP 低於斬殺的門檻時，剩下的 HP 全部扣掉：
-        // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；這一下本身就致命、靠撐住才沒倒下時不斬殺；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
+        // 不過護甲與減傷、不受單次傷害上限限制，撐住照樣有效；這一下本身就致命、靠撐住才沒倒下時不斬殺；攻擊方暈眩中（延遲出手落下時）不斬殺；在反射之前，所以被斬殺的一方不反射（規格 skill-effects「Executing a weakened opponent on a critical hit」）
         void Execute(Fighter attacker, Fighter defender, StrikeResult result, double atSeconds)
         {
-            if (!result.Parts.Any(part => part.Hit && part.Critical) || attacker.Caster.Execution() is not { } execution)
+            if (attacker.Caster.IsStunned || !result.Parts.Any(part => part.Hit && part.Critical) || attacker.Caster.Execution() is not { } execution)
             {
                 return;
             }
@@ -1038,10 +1038,10 @@ public static class WogBattle
                 TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed) { Opponent = defender.Side });
         }
 
-        // 玩家出手前（技能判定之前）喝補給，不佔用這回合的攻擊、不擲骰；喝一次佔一個動作
+        // 玩家出手前（技能判定之前）喝補給，不佔用這回合的攻擊、不擲骰；喝一次佔一個動作。暈眩中不喝
         void DrinkPotion()
         {
-            if (supply is null || !PotionRules.ShouldUse(player with { HealthPoints = playerFighter.HealthPoints, ManaPoints = playerFighter.ManaPoints }, supply, potionsUsed))
+            if (supply is null || playerFighter.Caster.IsStunned || !PotionRules.ShouldUse(player with { HealthPoints = playerFighter.HealthPoints, ManaPoints = playerFighter.ManaPoints }, supply, potionsUsed))
             {
                 return;
             }

@@ -415,10 +415,11 @@ public sealed class SkillCaster
     public BattleModifiers OnPet(BattleModifiers pet) =>
         changesPet ? skills.Where(IsInEffect).Aggregate(pet, (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing: null, Composing.Pet)) : pet;
 
-    // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true
+    // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true。
+    // 暈眩中的迴避不啟動任何效果（同規格「A stunned combatant does nothing」）
     public bool Evaded()
     {
-        if (!hasEvasionTriggers)
+        if (!hasEvasionTriggers || IsStunned)
         {
             return false;
         }
@@ -1185,8 +1186,8 @@ public sealed class SkillCaster
                 break;
             }
 
-            // 被封鎖時連條件都不判斷
-            if (silencedRounds > 0)
+            // 暈眩中或被封鎖時連條件都不判斷
+            if (IsStunned || silencedRounds > 0)
             {
                 break;
             }

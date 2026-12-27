@@ -37,8 +37,8 @@ public class CleanseTests
         new(new SkillDefinition(id, id, SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], effects)]), 1, 1);
 
     // HP 低於 below% 時發動、冷卻 10 的解除減益，另外回復最大 HP 的 1%（100），看技能其餘的效果照常
-    private static EquippedSkill Cleanse(int count, int below = 100) =>
-        new(new SkillDefinition("cleanse", "治癒術", SkillType.Active, SkillTiming.BeforeAttack, "",
+    private static EquippedSkill Cleanse(int count, int below = 100, SkillTiming timing = SkillTiming.BeforeAttack) =>
+        new(new SkillDefinition("cleanse", "治癒術", SkillType.Active, timing, "",
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.HitPointsBelow, below)], [],
                 [new CleanseEffect(count), new RestoreEffect(SkillResource.HitPoints, null, null, 0) { PercentOfMaximum = 1 }])]), 1, 1);
 
@@ -63,20 +63,25 @@ public class CleanseTests
     private static BattleOutcome Run(EquippedSkill cleanse, params EquippedSkill[] monsterSkills) =>
         WogBattle.Run(Player(), Monster(), [cleanse], null, new ScriptedRandom(Roll), null, monsterSkills: monsterSkills);
 
-    // 規格「One effect is ended, in order」：第 2 回合發動時，暈眩剩 1 回合、持續傷害剩 3 回合、護甲 −20% 剩 2 回合
+    // 規格「One effect is ended, in order」：暈眩中放不出自己的解除減益，所以在第 1 回合結束時發動——主角先出手，怪物這回合打中才上的暈眩從第 2 回合算起。
+    // 發動時暈眩剩 1 回合、持續傷害剩 3 回合、護甲 −20% 剩 2 回合
     [Theory]
     [InlineData(1, false, true, 111)]
     [InlineData(2, false, false, 111)]
     [InlineData(3, false, false, 100)]
     public void Cleanse_EndsStunBeforeDamageOverTimeBeforeStatChange(int count, bool stunned, bool poisoned, int hit)
     {
-        var outcome = Run(Cleanse(count),
-            Support("stun", 1, Stun(rounds: 2)), Support("poison", 2, Poison(rounds: 4)), Support("break", 3, Lower(SkillStat.PhysicalArmor, -20, rounds: 3)));
+        var bash = new EquippedSkill(new SkillDefinition("bash", "bash", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+                { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = [Stun(rounds: 1)] }] }]) { Role = SkillRole.Attack }, 1, 1);
 
-        Assert.True(AttackBy(outcome, 1, CombatSide.Player).Stunned);
+        var outcome = WogBattle.Run(Player(), Monster(), [Cleanse(count, timing: SkillTiming.RoundEnd), AlwaysOn("first", new ActsFirstEffect())], null, new ScriptedRandom(Roll), null,
+            monsterSkills: [bash, Support("poison", 2, Poison(rounds: 3)), Support("break", 3, Lower(SkillStat.PhysicalArmor, -20, rounds: 2))]);
+
+        Assert.False(AttackBy(outcome, 1, CombatSide.Player).Stunned);
         Assert.Equal(111, AttackBy(outcome, 1, CombatSide.Monster).Damage);
         Assert.Equal(stunned, AttackBy(outcome, 2, CombatSide.Player).Stunned);
-        Assert.Equal(poisoned, PoisonTicks(outcome, 3));
+        Assert.Equal(poisoned, PoisonTicks(outcome, 2));
         Assert.Equal(hit, AttackBy(outcome, 2, CombatSide.Monster).Damage);
     }
 
