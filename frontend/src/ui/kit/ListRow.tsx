@@ -1,4 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from "react"
+import purse from "../../assets/town/purse.webp"
+import { formatNumber } from "../../game/format"
 import { PlaceholderPulseMilliseconds } from "../../motion/timings"
 import { plainButton, sans, serif } from "./classes"
 import { PictureFrame } from "./PictureFrame"
@@ -15,6 +17,8 @@ type Props = {
   // 右側的字
   side?: string
   sideTone?: Tone
+  // 右側改放價格；short 是金錢不夠，列照樣能按
+  price?: { amount: number; short?: boolean }
   // 名稱下面一排能力標籤
   tags?: ReactNode
   // 再下面一排條件標籤，前面可以有字（材料、需要）
@@ -34,12 +38,26 @@ const sideTones: Record<Tone, string> = {
   bad: "font-bold text-error-300",
 }
 
+const Price = ({ id, amount, short = false }: { id: string; amount: number; short?: boolean }) => (
+  <span
+    id={id}
+    className={`relative flex flex-none items-center gap-[4px] text-[15px] leading-[24px] font-bold tabular-nums ${short ? "text-error-300" : "text-tertiary-300"}`}
+    data-testid="row-price"
+    data-short={short ? "" : undefined}
+  >
+    <img className="size-[17px] object-contain" src={purse} alt="" />
+    {`${formatNumber(amount)} `}
+    <span className="sr-only">{short ? "金錢（不足）" : "金錢"}</span>
+  </span>
+)
+
 export const ListRow = ({
   picture,
   name,
   status,
   side,
   sideTone = "plain",
+  price,
   tags,
   requirements,
   children,
@@ -61,7 +79,7 @@ export const ListRow = ({
           </b>
           <span id={`${id}-state`} className="flex flex-1 items-center gap-[8px]">
             {status}
-            {side !== undefined && (
+            {price === undefined && side !== undefined && (
               <span
                 className={`ml-auto flex-none text-[14px] leading-[24px] tabular-nums ${sideTones[sideTone]}`}
                 data-tone={sideTone}
@@ -70,6 +88,7 @@ export const ListRow = ({
               </span>
             )}
           </span>
+          {price && <Price id={`${id}-price`} {...price} />}
         </span>
         <span id={`${id}-more`} className="contents">
           {tags && <span className="my-[2px] flex flex-wrap gap-[4px]">{tags}</span>}
@@ -96,7 +115,7 @@ export const ListRow = ({
     <button
       type="button"
       className={`${plainButton} ${layout} bg-transparent transition-[scale,background-color] duration-100 hover:bg-secondary-50/8 active:scale-[.985] active:bg-secondary-50/12`}
-      aria-labelledby={`${id}-name`}
+      aria-labelledby={price ? `${id}-name ${id}-price` : `${id}-name`}
       aria-describedby={`${id}-state ${id}-more`}
       data-unavailable={unavailable ? "" : undefined}
       onClick={onSelect}

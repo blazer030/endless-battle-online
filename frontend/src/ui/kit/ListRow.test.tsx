@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, test, vi } from "vitest"
 import { ListRow } from "./ListRow"
@@ -36,4 +36,29 @@ test("SectionHeading_WithNothingToList_ShowsTheLine", () => {
 
   expect(screen.getByRole("heading", { name: "第 2 孔" })).toBeInTheDocument()
   expect(screen.getByText("背包裡沒有魔石")).toBeInTheDocument()
+})
+
+test("ListRow_WithAPrice_ReadsTheAmountAsMoney", () => {
+  render(<ListRow picture={null} name="靈爪" price={{ amount: 14_366 }} onSelect={() => {}} />)
+
+  const row = screen.getByRole("button", { name: /靈爪.*14,366 金錢/ })
+  expect(within(row).getByTestId("row-price")).toHaveTextContent("14,366")
+  expect(row.querySelector("[data-short]")).toBeNull()
+})
+
+test("ListRow_WithAShortPrice_MarksItAndStaysPressable", async () => {
+  const onSelect = vi.fn()
+  render(
+    <ListRow
+      picture={null}
+      name="靈爪"
+      price={{ amount: 14_366, short: true }}
+      onSelect={onSelect}
+    />,
+  )
+
+  await userEvent.click(screen.getByRole("button", { name: /靈爪/ }))
+
+  expect(screen.getByTestId("row-price")).toHaveAttribute("data-short")
+  expect(onSelect).toHaveBeenCalledTimes(1)
 })

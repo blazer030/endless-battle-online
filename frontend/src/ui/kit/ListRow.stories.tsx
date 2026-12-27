@@ -108,3 +108,33 @@ export const Rows: StoryObj = {
     </StoryStage>
   ),
 }
+
+export const Prices: StoryObj = {
+  name: "價格（買得起、金錢不夠）",
+  render: () => (
+    <StoryStage>
+      <Panel label="商品">
+        <RowList>
+          <li>
+            <ListRow
+              picture={picture}
+              name="短劍"
+              price={{ amount: 11 }}
+              tags={<StatTag name="物理攻擊" value="+26" />}
+              onSelect={onSelect}
+            />
+          </li>
+          <li>
+            <ListRow
+              picture={picture}
+              name="末日之劍"
+              price={{ amount: 1_232_114, short: true }}
+              tags={<StatTag name="物理攻擊" value="+2,800" />}
+              onSelect={onSelect}
+            />
+          </li>
+        </RowList>
+      </Panel>
+    </StoryStage>
+  ),
+}
