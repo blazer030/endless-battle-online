@@ -10,12 +10,21 @@ import { TalkLayer } from "./TalkLayer"
 import { TopBar } from "./TopBar"
 
 // 說完（或選完）就收起；按面板的「合成」再打開
-const Example = ({ dialogue }: { dialogue: (close: () => void) => DialogueBoxProps }) => {
-  const [open, setOpen] = useState(true)
+const Example = ({
+  dialogue,
+  startOpen = true,
+  dimmed,
+}: {
+  dialogue: (close: () => void) => DialogueBoxProps
+  startOpen?: boolean
+  dimmed?: boolean
+}) => {
+  const [open, setOpen] = useState(startOpen)
   return (
-    <StoryStage>
+    <StoryStage talking={open}>
       <TalkLayer
         open={open}
+        dimmed={dimmed}
         portrait={{ source: smith, left: -22 }}
         {...dialogue(() => setOpen(false))}
       >
@@ -96,7 +105,7 @@ export const WithCard = story("有資料卡的確認", (close) => ({
 export const JobPortrait: StoryObj = {
   name: "職業立繪",
   render: () => (
-    <StoryStage>
+    <StoryStage talking>
       <TalkLayer
         open
         portrait={{ portraitKey: "job-6-male", height: 560, left: -62 }}
@@ -120,7 +129,7 @@ export const JobPortrait: StoryObj = {
 export const Showcase: StoryObj = {
   name: "東西放大在中間",
   render: () => (
-    <StoryStage>
+    <StoryStage talking>
       <TalkLayer
         open
         portrait={{ portraitKey: "job-6-male", height: 560, left: -62 }}
@@ -162,3 +171,22 @@ const FailingAgain = () => {
   )
 }
 export const Failures: StoryObj = { name: "連續失敗（每次都晃）", render: () => <FailingAgain /> }
+
+// 景深：開著時背景圖與面板失焦，返回列、人物與對話框清楚；收起就還原
+const greeting = (close: () => void): DialogueBoxProps => ({
+  name: "葛雷",
+  line: "鐵砧空著呢。\n今天要敲什麼？",
+  onAdvance: close,
+})
+export const DepthDimmed: StoryObj = {
+  name: "景深：開著、壓暗",
+  render: () => <Example dialogue={greeting} />,
+}
+export const DepthNotDimmed: StoryObj = {
+  name: "景深：開著、不壓暗",
+  render: () => <Example dialogue={greeting} dimmed={false} />,
+}
+export const DepthClosed: StoryObj = {
+  name: "景深：收起（按「合成」打開）",
+  render: () => <Example dialogue={greeting} startOpen={false} />,
+}

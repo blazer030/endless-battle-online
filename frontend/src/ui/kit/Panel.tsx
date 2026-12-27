@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react"
-import { PanelAppearMilliseconds } from "../../motion/timings"
+import { PanelAppearMilliseconds, TalkScrimMilliseconds } from "../../motion/timings"
+import { useBehindTalk } from "./behindTalk"
 import { flatFaces, plainButton, sans, serif } from "./classes"
+import "./kit.css"
 
 type Action = {
   label: string
@@ -58,8 +60,14 @@ type FrameProps = Pick<Props, "tall" | "open" | "children"> & { label?: string }
 // 黑色半透明的外框，出現與收起時淡入淡出
 export const PanelFrame = ({ label, tall = false, open = true, children }: FrameProps) => (
   <section
-    className={`absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
-    style={{ "--appear": `${PanelAppearMilliseconds}ms` } as CSSProperties}
+    className={`kit-panel absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
+    style={
+      {
+        "--appear": `${PanelAppearMilliseconds}ms`,
+        "--focus": `${TalkScrimMilliseconds}ms`,
+      } as CSSProperties
+    }
+    {...useBehindTalk()}
     aria-label={label}
     inert={!open}
   >

@@ -4,8 +4,13 @@ import { statsWith } from "../../game/bagStats"
 import type { JobNames } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { equipmentSlotIds, type EquipmentSlot, type InventoryVo } from "../../game/inventory"
-import { PanelAppearMilliseconds, PlaceholderPulseMilliseconds } from "../../motion/timings"
+import {
+  PanelAppearMilliseconds,
+  PlaceholderPulseMilliseconds,
+  TalkScrimMilliseconds,
+} from "../../motion/timings"
 import { ItemTags } from "../items/ItemTags"
+import { useBehindTalk } from "../kit/behindTalk"
 import { plainButton, serif } from "../kit/classes"
 import { PictureFrame } from "../kit/PictureFrame"
 import { StatusTag } from "../kit/StatusTag"
@@ -84,15 +89,17 @@ const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => 
 // 裝備頁：上面固定的能力區，下面七個部位的列（只有列會捲）
 export const EquipmentPage = ({ open, data, visit, onSelect }: Props) => (
   <section
-    className={`absolute inset-x-[8px] top-[56px] bottom-0 flex flex-col text-secondary-50 transition-[opacity,visibility] duration-(--appear) starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}
+    className={`kit-panel absolute inset-x-[8px] top-[56px] bottom-0 flex flex-col text-secondary-50 starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}
     style={
       {
         "--appear": `${PanelAppearMilliseconds}ms`,
+        "--focus": `${TalkScrimMilliseconds}ms`,
         "--pulse": `${PlaceholderPulseMilliseconds}ms`,
       } as CSSProperties
     }
     aria-label="裝備"
     inert={!open}
+    {...useBehindTalk()}
   >
     <EquipmentStats
       stats={data === null ? null : statsWith(data.character, data.inventory, null)}

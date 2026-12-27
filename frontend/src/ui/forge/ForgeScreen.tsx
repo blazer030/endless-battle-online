@@ -32,6 +32,7 @@ import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
+import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
 import { EquipmentListPanel, HolePage, RefinePage, SocketPage } from "./EquipmentPanels"
 import { ItemSources } from "./ItemSources"
@@ -332,14 +333,19 @@ export const ForgeScreen = ({
     )
   }
 
+  const isSpeaking = isTalking || isEntrance
   const isWaitingLong = feedback.phase === "dots" || feedback.phase === "leaving"
   return (
     <div
       // 去別的地方時只藏起來、不拿掉版面：清單與頁面的捲動位置才會留著
-      className={`absolute inset-0 overflow-clip bg-secondary-900 bg-cover bg-[position:78%_0] font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
-      style={{ backgroundImage: `url(${workshop})` }}
+      className={`absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
       inert={away}
     >
+      <SceneBackground
+        picture={workshop}
+        talking={isSpeaking}
+        placement="bg-cover bg-[position:78%_0]"
+      />
       {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
       <div
         className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}
@@ -351,7 +357,7 @@ export const ForgeScreen = ({
         </TopBar>
       </div>
       <SmithTalk
-        open={isTalking || isEntrance}
+        open={isSpeaking}
         dimmed={isTalking}
         // 沒在說事情的入口是選單，不是上一次說的
         talk={isEntrance && !isTalking ? null : talk.content}

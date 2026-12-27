@@ -53,6 +53,7 @@ import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
+import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
 import { BagPage } from "./BagPage"
 import {
@@ -423,10 +424,7 @@ export const BagScreen = ({
 
   return (
     <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
-      <div
-        className="absolute inset-0 bg-cover bg-top"
-        style={{ backgroundImage: `url(${armory})` }}
-      />
+      <SceneBackground picture={armory} talking={speaking !== null} placement="bg-cover bg-top" />
       {/* 入口時前層蓋著整個舞台，頂列要在它上面才按得到 */}
       <div
         className={`absolute inset-x-0 top-0 ${isEntrance ? "z-1" : ""}`}

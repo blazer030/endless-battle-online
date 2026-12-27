@@ -17,6 +17,7 @@ import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
+import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
 import { InnkeeperTalk, type Talk } from "./InnkeeperTalk"
 import { RestPanel } from "./RestPanel"
@@ -175,10 +176,12 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
   }
 
   return (
-    <div
-      className="absolute inset-0 overflow-clip bg-secondary-900 bg-[length:auto_112%] bg-[position:62%_0] font-[family-name:var(--font-ui)]"
-      style={{ backgroundImage: `url(${lobby})` }}
-    >
+    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
+      <SceneBackground
+        picture={lobby}
+        talking={isEntrance || isTalking}
+        placement="bg-[length:auto_112%] bg-[position:62%_0]"
+      />
       {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
       <div
         className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}

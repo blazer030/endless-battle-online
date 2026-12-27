@@ -58,13 +58,40 @@
     );
   }
 
+  /* 前層開著時後面失焦，人物與對話框才像站在前面；放大是免得模糊的邊緣露底 */
+  .kit-scene {
+    transition:
+      opacity var(--picture-fade) ease,
+      filter var(--focus) ease,
+      scale var(--focus) ease;
+  }
+
+  .kit-scene[data-behind-talk] {
+    filter: blur(4px) brightness(0.8) saturate(0.92);
+    scale: 1.05;
+  }
+
+  .kit-panel {
+    transition:
+      opacity var(--appear) ease-out,
+      translate var(--appear) ease-out,
+      visibility var(--appear) ease-out,
+      filter var(--focus) ease;
+  }
+
+  .kit-panel[data-behind-talk] {
+    filter: blur(3px);
+  }
+
   .kit-portrait {
-    filter: drop-shadow(2px 0 6px color-mix(in srgb, var(--color-secondary-900) 40%, transparent));
+    filter: drop-shadow(
+      4px 3px 12px color-mix(in srgb, var(--color-secondary-900) 60%, transparent)
+    );
   }
 
   .kit-dialogue {
     box-shadow: inset 0 0 0 1px var(--color-secondary-700);
-    filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--color-secondary-900) 45%, transparent));
+    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--color-secondary-900) 70%, transparent));
   }
 
   .kit-dialogue::before {
@@ -103,6 +130,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .kit-scene {
+      transition: opacity var(--picture-fade) ease;
+    }
+
+    .kit-panel {
+      transition-duration: var(--appear), var(--appear), var(--appear), 0s;
+    }
+
     .kit-marker,
     .kit-placeholder,
     .kit-hop {

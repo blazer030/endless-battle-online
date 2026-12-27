@@ -5,6 +5,7 @@ import {
   TalkScrimMilliseconds,
 } from "../../motion/timings"
 import { PortraitFigure } from "../PortraitFigure"
+import { BehindTalkContext } from "./behindTalk"
 import { DialogueBox, type DialogueBoxProps } from "./DialogueBox"
 import "./kit.css"
 
@@ -18,7 +19,7 @@ type Props = DialogueBoxProps & {
   open: boolean
   // 說話的人的立繪
   portrait?: Portrait
-  // 後面的畫面：前層出現時壓暗、按不到
+  // 後面的畫面：前層出現時壓暗、按不到，裡面的面板失焦；頁面的背景圖另外用 SceneBackground
   children: ReactNode
   // 沒有要壓暗的東西時（例如頁面入口的選單）給 false
   dimmed?: boolean
@@ -61,10 +62,10 @@ export const TalkLayer = ({
   return (
     <>
       <div className="contents" inert={open}>
-        {children}
+        <BehindTalkContext value={open}>{children}</BehindTalkContext>
       </div>
       <div
-        className={`pointer-events-none absolute inset-0 bg-secondary-900/60 transition-[opacity,visibility] duration-(--scrim) starting:opacity-0 ${open && dimmed ? "" : "invisible opacity-0"}`}
+        className={`pointer-events-none absolute inset-0 bg-secondary-900/42 transition-[opacity,visibility] duration-(--scrim) starting:opacity-0 ${open && dimmed ? "" : "invisible opacity-0"}`}
         style={{ "--scrim": `${TalkScrimMilliseconds}ms` } as CSSProperties}
       />
       <div

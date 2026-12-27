@@ -20,6 +20,7 @@ import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
+import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
 import { GoodsPanel } from "./GoodsPanel"
 import { shopBackground } from "./shopImages"
@@ -239,16 +240,12 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
 
   return (
     <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
-      <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${street})` }}
-      />
-      <div
-        className={`absolute inset-0 bg-cover bg-center transition-opacity ${isInside ? "" : "opacity-0"}`}
-        style={{
-          backgroundImage: `url(${shopBackground(level)})`,
-          transitionDuration: `${ShopBackgroundFadeMilliseconds}ms`,
-        }}
+      <SceneBackground picture={street} talking={speaking !== null} />
+      <SceneBackground
+        picture={shopBackground(level)}
+        talking={speaking !== null}
+        shown={isInside}
+        fade={ShopBackgroundFadeMilliseconds}
       />
       {/* 招呼時前層蓋著整個舞台，頂列要在它上面才按得到 */}
       <div
