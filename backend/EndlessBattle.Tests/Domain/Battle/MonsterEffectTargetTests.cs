@@ -254,7 +254,7 @@ public class MonsterEffectTargetTests
 
     // 沒帶寵物時每一樣對手效果都落在主角，擲骰順序與改版前相同（用掉的亂數與事件數在改版前量得；
     // 改版前 173 筆事件，之後撕咬命中後只留下毒與暈眩的觸發也記一筆，多 4 筆；
-    // 暈眩改成上的時候擲一次之後亂數重新量過，撕咬的暈眩調成 60% 讓它整場至少中一次）
+    // 暈眩與毒改成上的時候擲一次之後亂數重新量過，撕咬的暈眩調成 60% 讓它整場至少中一次）
     [Fact]
     public void No_pet_resolves_every_effect_against_the_hero_with_the_same_random_numbers()
     {
@@ -276,7 +276,7 @@ public class MonsterEffectTargetTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player, Stunned: true });
         Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, SilenceRounds: > 0 });
         Assert.Equal(4, outcome.Events.Count(battleEvent => battleEvent is SkillEvent { Triggered: true, SkillId: "bite", Damage: 0 }));
-        Assert.Equal((260, 177, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
+        Assert.Equal((288, 177, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
     }
 
     // 怪物 HP 低於 99% 才放的輔助技能：暈 1 回合（第 1 回合輔助階段時怪物滿 HP，不會放）

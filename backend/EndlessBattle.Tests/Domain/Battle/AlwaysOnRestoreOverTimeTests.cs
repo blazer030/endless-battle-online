@@ -52,7 +52,7 @@ public class AlwaysOnRestoreOverTimeTests
     {
         var poison = Support("poison", new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 10));
 
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn("meditation", ShareOfMaximum(SkillResource.SkillPoints, 2))], null, new ScriptedRandom(0.5), null,
+        var outcome = WogBattle.Run(Player().WithoutStatusResistance(), Monster(), [AlwaysOn("meditation", ShareOfMaximum(SkillResource.SkillPoints, 2))], null, new ScriptedRandom(0.5), null,
             monsterSkills: poisoned ? [poison] : []);
 
         var start = outcome.Events.OfType<RoundEvent>().Single(round => round.Round == 3);

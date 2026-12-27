@@ -58,13 +58,14 @@ public class DamageOverTimeBoostTests
     }
 
     // 例表：沒有效果時一跳 100；兩招的百分比相加；暴擊傷害 150；抵抗率 30%（怪物抵抗值 10 對主角精神 10）
+    // 只在施加時擲一次（0.69 擲中），擲中後一跳不變
     [Theory]
     [InlineData(15, 0, false, false, 0, 115, false)]
     [InlineData(15, 10, false, false, 0, 125, false)]
     [InlineData(0, 0, true, true, 0, 150, true)]
     [InlineData(0, 0, true, false, 0, 100, false)]
     [InlineData(15, 0, true, true, 0, 173, true)]
-    [InlineData(15, 0, true, true, 10, 121, true)]
+    [InlineData(15, 0, true, true, 10, 173, true)]
     public void Ticks_are_raised_and_can_be_critical(double percent, double otherPercent, bool critical, bool criticalPasses, int statusResistance, int tick, bool criticalTick)
     {
         List<EquippedSkill> skills = [Initiative, Curse(), AlwaysOn("boost", 2, Boost(percent > 0 ? percent : null, critical))];
@@ -73,7 +74,7 @@ public class DamageOverTimeBoostTests
             skills.Add(AlwaysOn("other-boost", 3, Boost(otherPercent)));
         }
 
-        var outcome = WogBattle.Run(Hero(magicCritical: criticalPasses ? 100 : 0), Monster(statusResistance), skills, new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Hero(magicCritical: criticalPasses ? 100 : 0), Monster(statusResistance), skills, new ScriptedRandom(0.69));
 
         Assert.Equal((2, tick, criticalTick), Ticks(outcome)[0]);
     }
@@ -224,11 +225,12 @@ public class DamageOverTimeBoostTests
     {
         var (outcome, random) = BoostBaseline.Run();
 
-        Assert.Equal(("curse:45,hex:24,curse:45,hex:24,curse:45,hex:48,hex:48,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72,curse:45,hex:72,curse:45,hex:72,hex:72,curse:45,hex:72", 130), (BoostBaseline.Dump(outcome), random.Consumed));
+        Assert.Equal(("hex:24,hex:24,hex:48,hex:48,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72", 129), (BoostBaseline.Dump(outcome), random.Consumed));
     }
 }
 
-// 沒有強化的戰鬥：暴擊值不是 0、有不疊層與疊層的持續傷害（期望值取自這一項之前的程式；疊層的一跳不乘抵抗率之後，hex 從 17／34／50 變成 24／48／72）
+// 沒有強化的戰鬥：暴擊值不是 0、有不疊層與疊層的持續傷害（期望值取自這一項之前的程式；疊層的一跳不乘抵抗率之後，hex 從 17／34／50 變成 24／48／72；
+// 不疊層的也只在施加時擲一次之後，curse 從 45 變成 64，第一次施加沒擲中）
 internal static class BoostBaseline
 {
     private static BattleRatings Ratings(int hit, int critical) => new(Hit: hit, Evasion: 10, PhysicalCritical: critical, MagicCritical: critical,

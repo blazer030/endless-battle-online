@@ -153,7 +153,7 @@ public class RescueTests
     }
 
     // 規格「Other sources of damage count」第一列：300 HP 第 1 回合被怪物打中 1 點（299），第 2 回合開頭怪物的持續傷害
-    //（力量 20 × 5 = 100，扣掉抵抗後 70）一跳打到 229，回 400；回復的事件緊接在那一跳之後、同一個時間
+    //（力量 20 × 5 = 100）一跳打到 199，回 400；回復的事件緊接在那一跳之後、同一個時間
     [Fact]
     public void A_tick_of_damage_over_time_counts()
     {
@@ -164,7 +164,7 @@ public class RescueTests
         var round = Round(outcome, 2);
         var tick = round.OfType<SkillEvent>().Single(cast => cast.Caster == CombatSide.Monster && cast.Lasting);
         var rescue = Assert.Single(Rescues(round));
-        Assert.Equal((229, 400, tick.AtSeconds), (tick.OpponentHealthPointsAfter, rescue.Heal, rescue.AtSeconds));
+        Assert.Equal((199, 400, tick.AtSeconds), (tick.OpponentHealthPointsAfter, rescue.Heal, rescue.AtSeconds));
         Assert.Equal(round.IndexOf(tick) + 1, round.IndexOf(rescue));
     }
 

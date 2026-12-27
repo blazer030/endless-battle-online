@@ -40,7 +40,7 @@ public class BattleEventTests
         };
 
         var outcome = WogBattle.Run(
-            Player() with { HealthPoints = 1000, MaxHealthPoints = 1000 }, Monster() with { HealthPoints = 1000, MaxHealthPoints = 1000 }, playerSkills, null, new ScriptedRandom(0.99), null, monsterSkills: [Skill("venom", SkillRole.Attack, 1, damageOverTime)]);
+            (Player() with { HealthPoints = 1000, MaxHealthPoints = 1000 }).WithoutStatusResistance(), (Monster() with { HealthPoints = 1000, MaxHealthPoints = 1000 }).WithoutStatusResistance(), playerSkills, null, new ScriptedRandom(0.99), null, monsterSkills: [Skill("venom", SkillRole.Attack, 1, damageOverTime)]);
 
         var roles = outcome.Events.OfType<SkillEvent>().Select(skill => (skill.Caster, skill.SkillId, skill.Lasting, skill.Role)).Distinct().ToList();
         Assert.Contains((CombatSide.Player, "poison", false, SkillRole.Attack), roles);

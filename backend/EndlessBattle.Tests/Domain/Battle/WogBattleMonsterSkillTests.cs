@@ -506,11 +506,11 @@ public class WogBattleMonsterSkillTests
     {
         var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
 
-        // 怪物力量 100：精神相同抵抗 30% → 回合結束扣 70，玩家 50 倒下；雙方攻擊都落空
-        var outcome = WogBattle.Run(Player(hp: 50), Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
+        // 怪物力量 100、玩家不抵抗 → 第 2 回合開頭扣 100，玩家 50 倒下；雙方攻擊都落空
+        var outcome = WogBattle.Run(Player(hp: 50).WithoutStatusResistance(), Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
 
         var lasting = outcome.Events.OfType<SkillEvent>().Last();
-        Assert.Equal((CombatSide.Monster, true, 70, (int?)0), (lasting.Caster, lasting.Lasting, lasting.Damage, lasting.OpponentHealthPointsAfter));
+        Assert.Equal((CombatSide.Monster, true, 100, (int?)0), (lasting.Caster, lasting.Lasting, lasting.Damage, lasting.OpponentHealthPointsAfter));
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
         Assert.Equal(CombatSide.Player, ((DefeatEvent)outcome.Events[^1]).Loser);
         Assert.Equal(CombatSide.Monster, outcome.Winner);
@@ -525,7 +525,7 @@ public class WogBattleMonsterSkillTests
         var player = new[] { Timed(SkillTiming.BeforeAttack, "玩家毒", Poison()), Timed(SkillTiming.RoundEnd, "玩家回合結束", Restore()) with { Slot = 2 } };
         var monster = new[] { Timed(SkillTiming.BeforeAttack, "怪物毒", Poison()), Timed(SkillTiming.RoundEnd, "怪物回合結束", Restore()) with { Slot = 2 } };
 
-        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
+        var outcome = WogBattle.Run(Player(sp: 50).WithoutStatusResistance(), Monster(sp: 50).WithoutStatusResistance(), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
         // 第 1 回合出手前兩招在 1.0、1.5，雙方出手 2.0、2.5，回合結束從 3.0 開始，第 2 回合 4.0
         var fromFirstRoundEnd = outcome.Events.Where(battleEvent => battleEvent.AtSeconds >= 3.0).Take(5)
@@ -617,17 +617,17 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(silenced, !outcome.Events.OfType<SkillEvent>().Any(cast => cast.Caster == CombatSide.Monster && cast.AtSeconds == 1.5));
     }
 
-    // 持續傷害是真實傷害：護甲 100000 也不減，只乘（1−抵抗率）；精神相同 → 100 × 70% = 70，事件標示真實傷害
+    // 持續傷害是真實傷害：護甲 100000 也不減；抵抗只決定有沒有中（精神相同 → 70%，擲 0.69 中了），一跳還是 100，事件標示真實傷害
     [Fact]
-    public void DamageOverTime_IgnoresArmorAndIsResisted()
+    public void DamageOverTime_IgnoresArmorAndResistance()
     {
         var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
         var armored = Player() with { PhysicalArmor = 100000, MagicArmor = 100000 };
 
-        var outcome = WogBattle.Run(armored, Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
+        var outcome = WogBattle.Run(armored, Monster(), [], null, new ScriptedRandom(LastRoll, FirstRoll, 0.69), null, monsterSkills: [poison]);
 
         var lasting = outcome.Events.OfType<SkillEvent>().First(cast => cast.Lasting);
-        Assert.Equal((70, true), (lasting.Damage, lasting.TrueDamage));
+        Assert.Equal((100, true), (lasting.Damage, lasting.TrueDamage));
     }
 
     [Fact]
@@ -668,7 +668,7 @@ public class WogBattleMonsterSkillTests
         var player = new[] { Timed(SkillTiming.BeforeAttack, "玩家毒", Poison()), Timed(SkillTiming.RoundEnd, "玩家回合結束", Restore()) with { Slot = 2 } };
         var monster = new[] { Timed(SkillTiming.BeforeAttack, "怪物毒", Poison()), Timed(SkillTiming.RoundEnd, "怪物回合結束", Restore()) with { Slot = 2 } };
 
-        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
+        var outcome = WogBattle.Run(Player(sp: 50).WithoutStatusResistance(), Monster(sp: 50).WithoutStatusResistance(), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
         Assert.Equal(
             [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 4.5],

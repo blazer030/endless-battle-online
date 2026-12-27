@@ -1103,33 +1103,18 @@ public sealed class SkillCaster
 
         var stuns = RollStuns(effects, missed, random, opponent, firstOrder: equipped.Skill.LevelAt(equipped.Level).Effects.Count + inForce.Count);
         var silenceRounds = RollSilence(effects, random, opponent);
-        for (var index = 0; index < effects.Count; index++)
-        {
-            if (effects[index] is DamageOverTimeEffect { Layers: { } layers } layered && !missed.Contains(index))
-            {
-                if (CombatFormulas.Roll(CombatFormulas.LayeredApplicationChance(opponent.Resistance), random))
-                {
-                    var target = DamageOverTimeOn(equipped, Target);
-                    target.Layers = target.Layered is null ? layers.PerApplication : Math.Min(layers.Maximum, target.Layers + layers.PerApplication);
-                    target.Layered = layered;
-                    target.LayerAmount = UnroundedScaled(layered.Scaling, equipped);
-                    target.LayeredStarted = round + LandingOffset;
-                }
-                else
-                {
-                    missed.Add(index);
-                }
-            }
-        }
-
+        RollDamageOverTime(effects, missed, random, opponent);
         foreach (var effect in effects.Where((_, index) => !missed.Contains(index)))
         {
-            if (effect is DamageOverTimeEffect { Layers: not null })
+            if (effect is DamageOverTimeEffect { Layers: { } layers } layered)
             {
-                continue;
+                var target = DamageOverTimeOn(equipped, Target);
+                target.Layers = target.Layered is null ? layers.PerApplication : Math.Min(layers.Maximum, target.Layers + layers.PerApplication);
+                target.Layered = layered;
+                target.LayerAmount = UnroundedScaled(layered.Scaling, equipped);
+                target.LayeredStarted = round + LandingOffset;
             }
-
-            if (effect is DamageOverTimeEffect lingering)
+            else if (effect is DamageOverTimeEffect lingering)
             {
                 DamageOverTimeOn(equipped, Target).Ticks.Add((lingering, round + LandingOffset));
             }
@@ -1298,6 +1283,7 @@ public sealed class SkillCaster
             liftedEffects.Remove(equipped);
             var stuns = RollStuns(level.Effects, missedEffects[equipped], random, opponent, rolled: effect => effect.When is null);
             var silenceRounds = RollSilence(atActivation, random, opponent);
+            RollDamageOverTime(level.Effects, missedEffects[equipped], random, opponent, rolled: effect => effect.When is null);
             var amplifiedBy = RollCastAmplify(equipped, atActivation, random);
             StartCooldown(equipped, level);
             // 結算這一招之前先把它開始的效果算進修正值：結算時（例如追加出手的出手清單）看得到自己這一招的效果
@@ -1505,6 +1491,19 @@ public sealed class SkillCaster
         }
 
         return stuns;
+    }
+
+    // 持續傷害最後依序擲：不管疊不疊層，機率都是 100 乘（1−對手的抵抗率）；沒擲中的記進 missed
+    private static void RollDamageOverTime(IReadOnlyList<SkillEffect> effects, HashSet<int> missed, IRandomSource random, SkillOpponent opponent, Func<SkillEffect, bool>? rolled = null)
+    {
+        for (var index = 0; index < effects.Count; index++)
+        {
+            if (effects[index] is DamageOverTimeEffect && rolled?.Invoke(effects[index]) != false
+                && !CombatFormulas.Roll(CombatFormulas.DamageOverTimeChance(opponent.Resistance), random))
+            {
+                missed.Add(index);
+            }
+        }
     }
 
     // 封鎖在暈眩之後依序擲，機率乘（1−對手的抵抗率）；只在發動回合生效的封鎖也算 1 回合

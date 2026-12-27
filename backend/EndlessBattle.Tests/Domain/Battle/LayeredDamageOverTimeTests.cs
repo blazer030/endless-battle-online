@@ -214,8 +214,8 @@ public class LayeredDamageOverTimeTests
         Assert.Equal((2, 1, 100), Ticks(outcome)[0]);
     }
 
-    // 規格「A `DamageOverTime` without `layers` SHALL behave as before」：一級效果裡的持續傷害與 onHit 的持續傷害（都不疊層），
-    // 和這次變更之前耗用同樣多的亂數、每一跳相同（期望值取自變更之前的程式）
+    // 一級效果裡的持續傷害與 onHit 的持續傷害（都不疊層）：耗用的亂數與每一跳固定下來，改戰鬥時看得出有沒有影響到不疊層的。
+    // 抵抗率 30% 只在施加時擲，擲中的每跳全額（20 與 30），沒擲中的到下一次施加之前都沒有
     [Fact]
     public void Battles_without_layers_consume_the_same_random_numbers()
     {
@@ -231,6 +231,6 @@ public class LayeredDamageOverTimeTests
         Assert.Equal(ExpectedConsumed, random.Consumed);
     }
 
-    private static readonly (int, int)[] ExpectedTicks = [(2, 14), (2, 21),(3, 14), (3, 21),(4, 14), (4, 21),(5, 14), (5, 21),(6, 14), (6, 21),(7, 14), (7, 21),(8, 14), (8, 21),(9, 14), (9, 21),(10, 14), (10, 21),(11, 14), (11, 21),(12, 14), (12, 21),(13, 14), (13, 21),(14, 14), (14, 21),(15, 14), (15, 21),(16, 14), (16, 21)];
-    private const int ExpectedConsumed = 155;
+    private static readonly (int, int)[] ExpectedTicks = [(2, 20), (3, 20), (4, 20), (5, 20), (5, 30), (6, 20), (6, 30), (7, 20), (7, 30), (8, 20), (8, 30), (9, 20), (9, 30), (10, 20), (10, 30), (11, 20), (11, 30), (12, 20), (12, 30), (13, 20), (13, 30), (14, 20), (14, 30), (15, 20), (15, 30)];
+    private const int ExpectedConsumed = 153;
 }

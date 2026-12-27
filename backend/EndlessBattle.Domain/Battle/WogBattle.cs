@@ -1190,7 +1190,7 @@ public static class WogBattle
             return playerFighter.HealthPoints == 0;
         }
 
-        // 回合開頭結算持續傷害，我方造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，不疊層的只乘（1−對手的抵抗率）。回傳是否有人倒下
+        // 回合開頭結算持續傷害，我方造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷。回傳是否有人倒下
         bool DamageOverTime()
         {
             // 主角的、在場寵物的、怪物對主角的、怪物對在場寵物的依序結算；寵物在這裡倒下時戰鬥繼續
@@ -1207,7 +1207,7 @@ public static class WogBattle
                 var fallsBefore = petFalls;
                 foreach (var (equipped, amount, layers) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    // 強化持續傷害：自己的百分比合計（技能加上補正與等級獎勵）與暴擊，都在乘抵抗率與捨入之前（規格 skill-effects「Strengthening damage over time」）
+                    // 強化持續傷害：自己的百分比合計（技能加上補正與等級獎勵）與暴擊，都在捨入之前（規格 skill-effects「Strengthening damage over time」）
                     var (attacking, defending) = (ModifiersOf(caster, target), ModifiersOf(target, caster));
                     var boosted = amount * (1 + (attacking.DamageOverTimePercent + caster.Now.DamageOverTimePercent) / 100);
                     var criticalDamage = attacking.DamageOverTimeCritical ? RoundResolver.TickCritical(caster.Now, target.Now, attacking, defending, random) : null;
@@ -1216,9 +1216,8 @@ public static class WogBattle
                         boosted = boosted * percent / 100;
                     }
 
-                    // 疊層的一跳不乘抵抗率：抵抗只在施加時擲（規格 combat-formulas「Spirit resists stun, silence and damage over time」）
-                    var resistance = layers is null ? ResistanceOf(target, caster) : 0;
-                    var tick = target.Caster.Current.Capped(CombatFormulas.ResistDamage(boosted, resistance), target.Initial.MaxHealthPoints);
+                    // 每一跳至少 1，不乘抵抗率：抵抗只在施加時擲（規格 combat-formulas「Spirit resists stun, silence and damage over time」）
+                    var tick = target.Caster.Current.Capped(CombatFormulas.DamageOverTimeTick(boosted), target.Initial.MaxHealthPoints);
                     var skillPointsLoss = TakeSkillPoints(target, tick, target.Caster.Current);
                     var damage = tick - skillPointsLoss;
                     Damage(target, damage);

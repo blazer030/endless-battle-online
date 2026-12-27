@@ -499,32 +499,32 @@ public class SkillEffectTests
     }
 
     // 持續傷害在下一回合開頭（回合事件之後）生效，記成技能事件；打倒怪物就結束戰鬥。
-    // 怪物精神 10 對玩家 25 → 抵抗率 10/35×60 = 17.1%：5000 → 4143
+    // 怪物的異常狀態抵抗值 0，一定施加：智力 50 × 100 = 5000
     [Fact]
     public void DamageOverTime_DefeatsMonsterWhenTheNextRoundBegins()
     {
         var poison = Skill(SkillType.Active, Level(1, [Chance(100)], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 100)], Rounds: 3)]));
 
-        var outcome = WogBattle.Run(Player(), Monster(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
+        var outcome = WogBattle.Run(Player(), Monster().WithoutStatusResistance(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
 
         Assert.Equal(CombatSide.Player, outcome.Winner);
         var tick = outcome.Events.OfType<SkillEvent>().Last();
-        Assert.Equal((4143, 0), (tick.Damage, tick.OpponentHealthPointsAfter));
+        Assert.Equal((5000, 0), (tick.Damage, tick.OpponentHealthPointsAfter));
         Assert.Equal(new RoundEvent(outcome.Events[^3].AtSeconds, 2), outcome.Events[^3]);
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
     }
 
-    // 發動那一次是施放；下一回合開頭起的持續傷害標成持續結算（5 乘 1−17.1% → 4）
+    // 發動那一次是施放；下一回合開頭起的持續傷害標成持續結算（智力 50 × 0.1 = 5）
     [Fact]
     public void DamageOverTime_TicksAreMarkedLasting()
     {
         var poison = Skill(SkillType.Active, Level(1, [Chance(100)], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], Rounds: 3)]));
 
-        var outcome = WogBattle.Run(Player(), Monster(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
+        var outcome = WogBattle.Run(Player(), Monster().WithoutStatusResistance(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
 
         var events = outcome.Events.OfType<SkillEvent>().Take(2).ToList();
         Assert.Equal((false, 0), (events[0].Lasting, events[0].Damage));
-        Assert.Equal((true, 4), (events[1].Lasting, events[1].Damage));
+        Assert.Equal((true, 5), (events[1].Lasting, events[1].Damage));
     }
 
     // 常駐削減對手 SP 每回合生效：事件帶出實際削減的量（30 → 10 → 0），削完就沒有事件

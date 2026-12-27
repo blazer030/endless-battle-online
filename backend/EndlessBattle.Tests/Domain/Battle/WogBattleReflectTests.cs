@@ -122,7 +122,7 @@ public class WogBattleReflectTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3)])]), 1, 1);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 100), [Reflector(30)], null, new ScriptedRandom(0.99), null, monsterSkills: [poison]);
+        var outcome = WogBattle.Run(Player().WithoutStatusResistance(), Monster(hp: 100_000, at: 100), [Reflector(30)], null, new ScriptedRandom(0.99), null, monsterSkills: [poison]);
 
         Assert.Contains(outcome.Events.OfType<SkillEvent>(), skill => skill is { Lasting: true, Caster: CombatSide.Monster, Damage: > 0 });
         Assert.Empty(Reflections(outcome.Events));

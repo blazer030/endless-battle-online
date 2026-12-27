@@ -877,7 +877,7 @@ public class WogBattleSkillTests
     [Fact]
     public void Damage_over_time_is_settled_after_the_next_round_event()
     {
-        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000), [Poison(1)], new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000).WithoutStatusResistance(), [Poison(1)], new ScriptedRandom(0.99));
 
         var events = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 5 }).ToList();
         var lastingAfter = events.Select((battleEvent, index) => (battleEvent, index))
@@ -890,7 +890,7 @@ public class WogBattleSkillTests
     [Fact]
     public void Monster_falls_to_poison_before_the_player()
     {
-        var outcome = WogBattle.Run(Player(hp: 50, str: 100), Monster(hp: 50, at: 100), [Poison(1)], null, new ScriptedRandom(0.99), null,
+        var outcome = WogBattle.Run(Player(hp: 50, str: 100).WithoutStatusResistance(), Monster(hp: 50, at: 100).WithoutStatusResistance(), [Poison(1)], null, new ScriptedRandom(0.99), null,
             monsterSkills: [Poison(1)]);
 
         Assert.Equal((CombatSide.Player, 2, 50), (outcome.Winner!.Value, outcome.Rounds, outcome.Player.HealthPoints));
@@ -1435,7 +1435,7 @@ public class WogBattleSkillTests
         var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
 
-        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000), [Poison(1), Equip(focus, level: 1, slot: 2)], new ScriptedRandom(0.99));
+        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000).WithoutStatusResistance(), [Poison(1), Equip(focus, level: 1, slot: 2)], new ScriptedRandom(0.99));
 
         Assert.Equal(
         [
@@ -1913,11 +1913,11 @@ public class WogBattleSkillTests
     }
 
     // 規格 battle-turn-flow「A restore over rounds comes after the damage over time」：HP 500／1000，第 1 回合雙方都發動；
-    // 第 2 回合開頭先扣怪物的持續傷害 25（力量 36、精神相同抵抗 30% → 25.2 → 25），再回 30，HP 505
+    // 第 2 回合開頭先扣怪物的持續傷害 25（力量 25，玩家不抵抗），再回 30，HP 505
     [Fact]
     public void A_restore_over_rounds_comes_after_the_damage_over_time()
     {
-        var outcome = WogBattle.Run(Player(hp: 500, smart: 100), Monster() with { Strength = 36 }, [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
+        var outcome = WogBattle.Run(Player(hp: 500, smart: 100).WithoutStatusResistance(), Monster(str: 25), [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
             new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
 
         var roundTwo = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Skip(1).Take(2).Cast<SkillEvent>().ToList();
@@ -1929,7 +1929,7 @@ public class WogBattleSkillTests
     [Fact]
     public void Damage_over_time_that_defeats_the_player_comes_before_the_restore()
     {
-        var outcome = WogBattle.Run(Player(hp: 20, smart: 100), Monster() with { Strength = 36 }, [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
+        var outcome = WogBattle.Run(Player(hp: 20, smart: 100).WithoutStatusResistance(), Monster(str: 25), [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
             new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
 
         Assert.Equal((CombatSide.Monster, 2, 0), (outcome.Winner, outcome.Rounds, outcome.Player.HealthPoints));
@@ -2178,7 +2178,7 @@ public class WogBattleSkillTests
     [Fact]
     public void An_endure_holds_damage_over_time()
     {
-        var outcome = WogBattle.Run(Player(hp: 5), Monster(hp: 100_000, at: 30), [Unyielding()], null, new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
+        var outcome = WogBattle.Run(Player(hp: 5).WithoutStatusResistance(), Monster(hp: 100_000, at: 30), [Unyielding()], null, new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
 
         var events = outcome.Events.ToList();
         var ticks = events.Select((battleEvent, index) => (battleEvent, index)).Where(entry => entry.battleEvent is SkillEvent { Lasting: true, Caster: CombatSide.Monster }).ToList();

@@ -219,18 +219,19 @@ public class CombatFormulasTests
         Assert.Equal(expected, Math.Round(CombatFormulas.EscapeChance(player, monster, skillPoints), 1));
     }
 
+    // 規格 combat-formulas「Resistance by ratio」例表：抵抗率、50% 的暈眩或封技、持續傷害各以多少機率施加
     [Theory]
     [InlineData(1000, 4000, 12, 44, 88)]
     [InlineData(1000, 1000, 30, 35, 70)]
     [InlineData(2000, 1000, 40, 30, 60)]
     [InlineData(4000, 1000, 48, 26, 52)]
-    public void Resistance_FollowsTheTable(int target, int caster, double resistance, double stun, int damageOverTime)
+    public void Resistance_FollowsTheTable(int target, int caster, double resistance, double stun, double damageOverTime)
     {
         var actual = CombatFormulas.StatusResistance(target, caster);
 
         Assert.Equal(resistance, Math.Round(actual, 1));
         Assert.Equal(stun, Math.Round(CombatFormulas.Resist(50, actual), 1));
-        Assert.Equal(damageOverTime, CombatFormulas.ResistDamage(100, actual));
+        Assert.Equal(damageOverTime, Math.Round(CombatFormulas.DamageOverTimeChance(actual), 1));
     }
 
     [Theory]
@@ -248,15 +249,6 @@ public class CombatFormulasTests
     [Fact]
     public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
         Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.5)));
-
-    // 規格 combat-formulas「Resistance by ratio」最後一欄：疊層持續傷害的施加以 100 ×（1 − 抵抗率）擲
-    [Theory]
-    [InlineData(1000, 4000, 88)]
-    [InlineData(1000, 1000, 70)]
-    [InlineData(2000, 1000, 60)]
-    [InlineData(4000, 1000, 52)]
-    public void LayeredApplication_PassesAtOneMinusResistance(int target, int caster, double passes) =>
-        Assert.Equal(passes, Math.Round(CombatFormulas.LayeredApplicationChance(CombatFormulas.StatusResistance(target, caster)), 1));
 
     // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1；暴擊率例外，暴擊值 0 是 0%
     [Fact]
@@ -283,6 +275,6 @@ public class CombatFormulasTests
     public void ResistedDamage_IsAtLeastOne()
     {
         Assert.Equal(1, CombatFormulas.ResistMagic(1));
-        Assert.Equal(1, CombatFormulas.ResistDamage(1, 48));
+        Assert.Equal(1, CombatFormulas.DamageOverTimeTick(0.4));
     }
 }

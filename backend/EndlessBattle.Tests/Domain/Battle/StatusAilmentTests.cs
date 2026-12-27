@@ -62,4 +62,26 @@ public class StatusAilmentTests
 
         Assert.Equal([true, true, false], StunnedIn(outcome, CombatSide.Monster, 3));
     }
+
+    private static readonly SkillEffect Poison = new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], 3);
+
+    // 情境「Damage over time is all or nothing」的例表：每次 100、3 回合、不疊層。抵抗率 0 時擲 0.99 也過；抵抗率 30% 時擲 70 以下過、跳全額，
+    // 沒過就一跳都沒有。發動時生效的與命中後的一樣，沒過的命中後效果連觸發的事件都沒有
+    [Theory]
+    [InlineData(0, 0.99, true)]
+    [InlineData(10, 0.69, true)]
+    [InlineData(10, 0.71, false)]
+    public void Damage_over_time_is_all_or_nothing(int statusResistance, double roll, bool applied)
+    {
+        var cast = WogBattle.Run(Fighter(), Fighter(statusResistance: statusResistance), [Support("curse", 1, Poison)], new ScriptedRandom(0.5, 0.0, roll));
+        var onHit = WogBattle.Run(Fighter(), Fighter(statusResistance: statusResistance), [Bash(Poison)], new ScriptedRandom(0.5, 0.0, 0.0, 0.5, 0.5, 0.5, roll));
+
+        int[] ticks = applied ? [100, 100, 100] : [];
+        foreach (var outcome in new[] { cast, onHit })
+        {
+            Assert.Equal(ticks, outcome.Events.OfType<SkillEvent>().Where(skill => skill.Lasting).Select(skill => skill.Damage));
+        }
+
+        Assert.Equal(applied, onHit.Events.Any(battleEvent => battleEvent is SkillEvent { Triggered: true, Lasting: false }));
+    }
 }
