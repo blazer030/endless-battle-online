@@ -1,5 +1,10 @@
 import { vi } from "vitest"
-import type { InventoryItem, InventoryVo, StatBonus } from "../../game/inventory"
+import {
+  ItemUseVo,
+  type InventoryItem,
+  type InventoryVo,
+  type StatBonus,
+} from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
 import type { BagScreenApi } from "./BagScreen"
 
@@ -98,3 +103,17 @@ export const createBagApi = (overrides: Partial<BagScreenApi> = {}): BagScreenAp
   expandBag: vi.fn(),
   ...overrides,
 })
+
+export const usedResult = (
+  inventory: InventoryVo,
+  values: Partial<Parameters<typeof ItemUseVo.create>[0]> = {},
+) =>
+  ItemUseVo.create({
+    inventory,
+    obtained: [],
+    hatchedPet: null,
+    buff: null,
+    levelUp: null,
+    offline: null,
+    ...values,
+  })

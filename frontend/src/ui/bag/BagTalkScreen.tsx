@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import type { ApiClient } from "../../api/client"
+import { ApiError, type ApiClient } from "../../api/client"
 import armory from "../../assets/bag/armory.webp"
 import {
   readSortPreferences,
@@ -12,16 +12,34 @@ import {
 } from "../../game/bag"
 import { slotCategory } from "../../game/bagCard"
 import { bagBackLabel, placeBehind, type BagPlace } from "../../game/bagPlaces"
+import {
+  actionFailureTalk,
+  actionResultTalk,
+  type ActionOutcome,
+  type BagTalk,
+  type ItemCardAction,
+} from "../../game/bagTalk"
 import type { BatchSelection } from "../../game/batchSale"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
-import type { EquipmentSlot, ItemCategory } from "../../game/inventory"
+import { newlyInactiveEquipment } from "../../game/equipmentActivity"
+import {
+  supplyEquipQuantity,
+  type EquipmentSlot,
+  type InventoryItem,
+  type InventoryVo,
+  type ItemCategory,
+} from "../../game/inventory"
+import { ActionWait } from "../feedback/ActionWait"
+import { createAnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
+import { reloadCharacter } from "../feedback/reloadCharacter"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
 import { TopBar } from "../kit/TopBar"
 import { BagPage } from "./BagPage"
-import { BagTalkLayer, type BagStep } from "./BagTalkLayer"
+import { BagTalkLayer, type BagStep, type ItemCardStep } from "./BagTalkLayer"
 import { EquipmentPage, type BagData } from "./EquipmentPage"
 import { PickListPanel } from "./PickListPanel"
 
@@ -63,11 +81,28 @@ const loadAll = async (api: BagScreenApi): Promise<BagData> => {
   return { inventory, character }
 }
 
+const reasonsOf = (error: unknown) => (error instanceof ApiError ? error.reasons : null)
+
+// 正在說哪一件，格子跟著標出來；失敗之後還會回到那張卡，所以也算
+const openedItemId = (step: BagStep): number | null => {
+  switch (step.kind) {
+    case "card":
+      return step.item.inventoryId
+    case "question":
+      return step.card.item.inventoryId
+    case "outcome":
+      return step.next === null ? null : openedItemId(step.next)
+    default:
+      return null
+  }
+}
+
 // 背包：主角在入口問要整理裝備還是背包；道具卡、確認與結果都由主角在前層說
 export const BagTalkScreen = ({
   api,
   character: initialCharacter,
   onCharacterChange,
+  onAdventureSettled,
   onBack,
   storage = browserStorage,
 }: Props) => {
@@ -88,6 +123,8 @@ export const BagTalkScreen = ({
   // 批次賣出選中的格子；null 是平常
   const [batch, setBatch] = useState<BatchSelection | null>(null)
   const [step, setStep] = useState<BagStep | null>(null)
+  const feedback = useActionFeedback()
+  const { unlessBusy } = feedback
   // 主角說過幾次結果
   const serial = useRef(0)
   const nextSerial = () => {
@@ -119,6 +156,104 @@ export const BagTalkScreen = ({
     // onCharacterChange 每次重繪都可能是新的函式，只在打開與重試時讀
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, loadAttempt])
+
+  const say = (speech: BagTalk, next: BagStep | null) =>
+    setStep({ kind: "outcome", speech, serial: nextSerial(), next })
+
+  // 重讀的角色可能比後來那次動作的晚回來；讀不到就留著舊的
+  const [sendCharacterRead] = useState(createAnswerOrder)
+  const refreshCharacter = () => {
+    const inOrder = sendCharacterRead()
+    void reloadCharacter(api, (character) =>
+      inOrder(() => {
+        setData((current) => current && { ...current, character })
+        onCharacterChange(character)
+      }),
+    )
+  }
+
+  // 送出動作：成功先換上回傳的背包，角色在後面重讀，不用等它就能說結果。
+  // 失敗由主角說原因，點掉之後回到 retry
+  const send = async <Answer extends { readonly inventory: InventoryVo }>(
+    request: () => Promise<Answer>,
+    retry: BagStep | null,
+  ): Promise<Answer | null> => {
+    const answer = await feedback.run(request)
+    if (!answer.ok) {
+      say(actionFailureTalk(reasonsOf(answer.error)), retry)
+      return null
+    }
+    const { inventory } = answer.value
+    setData((current) => current && { ...current, inventory })
+    refreshCharacter()
+    return answer.value
+  }
+
+  const sendFromCard = async (
+    card: ItemCardStep,
+    outcome: ActionOutcome,
+    request: () => Promise<InventoryVo>,
+  ) => {
+    const answer = await send(async () => ({ inventory: await request() }), card)
+    if (answer === null) return
+    // 從換裝清單來的，換好就看裝備頁
+    if (card.origin === "pickList") setPlace({ kind: "equipment" })
+    say(actionResultTalk(outcome), null)
+  }
+
+  const equip = (card: ItemCardStep) =>
+    sendFromCard(card, { kind: "equip", item: card.item }, () => api.equip(card.item.inventoryId))
+  const unequip = (card: ItemCardStep) => {
+    const { item, location } = card
+    if (location === "bag") return Promise.resolve()
+    return sendFromCard(card, { kind: "unequip", item }, () => api.unequip(location))
+  }
+  const fillSupply = (card: ItemCardStep) => {
+    const { item } = card
+    const quantity = supplyEquipQuantity(item)
+    return sendFromCard(card, { kind: "supply", item, quantity }, () =>
+      api.equip(item.inventoryId, quantity),
+    )
+  }
+
+  const consume = async (item: InventoryItem, retry: BagStep | null) => {
+    const result = await send(async () => {
+      const used = await api.useItem(item.inventoryId)
+      if (used.offline !== null) onAdventureSettled?.(used.offline)
+      return used
+    }, retry)
+    if (result === null) return
+    say(actionResultTalk({ kind: "use", item, result, now: new Date() }), null)
+  }
+
+  // 會讓別的裝備新失效時先問，不會就直接送
+  const change = { equip, unequip }
+  const askFirst = (action: "equip" | "unequip", card: ItemCardStep) => {
+    if (data === null) return
+    const equipment = newlyInactiveEquipment(
+      data.character,
+      data.inventory,
+      action === "equip" ? { equip: card.item } : { unequip: card.item },
+    )
+    if (equipment.length === 0) void change[action](card)
+    else setStep({ kind: "question", action, card, equipment })
+  }
+
+  const chooseOnCard = (action: ItemCardAction, card: ItemCardStep) => {
+    switch (action) {
+      case "equip":
+      case "unequip":
+        return askFirst(action, card)
+      case "supply":
+        return void fillSupply(card)
+      case "use":
+        return void consume(card.item, card)
+      case "sell":
+        return
+      case "cancel":
+        return setStep(null)
+    }
+  }
 
   const chooseSort = (sorted: ItemCategory, key: SortKey) => {
     const next = { ...preferences, [sorted]: toggleSort(sortFor(preferences, sorted), key) }
@@ -168,9 +303,13 @@ export const BagTalkScreen = ({
             setLoadAttempt((count) => count + 1)
           },
           leave: onBack,
-          chooseOnCard: (action) => {
-            if (action === "cancel") setStep(null)
-          },
+          chooseOnCard: (action, card) => unlessBusy(() => chooseOnCard(action, card))(),
+          answerQuestion: (action, { action: kind, card }) =>
+            unlessBusy(() => {
+              if (action === "confirm") void change[kind](card)
+              else setStep(card)
+            })(),
+          proceed: setStep,
         }}
       >
         <EquipmentPage
@@ -205,12 +344,13 @@ export const BagTalkScreen = ({
           batch={batch}
           onBatchChange={setBatch}
           onSellBatch={() => undefined}
-          openedId={speaking?.kind === "card" ? speaking.item.inventoryId : null}
+          openedId={speaking === null ? null : openedItemId(speaking)}
           onOpenItem={(item) => setStep({ kind: "card", item, location: "bag", origin: "bag" })}
           onExpand={() => undefined}
         />
       </BagTalkLayer>
       {data === null && speaking?.kind !== "loadFailure" && <LoadingStatus />}
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

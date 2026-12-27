@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import {
   entranceTalk,
+  inactiveQuestionTalk,
   itemCardTalk,
   loadFailureTalk,
   type BagOption,
@@ -11,12 +12,14 @@ import {
 } from "../../game/bagTalk"
 import type { CharacterVo } from "../../game/character"
 import { portraitOffset } from "../../game/characterScreen"
+import type { WornEquipment } from "../../game/equipmentActivity"
 import type { EquipmentSlot, InventoryItem } from "../../game/inventory"
 import { portraitKey } from "../../game/portrait"
 import { portraitFigure } from "../../render/portraitFigure"
 import type { DialogueBoxProps } from "../kit/DialogueBox"
 import { TalkLayer } from "../kit/TalkLayer"
 import type { BagData } from "./EquipmentPage"
+import { InactiveEquipmentCard } from "./InactiveEquipmentCard"
 import { ItemCard } from "./ItemCard"
 
 // 開著的道具卡：哪一件、在背包裡還是身上哪一欄、從哪裡開的
@@ -27,17 +30,38 @@ export type ItemCardStep = {
   readonly origin: CardOrigin
 }
 
+// 換上或卸下會讓這些裝備失效，先問
+export type InactiveQuestionStep = {
+  readonly kind: "question"
+  readonly action: "equip" | "unequip"
+  readonly card: ItemCardStep
+  readonly equipment: readonly WornEquipment[]
+}
+
+// 動作的結果；next 是點掉之後接著說的，沒有就收起
+export type OutcomeStep = {
+  readonly kind: "outcome"
+  readonly speech: BagTalk
+  readonly serial: number
+  readonly next: BagStep | null
+}
+
 // 主角在前層說的事；serial 是第幾次的結果
 export type BagStep =
   | { readonly kind: "entrance" }
   | { readonly kind: "loadFailure"; readonly serial: number }
   | ItemCardStep
+  | InactiveQuestionStep
+  | OutcomeStep
 
 export type BagStepActions = {
   readonly openPlace: (place: "equipment" | "bag") => void
   readonly retry: () => void
   readonly leave: () => void
   readonly chooseOnCard: (action: ItemCardAction, card: ItemCardStep) => void
+  readonly answerQuestion: (action: "confirm" | "cancel", question: InactiveQuestionStep) => void
+  // 說完了：接著說 next，沒有就收起
+  readonly proceed: (next: BagStep | null) => void
 }
 
 type Props = {
@@ -106,6 +130,18 @@ const dialogueOf = ({ step, character, data, actions }: Props): DialogueBoxProps
         card: <ItemCard item={item} location={location} data={data} />,
       }
     }
+    case "question":
+      return {
+        ...choice(name, inactiveQuestionTalk(step.action), (action) =>
+          actions.answerQuestion(action, step),
+        ),
+        card: <InactiveEquipmentCard equipment={step.equipment} />,
+      }
+    case "outcome":
+      return {
+        ...speech(name, step.speech, step.serial),
+        onAdvance: () => actions.proceed(step.next),
+      }
   }
 }
 

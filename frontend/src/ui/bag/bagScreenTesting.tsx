@@ -141,3 +141,8 @@ export const sectionRows = (title: string) =>
     .map((row) => [...row.children].map((part) => part.textContent))
 export const isStruck = (title: string) => section(title).querySelector("[data-struck]") !== null
 export const cardText = () => card().textContent
+// 沒有小標題的清單卡（會失效的裝備、批次賣出、開箱）每一列的字
+export const cardRows = () =>
+  within(shown("list"))
+    .getAllByRole("listitem")
+    .map((row) => row.textContent)
