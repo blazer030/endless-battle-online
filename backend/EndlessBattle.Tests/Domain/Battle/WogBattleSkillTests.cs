@@ -1166,7 +1166,7 @@ public class WogBattleSkillTests
             {
                 new RoundEvent(1.0, 1),
                 TestAttacks.One(1.0, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 900),
-                new SkillEvent(1.0, CombatSide.Player, "bloodthirst", "嗜血", SkillRole.Support, Level: 5, ManaPointsAfter: 100, Heal: 10),
+                new SkillEvent(1.0, CombatSide.Player, "bloodthirst", "嗜血", SkillRole.Support, Level: 5, ManaPointsAfter: 100, Heal: 10, Triggered: true),
                 TestAttacks.One(1.5, CombatSide.Monster, AttackKind.Physical, hit: false, critical: false, damage: 0, elementMultiplier: 1.0, targetHealthPointsAfter: 510),
                 new RoundEvent(2.0, 2),
                 TestAttacks.One(2.0, CombatSide.Player, AttackKind.Physical, hit: false, critical: false, damage: 0, elementMultiplier: 1.0, targetHealthPointsAfter: 900),
@@ -1757,6 +1757,18 @@ public class WogBattleSkillTests
         var hit = AttacksBy(outcome, CombatSide.Player)[0];
         var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "absorb");
         Assert.Equal((400, 8, 908, hit.AtSeconds), (hit.Damage, absorb.ManaPointsGain, absorb.ManaPointsAfter, absorb.AtSeconds));
+    }
+
+    // 規格 battle-turn-flow「Skills triggered by a hit are reported as triggered」的「A passive that restores SP on a magic hit」：
+    // 緊接在攻擊事件之後，triggered 是 true、沒有觸發種類，回復的 SP 照舊
+    [Fact]
+    public void A_passive_that_restores_SP_on_a_magic_hit()
+    {
+        var outcome = WogBattle.Run(Sorcerer(900, magic: 400), Monster(hp: 100_000), [Absorb()], new ScriptedRandom(0.5));
+
+        var events = outcome.Events.ToList();
+        var absorb = Assert.IsType<SkillEvent>(events[events.IndexOf(AttacksBy(outcome, CombatSide.Player)[0]) + 1]);
+        Assert.Equal(("absorb", true, (SkillTriggerKind?)null, 8), (absorb.SkillId, absorb.Triggered, absorb.TriggerKind, absorb.ManaPointsGain));
     }
 
     // 一下魔法、必定暴擊的攻擊技能（hits 下）

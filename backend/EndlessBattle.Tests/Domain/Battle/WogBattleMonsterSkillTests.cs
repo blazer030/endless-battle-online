@@ -485,6 +485,17 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(FirstAttackBy(outcome, CombatSide.Monster).AtSeconds, cast.AtSeconds);
     }
 
+    // 規格 battle-turn-flow「Skills triggered by a hit are reported as triggered」的「A hit-triggered skill with a chance」
+    [Fact]
+    public void A_hit_triggered_skill_with_a_chance()
+    {
+        var bloodthirst = Timed(SkillTiming.AfterHit, "嗜血", new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0));
+
+        var outcome = RunWithMonsterSkill(bloodthirst, [LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll], monster: Monster(hp: 500));
+
+        Assert.True(outcome.Events.OfType<SkillEvent>().First(cast => cast.SkillName == "嗜血").Triggered);
+    }
+
     // 規格「A hit on the pet triggers the after-hit skill」：怪物打在這回合有動的寵物身上 40 → 命中後技能回復 20
     [Fact]
     public void Run_HitOnThePet_TriggersTheAfterHitSkill()

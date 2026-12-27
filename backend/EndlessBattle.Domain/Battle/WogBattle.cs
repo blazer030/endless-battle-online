@@ -1057,14 +1057,14 @@ public static class WogBattle
 
         // 一招一招施放：每一招判定前取對手目前的樣子（怪物的目標寵物中途倒下後是主角），發動的那一招馬上結算、記事件，才判定下一招
         //（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）。
-        // 出手前與回合結束的每一招各佔一個動作；命中後觸發的技能帶那一下的時間（atSeconds），不佔時間
+        // 出手前與回合結束的每一招各佔一個動作；命中後觸發的技能帶那一下的時間（atSeconds）、記成觸發的，不佔時間
         void CastEach(Fighter caster, Action<Func<SkillCaster.SkillOpponent>, Action<SkillCast>> cast, double? atSeconds = null) =>
             cast(() => SkillOpponentOf(caster), settled =>
             {
                 var applied = Apply(caster, settled);
                 var opponent = OpponentOf(caster);
                 var at = atSeconds ?? Act();
-                Record(SkillEventOf(applied, caster.Side, opponent, at));
+                Record(SkillEventOf(applied, caster.Side, opponent, at) with { Triggered = atSeconds is not null });
                 RestorePet(caster, applied, at);
                 BringPet(caster, applied, at);
                 RecordAmplified(caster, settled, at);
