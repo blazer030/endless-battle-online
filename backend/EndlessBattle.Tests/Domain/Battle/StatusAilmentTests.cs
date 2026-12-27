@@ -63,6 +63,73 @@ public class StatusAilmentTests
         Assert.Equal([true, true, false], StunnedIn(outcome, CombatSide.Monster, 3));
     }
 
+    // 規格 skill-effects「An extension also lengthens the stun its effect has applied」：第 1 回合上 2 回合的暈眩、延長 1 回合、上限 1。
+    // 攻擊技能一下都沒打中時照原回合結束；第 1 回合打中，或延後一回合、第 2 回合才打中，都多暈一回合
+    [Theory]
+    [InlineData(false, null, new[] { true, true, false, false })]
+    [InlineData(true, null, new[] { true, true, true, false })]
+    [InlineData(true, 1, new[] { true, true, true, false })]
+    public void A_stun_is_extended_by_an_attack_skill_hit(bool attacks, int? strikeDelay, bool[] stunned)
+    {
+        var bash = Bash();
+        var attack = bash with { Skill = bash.Skill with { Levels = [bash.Skill.LevelAt(1) with { StrikeDelayRounds = strikeDelay }] } };
+
+        var outcome = WogBattle.Run(Fighter(), Fighter(), [.. attacks ? [attack] : Array.Empty<EquippedSkill>(), Support("roar", 2, LongStun)], new ScriptedRandom(0.3));
+
+        Assert.Equal(stunned, StunnedIn(outcome, CombatSide.Monster, 4));
+    }
+
+    private static readonly StunEffect LongStun = new(100, Rounds: 2) { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, Rounds: 1, Maximum: 1) };
+
+    // 同一條的最小重現：施放者回報哪個效果多了幾回合，被暈的那一方照著延長；超過上限不再加
+    [Fact]
+    public void The_caster_reports_the_rounds_added_to_its_stun()
+    {
+        var (caster, opponent, skill) = StunnedOpponent(opponentResistance: 0);
+        caster.ExpireAtRoundStart();
+        opponent.ExpireAtRoundStart();
+
+        var extended = Assert.Single(caster.AttackSkillHitLanded());
+        opponent.ExtendStun(CombatSide.Player, extended);
+
+        Assert.Equal(new ExtendedStun(skill, Order: 0, Rounds: 1, On: CombatSide.Monster), extended);
+        Assert.Empty(caster.AttackSkillHitLanded());
+        opponent.ExpireAtRoundStart();
+        Assert.True(opponent.IsStunned);
+        opponent.ExpireAtRoundStart();
+        Assert.False(opponent.IsStunned);
+    }
+
+    // 同一條：沒擲中的暈眩沒有東西可以延長；已經結束的不會再暈
+    [Fact]
+    public void A_stun_that_was_not_applied_or_has_ended_is_not_extended()
+    {
+        Assert.Empty(StunnedOpponent(opponentResistance: 100).Caster.AttackSkillHitLanded());
+
+        var (caster, opponent, _) = StunnedOpponent(opponentResistance: 0);
+        opponent.ExpireAtRoundStart();
+        opponent.ExpireAtRoundStart();
+        opponent.ExtendStun(CombatSide.Player, Assert.Single(caster.AttackSkillHitLanded()));
+
+        Assert.False(opponent.IsStunned);
+    }
+
+    // 第 1 回合主角對怪物上了 LongStun
+    private static (SkillCaster Caster, SkillCaster Opponent, EquippedSkill Skill) StunnedOpponent(double opponentResistance)
+    {
+        var skill = Support("roar", 1, LongStun);
+        var caster = new SkillCaster(Fighter(), [skill], Fighter()) { Target = CombatSide.Monster };
+        var opponent = new SkillCaster(Fighter(), [], Fighter());
+        caster.ExpireAtRoundStart();
+        opponent.ExpireAtRoundStart();
+        foreach (var stun in caster.CastBeforeAttack(100, 100, new ScriptedRandom(0.5), 100, opponentResistance: opponentResistance).SelectMany(cast => cast.Stuns))
+        {
+            opponent.Stun(CombatSide.Player, skill, stun);
+        }
+
+        return (caster, opponent, skill);
+    }
+
     private static readonly SkillEffect Poison = new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], 3);
 
     // 情境「Damage over time is all or nothing」的例表：每次 100、3 回合、不疊層。抵抗率 0 時擲 0.99 也過；抵抗率 30% 時擲 70 以下過、跳全額，

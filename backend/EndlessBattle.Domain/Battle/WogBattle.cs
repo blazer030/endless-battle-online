@@ -643,7 +643,7 @@ public static class WogBattle
                 if (landedHit)
                 {
                     progress.Landed(result);
-                    attacker.Caster.AttackSkillHitLanded();
+                    AttackSkillHitLanded(attacker);
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -826,7 +826,7 @@ public static class WogBattle
                 if (hitPart)
                 {
                     progress.Landed(result);
-                    attacker.Caster.AttackSkillHitLanded();
+                    AttackSkillHitLanded(attacker);
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -1096,6 +1096,18 @@ public static class WogBattle
         {
             var opponent = OpponentOf(caster);
             return new(opponent.HealthPoints, opponent.ManaPoints, opponent.Initial.MaxManaPoints, ResistanceOf(opponent, caster), opponent.Initial.MaxHealthPoints);
+        }
+
+        // 攻擊技能的一下打中：施放者持續中的效果延長，其中的暈眩跟著加到對手身上
+        void AttackSkillHitLanded(Fighter attacker)
+        {
+            foreach (var extended in attacker.Caster.AttackSkillHitLanded())
+            {
+                if (extended.On is { } side)
+                {
+                    FighterOf(side).Caster.ExtendStun(attacker.Side, extended);
+                }
+            }
         }
 
         // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間
