@@ -66,7 +66,7 @@ public class PetAlwaysActsTests
         Assert.Equal(rolled.Consumed - 2, kept.Consumed);
     }
 
-    // 暈眩仍先擲：怪物第 1 回合暈寵物 3 回合（機率 100），第 2 回合寵物照樣被暈住、不出手
+    // 規格 skill-effects「Keeping the pet active」：這回合暈眩的寵物照樣跳過。怪物第 1 回合暈寵物 3 回合（機率 100），第 2 回合寵物不出手
     [Fact]
     public void A_stun_still_skips_the_pet()
     {

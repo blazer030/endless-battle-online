@@ -65,6 +65,7 @@ public class DamageOverTimeBoostTests
     [InlineData(0, 0, true, true, 0, 150, true)]
     [InlineData(0, 0, true, false, 0, 100, false)]
     [InlineData(15, 0, true, true, 0, 173, true)]
+    [InlineData(15, 0, false, false, 10, 115, false)]
     [InlineData(15, 0, true, true, 10, 173, true)]
     public void Ticks_are_raised_and_can_be_critical(double percent, double otherPercent, bool critical, bool criticalPasses, int statusResistance, int tick, bool criticalTick)
     {
