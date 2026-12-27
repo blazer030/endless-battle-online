@@ -211,16 +211,13 @@ public static class WogBattle
             }
 
             // 怪物的暈眩延續到這回合、還在寵物身上：先擲它，暈了就不擲活力（規格 pet-combat「A pet on the field acts only when its vigor roll passes」）
-            if (monsterFighter.Caster.Against(CombatSide.Pet).StunChance > 0)
+            if (Stunned(petFighter))
             {
-                if (Stunned(petFighter, monsterFighter))
-                {
-                    Record(new PetIdleEvent(clock, pet.Name, Stunned: true));
-                    return false;
-                }
-
-                petStunRolled = monsterFighter.Caster.StunSources(CombatSide.Pet);
+                Record(new PetIdleEvent(clock, pet.Name, Stunned: true));
+                return false;
             }
+
+            petStunRolled = monsterFighter.Caster.StunSources(CombatSide.Pet);
 
             // 主角的寵物必定行動在生效：不擲活力
             if (playerFighter.Caster.KeepsPetActive() || PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
@@ -558,26 +555,26 @@ public static class WogBattle
         IReadOnlyList<AttackKind> NormalAttackKinds(Fighter attacker) =>
             attacker == playerFighter ? RoundResolver.PlayerKinds(attacker.State) : [RoundResolver.MonsterKind(attacker.State, random)];
 
-        // 出手前擲暈眩：對主角或寵物出手看怪物的；對怪物出手先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
-        bool Stunned(Fighter attacker, Fighter defender)
+        // fighter 這次會不會被暈住，寵物步驟與出手前都問這裡：主角與寵物看怪物的；怪物先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
+        bool Stunned(Fighter fighter)
         {
-            Fighter[] stunners = attacker != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
-            return stunners.Any(stunner => StunChanceOn(stunner, attacker) is var chance and > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, StateOf(stunner, attacker).Spirit)), random));
+            Fighter[] stunners = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            return stunners.Any(stunner => StunChanceOn(stunner, fighter) is var chance and > 0
+                && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(fighter.State.StatusResistance, StateOf(stunner, fighter).Spirit)), random));
         }
 
-        // stunner 對 attacker 的暈眩機率；寵物步驟擲過的那幾招不算
-        double StunChanceOn(Fighter stunner, Fighter attacker) =>
-            attacker == petFighter && petStunRolled.Count > 0
+        // stunner 對 fighter 的暈眩機率；寵物步驟擲過的那幾招不算
+        double StunChanceOn(Fighter stunner, Fighter fighter) =>
+            fighter == petFighter && petStunRolled.Count > 0
                 ? stunner.Caster.StunChanceExcept(CombatSide.Pet, petStunRolled)
-                : ModifiersOf(stunner, attacker).StunChance;
+                : ModifiersOf(stunner, fighter).StunChance;
 
         // 一方對一方的一次出手。普通攻擊：連打時每一份各自的下數，第 n 下只打下數夠的那幾份；攻擊技能有出手清單時改照順序打每一筆（見 skill-strikes），
         // 每下各自擲骰，對手倒下照打完、出手者倒下（被反射）就停。整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         void Attack(Fighter attacker)
         {
             var defender = OpponentOf(attacker);
-            if (Stunned(attacker, defender))
+            if (Stunned(attacker))
             {
                 Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true) { Target = defender.Side });
                 return;
