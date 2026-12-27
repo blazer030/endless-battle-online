@@ -328,11 +328,11 @@ The outcome of an action SHALL be spoken by the character as a talk step with a 
 | sold one item | success `賣出 <name>`, with ` ×N` when N is above 1 | 獲得 N 金錢。 |
 | sold a batch | success `賣出 N 件` | 獲得 N 金錢。 |
 | used an elixir | success `<name> 生效` | `<effect name> ×<multiplier>，持續 N 分鐘。` |
-| used another consumable that is not a box and gains no level | success `使用了 <name>` | the use's result texts joined with `，` and ended with `。`; `嗯，我準備好了。` when the use reports none |
+| used another consumable that is not a box or an egg and gains no level | success `使用了 <name>` | the use's result texts joined with `，` and ended with `。`; `嗯，我準備好了。` when the use reports none |
 | refused with `BAG_FULL` | failure `背包已滿` | 我得先騰出一些位置。 |
 | any other failure | failure with the screen's text for the first reason code it knows, or `連線失敗` when the request did not reach the server or carries no known code | 我等一下再試試看吧。 |
 
-Numbers SHALL have thousands separators. Opening a box and a use that gains a level are spoken as "Opening a box" and the `level-up-popup` capability say.
+Numbers SHALL have thousands separators. Opening a box, hatching an egg and a use that gains a level are spoken as "Opening a box", "Hatching an egg" and the `level-up-popup` capability say.
 
 After a success the screen SHALL show the returned inventory and reload the character, keeping the character it has when that reload fails. Dismissing a success SHALL show the bag page with the same category and scroll position when the action was started there, and the equipment page when it was started from a pick list. Dismissing a failure SHALL show the step the action was sent from — the item card, the sale, the batch sale confirmation or the expansion — with the quantities chosen there kept.
 
@@ -520,6 +520,25 @@ The step SHALL count the boxes of the same item id left in the returned inventor
 | 魔石寶箱 granting A | 2 | A ×1 | 我拿到這些！／剩 2 個，還要開嗎？ | 再開一個, 收好 |
 | 大魔石寶箱 granting A and B | 0 | A ×1, B ×1 | 我拿到這些！ | none |
 | 精鍊寶盒 granting R | 1 | R ×1 | 我拿到這些！／剩 1 個，還要開嗎？ | 再開一個, 收好 |
+
+### Requirement: Hatching an egg
+
+When the player uses a consumable whose kind is `PetEgg` and the use succeeds, the character SHALL speak the success `孵出了 <pet name>` with the line `以後請多指教！`, no options, and a card that shows the hatched pet from the response's `hatchedPet` (see the `region-eggs` capability, "Hatching reports the pet"): the monster's content picture (the monster placeholder when it is missing or fails to load), the pet's name, `Lv N` and its personality's name (積極, 冷酷, 鐵壁 or 危急). The screen SHALL show the returned inventory. Pressing the dialogue box or the background SHALL close the step and show the bag page. A refused hatch is spoken as "Action results" says.
+
+#### Scenario: Hatching shows the pet
+
+- **WHEN** the player presses `使用` on a region egg and the response's `hatchedPet` is 草原狼 of `monster-3`, level 4, personality `Cold`
+- **THEN** the result line reads `孵出了 草原狼`, the line reads `以後請多指教！`, the card shows the picture of `monster-3`, `草原狼`, `Lv 4` and `冷酷`, and there are no options
+
+#### Scenario: A pet without a picture
+
+- **WHEN** the hatched pet's monster has no content picture
+- **THEN** the card shows the monster placeholder with the pet's name, level and personality
+
+#### Scenario: Dismissing the hatch
+
+- **WHEN** the hatch is spoken and the player presses the background
+- **THEN** the bag page is shown with the egg's stack one lower
 
 ## MODIFIED Requirements
 

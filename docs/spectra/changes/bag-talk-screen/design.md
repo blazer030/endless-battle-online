@@ -86,7 +86,7 @@
 
 **Non-Goals:**
 
-- 不動後端、API 與 `bag-actions`、`bag-capacity`、`item-use` 的規格。
+- 後端與 API 只動「使用道具」回應的 `hatchedPet`（見「孵蛋顯示孵到的寵物」）；`bag-actions`、`bag-capacity`、`item-use` 的規格與孵化規則不動。
 - 不改其他頁；其他頁還在用的舊元件不清。
 - 不產新圖；不做實體手機以外的新裝置適配。
 
@@ -157,6 +157,14 @@
 
 **使用者沒看過。** 稿上的升級卡只有「升到 Lv N」、熟練度增加量與有成長的能力。現行升級彈窗還會顯示熟練度等級變化（`等級 Lv x → Lv y`）與「習得奧義」，這是玩家會想知道的事，保留在同一張卡的熟練度下面，有才出現。能力只列有成長的（稿子的決定；彈窗是六格都列、沒成長的變淡）。資料用現有的 `levelUpPopup(report)`，只是畫法不同。其他頁的升級彈窗不動。
 
+### 孵蛋顯示孵到的寵物
+
+**使用者 2026-12-28 的要求**（「開蛋也show 一下開到的寵物好了」）；稿上沒有這張卡，下面的內容是主對話定的，使用者沒看過。
+
+- 現行回應只有 `petName`，畫不出圖。改成 `hatchedPet: { monsterId, name, level, personality } | null`，`petName` 拿掉（只有背包的提示在用）。資料在 Application 從這次建立的寵物取（`ItemUseResult` 帶出來），endpoint 只做對應；OpenAPI 與 `schema.ts` 用產生的。
+- 卡片照開箱卡的樣子：怪物圖（`contentAssets` 的怪物圖，缺圖用怪物佔位圖）放在 `PictureFrame`，旁邊是名字、`Lv N` 與個性（`personalityLabel`）。不列能力值——那是同伴頁的事。
+- 結果行「孵出了 <名字>」、台詞「以後請多指教！」、沒有選項，點一下回背包頁。獸欄滿了仍照一般失敗（`PETS_FULL`）。
+
 ### 補給那一列的清單只列補給品
 
 交接筆記寫「補給品與捕捉器」，但「捕捉器」是板子的示範資料，遊戲內容與 `bag-actions` 都沒有這種道具（補給欄只收 `Supply`）。清單列背包道具類裡 `consumable` 是 `Supply` 的，右邊寫 `×數量`；排序用道具類那一份記憶。
@@ -195,7 +203,7 @@
 - `BagScreen` 對外的 props 不變：`api`、`character`、`onCharacterChange`、`onAdventureSettled`、`onBack`、`storage`。`GameScreen.tsx` 只需要跟著檔名調整引用。
 - `frontend/src/game/` 新增背包的談話資料（純 TypeScript、不 import React）：四個地方與返回的字；每種談話步驟的台詞、結果行、選項；動作結果的 `{ 第一行, 台詞 }`；「換上之後」的列（名稱、變後的值、方向）；升級卡的列。現有的 `itemActions`、`statsWith`、`detailRequirements`、`bonusDifferences`、`comparisonBaseline`、`newlyInactiveEquipment`、`sortItems`、`batchSale` 的函式沿用，簽章要改時測試跟著改。
 - kit 三處的介面寫在 ui-kit 的規格差異裡；現有的 props 與外觀不變。
-- 不改 `frontend/src/api/`、`schema.ts`、後端。
+- 後端只改「使用道具」的回應：`petName` 換成 `hatchedPet`（`monsterId`、`name`、`level`、`personality`）；`backend/openapi/` 與 `frontend/src/api/schema.ts` 重新產生，`frontend/src/api/` 的轉換與 `game/inventory.ts` 的 `ItemUseVo` 跟著改。其他 API 不動。
 
 **失敗時**
 
@@ -206,7 +214,7 @@
 
 **驗收**
 
-- bag-screen、ui-kit、action-feedback、level-up-popup 差異規格的每個 Scenario 與 Example 都有測試；樣式不寫測試。
+- bag-screen、ui-kit、action-feedback、level-up-popup、region-eggs、job-mastery-rewards 差異規格的每個 Scenario 與 Example 都有測試；樣式不寫測試。
 - 現有背包測試的每一條都對到新測試或說明為什麼不用了。
 - `cd frontend && pnpm check` 與 `./scripts/check.sh` exit code 0。
 - 實機在舞台高 624、683、780 走過 tasks 第 8 組列的流程，對照 `bag-talk-shots/`。
@@ -214,7 +222,8 @@
 **範圍**
 
 - 在範圍內：`frontend/src/ui/bag/`、`frontend/src/game/` 的背包相關檔、`frontend/src/ui/kit/` 的三個元件、`GameScreen.tsx` 的引用、背包專用的常數、樣式與圖。
-- 不在範圍內：後端、API、其他頁的畫面與彈窗、其他頁還在用的舊元件、新圖。
+- 在範圍內（後端）：`InventoryService` 的 `ItemUseResult`、`InventoryEndpoints` 與 `Contracts.cs` 的使用道具回應、對應的測試與 OpenAPI。
+- 不在範圍內：其他後端與 API、孵化規則、其他頁的畫面與彈窗、其他頁還在用的舊元件、新圖。
 
 ## Risks / Trade-offs
 
