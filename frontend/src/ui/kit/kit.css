@@ -94,12 +94,17 @@
     animation: kit-hop var(--hop) ease-out;
   }
 
+  .kit-placeholder {
+    animation: kit-breathe var(--pulse) ease-in-out infinite alternate;
+  }
+
   .kit-marker {
     animation: kit-bob var(--marker) ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .kit-marker,
+    .kit-placeholder,
     .kit-hop {
       animation: none;
     }
@@ -137,6 +142,12 @@
   }
   55% {
     transform: scale(1.18);
+  }
+}
+
+@keyframes kit-breathe {
+  to {
+    opacity: 0.45;
   }
 }
 

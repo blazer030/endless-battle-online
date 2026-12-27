@@ -209,7 +209,6 @@ export class SynthesisVo {
 export const MaxHoles = 4
 export const DrillSuccessPercent = 8
 export const MaxRefineStoneLevel = 10
-export const MaxSynthesisAttempts = 99
 
 // 鍛造對象：先列裝備欄（補給欄除外），再列背包裡的裝備
 export const forgeTargets = (inventory: InventoryVo): InventoryItem[] => [

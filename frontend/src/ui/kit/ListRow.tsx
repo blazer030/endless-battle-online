@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from "react"
+import { useId, type CSSProperties, type ReactNode } from "react"
+import { PlaceholderPulseMilliseconds } from "../../motion/timings"
 import { plainButton, sans, serif } from "./classes"
 import { PictureFrame } from "./PictureFrame"
+import "./kit.css"
 
 type Tone = "plain" | "good" | "bad"
 
@@ -119,4 +121,30 @@ export const RowList = ({ label, children }: { label?: string; children: ReactNo
   >
     {children}
   </ul>
+)
+
+const PlaceholderRowCount = 6
+
+// 讀取中的清單：幾列空白；朗讀的「讀取中」由畫面另外放
+export const PlaceholderRows = () => (
+  <div
+    style={{ "--pulse": `${PlaceholderPulseMilliseconds}ms` } as CSSProperties}
+    data-testid="placeholder-rows"
+    aria-hidden
+  >
+    {Array.from({ length: PlaceholderRowCount }, (_, index) => (
+      <div key={index} className="kit-placeholder flex h-[68px] items-center gap-[10px] px-[6px]">
+        <span className="size-[48px] rounded-[5px] bg-secondary-50/10" />
+        <span className="flex flex-col gap-[8px]">
+          <span className="h-[14px] w-[112px] rounded-[3px] bg-secondary-50/10" />
+          <span className="h-[12px] w-[72px] rounded-[3px] bg-secondary-50/10" />
+        </span>
+      </div>
+    ))}
+  </div>
+)
+
+// 整個清單沒有東西時置中的一行
+export const EmptyList = ({ children }: { children: string }) => (
+  <p className={`m-0 py-[26px] text-center ${sans} text-[14px] text-secondary-200`}>{children}</p>
 )

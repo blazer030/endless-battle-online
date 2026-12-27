@@ -13,6 +13,12 @@ import { adjustedStats, type BonusSources, type JobBonus } from "./jobBonus"
 // 有效裝備的判定，同後端 EquipmentBonusCalculator.InactiveReasons 與 EquipmentRules.CanEquip
 export type Wearer = Pick<CharacterVo, "baseStats" | "jobId">
 export type WornEquipment = { readonly slot: EquipmentSlot; readonly item: InventoryItem }
+// 判定用得到的部分：還沒做出來的裝備（配方的成品）也能問
+export type PlaceableItem = Pick<
+  InventoryItem,
+  "category" | "requires" | "jobId" | "bonus" | "refineBonus" | "sockets"
+>
+type PlacedEquipment = { readonly slot: EquipmentSlot; readonly item: PlaceableItem }
 
 // 不合的項目："job" 是職業限制，其他是能力需求
 export type RequirementFailure = "job" | keyof EquipmentRequirement
@@ -41,7 +47,7 @@ const requirementFailures = (
   ]
 }
 
-const sumOf = (equipment: readonly WornEquipment[]) =>
+const sumOf = (equipment: readonly PlacedEquipment[]) =>
   equipment.reduce(
     (total, worn) => combineBonus(total, equipmentContribution(worn.item), 1),
     zeroBonus,
@@ -51,7 +57,7 @@ const sumOf = (equipment: readonly WornEquipment[]) =>
 // 回傳每件失效裝備在被標成失效那一輪不合的項目；補給欄不算
 export const inactiveReasons = (
   wearer: Wearer,
-  equipment: readonly WornEquipment[],
+  equipment: readonly PlacedEquipment[],
   bonuses: BonusSources,
 ): ReadonlyMap<EquipmentSlot, readonly RequirementFailure[]> => {
   const inactive = new Map<EquipmentSlot, readonly RequirementFailure[]>()
@@ -99,10 +105,10 @@ const equipmentSlotOf = (category: ItemCategory): EquipmentSlot | null => {
 }
 
 // 換上後的裝備：把道具放進它的欄位，取代原本那件；非裝備不變
-export const equipmentWith = (
+export const equipmentWith = <T extends PlaceableItem>(
   equipment: readonly WornEquipment[],
-  item: InventoryItem,
-): readonly WornEquipment[] => {
+  item: T,
+): readonly { readonly slot: EquipmentSlot; readonly item: InventoryItem | T }[] => {
   const slot = equipmentSlotOf(item.category)
   if (slot === null) return equipment
   return [...equipment.filter((worn) => worn.slot !== slot), { slot, item }]
@@ -117,7 +123,7 @@ export const equipmentWithout = (
 // 換上這件後它自己不合的項目（同後端 EquipmentRules.CanEquip：放進它的欄位、取代原本那件，再判斷它有沒有效）；
 // 背包、商店顯示需求夠不夠都用這個；非裝備沒有
 export const placedFailures = (
-  item: InventoryItem,
+  item: PlaceableItem,
   wearer: Wearer,
   inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ): readonly RequirementFailure[] => {

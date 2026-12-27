@@ -277,6 +277,8 @@ export const JournalCoverFadeMilliseconds = 200
 
 // 共用元件（ui/kit）：面板出現（淡入＋往上位移）
 export const PanelAppearMilliseconds = 200
+// 清單讀取中的空白列：來回一次呼吸的一半
+export const PlaceholderPulseMilliseconds = 1100
 // 對話框的失敗結果：左右晃一次；整層滑進來（TalkMoveMilliseconds）後才開始
 export const DialogueShakeMilliseconds = 360
 // 再做一次的新結果：結果圖示與卡上的道具圖彈一下

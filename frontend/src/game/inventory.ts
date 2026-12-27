@@ -534,7 +534,7 @@ export const reasonText = (code: string) => knownReasonText(code) ?? errorText(c
 
 const ConnectionFailedText = "連線失敗"
 
-const firstKnownReason = (reasons: readonly string[] | null) =>
+export const firstKnownReason = (reasons: readonly string[] | null) =>
   reasons?.find((code) => knownReasonText(code) !== undefined)
 
 // 失敗彈窗的字（規格 action-feedback）：reasons 為 null 表示沒連到伺服器；只取第一個認得的原因，都不認得也算連線失敗

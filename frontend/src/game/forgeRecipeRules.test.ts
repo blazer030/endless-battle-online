@@ -84,7 +84,9 @@ describe("makeCount", () => {
     expect(makeCount(doubled, makeInventory([ore(9)]), 999_999)).toBe(2)
   })
 
-  it("最多 99 次", () => {
-    expect(makeCount(recipe("a", "Weapon"), makeInventory([ore(99 * 3 + 3)]), 999_999)).toBe(99)
+  it("沒有次數上限；不收錢的不看金錢", () => {
+    const free = recipe("a", "Weapon", { costPerAttempt: 0 })
+
+    expect(makeCount(free, makeInventory([ore(300)]), 0)).toBe(100)
   })
 })

@@ -1,4 +1,4 @@
-import { countInBag, MaxSynthesisAttempts, type RecipeVo } from "./forge"
+import { countInBag, type RecipeVo } from "./forge"
 import { formatNumber } from "./format"
 import type { InventoryVo, ItemCategory } from "./inventory"
 
@@ -54,8 +54,7 @@ export const neededPerAttempt = (recipe: RecipeVo) => {
 // 錢以全部成功估；材料不論成敗都會用掉；只算背包
 export const makeCount = (recipe: RecipeVo, inventory: InventoryVo, money: number) =>
   Math.min(
-    MaxSynthesisAttempts,
-    Math.floor(money / recipe.costPerAttempt),
+    recipe.costPerAttempt > 0 ? Math.floor(money / recipe.costPerAttempt) : Infinity,
     ...Array.from(neededPerAttempt(recipe), ([itemId, quantity]) =>
       Math.floor(countInBag(inventory, itemId) / quantity),
     ),
