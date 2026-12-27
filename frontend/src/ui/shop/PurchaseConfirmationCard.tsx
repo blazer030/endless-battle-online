@@ -1,4 +1,4 @@
-import { bonusDifferences, detailRequirements, type DetailRequirement } from "../../game/bagText"
+import { bonusDifferences, detailRequirements } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import {
   categoryLabel,
@@ -9,6 +9,7 @@ import {
 } from "../../game/inventory"
 import { goodsTags, quantityLimit } from "../../game/shopGoods"
 import { ItemTags } from "../items/ItemTags"
+import { RequirementLines } from "../items/RequirementLines"
 import { CardBlock } from "../kit/CardBlock"
 import { CardHeading } from "../kit/CardHeading"
 import { PictureFrame } from "../kit/PictureFrame"
@@ -23,16 +24,6 @@ type Props = {
   inventory: InventoryVo
   onQuantityChange: (quantity: number) => void
 }
-
-const RequirementLine = ({ label, value, met }: DetailRequirement) => (
-  <div
-    className={`flex items-baseline text-[13px] leading-[1.75] tabular-nums ${met ? "" : "text-error-300"}`}
-    data-unmet={met ? undefined : ""}
-  >
-    <span className="flex-1 whitespace-nowrap">需要{label}</span>
-    <b className="font-bold">{value}</b>
-  </div>
-)
 
 // 購買確認的商品卡：裝備看比較與條件，道具看效果與數量
 export const PurchaseConfirmationCard = ({
@@ -72,9 +63,7 @@ export const PurchaseConfirmationCard = ({
       )}
       {requirements.length > 0 && (
         <CardBlock>
-          {requirements.map((requirement) => (
-            <RequirementLine key={requirement.label} {...requirement} />
-          ))}
+          <RequirementLines requirements={requirements} />
         </CardBlock>
       )}
       {tags.length > 0 && (

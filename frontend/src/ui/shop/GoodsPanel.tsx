@@ -2,10 +2,10 @@ import { categoryLabel, type InventoryItem, type ItemCategory } from "../../game
 import { detailRequirements } from "../../game/bagText"
 import { goodsCategories, goodsOf, priceTooHigh } from "../../game/shop"
 import { goodsTags } from "../../game/shopGoods"
+import { requirementTagsOf } from "../items/requirementTagsOf"
 import { tagsOf } from "../items/tagsOf"
 import { ListRow, PlaceholderRows, RowList } from "../kit/ListRow"
 import { Panel } from "../kit/Panel"
-import { RequirementTag } from "../kit/RequirementTag"
 import { GoodsPicture } from "./GoodsPicture"
 import type { ShopData } from "./ShopkeeperTalk"
 import { Tabs } from "../kit/Tabs"
@@ -39,16 +39,7 @@ const GoodsRow = ({ item, goods: { character, inventory }, onSelect }: RowProps)
       name={item.name}
       price={{ amount: item.price, short: priceTooHigh(item.price, character.money) }}
       tags={tagsOf(goodsTags(item))}
-      requirements={
-        requirements.length > 0 && (
-          <>
-            需要
-            {requirements.map(({ label, value, met }) => (
-              <RequirementTag key={label} name={label} value={value} unmet={!met} />
-            ))}
-          </>
-        )
-      }
+      requirements={requirementTagsOf(requirements)}
       unmet={requirements.some(({ met }) => !met)}
       onSelect={onSelect}
     />
