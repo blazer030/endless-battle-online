@@ -53,6 +53,27 @@ const ActionBar = ({ label, text, reason, onAction }: Action) => {
   )
 }
 
+type FrameProps = Pick<Props, "tall" | "open" | "children"> & { label?: string }
+
+// 黑色半透明的外框，出現與收起時淡入淡出
+export const PanelFrame = ({ label, tall = false, open = true, children }: FrameProps) => (
+  <section
+    className={`absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
+    style={{ "--appear": `${PanelAppearMilliseconds}ms` } as CSSProperties}
+    aria-label={label}
+    inert={!open}
+  >
+    {children}
+  </section>
+)
+
+export const PanelTitle = ({ title, aside }: { title: string; aside?: ReactNode }) => (
+  <div className="flex h-[52px] flex-none items-center justify-between px-[14px]">
+    <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>{title}</h2>
+    {aside !== undefined && <span className={`${sans} text-[13px]`}>{aside}</span>}
+  </div>
+)
+
 export const Panel = ({
   title,
   aside,
@@ -65,18 +86,8 @@ export const Panel = ({
   open = true,
   children,
 }: Props) => (
-  <section
-    className={`absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 transition-[opacity,translate,visibility] duration-(--appear) ease-out starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
-    style={{ "--appear": `${PanelAppearMilliseconds}ms` } as CSSProperties}
-    aria-label={title ?? label}
-    inert={!open}
-  >
-    {title !== undefined && (
-      <div className="flex h-[52px] flex-none items-center justify-between px-[14px]">
-        <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>{title}</h2>
-        {aside !== undefined && <span className={`${sans} text-[13px]`}>{aside}</span>}
-      </div>
-    )}
+  <PanelFrame label={title ?? label} tall={tall} open={open}>
+    {title !== undefined && <PanelTitle title={title} aside={aside} />}
     {header}
     <div
       key={scrollKey}
@@ -86,5 +97,5 @@ export const Panel = ({
       {children}
     </div>
     {action !== undefined && <ActionBar {...action} />}
-  </section>
+  </PanelFrame>
 )
