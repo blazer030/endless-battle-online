@@ -14629,3 +14629,148 @@ tests:
   - frontend/src/ui/info/InfoPage.test.tsx
   - frontend/src/api/infoItemData.test.ts
 -->
+
+---
+### Requirement: An extension also lengthens the stun its effect has applied
+
+When an effect that carries an `extension` is extended (see "Lasting effects can be extended by attack skill hits"), a stun that the same activation of that effect has applied to the opponent and that has not ended SHALL end as many rounds later as the rounds the extension added. A stun that has already ended, or that the roll on application did not apply, SHALL NOT be affected.
+
+#### Scenario: A stun extended by an attack skill hit
+
+- **GIVEN** a skill whose stun effect lasts 2 rounds with an extension of 1 round and a maximum of 1, applied to the opponent from round 1
+- **WHEN** an attack skill of the caster lands a hit in round 2
+- **THEN** the opponent is stunned in rounds 1, 2 and 3 and acts in round 4
+
+#### Scenario: Without a hit the stun ends as written
+
+- **GIVEN** the skill of the previous scenario applied from round 1
+- **WHEN** no attack skill of the caster lands in rounds 1 and 2
+- **THEN** the opponent is stunned in rounds 1 and 2 and acts in round 3
+
+
+<!-- @trace
+source: review-gaps-batch
+updated: 2026-12-27
+code:
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - frontend/src/ui/info/StarSwitch.tsx
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
+tests:
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
+-->
+
+---
+### Requirement: An extension also lengthens the silence its effect has applied
+
+When an effect that carries an `extension` is extended, a silence that the same activation of that effect has applied to the opponent and that has not ended SHALL end as many rounds later as the rounds the extension added, exactly as for a stun (see "An extension also lengthens the stun its effect has applied"). A silence that has already ended, or that the roll on application did not apply, SHALL NOT be affected.
+
+#### Scenario: A silence extended by an attack skill hit
+
+- **GIVEN** a skill whose silence effect lasts 2 rounds with an extension of 1 round and a maximum of 1, applied to the opponent from round 1
+- **WHEN** an attack skill of the caster lands a hit in round 2
+- **THEN** the opponent cannot activate active skills in rounds 1, 2 and 3 and can in round 4
+
+<!-- @trace
+source: review-gaps-batch
+updated: 2026-12-27
+code:
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - frontend/src/ui/info/StarSwitch.tsx
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
+tests:
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
+-->

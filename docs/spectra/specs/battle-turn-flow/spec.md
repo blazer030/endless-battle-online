@@ -1026,3 +1026,72 @@ tests:
   - frontend/src/game/battleLog.test.ts
   - frontend/src/ui/adventure/AdventureScreen.test.tsx
 -->
+
+---
+### Requirement: Reported cooldowns name their skill
+
+Each entry of a round event's `skillCooldowns` SHALL also carry `skillId`, the id of the skill equipped in that slot when the battle was fought.
+
+#### Scenario: The entry names the skill
+
+- **GIVEN** the player's slot 2 holds the skill `skill-7`, whose level has a cooldown of 3, always activating
+- **WHEN** the skill is activated in round 1
+- **THEN** the entry of slot 2 in the round events that list it has `skillId` `skill-7`
+
+<!-- @trace
+source: review-gaps-batch
+updated: 2026-12-27
+code:
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - frontend/src/ui/info/StarSwitch.tsx
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
+tests:
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
+-->

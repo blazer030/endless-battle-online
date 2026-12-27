@@ -55,6 +55,6 @@ Codex 審查的兩項與 EBO-dev 回報的兩項；主 session 查證過程式�
 - [x] 9.7 （Codex 第二輪）搜尋中的星數要跟著瀏覽器的上一頁還原：搜尋中選 2 星、開一隻怪、明細改 5 星、按瀏覽器上一頁，清單要回到 2 星（`InfoPage`／`MonsterSection` 的 `searchStars` 不屬於任何一筆歷史紀錄）；明確關掉明細時仍保留改過的星數。補元件測試
 - [x] 9.8 （Codex 第二輪）`tools/content-sheet`：匯出時有空物件標記欄的表，匯入時少了那一欄要報缺欄，不能默默把空物件丟掉；補測試
 - [x] 9.9 [after: 9.8] `./scripts/check.sh` exit code 0
-- [ ] 9.11 規格 info-page「Monster list of the information page」的情境 Searching finds a monster that stops at a lower star level（使用者 2026-12-27：「1~2星吧」）：怪物最高星數比選的低時標記寫 `<最低>～<最高> 星`（相同時 `<n> 星`），最低星數比選的高時維持 `<n> 星起`；卡片與點開的星數照舊用最低星數。`infoMonsterPage` 與元件測試各補一條，`pnpm check` 通過
+- [x] 9.11 規格 info-page「Monster list of the information page」的情境 Searching finds a monster that stops at a lower star level（使用者 2026-12-27：「1~2星吧」）：怪物最高星數比選的低時標記寫 `<最低>～<最高> 星`（相同時 `<n> 星`），最低星數比選的高時維持 `<n> 星起`；卡片與點開的星數照舊用最低星數。`infoMonsterPage` 與元件測試各補一條，`pnpm check` 通過
 
 取消的項目：原 9.10（怪物分頁篩選面板固定在上方）——使用者 2026-12-27：「算了 不用 fix 好了，發現在怪物那邊也是可以切換」，規格那一條一併拿掉。

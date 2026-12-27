@@ -12,7 +12,7 @@ The game frontend SHALL serve the information page at every path that starts wit
 
 For the job section: `/info/jobs` is the job list, `/info/jobs?view=growth` the job list showing growth, and `/info/jobs/<job id>` the job list with that job's detail open (keeping `?view=growth` when the list shows growth). A job id the list does not contain SHALL be replaced by `/info/jobs`.
 
-For the monster section: `/info/monsters` is the monster list, `?area=<area id>` selects the area and `?stars=<1 to 5>` the star level, and `/info/monsters/<monster id>` is the list with that monster's detail open, keeping both parameters. The first area and star level 1 are the defaults and SHALL NOT be written in the address. An `area` or `stars` value the data does not contain SHALL be replaced by its default, and a monster id the data does not contain SHALL be replaced by `/info/monsters` with the parameters kept. When a monster's address is opened without `area`, the list SHALL show the monster's own area and the address SHALL be completed with it. The search text SHALL NOT be part of the address.
+For the monster section: `/info/monsters` is the monster list, `?area=<area id>` selects the area and `?stars=<star level>` the star level, and `/info/monsters/<monster id>` is the list with that monster's detail open, keeping both parameters. The first area and star level 1 are the defaults. Star level 1 SHALL NOT be written in the address; the first area SHALL NOT be written in the address of the list and SHALL be written, like any other area, while a monster's detail is open. An `area` value the data does not contain, and a `stars` value that is not a star level of the selected area, SHALL be replaced by its default, and a monster id the data does not contain SHALL be replaced by `/info/monsters` with the parameters kept. When a monster's address is opened without `area`, the list SHALL show the monster's own area and the address SHALL be completed with it. The search text SHALL NOT be part of the address.
 
 `/info`, `/info/` and any path under `/info` that no section of this capability defines SHALL be replaced by `/info/jobs`. Every replacement above, and changing the area or the star level, SHALL NOT add a history entry. Moving between views SHALL change the address without reloading the document; reloading or opening an address directly SHALL show the same view; changing section, opening a detail, and moving from one detail to another, SHALL each add a history entry, so the browser's back button returns to the previous view.
 
@@ -60,7 +60,7 @@ For the monster section: `/info/monsters` is the monster list, `?area=<area id>`
 | `/info/monsters?area=magic&stars=5` | `/info/monsters?area=magic&stars=5` | monsters of `magic` at star level 5 |
 | `/info/monsters?area=nowhere&stars=9` | `/info/monsters` | monsters of `central` at star level 1 |
 | `/info/monsters/monster-2` | `/info/monsters/monster-2?area=magic` | monsters of `magic` with the detail of `monster-2` open |
-| `/info/monsters/monster-1?stars=3` | `/info/monsters/monster-1?stars=3` | monsters of `central` at star level 3 with the detail of `monster-1` open |
+| `/info/monsters/monster-1?stars=3` | `/info/monsters/monster-1?area=central&stars=3` | monsters of `central` at star level 3 with the detail of `monster-1` open |
 | `/info/monsters/monster-999?stars=3` | `/info/monsters?stars=3` | monsters of `central` at star level 3, no detail |
 
 #### Scenario: Changing the star level does not add history
@@ -70,58 +70,80 @@ For the monster section: `/info/monsters` is the monster list, `?area=<area id>`
 - **THEN** the job list is shown
 
 
+
+
+
 <!-- @trace
-source: info-page-monsters
+source: review-gaps-batch
 updated: 2026-12-27
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/InfoHeader.tsx
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoWindow.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - frontend/src/ui/info/SectionList.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/client.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/JobDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/InfoTag.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
   - frontend/src/ui/info/StarSwitch.tsx
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
   - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
 tests:
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/game/infoPath.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
+
+---
+
+#### Scenario: A detail opened from a search keeps the list's area
+
+- **GIVEN** monster data whose first area is `central`, with `monster-2` in the area `magic`
+- **WHEN** the visitor, on `/info/monsters`, searches a name, opens the detail of `monster-2` from the results and reloads the page
+- **THEN** the address is `/info/monsters/monster-2?area=central` before and after the reload, and the list under the detail shows the places of `central`
+
+#### Scenario: A star level the area does not have
+
+- **GIVEN** monster data whose area `central` has 2 star levels
+- **WHEN** `/info/monsters?stars=4` is opened
+- **THEN** the address shown is `/info/monsters` and the list is at star level 1
 
 ---
 ### Requirement: The information page has one header and responsive width
@@ -1259,11 +1281,11 @@ tests:
 ---
 ### Requirement: Monster list of the information page
 
-The monster section SHALL show a filter panel and, under it, one block per place. The filter panel SHALL have the title 怪物, a search field with the placeholder 怪物名稱 and, once it holds text, a button that clears it; one choice per public area; and the star levels 1 to 5 under the label 星數. The data comes from `GET /api/public/info/monsters` (capability `public-game-data`).
+The monster section SHALL show a filter panel and, under it, one block per place. The filter panel SHALL have the title 怪物, a search field with the placeholder 怪物名稱 and, once it holds text, a button that clears it; one choice per public area; and, under the label 星數, the star levels of the selected area, from 1 to the number of star levels that area has; with search text, from 1 to the largest number among the public areas. The data comes from `GET /api/public/info/monsters` (capability `public-game-data`).
 
 Without search text the list SHALL show the places of the selected area, in the data's order. With search text it SHALL show, from every area, the monsters whose name contains the text, still grouped by place, with no area marked as selected; selecting an area SHALL clear the search text. A place with no monster to show SHALL be left out. When nothing matches, the list SHALL be replaced by a panel reading 沒有「<text>」.
 
-Each place block SHALL have a heading over the place's battle background with the place's name, its level range at the selected star level written as `Lv <minimum>～<maximum>`, and its sub-place names joined by 、. Under the heading SHALL be one card per monster met there: the monster's picture, its name, its level range at the selected star level followed by its element as `<element name>屬性`, and the mark 稀有 when its rarity is rare. A range whose two ends are equal SHALL be written as the one number. A monster or place without a picture SHALL show the placeholder of that kind. Selecting a card SHALL open that monster's detail. At 768 pixels or more the cards SHALL fill each row with as many as fit; below 768 there SHALL be two to a row.
+Each place block SHALL have a heading over the place's battle background with the place's name, its level range at the selected star level written as `Lv <minimum>～<maximum>`, and its sub-place names joined by 、. Under the heading SHALL be one card per monster met there at the selected star level (a monster whose data has no entry for that star level is not met there at it). With search text, a monster whose name matches SHALL be listed even when it is not met at the selected star level: its card SHALL then show its level range at the lowest star level it is met at and a mark beside the 稀有 mark's place — `<lowest> 星起` when its lowest star level is above the selected one, and `<lowest>～<highest> 星` (`<lowest> 星` when both are equal) when its highest star level is below the selected one — and selecting it SHALL open its detail at that star level. Each card shows: the monster's picture, its name, its level range at the selected star level followed by its element as `<element name>屬性`, and the mark 稀有 when its rarity is rare. A range whose two ends are equal SHALL be written as the one number. A monster or place without a picture SHALL show the placeholder of that kind. Selecting a card SHALL open that monster's detail. At 768 pixels or more the cards SHALL fill each row with as many as fit; below 768 there SHALL be two to a row.
 
 While the data is loading the section SHALL show 讀取中; when the request fails it SHALL show 讀取失敗 with a 重試 button that requests it again.
 
@@ -1328,58 +1350,98 @@ While the data is loading the section SHALL show 讀取中; when the request fai
 - **THEN** 讀取失敗 and a 重試 button are shown, and selecting 重試 requests the data again
 
 
+
+
+
 <!-- @trace
-source: info-page-monsters
+source: review-gaps-batch
 updated: 2026-12-27
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/InfoHeader.tsx
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoWindow.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - frontend/src/ui/info/SectionList.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/client.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/JobDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/InfoTag.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
   - frontend/src/ui/info/StarSwitch.tsx
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
   - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
 tests:
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/game/infoPath.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
+
+---
+
+#### Scenario: An area with fewer than five star levels
+
+- **GIVEN** monster data whose only area has 2 star levels
+- **WHEN** the monster section is opened
+- **THEN** the list is shown and the star levels offered are 1 and 2
+
+#### Scenario: A monster met only from a higher star level
+
+- **GIVEN** a place with the monsters 史萊姆, whose data has the star levels 1 to 5, and 暗影獵手, whose data has the star levels 3 to 5
+- **WHEN** the list is shown at star level 2 and then at star level 3
+- **THEN** the place's block has only 史萊姆 at star level 2 and both monsters at star level 3
+
+#### Scenario: Searching finds a monster of a higher star level
+
+- **GIVEN** the list at star level 1 and a monster 暗影獵手 whose data has the star levels 3 to 5, with levels 30 to 32 at star level 3
+- **WHEN** the visitor searches 暗影
+- **THEN** the card of 暗影獵手 is listed with `Lv 30～32` and the mark `3 星起`, and selecting it opens its detail at star level 3
+
+#### Scenario: Searching finds a monster that stops at a lower star level
+
+- **GIVEN** the list at star level 5 and a monster 草原鼠 whose data has the star levels 1 and 2, with levels 1 to 3 at star level 1
+- **WHEN** the visitor searches 草原
+- **THEN** the card of 草原鼠 is listed with `Lv 1～3` and the mark `1～2 星`, and selecting it opens its detail at star level 1
+
+#### Scenario: A place with nothing to meet at the star level
+
+- **GIVEN** a place whose only monster has the star levels 3 to 5
+- **WHEN** the list is shown at star level 1
+- **THEN** the place's block is left out
 
 ---
 ### Requirement: Monster detail window of the information page
@@ -1390,7 +1452,7 @@ Below it the detail SHALL show:
 
 - the monster's name, its element as `<element name>屬性`, the mark 稀有 when its rarity is rare, and where it is met: the place's name, followed by a full-width space and its sub-place names joined by 、 when the monster's `subPlaces` is not empty;
 - 技能: one entry per skill with its name, `發動率 <rate>%` and the texts of its effect rows at the selected star level, or 沒有技能 when the monster has none;
-- 能力: the level range at the selected star level as `Lv <minimum>～<maximum>`, a choice of the star levels 1 to 5 under the label 星數 that is the same selection as the list's, and the values HP, SP, 物理傷害, 魔法傷害, 物理護甲, 魔法護甲, 力量, 智力, 敏捷, 精神, 經驗 and 金錢, each written as `<minimum>～<maximum>` with thousands separators, or as the one number when both are equal;
+- 能力: the level range at the selected star level as `Lv <minimum>～<maximum>`, a choice of the star levels the monster's data has under the label 星數 that is the same selection as the list's, and the values HP, SP, 物理傷害, 魔法傷害, 物理護甲, 魔法護甲, 力量, 智力, 敏捷, 精神, 經驗 and 金錢, each written as `<minimum>～<maximum>` with thousands separators, or as the one number when both are equal;
 - 掉落: the monster's own drops and its place's drops in one list ordered from the highest chance to the lowest (among equal chances the monster's own first, then content order), each with the item's picture, its name and its chance. A drop limited to monster levels that the selected star level's range does not touch SHALL be left out.
 
 A chance SHALL be 100 divided by the drop's denominator, written as a percentage: at 1% or more with one decimal and a trailing `.0` removed, below 1% with two significant digits.
@@ -1399,7 +1461,7 @@ A chance SHALL be 100 divided by the drop's denominator, written as a percentage
 
 - **GIVEN** the monster list at star level 2
 - **WHEN** the visitor selects the card of 史萊姆王, whose id is `monster-7`
-- **THEN** the detail of 史萊姆王 is open, the address is `/info/monsters/monster-7?stars=2`, and the list under it has not moved
+- **THEN** the detail of 史萊姆王 is open, the address is `/info/monsters/monster-7?area=<the first area>&stars=2` (史萊姆王 is met in the first area), and the list under it has not moved
 
 #### Scenario: Closing returns to the list
 
@@ -1461,63 +1523,85 @@ A chance SHALL be 100 divided by the drop's denominator, written as a percentage
 - **WHEN** a monster's detail is shown at a width of 390 pixels
 - **THEN** it fills the page under a title bar reading 怪物 with ‹ or ✕ controls, and the document does not scroll sideways
 
+
+
+
 <!-- @trace
-source: info-page-monsters
+source: review-gaps-batch
 updated: 2026-12-27
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/InfoHeader.tsx
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoWindow.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - frontend/src/ui/info/SectionList.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/client.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/JobDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/InfoTag.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
   - frontend/src/ui/info/StarSwitch.tsx
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
   - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
 tests:
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/game/infoPath.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
+
+---
+
+#### Scenario: Opening a monster that is not met at the selected star level
+
+- **GIVEN** the list at star level 1 and a monster whose data has the star levels 3 to 5
+- **WHEN** the monster's detail is opened from a link of another detail or by its address
+- **THEN** the selected star level becomes 3, the detail offers the star levels 3, 4 and 5, and the address carries `stars=3`
+
+#### Scenario: A place drop limited by monster level
+
+- **GIVEN** a monster at levels 3 to 4 at star level 1 and 15 to 16 at star level 2, whose place lists a drop of 戊 limited to monster levels 10 and above
+- **WHEN** the detail is shown at star level 1 and then at star level 2
+- **THEN** 戊 is not listed at star level 1 and is listed at star level 2
 
 ---
 ### Requirement: Item addresses of the information page
 
-The item section SHALL be addressed like the other sections: `/info/items` is the item list, `?category=<category>` selects the category and `?source=<shop, drop, recipe or honour>` the way of obtaining, and `/info/items/<item id>` is the list with that item's detail open, keeping both parameters. The categories are written `weapon`, `head`, `body`, `hand`, `foot`, `accessory`, `consumable`, `stone`, `refine-stone`, `material`, `medal` and `key`. The category `weapon` and no source filter are the defaults and SHALL NOT be written in the address. A `category` or `source` value that is not one of these SHALL be replaced by its default, and an item id the data does not contain SHALL be replaced by `/info/items` with the parameters kept. When an item's address is opened without `category`, the list SHALL show the item's own category and the address SHALL be completed with it. These replacements and changing the category or the source SHALL NOT add a history entry. The search text and the number of items shown SHALL NOT be part of the address.
+The item section SHALL be addressed like the other sections: `/info/items` is the item list, `?category=<category>` selects the category and `?source=<shop, drop, recipe or honour>` the way of obtaining, and `/info/items/<item id>` is the list with that item's detail open, keeping both parameters. The categories are written `weapon`, `head`, `body`, `hand`, `foot`, `accessory`, `consumable`, `stone`, `refine-stone`, `material`, `medal` and `key`. The category `weapon` and no source filter are the defaults. No source filter SHALL NOT be written in the address; the category `weapon` SHALL NOT be written in the address of the list and SHALL be written, like any other category, while an item's detail is open. A `category` or `source` value that is not one of these SHALL be replaced by its default, and an item id the data does not contain SHALL be replaced by `/info/items` with the parameters kept. When an item's address is opened without `category`, the list SHALL show the item's own category and the address SHALL be completed with it. These replacements and changing the category or the source SHALL NOT add a history entry. The search text and the number of items shown SHALL NOT be part of the address.
 
 #### Scenario: Item addresses
 
@@ -1537,80 +1621,74 @@ The item section SHALL be addressed like the other sections: `/info/items` is th
 | `/info/items/item-999?source=shop` | `/info/items?source=shop` | weapons the shop sells, no detail |
 
 
+
+
+
 <!-- @trace
-source: info-page-items
+source: review-gaps-batch
 updated: 2026-12-27
 code:
-  - frontend/src/ui/info/SkillEntry.tsx
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/ItemDetail.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/ui/info/classes.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/ui/info/ItemSection.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/infoItemData.ts
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/api/infoMonsterData.ts
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/JobDetail.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - frontend/src/ui/info/SectionStatus.tsx
-  - frontend/src/ui/info/ItemTags.tsx
-  - frontend/src/ui/info/DetailRow.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoTag.tsx
-  - scripts/smoke-compose.sh
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/DetailWindow.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
   - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/nginx.conf
-  - frontend/src/ui/info/InfoHeader.tsx
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
   - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - backend/EndlessBattle.Application/World/InfoGuideService.cs
-  - frontend/src/ui/info/InfoWindow.tsx
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/info/SectionList.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
 tests:
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
   - frontend/src/game/infoPath.test.ts
   - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/api/infoMonsterData.test.ts
   - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
+
+---
+
+#### Scenario: A detail opened from a search keeps the list's category
+
+- **GIVEN** item data with the weapon `item-1` and the material `item-2`
+- **WHEN** the visitor, on `/info/items`, searches a name, opens the detail of `item-2` from the results and reloads the page
+- **THEN** the address is `/info/items/item-2?category=weapon` before and after the reload, and the list under the detail shows the weapons
 
 ---
 ### Requirement: Item list of the information page
@@ -1926,19 +2004,21 @@ tests:
 
 Inside a detail, selecting an item row — a material, a cost item, a box or an item made from this one — SHALL show that item's detail, and selecting a monster row SHALL show that monster's detail. In the monster detail each drop SHALL be such an item row whenever the item is in the item data. Moving this way SHALL replace only the window's content, add a history entry with the new detail's address, and show a ‹ control that returns to the previous detail; the list under the window SHALL NOT change or scroll, and the header SHALL keep marking the section of that list. Closing the window SHALL return to the address of the list under it. Selecting a place row under 地點掉落 SHALL close the window and show the monster section with that place's area selected.
 
+The address of a detail reached through such a link SHALL carry `category` or `area` like any other detail address: a detail of the section whose list is under the window carries that list's category or area, and a detail of the other section carries the item's own category or the monster's own area, which is what opening that address directly shows.
+
 Opening or reloading a detail's address SHALL show the list of the section the address belongs to under the window. The data of another section that a detail needs SHALL be requested when the detail is shown, once; until it has arrived, or when the request fails, rows that depend on it SHALL be shown as plain rows that cannot be selected.
 
 #### Scenario: Following a recipe
 
 - **GIVEN** the item list with the detail of 鐵劍 open, whose recipe uses 鐵礦
 - **WHEN** the visitor selects the row 鐵礦 and then ‹
-- **THEN** the window first shows the detail of 鐵礦 with the address `/info/items/<id of 鐵礦>` and a ‹ control, then the detail of 鐵劍 again, and the list under the window has not moved
+- **THEN** the window first shows the detail of 鐵礦 with the address `/info/items/<id of 鐵礦>?category=<the category of the list under the window>` and a ‹ control, then the detail of 鐵劍 again, and the list under the window has not moved
 
 #### Scenario: From an item to a monster and back to the list
 
 - **GIVEN** the list of materials with the detail of 獸皮 open, which 史萊姆 drops
 - **WHEN** the visitor selects the row 史萊姆 and then ✕
-- **THEN** the window first shows the detail of 史萊姆 with the address `/info/monsters/<id of 史萊姆>` while the tab 道具 stays marked and the materials stay under the window, and then the window is closed with the address `/info/items?category=material`
+- **THEN** the window first shows the detail of 史萊姆 with the address `/info/monsters/<id of 史萊姆>?area=<the area of 史萊姆>` while the tab 道具 stays marked and the materials stay under the window, and then the window is closed with the address `/info/items?category=material`
 
 #### Scenario: From a monster's drop to the item
 
@@ -1970,79 +2050,65 @@ Opening or reloading a detail's address SHALL show the list of the section the a
 - **WHEN** the document is reloaded
 - **THEN** the detail of 史萊姆 is open over the monster list and the tab 怪物 is marked
 
+
+
+
 <!-- @trace
-source: info-page-items
+source: review-gaps-batch
 updated: 2026-12-27
 code:
-  - frontend/src/ui/info/SkillEntry.tsx
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/ItemDetail.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/ui/info/classes.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/ui/info/ItemSection.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/infoItemData.ts
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/api/infoMonsterData.ts
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/JobDetail.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - frontend/src/ui/info/SectionStatus.tsx
-  - frontend/src/ui/info/ItemTags.tsx
-  - frontend/src/ui/info/DetailRow.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoTag.tsx
-  - scripts/smoke-compose.sh
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/DetailWindow.tsx
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
   - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/nginx.conf
-  - frontend/src/ui/info/InfoHeader.tsx
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
   - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - backend/EndlessBattle.Application/World/InfoGuideService.cs
-  - frontend/src/ui/info/InfoWindow.tsx
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/info/SectionList.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
 tests:
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
   - frontend/src/game/infoPath.test.ts
   - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/api/infoMonsterData.test.ts
   - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
 
 ---
@@ -2213,4 +2279,73 @@ tests:
   - frontend/src/ui/info/ItemSection.test.tsx
   - frontend/src/game/infoGuidePage.test.ts
   - frontend/src/ui/useAdventureLoop.test.tsx
+-->
+
+---
+### Requirement: A recipe of the item detail names the mission it needs
+
+In the item detail window, a recipe whose data has a `requiredMissionTitle` SHALL show, under its materials, the line `需先完成任務「<title>」`. A recipe without one SHALL NOT show the line.
+
+#### Scenario: A recipe that needs a mission
+
+- **GIVEN** an item with two recipes, the first with `requiredMissionTitle` 鐵匠的請託 and the second with none
+- **WHEN** the item's detail is shown
+- **THEN** the first recipe shows `需先完成任務「鐵匠的請託」` under its materials and the second shows no such line
+
+<!-- @trace
+source: review-gaps-batch
+updated: 2026-12-27
+code:
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - frontend/src/ui/info/StarSwitch.tsx
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - docs/art/prompts/demo/MagicStones.md
+  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - tools/content-sheet/src/tables.ts
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - CLAUDE.md
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/infoItemData.ts
+tests:
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoMonsterPage.test.ts
 -->
