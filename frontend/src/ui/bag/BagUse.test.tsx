@@ -1,12 +1,14 @@
 import { screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import monsterPlaceholder from "../../assets/placeholders/monsters.svg"
 import { ApiError } from "../../api/client"
-import { RangeSeparator, type InventoryItem } from "../../game/inventory"
-import { makeItem, makeLevelUpReport, makeObtainedItem } from "../../test/fixtures"
+import { RangeSeparator, type HatchedPet, type InventoryItem } from "../../game/inventory"
+import { makeHatchedPet, makeItem, makeLevelUpReport, makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
 import type { BagScreenApi } from "./BagTalkScreen"
 import {
   cardText,
+  cell,
   cellNames,
   chooseCategory,
   click,
@@ -212,6 +214,112 @@ describe("開箱", () => {
     await pressBackground()
     expect(isSpeaking()).toBe(false)
     expect(pages()).toEqual(["背包"])
+  })
+})
+
+// 規格「Hatching an egg」
+describe("孵蛋", () => {
+  const eggs = (quantity: number) =>
+    makeItem({
+      inventoryId: 61,
+      itemId: "egg",
+      name: "中央平原的蛋",
+      category: "Consumable",
+      consumable: "PetEgg",
+      eggPlaceName: "中央平原",
+      quantity,
+    })
+  const hatched = (left: number, pet: Partial<HatchedPet> = {}) =>
+    usedResult(bagWith(left > 0 ? [eggs(left)] : []), { hatchedPet: makeHatchedPet(pet) })
+  const wolf = { monsterId: "monster-4", name: "草原狼", level: 4, personality: "Cold" } as const
+
+  test("孵出來的寵物站在中間，還有蛋時可以接著孵", async () => {
+    const { api } = await use(eggs(3), vi.fn().mockResolvedValue(hatched(2)))
+
+    expect(api.useItem).toHaveBeenCalledExactlyOnceWith(61)
+    expect(spoken()).toEqual({
+      name: "收尾者",
+      result: "孵出了 香茅史萊姆",
+      kind: "success",
+      line: "以後請多指教！／蛋還有 2 顆，要接著孵嗎？",
+      alert: false,
+    })
+    expect(gained()).toEqual([
+      {
+        picture: "monsters/monster-3",
+        name: "香茅史萊姆",
+        tags: ["Lv 2", "積極　物理傷害+10%"],
+      },
+    ])
+    expect(portrait()).not.toBeVisible()
+    expect(options()).toEqual(["再孵一個", "收好"])
+  })
+
+  test.each([
+    ["Common", "香茅史萊姆"],
+    ["Uncommon", "香茅史萊姆"],
+    ["Rare", "香茅史萊姆稀有"],
+    ["Legendary", "香茅史萊姆稀有"],
+  ] as const)("%s 的名牌", async (rarity, name) => {
+    await use(eggs(1), vi.fn().mockResolvedValue(hatched(0, { rarity })))
+
+    expect(gained()[0]?.name).toBe(name)
+  })
+
+  test("最後一顆：沒有選項，點背景回背包頁", async () => {
+    await use(eggs(1), vi.fn().mockResolvedValue(hatched(0)))
+    expect(spoken().line).toBe("以後請多指教！")
+    expect(options()).toEqual([])
+    await pressBackground()
+
+    expect(isSpeaking()).toBe(false)
+    expect(pages()).toEqual(["背包"])
+    expect(cellNames()).toEqual(["擴充道具欄"])
+  })
+
+  test("再孵一個只顯示新的那隻；收好關掉", async () => {
+    const { api } = await use(
+      eggs(3),
+      vi.fn().mockResolvedValueOnce(hatched(2)).mockResolvedValueOnce(hatched(1, wolf)),
+    )
+    await click("再孵一個")
+
+    expect(api.useItem).toHaveBeenCalledTimes(2)
+    expect(gained()).toEqual([
+      { picture: "monsters/monster-4", name: "草原狼", tags: ["Lv 4", "冷酷　魔法傷害+10%"] },
+    ])
+    expect(spoken().line).toBe("以後請多指教！／蛋還有 1 顆，要接著孵嗎？")
+
+    await click("收好")
+    expect(isSpeaking()).toBe(false)
+    expect(pages()).toEqual(["背包"])
+  })
+
+  test("孵到一半獸欄滿了：寵物收掉、說失敗，點掉回背包頁", async () => {
+    await use(
+      eggs(3),
+      vi
+        .fn()
+        .mockResolvedValueOnce(hatched(2))
+        .mockRejectedValueOnce(new ApiError(409, ["PETS_FULL"])),
+    )
+    await click("再孵一個")
+
+    expect(spoken()).toMatchObject({ result: "獸欄已滿，放不下新的寵物了", kind: "failure" })
+    expect(gained()).toEqual([])
+    await pressBackground()
+    expect(isSpeaking()).toBe(false)
+    expect(pages()).toEqual(["背包"])
+    expect(cell("中央平原的蛋")).toHaveTextContent("×2")
+  })
+
+  test("怪物沒有圖就用怪物佔位圖", async () => {
+    await use(eggs(1), vi.fn().mockResolvedValue(hatched(0, { monsterId: "no-such-monster" })))
+
+    expect(shown("list", "得到的東西").querySelector("img")?.getAttribute("src")).toBe(
+      monsterPlaceholder,
+    )
+    expect(gained()[0]).toMatchObject({ name: "香茅史萊姆", tags: ["Lv 2", "積極　物理傷害+10%"] })
   })
 })
 

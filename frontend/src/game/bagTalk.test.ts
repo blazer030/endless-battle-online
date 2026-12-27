@@ -8,6 +8,7 @@ import {
   boxTalk,
   entranceTalk,
   expansionTalk,
+  hatchTalk,
   inactiveQuestionTalk,
   itemCardTalk,
   levelUpTalk,
@@ -364,6 +365,19 @@ test("開箱：還有同一種時可以再開", () => {
     line: "我拿到這些！",
     options: [],
   })
+})
+
+test("孵蛋：還有同一種蛋時可以再孵", () => {
+  const more = hatchTalk("香茅史萊姆", 2)
+  expect(more).toMatchObject({
+    line: "以後請多指教！\n蛋還有 2 顆，要接著孵嗎？",
+    result: { kind: "success", text: "孵出了 香茅史萊姆" },
+  })
+  expect(optionTexts(more)).toEqual([
+    ["再孵一個", "primary"],
+    ["收好", "secondary"],
+  ])
+  expect(hatchTalk("香茅史萊姆", 0)).toMatchObject({ line: "以後請多指教！", options: [] })
 })
 
 // 規格 level-up-popup「Level-up popup after an item gives levels」

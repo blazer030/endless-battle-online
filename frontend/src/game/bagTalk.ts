@@ -279,25 +279,34 @@ export const expansionTalk = ({
 }
 
 // left：背包裡還剩幾個同一種箱子；沒有了就沒有選項
-export const boxTalk = (
-  name: string,
-  { obtained, left }: { obtained: number; left: number },
+// 拿到東西之後：還有同一種就問要不要再來一個
+const gainedTalk = (
+  result: string,
+  line: string,
+  left: number,
+  { ask, again }: { ask: string; again: string },
 ): Talk<"again" | "close"> => ({
-  ...success(
-    `打開了 ${name}`,
-    [
-      obtained > 1 ? "我拿到這些！" : "我拿到這個！",
-      ...(left > 0 ? [`剩 ${formatNumber(left)} 個，還要開嗎？`] : []),
-    ].join("\n"),
-  ),
+  ...success(result, left > 0 ? `${line}\n${ask}` : line),
   options:
     left > 0
       ? [
-          { action: "again", label: "再開一個", kind: "primary" },
+          { action: "again", label: again, kind: "primary" },
           { action: "close", label: "收好", kind: "secondary" },
         ]
       : [],
 })
+
+export const boxTalk = (name: string, { obtained, left }: { obtained: number; left: number }) =>
+  gainedTalk(`打開了 ${name}`, obtained > 1 ? "我拿到這些！" : "我拿到這個！", left, {
+    ask: `剩 ${formatNumber(left)} 個，還要開嗎？`,
+    again: "再開一個",
+  })
+
+export const hatchTalk = (petName: string, left: number) =>
+  gainedTalk(`孵出了 ${petName}`, "以後請多指教！", left, {
+    ask: `蛋還有 ${formatNumber(left)} 顆，要接著孵嗎？`,
+    again: "再孵一個",
+  })
 
 export const levelUpTalk = ({ levelAfter }: Pick<LevelUpReport, "levelAfter">) =>
   success(`升到 Lv ${formatNumber(levelAfter)}`, "我又變強了！")

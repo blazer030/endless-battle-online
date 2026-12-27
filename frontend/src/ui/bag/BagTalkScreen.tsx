@@ -254,10 +254,14 @@ export const BagTalkScreen = ({
       return used
     }, retry)
     if (result === null) return
-    const { obtained, levelUp } = result
+    const { obtained, hatchedPet, levelUp } = result
+    const { count: left, next } = sameItemLeft(result.inventory, item)
     if (isBox(item)) {
-      const { count: left, next } = sameItemLeft(result.inventory, item)
       setStep({ kind: "box", box: item, obtained, left, next, serial: nextSerial() })
+      return
+    }
+    if (hatchedPet !== null) {
+      setStep({ kind: "hatch", pet: hatchedPet, left, next, serial: nextSerial() })
       return
     }
     if (levelUp !== null) {

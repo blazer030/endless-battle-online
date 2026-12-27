@@ -2,7 +2,9 @@ import { sortItems, type SortPreference } from "./bag"
 import { statChanges, statsWith, type StatsBase } from "./bagStats"
 import type { LevelUpReport } from "./battleEvents"
 import type { CharacterStats } from "./character"
+import { personalityBonus } from "./companions"
 import { equipmentContribution } from "./equipmentStats"
+import { formatNumber } from "./format"
 import {
   bagSlotsOf,
   categoryLabel,
@@ -14,6 +16,7 @@ import {
   refinedName,
   type EquipmentSlot,
   type EquippedItem,
+  type HatchedPet,
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
@@ -21,6 +24,7 @@ import {
 } from "./inventory"
 import { bonusTags, rangeTags, textTag, type ItemTag } from "./itemTags"
 import { levelUpPopup } from "./levelUpPopup"
+import { personalityLabel } from "./pets"
 import { goodsTags } from "./shopGoods"
 
 // 道具卡、裝備列與清單列上的資料（規格 bag-screen「Item card」）
@@ -156,6 +160,21 @@ export const obtainedTags = (
 ): readonly ItemTag[] => {
   const item = bagSlotsOf(inventory, category).items.find((item) => item.itemId === itemId)
   return (item && effectBlock(item)?.tags) ?? []
+}
+
+// 剛孵出的寵物：等級、個性與它加的那一項
+export const hatchedPetTags = ({ level, personality }: HatchedPet): readonly ItemTag[] => {
+  const bonus = personalityBonus(personality)
+  const valueStart = bonus.lastIndexOf(" ") + 1
+  return [
+    textTag(`Lv ${formatNumber(level)}`),
+    {
+      kind: "stat",
+      name: `${personalityLabel(personality)}\u3000${bonus.slice(0, valueStart).trimEnd()}`,
+      value: bonus.slice(valueStart),
+      negative: false,
+    },
+  ]
 }
 
 // 升級卡：熟練度（這次有加才有）與有成長的能力

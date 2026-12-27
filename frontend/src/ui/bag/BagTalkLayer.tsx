@@ -5,6 +5,7 @@ import {
   boxTalk,
   entranceTalk,
   expansionTalk,
+  hatchTalk,
   inactiveQuestionTalk,
   itemCardTalk,
   levelUpTalk,
@@ -16,7 +17,7 @@ import {
   type ItemCardAction,
   type Talk,
 } from "../../game/bagTalk"
-import { obtainedTags } from "../../game/bagCard"
+import { hatchedPetTags, obtainedTags } from "../../game/bagCard"
 import { saleRows, type BatchSelection } from "../../game/batchSale"
 import type { LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
@@ -25,12 +26,14 @@ import type { WornEquipment } from "../../game/equipmentActivity"
 import {
   bagSlotsOf,
   type EquipmentSlot,
+  type HatchedPet,
   type InventoryItem,
   type ItemCategory,
   type ObtainedItem,
 } from "../../game/inventory"
 import { portraitKey } from "../../game/portrait"
 import { portraitFigure } from "../../render/portraitFigure"
+import { ContentImage } from "../ContentImage"
 import type { DialogueBoxProps } from "../kit/DialogueBox"
 import { TalkLayer } from "../kit/TalkLayer"
 import { BatchSaleCard } from "./BatchSaleCard"
@@ -40,7 +43,7 @@ import { InactiveEquipmentCard } from "./InactiveEquipmentCard"
 import { SocketedItemPicture } from "../items/SocketedItemPicture"
 import { ItemCard } from "./ItemCard"
 import { LevelUpCard } from "./LevelUpCard"
-import { GainedShowcase } from "./GainedShowcase"
+import { GainedShowcase, type Gained } from "./GainedShowcase"
 import { SaleCard } from "./SaleCard"
 
 // 開著的道具卡：哪一件、在背包裡還是身上哪一欄、從哪裡開的
@@ -82,6 +85,15 @@ export type BoxStep = {
   readonly serial: number
 }
 
+// 孵出誰、同一種還剩幾顆
+export type HatchStep = {
+  readonly kind: "hatch"
+  readonly pet: HatchedPet
+  readonly left: number
+  readonly next: InventoryItem | null
+  readonly serial: number
+}
+
 // 動作的結果；next 是點掉之後接著說的，沒有就收起
 export type OutcomeStep = {
   readonly kind: "outcome"
@@ -101,6 +113,7 @@ export type BagStep =
   | { readonly kind: "batchSale" }
   | ExpansionStep
   | BoxStep
+  | HatchStep
   | { readonly kind: "levelUp"; readonly report: LevelUpReport; readonly serial: number }
 
 export type BagStepActions = {
@@ -114,7 +127,7 @@ export type BagStepActions = {
   readonly changeBatchQuantity: (item: InventoryItem, quantity: number) => void
   readonly chooseOnBatchSale: (action: "sell" | "cancel") => void
   readonly chooseOnExpansion: (action: "expand" | "cancel", expansion: ExpansionStep) => void
-  readonly chooseOnGained: (action: "again" | "close", box: BoxStep) => void
+  readonly chooseOnGained: (action: "again" | "close", step: BoxStep | HatchStep) => void
   // 說完了：接著說 next，沒有就收起
   readonly proceed: (next: BagStep | null) => void
 }
@@ -166,7 +179,25 @@ const choice = <Action extends string>(
 
 type Dialogue = DialogueBoxProps & { showcase?: ReactNode }
 
-const dialogueOf = ({ step, character, data, batch, actions }: Props): Dialogue => {
+// 開箱、孵蛋：得到的東西放大站在中間；沒有同一種了就點一下收起
+const gainedDialogue = (
+  { options, ...talk }: Talk<"again" | "close">,
+  step: BoxStep | HatchStep,
+  { character, actions }: Props,
+  gained: readonly Gained[],
+): Dialogue => {
+  const spoken = {
+    ...speech(character.name, talk, step.serial),
+    // 每次結果都重新掛上，連續得到一樣的也會再播一次
+    showcase: <GainedShowcase key={step.serial} compact={options.length > 0} gained={gained} />,
+  }
+  return options.length > 0
+    ? { ...spoken, options: optionsOf(options, (action) => actions.chooseOnGained(action, step)) }
+    : { ...spoken, onAdvance: () => actions.proceed(null) }
+}
+
+const dialogueOf = (props: Props): Dialogue => {
+  const { step, character, data, batch, actions } = props
   const { name } = character
   const atEntrance = choice(name, entranceTalk, actions.openPlace)
   switch (step.kind) {
@@ -248,32 +279,30 @@ const dialogueOf = ({ step, character, data, batch, actions }: Props): Dialogue 
       }
     }
     case "box": {
-      const { options, ...talk } = boxTalk(step.box.name, {
-        obtained: step.obtained.length,
-        left: step.left,
-      })
-      const spokenResult = {
-        ...speech(name, talk, step.serial),
-        showcase: (
-          // 每次結果都重新掛上，連續開到一樣的也會再播一次
-          <GainedShowcase
-            key={step.serial}
-            compact={options.length > 0}
-            gained={step.obtained.map((item) => ({
-              kind: "item",
-              name: item.name,
-              picture: <SocketedItemPicture itemId={item.itemId} category={item.category} />,
-              tags: data === null ? [] : obtainedTags(data.inventory, item),
-            }))}
-          />
-        ),
-      }
-      return options.length > 0
-        ? {
-            ...spokenResult,
-            options: optionsOf(options, (action) => actions.chooseOnGained(action, step)),
-          }
-        : { ...spokenResult, onAdvance: () => actions.proceed(null) }
+      const { box, obtained, left } = step
+      return gainedDialogue(
+        boxTalk(box.name, { obtained: obtained.length, left }),
+        step,
+        props,
+        obtained.map((item) => ({
+          kind: "item",
+          name: item.name,
+          picture: <SocketedItemPicture itemId={item.itemId} category={item.category} />,
+          tags: data === null ? [] : obtainedTags(data.inventory, item),
+        })),
+      )
+    }
+    case "hatch": {
+      const { pet, left } = step
+      return gainedDialogue(hatchTalk(pet.name, left), step, props, [
+        {
+          kind: "pet",
+          name: pet.name,
+          rare: pet.rarity === "Rare" || pet.rarity === "Legendary",
+          picture: <ContentImage category="monsters" assetKey={pet.monsterId} alt="" />,
+          tags: hatchedPetTags(pet),
+        },
+      ])
     }
     case "levelUp":
       return {

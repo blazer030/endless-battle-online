@@ -6,7 +6,7 @@ import { sans, serif } from "../kit/classes"
 import { StatusTag } from "../kit/StatusTag"
 import "./GainedShowcase.css"
 
-type Gained = {
+export type Gained = {
   kind: "item" | "pet"
   name: string
   rare?: boolean
