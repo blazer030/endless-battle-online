@@ -248,7 +248,7 @@ public sealed record BuffAmplifyEffect(double Percent, int Rounds = 0) : SkillEf
 // 成功時那一次發動作用在自己身上（含我方）的正向數值 ×（1 + Percent ÷ 100）
 public sealed record CastAmplifyEffect(int Chance, double Percent, int Rounds = 0) : SkillEffect(Rounds);
 
-// 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
+// 開始時擲一次 Chance ×（1−對手的抵抗率），擲中就在持續期間什麼都不能做（規格 skill-effects「Stun, silence and damage over time are applied once」）
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
 // 發動後擲 Chance ×（1−對手的抵抗率），擲中時接下來 Rounds 回合（含目前回合，至少 1 回合）對手的技能不發動、不判斷條件；已經生效的技能不受影響

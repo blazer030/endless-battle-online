@@ -59,22 +59,37 @@ public class PetFallClearsEffectsTests
         return caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0)).Count > 0 || caster.CastAttack(1000, 100, new ScriptedRandom(0.0)).Count > 0;
     }
 
-    // 怪物的輔助技能暈寵物、毒寵物、破寵物的甲，同時加自己的傷害：清掉之後落在寵物身上的都沒了，自己身上的與冷卻還在
+    // 怪物的輔助技能毒寵物、破寵物的甲，同時加自己的傷害：清掉之後落在寵物身上的都沒了，自己身上的與冷卻還在
     [Fact]
     public void The_monsters_effects_on_the_pet_end()
     {
-        var monster = CastSupport(Support(new StunEffect(100, 3), Poison, ArmorBreak, OwnBoost), CombatSide.Pet);
-        Assert.NotEmpty(monster.StunSources(CombatSide.Pet));
+        var monster = CastSupport(Support(Poison, ArmorBreak, OwnBoost), CombatSide.Pet);
+        Assert.NotEmpty(monster.AfflictionsOn(CombatSide.Pet));
 
         monster.EndEffectsOn(CombatSide.Pet);
 
         var ownOnly = CastSupport(Support(OwnBoost), CombatSide.Pet);
-        Assert.Empty(monster.StunSources(CombatSide.Pet));
         Assert.Empty(monster.DamageOverTimeOn(CombatSide.Pet));
         Assert.Empty(monster.AfflictionsOn(CombatSide.Pet));
         Assert.Equal(ownOnly.Against(CombatSide.Pet), monster.Against(CombatSide.Pet));
         Assert.Equal(ownOnly.Current, monster.Current);
         Assert.False(CastsNextRound(monster));
+    }
+
+    // 暈眩與沉默記在寵物自己身上，倒下時一起清掉：回場之後不暈，技能照常發動
+    [Fact]
+    public void The_pets_own_stun_and_silence_end()
+    {
+        var pet = new SkillCaster(Fighter(), [Support(OwnBoost)]);
+        pet.ExpireAtRoundStart();
+        pet.Stun(CombatSide.Monster, LayeredPoisoner(), new AppliedAilment(Rounds: 3, Order: 0));
+        pet.Silence(3);
+        Assert.True(pet.IsStunned);
+
+        pet.EndAilments();
+
+        Assert.False(pet.IsStunned);
+        Assert.Single(pet.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0)));
     }
 
     // 怪物打中寵物時疊上的毒與破甲也一起清掉
@@ -95,13 +110,12 @@ public class PetFallClearsEffectsTests
     [Fact]
     public void The_monsters_effects_on_the_hero_stay()
     {
-        var monster = CastSupport(Support(new StunEffect(100, 3), Poison, ArmorBreak), CombatSide.Player);
+        var monster = CastSupport(Support(Poison, ArmorBreak), CombatSide.Player);
         var before = (monster.AfflictionsOn(CombatSide.Player).Count, monster.Against(CombatSide.Player));
 
         monster.EndEffectsOn(CombatSide.Pet);
 
         Assert.Equal(before, (monster.AfflictionsOn(CombatSide.Player).Count, monster.Against(CombatSide.Player)));
-        Assert.NotEmpty(monster.StunSources(CombatSide.Player));
     }
 
     // 寵物的輔助技能毒怪物、破怪物的甲、加自己的傷害：清掉之後全部沒了，冷卻還在

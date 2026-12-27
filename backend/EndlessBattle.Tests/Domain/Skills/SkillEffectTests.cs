@@ -155,15 +155,16 @@ public class SkillEffectTests
     }
 
     [Fact]
-    public void StunChance_RolledAfterActivation()
+    public void Stun_IsRolledAtTheActivation()
     {
         var skill = Skill(SkillType.Active, Level(1, [Chance(100)], [AttackPercent(20), new StunEffect(Chance: 12, Rounds: 1)]));
         var player = Player(at: 200);
         var caster = new SkillCaster(player, [new EquippedSkill(skill, Level: 1, Slot: 1)]);
 
-        caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0));
+        var cast = Assert.Single(caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0)));
 
-        Assert.Equal((240, 12), (AttackAfter(caster, player), caster.Current.StunChance));
+        Assert.Equal(240, AttackAfter(caster, player));
+        Assert.Equal([new AppliedAilment(Rounds: 1, Order: 1)], cast.Stuns);
     }
 
     // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）

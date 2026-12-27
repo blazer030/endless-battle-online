@@ -1750,15 +1750,6 @@ public sealed class SkillCaster
         Current = Composed(facing: null);
     }
 
-    // 落在 side 身上、正在生效的暈眩來自哪幾招
-    public IReadOnlyList<EquippedSkill> StunSources(CombatSide side) =>
-        [.. skills.Where(IsInEffect).Where(equipped => ActiveEffects(equipped, side).Any(effect => effect is StunEffect))];
-
-    // 落在 side 身上、正在生效的暈眩裡最高的機率，excluded 那幾招的不算
-    public double StunChanceExcept(CombatSide side, IReadOnlyCollection<EquippedSkill> excluded) =>
-        skills.Where(IsInEffect).Where(equipped => !excluded.Contains(equipped, ByReference))
-            .SelectMany(equipped => ActiveEffects(equipped, side)).OfType<StunEffect>().Select(stun => stun.Chance).DefaultIfEmpty(0).Max();
-
     // facing 為 null 時落在對手身上的效果全部算
     private BattleModifiers Composed(CombatSide? facing) =>
         skills.Where(IsInEffect).Aggregate(new BattleModifiers(), (modifiers, equipped) => ApplyComposed(modifiers, equipped, facing)) with
@@ -1852,9 +1843,6 @@ public sealed class SkillCaster
                 case DamageReductionEffect reduction:
                     physicalReduction += reduction.AttackKind == SkillAttackKind.Magic ? 0 : reduction.Percent * amplify;
                     magicReduction += reduction.AttackKind == SkillAttackKind.Physical ? 0 : reduction.Percent * amplify;
-                    break;
-                case StunEffect stun:
-                    modifiers = modifiers with { StunChance = Math.Max(modifiers.StunChance, stun.Chance) };
                     break;
                 case AttackElementEffect { Element: FixedElement element }:
                     modifiers = modifiers with { AttackElement = element.Element };

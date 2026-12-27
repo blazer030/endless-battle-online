@@ -18,7 +18,6 @@ public sealed record BattleModifiers(
     double PhysicalTaken = 1,
     int PhysicalHits = 1,
     int MagicHits = 1,
-    int StunChance = 0,
     int FlatMagicDamage = 0,
     int FlatPhysicalArmor = 0,
     int FlatMagicArmor = 0,

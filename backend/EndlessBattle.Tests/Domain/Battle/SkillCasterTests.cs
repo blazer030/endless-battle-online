@@ -269,7 +269,7 @@ public class SkillCasterTests
         { SkillPreset.CritChanceUp, 5, new BattleModifiers(CritChanceBonus: 10) },
         { SkillPreset.Bloodthirst, 5, new BattleModifiers() },
         { SkillPreset.BonusDamage, 5, new BattleModifiers(BonusDamage: 10) },
-        { SkillPreset.Stun, 5, new BattleModifiers(StunChance: 15) },
+        { SkillPreset.Stun, 5, new BattleModifiers() },
     };
 
     [Theory]
