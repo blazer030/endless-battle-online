@@ -1,0 +1,25 @@
+.socket-hole {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+}
+
+/* 商店的道具圖框對裡面所有的圖都有定位與陰影，這裡整組寫明才不會被套到 */
+.socket-hole .socket-hole__empty,
+.socket-hole .socket-hole__stone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+
+/* 魔石幾乎蓋滿孔框：寬高 104%、置中 */
+.socket-hole .socket-hole__stone {
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
 import type { DropPlace, RefineStoneSource } from "./forge"
-import { holeGems, missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
+import { holeStones, missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
 import { ForgeTools } from "./inventory"
 
 const refineStone = (
@@ -324,21 +324,21 @@ describe("socketCard", () => {
   })
   const ring = makeItem({ inventoryId: 2, name: "銅戒", category: "Accessory", holes: 0 })
 
-  it("格子上的孔：每個孔的寶石色，最多 4 個", () => {
-    expect(holeGems(staff)).toEqual(["red", "empty", "empty"])
-    expect(holeGems(ring)).toEqual([])
-    expect(holeGems({ ...staff, holes: 6 })).toHaveLength(4)
+  it("格子上的孔：每個孔的魔石，最多 4 個", () => {
+    expect(holeStones(staff)).toEqual(["damage-stone", null, null])
+    expect(holeStones(ring)).toEqual([])
+    expect(holeStones({ ...staff, holes: 6 })).toHaveLength(4)
   })
 
   it("每個孔一列：魔石名稱與效果，或「空孔」", () => {
     const card = socketCard(makeInventory([damage]), staff, null)
 
     expect(
-      card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled, hole.gem]),
+      card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled, hole.stoneId]),
     ).toEqual([
-      [1, "傷害魔石", "物理攻擊\u00A0+5", true, "red"],
-      [2, "空孔", "", false, "empty"],
-      [3, "空孔", "", false, "empty"],
+      [1, "傷害魔石", "物理攻擊\u00A0+5", true, "damage-stone"],
+      [2, "空孔", "", false, null],
+      [3, "空孔", "", false, null],
     ])
     expect(card.noHoleText).toBeNull()
     expect(card.gems).toEqual([])

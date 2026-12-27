@@ -1,4 +1,3 @@
-import { socketGem, type Gem } from "./bag"
 import { effectRow, refineRangesText } from "./bagText"
 import {
   countInBag,
@@ -191,8 +190,8 @@ export type HoleRow = {
   readonly name: string
   readonly effect: string
   readonly filled: boolean
-  // 孔圖：空孔或擲出加成對應的寶石色
-  readonly gem: Gem | "empty"
+  // 孔裡那顆魔石的道具；空孔是 null
+  readonly stoneId: string | null
   readonly open: boolean
 }
 
@@ -225,12 +224,12 @@ export type SocketCard = {
   }
 }
 
-// 孔圖（格子、卡片共用）：每個孔是空孔或擲出加成對應的寶石色
-export const holeGems = (item: InventoryItem): (Gem | "empty")[] =>
-  Array.from({ length: Math.min(item.holes, MaxHoles) }, (_, index) => {
-    const socket = item.sockets.find((candidate) => candidate.hole === index + 1)
-    return socket === undefined ? "empty" : socketGem(socket.rolled)
-  })
+// 格子、卡片共用：照孔位，每個孔鑲的魔石道具，空孔是 null
+export const holeStones = (item: InventoryItem): (string | null)[] =>
+  Array.from(
+    { length: Math.min(item.holes, MaxHoles) },
+    (_, index) => item.sockets.find((socket) => socket.hole === index + 1)?.stoneId ?? null,
+  )
 
 // openHole 從 1 起算；點空孔展開背包裡的魔石，點有魔石的孔展開拆下列
 export const socketCard = (
@@ -241,7 +240,7 @@ export const socketCard = (
   const holeCount = Math.min(item.holes, MaxHoles)
   const opened = openHole !== null && openHole >= 1 && openHole <= holeCount ? openHole : null
   const socketAt = (hole: number) => item.sockets.find((socket) => socket.hole === hole) ?? null
-  const holes = holeGems(item).map((gem, index) => {
+  const holes = holeStones(item).map((stoneId, index) => {
     const hole = index + 1
     const socket = socketAt(hole)
     return {
@@ -249,7 +248,7 @@ export const socketCard = (
       name: socket?.stoneName ?? "空孔",
       effect: socket === null ? "" : bonusText(socket.rolled),
       filled: socket !== null,
-      gem,
+      stoneId,
       open: hole === opened,
     }
   })

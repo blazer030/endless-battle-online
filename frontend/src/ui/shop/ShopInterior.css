@@ -935,16 +935,13 @@
   bottom: 4px;
 }
 
-.shop-menu__picture .shop-holes img,
-.shop-purchase__picture .shop-holes img {
-  position: static;
+.shop-holes .socket-hole {
   width: 10px;
   height: 10px;
-  object-fit: contain;
   filter: drop-shadow(0 1px 1px rgb(var(--bag-mark-shadow-rgb) / 0.6));
 }
 
-.shop-purchase__picture .shop-holes img {
+.shop-purchase__picture .socket-hole {
   width: 12px;
   height: 12px;
 }

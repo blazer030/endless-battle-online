@@ -144,7 +144,7 @@
   gap: 1px;
 }
 
-.bag-cell__holes img {
+.bag-cell__holes .socket-hole {
   width: 12px;
   height: 12px;
   filter: drop-shadow(0 1px 1px rgb(var(--bag-mark-shadow-rgb) / 0.6));
@@ -1181,8 +1181,7 @@
 
 .bag-detail__box--inactive .bag-detail__skill > span:last-child,
 .bag-detail__box--inactive .bag-detail__disc,
-.bag-detail__box--inactive .bag-detail__socket span,
-.bag-detail__box--inactive .bag-detail__socket img {
+.bag-detail__box--inactive .bag-detail__socket > span {
   opacity: 0.5;
 }
 
@@ -1361,7 +1360,7 @@
 }
 
 .bag-detail__skill > span:last-child,
-.bag-detail__socket > span {
+.bag-detail__socket > span:last-child {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1388,7 +1387,7 @@
 }
 
 /* 魔石：名稱一行、效果在下面，效果多時照「、」換行 */
-.bag-detail__socket > span {
+.bag-detail__socket > span:last-child {
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
@@ -1400,8 +1399,7 @@
   line-height: 1.45;
 }
 
-.bag-detail__socket img {
-  flex: 0 0 auto;
+.bag-detail__socket .socket-hole {
   width: 26px;
   height: 26px;
 }

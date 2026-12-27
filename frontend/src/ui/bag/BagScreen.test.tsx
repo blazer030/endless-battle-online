@@ -504,7 +504,35 @@ test("Grid_ShowsRefineQuantityAndHoles", async () => {
   const cell = screen.getByRole("button", { name: "雙孔劍" })
   expect(cell).toHaveTextContent("+3")
   const holes = within(cell).getAllByTestId("hole")
-  expect(holes.map((hole) => hole.dataset.gem)).toEqual(["red", "empty"])
+  expect(holes.map((hole) => hole.dataset.stone)).toEqual(["red-stone", undefined])
+})
+
+// 規格「Two stones of one kind and different levels」「A hole and its stone in the bag」：
+// 擲出的加成一樣，孔裡還是各自的魔石圖，跟背包裡那顆同一張
+test("Cell_HolesShowTheirOwnStones", async () => {
+  const kind = "strength"
+  const rolled = bonusOf({ strength: 10 })
+  const socketed = makeBagItem({
+    inventoryId: 20,
+    name: "雙孔劍",
+    holes: 2,
+    sockets: [
+      { hole: 1, stoneId: "item-3396", stoneName: "力量魔石LV1", kind, rolled },
+      { hole: 2, stoneId: "item-3400", stoneName: "力量魔石LV5", kind, rolled },
+    ],
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([socketed])) }),
+  })
+
+  const cell = screen.getByRole("button", { name: "雙孔劍" })
+  const pictures = within(cell)
+    .getAllByTestId("hole")
+    .map((hole) => [...hole.querySelectorAll("img")].map((picture) => picture.dataset.asset))
+  expect(pictures).toEqual([
+    [undefined, "items/item-3396"],
+    [undefined, "items/item-3400"],
+  ])
 })
 
 test("Back_CallsOnBack", async () => {
@@ -785,6 +813,8 @@ test("Details_WeaponSkillAndSockets", async () => {
   expect(sockets).toHaveTextContent("1 / 2")
   expect(sockets).toHaveTextContent("紅魔石物理攻擊 +5")
   expect(sockets).toHaveTextContent("空孔可以鑲一顆魔石")
+  const holes = within(sockets).getAllByTestId("hole")
+  expect(holes.map((hole) => hole.dataset.stone)).toEqual(["red-stone", undefined])
 })
 
 // 非裝備：持有 N＋一列效果；材料沒有效果列

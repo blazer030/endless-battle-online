@@ -83,7 +83,7 @@ test("PurchaseCard_ShowsHolesOnThePicture", async () => {
   expect(card()).not.toHaveTextContent("孔")
   const holes = within(card()).getAllByTestId("hole")
   expect(holes).toHaveLength(1)
-  expect(holes[0]).toHaveAttribute("data-gem", "empty")
+  expect(holes[0]).not.toHaveAttribute("data-stone")
   expect(holes[0].closest(".shop-purchase__picture")).not.toBeNull()
 })
 

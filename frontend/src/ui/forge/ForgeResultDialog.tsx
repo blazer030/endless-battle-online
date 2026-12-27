@@ -1,5 +1,5 @@
 import type { AgainLine, ForgeResultPopup, ResultPicture } from "../../game/forgeResults"
-import { gemImages } from "../bag/gemImages"
+import { SocketHole } from "../bag/SocketHole"
 import { ContentImage } from "../ContentImage"
 import { Popup } from "../feedback/Popup"
 import { categoryPlaceholders } from "../itemPlaceholders"
@@ -95,12 +95,10 @@ export const ForgeResultDialog = ({ popup, again, onAgain, onClose }: Props) => 
     {popup.holes !== null && (
       <div className="forge-result__holes" aria-hidden="true">
         {popup.holes.map((hole, index) => (
-          <img
+          <SocketHole
             key={index}
-            src={gemImages[hole.gem]}
-            alt=""
+            stoneId={hole.stoneId}
             className={hole.glowing ? "forge-result__hole--new" : undefined}
-            data-testid="result-hole"
           />
         ))}
       </div>

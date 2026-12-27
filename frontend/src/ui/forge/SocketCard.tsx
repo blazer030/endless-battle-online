@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ForgeResultVo, UnsocketVo } from "../../game/forge"
-import { equipmentHeading, holeGems, socketCard } from "../../game/forgeCards"
+import { equipmentHeading, holeStones, socketCard } from "../../game/forgeCards"
 import {
   drillAgain,
   drillResult,
@@ -10,7 +10,7 @@ import {
   type ForgeResultPopup,
 } from "../../game/forgeResults"
 import { ForgeTools, type InventoryItem, type InventoryVo } from "../../game/inventory"
-import { gemImages } from "../bag/gemImages"
+import { SocketHole } from "../bag/SocketHole"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
 import { ForgeCard } from "./ForgeCard"
@@ -66,12 +66,12 @@ const MiniSeal = ({
 
 // 鑲嵌頁的格子：左下角一排孔圖
 export const CellHoles = ({ item }: { item: InventoryItem }) => {
-  const gems = holeGems(item)
-  if (gems.length === 0) return null
+  const stones = holeStones(item)
+  if (stones.length === 0) return null
   return (
     <span className="forge-cell__holes" aria-hidden="true">
-      {gems.map((gem, index) => (
-        <img key={index} src={gemImages[gem]} alt="" />
+      {stones.map((stoneId, index) => (
+        <SocketHole key={index} stoneId={stoneId} />
       ))}
     </span>
   )
@@ -170,7 +170,7 @@ export const SocketCard = ({
                 aria-pressed={hole.open}
                 onClick={() => setOpenHole(hole.open ? null : hole.hole)}
               >
-                <img src={gemImages[hole.gem]} alt="" aria-hidden="true" />
+                <SocketHole stoneId={hole.stoneId} />
                 <span className="forge-card__text">
                   <b>{hole.name}</b>
                   {hole.effect !== "" && <small>{hole.effect}</small>}

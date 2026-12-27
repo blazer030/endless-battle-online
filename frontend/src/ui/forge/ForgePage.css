@@ -156,7 +156,7 @@
   text-shadow: 0 1px 2px rgb(var(--forge-inactive-tag-shadow-rgb) / 0.8);
 }
 
-.forge-cell__holes img {
+.forge-cell__holes .socket-hole {
   width: 11px;
   height: 11px;
 }
@@ -790,8 +790,7 @@
   margin-top: 6px;
 }
 
-.forge-card__hole img {
-  flex: 0 0 auto;
+.forge-card__hole .socket-hole {
   width: 30px;
   height: 30px;
 }
@@ -1188,7 +1187,7 @@
   margin: 6px 0 2px;
 }
 
-.forge-result__holes img {
+.forge-result__holes .socket-hole {
   width: 26px;
   height: 26px;
   opacity: 0.75;

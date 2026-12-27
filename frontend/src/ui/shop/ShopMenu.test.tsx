@@ -315,7 +315,7 @@ test("MenuRow_ShowsHolesOnThePictureNotInTheText", async () => {
   expect(sword).not.toHaveTextContent("孔")
   const holes = within(sword).getAllByTestId("hole")
   expect(holes).toHaveLength(1)
-  expect(holes[0]).toHaveAttribute("data-gem", "empty")
+  expect(holes[0]).not.toHaveAttribute("data-stone")
   expect(holes[0].closest(".shop-menu__picture")).not.toBeNull()
 })
 

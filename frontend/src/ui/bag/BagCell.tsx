@@ -1,13 +1,12 @@
-import { socketGem, type Gem } from "../../game/bag"
 import { isEquipment, type InventoryItem } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
-import { gemImages } from "./gemImages"
+import { SocketHole } from "./SocketHole"
 
-// 鑲了魔石的孔排前面，依能力分色；其餘是空孔
-const holesOf = (item: InventoryItem): (Gem | "empty")[] => [
-  ...item.sockets.map((socket) => socketGem(socket.rolled)),
-  ...Array.from({ length: Math.max(0, item.holes - item.sockets.length) }, () => "empty" as const),
+// 鑲了魔石的孔排前面，其餘是空孔
+const holesOf = (item: InventoryItem): (string | null)[] => [
+  ...item.sockets.map((socket) => socket.stoneId),
+  ...Array.from({ length: Math.max(0, item.holes - item.sockets.length) }, () => null),
 ]
 
 export const ItemPicture = ({ item }: { item: Pick<InventoryItem, "itemId" | "category"> }) => (
@@ -31,8 +30,8 @@ export const CellContent = ({ item, showHoles = true }: Props) => {
       {!isEquipment(item.category) && <span className="bag-cell__quantity">×{item.quantity}</span>}
       {holes.length > 0 && (
         <span className="bag-cell__holes">
-          {holes.map((gem, index) => (
-            <img key={index} src={gemImages[gem]} alt="" data-testid="hole" data-gem={gem} />
+          {holes.map((stoneId, index) => (
+            <SocketHole key={index} stoneId={stoneId} />
           ))}
         </span>
       )}

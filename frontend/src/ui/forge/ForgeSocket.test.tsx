@@ -111,6 +111,8 @@ test("SocketCard_DuplicateStoneIsDisabled", async () => {
   openStaff()
 
   expect(inCard("孔 1 傷害魔石")).toHaveTextContent("物理攻擊 +12")
+  const holes = within(card()).getAllByTestId("hole")
+  expect(holes.map((hole) => hole.dataset.stone)).toEqual(["item-801", undefined, undefined])
   fireEvent.click(inCard("孔 2 空孔"))
 
   expect(inCard("鑲嵌 傷害魔石")).toBeDisabled()
@@ -206,7 +208,7 @@ test("Socket_SendsTheStoneAndCollapsesTheHole", async () => {
   expect(socket).toHaveBeenCalledWith(oakStaff.inventoryId, 2, spiritStone.inventoryId)
   expect(result()).toHaveAccessibleName("鑲嵌完成")
   expect(rowValue("鑲上")).toBe("精神魔石")
-  expect(within(result()).getAllByTestId("result-hole")).toHaveLength(3)
+  expect(within(result()).getAllByTestId("hole")).toHaveLength(3)
   expect(within(result()).queryByRole("button", { name: /^再/ })).not.toBeInTheDocument()
 
   fireEvent.click(within(result()).getByRole("button", { name: "確定" }))

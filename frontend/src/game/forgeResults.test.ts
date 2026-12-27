@@ -141,9 +141,9 @@ describe("socketResult", () => {
 
     expect([popup.title, popup.success, popup.stamp]).toEqual(["鑲嵌完成", true, "成"])
     expect(popup.holes).toEqual([
-      { gem: "red", glowing: false },
-      { gem: "red", glowing: true },
-      { gem: "empty", glowing: false },
+      { stoneId: "a", glowing: false },
+      { stoneId: "b", glowing: true },
+      { stoneId: null, glowing: false },
     ])
     expect(popup.rows).toEqual([
       { label: "鑲上", value: "傷害魔石", tone: null },

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { socketGem } from "../../game/bag"
 import { bonusDifferences, detailRequirements, effectRow } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { formatSigned } from "../../game/format"
@@ -13,7 +12,7 @@ import {
 import { ContentImage } from "../ContentImage"
 import { ItemPicture } from "./BagCell"
 import { Difference } from "./Difference"
-import { gemImages } from "./gemImages"
+import { SocketHole } from "./SocketHole"
 import { hintAttributes, useScrollHints } from "./useScrollHints"
 
 export type DetailView = {
@@ -118,7 +117,7 @@ const EquipmentBody = ({
           </h4>
           {item.sockets.map((socket) => (
             <div key={socket.hole} className="bag-detail__socket">
-              <img src={gemImages[socketGem(socket.rolled)]} alt="" />
+              <SocketHole stoneId={socket.stoneId} />
               <span>
                 <b>{socket.stoneName}</b>
                 <em>{bonusText(socket.rolled)}</em>
@@ -127,7 +126,7 @@ const EquipmentBody = ({
           ))}
           {Array.from({ length: empty }, (_, index) => (
             <div key={`empty-${index}`} className="bag-detail__socket bag-detail__socket--empty">
-              <img src={gemImages.empty} alt="" />
+              <SocketHole stoneId={null} />
               <span>
                 <b>空孔</b>
                 <em>可以鑲一顆魔石</em>
