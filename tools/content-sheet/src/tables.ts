@@ -116,7 +116,13 @@ const mergedKeys = (objects: readonly JsonObject[]) => {
   return keys
 }
 
-const analyze = (objects: readonly JsonObject[], prefix: string[], table: string): ColumnSpec[] =>
+// inOptional：在可以不寫的物件裡面。那裡的 null 與空字串一律寫標記，空白格才能代表整組沒寫
+const analyze = (
+  objects: readonly JsonObject[],
+  prefix: string[],
+  table: string,
+  inOptional = false,
+): ColumnSpec[] =>
   mergedKeys(objects).flatMap((key) => {
     if (key.includes(".") || key.startsWith("$"))
       throw new TableError(`${table} 的欄位名稱 ${key} 不能有「.」或以「$」開頭`)
@@ -126,7 +132,7 @@ const analyze = (objects: readonly JsonObject[], prefix: string[], table: string
     const absent = objects.length - holders.length
     const kind = kindOf(values)
     if (kind === "object") {
-      const nested = analyze(values.filter(isObject), path, table)
+      const nested = analyze(values.filter(isObject), path, table, inOptional || absent > 0)
       return [{ path, kind, blank: absent > 0 ? "omit" : "null" } as ColumnSpec, ...nested]
     }
     if (kind === "json" || kind === "count") return [{ path, kind, blank: "omit" }]
@@ -136,7 +142,13 @@ const analyze = (objects: readonly JsonObject[], prefix: string[], table: string
       if (value === NullMarker || value === EmptyMarker)
         throw new TableError(`${table}.${headerOf(path)} 有文字 ${value}，跟空白標記衝突`)
     const blank: Blank =
-      absent > 0 ? "omit" : nulls >= empties && nulls > 0 ? "null" : empties > 0 ? "empty" : "omit"
+      absent > 0 || inOptional
+        ? "omit"
+        : nulls >= empties && nulls > 0
+          ? "null"
+          : empties > 0
+            ? "empty"
+            : "omit"
     return [{ path, kind, blank }]
   })
 
@@ -425,10 +437,9 @@ const buildObject = (
   columns: readonly ColumnSpec[],
   prefix: readonly string[],
   cellOf: (column: ColumnSpec) => Json | undefined,
-  optional = false,
-): JsonObject | undefined => {
+  isWritten: (column: ColumnSpec) => boolean,
+): JsonObject => {
   const object: JsonObject = {}
-  let filled = false
   const depth = prefix.length
   const direct = columns.filter(
     (column) =>
@@ -437,22 +448,22 @@ const buildObject = (
   for (const column of direct) {
     const key = column.path[depth] as string
     if (column.kind === "object") {
-      const nested = buildObject(columns, column.path, cellOf, column.blank === "omit")
-      if (nested !== undefined) {
-        object[key] = nested
-        filled = true
-      } else if (column.blank !== "omit") object[key] = {}
+      // 可以不寫的物件，底下每一格都空白就是沒寫；空清單、空字串與 null 有寫在格子裡，算寫了
+      const isLeft =
+        column.blank === "omit" &&
+        !columns.some(
+          (leaf) =>
+            leaf.kind !== "object" &&
+            column.path.every((name, index) => leaf.path[index] === name) &&
+            isWritten(leaf),
+        )
+      if (!isLeft) object[key] = buildObject(columns, column.path, cellOf, isWritten)
       continue
     }
     const value = cellOf(column)
-    if (value === undefined) continue
-    object[key] = value
-    if (value !== null && value !== "" && !(Array.isArray(value) && value.length === 0))
-      filled = true
+    if (value !== undefined) object[key] = value
   }
-  if (filled || depth === 0) return object
-  // 可以不寫的物件整組空白就是沒寫；裡面每筆都有的子物件（魔石的 fixed）不能讓它冒出來
-  return !optional && Object.keys(object).length > 0 ? object : undefined
+  return object
 }
 
 const canonical = (value: Json): string =>
@@ -533,22 +544,36 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
         if (keys.has(key)) throw new TableError(`${where} 的 ${spec.key} ${key} 重複`)
         keys.add(key)
       }
-      const value = buildObject(spec.columns, [], (column) => {
-        const header = headerOf(column.path)
-        if (column.kind === "count") {
-          const child = specs.find(
-            (candidate) => candidate.parent === spec.name && candidate.field === header,
-          )
-          const children = child === undefined ? undefined : groups.get(child.name)
-          const items = key === null ? undefined : children?.get(key)
-          if (items !== undefined) {
-            children?.delete(key as string)
-            return items
+      const childrenOf = (header: string) => {
+        const child = specs.find(
+          (candidate) => candidate.parent === spec.name && candidate.field === header,
+        )
+        return child === undefined ? undefined : groups.get(child.name)
+      }
+      const value = buildObject(
+        spec.columns,
+        [],
+        (column) => {
+          const header = headerOf(column.path)
+          if (column.kind === "count") {
+            const children = childrenOf(header)
+            const items = key === null ? undefined : children?.get(key)
+            if (items !== undefined) {
+              children?.delete(key as string)
+              return items
+            }
+            return isBlank(cell(header)) ? undefined : []
           }
-          return isBlank(cell(header)) ? undefined : []
-        }
-        return decode(column, cell(header), `${where} 的 ${header}`)
-      }) as JsonObject
+          return decode(column, cell(header), `${where} 的 ${header}`)
+        },
+        (column) => {
+          const header = headerOf(column.path)
+          return (
+            !isBlank(cell(header)) ||
+            (column.kind === "count" && key !== null && childrenOf(header)?.has(key) === true)
+          )
+        },
+      )
       if (spec.parent === null) {
         built.push(value)
         return

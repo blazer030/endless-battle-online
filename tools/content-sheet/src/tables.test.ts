@@ -376,6 +376,40 @@ describe("blank cells", () => {
     expect(JSON.parse(rebuilt)).toEqual(JSON.parse(files.get("things.json") ?? ""))
   })
 
+  // 可以不寫的物件：底下有一格寫了東西（空清單、空字串、null 也算）就留著，整組空白才是沒寫
+  test.each([
+    '{"tags": []}',
+    '{"tags": [], "note": ""}',
+    '{"note": ""}',
+    '{"parentId": null}',
+    '{"parts": []}',
+    '{"inner": {"note": ""}}',
+  ])("FromTables_OptionalObjectWithOnlyEmptyValuesIsKept (%s)", (options) => {
+    const others = [
+      '{"id": "b"}',
+      '{"id": "c", "options": {"tags": ["t"], "note": "x", "parentId": "a", "parts": [{"n": 1}], "inner": {"note": "y"}}}',
+    ]
+    const optional: ContentFiles = new Map([
+      [
+        "things.json",
+        `{\n  "things": [\n${[`{"id": "a", "options": ${options}}`, ...others].map((record) => `    ${record}`).join(",\n")}\n  ]\n}\n`,
+      ],
+    ])
+
+    expect(fromTables(toTables(optional), optional)).toEqual(optional)
+  })
+
+  test("FromTables_OptionalObjectThatIsAlwaysEmptyIsKept", () => {
+    const optional: ContentFiles = new Map([
+      [
+        "things.json",
+        '{\n  "things": [\n    {"id": "a", "options": {"note": "", "parentId": null}},\n    {"id": "b"}\n  ]\n}\n',
+      ],
+    ])
+
+    expect(fromTables(toTables(optional), optional)).toEqual(optional)
+  })
+
   test("ToTables_WritesCountsForChildLists", () => {
     const things = tableOf(toTables(files), "things")
 
