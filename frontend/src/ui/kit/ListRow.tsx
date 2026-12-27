@@ -8,6 +8,9 @@ import "./kit.css"
 
 type Tone = "plain" | "good" | "bad"
 
+// 一種花費：小圖、需要幾個、朗讀用的名稱；short 是不夠，列照樣能按
+type CostEntry = { picture: ReactNode; quantity: number; name: string; short?: boolean }
+
 type Props = {
   // 圖示框裡的東西，可以在道具圖上再疊別的（例如裝備的孔）
   picture: ReactNode
@@ -19,6 +22,8 @@ type Props = {
   sideTone?: Tone
   // 右側改放價格；short 是金錢不夠，列照樣能按
   price?: { amount: number; short?: boolean }
+  // 右側改放一到五種花費；underName 排到名稱下一行
+  cost?: { entries: readonly CostEntry[]; underName?: boolean }
   // 名稱下面一排能力標籤
   tags?: ReactNode
   // 再下面一排條件標籤，前面可以有字（材料、需要）
@@ -51,6 +56,26 @@ const Price = ({ id, amount, short = false }: { id: string; amount: number; shor
   </span>
 )
 
+const Cost = ({ id, entries, underName = false }: { id: string } & NonNullable<Props["cost"]>) => (
+  <span
+    id={id}
+    className={`flex flex-none items-center ${underName ? "gap-[10px]" : "gap-[8px]"}`}
+    data-testid="row-cost"
+  >
+    {entries.map(({ picture, quantity, name, short = false }) => (
+      <span
+        key={name}
+        className={`relative flex items-center gap-[4px] text-[15px] leading-[24px] font-bold tabular-nums [&>img]:size-[24px] [&>img]:object-contain ${short ? "text-error-300" : "text-tertiary-300"}`}
+        data-short={short ? "" : undefined}
+      >
+        {picture}
+        {`${formatNumber(quantity)} `}
+        <span className="sr-only">{short ? `${name}（不足）` : name}</span>
+      </span>
+    ))}
+  </span>
+)
+
 export const ListRow = ({
   picture,
   name,
@@ -58,6 +83,7 @@ export const ListRow = ({
   side,
   sideTone = "plain",
   price,
+  cost,
   tags,
   requirements,
   children,
@@ -67,6 +93,7 @@ export const ListRow = ({
 }: Props) => {
   const id = useId()
   const dimmed = unavailable ? "opacity-55" : ""
+  const costs = cost && <Cost id={`${id}-cost`} {...cost} />
   const content = (
     <>
       <span className={dimmed}>
@@ -89,7 +116,9 @@ export const ListRow = ({
             )}
           </span>
           {price && <Price id={`${id}-price`} {...price} />}
+          {!cost?.underName && costs}
         </span>
+        {cost?.underName && costs}
         <span id={`${id}-more`} className="contents">
           {tags && <span className="my-[2px] flex flex-wrap gap-[4px]">{tags}</span>}
           {requirements && (
@@ -115,7 +144,9 @@ export const ListRow = ({
     <button
       type="button"
       className={`${plainButton} ${layout} bg-transparent transition-[scale,background-color] duration-100 hover:bg-secondary-50/8 active:scale-[.985] active:bg-secondary-50/12`}
-      aria-labelledby={price ? `${id}-name ${id}-price` : `${id}-name`}
+      aria-labelledby={[`${id}-name`, price && `${id}-price`, cost && `${id}-cost`]
+        .filter(Boolean)
+        .join(" ")}
       aria-describedby={`${id}-state ${id}-more`}
       data-unavailable={unavailable ? "" : undefined}
       onClick={onSelect}

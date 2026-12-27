@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import item from "../../assets/placeholders/items.svg"
 import { SocketHole } from "../bag/SocketHole"
+import { ContentImage } from "../ContentImage"
 import { ListRow, PinnedRow, RowList } from "./ListRow"
 import { Panel } from "./Panel"
 import { PanelButton } from "./PanelButton"
@@ -130,6 +131,47 @@ export const Prices: StoryObj = {
               name="末日之劍"
               price={{ amount: 1_232_114, short: true }}
               tags={<StatTag name="物理攻擊" value="+2,800" />}
+              onSelect={onSelect}
+            />
+          </li>
+        </RowList>
+      </Panel>
+    </StoryStage>
+  ),
+}
+
+const medals = ["item-1304", "item-1305", "item-1306", "item-1307", "item-2222"].map((itemId) => ({
+  picture: <ContentImage category="items" assetKey={itemId} alt="" />,
+  name: itemId,
+}))
+
+export const Costs: StoryObj = {
+  name: "花費（兩種、不夠、五種排到下一行）",
+  render: () => (
+    <StoryStage>
+      <Panel label="兌換">
+        <RowList>
+          <li>
+            <ListRow
+              picture={picture}
+              name="C級傭兵"
+              cost={{
+                entries: medals
+                  .slice(0, 2)
+                  .map((medal, index) => ({ ...medal, quantity: 13, short: index === 1 })),
+              }}
+              tags={<StatTag name="金錢" value="70%" />}
+              onSelect={onSelect}
+            />
+          </li>
+          <li>
+            <ListRow
+              picture={picture}
+              name="劣質打孔石 ×3"
+              cost={{
+                entries: medals.map((medal) => ({ ...medal, quantity: 1 })),
+                underName: true,
+              }}
               onSelect={onSelect}
             />
           </li>

@@ -62,3 +62,60 @@ test("ListRow_WithAShortPrice_MarksItAndStaysPressable", async () => {
   expect(screen.getByTestId("row-price")).toHaveAttribute("data-short")
   expect(onSelect).toHaveBeenCalledTimes(1)
 })
+
+const medalCost = (name: string, quantity: number, short = false) => ({
+  picture: <img src={`${name}.webp`} alt="" />,
+  name,
+  quantity,
+  short,
+})
+
+// 規格 ui-kit「List row cost」
+test("ListRow_WithACostOfTwo_ReadsEachQuantityAndName", () => {
+  render(
+    <ListRow
+      picture={null}
+      name="C級傭兵"
+      cost={{ entries: [medalCost("大陸勳章", 13), medalCost("王國勳章", 13)] }}
+      onSelect={() => {}}
+    />,
+  )
+
+  const row = screen.getByRole("button", { name: /C級傭兵.*13 大陸勳章.*13 王國勳章/ })
+  expect(row.querySelectorAll("img")).toHaveLength(2)
+})
+
+test("ListRow_WithAShortCost_MarksThatEntryAndStaysPressable", async () => {
+  const onSelect = vi.fn()
+  render(
+    <ListRow
+      picture={null}
+      name="C級傭兵"
+      cost={{ entries: [medalCost("大陸勳章", 13), medalCost("王國勳章", 13, true)] }}
+      onSelect={onSelect}
+    />,
+  )
+
+  await userEvent.click(screen.getByRole("button", { name: /13 王國勳章（不足）/ }))
+
+  expect(onSelect).toHaveBeenCalledTimes(1)
+  expect(screen.getByText("大陸勳章").closest("[data-short]")).toBeNull()
+  expect(screen.getByText("王國勳章（不足）").closest("[data-short]")).not.toBeNull()
+})
+
+test("ListRow_WithACostUnderTheName_PutsItOnItsOwnLine", () => {
+  const entries = ["大陸勳章", "王國勳章", "雨林勳章", "王城勳章", "白銀勳章"].map((name) =>
+    medalCost(name, 1),
+  )
+  const row = (underName: boolean) => (
+    <ListRow picture={null} name="劣質打孔石" cost={{ entries, underName }} onSelect={() => {}} />
+  )
+  const nameLine = () => screen.getByText("劣質打孔石").parentElement
+  const { rerender } = render(row(false))
+  expect(nameLine()).toContainElement(screen.getByTestId("row-cost"))
+
+  rerender(row(true))
+
+  expect(nameLine()).not.toContainElement(screen.getByTestId("row-cost"))
+  expect(screen.getByTestId("row-cost").childElementCount).toBe(5)
+})
