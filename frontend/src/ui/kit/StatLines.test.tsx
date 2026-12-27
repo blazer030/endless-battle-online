@@ -25,6 +25,13 @@ test("StatLines_WithDifferences_ShowHigherLowerAndEqual", () => {
   ])
 })
 
+// 身上那件有、這件沒有的能力
+test("StatLines_WithZero_ShowItWithoutASign", () => {
+  render(<StatLines lines={[{ name: "智力", value: 0, difference: -5 }]} />)
+
+  expect(readLines()).toEqual([["智力", "0", "▼5"]])
+})
+
 test("StatLines_WithoutADifference_ShowNone", () => {
   render(<StatLines lines={[{ name: "物理攻擊", value: 50 }]} />)
 

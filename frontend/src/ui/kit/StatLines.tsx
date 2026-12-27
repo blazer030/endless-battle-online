@@ -51,7 +51,7 @@ export const StatLines = ({ lines, struck = false }: Props) => (
           </>
         ) : (
           <>
-            <b className="font-bold">{formatSigned(line.value)}</b>
+            <b className="font-bold">{line.value === 0 ? "0" : formatSigned(line.value)}</b>
             {line.difference !== undefined && <Difference value={line.difference} />}
           </>
         )}

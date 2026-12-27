@@ -101,7 +101,7 @@ test("Confirmation_ListsWhatOnlyTheWornItemHas", async () => {
 
   expect(statLines()).toEqual([
     ["物理攻擊", "+50", "—"],
-    ["魔法護甲", "+0", "▼1,200"],
+    ["魔法護甲", "0", "▼1,200"],
   ])
 })
 
