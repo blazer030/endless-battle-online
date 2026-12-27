@@ -61,7 +61,7 @@ export const InfoWindow = ({ title, label, maximumWidth, onClose, onBack, childr
     >
       <div
         ref={windowRef}
-        className="relative flex h-full flex-col bg-black/70 outline-none md:mx-auto md:mt-[22px] md:h-auto md:max-h-[min(792px,calc(100%-44px))] md:w-[min(var(--window-width),calc(100%-124px))] md:rounded-[10px]"
+        className="relative flex h-full flex-col bg-black/70 outline-none md:mx-auto md:mt-[22px] md:h-auto md:max-h-[calc(100%-44px)] md:w-[min(var(--window-width),calc(100%-124px))] md:rounded-[10px]"
         style={{ "--window-width": `${maximumWidth}px` } as CSSProperties}
         role="dialog"
         aria-modal
