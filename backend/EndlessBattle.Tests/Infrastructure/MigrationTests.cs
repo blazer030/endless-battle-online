@@ -14,6 +14,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeCaptureRemoval = 35;
     private const long VersionBeforePetAbilityModel = 37;
     private const long VersionBeforeUnusedMaterials = 43;
+    private const long VersionBeforeMagicStones = 44;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -211,6 +212,107 @@ public class MigrationTests(MySqlDatabaseFixture database)
 
         Assert.Equal([("item-399", 5)], await RowsAsync<(string, int)>(connectionString,
             "SELECT item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetString(0), reader.GetInt32(1))));
+    }
+
+    // 規格 forge 的魔石改版：傷害、破壞（物理攻擊 5、10、15）與能源 LV1（魔法攻擊 15）換成同一項能力、加成不低於原本的最低一級；
+    // 換完同一種有好幾格時併起來，一格最多 99，總數不變；別的道具、頂級魔石與別的角色不動
+    [Fact]
+    public async Task Old_stones_in_the_bag_become_the_new_ones()
+    {
+        var connectionString = await SaveBeforeMagicStonesAsync("""
+            INSERT INTO character_inventory (id, character_id, item_id, quantity) VALUES
+                (1, 1, 'item-568', 60), (2, 1, 'item-569', 70), (3, 1, 'item-570', 4), (4, 1, 'item-1248', 1), (5, 1, 'item-657', 9),
+                (6, 2, 'item-568', 99), (7, 2, 'item-568', 30), (8, 2, 'item-569', 40), (9, 2, 'item-568', 2);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeMagicStones);
+
+        Assert.Equal(
+            [
+                (1, "item-3416", 99), (1, "item-3416", 31), (1, "item-3417", 4), (1, "item-1248", 1), (1, "item-657", 9),
+                (2, "item-3416", 99), (2, "item-3416", 72),
+            ],
+            await RowsAsync(connectionString, "SELECT character_id, item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2))));
+    }
+
+    // 孔的位置不變；同一件裝備原本有兩顆同能力的（傷害 LV1、破壞 LV1）都留著；頂級魔石不動
+    [Fact]
+    public async Task Old_stones_in_sockets_become_the_new_ones()
+    {
+        var connectionString = await SaveBeforeMagicStonesAsync($"""
+            INSERT INTO character_inventory (id, character_id, item_id, holes, sockets) VALUES
+                (1, 1, 'item-2', 4, '[{OldSocket(1, "item-568")}, {OldSocket(2, "item-641")}, {OldSocket(3, "item-1248")}, {OldSocket(4, "item-573")}]'),
+                (2, 1, 'item-2', 3, '[{OldSocket(3, "item-568")}]'),
+                (3, 1, 'item-2', 1, NULL);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeMagicStones);
+
+        Assert.Equal(
+            [
+                """[1, 2, 3, 4] ["item-3416", "item-3417", "item-1248", "item-3421"]""",
+                """[3] ["item-3416"]""",
+                "",
+            ],
+            await SocketsAsync(connectionString));
+    }
+
+    // 沒有來源的特殊魔石收回：背包刪列、孔位清空（別的孔不動）；一顆都不剩的存 NULL
+    [Fact]
+    public async Task Removed_special_stones_leave_the_bag_and_the_sockets()
+    {
+        var connectionString = await SaveBeforeMagicStonesAsync($"""
+            INSERT INTO character_inventory (id, character_id, item_id, quantity, holes, sockets) VALUES
+                (1, 1, 'item-2265', 3, 0, NULL),
+                (2, 1, 'item-2', 1, 4, '[{OldSocket(1, "item-3366")}, {OldSocket(2, "item-568")}, {OldSocket(3, "item-2271")}, {OldSocket(4, "item-1248")}]'),
+                (3, 1, 'item-2', 1, 2, '[{OldSocket(1, "item-2265")}, {OldSocket(2, "item-3371")}]');
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeMagicStones);
+
+        Assert.Equal(["""[2, 4] ["item-3416", "item-1248"]""", ""], await SocketsAsync(connectionString));
+        Assert.Equal([2L, 3L], await RowsAsync(connectionString, "SELECT id FROM character_inventory ORDER BY id", reader => reader.GetInt64(0)));
+        Assert.Equal([1L], await RowsAsync(connectionString, "SELECT COUNT(*) FROM character_inventory WHERE sockets IS NULL", reader => reader.GetInt64(0)));
+    }
+
+    // 飄影 LV3（敏捷 110）、LV4（150）比新的 LV5（100）高：換成 LV5
+    [Fact]
+    public async Task A_stone_above_the_top_level_becomes_level_five()
+    {
+        var connectionString = await SaveBeforeMagicStonesAsync($"""
+            INSERT INTO character_inventory (id, character_id, item_id, quantity, holes, sockets) VALUES
+                (1, 1, 'item-1213', 2, 0, NULL), (2, 1, 'item-1214', 3, 0, NULL), (3, 1, 'item-2', 1, 1, '[{OldSocket(1, "item-1214")}]');
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeMagicStones);
+
+        Assert.Equal(
+            [("item-3410", 5), ("item-2", 1)],
+            await RowsAsync(connectionString, "SELECT item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetString(0), reader.GetInt32(1))));
+        Assert.Equal(["", """[1] ["item-3410"]"""], await SocketsAsync(connectionString));
+    }
+
+    private static string OldSocket(int hole, string stoneId) => $$$"""{"hole": {{{hole}}}, "stoneId": "{{{stoneId}}}", "rolled": {"at": 5}}""";
+
+    // 每一列的孔位與魔石 id，沒有鑲嵌的是空字串
+    private static Task<List<string>> SocketsAsync(string connectionString) => RowsAsync(
+        connectionString,
+        "SELECT COALESCE(CONCAT(JSON_EXTRACT(sockets, '$[*].hole'), ' ', JSON_EXTRACT(sockets, '$[*].stoneId')), '') FROM character_inventory ORDER BY id",
+        reader => reader.GetString(0));
+
+    // 魔石改版前的存檔：兩個角色，再放進 rows
+    private async Task<string> SaveBeforeMagicStonesAsync(string rows)
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeMagicStones);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at)
+            VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6)), (2, 'newcomer', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at)
+            VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)), (2, 2, '新角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            """);
+        await ExecuteAsync(connectionString, rows);
+        return connectionString;
     }
 
     private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)
