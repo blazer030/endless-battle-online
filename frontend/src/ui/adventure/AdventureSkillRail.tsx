@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { SkillCooldown } from "../../game/battleEvents"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
-import { cooldownPassed } from "../../game/stageModel"
+import { cooldownPassed, type CooledSeal } from "../../game/stageModel"
 import { LongPressMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
 import { SkillInformation } from "../skills/SkillInformation"
@@ -10,9 +10,9 @@ type Props = {
   seals: RailSeal[]
   // 正在施展的主角技能，那一格發光
   castSkillId: string | null
-  // 戰鬥中還在冷卻的欄位，與這一回合剛冷卻完、要閃一次的欄位
+  // 戰鬥中還在冷卻的，與這一回合剛冷卻完、要閃一次的；帶打那一場時的技能，欄位換了別招就不算這一格的
   cooldowns: readonly SkillCooldown[]
-  readySlots: readonly number[]
+  readySeals: readonly CooledSeal[]
   // 第一個回應前印章空白（空欄也不寫「空」）
   loaded: boolean
   onPick: (slot: SlotNumber) => void
@@ -39,7 +39,7 @@ export const AdventureSkillRail = ({
   seals,
   castSkillId,
   cooldowns,
-  readySlots,
+  readySeals,
   loaded,
   onPick,
 }: Props) => {
@@ -55,8 +55,10 @@ export const AdventureSkillRail = ({
   }
   useEffect(() => cancelPress, [])
   // 沒有技能的格子（空欄、讀不到）不顯示冷卻
+  const isOf = (seal: RailSeal) => (cooled: CooledSeal) =>
+    cooled.slot === seal.slot && cooled.skillId === seal.skillId
   const cooldownOf = (seal: RailSeal) =>
-    loaded && seal.iconKey !== null ? cooldowns.find(({ slot }) => slot === seal.slot) : undefined
+    loaded && seal.iconKey !== null ? cooldowns.find(isOf(seal)) : undefined
   const showTip = (slot: SlotNumber, seal: HTMLElement) =>
     setTip({ slot, center: seal.offsetLeft + seal.offsetWidth / 2 })
 
@@ -76,7 +78,7 @@ export const AdventureSkillRail = ({
             seal.mastery ? "adventure-seal--mastery" : "",
             seal.skillId !== null && seal.skillId === castSkillId ? "adventure-seal--glowing" : "",
             cooldownOf(seal) === undefined ? "" : "adventure-seal--cooling",
-            readySlots.includes(seal.slot) ? "adventure-seal--ready" : "",
+            readySeals.some(isOf(seal)) ? "adventure-seal--ready" : "",
           ]
             .filter((name) => name !== "")
             .join(" ")}

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { AdventureOfflineVo } from "../../game/battleEvents"
+import type { AdventureOfflineVo, BattleEvent } from "../../game/battleEvents"
 import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/skillOverview"
 import { makeLevelUpReport } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
@@ -243,6 +243,45 @@ test("AdventureSkillSlot_ChangingASlotMidFight_AppliesToTheNextFight", async () 
   })
   expect(api.advance).toHaveBeenCalledTimes(2)
   expect(castsOf("嗜血")).toBe(1)
+})
+
+// 規格 adventure-screen「Changing a skill that is cooling down」：欄位 2 的破滅一擊還在冷卻時換成嗜血；
+// 之後的回合事件是換之前打的，仍然寫著破滅一擊——印章只有嗜血，沒有倒數，冷卻結束也不閃
+test("AdventureSkillSlot_ReplacingACoolingSkill_ShowsNoCooldown", async () => {
+  const round = (atSeconds: number, remainingRounds: number): BattleEvent => ({
+    type: "round",
+    atSeconds,
+    round: atSeconds,
+    skillCooldowns:
+      remainingRounds > 0 ? [{ slot: 2, skillId: "ruin", remainingRounds, totalRounds: 3 }] : [],
+  })
+  await renderAdventure({
+    setSkillSlots: vi.fn().mockResolvedValue(
+      overview([
+        { slot: 1, skillId: "burst" },
+        { slot: 2, skillId: "thirst" },
+      ]),
+    ),
+    advance: fightOnEntry({ events: [encounter(), round(1, 2), round(3, 1), round(5, 0)] }),
+  })
+  const seal = () => rail().getAllByRole("button")[1]!
+  const play = (milliseconds: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(milliseconds)
+    })
+  await play(1_100)
+  expect(seal()).toHaveAccessibleName("破滅一擊，冷卻 2 回合")
+
+  fireEvent.click(openSlot(2, "欄位 2・主動").getByRole("button", { name: /嗜血/ }))
+  await settle()
+
+  for (const milliseconds of [0, 2_000, 2_000]) {
+    await play(milliseconds)
+    expect(seal()).toHaveAccessibleName("嗜血")
+    expect(seal()).toHaveTextContent("")
+    expect(seal()).not.toHaveClass("adventure-seal--cooling")
+    expect(seal()).not.toHaveClass("adventure-seal--ready")
+  }
 })
 
 test("AdventureSkillSlot_Unequipping", async () => {

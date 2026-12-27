@@ -410,6 +410,7 @@ test("AdventureSkillRail_SealsShowTheCooldown", async () => {
     atSeconds: number,
     skillCooldowns: {
       slot: number
+      skillId: string
       remainingRounds: number
       totalRounds: number
     }[],
@@ -421,6 +422,7 @@ test("AdventureSkillRail_SealsShowTheCooldown", async () => {
   })
   const cooldown = (slot: number, remainingRounds: number) => ({
     slot,
+    skillId: `skill-${slot}`,
     remainingRounds,
     totalRounds: 3,
   })

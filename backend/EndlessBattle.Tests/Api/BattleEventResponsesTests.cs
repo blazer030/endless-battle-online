@@ -130,10 +130,10 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void RoundEvent_CarriesTheSkillCooldowns()
     {
-        var round = Serialize(new RoundEvent(2.5, 3) { SkillCooldowns = [new SkillCooldown(1, 2, 3), new SkillCooldown(3, 4, 5)] });
+        var round = Serialize(new RoundEvent(2.5, 3) { SkillCooldowns = [new SkillCooldown(1, "skill-7", 2, 3), new SkillCooldown(3, "skill-9", 4, 5)] });
 
         Assert.Equal(
-            """[{"slot":1,"remainingRounds":2,"totalRounds":3},{"slot":3,"remainingRounds":4,"totalRounds":5}]""",
+            """[{"slot":1,"skillId":"skill-7","remainingRounds":2,"totalRounds":3},{"slot":3,"skillId":"skill-9","remainingRounds":4,"totalRounds":5}]""",
             round.GetProperty("skillCooldowns").GetRawText());
         Assert.Equal("[]", Serialize(new RoundEvent(1, 1)).GetProperty("skillCooldowns").GetRawText());
     }

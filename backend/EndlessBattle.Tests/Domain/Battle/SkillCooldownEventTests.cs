@@ -41,14 +41,14 @@ public class SkillCooldownEventTests
     private static List<BattleEvent> Round(BattleOutcome outcome, int round) =>
         [.. outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { } start || start.Round != round).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
 
-    // 例子「what each round event carries」：欄位 2、冷卻 3，第 1 回合發動 → 第 2～4 回合剩 3、2、1，第 5 回合又能發動。
+    // 例子「what each round event carries」與「The entry names the skill」：欄位 2、冷卻 3，第 1 回合發動 → 第 2～4 回合剩 3、2、1，第 5 回合又能發動。
     // 回合事件的時間不變：開場 1 秒，第 1 回合三個動作、之後每回合兩個動作，各 0.5 秒
     [Fact]
     public void A_cooldown_counts_down_over_the_rounds()
     {
         var outcome = Run(Support("roar", 2, cooldown: 3, Boost()));
 
-        SkillCooldown[][] expected = [[], [new(2, 3, 3)], [new(2, 2, 3)], [new(2, 1, 3)], []];
+        SkillCooldown[][] expected = [[], [new(2, "roar", 3, 3)], [new(2, "roar", 2, 3)], [new(2, "roar", 1, 3)], []];
         Assert.Equal(expected, Enumerable.Range(1, 5).Select(round => CooldownsIn(outcome, round).ToArray()));
         Assert.Equal([true, false, false, false, true], Enumerable.Range(1, 5).Select(round => Round(outcome, round).OfType<SkillEvent>().Any()));
         Assert.Equal([1, 2.5, 3.5, 4.5, 5.5], outcome.Events.OfType<RoundEvent>().Take(5).Select(start => start.AtSeconds));
@@ -61,7 +61,7 @@ public class SkillCooldownEventTests
     {
         var outcome = Run(Support("third", 3, cooldown: 5, Boost()), Support("second", 2, cooldown: 0, Boost()), Support("first", 1, cooldown: 3, Boost()));
 
-        Assert.Equal([new SkillCooldown(1, 2, 3), new SkillCooldown(3, 4, 5)], CooldownsIn(outcome, 3));
+        Assert.Equal([new SkillCooldown(1, "first", 2, 3), new SkillCooldown(3, "third", 4, 5)], CooldownsIn(outcome, 3));
     }
 
     // 規格「A shortened cooldown shows in the next round」：冷卻 6、縮短 50%；主角暴擊值 100 對上暴擊抵抗 0 一定暴擊
@@ -72,7 +72,7 @@ public class SkillCooldownEventTests
 
         var cast = Round(outcome, 1).OfType<SkillEvent>().Single(skill => !skill.Triggered);
         Assert.Equal((1, 6), (cast.Slot, cast.CooldownRounds));
-        Assert.Equal([new SkillCooldown(1, 3, 6)], CooldownsIn(outcome, 2));
+        Assert.Equal([new SkillCooldown(1, "meteor", 3, 6)], CooldownsIn(outcome, 2));
     }
 
     // 這一回合倒數之前就分出勝負（毒在第 3 步之前打倒主角）時，照沒有變動的倒數寫
@@ -85,7 +85,7 @@ public class SkillCooldownEventTests
             monsterSkills: [Support("venom", 1, cooldown: 9, poison)]);
 
         Assert.Equal((2, CombatSide.Player), (outcome.Events.OfType<RoundEvent>().Last().Round, outcome.Events.OfType<DefeatEvent>().Single().Loser));
-        Assert.Equal([new SkillCooldown(2, 3, 3)], CooldownsIn(outcome, 2));
+        Assert.Equal([new SkillCooldown(2, "roar", 3, 3)], CooldownsIn(outcome, 2));
     }
 
     // 怪物的冷卻不記

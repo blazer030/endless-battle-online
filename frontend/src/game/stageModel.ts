@@ -54,21 +54,24 @@ export type StageState = {
   playerDown: boolean
   monsterDefeated: boolean
   playerEscaped: boolean
-  // 主角各欄位技能的冷卻，只在戰鬥中有；readySlots 是這一回合剛冷卻完的欄位（閃一次），下一回合清掉
+  // 主角各欄位技能的冷卻，只在戰鬥中有；readySeals 是這一回合剛冷卻完的（閃一次），下一回合清掉
   skillCooldowns: readonly SkillCooldown[]
-  readySlots: readonly number[]
+  readySeals: readonly CooledSeal[]
   // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇或 NPC 時收起
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
 }
 
+// 欄位與打那一場時裝在那裡的技能；玩家可能已經換成別招
+export type CooledSeal = Pick<SkillCooldown, "slot" | "skillId">
+
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
 
-const noCooldowns: Pick<StageState, "skillCooldowns" | "readySlots"> = {
+const noCooldowns: Pick<StageState, "skillCooldowns" | "readySeals"> = {
   skillCooldowns: [],
-  readySlots: [],
+  readySeals: [],
 }
 
 export const initialStageState: StageState = {
@@ -109,24 +112,27 @@ export const cooldownPassed = ({ remainingRounds, totalRounds }: SkillCooldown) 
   Math.min(1, Math.max(0, 1 - remainingRounds / totalRounds))
 
 // 主角發動有冷卻的技能，那一格立刻進冷卻；之後照回合事件
-const castCooldown = (state: StageState, { slot, cooldownRounds }: SkillEvent): StageState => {
+const castCooldown = (
+  state: StageState,
+  { slot, skillId, cooldownRounds }: SkillEvent,
+): StageState => {
   if (slot === null || cooldownRounds === null || cooldownRounds <= 0) return state
   return {
     ...state,
     skillCooldowns: [
       ...state.skillCooldowns.filter((cooldown) => cooldown.slot !== slot),
-      { slot, remainingRounds: cooldownRounds, totalRounds: cooldownRounds },
+      { slot, skillId, remainingRounds: cooldownRounds, totalRounds: cooldownRounds },
     ],
-    readySlots: state.readySlots.filter((ready) => ready !== slot),
+    readySeals: state.readySeals.filter((ready) => ready.slot !== slot),
   }
 }
 
 // 冷卻整份換成這一回合的；原本在冷卻、這一回合不在的就是剛冷卻完
 const roundCooldowns = (state: StageState, { skillCooldowns }: RoundEvent) => ({
   skillCooldowns,
-  readySlots: state.skillCooldowns
-    .map(({ slot }) => slot)
-    .filter((slot) => !skillCooldowns.some((cooldown) => cooldown.slot === slot)),
+  readySeals: state.skillCooldowns
+    .filter(({ slot }) => !skillCooldowns.some((cooldown) => cooldown.slot === slot))
+    .map(({ slot, skillId }) => ({ slot, skillId })),
 })
 
 const restPayment = (event: RestEvent) => {

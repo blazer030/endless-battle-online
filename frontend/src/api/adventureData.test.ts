@@ -37,7 +37,7 @@ const eventDtos = [
     type: "round",
     atSeconds: 0,
     round: 1,
-    skillCooldowns: [{ slot: 2, remainingRounds: 2, totalRounds: 3 }],
+    skillCooldowns: [{ slot: 2, skillId: "skill-7", remainingRounds: 2, totalRounds: 3 }],
   },
   {
     type: "attack",

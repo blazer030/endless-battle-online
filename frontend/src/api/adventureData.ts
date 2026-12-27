@@ -69,6 +69,7 @@ const toSkillCooldown = (value: unknown, path: string): SkillCooldown => {
   const dto = parseObject(value, path)
   return {
     slot: parseNumber(dto.slot, `${path}.slot`),
+    skillId: parseString(dto.skillId, `${path}.skillId`),
     remainingRounds: parseNumber(dto.remainingRounds, `${path}.remainingRounds`),
     totalRounds: parseNumber(dto.totalRounds, `${path}.totalRounds`),
   }

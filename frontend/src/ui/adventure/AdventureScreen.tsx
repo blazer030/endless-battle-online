@@ -408,7 +408,7 @@ export const AdventureScreen = ({
             seals={skillRail(skills)}
             castSkillId={castSkillId}
             cooldowns={stage.skillCooldowns}
-            readySlots={stage.readySlots}
+            readySeals={stage.readySeals}
             loaded={loaded}
             onPick={(slot) => {
               // 技能總覽讀不到時不開

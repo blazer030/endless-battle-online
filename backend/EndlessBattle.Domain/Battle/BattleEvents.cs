@@ -45,7 +45,7 @@ public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSec
 }
 
 // RemainingRounds 從這一回合算起（含這一回合）還有幾回合不能用；TotalRounds 是那一級的冷卻
-public sealed record SkillCooldown(int Slot, int RemainingRounds, int TotalRounds);
+public sealed record SkillCooldown(int Slot, string SkillId, int RemainingRounds, int TotalRounds);
 
 // Parts 是這一下的各份（一份或兩份）；Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；
 // Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）

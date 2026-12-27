@@ -48,7 +48,7 @@ public abstract record BattleEventResponse(double AtSeconds)
         RoundEvent round => new RoundEventResponse(
             round.AtSeconds,
             round.Round,
-            round.SkillCooldowns.Select(cooldown => new SkillCooldownResponse(cooldown.Slot, cooldown.RemainingRounds, cooldown.TotalRounds)).ToList()),
+            round.SkillCooldowns.Select(cooldown => new SkillCooldownResponse(cooldown.Slot, cooldown.SkillId, cooldown.RemainingRounds, cooldown.TotalRounds)).ToList()),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
@@ -155,7 +155,7 @@ public sealed record EncounterEventResponse(
 public sealed record RoundEventResponse(double AtSeconds, int Round, IReadOnlyList<SkillCooldownResponse> SkillCooldowns) : BattleEventResponse(AtSeconds);
 
 // RemainingRounds 含這一回合；TotalRounds 是那一級的冷卻
-public sealed record SkillCooldownResponse(int Slot, int RemainingRounds, int TotalRounds);
+public sealed record SkillCooldownResponse(int Slot, string SkillId, int RemainingRounds, int TotalRounds);
 
 // Parts 是這一下的各份（一份或兩份），Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
 // TargetHealthPointsAfter 是被打的一方（Target）的 HP；TargetManaPointsLoss 是它這一下改扣的 SP（Damage 與 Parts 是扣 HP 的那一份），沒有時 0

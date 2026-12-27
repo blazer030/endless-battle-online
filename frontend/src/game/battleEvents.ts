@@ -43,9 +43,10 @@ export type RoundEvent = EventBase<"round"> & {
   readonly skillCooldowns: readonly SkillCooldown[]
 }
 
-// remainingRounds 含這一回合；totalRounds 是那一級的冷卻
+// skillId 是打這一場時裝在那個欄位的技能；remainingRounds 含這一回合；totalRounds 是那一級的冷卻
 export type SkillCooldown = {
   readonly slot: number
+  readonly skillId: string
   readonly remainingRounds: number
   readonly totalRounds: number
 }

@@ -1206,6 +1206,7 @@ describe("stageCuesFor", () => {
 describe("skill cooldowns", () => {
   const cooldown = (slot: number, remainingRounds: number, totalRounds: number): SkillCooldown => ({
     slot,
+    skillId: `skill-${slot}`,
     remainingRounds,
     totalRounds,
   })
@@ -1218,12 +1219,12 @@ describe("skill cooldowns", () => {
   const play = (events: BattleEvent[], from = midFight) => events.reduce(applyToStage, from)
 
   test("A cast puts its seal on cooldown", () => {
-    const cooling = play([skill({ slot: 2, cooldownRounds: 3 })])
+    const cooling = play([skill({ slot: 2, skillId: "skill-2", cooldownRounds: 3 })])
 
     expect(cooling.skillCooldowns).toEqual([cooldown(2, 3, 3)])
     // 沒有冷卻的技能、怪物的技能與觸發的效果都不動
     const others = [
-      skill({ slot: 1, cooldownRounds: 0 }),
+      skill({ slot: 1, skillId: "skill-1", cooldownRounds: 0 }),
       skill({ caster: "Monster" }),
       skill({ triggered: true }),
     ]
@@ -1231,7 +1232,7 @@ describe("skill cooldowns", () => {
   })
 
   test("Round events drive the numbers", () => {
-    const cast = play([skill({ slot: 2, cooldownRounds: 3 })])
+    const cast = play([skill({ slot: 2, skillId: "skill-2", cooldownRounds: 3 })])
     const rounds = [
       roundWith(cooldown(2, 3, 3)),
       roundWith(cooldown(2, 2, 3)),
@@ -1249,11 +1250,17 @@ describe("skill cooldowns", () => {
       null,
     ])
     // 冷卻剛結束的那一回合閃一次，下一回合就沒有
-    expect(seen.map((state) => state.readySlots)).toEqual([[], [], [], [2], []])
+    expect(seen.map((state) => state.readySeals)).toEqual([
+      [],
+      [],
+      [],
+      [{ slot: 2, skillId: "skill-2" }],
+      [],
+    ])
   })
 
   test("A round event replaces what a cast showed", () => {
-    const cast = play([skill({ slot: 1, cooldownRounds: 6 })])
+    const cast = play([skill({ slot: 1, skillId: "skill-1", cooldownRounds: 6 })])
 
     expect(play([roundWith(cooldown(1, 3, 6))], cast).skillCooldowns).toEqual([cooldown(1, 3, 6)])
   })
@@ -1263,12 +1270,12 @@ describe("skill cooldowns", () => {
     const state = play([
       roundWith(cooldown(2, 1, 3)),
       roundWith(),
-      skill({ slot: 2, cooldownRounds: 3 }),
+      skill({ slot: 2, skillId: "skill-2", cooldownRounds: 3 }),
     ])
 
     expect(state).toMatchObject({
       skillCooldowns: [cooldown(2, 3, 3)],
-      readySlots: [],
+      readySeals: [],
     })
   })
 
@@ -1287,14 +1294,14 @@ describe("skill cooldowns", () => {
 
     expect(applyToStage(cooling, event)).toMatchObject({
       skillCooldowns: [],
-      readySlots: [],
+      readySeals: [],
     })
   })
 
   test("Events without cooldown data", () => {
     const state = play([round(1), skill(), round(2), skill(), round(3)])
 
-    expect(state).toMatchObject({ skillCooldowns: [], readySlots: [] })
+    expect(state).toMatchObject({ skillCooldowns: [], readySeals: [] })
   })
 
   test.each([

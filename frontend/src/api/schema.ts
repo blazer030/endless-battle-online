@@ -4399,6 +4399,7 @@ export interface components {
         SkillCooldownResponse: {
             /** Format: int32 */
             slot: number;
+            skillId: string;
             /** Format: int32 */
             remainingRounds: number;
             /** Format: int32 */

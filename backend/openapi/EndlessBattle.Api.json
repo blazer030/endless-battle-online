@@ -8756,6 +8756,7 @@
       "SkillCooldownResponse": {
         "required": [
           "slot",
+          "skillId",
           "remainingRounds",
           "totalRounds"
         ],
@@ -8764,6 +8765,9 @@
           "slot": {
             "type": "integer",
             "format": "int32"
+          },
+          "skillId": {
+            "type": "string"
           },
           "remainingRounds": {
             "type": "integer",
