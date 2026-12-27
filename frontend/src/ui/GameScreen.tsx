@@ -38,7 +38,7 @@ import { bagRevealOrigin } from "../game/bag"
 import { shopRevealOrigin } from "../game/shop"
 import { forgeRevealOrigin } from "../game/forgeScreen"
 import { adventureRevealOrigin } from "../game/adventureScreen"
-import { BagTalkScreen } from "./bag/BagTalkScreen"
+import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
@@ -264,7 +264,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               )}
             </>
           ) : view.facility === "bag" ? (
-            <BagTalkScreen
+            <BagScreen
               api={api}
               character={character}
               onCharacterChange={setLatestCharacter}

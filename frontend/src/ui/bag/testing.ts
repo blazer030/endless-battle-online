@@ -6,7 +6,7 @@ import {
   type StatBonus,
 } from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
-import type { BagScreenApi } from "./BagTalkScreen"
+import type { BagScreenApi } from "./BagScreen"
 
 export const makeBagItem = makeItem
 const zero = makeItem().refineBonus

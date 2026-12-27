@@ -5,7 +5,7 @@ import { ApiError } from "../../api/client"
 import { RangeSeparator, type HatchedPet, type InventoryItem } from "../../game/inventory"
 import { makeHatchedPet, makeItem, makeLevelUpReport, makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
-import type { BagScreenApi } from "./BagTalkScreen"
+import type { BagScreenApi } from "./BagScreen"
 import {
   cardText,
   cell,

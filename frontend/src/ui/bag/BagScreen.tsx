@@ -119,7 +119,7 @@ const openedItemId = (step: BagStep): number | null => {
 }
 
 // 背包：主角在入口問要整理裝備還是背包；道具卡、確認與結果都由主角在前層說
-export const BagTalkScreen = ({
+export const BagScreen = ({
   api,
   character: initialCharacter,
   onCharacterChange,

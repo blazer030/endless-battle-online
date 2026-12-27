@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { InventoryItem } from "../../game/inventory"
 import { makeItem } from "../../test/fixtures"
-import type { BagScreenApi } from "./BagTalkScreen"
+import type { BagScreenApi } from "./BagScreen"
 import {
   cardHeading,
   cardRows,

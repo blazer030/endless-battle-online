@@ -6,7 +6,7 @@ import type { SortStorage } from "../../game/bag"
 import type { InventoryVo } from "../../game/inventory"
 import { allShown, click, shown, wait } from "../../test/talkScreen"
 import { StageContext } from "../stage/stageContext"
-import { BagTalkScreen, type BagScreenApi } from "./BagTalkScreen"
+import { BagScreen, type BagScreenApi } from "./BagScreen"
 import { createBagApi, fighter } from "./testing"
 
 export { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
@@ -43,7 +43,7 @@ export const renderBag = async ({
   const onCharacterChange = vi.fn()
   const { unmount } = render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <BagTalkScreen
+      <BagScreen
         api={api}
         character={character}
         onCharacterChange={onCharacterChange}
