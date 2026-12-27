@@ -90,9 +90,9 @@ public class StatusAilmentTests
         opponent.ExpireAtRoundStart();
 
         var extended = Assert.Single(caster.AttackSkillHitLanded());
-        opponent.ExtendStun(CombatSide.Player, extended);
+        opponent.ExtendAilment(CombatSide.Player, extended);
 
-        Assert.Equal(new ExtendedStun(skill, Order: 0, Rounds: 1, On: CombatSide.Monster), extended);
+        Assert.Equal(new ExtendedAilment(skill, Order: 0, Rounds: 1, On: CombatSide.Monster), extended);
         Assert.Empty(caster.AttackSkillHitLanded());
         opponent.ExpireAtRoundStart();
         Assert.True(opponent.IsStunned);
@@ -109,7 +109,7 @@ public class StatusAilmentTests
         var (caster, opponent, _) = StunnedOpponent(opponentResistance: 0);
         opponent.ExpireAtRoundStart();
         opponent.ExpireAtRoundStart();
-        opponent.ExtendStun(CombatSide.Player, Assert.Single(caster.AttackSkillHitLanded()));
+        opponent.ExtendAilment(CombatSide.Player, Assert.Single(caster.AttackSkillHitLanded()));
 
         Assert.False(opponent.IsStunned);
     }

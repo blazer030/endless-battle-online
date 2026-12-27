@@ -1105,7 +1105,7 @@ public static class WogBattle
             {
                 if (extended.On is { } side)
                 {
-                    FighterOf(side).Caster.ExtendStun(attacker.Side, extended);
+                    FighterOf(side).Caster.ExtendAilment(attacker.Side, extended);
                 }
             }
         }
