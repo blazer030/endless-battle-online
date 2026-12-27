@@ -5547,7 +5547,6 @@
           "drops",
           "shop",
           "honour",
-          "recipeId",
           "recipeIds",
           "boxes"
         ],
@@ -5577,12 +5576,6 @@
               {
                 "$ref": "#/components/schemas/HonourSourceResponse"
               }
-            ]
-          },
-          "recipeId": {
-            "type": [
-              "null",
-              "string"
             ]
           },
           "recipeIds": {

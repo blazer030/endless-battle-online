@@ -58,7 +58,6 @@ export type ItemSources = {
   readonly drops: readonly DropPlace[]
   readonly shop: { readonly level: number; readonly price: number } | null
   readonly honour: { readonly exchangeId: string } | null
-  readonly recipeId: string | null
   // 做得出它的配方，照 API 的順序
   readonly recipeIds: readonly string[]
   // 開得出它的精鍊寶盒；honour 是換得到寶盒的那筆兌換

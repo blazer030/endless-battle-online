@@ -61,28 +61,29 @@ public class ItemSourcesTests
         ShopSellable = id == "potion",
     };
 
-    public static TheoryData<string, string[], string?, string?, string?> Examples => new()
+    public static TheoryData<string, string[], string?, string?, string[]> Examples => new()
     {
-        { "ore", ["1//1", "2//6"], null, null, null },
-        { "fang", ["2/3/6"], null, null, null },
-        { "hide", ["2//6"], null, null, null },
-        { "claw", ["2//6"], null, null, null },
-        { "potion", [], "4/2000", null, null },
-        { "crest", [], null, "honour-3", null },
-        { "ingot", [], null, null, "recipe-7" },
-        { "relic", [], null, null, null },
+        { "ore", ["1//1", "2//6"], null, null, [] },
+        { "fang", ["2/3/6"], null, null, [] },
+        { "hide", ["2//6"], null, null, [] },
+        { "claw", ["2//6"], null, null, [] },
+        { "potion", [], "4/2000", null, [] },
+        { "crest", [], null, "honour-3", [] },
+        { "ingot", [], null, null, ["recipe-7", "recipe-9"] },
+        { "relic", [], null, null, [] },
     };
 
     // drops 寫成「地點/小地區/建議等級下限」，shop 寫成「等級/價格」
     [Theory]
     [MemberData(nameof(Examples))]
-    public void Of_ListsWhereTheItemComesFrom(string itemId, string[] drops, string? shop, string? honour, string? recipe)
+    public void Of_ListsWhereTheItemComesFrom(string itemId, string[] drops, string? shop, string? honour, string[] recipes)
     {
         var sources = Finder().Of(Item(itemId));
 
         Assert.Equal(drops, sources.Drops.Select(drop => $"{drop.Place.Id}/{drop.SubPlace}/{drop.RecommendedMinimum}"));
         Assert.Equal(shop, sources.Shop is { } sold ? $"{sold.Level}/{sold.Price}" : null);
-        Assert.Equal((honour, recipe), (sources.HonourExchangeId, sources.RecipeId));
+        Assert.Equal(honour, sources.HonourExchangeId);
+        Assert.Equal(recipes, sources.RecipeIds);
     }
 
     // 加級 12：地點 2 的建議等級 6～10 變成 18～22
@@ -102,24 +103,12 @@ public class ItemSourcesTests
         Assert.Equal([9, 3], sources.Drops.Select(drop => drop.Place.Id));
     }
 
-    // recipeId 只看內容配方，recipeIds 全部都列：內容配方在前，再來往上合、基本石合成
-    [Theory]
-    [InlineData("ingot", "recipe-7", "recipe-7", "recipe-9")]
-    [InlineData("ore", null)]
-    public void Of_ListsEveryRecipeOfTheContent(string itemId, string? recipeId, params string[] recipeIds)
-    {
-        var sources = Finder().Of(Item(itemId));
-
-        Assert.Equal(recipeId, sources.RecipeId);
-        Assert.Equal(recipeIds, sources.RecipeIds);
-    }
-
+    // 內容配方在前，再來往上合、基本石合成
     [Fact]
     public void Of_ListsTheMergeRecipeBeforeTheCombinationRecipe()
     {
         var sources = Finder().Of(Stones.Single(stone => stone.Id == "sun-2"));
 
-        Assert.Null(sources.RecipeId);
         Assert.Equal(["stone-merge-sun-2", "stone-combine-sun-2"], sources.RecipeIds);
     }
 

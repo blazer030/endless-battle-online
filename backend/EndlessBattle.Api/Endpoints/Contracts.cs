@@ -738,16 +738,15 @@ public sealed record RecipeRefineResponse(int Level, int Kind, IReadOnlyList<Ref
 public sealed record StoneRecipesResponse(IReadOnlyList<RecipeResponse> Recipes);
 
 // 道具的取得方式；清單都是空的、Shop 與 Honour 都是 null 時就是目前沒有取得方式。
-// RecipeId 是第一張內容配方；RecipeIds 是做得出它的所有配方，含精鍊石配方；Boxes 是開得出這顆精鍊石的精鍊寶盒
+// RecipeIds 是做得出它的所有配方，含精鍊石配方；Boxes 是開得出這顆精鍊石的精鍊寶盒
 public sealed record ItemSourcesResponse(
-    IReadOnlyList<DropPlaceResponse> Drops, ShopSourceResponse? Shop, HonourSourceResponse? Honour, string? RecipeId, IReadOnlyList<string> RecipeIds,
+    IReadOnlyList<DropPlaceResponse> Drops, ShopSourceResponse? Shop, HonourSourceResponse? Honour, IReadOnlyList<string> RecipeIds,
     IReadOnlyList<BoxSourceResponse> Boxes)
 {
     internal static ItemSourcesResponse From(ItemSources sources) => new(
         sources.Drops.Select(DropPlaceResponse.From).ToList(),
         sources.Shop is { } shop ? new ShopSourceResponse(shop.Level, shop.Price) : null,
         HonourSourceResponse.From(sources.HonourExchangeId),
-        sources.RecipeId,
         sources.RecipeIds,
         sources.Boxes.Select(source => new BoxSourceResponse(source.Box.Id, source.Box.Name, HonourSourceResponse.From(source.HonourExchangeId))).ToList());
 }

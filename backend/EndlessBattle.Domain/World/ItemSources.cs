@@ -6,9 +6,9 @@ namespace EndlessBattle.Domain.World;
 
 // 一種道具拿得到的地方；全部都沒有就是目前沒有取得方式。
 // Boxes 是開得出它的精鍊寶盒（只有精鍊石有）。
-// RecipeId 是第一張內容配方；RecipeIds 是做得出它的所有配方：內容配方在前，再來往上合、基本石合成
+// RecipeIds 是做得出它的所有配方：內容配方在前，再來往上合、基本石合成
 public sealed record ItemSources(
-    IReadOnlyList<DropPlace> Drops, ShopSource? Shop, string? HonourExchangeId, string? RecipeId, IReadOnlyList<string> RecipeIds,
+    IReadOnlyList<DropPlace> Drops, ShopSource? Shop, string? HonourExchangeId, IReadOnlyList<string> RecipeIds,
     IReadOnlyList<RefineBoxSource> Boxes);
 
 // SubPlace 只在確定要去某一個小地區才打得到時有值；RecommendedMinimum 含所選星數的加級
@@ -40,7 +40,6 @@ public sealed class ItemSourceFinder(
         DropsOf(item.Id),
         item.ShopSellable ? new ShopSource(item.ShopLevel, item.Price) : null,
         HonourExchangeOf(item.Id),
-        recipes.FirstOrDefault(recipe => recipe.ResultItemId == item.Id)?.Id,
         recipes.Concat(refineStoneRecipes).Where(recipe => recipe.ResultItemId == item.Id).Select(recipe => recipe.Id).ToList(),
         BoxesOf(item));
 

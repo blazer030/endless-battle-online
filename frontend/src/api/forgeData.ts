@@ -23,7 +23,6 @@ import {
   parseArray,
   parseBoolean,
   parseNullableNumber,
-  parseNullableString,
   parseNumber,
   parseObject,
   parseOneOf,
@@ -92,7 +91,6 @@ const toSources = (value: unknown, path: string): ItemSources => {
     drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),
     shop: toShopSource(dto.shop, `${path}.shop`),
     honour: toHonourSource(dto.honour, `${path}.honour`),
-    recipeId: parseNullableString(dto.recipeId, `${path}.recipeId`),
     recipeIds: parseArray(dto.recipeIds, `${path}.recipeIds`, parseString),
     boxes: parseArray(dto.boxes, `${path}.boxes`, toBoxSource),
   }

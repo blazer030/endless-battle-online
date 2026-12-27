@@ -3505,7 +3505,6 @@ export interface components {
             drops: components["schemas"]["DropPlaceResponse"][];
             shop: null | components["schemas"]["ShopSourceResponse"];
             honour: null | components["schemas"]["HonourSourceResponse"];
-            recipeId: null | string;
             recipeIds: string[];
             boxes: components["schemas"]["BoxSourceResponse"][];
         };

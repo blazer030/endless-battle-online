@@ -18,7 +18,6 @@ describe("sourceLines", () => {
       drops: places(1),
       shop: { level: 6, price: 64_348 },
       honour: { exchangeId: "honour-1" },
-      recipeId: "b",
       recipeIds: ["b"],
       boxes: [{ itemId: "box", name: "精鍊寶盒", honour: { exchangeId: "honour-2" } }],
     }
@@ -94,7 +93,20 @@ describe("sourceLines", () => {
     expect(line.entries.map(({ text }) => text)).toEqual(["地點 1", "地點 2", "地點 3", "地點 4"])
   })
 
-  it("都沒有就是空的，不看 recipeId", () => {
-    expect(sourceLines("fang", { ...noSources, recipeId: "b" }, false)).toEqual([])
+  it("只有配方時只列合成", () => {
+    const lines = sourceLines("stone", { ...noSources, recipeIds: ["b"] }, false)
+
+    expect(lines.map(({ label }) => label)).toEqual(["合成"])
+  })
+
+  it("只有寶盒時只列開出", () => {
+    const boxes = [{ itemId: "box", name: "精鍊寶盒", honour: null }]
+    const lines = sourceLines("stone", { ...noSources, boxes }, false)
+
+    expect(lines.map(({ label }) => label)).toEqual(["開出"])
+  })
+
+  it("都沒有就是空的", () => {
+    expect(sourceLines("fang", noSources, false)).toEqual([])
   })
 })

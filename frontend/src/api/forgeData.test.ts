@@ -81,7 +81,6 @@ const sources = {
   drops: [{ ...forest, placeId: 1, placeName: "平原", subPlace: null }, forest],
   shop: { level: 6, price: 64_348 },
   honour: { exchangeId: "honour-3" },
-  recipeId: "recipe-7",
   recipeIds: ["recipe-7", "recipe-8"],
   boxes: [
     { itemId: "box-1", name: "精鍊寶盒", honour: { exchangeId: "honour-9" } },
@@ -141,7 +140,6 @@ test("RecipeConverter_KeepsAMissingShopHonourAndRecipeAsNull", () => {
     drops: [],
     shop: null,
     honour: null,
-    recipeId: null,
     recipeIds: [],
     boxes: [],
   }

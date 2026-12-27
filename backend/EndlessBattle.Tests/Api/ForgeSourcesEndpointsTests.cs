@@ -91,12 +91,11 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal([(1, "測試平原", "central", null, 1), (2, "測試洞窟", "central", null, 6)], Drops(ore));
         Assert.Equal((6, 64348L), (ore.GetProperty("shop").GetProperty("level").GetInt32(), ore.GetProperty("shop").GetProperty("price").GetInt64()));
         Assert.Equal("test-exchange-ore", ore.GetProperty("honour").GetProperty("exchangeId").GetString());
-        Assert.Equal(JsonValueKind.Null, ore.GetProperty("recipeId").ValueKind);
         Assert.Empty(ore.GetProperty("recipeIds").EnumerateArray());
         Assert.Empty(ore.GetProperty("boxes").EnumerateArray());
 
         var sword = SourcesOfFirstMaterial(Recipe(recipes, "test-forge-stone"));
-        Assert.Equal("test-forge-sword", sword.GetProperty("recipeId").GetString());
+        Assert.False(sword.TryGetProperty("recipeId", out _));
         Assert.Equal(["test-forge-sword", "test-forge-locked"], sword.GetProperty("recipeIds").EnumerateArray().Select(id => id.GetString()));
     }
 

@@ -314,7 +314,6 @@ export const noSources: ItemSources = {
   drops: [],
   shop: null,
   honour: null,
-  recipeId: null,
   recipeIds: [],
   boxes: [],
 }
