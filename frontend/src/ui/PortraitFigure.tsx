@@ -9,10 +9,12 @@ type Props = {
   height: number
   alt: string
   className?: string
+  // 立繪載入失敗、換成佔位圖時
+  onPlaceholder?: () => void
 }
 
 // 立繪人物框：大小跟板子上裁到人物邊緣的立繪一樣，位置照板子排這個框
-export const PortraitFigure = ({ portraitKey, height, alt, className }: Props) => {
+export const PortraitFigure = ({ portraitKey, height, alt, className, onPlaceholder }: Props) => {
   const figure = portraitFigure(portraitKey, height)
   const style = {
     width: `${figure.width}px`,
@@ -28,6 +30,7 @@ export const PortraitFigure = ({ portraitKey, height, alt, className }: Props) =
         category="portraits"
         assetKey={portraitKey}
         alt={alt}
+        onPlaceholder={onPlaceholder}
       />
     </span>
   )

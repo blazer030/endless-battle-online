@@ -156,7 +156,9 @@ export const TownScreen = ({
   const scale = figureScale(stage.height)
   const heroKey = portraitKey(character.jobId, character.sex)
   const heroHeight = HeroHeight * scale
-  const heroLeft = townHeroLeft(heroKey, heroHeight, scale)
+  // 載入失敗的立繪：佔位圖沒有量過的身體中心，跟缺圖一樣置中
+  const [failedHeroKey, setFailedHeroKey] = useState<string | null>(null)
+  const heroLeft = failedHeroKey === heroKey ? null : townHeroLeft(heroKey, heroHeight, scale)
   const heroAlt = `${character.name}（${character.jobName}）`
   // 剛滑完的那一下不算點擊：從紙籤上開始滑時，放開會再觸發紙籤
   const justSwiped = () => Date.now() - swipedAt.current < SwipeClickGuardMilliseconds
@@ -229,6 +231,7 @@ export const TownScreen = ({
               portraitKey={heroKey}
               height={heroHeight}
               alt={heroAlt}
+              onPlaceholder={() => setFailedHeroKey(heroKey)}
             />
           ) : (
             <ContentImage

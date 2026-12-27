@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { ContentImage } from "./ContentImage"
 
 // 寵物沒有怪物內容圖時用通用剪影，而不是怪物類的灰階佔位圖
@@ -27,4 +27,21 @@ test("ContentImage_FailedImageFallsBackToTheGivenPlaceholder", () => {
   fireEvent.error(image)
 
   expect(image).toHaveAttribute("src", "/fallback.webp")
+})
+
+test("ContentImage_WhenThePictureFails_TellsThatThePlaceholderIsShown", () => {
+  const onPlaceholder = vi.fn()
+  render(
+    <ContentImage
+      category="portraits"
+      assetKey="job-6-male"
+      alt="戰士"
+      onPlaceholder={onPlaceholder}
+    />,
+  )
+  expect(onPlaceholder).not.toHaveBeenCalled()
+
+  fireEvent.error(screen.getByRole("img"))
+
+  expect(onPlaceholder).toHaveBeenCalledTimes(1)
 })

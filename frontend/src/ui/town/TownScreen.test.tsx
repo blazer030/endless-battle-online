@@ -48,7 +48,7 @@ const renderTown = ({
       />
     </StageContext>,
   )
-  return { api, onOpen, unmount: view.unmount }
+  return { api, onOpen, unmount: view.unmount, container: view.container }
 }
 
 const world = () => screen.getByTestId("town-world")
@@ -66,6 +66,19 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+// 佔位圖沒有量過的身體中心，載入失敗時要回到框裡置中
+test("TownScreen_WhenThePortraitFailsToLoad_CentersThePlaceholder", () => {
+  const { container } = renderTown()
+  const hero = container.querySelector<HTMLElement>(".town-hero")!
+  expect(hero.style.left).not.toBe("")
+
+  fireEvent.error(within(hero).getByRole("img"))
+
+  expect(within(hero).getByRole("img")).toHaveAttribute("data-placeholder")
+  expect(hero.style.left).toBe("")
+  expect(hero.style.justifyContent).toBe("")
 })
 
 // 規格 Status shows the entered character
