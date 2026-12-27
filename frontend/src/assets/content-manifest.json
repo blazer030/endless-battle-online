@@ -5799,6 +5799,163 @@
         ]
       }
     },
+    "monster-battle-sprites/monster-1204": {
+      "file": "monster-battle-sprites/monster-1204.08a5fd2adb3a.webp",
+      "original": "monster-battle-sprites/monster-1204.3db2e3224440.png",
+      "sprite": {
+        "cellWidth": 514,
+        "cellHeight": 397,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9421,
+        "idleHeight": 361,
+        "frameReach": [
+          [120, 102],
+          [244, 156],
+          [114, 114],
+          [116, 213],
+          [224, 225]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1205": {
+      "file": "monster-battle-sprites/monster-1205.1f9a75154379.webp",
+      "original": "monster-battle-sprites/monster-1205.457385ab0117.png",
+      "sprite": {
+        "cellWidth": 490,
+        "cellHeight": 414,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9251,
+        "hover": 20,
+        "idleHeight": 350,
+        "frameReach": [
+          [100, 98],
+          [232, 95],
+          [112, 111],
+          [106, 133],
+          [160, 159]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1206": {
+      "file": "monster-battle-sprites/monster-1206.a8559cc3b999.webp",
+      "original": "monster-battle-sprites/monster-1206.f002040e65bd.png",
+      "sprite": {
+        "cellWidth": 465,
+        "cellHeight": 422,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9194,
+        "hover": 40,
+        "idleHeight": 349,
+        "frameReach": [
+          [133.5, 114.5],
+          [211.5, 126.5],
+          [163.5, 115.5],
+          [89.5, 219.5],
+          [174.5, 174.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1207": {
+      "file": "monster-battle-sprites/monster-1207.c1283d281d2c.webp",
+      "original": "monster-battle-sprites/monster-1207.c82220e2b218.png",
+      "sprite": {
+        "cellWidth": 423,
+        "cellHeight": 355,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9352,
+        "hover": 45,
+        "idleHeight": 306,
+        "frameReach": [
+          [130.5, 130.5],
+          [198.5, 188.5],
+          [126.5, 126.5],
+          [150.5, 123.5],
+          [164.5, 163.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1208": {
+      "file": "monster-battle-sprites/monster-1208.79df865bd143.webp",
+      "original": "monster-battle-sprites/monster-1208.1eb4a91b60ee.png",
+      "sprite": {
+        "cellWidth": 480,
+        "cellHeight": 388,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9356,
+        "idleHeight": 325,
+        "frameReach": [
+          [188, 168],
+          [227, 170],
+          [188, 170],
+          [152, 173],
+          [208, 222]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1209": {
+      "file": "monster-battle-sprites/monster-1209.4e5ccd92d749.webp",
+      "original": "monster-battle-sprites/monster-1209.ccc2ee368341.png",
+      "sprite": {
+        "cellWidth": 563,
+        "cellHeight": 485,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.901,
+        "hover": 35,
+        "idleHeight": 351,
+        "frameReach": [
+          [76.5, 183.5],
+          [228.5, 103.5],
+          [110.5, 216.5],
+          [36.5, 268.5],
+          [188.5, 188.5]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1210": {
+      "file": "monster-battle-sprites/monster-1210.58fec0d74cd3.webp",
+      "original": "monster-battle-sprites/monster-1210.efa7b4197550.png",
+      "sprite": {
+        "cellWidth": 588,
+        "cellHeight": 406,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9433,
+        "idleHeight": 370,
+        "frameReach": [
+          [101, 84],
+          [281, 98],
+          [99, 100],
+          [93, 158],
+          [213, 213]
+        ]
+      }
+    },
+    "monster-battle-sprites/monster-1211": {
+      "file": "monster-battle-sprites/monster-1211.75ba51d1c1cf.webp",
+      "original": "monster-battle-sprites/monster-1211.d619437e631d.png",
+      "sprite": {
+        "cellWidth": 483,
+        "cellHeight": 466,
+        "columns": 5,
+        "frames": 5,
+        "anchorY": 0.9399,
+        "hover": 40,
+        "idleHeight": 425,
+        "frameReach": [
+          [107.5, 122.5],
+          [229.5, 80.5],
+          [80.5, 126.5],
+          [66.5, 191.5],
+          [164.5, 219.5]
+        ]
+      }
+    },
     "monsters/monster-1001": {
       "file": "monsters/monster-1001.a7cd859435c2.webp",
       "original": "monsters/monster-1001.97a5091f14b9.png"
@@ -6610,6 +6767,38 @@
     "monsters/monster-1203": {
       "file": "monsters/monster-1203.0072b20f4c8f.webp",
       "original": "monsters/monster-1203.0761d51c224e.png"
+    },
+    "monsters/monster-1204": {
+      "file": "monsters/monster-1204.caaaa9c25a8a.webp",
+      "original": "monsters/monster-1204.dabccce593e5.png"
+    },
+    "monsters/monster-1205": {
+      "file": "monsters/monster-1205.c6da065c0668.webp",
+      "original": "monsters/monster-1205.cde3a9dbfbb6.png"
+    },
+    "monsters/monster-1206": {
+      "file": "monsters/monster-1206.a6a0bc23d635.webp",
+      "original": "monsters/monster-1206.bf2a45230618.png"
+    },
+    "monsters/monster-1207": {
+      "file": "monsters/monster-1207.6cd1803b46c2.webp",
+      "original": "monsters/monster-1207.eece0d15e23f.png"
+    },
+    "monsters/monster-1208": {
+      "file": "monsters/monster-1208.9c35df197486.webp",
+      "original": "monsters/monster-1208.bc731d8b162b.png"
+    },
+    "monsters/monster-1209": {
+      "file": "monsters/monster-1209.9fd55536f506.webp",
+      "original": "monsters/monster-1209.7cd0f8ebfe27.png"
+    },
+    "monsters/monster-1210": {
+      "file": "monsters/monster-1210.634bb8277fdc.webp",
+      "original": "monsters/monster-1210.a7956685e0eb.png"
+    },
+    "monsters/monster-1211": {
+      "file": "monsters/monster-1211.b4aabf0cbd1c.webp",
+      "original": "monsters/monster-1211.9be6c582bc58.png"
     },
     "portraits/job-10-female": {
       "file": "portraits/job-10-female.ddea386f91db.webp",
