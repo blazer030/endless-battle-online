@@ -13,7 +13,7 @@ context: |
   - backend/EndlessBattle.Api：.NET 10 Minimal API、JWT、OpenAPI；遊戲走 /api/...，admin 走 /admin/...。
   - backend/EndlessBattle.Tests：xUnit v3；需要資料庫的測試用 Testcontainers（MySQL 8.4）。
   - backend/content/*.json：遊戲內容；backend/db/ddl、dml：Flyway migration。
-  - frontend：遊戲前端，Vite + React 19 + TypeScript + PixiJS 8 + GSAP 3（pnpm）。
+  - frontend：遊戲前端，Vite + React 19 + TypeScript（pnpm）。
   - admin：內容後台，Vite + React + TypeScript + Refine + Ant Design（pnpm），獨立專案，不與 frontend 共用套件。
 
   硬規則（提案與設計最容易違反的）：
@@ -31,7 +31,7 @@ context: |
 
   遊戲前端（frontend，不適用 admin）：
   - 手機直式優先，以 375×667 為主要尺寸，360～430 寬不得水平捲動；電腦上置中、最大寬 480px。
-  - 顏色只用 src/ui/theme.css 的 CSS 變數，Pixi 從 src/render/palette.ts 取；不得寫死色碼。
+  - 顏色只用 src/ui/theme.css 的 CSS 變數；不得寫死色碼。
   - 遊戲狀態只存在 src/game/ 的純 TS 物件；TypeScript strict、禁用 any。
 
   驗證：
