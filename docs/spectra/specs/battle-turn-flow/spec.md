@@ -859,3 +859,170 @@ tests:
   - frontend/src/ui/info/InfoPage.test.tsx
   - frontend/src/api/infoItemData.test.ts
 -->
+
+---
+### Requirement: Battle events report the player's skill cooldowns
+
+Every round event SHALL carry `skillCooldowns`: one entry for each of the player's equipped skills that cannot be activated in that round because it is on cooldown, in slot order, each with `slot` (1 to 5), `remainingRounds` and `totalRounds`. `remainingRounds` SHALL be the number of rounds, counting that round, in which the skill stays on cooldown if nothing changes it — the cooldown as it stands after that round's countdown (step 3 of "A round runs in a fixed order"). `totalRounds` SHALL be the cooldown of the skill's equipped level. A skill that can be activated in that round SHALL have no entry, and the list SHALL be empty when none is on cooldown. The round event SHALL keep its place as the first event of the round. The pet's and the monster's cooldowns SHALL NOT be reported.
+
+A skill event that records a new activation by the player SHALL carry `slot`, the slot of the activated skill, and `cooldownRounds`, the cooldown of its equipped level, 0 when the level has none. Skill events of the pet and of the monster, and the player's skill events with `lasting` or `triggered` true, SHALL carry null for both.
+
+Cooldown rules do not change: this requirement only reports them.
+
+#### Scenario: A cooldown counts down over the rounds
+
+- **GIVEN** the player's slot 2 holds a skill whose level has a cooldown of 3, always activating, and no other skill
+- **WHEN** the skill is activated in round 1 and the battle runs to round 5
+- **THEN** the skill event of round 1 has `slot` 2 and `cooldownRounds` 3, and the round events carry the cooldowns of the example
+
+##### Example: what each round event carries
+
+| Round | `skillCooldowns` | The skill in that round |
+| --- | --- | --- |
+| 1 | empty | activated |
+| 2 | `slot` 2, `remainingRounds` 3, `totalRounds` 3 | not activated |
+| 3 | `slot` 2, `remainingRounds` 2, `totalRounds` 3 | not activated |
+| 4 | `slot` 2, `remainingRounds` 1, `totalRounds` 3 | not activated |
+| 5 | empty | activated again |
+
+#### Scenario: A shortened cooldown shows in the next round
+
+- **GIVEN** the player's slot 1 holds a skill with a cooldown of 6 and a `ShortenCooldown` of 50 percent that takes effect in the activation
+- **WHEN** the skill is activated in round 1
+- **THEN** its skill event has `cooldownRounds` 6, and the round event of round 2 has `slot` 1 with `remainingRounds` 3 and `totalRounds` 6
+
+#### Scenario: Events that are not a new activation by the player
+
+- **WHEN** the monster activates a skill, the pet activates a skill, and a damage over time of the player's skill is settled
+- **THEN** each of those skill events has null `slot` and null `cooldownRounds`
+
+#### Scenario: Several skills on cooldown
+
+- **GIVEN** the player's slots 1 and 3 on cooldown with 2 and 4 rounds remaining and slot 2 ready
+- **WHEN** the round event is recorded
+- **THEN** `skillCooldowns` has the entry of slot 1 and then the entry of slot 3, and none for slot 2
+
+<!-- @trace
+source: adventure-skill-cooldown
+updated: 2026-12-27
+code:
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - frontend/src/ui/info/SectionStatus.tsx
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleEventTests.cs
+  - frontend/src/ui/info/DetailRow.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - frontend/src/ui/info/GuideBlocks.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - frontend/src/ui/info/ItemTags.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
+  - frontend/src/ui/info/DetailWindow.tsx
+  - frontend/src/ui/info/ItemSection.tsx
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - frontend/src/ui/info/UnderlineTabs.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/info/InfoWindow.tsx
+  - frontend/src/ui/adventure/AdventureStatus.tsx
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Tests/Support/SkillCasters.cs
+  - frontend/src/game/infoPath.ts
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/info/GuideSection.tsx
+  - scripts/smoke-compose.sh
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/info/SectionList.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/OpeningRoundsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/adventure/AdventureStatus.css
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/nginx.conf
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Tests/Support/CombatantStates.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/StunnedCombatantTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
+  - frontend/src/game/infoGuide.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/ui/info/FilterPanel.tsx
+  - frontend/src/ui/info/SkillEntry.tsx
+  - frontend/src/ui/info/StarSwitch.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/adventureData.ts
+  - backend/balance-baseline/report.json
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - frontend/src/api/infoGuideData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - frontend/src/ui/info/classes.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/InfoGuideService.cs
+tests:
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/api/infoGuideData.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/stageEffects.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/info/GuideSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/infoGuidePage.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+-->

@@ -30,6 +30,6 @@
 
 - 後端：backend/EndlessBattle.Domain/Battle（BattleEvents.cs、SkillCaster.cs、WogBattle.cs）、backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs、backend/openapi/EndlessBattle.Api.json、backend/EndlessBattle.Tests。
 - 前端：frontend/src/api/schema.ts（產生檔）、戰鬥事件的轉換、frontend/src/game/stageModel.ts、frontend/src/ui/adventure 的技能印章、frontend/src/ui/theme.css、frontend/src/motion/timings.ts。
-- 已存在資料庫裡、還沒播完的戰鬥事件沒有新欄位：當成沒有冷卻資料，印章不顯示冷卻，不報錯。
+- 戰鬥事件不存資料庫；前後端版本不同時（後端還沒更新）事件沒有新欄位：當成沒有冷卻資料，印章不顯示冷卻，不報錯。
 - 不涉及資料表、migration、內容檔、admin。
 - 與 status-ailments-apply-once 都會動 SkillCaster.cs 與 WogBattle.cs：排在它之後做。
