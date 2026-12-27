@@ -17,6 +17,7 @@ import {
 } from "../../game/town"
 import { SwipeClickGuardMilliseconds } from "../../motion/timings"
 import { hasContentArt } from "../../render/contentAssets"
+import { townHeroLeft } from "../../render/portraitFigure"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { useStage } from "../stage/stageContext"
@@ -154,6 +155,8 @@ export const TownScreen = ({
   const offsets = panoramaOffsets(stage.height)
   const scale = figureScale(stage.height)
   const heroKey = portraitKey(character.jobId, character.sex)
+  const heroHeight = HeroHeight * scale
+  const heroLeft = townHeroLeft(heroKey, heroHeight, scale)
   const heroAlt = `${character.name}（${character.jobName}）`
   // 剛滑完的那一下不算點擊：從紙籤上開始滑時，放開會再觸發紙籤
   const justSwiped = () => Date.now() - swipedAt.current < SwipeClickGuardMilliseconds
@@ -211,12 +214,20 @@ export const TownScreen = ({
       >
         <div className="town-world__fade" aria-hidden="true" />
 
-        <div className="town-hero">
+        <div
+          className="town-hero"
+          // 沒量過身體中心的與佔位圖照 CSS 置中
+          style={
+            hasContentArt("portraits", heroKey) && heroLeft !== null
+              ? { left: heroLeft, justifyContent: "flex-start" }
+              : undefined
+          }
+        >
           {hasContentArt("portraits", heroKey) ? (
             <PortraitFigure
               className="town-hero__image"
               portraitKey={heroKey}
-              height={HeroHeight * scale}
+              height={heroHeight}
               alt={heroAlt}
             />
           ) : (

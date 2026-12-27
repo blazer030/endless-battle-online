@@ -70,7 +70,7 @@
   pointer-events: none;
 }
 
-/* 立繪：跟著全景縮放，框寬固定成戰士立繪的寬，較窄的立繪自動置中 */
+/* 立繪：跟著全景縮放，左緣由 townHeroLeft 對齊身體中心；沒量過的與佔位圖在這個框裡置中 */
 .town-hero {
   position: absolute;
   z-index: 25;
