@@ -88,7 +88,11 @@ export const DialogueBox = ({
   card,
   options,
   onAdvance,
-}: DialogueBoxProps) => {
+  cardKey,
+}: DialogueBoxProps & {
+  // 換了就重建資料卡，捲動位置才會回到頂端
+  cardKey?: number
+}) => {
   const shake = useShake(result)
   const hasCard = card !== undefined
   return (
@@ -111,6 +115,7 @@ export const DialogueBox = ({
         {/* 最高到舞台高 − 334：這一欄的高是舞台高 − 158 */}
         {hasCard && (
           <div
+            key={cardKey}
             className={`max-h-[calc(100%-176px)] [scrollbar-width:none] overflow-y-auto rounded-[10px] bg-black/86 px-[12px] py-[10px] ${sans} text-secondary-50`}
             data-testid="talk-card"
           >

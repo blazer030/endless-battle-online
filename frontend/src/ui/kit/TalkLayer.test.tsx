@@ -74,6 +74,29 @@ test("TalkLayer_WithACard_ShowsItWithTheOptions", async () => {
   expect(cancel).toHaveBeenCalledTimes(1)
 })
 
+// 收起時卡片留著淡出，下一次打開是另一件的確認
+test("TalkLayer_OpeningAgain_StartsTheCardAtTheTop", () => {
+  const layer = (open: boolean) => (
+    <TalkLayer
+      open={open}
+      name="葛雷"
+      line="要敲上去了。"
+      card={<p>成功率 81%</p>}
+      options={[{ label: "取消", onSelect: vi.fn() }]}
+    >
+      <p>面板</p>
+    </TalkLayer>
+  )
+  const { rerender } = render(layer(true))
+  screen.getByTestId("talk-card").scrollTop = 120
+
+  rerender(layer(false))
+  expect(screen.getByTestId("talk-card").scrollTop).toBe(120)
+  rerender(layer(true))
+
+  expect(screen.getByTestId("talk-card").scrollTop).toBe(0)
+})
+
 test("TalkLayer_WithoutACard_DrawsNone", () => {
   const options = ["精鍊", "鑲嵌", "合成"].map((label) => ({ label, onSelect: vi.fn() }))
   render(
