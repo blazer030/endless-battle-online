@@ -76,7 +76,7 @@ public static class EquipmentBonusCalculator
             .Select(pair =>
             {
                 var item = items(pair.Value.ItemId);
-                var bonus = pair.Value.Sockets.Aggregate(item.Bonus + pair.Value.RefineBonus, (total, socket) => total + socket.Rolled);
+                var bonus = pair.Value.Sockets.Aggregate(item.Bonus + pair.Value.RefineBonus, (total, socket) => total + SocketBonus.Of(socket));
                 return new WornItem(pair.Key, item, bonus);
             })
             .ToList();
