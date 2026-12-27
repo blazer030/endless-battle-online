@@ -164,8 +164,8 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                     className={`${line} border-l py-[8px] text-center first:border-l-0 md:px-[6px] md:py-[10px]`}
                   >
                     <div className="text-[12px] text-secondary-200 md:text-[13px]">{level}</div>
-                    <b className="block text-[12px] leading-[1.4] tabular-nums md:text-[15px] md:leading-[1.6] md:whitespace-nowrap">
-                      {bonuses}
+                    <b className="block text-[12px] leading-[1.4] tabular-nums md:text-[15px] md:leading-[1.6]">
+                      <PhrasedText text={bonuses} />
                     </b>
                     <span className="block text-[11px] text-secondary-200 tabular-nums md:text-[12px]">
                       {total}
