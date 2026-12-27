@@ -74,8 +74,6 @@ public static class WogBattle
 
         monsterFighter.Caster.OpponentSkillActivationChance = () => playerFighter.Caster.Against(CombatSide.Monster).EnemySkillActivationChance
             * (PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).EnemySkillActivationChance : 1);
-        // 寵物步驟已經擲過延續進這回合的暈眩（沒暈到）的那幾招：這回合寵物出手前不再擲它們，之後才落在寵物身上的照常擲
-        IReadOnlyList<EquippedSkill> petStunRolled = [];
         var potionsUsed = 0;
         // 一次出手正在打：寵物的倒下等它打完才結算
         var striking = false;
@@ -84,11 +82,14 @@ public static class WogBattle
         // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
         var clock = BattleTiming.EncounterLeadSeconds;
 
+        // 開場的暈眩在開戰時擲一次：主角的對怪物、怪物的對主角。寵物這時在場外，牠持有的不套用
+        OpeningStuns(playerFighter, monsterFighter);
+        OpeningStuns(monsterFighter, playerFighter);
+
         for (var round = 1; round <= MaxRounds; round++)
         {
             Record(new RoundEvent(clock, round));
             AimAt(playerFighter);
-            petStunRolled = [];
 
             // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
             if (DamageOverTime())
@@ -210,14 +211,13 @@ public static class WogBattle
                 return true;
             }
 
-            // 怪物的暈眩延續到這回合、還在寵物身上：先擲它，暈了就不擲活力（規格 pet-combat「A pet on the field acts only when its vigor roll passes」）
-            if (Stunned(petFighter))
+            // 這回合暈眩中：不擲活力，整回合跳過（規格 pet-combat「A pet on the field acts only when its vigor roll passes」）
+            if (petFighter.Caster.IsStunned)
             {
+                petFighter.Caster.MarkActed();
                 Record(new PetIdleEvent(clock, pet.Name, Stunned: true));
                 return false;
             }
-
-            petStunRolled = monsterFighter.Caster.StunSources(CombatSide.Pet);
 
             // 主角的寵物必定行動在生效：不擲活力
             if (playerFighter.Caster.KeepsPetActive() || PetVigor.Passes(petFighter.HealthPoints, petFighter.Initial.MaxHealthPoints, random))
@@ -225,6 +225,7 @@ public static class WogBattle
                 return true;
             }
 
+            petFighter.Caster.MarkActed();
             Record(new PetIdleEvent(clock, pet.Name, Stunned: false));
             return false;
         }
@@ -344,9 +345,10 @@ public static class WogBattle
             petOnField = false;
             petFalls++;
             petFighter.Caster.EndLastingEffects();
-            petFighter.Caster.Unsilence();
+            petFighter.Caster.EndAilments();
             playerFighter.Caster.EndRestoresOnPet();
             monsterFighter.Caster.EndEffectsOn(CombatSide.Pet);
+            monsterFighter.Caster.EndStunsFrom(CombatSide.Pet);
             monsterFighter.Caster.AimPendingStrikes(CombatSide.Pet, CombatSide.Player);
             rescueDue.Remove(petFighter);
             events.Add(new PetDefeatEvent(atSeconds, pet!.Name));
@@ -382,6 +384,7 @@ public static class WogBattle
             petFallen = false;
             petOnField = true;
             petActs = false;
+            petFighter.Caster.MarkActed();
             events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, playerFighter.ManaPoints, Heal: 0,
                 Triggered: true, TriggerKind: SkillTriggerKind.PetRevived));
             events.Add(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
@@ -551,30 +554,26 @@ public static class WogBattle
             return Over();
         }
 
+        // holder 的開場暈眩上在 opponent 身上
+        void OpeningStuns(Fighter holder, Fighter opponent)
+        {
+            foreach (var (skill, stun) in holder.Caster.RollOpeningStuns(random, ResistanceOf(opponent, holder)))
+            {
+                opponent.Caster.Stun(holder.Side, skill, stun);
+            }
+        }
+
         // 普通攻擊打哪幾面：玩家照職業打一份或兩份（不擲骰），怪物每次擲一面
         IReadOnlyList<AttackKind> NormalAttackKinds(Fighter attacker) =>
             attacker == playerFighter ? RoundResolver.PlayerKinds(attacker.State) : [RoundResolver.MonsterKind(attacker.State, random)];
-
-        // fighter 這次會不會被暈住，寵物步驟與出手前都問這裡：主角與寵物看怪物的；怪物先擲主角的，沒暈到才擲在場寵物的（規格 pet-combat「Effects stay with the combatant they belong to」）
-        bool Stunned(Fighter fighter)
-        {
-            Fighter[] stunners = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
-            return stunners.Any(stunner => StunChanceOn(stunner, fighter) is var chance and > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(chance, CombatFormulas.StatusResistance(fighter.State.StatusResistance, StateOf(stunner, fighter).Spirit)), random));
-        }
-
-        // stunner 對 fighter 的暈眩機率；寵物步驟擲過的那幾招不算
-        double StunChanceOn(Fighter stunner, Fighter fighter) =>
-            fighter == petFighter && petStunRolled.Count > 0
-                ? stunner.Caster.StunChanceExcept(CombatSide.Pet, petStunRolled)
-                : ModifiersOf(stunner, fighter).StunChance;
 
         // 一方對一方的一次出手。普通攻擊：連打時每一份各自的下數，第 n 下只打下數夠的那幾份；攻擊技能有出手清單時改照順序打每一筆（見 skill-strikes），
         // 每下各自擲骰，對手倒下照打完、出手者倒下（被反射）就停。整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         void Attack(Fighter attacker)
         {
             var defender = OpponentOf(attacker);
-            if (Stunned(attacker))
+            attacker.Caster.MarkActed();
+            if (attacker.Caster.IsStunned)
             {
                 Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true) { Target = defender.Side });
                 return;
@@ -1115,6 +1114,11 @@ public static class WogBattle
             var skillPointsLoss = TakeSkillPoints(opponent, cast.OpponentDamage, opponent.Caster.Current);
             cast = cast with { OpponentDamage = cast.OpponentDamage - skillPointsLoss, OpponentManaPointsLoss = cast.OpponentManaPointsLoss + skillPointsLoss };
             Damage(opponent, cast.OpponentDamage);
+            foreach (var stun in cast.Stuns)
+            {
+                opponent.Caster.Stun(caster.Side, cast.Equipped, stun);
+            }
+
             opponent.Caster.Silence(cast.SilenceRounds);
             // 對象是我方：帶著在場寵物的主角先解沒寫對象的（自己的），再只選一次對象——先看主角身上有沒有減益，沒有再看寵物——
             // 同一級的數量全給牠（規格 skill-effects「Restores and cleanses can go to an ally」）；其他施放者和沒寫對象的一樣解自己的
@@ -1124,7 +1128,7 @@ public static class WogBattle
                 Cleanse(caster, cast.Cleanses + (allies ? 0 : cast.AllyCleanses));
             }
 
-            if (allies && cast.AllyCleanses > 0 && new[] { playerFighter, petFighter! }.FirstOrDefault(ally => monsterFighter.Caster.AfflictionsOn(ally.Side).Count > 0) is { } afflicted)
+            if (allies && cast.AllyCleanses > 0 && new[] { playerFighter, petFighter! }.FirstOrDefault(ally => AfflictionsOf(ally).Any()) is { } afflicted)
             {
                 Cleanse(afflicted, cast.AllyCleanses);
             }
@@ -1132,19 +1136,31 @@ public static class WogBattle
             return cast;
         }
 
-        // 解除 fighter 身上最多 count 個減益（規格 skill-effects「Removing harmful effects from the caster」）：主角、寵物身上的是怪物施加的，
-        // 怪物身上的是主角與在場寵物施加的。先暈眩、再持續傷害、最後能力降低；同一種先解剩餘回合多的，再來主角的先於寵物的、技能欄位、效果順序
-        void Cleanse(Fighter fighter, int count)
+        // fighter 身上解得掉的減益與它的來源：主角、寵物身上的是怪物施加的，怪物身上的是主角與在場寵物施加的。OnHolder 是記在被上的一方身上的（暈眩）
+        IEnumerable<(Fighter Source, Affliction Affliction, bool OnHolder)> AfflictionsOf(Fighter fighter)
         {
             Fighter[] sources = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
-            var chosen = sources.SelectMany((source, order) => source.Caster.AfflictionsOn(fighter.Side).Select(affliction => (source, order, affliction)))
-                .OrderBy(entry => entry.affliction.Rank).ThenByDescending(entry => entry.affliction.RemainingRounds).ThenBy(entry => entry.order)
-                .ThenBy(entry => entry.affliction.Skill.Slot).ThenBy(entry => entry.affliction.Order)
+            return sources.SelectMany(source => source.Caster.AfflictionsOn(fighter.Side).Select(affliction => (source, affliction, false)))
+                .Concat(fighter.Caster.Ailments().Select(ailment => (FighterOf(ailment.From), ailment.Affliction, true)));
+        }
+
+        // 解除 fighter 身上最多 count 個減益（規格 skill-effects「Removing harmful effects from the caster」）：
+        // 先暈眩、再持續傷害、最後能力降低；同一種先解剩餘回合多的，再來主角的先於寵物的、技能欄位、效果順序
+        void Cleanse(Fighter fighter, int count)
+        {
+            var chosen = AfflictionsOf(fighter)
+                .OrderBy(entry => entry.Affliction.Rank).ThenByDescending(entry => entry.Affliction.RemainingRounds).ThenBy(entry => entry.Source == petFighter)
+                .ThenBy(entry => entry.Affliction.Skill.Slot).ThenBy(entry => entry.Affliction.Order)
                 .Take(count)
                 .ToList();
-            foreach (var group in chosen.GroupBy(entry => entry.source))
+            foreach (var (source, ailment, _) in chosen.Where(entry => entry.OnHolder))
             {
-                group.Key.Caster.Lift(group.Select(entry => entry.affliction));
+                fighter.Caster.EndAilment(source.Side, ailment);
+            }
+
+            foreach (var group in chosen.Where(entry => !entry.OnHolder).GroupBy(entry => entry.Source))
+            {
+                group.Key.Caster.Lift(group.Select(entry => entry.Affliction));
             }
 
             if (chosen.Count > 0)

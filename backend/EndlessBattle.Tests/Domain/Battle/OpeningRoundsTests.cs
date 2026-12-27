@@ -76,14 +76,14 @@ public class OpeningRoundsTests
     }
 
     // 同一情境抵抗率 40% 那一列：怪物異常狀態抵抗 20 對玩家精神 10 → 20÷30×60 = 40% → 擲 60%。
-    // 先攻擲 0.99 怪物先，暈眩骰 0.59 → 暈眩、0.61 → 照常出手；之後一律擲 0，第 2 回合不擲暈眩、照常出手
+    // 暈眩在開戰時擲，是整場第一顆：0.59 → 暈眩、0.61 → 照常出手；接著先攻 0.99 怪物先，之後一律擲 0，第 2 回合照常出手
     [Theory]
     [InlineData(0.59, true)]
     [InlineData(0.61, false)]
     public void An_opening_stun_is_rolled_against_the_resistance(double roll, bool stunned)
     {
         var outcome = WogBattle.Run(Combatant(), Monster(statusResistance: 20),
-            [AlwaysOn(new StunEffect(100, Rounds: 0) { OpeningRounds = 1 })], new ScriptedRandom(0.0, 0.99, roll));
+            [AlwaysOn(new StunEffect(100, Rounds: 0) { OpeningRounds = 1 })], new ScriptedRandom(0.0, roll, 0.99));
 
         Assert.Equal([stunned, false], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => attack.Stunned));
     }

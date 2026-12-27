@@ -76,7 +76,7 @@ public class SkillActivationChanceTests
         Assert.Equal(activates, casts.Any(cast => cast.Equipped.Skill.Id == "rolled"));
     }
 
-    // 規格「Always-on skills and effect chances are untouched」：自己 −50 時常駐技能照樣生效；機率 100 的技能擲 50 發動，暈眩的機率仍是 40
+    // 規格「Always-on skills and effect chances are untouched」：自己 −50 時常駐技能照樣生效；機率 100 的技能擲 50 發動，暈眩的機率仍是 40（擲 40 上得去；被減半的話上不去）
     [Fact]
     public void Always_on_skills_and_effect_chances_are_untouched()
     {
@@ -86,8 +86,8 @@ public class SkillActivationChanceTests
             AlwaysOn("strong", 3, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 10, Amount: null, Scaling: null, Rounds: 0))]);
         caster.ExpireAtRoundStart();
 
-        Assert.Single(caster.CastBeforeAttack(1000, 1000, new ScriptedRandom(Roll(50))));
-        Assert.Equal((1.1, 40), (Math.Round(caster.Current.PhysicalDamage, 6), caster.Current.StunChance));
+        Assert.Single(Assert.Single(caster.CastBeforeAttack(1000, 1000, new ScriptedRandom(0.99, Roll(50), Roll(40)))).Stuns);
+        Assert.Equal(1.1, Math.Round(caster.Current.PhysicalDamage, 6));
     }
 
     // 同一個情境實際打一場：自己 −50 時機率 100 的暈眩技能擲 50 以下才發動，暈眩照 40 ×（1 − 怪物的抵抗率）擲。

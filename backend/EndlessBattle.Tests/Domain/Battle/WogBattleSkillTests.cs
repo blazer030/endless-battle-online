@@ -1061,13 +1061,14 @@ public class WogBattleSkillTests
         Assert.Equal(withoutSkill.Consumed, withSkill.Consumed);
     }
 
-    // 暈眩 lv5（持續 3 回合）：15% 乘（1−精神相同的抵抗率 30%）= 10.5%，怪物出手前擲中就跳過。怪物物理 100。
-    // 第 1 回合：暈眩 0.0；先攻 0.99 怪物先；暈眩骰 0.10 → 10 < 10.5 → 跳過；玩家命中 0.99 未命中。
-    // 第 2 回合：暈眩持續中不擲；先攻 0.99 怪物先；暈眩骰 0.15 → 15 ≥ 10.5 → 出手：命中 0.0、暴擊 0.99、傷害 0.0 → 100；玩家 0.99 未命中
+    // 暈眩 lv5（持續 3 回合）：15% 乘（1−精神相同的抵抗率 30%）= 10.5%，發動時擲一次，擲中就暈滿 3 回合。怪物物理 100。
+    // 第 1 回合：發動 0.0、暈眩骰 0.10 → 10 < 10.5 擲中；先攻 0.99 怪物先、跳過；玩家命中 0.99 未命中。
+    // 第 2、3 回合：暈眩持續中不再擲；先攻 0.99、玩家 0.99 未命中。
+    // 第 4 回合：暈眩過了，發動骰 0.99 沒發動；先攻 0.99 怪物先，出手：命中 0.0、暴擊 0.99、傷害 0.0 → 100
     [Fact]
     public void Battle_StunSkipsMonsterTurn()
     {
-        var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99, 0.99, 0.15, 0.0, 0.99, 0.0, 0.99);
+        var random = new ScriptedRandom(0.99, 0.0, 0.10, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.0, 0.99, 0.0);
 
         var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
@@ -1075,13 +1076,15 @@ public class WogBattleSkillTests
             new[]
             {
                 TestAttacks.Stunned(1.5, CombatSide.Monster, 1000),
-                TestAttacks.One(2.5, CombatSide.Monster, AttackKind.Physical, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 900),
+                TestAttacks.Stunned(2.5, CombatSide.Monster, 1000),
+                TestAttacks.Stunned(3.5, CombatSide.Monster, 1000),
+                TestAttacks.One(4.5, CombatSide.Monster, AttackKind.Physical, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 900),
             },
-            AttacksBy(outcome, CombatSide.Monster).Take(2));
+            AttacksBy(outcome, CombatSide.Monster).Take(4));
     }
 
     // 暈眩 50% 對精神相同（10 對 10）的怪物：抵抗率 30% → 35%。
-    // 擲骰：發動 0.0；先攻 0.99 怪物先；暈眩骰 0.345 → 34.5 < 35 被暈眩，0.355 → 35.5 照常出手
+    // 擲骰：發動 0.0；暈眩骰 0.345 → 34.5 < 35 被暈眩，0.355 → 35.5 照常出手；先攻 0.99 怪物先
     [Theory]
     [InlineData(0.345, true)]
     [InlineData(0.355, false)]
@@ -1090,7 +1093,7 @@ public class WogBattleSkillTests
         var halfStun = new SkillDefinition("half-stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, roll));
 
         Assert.Equal(stunned, AttacksBy(outcome, CombatSide.Monster).First().Stunned);
     }
@@ -1106,7 +1109,7 @@ public class WogBattleSkillTests
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
         var player = Player() with { EntryRatings = new BattleRatings(20, 20, 20, 10, 20, 10, 10, StatusResistance: 90) };
 
-        var outcome = WogBattle.Run(player, Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
+        var outcome = WogBattle.Run(player, Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, roll));
 
         Assert.Equal((10, 90), (player.Spirit, player.StatusResistance));
         Assert.Equal(stunned, AttacksBy(outcome, CombatSide.Monster).First().Stunned);
@@ -1116,7 +1119,7 @@ public class WogBattleSkillTests
     [Fact]
     public void StunnedAttacker_HasNoParts()
     {
-        var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99);
+        var random = new ScriptedRandom(0.99, 0.0, 0.10);
 
         var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
@@ -1126,7 +1129,7 @@ public class WogBattleSkillTests
         Assert.Equal(0, stunned.Damage);
     }
 
-    // 斯巴達（力量比對手高、Chance 40）：發動骰 0.29 → 30 ≤ 40 發動；先攻 0.99 怪物先；暈眩骰 0.49 → 49 ≥ 12×70% = 8.4 → 怪物照常出手：
+    // 斯巴達（力量比對手高、Chance 40）：發動骰 0.29 → 30 ≤ 40 發動；暈眩骰 0.49 → 49 ≥ 12×70% = 8.4 沒上；先攻 0.99 怪物先、照常出手：
     // 命中 0.0、暴擊 0.99、傷害 0.0 → 100
     [Fact]
     public void Battle_StunRollMissesAfterActivation()
@@ -1138,7 +1141,7 @@ public class WogBattleSkillTests
                 [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalCriticalChance, null, 20, null, 1), new StunEffect(12, 1)]),
         ]);
-        var random = new ScriptedRandom(0.99, 0.29, 0.99, 0.49, 0.0, 0.99, 0.0);
+        var random = new ScriptedRandom(0.99, 0.29, 0.49, 0.99, 0.0, 0.99, 0.0);
 
         var outcome = WogBattle.Run(Player(str: 150), Monster(at: 100), [Equip(sparta, level: 1)], random);
 
@@ -1402,7 +1405,7 @@ public class WogBattleSkillTests
     [Fact]
     public void A_stunned_attack_takes_half_a_second()
     {
-        var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99, 0.99, 0.15, 0.0, 0.99, 0.0, 0.99);
+        var random = new ScriptedRandom(0.99, 0.0, 0.10);
 
         var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
@@ -2093,9 +2096,9 @@ public class WogBattleSkillTests
     }
 
     // 規格 skill-strikes「A stun from the extra hit」：追加的一下帶命中後效果暈眩 50%、1 回合，玩家先出手且打中 →
-    // 同一回合怪物出手前擲暈眩（50 ×（1 − 抵抗 30%）= 35）：擲 0.0 暈眩，沒有迴響時不擲。擲骰：先攻 0.0 → 兩下各命中、暴擊、傷害 0.5 → 怪物暈眩 0.0
+    // 打中時擲暈眩（50 ×（1 − 抵抗 30%）= 35）：擲 0.0 擲中，怪物同一回合還沒出手、這回合就不出手。擲骰：先攻 0.0 → 兩下各命中、暴擊、傷害 0.5 → 怪物暈眩 0.0
     [Fact]
-    public void A_stun_from_the_extra_hit_is_rolled_before_the_opponents_action()
+    public void A_stun_from_the_extra_hit_stops_the_opponent_that_round()
     {
         var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Echo(new StunEffect(50, Rounds: 1))],
             new ScriptedRandom(0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0));

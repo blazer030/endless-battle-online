@@ -70,7 +70,7 @@ public class PetEffectOwnershipTests
         Assert.Equal(160, FirstAttackBy(outcome, CombatSide.Player).Damage);
     }
 
-    // 寵物自己的暈眩（主角沒有）擲在怪物的出手上：機率 100、抵抗 0 → 怪物這一下被暈
+    // 寵物自己的暈眩（主角沒有）上在怪物身上：機率 100、抵抗 0 → 怪物這一下被暈
     [Fact]
     public void Pet_stun_stuns_the_monster()
     {
@@ -79,28 +79,24 @@ public class PetEffectOwnershipTests
         Assert.True(FirstAttackBy(outcome, CombatSide.Monster).Stunned);
     }
 
-    // 規格「The pet's stun is rolled only when the hero's did not stun」：兩方都有機率 100 的暈眩，怪物先攻被主角的暈住、不再擲寵物的；
-    // 主角接著一擊打倒怪物、寵物不出手。跟寵物沒有技能時相比，只多寵物施放的那一次
+    // 規格「A stun of the pet lengthens the hero's stun」：怪物這回合已被主角暈住，寵物在怪物出手前打中、再上 2 回合的暈眩 →
+    // 這回合與下一回合都被暈，第 3 回合照常。怪物敏捷 1：我方先出手
     [Fact]
-    public void Pet_stun_is_rolled_only_when_the_hero_stun_failed()
+    public void A_stun_of_the_pet_lengthens_the_heros_stun()
     {
-        var without = new ScriptedRandom(0.5);
-        var with = new ScriptedRandom(0.5);
-        EquippedSkill Stun(string id) => Support(id, new StunEffect(100, Rounds: 1));
+        var bite = new EquippedSkill(new SkillDefinition("bite", "撕咬", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+                { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = [new StunEffect(100, Rounds: 2)] }] }]) { Role = SkillRole.Attack }, 1, 1);
 
-        var plain = Run(Hero(at: 100), Monster(hp: 50), Pet(), heroSkills: [Stun("bash")], random: without);
-        var both = Run(Hero(at: 100), Monster(hp: 50), Pet(skills: Stun("roar")), heroSkills: [Stun("bash")], random: with);
+        var outcome = Run(Hero(), Monster() with { Agility = 1 }, Pet(skills: bite), heroSkills: [Support("bash", new StunEffect(100, Rounds: 1))]);
 
-        Assert.True(FirstAttackBy(both, CombatSide.Monster).Stunned);
-        Assert.Equal((CombatSide.Player, 1), (both.Winner, both.Rounds));
-        Assert.Equal((plain.Winner, plain.Rounds), (both.Winner, both.Rounds));
-        Assert.Equal(without.Consumed + 1, with.Consumed);
+        Assert.Equal([true, true, false],
+            outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Take(3).Select(attack => attack.Stunned));
     }
 
-    // 先擲的是主角的：主角機率 100、寵物機率 1，主角的暈住就不再擲寵物的——用掉的亂數只比寵物沒有技能時多寵物施放的那一次
-    //（先擲寵物的會多一顆：擲 0.5 沒暈到，再擲主角的）
+    // 兩方的暈眩各在自己施放時擲一次，擲中與否互不影響：比寵物沒有技能時多寵物施放的一顆與牠暈眩的一顆（機率 1，擲 0.5 沒中），怪物仍被主角的暈住
     [Fact]
-    public void Hero_stun_is_rolled_before_the_pet_stun()
+    public void Each_side_rolls_its_own_stun_when_it_casts()
     {
         var without = new ScriptedRandom(0.5);
         var with = new ScriptedRandom(0.5);
@@ -110,7 +106,7 @@ public class PetEffectOwnershipTests
         var both = Run(Hero(at: 100), Monster(hp: 50), Pet(skills: Support("roar", new StunEffect(1, Rounds: 1))), heroSkills: [bash], random: with);
 
         Assert.True(FirstAttackBy(both, CombatSide.Monster).Stunned);
-        Assert.Equal(without.Consumed + 1, with.Consumed);
+        Assert.Equal(without.Consumed + 2, with.Consumed);
     }
 
     // 規格 skill-effects「A hit on the pet is not capped by the character」：主角最大 HP 2000、上限 25%，打在寵物身上 1800 的一下不受限

@@ -61,7 +61,7 @@ public class WogBattleGuaranteedStrikeTests
         Assert.Equal([(true, true), (true, true), (false, false)], parts.Select(part => (part.Hit, part.Critical)));
     }
 
-    // 規格「A stunned action uses it up」：怪物第 1 回合發動暈眩（發動骰 0.0），先攻 0.99 怪物先、落空；玩家暈眩骰 0.0 → 無法行動。
+    // 規格「A stunned action uses it up」：怪物第 1 回合發動暈眩（發動骰 0.0、暈眩骰 0.0 擲中），先攻 0.99 怪物先、落空；玩家無法行動。
     // 第 2 回合擲 0.0 玩家先攻，之後一律 0.99 → 照常判定、落空
     [Fact]
     public void A_stunned_action_uses_it_up()
@@ -69,7 +69,7 @@ public class WogBattleGuaranteedStrikeTests
         var stun = new EquippedSkill(new SkillDefinition("monster-stun", "定身", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(100, Rounds: 1)])]), 1, 1);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0), null,
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], null, new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.99, 0.0), null,
             monsterSkills: [stun]);
 
         var attacks = AttacksBy(outcome, CombatSide.Player).Take(2).ToList();

@@ -169,7 +169,7 @@ public class MonsterEffectTargetTests
     // 規格「A pet stunned in the round it is the target loses its strike and stays the target」：怪物先攻，第一下打中寵物、暈 1 回合；
     // 第二下仍打寵物，主角出手後記寵物被暈的出手，這回合沒有待機
     [Fact]
-    public void Pet_stunned_in_its_target_round_loses_its_strike_and_stays_the_target()
+    public void A_pet_stunned_in_the_round_it_is_the_target_loses_its_strike_and_stays_the_target()
     {
         var outcome = Run(Hero(), Monster(), Pet(), [Bite(2, 100, new StunEffect(100, Rounds: 1))]);
 
@@ -182,10 +182,10 @@ public class MonsterEffectTargetTests
         Assert.DoesNotContain(first, battleEvent => battleEvent is PetIdleEvent);
     }
 
-    // 規格「A pet already stunned when the round begins does not roll vigor」：暈 2 回合掛在寵物上；第 2 回合寵物步驟先擲暈眩，暈了記待機（Stunned true）、
-    // 不擲活力，怪物改打主角。跟暈眩落空時（機率 100 改成擲不到的寵物滿 HP 也會擲一次活力）相比，少的就是活力那一顆
+    // 規格「A pet already stunned when the round begins does not roll vigor」：暈 2 回合掛在寵物上；第 2 回合寵物步驟記待機（Stunned true），
+    // 不擲暈眩也不擲活力，怪物改打主角
     [Fact]
-    public void Pet_already_stunned_at_round_start_does_not_roll_vigor()
+    public void A_pet_already_stunned_when_the_round_begins_does_not_roll_vigor()
     {
         var outcome = Run(Hero(), Monster(), Pet(), [Bite(1, 100, new StunEffect(100, Rounds: 2))]);
 
@@ -195,10 +195,10 @@ public class MonsterEffectTargetTests
         Assert.All(AttacksBy(second, CombatSide.Monster), hit => Assert.Equal(CombatSide.Player, hit.Target));
     }
 
-    // 寵物步驟擲過延續的暈眩、沒暈到，這回合寵物出手前不再擲同一個。寵物的異常狀態抵抗 100 對精神 10 → 抵抗率 54.5%，機率 100 剩 45.5，擲 0.5 永遠暈不到。
-    // 暈 2 回合（第 2 回合寵物步驟擲一次）跟暈 1 回合（第 2 回合不擲）相比，整場只多那一顆（主角每回合 100，撕咬冷卻好之前就打完）
+    // 沒擲中的暈眩之後都不再擲。寵物的異常狀態抵抗 100 對精神 10 → 抵抗率 54.5%，機率 100 剩 45.5，擲 0.5 永遠暈不到。
+    // 暈 2 回合跟暈 1 回合用掉的亂數一樣多：寵物步驟與出手前都沒有再擲（主角每回合 100，撕咬冷卻好之前就打完）
     [Fact]
-    public void Carried_stun_rolled_at_the_pet_step_is_not_rolled_again_before_the_strike()
+    public void A_stun_that_failed_is_not_rolled_again_at_the_pet_step_or_the_strike()
     {
         var carried = new ScriptedRandom(0.5);
         var single = new ScriptedRandom(0.5);
@@ -207,13 +207,13 @@ public class MonsterEffectTargetTests
         Run(Hero(at: 100), Monster(hp: 1000), Resistant(), [Bite(1, 100, new StunEffect(100, Rounds: 2))], random: carried);
         Run(Hero(at: 100), Monster(hp: 1000), Resistant(), [Bite(1, 100, new StunEffect(100, Rounds: 1))], random: single);
 
-        Assert.Equal(single.Consumed + 1, carried.Consumed);
+        Assert.Equal(single.Consumed, carried.Consumed);
     }
 
     // 規格「A stun triggered on the hero does not stop the pet」：第 1 回合寵物沒登場（擲 0.99），怪物咬主角、暈 2 回合；
     // 第 2 回合寵物登場（擲 0.5 < 60），主角的出手被暈，寵物照常出手
     [Fact]
-    public void Stun_triggered_on_the_hero_does_not_stop_the_pet()
+    public void A_stun_triggered_on_the_hero_does_not_stop_the_pet()
     {
         var outcome = Run(Hero(), Monster(), Pet(entry: 60), [Bite(1, 100, new StunEffect(100, Rounds: 2))], random: new ScriptedRandom(0.5, 0.99));
 
@@ -253,7 +253,8 @@ public class MonsterEffectTargetTests
     }
 
     // 沒帶寵物時每一樣對手效果都落在主角，擲骰順序與改版前相同（用掉的亂數與事件數在改版前量得；
-    // 改版前 173 筆事件，之後撕咬命中後只留下毒與暈眩的觸發也記一筆，多 4 筆）
+    // 改版前 173 筆事件，之後撕咬命中後只留下毒與暈眩的觸發也記一筆，多 4 筆；
+    // 暈眩改成上的時候擲一次之後亂數重新量過，撕咬的暈眩調成 60% 讓它整場至少中一次）
     [Fact]
     public void No_pet_resolves_every_effect_against_the_hero_with_the_same_random_numbers()
     {
@@ -261,7 +262,7 @@ public class MonsterEffectTargetTests
         var random = new ScriptedRandom(0.5, [.. Enumerable.Range(0, 5000).Select(_ => seeded.NextDouble())]);
         EquippedSkill[] monsterSkills =
         [
-            Bite(2, 60, Poison(0.2, 3), new StunEffect(30, Rounds: 1)),
+            Bite(2, 60, Poison(0.2, 3), new StunEffect(60, Rounds: 1)),
             Skill("weaken", SkillTiming.BeforeAttack, 4, new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -30, null, null, Rounds: 2), new SilenceEffect(40, Rounds: 1)),
             Skill("curse", SkillTiming.RoundEnd, 3, new PercentDamageEffect(5, 0)),
         ];
@@ -275,7 +276,7 @@ public class MonsterEffectTargetTests
         Assert.Contains(outcome.Events, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player, Stunned: true });
         Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, SilenceRounds: > 0 });
         Assert.Equal(4, outcome.Events.Count(battleEvent => battleEvent is SkillEvent { Triggered: true, SkillId: "bite", Damage: 0 }));
-        Assert.Equal((276, 177, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
+        Assert.Equal((260, 177, 40), (random.Consumed, outcome.Events.Count, outcome.Rounds));
     }
 
     // 怪物 HP 低於 99% 才放的輔助技能：暈 1 回合（第 1 回合輔助階段時怪物滿 HP，不會放）
@@ -284,8 +285,7 @@ public class MonsterEffectTargetTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.HitPointsBelow, 99), new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(100, Rounds: 1)])]),
             1, 1);
 
-    // 缺陷：寵物步驟擲過延續的暈眩（40%，擲 0.5 沒暈）之後，這回合才生效的另一個暈眩在寵物出手前沒擲，寵物照常出手。
-    // 第 1 回合咬寵物掛上暈 2 回合 40%；主角 2000 把怪物打到 98%；第 2 回合怪物的震懾（100%）落在這回合的目標寵物身上
+    // 寵物步驟之後才上的暈眩也擋這回合寵物的出手。第 1 回合咬寵物的暈眩沒擲中（40%，擲 0.5）；主角 2000 把怪物打到 98%；第 2 回合怪物的震懾（100%）落在這回合的目標寵物身上
     [Fact]
     public void Stun_started_after_the_pet_step_takes_the_pet_strike()
     {
@@ -294,10 +294,9 @@ public class MonsterEffectTargetTests
         Assert.True(Assert.Single(AttacksBy(Round(outcome, 2), CombatSide.Pet)).Stunned);
     }
 
-    // 規格 pet-combat「A pet that acts casts and strikes as a combatant of its own」：只有寵物步驟擲過的那一個不再擲；
-    // 第 2 回合寵物步驟先擲延續的暈眩（沒暈）、活力過了，震懾接著落在寵物身上，寵物出手時擲震懾而暈
+    // 同一個情境：第 1 回合的暈眩沒擲中，第 2 回合寵物步驟不記待機、照常擲活力，震懾落在寵物身上
     [Fact]
-    public void Only_the_stun_rolled_at_the_pet_step_is_skipped_before_the_strike()
+    public void A_stun_that_failed_leaves_the_pet_to_act_until_another_one_lands()
     {
         var outcome = Run(Hero(at: 2000), Monster(), Pet(), [Bite(1, 100, new StunEffect(40, Rounds: 2)), Daze()]);
 
