@@ -8,7 +8,7 @@
 
 ## Design Source
 
-- 來源：畫布「EBO 設計」的「試做」頁，板子 `InnTalk`，版本 `1798365098-5ca8`；設計 session 的交接筆記 `design-inn-talk-handoff-2026-12-27.md` 與截圖 `inn-talk-shots/`（共用筆記資料夾）。`InnFit` 是舊版，不要照它做。
+- 來源：畫布「EBO 設計」的「試做」頁，板子 `InnTalk`，版本 `1798365098-5ca8`（自動住宿的「確認」改成平面按鈕後是 `1798386637-ee2f`，其他沒動）；設計 session 的交接筆記 `design-inn-talk-handoff-2026-12-27.md` 與截圖 `inn-talk-shots/`（共用筆記資料夾）。`InnFit` 是舊版，不要照它做。
 - 快取：`.spectra/design-cache/inn-talk-screen/InnTalk.dc.html`（2026-12-27 取得，git 忽略）。
 - 稿上的效果名稱「物攻、魔攻、物防、魔防」是舊字，實作用現行 `buffLabel` 的「物理傷害、魔法傷害、物理護甲、魔法護甲」。確認那一行最長是「鬥士通鋪　物理傷害 ×1.05・8 小時」，設計 session 沒有實際量過，實機確認時要看不會折行。
 
