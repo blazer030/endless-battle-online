@@ -1,0 +1,278 @@
+## ADDED Requirements
+
+### Requirement: Innkeeper talk and layers
+
+The inn screen SHALL show the lobby behind everything, with the back control at the top left and the money at the top right. It SHALL be at one of these places: the entrance, the rooms panel or the automatic rest panel; a confirmation, a result or a failure is a talk step shown in front of the place the player is at.
+
+At the entrance the innkeeper 瑪莎 SHALL be shown with the dialogue box, name plate `瑪莎`, and the options `客房` and `自動住宿`, both of the secondary kind. Her line SHALL follow the situation (a "／" marks a line break the dialogue box SHALL keep):
+
+| Situation | Line |
+| --- | --- |
+| The inn was just opened and no stay is in effect | 歡迎光臨暖爐亭！／今天想做什麼？ |
+| The inn was just opened and a stay is in effect | 房間還幫你留著呢。／今天想做什麼？ |
+| The player came back from a panel | 還有什麼要幫忙的嗎？ |
+
+Choosing an option SHALL hide the innkeeper and the dialogue box and show that option's panel, titled with the option's name. During a talk step the innkeeper and the dialogue box SHALL be in front, what lies behind SHALL be dimmed and SHALL NOT be pressable.
+
+The back control SHALL go back one place each time it is pressed, and its label SHALL name where it leads: `市集` at the entrance (see "Enter and leave the inn from the market") and `旅館` on a panel, where pressing it shows the entrance. The back control SHALL NOT be pressable during a talk step. The page itself SHALL NOT scroll.
+
+#### Scenario: Greeting follows the stay
+
+- **WHEN** the inn is opened with a stay in effect
+- **THEN** the dialogue box of `瑪莎` shows `房間還幫你留著呢。／今天想做什麼？` with the options `客房` and `自動住宿`
+
+#### Scenario: Choosing a panel and coming back
+
+- **WHEN** the player chooses `客房` and then presses the back control reading `旅館`
+- **THEN** the rooms panel was shown without the innkeeper, and afterwards the entrance shows `還有什麼要幫忙的嗎？` and the back control reads `市集`
+
+### Requirement: Rooms panel
+
+The rooms panel SHALL be titled `客房` with `一次 <stay length>` at the right of the title row, where the stay length is the first listed room's stay seconds (the content gives every room the same length) in the hour and minute format (see "Stay length text"). Under the title it SHALL show the stay in effect on one line: the room name, the effect as `<kind name> ×<multiplier>` with two decimals, and `剩 <remaining>`, with a progress bar of the time left below it. The remaining time SHALL be `HH:MM` from one hour up and `MM:SS` below one hour, counted from the stay's start when the local clock is earlier than the start, and SHALL be updated every second. When no stay is in effect, or when the stay in effect ends while the panel is shown, the line SHALL read `目前沒有住宿加成` and no progress bar SHALL be drawn.
+
+Below it the panel SHALL list every room of the inn in the inn's order, one row per room: the room background from the content image `room-backgrounds/<room id>` (the category's placeholder when missing) filling the row, and at the right the room name, the effect and the price with thousands separators. The row of the room whose stay is in effect SHALL carry the tag `入住中` before the name. The price of a room that costs more than the character's money SHALL be drawn in the error colour; the row SHALL stay pressable. Rows SHALL NOT show room badges.
+
+#### Scenario: Stay line for an active stay
+
+- **WHEN** a stay in `fighters-bunk` (物理傷害 ×1.05) has 1 hour 42 minutes left and the rooms panel is shown
+- **THEN** the stay line shows `鬥士通鋪`, `物理傷害 ×1.05` and `剩 01:42`, and the row of `鬥士通鋪` carries `入住中`
+
+#### Scenario: Stay line counts seconds under an hour
+
+- **WHEN** a stay has 10 minutes left and one second passes
+- **THEN** the stay line changes from `剩 10:00` to `剩 09:59`
+
+#### Scenario: The stay ends while the panel is shown
+
+- **WHEN** the stay in effect reaches its end while the rooms panel is shown
+- **THEN** the stay line reads `目前沒有住宿加成` and no row carries `入住中`
+
+#### Scenario: Stay length text
+
+- **WHEN** stay lengths are formatted
+- **THEN** they follow the hour and minute format
+
+##### Example: stay length
+
+| seconds | Text |
+| --- | --- |
+| 28800 | `8 小時` |
+| 27000 | `7 小時 30 分` |
+| 2700 | `45 分` |
+| 86400 | `24 小時` |
+
+#### Scenario: A room the character cannot afford
+
+- **WHEN** a level 6 character with 450 money opens the rooms panel and `apprentice-loft` costs 600
+- **THEN** the price `600` is marked insufficient and the row can be pressed
+
+### Requirement: Booking confirmation
+
+Pressing the row of a room the character can afford SHALL open a confirmation talk step and SHALL NOT send a request. The dialogue box SHALL show, above the innkeeper's line, the room name and `<effect>・<stay length>` with that room's own stay seconds, and the options `入住` with the room's price (primary kind) and `取消`. The innkeeper's line SHALL follow the stay in effect:
+
+| Stay in effect | Line |
+| --- | --- |
+| none | 床已經鋪好囉，／要住下來嗎？ |
+| another room | 要換過去嗎？／<that room's name>就先幫你退掉囉。 |
+| the same room | 還想再住一會兒？／那就重新算時間囉。 |
+
+Choosing `取消` SHALL close the talk step and show the rooms panel unchanged. Choosing `入住` SHALL send the booking. Pressing the background SHALL do nothing while the options are shown.
+
+Pressing the row of a room that costs more than the character's money SHALL NOT open the confirmation and SHALL NOT send a request: the innkeeper SHALL answer at once with the not-enough-money failure of "Booking results".
+
+#### Scenario: Confirming a first stay
+
+- **WHEN** a character with 1,000 money and no stay presses `學徒閣樓` (經驗 ×1.10, 600, 8 hours)
+- **THEN** the dialogue box shows `學徒閣樓`, `經驗 ×1.10・8 小時`, `床已經鋪好囉，／要住下來嗎？` and the options `入住` with `600` and `取消`, and no booking has been sent
+
+#### Scenario: Confirming a change of room
+
+- **WHEN** a stay in `鬥士通鋪` is in effect and the player presses `學徒閣樓`
+- **THEN** the innkeeper says `要換過去嗎？／鬥士通鋪就先幫你退掉囉。`
+
+#### Scenario: Confirming the same room again
+
+- **WHEN** a stay in `鬥士通鋪` is in effect and the player presses `鬥士通鋪`
+- **THEN** the innkeeper says `還想再住一會兒？／那就重新算時間囉。`
+
+#### Scenario: Cancelling
+
+- **WHEN** the player chooses `取消` on a booking confirmation
+- **THEN** the rooms panel is shown, the money is unchanged and no booking has been sent
+
+#### Scenario: Pressing a room that costs too much
+
+- **WHEN** a character with 450 money presses `學徒閣樓` (600)
+- **THEN** no confirmation is shown, no booking is sent, and the dialogue box shows the failure `金錢不足` with `哎呀，這間的錢／好像還差一點呢。`
+
+### Requirement: Booking results
+
+A booking SHALL use the shared action waiting (see the `action-feedback` capability, "Waiting ink dots while an action is sent"); the options SHALL keep their look while waiting. Its outcome SHALL be a talk step with a result line above the innkeeper's line and no options; pressing the dialogue box or the background SHALL close it and show the rooms panel. No popup SHALL be shown.
+
+| Outcome | Result line | Innkeeper's line |
+| --- | --- | --- |
+| The booking succeeded | success `入住成功` | 房間收拾好了，／好好睡一覺吧！ |
+| The booking was rejected with `NOT_ENOUGH_MONEY`, or the room costs more than the character's money | failure `金錢不足` | 哎呀，這間的錢／好像還差一點呢。 |
+| The booking failed otherwise | failure `沒有入住成功` | 咦，登記簿沒寫上去……／等會兒再來吧。 |
+
+After a success the money SHALL show the amount the booking answered, the stay line SHALL show the new stay with its time counted from the start, and the booked room's row SHALL carry `入住中`. After a rejection with `NOT_ENOUGH_MONEY` the inn SHALL reload the character and show the reloaded money (see the `action-feedback` capability, "Money is reloaded after NOT_ENOUGH_MONEY"); when reloading fails the money SHALL stay as it was. After any failure the stay in effect and the rows SHALL be as they were before the booking.
+
+#### Scenario: Booking succeeds
+
+- **WHEN** a level 6 character with 1,000 money and no stay confirms `學徒閣樓` (600)
+- **THEN** the dialogue box shows the success `入住成功` and `房間收拾好了，／好好睡一覺吧！`, and after pressing the background the rooms panel shows the stay line `學徒閣樓`, the money `400` and `入住中` on the row of `學徒閣樓`
+
+#### Scenario: Money spent elsewhere
+
+- **WHEN** the inn shows 1,000 money, the stored character has 500, and confirming `學徒閣樓` is rejected with `NOT_ENOUGH_MONEY`
+- **THEN** the dialogue box shows the failure `金錢不足` and `哎呀，這間的錢／好像還差一點呢。`, the money shows `500`, and the stay line is unchanged
+
+#### Scenario: Connection failure
+
+- **WHEN** confirming a booking fails with a network error
+- **THEN** the dialogue box shows the failure `沒有入住成功` and `咦，登記簿沒寫上去……／等會兒再來吧。`, no popup is shown, and after pressing the dialogue box the rooms panel is shown as before
+
+#### Scenario: Slow booking shows the waiting ink dots
+
+- **WHEN** the player chooses `入住` and the booking has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the result is shown only after the answer arrives and the ink dots are removed
+
+### Requirement: Automatic rest panel
+
+The automatic rest panel SHALL be titled `自動住宿` and SHALL show one row for HP and one for SP: the tag `HP` or `SP`, the word `低於`, a slider from 0 to 100 in steps of 5 with − and ＋ beside it, and the value as `N%`. At the left end the value SHALL read `略過`, the slider SHALL be drawn in its off look and − SHALL be disabled; ＋ SHALL be disabled at 100. A saved threshold of −1 and a saved threshold of 0 SHALL both be shown at the left end as `略過`. A saved threshold that is not a multiple of 5 SHALL be shown as it is until the player changes it; − and ＋ SHALL then move it to the neighbouring multiple of 5.
+
+Changing a value SHALL NOT send a request. Below the rows the panel SHALL show the button `確認`: it SHALL be disabled while both values equal the saved ones, where the left end equals a saved −1 and a saved 0 alike. Pressing `確認` SHALL send one settings update with both thresholds, sending −1 for a value at the left end, using the shared action waiting. Leaving the panel without pressing `確認` SHALL discard the changes: the panel opened again SHALL show the saved values.
+
+The outcome of saving SHALL be a talk step with a result line and no options; pressing the dialogue box or the background SHALL close it and show the automatic rest panel:
+
+| Outcome | Result line | Innkeeper's line | Panel afterwards |
+| --- | --- | --- | --- |
+| Saved | success `設定好了` | 好，我記下來了。／累了就進來躺一下吧。 | the saved values, `確認` disabled |
+| Saving failed | failure `沒有存成功` | 剛剛那個沒記下來，／再試一次好嗎？ | the values the player set, `確認` enabled |
+
+#### Scenario: Stepping a threshold
+
+- **WHEN** − or ＋ is pressed
+- **THEN** the value moves as in the example and no request is sent
+
+##### Example: threshold steps
+
+| Value | ＋ | − |
+| --- | --- | --- |
+| 略過 (saved −1) | 5% | disabled |
+| 略過 (saved 0) | 5% | disabled |
+| 5% | 10% | 略過 |
+| 33% | 35% | 30% |
+| 35% | 40% | 30% |
+| 100% | disabled | 95% |
+
+#### Scenario: Confirm is disabled until something changes
+
+- **WHEN** the saved thresholds are HP 33 and SP −1 and the panel is opened
+- **THEN** HP reads `33%`, SP reads `略過` and `確認` is disabled
+
+#### Scenario: Skip and zero count as the same value
+
+- **WHEN** the saved SP threshold is 0, the player presses SP ＋ and then SP −
+- **THEN** SP reads `略過` and `確認` is disabled
+
+#### Scenario: Saving sends both thresholds once
+
+- **WHEN** the saved thresholds are HP 15 and SP 0, the player presses HP ＋ three times and then `確認`
+- **THEN** no request was sent before `確認`, and one settings update is sent with the HP threshold 30 and the SP threshold −1
+
+#### Scenario: Saved
+
+- **WHEN** saving HP 30 succeeds
+- **THEN** the dialogue box shows the success `設定好了` and `好，我記下來了。／累了就進來躺一下吧。`, and after pressing the background the panel shows HP `30%` with `確認` disabled
+
+#### Scenario: Saving fails
+
+- **WHEN** the saved HP threshold is 15, the player sets it to 20, presses `確認` and saving fails
+- **THEN** the dialogue box shows the failure `沒有存成功` and `剛剛那個沒記下來，／再試一次好嗎？`, and after pressing the dialogue box HP still reads `20%` and `確認` is enabled
+
+#### Scenario: Leaving without confirming
+
+- **WHEN** the saved HP threshold is 15, the player sets it to 40, presses the back control and opens `自動住宿` again
+- **THEN** HP reads `15%` and no settings update has been sent
+
+## MODIFIED Requirements
+
+### Requirement: Rest fee display
+
+The automatic rest panel SHALL show the rest fee for the character's level at the right of its title row, after the word `一次`: `免費` in the success colour when the inn's `restFee` is 0, otherwise the fee with thousands separators followed by `起`. The level SHALL NOT be written beside it.
+
+#### Scenario: Rest fee text
+
+- **WHEN** the inn reports a rest fee
+- **THEN** the text follows the fee
+
+##### Example: rest fee text
+
+| Level | restFee | Text |
+| --- | --- | --- |
+| 6 | 0 | 一次 免費 |
+| 120 | 1200 | 一次 1,200 起 |
+
+### Requirement: Inn load failure
+
+Opening the inn SHALL request the inn listing. While it loads, the entrance and its options SHALL be usable and an opened panel SHALL show blank placeholder rows in place of its content. When the request fails, the inn SHALL NOT show the shared load failure popup: whatever place the player is at, the innkeeper SHALL say it in a talk step with the failure result `讀取失敗`, the line `登記簿不知道放哪了，／我再找找。` and the options `再試一次` and `回市集`, while what lies behind keeps its loading look. Choosing `再試一次` SHALL close the talk step and load the inn again, and when that load fails the talk step SHALL be shown again. Choosing `回市集` SHALL leave the inn for the market the same way the back control does at the entrance.
+
+#### Scenario: Retry after a failed load
+
+- **WHEN** loading the inn fails once, the player chooses `再試一次`, the second load succeeds and the player opens `客房`
+- **THEN** the talk step closes and the six room rows are shown
+
+#### Scenario: The innkeeper speaks the failure
+
+- **WHEN** loading the inn fails
+- **THEN** the dialogue box shows the failure `讀取失敗` and `登記簿不知道放哪了，／我再找找。` with the options `再試一次` and `回市集`, and no popup is shown
+
+#### Scenario: Leaving after a load failure
+
+- **WHEN** loading the inn fails and the player chooses `回市集`
+- **THEN** the town is shown at the market segment
+
+## REMOVED Requirements
+
+### Requirement: Inn layout follows the stage height
+
+**Reason**: The counter, the lobby strip above it and the fixed innkeeper portrait are replaced by the lobby filling the stage with panels and talk steps in front.
+
+**Migration**: See "Innkeeper talk and layers"; sizes that follow the stage height are in the change's design.md and are checked on screen, not by tests.
+
+### Requirement: Current stay banner
+
+**Reason**: The banner on the counter with the room badge is replaced by the stay line at the top of the rooms panel.
+
+**Migration**: See "Rooms panel".
+
+### Requirement: Room cards
+
+**Reason**: The "客房" tab of cards with badges and a stay length on every card is replaced by one row per room and one stay length in the panel's title row.
+
+**Migration**: See "Rooms panel".
+
+### Requirement: Room detail and booking
+
+**Reason**: The detail sheet that slides up with the seal "入住" and the "會取代目前的…" notice is replaced by a confirmation spoken by the innkeeper; a room that costs too much answers at once instead of showing a disabled seal.
+
+**Migration**: See "Booking confirmation" and "Booking results".
+
+### Requirement: Innkeeper lines
+
+**Reason**: The speech bubble that follows the latest event is replaced by dialogue box lines tied to the entrance, each confirmation and each result.
+
+**Migration**: See "Innkeeper talk and layers", "Booking confirmation", "Booking results" and "Automatic rest panel".
+
+### Requirement: Booking failures
+
+**Reason**: There is no detail sheet to keep open; failures are talk steps that return to the rooms panel.
+
+**Migration**: See "Booking results".
+
+### Requirement: Automatic rest thresholds
+
+**Reason**: Thresholds are no longer saved a moment after each step: the player drags or steps and presses "確認", and "0%" is merged into "略過".
+
+**Migration**: See "Automatic rest panel".
