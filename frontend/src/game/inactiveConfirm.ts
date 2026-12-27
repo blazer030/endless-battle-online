@@ -1,5 +1,5 @@
 import type { WornEquipment } from "./equipmentActivity"
-import { categoryLabel } from "./inventory"
+import { categoryLabel, refinedName } from "./inventory"
 
 // 會讓裝備新變成失效的動作先問（規格 action-feedback）：卸下、裝備、轉職共用一張彈窗
 export type InactiveConfirmAction =
@@ -23,6 +23,6 @@ export const inactiveConfirmText = (action: InactiveConfirmAction) => {
 
 // 清單一列：名稱（精鍊寫「 +N」）與部位
 export const inactiveConfirmRow = ({ slot, item }: WornEquipment) => ({
-  name: item.refineLevel > 0 ? `${item.name} +${item.refineLevel}` : item.name,
+  name: refinedName(item),
   slot: categoryLabel(slot === "Supply" ? "Consumable" : slot),
 })

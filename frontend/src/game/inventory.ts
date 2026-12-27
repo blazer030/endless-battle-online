@@ -378,6 +378,10 @@ export const bagSlotsOf = (
 export const bagItems = (inventory: Pick<InventoryVo, "bag">) =>
   itemCategories.flatMap(({ id }) => bagSlotsOf(inventory, id).items)
 
+// 名稱，精鍊過的寫「 +N」
+export const refinedName = ({ name, refineLevel }: Pick<InventoryItem, "name" | "refineLevel">) =>
+  refineLevel > 0 ? `${name} +${refineLevel}` : name
+
 export const itemTitle = (item: InventoryItem) =>
   isEquipment(item.category)
     ? `${item.name} +${item.refineLevel}`
