@@ -202,7 +202,7 @@ A chance SHALL be 100 divided by the drop's denominator, written as a percentage
 
 - **GIVEN** the monster list at star level 2
 - **WHEN** the visitor selects the card of 史萊姆王, whose id is `monster-7`
-- **THEN** the detail of 史萊姆王 is open, the address is `/info/monsters/monster-7?stars=2`, and the list under it has not moved
+- **THEN** the detail of 史萊姆王 is open, the address is `/info/monsters/monster-7?area=<the first area>&stars=2` (史萊姆王 is met in the first area), and the list under it has not moved
 
 #### Scenario: Closing returns to the list
 
@@ -311,3 +311,57 @@ The item section SHALL be addressed like the other sections: `/info/items` is th
 - **GIVEN** item data with the weapon `item-1` and the material `item-2`
 - **WHEN** the visitor, on `/info/items`, searches a name, opens the detail of `item-2` from the results and reloads the page
 - **THEN** the address is `/info/items/item-2?category=weapon` before and after the reload, and the list under the detail shows the weapons
+
+### Requirement: Details of the information page link to each other
+
+Inside a detail, selecting an item row — a material, a cost item, a box or an item made from this one — SHALL show that item's detail, and selecting a monster row SHALL show that monster's detail. In the monster detail each drop SHALL be such an item row whenever the item is in the item data. Moving this way SHALL replace only the window's content, add a history entry with the new detail's address, and show a ‹ control that returns to the previous detail; the list under the window SHALL NOT change or scroll, and the header SHALL keep marking the section of that list. Closing the window SHALL return to the address of the list under it. Selecting a place row under 地點掉落 SHALL close the window and show the monster section with that place's area selected.
+
+The address of a detail reached through such a link SHALL carry `category` or `area` like any other detail address: a detail of the section whose list is under the window carries that list's category or area, and a detail of the other section carries the item's own category or the monster's own area, which is what opening that address directly shows.
+
+Opening or reloading a detail's address SHALL show the list of the section the address belongs to under the window. The data of another section that a detail needs SHALL be requested when the detail is shown, once; until it has arrived, or when the request fails, rows that depend on it SHALL be shown as plain rows that cannot be selected.
+
+#### Scenario: Following a recipe
+
+- **GIVEN** the item list with the detail of 鐵劍 open, whose recipe uses 鐵礦
+- **WHEN** the visitor selects the row 鐵礦 and then ‹
+- **THEN** the window first shows the detail of 鐵礦 with the address `/info/items/<id of 鐵礦>?category=<the category of the list under the window>` and a ‹ control, then the detail of 鐵劍 again, and the list under the window has not moved
+
+#### Scenario: From an item to a monster and back to the list
+
+- **GIVEN** the list of materials with the detail of 獸皮 open, which 史萊姆 drops
+- **WHEN** the visitor selects the row 史萊姆 and then ✕
+- **THEN** the window first shows the detail of 史萊姆 with the address `/info/monsters/<id of 史萊姆>?area=<the area of 史萊姆>` while the tab 道具 stays marked and the materials stay under the window, and then the window is closed with the address `/info/items?category=material`
+
+#### Scenario: From a monster's drop to the item
+
+- **GIVEN** the monster list with the detail of 史萊姆 open, which drops 獸皮, and the item data loaded
+- **WHEN** the visitor selects the drop 獸皮
+- **THEN** the window shows the detail of 獸皮 and the monster list stays under it
+
+#### Scenario: A drop that is not a public item
+
+- **GIVEN** the detail of a monster one of whose drops is not in the item data
+- **WHEN** the detail is shown
+- **THEN** that drop is shown with its name and chance and cannot be selected
+
+#### Scenario: The other section's data fails
+
+- **GIVEN** the request for the item data fails
+- **WHEN** a monster's detail is shown
+- **THEN** its drops are shown with their names and chances and cannot be selected
+
+#### Scenario: To a place
+
+- **GIVEN** the detail of an item that the place 魔法森林 of the area `magic` drops
+- **WHEN** the visitor selects the row 魔法森林
+- **THEN** the window is closed and the monster section shows the places of `magic` at the address `/info/monsters?area=magic`
+
+#### Scenario: Reloading a detail reached through a link
+
+- **GIVEN** a visitor who reached the detail of 史萊姆 from the item list
+- **WHEN** the document is reloaded
+- **THEN** the detail of 史萊姆 is open over the monster list and the tab 怪物 is marked
+
+
+
+---

@@ -17,6 +17,7 @@
 
 - [ ] 3.1 [after: 2.4] 規格 info-page「The information page is public and addressed by its path」的情境 A detail opened from a search keeps the list's area 與例子表：`frontend/src/game/infoPath.ts` 在怪物明細開著時一律寫出 `area`（第一個大區也寫），清單網址維持不寫；先寫 `infoPath` 的測試，再寫 `InfoPage` 的元件測試（清單在第一個大區、搜尋後開別區的怪，網址是 `?area=<第一個大區>`，重新載入後底下仍是第一個大區）
 - [ ] 3.2 [after: 3.1] 規格 info-page「Item addresses of the information page」的情境 A detail opened from a search keeps the list's category：道具明細開著時一律寫出 `category`（`weapon` 也寫），清單網址維持不寫；`/info/items/<id>?category=weapon` 不再被拿掉。測試同 3.1 的兩層
+- [ ] 3.3 [after: 3.2] 規格 info-page「Details of the information page link to each other」：從明細連到另一筆明細時網址照同一套規則——同一分頁的寫底下清單的分類／大區，另一個分頁的寫那件道具自己的分類、那隻怪自己的大區；「Monster detail window of the information page」的情境 Opening a detail 的網址帶第一個大區。元件測試各一條
 
 ## 4. 資訊頁道具分頁：配方的前置任務
 
