@@ -180,7 +180,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
       <SceneBackground
         picture={lobby}
         talking={isEntrance || isTalking}
-        placement="bg-[length:auto_112%] bg-[position:62%_0]"
+        placement="bg-cover bg-top"
       />
       {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
       <div

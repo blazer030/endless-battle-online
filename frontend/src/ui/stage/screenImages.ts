@@ -112,8 +112,19 @@ export const characterImages = (): string[] => [...urlsOf(characterArt), ...urls
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
 export const bagImages = (): string[] => urlsOf(bagArt)
 
-// 商店：街景、七家店面與店長；道具圖是內容圖，打開清單時才載
-export const shopImages = (): string[] => urlsOf(shopArt)
+const isShopInside = (path: string) => /\/shop-\d+\.webp$/.test(path)
+
+// 商店：街景、七張店卡與店長；道具圖是內容圖，打開清單時才載
+export const shopImages = (): string[] =>
+  Object.entries(shopArt)
+    .filter(([path]) => !isShopInside(path))
+    .map(([, url]) => url)
+
+// 七家店內的背景：一張兩百多 KB，等其他圖都載完才載
+export const shopInsideImages = (): string[] =>
+  Object.entries(shopArt)
+    .filter(([path]) => isShopInside(path))
+    .map(([, url]) => url)
 
 // 鐵舖：工坊與洛岡；其餘是內容圖，打開清單時才載
 export const forgeImages = (): string[] => urlsOf(forgeArt)

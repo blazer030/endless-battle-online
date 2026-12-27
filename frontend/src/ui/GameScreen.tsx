@@ -22,6 +22,7 @@ import {
   missionsImages,
   templeImages,
   shopImages,
+  shopInsideImages,
   townImages,
 } from "./stage/screenImages"
 import { timeOfDay } from "../game/timeOfDay"
@@ -92,24 +93,27 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   }, [arriving])
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
   // 在城鎮時先把旅館、同伴、勳章所、任務板、神殿、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
-  // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬
+  // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬；店內的大圖最後載
   useEffect(() => {
     let isCurrent = true
-    void preloadImages(townImages(timeOfDay(new Date().getHours()))).then(() => {
-      if (isCurrent)
-        void preloadImages([
-          ...innImages(),
-          ...companionsImages(),
-          ...honourImages(),
-          ...missionsImages(),
-          ...characterImages(),
-          ...bagImages(),
-          ...shopImages(),
-          ...forgeImages(),
-          ...adventureImages(),
-          ...templeImages(),
-        ])
-    })
+    const preload = async () => {
+      await preloadImages(townImages(timeOfDay(new Date().getHours())))
+      if (!isCurrent) return
+      await preloadImages([
+        ...innImages(),
+        ...companionsImages(),
+        ...honourImages(),
+        ...missionsImages(),
+        ...characterImages(),
+        ...bagImages(),
+        ...shopImages(),
+        ...forgeImages(),
+        ...adventureImages(),
+        ...templeImages(),
+      ])
+      if (isCurrent) await preloadImages(shopInsideImages())
+    }
+    void preload()
     return () => {
       isCurrent = false
     }

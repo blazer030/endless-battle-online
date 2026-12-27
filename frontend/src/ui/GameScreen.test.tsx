@@ -115,6 +115,15 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   expect(preloads[1]!.urls.some((url) => url.includes("medal-case"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("forge/workshop"))).toBe(true)
+
+  // 七家店內的大圖最後才載
+  preloads[1]!.finish()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(preloads).toHaveLength(3)
+  expect(preloads[2]!.urls.some((url) => url.includes("shop/shop-7"))).toBe(true)
 })
 
 // 進城：城鎮從舞台正中間圓形展開，底下墊著過場；展開完拿掉過場，城鎮不重新掛載

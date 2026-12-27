@@ -341,11 +341,7 @@ export const ForgeScreen = ({
       className={`absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
       inert={away}
     >
-      <SceneBackground
-        picture={workshop}
-        talking={isSpeaking}
-        placement="bg-cover bg-[position:78%_0]"
-      />
+      <SceneBackground picture={workshop} talking={isSpeaking} placement="bg-cover bg-top" />
       {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
       <div
         className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}

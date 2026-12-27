@@ -179,7 +179,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `lobby` | 旅館大廳（800，原圖 1280） | `c95d61d5` |
+| `lobby` | 旅館大廳（正方形母檔（1254），頁面用 CSS 裁；品質 75，2026-12-28 換圖） | `.design-work/work/shopbg/raw/inn.png` |
 | `innkeeper` | 老闆娘瑪莎（445，2026-12-10 換圖：`.design-work/work/npc-regen/out/martha-2026-12-10.webp` 裁 (224, 95)–(1081, 1946)，蒸氣算進外框） | `martha` |
 | `counter-wood` | 木台的木紋（650） | `6884370a` |
 | `counter-edge` | 木台上緣的櫃檯木條（360，原圖 1200） | `d137517f` |
@@ -249,7 +249,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `armory` | 裝備室背景（720） | `40d8cbd8` |
+| `armory` | 裝備室背景（正方形母檔（1254），頁面用 CSS 裁；品質 75，2026-12-28 換圖） | `.design-work/work/shopbg/raw/armory.png` |
 | `icon-weapon`、`icon-head`、`icon-body`、`icon-hand`、`icon-foot`、`icon-accessory`、`icon-consumable`、`icon-stone`、`icon-refine-stone`、`icon-material`、`icon-medal`、`icon-key` | 實心分類圖示，當 `mask` 用（裝備欄部位、吊牌、空格浮水印；96） | `6c56ac32`、`b60f2911`、`323e9bca`、`f31256cd`、`1eafd903`、`967cb04e`、`297c75bc`、`bbe7bd6b`、`2ed6ad7e`、`3a9ced37`、`fc823258`、`019dc383` |
 | `socket-empty` | 裝備上的孔（64，原圖 128）：空孔只畫這張；鑲了魔石的孔在上面疊那顆魔石的道具圖（`ui/bag/SocketHole.tsx`） | `30a43fb9` |
 
@@ -261,8 +261,9 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `street` | 商店街的背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
-| `shop-1`～`shop-7` | 各家店的背景：商店街的店卡與進店後的整個舞台（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
+| `street` | 商店街的背景（正方形母檔（1254），頁面用 CSS 裁；品質 75，2026-12-28 換圖） | `.design-work/work/shopbg/raw/street.png` |
+| `shop-1`～`shop-7` | 各家店店內的背景（正方形母檔（1254），頁面用 CSS 裁；品質 75，`shop-7` 73，`shop-2` 縮到 1130，才不超過 300 KB；2026-12-28 換圖） | `.design-work/work/shopbg/raw/` 的同名 PNG |
+| `shop-1-card`～`shop-7-card` | 商店街的店卡：跟店內同一張圖縮小（640） | 同上 |
 | `keeper-1` | 店長立繪：莉可（516，裁 (162, 82)–(1166, 1948)） | `riko` |
 | `keeper-2` | 店長立繪：巴爾克（604，裁 (154, 130)–(1297, 1947)；伸出的右手比其他人寬） | `balk` |
 | `keeper-3` | 店長立繪：希爾薇（423，裁 (285, 74)–(1113, 1951)） | `sylvie` |
@@ -277,7 +278,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `workshop` | 整個舞台的工坊背景（原圖 960，鋪滿舞台、靠右 78%） | `d3201d8f` |
+| `workshop` | 整個舞台的工坊背景（正方形母檔（1254），頁面用 CSS 裁；品質 75，2026-12-28 換圖） | `.design-work/work/shopbg/raw/forge.png` |
 | `smith` | 鐵匠洛岡立繪，全身圖、顯示高 560 露到腰帶下（382，2026-12-10 換圖：裁 (256, 63)–(1012, 1962)） | `logan` |
 
 錢袋 `town/purse`、空孔 `bag/socket-empty` 沿用既有素材。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。

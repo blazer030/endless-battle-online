@@ -9,6 +9,7 @@ import {
   missionsImages,
   templeImages,
   shopImages,
+  shopInsideImages,
   characterImages,
   townImages,
 } from "./screenImages"
@@ -89,13 +90,21 @@ test("BagImages_OnlyWhatTheScreenShows", () => {
   expect(urls.some((url) => /parchment|book-page|seal/.test(url))).toBe(false)
 })
 
-// 商店：街景、七家店面與店長
-test("ShopImages_IncludeTheStreetShopsAndKeepers", () => {
+// 商店：街景、七張店卡與店長；店內的大圖另外載
+test("ShopImages_IncludeTheStreetCardsAndKeepersButNotTheInsides", () => {
   const urls = shopImages()
 
-  for (const name of ["street", "shop-1", "shop-7", "keeper-1", "keeper-7"]) {
+  for (const name of ["street", "shop-1-card", "shop-7-card", "keeper-1", "keeper-7"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
+  expect(urls.some((url) => /shop-\d\./.test(url))).toBe(false)
+})
+
+test("ShopInsideImages_AreTheSevenInsides", () => {
+  const urls = shopInsideImages()
+
+  expect(urls).toHaveLength(7)
+  expect(urls.every((url) => /shop-\d\./.test(url))).toBe(true)
 })
 
 test("ForgeImages_IncludeTheWorkshopAndTheSmith", () => {

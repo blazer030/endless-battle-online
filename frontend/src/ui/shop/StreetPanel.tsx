@@ -2,7 +2,7 @@ import { shops, type ShopInfo } from "../../game/shop"
 import { plainButton, sans, serif } from "../kit/classes"
 import { LevelTag } from "../kit/LevelTag"
 import { Panel } from "../kit/Panel"
-import { shopBackground, shopKeeper } from "./shopImages"
+import { shopCard, shopKeeper } from "./shopImages"
 
 type Props = {
   open: boolean
@@ -18,8 +18,8 @@ const ShopCard = ({ shop, onEnter }: { shop: ShopInfo; onEnter: () => void }) =>
     onClick={onEnter}
   >
     <span
-      className="absolute inset-0 overflow-hidden rounded-[6px] bg-secondary-900 bg-cover bg-right transition-[filter] duration-150 group-hover:brightness-112 after:absolute after:-inset-px after:bg-[linear-gradient(90deg,--alpha(var(--color-secondary-900)/0%)_0%,--alpha(var(--color-secondary-900)/10%)_32%,--alpha(var(--color-secondary-900)/78%)_62%,--alpha(var(--color-secondary-900)/88%)_100%)]"
-      style={{ backgroundImage: `url(${shopBackground(shop.level)})` }}
+      className="absolute inset-0 overflow-hidden rounded-[6px] bg-secondary-900 bg-[length:125%_auto] bg-[position:100%_51%] bg-no-repeat transition-[filter] duration-150 group-hover:brightness-112 after:absolute after:-inset-px after:bg-[linear-gradient(90deg,--alpha(var(--color-secondary-900)/0%)_0%,--alpha(var(--color-secondary-900)/10%)_32%,--alpha(var(--color-secondary-900)/78%)_62%,--alpha(var(--color-secondary-900)/88%)_100%)]"
+      style={{ backgroundImage: `url(${shopCard(shop.level)})` }}
     />
     <span className="pointer-events-none absolute -top-[52px] bottom-0 left-0 w-[160px] overflow-hidden rounded-bl-[6px]">
       <img
