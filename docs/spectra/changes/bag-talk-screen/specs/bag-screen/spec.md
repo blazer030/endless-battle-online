@@ -484,9 +484,9 @@ On success the step SHALL stay with the new capacities so the player can expand 
 
 ### Requirement: Opening a box
 
-When the player uses a consumable whose kind is `StoneBox` or `RefineBox` and the use succeeds, the character SHALL speak the success `打開了 <box name>` and the screen SHALL show what was obtained in the middle of the stage, in front of the dimmed bag page, with the character's portrait hidden while the dialogue box and its name plate stay: one entry per item of `obtained`, in the order returned, each with the item's content picture (the category placeholder when it is missing or fails to load) and under it a plate with the item's name and the same effect tags as the item card's effect block. One item SHALL be shown alone and centred; two SHALL stand side by side. The screen SHALL show the returned inventory.
+When the player uses a consumable whose kind is `StoneBox` or `RefineBox` and the use succeeds, the character SHALL speak the success `打開了 <box name>` and the screen SHALL show what was obtained in the middle of the stage, in front of the dimmed bag page, with the character's portrait hidden while the dialogue box and its name plate stay: one entry per item of `obtained`, in the order returned, each with the item's content picture (the category placeholder when it is missing or fails to load) and under it a plate with the item's name and the same effect tags as the item card's effect block. One entry SHALL be shown alone and centred; two SHALL stand side by side. An entry whose `quantity` is above 1 SHALL be shown once, with ` ×N` after its name on the plate. The screen SHALL show the returned inventory.
 
-The step SHALL count the boxes of the same item id left in the returned inventory (quantities summed). Its line SHALL start with `我拿到這個！` when one item was obtained and `我拿到這些！` when more were. When at least one box is left the line SHALL continue with `／剩 N 個，還要開嗎？` and the options SHALL be `再開一個` (primary) and `收好`, side by side; when none is left there SHALL be no options, and pressing the dialogue box or the background SHALL close the step. `收好` SHALL close the step. Closing SHALL show the bag page. `再開一個` SHALL use one more box of the same item id with the shared action waiting; on success the step SHALL show only the new result and the new count; on failure the step SHALL close and the failure SHALL be spoken (see "Action results"), and dismissing it SHALL show the bag page.
+The step SHALL count the boxes of the same item id left in the returned inventory (quantities summed). Its line SHALL start with `我拿到這個！` when the quantities of `obtained` sum to 1 and `我拿到這些！` when they sum to more. When at least one box is left the line SHALL continue with `／剩 N 個，還要開嗎？` and the options SHALL be `再開一個` (primary) and `收好`, side by side; when none is left there SHALL be no options, and pressing the dialogue box or the background SHALL close the step. `收好` SHALL close the step. Closing SHALL show the bag page. `再開一個` SHALL use one more box of the same item id with the shared action waiting; on success the step SHALL show only the new result and the new count; on failure the step SHALL close and the failure SHALL be spoken (see "Action results"), and dismissing it SHALL show the bag page.
 
 Each time a result is shown, also after `再開一個` returns the same item again, the obtained pictures SHALL play their appearing motion once; when the player's system asks for reduced motion they SHALL be shown at once without it. The options and the dialogue box SHALL be usable without waiting for the motion.
 
@@ -509,6 +509,11 @@ Each time a result is shown, also after `再開一個` returns the same item aga
 
 - **WHEN** the player presses `再開一個` and the box grants the same stone as before
 - **THEN** the stone is shown again as a new result, so that its appearing motion plays again
+
+#### Scenario: An entry with a quantity above one
+
+- **WHEN** a box's `obtained` holds one entry, 力量魔石LV1 with quantity 2
+- **THEN** one picture is shown alone and centred, its plate reads `力量魔石LV1 ×2`, and the line starts with `我拿到這些！`
 
 #### Scenario: Opening another fails
 
