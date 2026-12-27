@@ -1167,3 +1167,131 @@ tests:
   - frontend/src/api/infoMonsterData.test.ts
   - frontend/src/game/infoItemPage.test.ts
 -->
+
+---
+### Requirement: Public rule data for the information page
+
+`GET /api/public/info/guide` SHALL return, without a token, the numbers of the guide section of the information page (capability `info-page`) that come from the game content:
+
+- `areaStars`: one entry per public area in content order (public as defined for the monster data) with `areaId`, `areaName` and `stars`, one entry per star level with `stars`, `levelBonus`, `experienceMultiplier` (the star level's own multiplier, not multiplied by the area's) and `liberationKills` — the total number of kills its liberation mission asks for, null for a star level without one;
+- `inn`: `seconds`, how long one stay lasts, and `rooms` in content order, each with `name`, `kind`, `multiplier` and `pricePerLevel` — the inn's price per level times the room's price rate;
+- `mercenaries`: every mercenary in content order with `name`, `fights`, `experiencePercent`, `moneyPercent`, `dropPercent` and `deathCost`;
+- `proficiencyLevelTotals`: the cumulative proficiency needed for each of the five proficiency levels when every job has the same level costs, and null otherwise.
+
+#### Scenario: Readable without a token
+
+- **WHEN** a client without a token requests `GET /api/public/info/guide`
+- **THEN** the response is 200 with `areaStars`, `inn`, `mercenaries` and `proficiencyLevelTotals`
+
+#### Scenario: Star levels of the public areas
+
+- **GIVEN** content with the areas `central` and `restricted`, where the star levels of `central` are level bonus 0 with experience multiplier 1 and no liberation, and level bonus 12 with experience multiplier 1.2 and a liberation mission of 30 kills of one monster and 5 of another, and `central` itself has an experience multiplier of 2
+- **WHEN** a client requests `GET /api/public/info/guide`
+- **THEN** `areaStars` has one entry, for `central`, whose stars are `{ stars: 1, levelBonus: 0, experienceMultiplier: 1, liberationKills: null }` and `{ stars: 2, levelBonus: 12, experienceMultiplier: 1.2, liberationKills: 35 }`
+
+#### Scenario: Inn rooms carry the price per level
+
+- **GIVEN** an inn whose stay lasts 28800 seconds and whose price per level is 50, with a room 學徒閣樓 of kind experience, multiplier 1.1 and price rate 2 and a room 鬥士通鋪 of kind attack, multiplier 1.05 and price rate 1
+- **WHEN** a client requests `GET /api/public/info/guide`
+- **THEN** `inn.seconds` is 28800 and the rooms carry `pricePerLevel` 100 and 50 in that order
+
+#### Scenario: Mercenaries
+
+- **GIVEN** a mercenary F級傭兵 with 850 fights, experience 65, money 30, drops 30 and a death cost of 5
+- **WHEN** a client requests `GET /api/public/info/guide`
+- **THEN** `mercenaries` holds F級傭兵 with those six values
+
+#### Scenario: Proficiency totals
+
+- **WHEN** a client requests `GET /api/public/info/guide` for the job contents of the example
+- **THEN** `proficiencyLevelTotals` is as in the example
+
+##### Example: totals from level costs
+
+| Level costs of the jobs | proficiencyLevelTotals |
+| --- | --- |
+| every job 100, 200, 400, 800, 1600 | 100, 300, 700, 1500, 3100 |
+| one job 100, 200, 400, 800, 1600 and another 100, 200, 400, 800, 2000 | null |
+
+<!-- @trace
+source: info-page-guide
+updated: 2026-12-27
+code:
+  - frontend/src/ui/info/SectionStatus.tsx
+  - frontend/src/ui/info/GuideBlocks.tsx
+  - frontend/src/ui/info/JobCard.tsx
+  - frontend/src/ui/info/useReturnFocus.ts
+  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
+  - frontend/src/api/infoMonsterData.ts
+  - frontend/src/ui/info/ItemTags.tsx
+  - frontend/src/game/infoItemPage.ts
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - frontend/src/ui/info/FilterPanel.tsx
+  - backend/EndlessBattle.Application/World/InfoGuideService.cs
+  - frontend/src/ui/info/InfoPage.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - frontend/src/game/infoGuide.ts
+  - frontend/src/ui/info/InfoTag.tsx
+  - frontend/src/ui/info/DetailWindow.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/GrowthTable.tsx
+  - frontend/src/ui/info/InfoWindow.tsx
+  - frontend/src/ui/info/SectionList.tsx
+  - scripts/smoke-compose.sh
+  - frontend/src/ui/info/ItemDetail.tsx
+  - frontend/src/ui/info/StarSwitch.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - frontend/src/ui/info/GuideSection.tsx
+  - frontend/src/ui/info/JobDetail.tsx
+  - frontend/src/game/infoPath.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - frontend/src/game/infoMonsters.ts
+  - frontend/src/api/infoItemData.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/info/InfoHeader.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - frontend/src/ui/info/DetailSection.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - frontend/src/ui/info/useInfoRoute.ts
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/api/infoGuideData.ts
+  - frontend/src/ui/info/JobSection.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/info/UnderlineTabs.tsx
+  - frontend/nginx.conf
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/honour.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - frontend/src/ui/info/DetailRow.tsx
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/info/SkillEntry.tsx
+  - frontend/src/ui/info/DetailTop.tsx
+  - frontend/src/ui/info/classes.ts
+  - frontend/src/ui/info/useInfoJobs.ts
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - frontend/src/ui/info/useSectionData.ts
+  - frontend/src/ui/info/ItemSection.tsx
+tests:
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/ui/info/GuideSection.test.tsx
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/api/infoGuideData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoGuidePage.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+-->
