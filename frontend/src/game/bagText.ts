@@ -31,7 +31,18 @@ const rangeText = (rows: readonly { key: keyof StatBonus; minimum: number; maxim
     )
     .join("、")
 
-const consumableEffect = (item: InventoryItem): EffectRow | null => {
+export type ConsumableDetail = Pick<
+  InventoryItem,
+  | "consumable"
+  | "supplyHealthPoints"
+  | "supplyManaPoints"
+  | "bonus"
+  | "elixir"
+  | "amount"
+  | "eggPlaceName"
+>
+
+export const consumableEffect = (item: ConsumableDetail): EffectRow | null => {
   switch (item.consumable) {
     case "Supply":
       return {
@@ -169,7 +180,7 @@ export type BonusDifference = {
 
 // compareWith：同部位身上那件（空著為 null）；"worn" 表示看的就是身上那件，不列差值
 export const bonusDifferences = (
-  item: InventoryItem,
+  item: Pick<InventoryItem, "bonus" | "refineBonus" | "sockets">,
   compareWith: InventoryItem | null | "worn",
 ): BonusDifference[] => {
   const own = equipmentContribution(item)

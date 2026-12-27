@@ -1,4 +1,4 @@
-import { effectRow } from "./bagText"
+import { consumableEffect, effectRow, type ConsumableDetail, type EffectRow } from "./bagText"
 import { isEquipment, MaxStackQuantity, type InventoryItem } from "./inventory"
 import { bonusTags, textTag, type ItemTag } from "./itemTags"
 
@@ -25,8 +25,11 @@ const effectTag = (text: string): ItemTag => {
     : { kind: "stat", name, value, negative: value.startsWith("-") }
 }
 
+const effectTags = (effect: EffectRow | null): ItemTag[] =>
+  effect?.text.split("、").map(effectTag) ?? []
+
+export const consumableTags = (item: ConsumableDetail) => effectTags(consumableEffect(item))
+
 // 裝備是能力加成，消耗品是背包效果文字的每一段，材料沒有
 export const goodsTags = (item: InventoryItem): ItemTag[] =>
-  isEquipment(item.category)
-    ? bonusTags(item.bonus)
-    : (effectRow(item)?.text.split("、").map(effectTag) ?? [])
+  isEquipment(item.category) ? bonusTags(item.bonus) : effectTags(effectRow(item))
