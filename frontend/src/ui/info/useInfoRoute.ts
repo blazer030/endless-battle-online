@@ -14,6 +14,8 @@ type HistoryState = {
   readonly infoList?: string
   // 哪一次開啟頁面記下的清單；重新整理後就不算數
   readonly infoVisit?: number
+  // 搜尋怪物時選的、清單的網址寫不了的星數
+  readonly infoSearchStars?: number | null
 }
 
 type Location = {
@@ -21,6 +23,7 @@ type Location = {
   readonly depth: number
   // null 是照網址
   readonly list: InfoRoute | null
+  readonly searchStars: number | null
 }
 
 const readState = (): Partial<HistoryState> => {
@@ -36,26 +39,28 @@ const parseAddress = (address: string) => {
 }
 
 const readLocation = (visit: number): Location => {
-  const { infoDepth, infoList, infoVisit } = readState()
+  const { infoDepth, infoList, infoVisit, infoSearchStars } = readState()
   return {
     route: parseInfoPath(window.location.pathname, window.location.search),
     depth: typeof infoDepth === "number" ? infoDepth : 0,
     list: infoVisit === visit && typeof infoList === "string" ? parseAddress(infoList) : null,
+    searchStars: typeof infoSearchStars === "number" ? infoSearchStars : null,
   }
 }
 
 const sameLocation = (left: Location, right: Location) =>
   left.depth === right.depth &&
+  left.searchStars === right.searchStars &&
   infoPath(left.route) === infoPath(right.route) &&
   (left.list && infoPath(left.list)) === (right.list && infoPath(right.list))
 
-export type InfoNavigation = Omit<ReturnType<typeof useInfoRoute>, "route" | "list">
+export type InfoNavigation = Omit<ReturnType<typeof useInfoRoute>, "route" | "list" | "searchStars">
 
 // 網址就是狀態：換畫面加一筆瀏覽紀錄，瀏覽器的上一頁跟返回鈕是同一件事
 export const useInfoRoute = () => {
   const [visit] = useState(() => Math.random())
   const [location, setLocation] = useState(() => readLocation(visit))
-  const { route, depth, list } = location
+  const { route, depth, list, searchStars } = location
 
   const read = useCallback(() => {
     const next = readLocation(visit)
@@ -76,6 +81,12 @@ export const useInfoRoute = () => {
     [read, visit],
   )
 
+  // 記在目前這一筆紀錄，上一頁才回得到當時的
+  const setSearchStars = (stars: number | null) => {
+    window.history.replaceState({ ...readState(), infoSearchStars: stars }, "")
+    read()
+  }
+
   useEffect(() => {
     window.addEventListener("popstate", read)
     return () => window.removeEventListener("popstate", read)
@@ -94,6 +105,7 @@ export const useInfoRoute = () => {
     const isDetail = detailId(next) !== null
     const state: HistoryState = {
       infoDepth: isDetail && detailId(route) !== null ? depth + 1 : 0,
+      infoSearchStars: searchStars,
       ...(isDetail &&
         listUnder !== undefined && { infoList: infoPath(listUnder), infoVisit: visit }),
     }
@@ -104,5 +116,14 @@ export const useInfoRoute = () => {
     read()
   }
 
-  return { route, list, canGoBack: depth > 0, open, replace, goBack: () => window.history.back() }
+  return {
+    route,
+    list,
+    searchStars,
+    setSearchStars,
+    canGoBack: depth > 0,
+    open,
+    replace,
+    goBack: () => window.history.back(),
+  }
 }

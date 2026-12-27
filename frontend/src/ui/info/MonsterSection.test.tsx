@@ -299,6 +299,34 @@ describe("the monster list", () => {
     expect(pressed("星數")).toEqual(["1"])
   })
 
+  // 上一頁回到打開明細之前的清單，星數也是那時候的；網址寫得了的 2 星與寫不了的 4 星都一樣
+  it.each([
+    ["2", "5"],
+    ["4", "5"],
+    ["4", "2"],
+  ])("back restores star level %s of a search after %s in a detail", async (before, chosen) => {
+    const stars = levelsPerStar(1, 2, [1, 2])
+    const { places, monsters } = makeInfoMonsters()
+    await openPage(
+      "/info/monsters",
+      makeInfoMonsters({
+        places: [{ ...places[0], stars }, places[1]],
+        monsters: monsters.map((monster) =>
+          monster.placeId === 1 ? { ...monster, stars: stars.map(makeInfoMonsterStar) } : monster,
+        ),
+      }),
+    )
+    await userEvent.type(search(), "龍")
+    await press(before)
+    await userEvent.click(card("冰龍"))
+    await press(chosen, detail())
+
+    window.history.back()
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(pressed("星數")).toEqual([before])
+  })
+
   // 規格「Searching finds a monster of a higher star level」
   it("a search lists a monster met only from a higher star level", async () => {
     const stars = levelsPerStar(6, 8, [3, 4, 5]).map(makeInfoMonsterStar)

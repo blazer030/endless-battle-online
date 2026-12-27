@@ -24,8 +24,8 @@ const dataOf = <Data,>({ loaded }: SectionData<Data>) =>
 
 // 公開的遊戲資訊頁：一般網頁，不放在舞台上；768 以上是電腦版
 export const InfoPage = ({ api }: Props) => {
-  const { route: opened, list: listUnder, ...navigation } = useInfoRoute()
-  const { open, replace, canGoBack, goBack } = navigation
+  const { route: opened, list: listUnder, searchStars, ...navigation } = useInfoRoute()
+  const { open, replace, setSearchStars, canGoBack, goBack } = navigation
   // 怪物與道具的明細互相連，開著其中一個就兩份都要
   const isLinked =
     (opened.section === "monsters" || opened.section === "items") && detailId(opened) !== null
@@ -62,8 +62,7 @@ export const InfoPage = ({ api }: Props) => {
     detailId(route) !== null &&
     { jobs, monsters, items, guide }[route.section].loaded.status === "ready"
 
-  // 怪物清單與開在上面的明細共用一個星數。搜尋中可以選所在大區沒有的，清單的網址寫不了，記在這裡
-  const [searchStars, setSearchStars] = useState<number | null>(null)
+  // 怪物清單與開在上面的明細共用一個星數。搜尋中可以選所在大區沒有的，清單的網址寫不了，記在 searchStars
   const isInListArea = (stars: number) =>
     list.section === "monsters" &&
     monsterData !== null &&
