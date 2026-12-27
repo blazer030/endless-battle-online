@@ -252,8 +252,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `tray-wood` | 下半部的木台（650） | `702d44ef` |
 | `tag` | 分類的皮革吊牌（164，原圖 916，顯示 82×45） | `aff0825d` |
 | `icon-weapon`、`icon-head`、`icon-body`、`icon-hand`、`icon-foot`、`icon-accessory`、`icon-consumable`、`icon-stone`、`icon-refine-stone`、`icon-material`、`icon-medal`、`icon-key` | 實心分類圖示，當 `mask` 用（裝備欄部位、吊牌、空格浮水印；96） | `6c56ac32`、`b60f2911`、`323e9bca`、`f31256cd`、`1eafd903`、`967cb04e`、`297c75bc`、`bbe7bd6b`、`2ed6ad7e`、`3a9ced37`、`fc823258`、`019dc383` |
-| `socket-empty` | 空孔（64，原圖 128） | `30a43fb9` |
-| `gem-red`、`gem-blue`、`gem-green`、`gem-yellow`、`gem-purple`、`gem-white` | 鑲了魔石的孔，顏色依擲出加成最大的那項（`game/bag.ts` 的 `socketGem`；64） | `3a2babaf`、`a0448adc`、`10587a2e`、`c563cbee`、`e210b7b6`、`f8115f03` |
+| `socket-empty` | 裝備上的孔（64，原圖 128）：空孔只畫這張；鑲了魔石的孔在上面疊那顆魔石的道具圖（`ui/bag/SocketHole.tsx`） | `30a43fb9` |
 
 紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圖示放在 CSS 畫的主動技能圓角方框裡；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
 

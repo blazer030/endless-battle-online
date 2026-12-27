@@ -88,7 +88,6 @@ test("BagImages_IncludeTheBagArtAndSharedPieces", () => {
     "icon-weapon",
     "icon-key",
     "socket-empty",
-    "gem-white",
     "seal",
     "parchment-formal",
     "book-page",

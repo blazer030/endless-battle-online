@@ -1,6 +1,5 @@
 import {
   bagSlotsOf,
-  bonusLabels,
   isEquipment,
   isSupply,
   isUsable,
@@ -264,32 +263,6 @@ export const bagLayout = (stageHeight: number) => ({
   gridHeight: stageHeight - 374,
   detailMaxHeight: stageHeight - 254,
 })
-
-export type Gem = "red" | "purple" | "blue" | "white" | "green" | "yellow"
-
-// 寶石顏色只看九項基本加成，戰鬥值不影響
-const gemOf = {
-  attack: "red",
-  strength: "red",
-  magicAttack: "purple",
-  intelligence: "purple",
-  defense: "blue",
-  magicDefense: "white",
-  agility: "green",
-  spirit: "green",
-  maxHealthPoints: "yellow",
-} as const satisfies Partial<Record<keyof StatBonus, Gem>>
-
-type GemStat = keyof typeof gemOf
-
-// 孔裡寶石的顏色：擲出的加成取數值最大的那項，同值照 bonusLabels 順序
-export const socketGem = (rolled: StatBonus): Gem => {
-  const [first, ...rest] = bonusLabels
-    .map(({ key }) => key)
-    .filter((key): key is GemStat => key in gemOf)
-  const top = rest.reduce((best, key) => (rolled[key] > rolled[best] ? key : best), first)
-  return gemOf[top]
-}
 
 // 從城門口「背包」紙籤中心圓形展開；城門口那段不跟高度縮放，圓心固定
 export const bagRevealOrigin = () => ({ x: 311, y: 255 })
