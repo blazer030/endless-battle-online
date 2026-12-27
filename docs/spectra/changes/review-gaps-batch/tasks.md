@@ -50,6 +50,9 @@ Codex 審查的兩項與 EBO-dev 回報的兩項；主 session 查證過程式�
 - [x] 9.2 `frontend/src/api/infoMonsterData.ts` 的 `toMonster`：怪物的星數必須從 1 以上開始（`[0, 1, 2]` 或負數要報解析錯誤）；補解析測試
 - [x] 9.3 規格 skill-effects「An extension also lengthens the silence its effect has applied」：沉默跟暈眩一樣跟著延長；`WogBattle` 層級與 `SkillCaster` 各一條測試。能跟暈眩共用同一套就共用
 - [x] 9.4 `tools/content-sheet`：完全空的可省略物件（`"options": {}`）匯出再匯入後要還在；補來回測試。若試算表格式上真的沒有地方表達，停下來回報做法的選項，不要硬做
-- [ ] 9.6 規格 info-page「Monster list of the information page」的情境 Searching finds a monster of a higher star level（使用者 2026-12-27 選的做法）：搜尋時名稱相符的怪不管目前星數都列出；目前星數遇不到的，卡片顯示牠最低星數的等級範圍並標 `<n> 星起`，點開時明細在那個星數。標記的樣式沿用「稀有」那種標籤（`InfoTag`），不另設計。`infoMonsterPage` 與元件各一條測試
-- [ ] 9.5 [after: 9.6] `./scripts/check.sh` exit code 0
+- [x] 9.6 規格 info-page「Monster list of the information page」的情境 Searching finds a monster of a higher star level（使用者 2026-12-27 選的做法）：搜尋時名稱相符的怪不管目前星數都列出；目前星數遇不到的，卡片顯示牠最低星數的等級範圍並標 `<n> 星起`，點開時明細在那個星數。標記的樣式沿用「稀有」那種標籤（`InfoTag`），不另設計。`infoMonsterPage` 與元件各一條測試
+- [x] 9.5 [after: 9.6] `./scripts/check.sh` exit code 0
+- [ ] 9.7 （Codex 第二輪）搜尋中的星數要跟著瀏覽器的上一頁還原：搜尋中選 2 星、開一隻怪、明細改 5 星、按瀏覽器上一頁，清單要回到 2 星（`InfoPage`／`MonsterSection` 的 `searchStars` 不屬於任何一筆歷史紀錄）；明確關掉明細時仍保留改過的星數。補元件測試
+- [ ] 9.8 （Codex 第二輪）`tools/content-sheet`：匯出時有空物件標記欄的表，匯入時少了那一欄要報缺欄，不能默默把空物件丟掉；補測試
+- [ ] 9.9 [after: 9.8] `./scripts/check.sh` exit code 0
 
