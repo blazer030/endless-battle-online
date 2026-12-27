@@ -11,6 +11,7 @@ const bonusKeys = [
   "defense",
   "magicDefense",
   "maxHealthPoints",
+  "armorPenetration",
   "hit",
   "evasion",
   "physicalCritical",

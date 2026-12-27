@@ -269,6 +269,7 @@ export const emptyBonus: StatBonus = {
   defense: 0,
   magicDefense: 0,
   maxHealthPoints: 0,
+  armorPenetration: 0,
   hit: 0,
   evasion: 0,
   physicalCritical: 0,

@@ -1,7 +1,14 @@
 import { expect, test } from "vitest"
 import { InventoryVo } from "../game/inventory"
-import { makeCharacter, makeInventory, makeItem, makeSummary, oneStar } from "../test/fixtures"
-import { InventoryConverter, ItemUseConverter } from "./inventoryData"
+import {
+  emptyBonus,
+  makeCharacter,
+  makeInventory,
+  makeItem,
+  makeSummary,
+  oneStar,
+} from "../test/fixtures"
+import { InventoryConverter, ItemUseConverter, toStatBonus } from "./inventoryData"
 import { ParseError } from "./parse"
 import { asApiDto } from "../test/apiDto"
 
@@ -170,8 +177,7 @@ test("InventoryConverter_RejectsAnUnknownRefineStat", () => {
   )
 })
 
-// 穿甲畫面還沒有地方顯示：精鍊範圍裡的穿甲先略過
-test("InventoryConverter_SkipsAnArmorPenetrationRefineRange", () => {
+test("InventoryConverter_KeepsArmorPenetration", () => {
   const dto = asDto(inventoryDto)
   const refineStones = (
     dto.bag as { category: string; items: { refineRanges: { stat: string }[] }[] }[]
@@ -182,7 +188,14 @@ test("InventoryConverter_SkipsAnArmorPenetrationRefineRange", () => {
     (entry) => entry.category === "RefineStone",
   )!.items[0]
 
-  expect(refineStone.refineRanges.map((range) => range.stat)).toEqual(["defense"])
+  expect(refineStone.refineRanges.map((range) => range.stat)).toEqual([
+    "armorPenetration",
+    "defense",
+  ])
+  expect(toStatBonus(asApiDto({ ...emptyBonus, armorPenetration: 8 }), "bonus")).toEqual({
+    ...emptyBonus,
+    armorPenetration: 8,
+  })
 })
 
 test("InventoryConverter_AcceptsAMaximumHealthRefineRange", () => {

@@ -53,6 +53,7 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
     defense: stat("physicalArmor"),
     magicDefense: stat("magicArmor"),
     maxHealthPoints: stat("maxHealthPoints"),
+    armorPenetration: stat("armorPenetration"),
     hit: stat("hit"),
     evasion: stat("evasion"),
     physicalCritical: stat("physicalCritical"),
@@ -121,13 +122,13 @@ export const toStone = (value: unknown, path: string): ItemStone | null => {
   }
 }
 
-// API 的能力名對應到畫面的顯示欄位；穿甲畫面還沒有地方顯示，先略過
+// API 的能力名對應到畫面的顯示欄位
 const refineStatNames = {
   physicalAttack: "attack",
   magicAttack: "magicAttack",
   physicalArmor: "defense",
   magicArmor: "magicDefense",
-  armorPenetration: null,
+  armorPenetration: "armorPenetration",
   maxHealthPoints: "maxHealthPoints",
   strength: "strength",
   intelligence: "intelligence",
@@ -141,25 +142,21 @@ const refineStatNames = {
   magicCriticalResistance: "magicCriticalResistance",
   magicResistance: "magicResistance",
   statusResistance: "statusResistance",
-} as const satisfies Record<string, RefineStat | null>
+} as const satisfies Record<string, RefineStat>
 
 const apiRefineStats = Object.keys(refineStatNames) as (keyof typeof refineStatNames)[]
 
-const toRefineRange = (value: unknown, path: string): RefineRange[] => {
+const toRefineRange = (value: unknown, path: string): RefineRange => {
   const dto = parseObject(value, path)
-  const stat = refineStatNames[parseOneOf(dto.stat, apiRefineStats, `${path}.stat`)]
-  if (stat === null) return []
-  return [
-    {
-      stat,
-      minimum: parseNumber(dto.minimum, `${path}.minimum`),
-      maximum: parseNumber(dto.maximum, `${path}.maximum`),
-    },
-  ]
+  return {
+    stat: refineStatNames[parseOneOf(dto.stat, apiRefineStats, `${path}.stat`)],
+    minimum: parseNumber(dto.minimum, `${path}.minimum`),
+    maximum: parseNumber(dto.maximum, `${path}.maximum`),
+  }
 }
 
 export const toRefineRanges = (value: unknown, path: string): RefineRange[] =>
-  parseArray(value, path, toRefineRange).flat()
+  parseArray(value, path, toRefineRange)
 
 export const toInventoryItem = (value: unknown, path: string): InventoryItem => {
   const dto = parseObject(value, path)
@@ -268,6 +265,7 @@ const zeroBonus: StatBonus = {
   defense: 0,
   magicDefense: 0,
   maxHealthPoints: 0,
+  armorPenetration: 0,
   hit: 0,
   evasion: 0,
   physicalCritical: 0,

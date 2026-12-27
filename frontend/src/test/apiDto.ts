@@ -20,7 +20,7 @@ const looksLikeRefineRange = (value: Record<string, unknown>) =>
 
 const toApiNames = (_key: string, value: unknown): unknown => {
   if (!isRecord(value)) return value
-  if (looksLikeBonus(value)) return { ...rename(value, bonusNames), armorPenetration: 0 }
+  if (looksLikeBonus(value)) return rename(value, bonusNames)
   if (looksLikeRefineRange(value))
     return { ...value, stat: bonusNames[value.stat as string] ?? value.stat }
   return value

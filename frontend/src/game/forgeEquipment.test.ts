@@ -113,6 +113,15 @@ describe("equipmentRows", () => {
     })
   })
 
+  it("精鍊加成裡的穿甲也列出來", () => {
+    const spear = makeItem({ refineLevel: 1, refineBonus: { ...emptyBonus, armorPenetration: 4 } })
+    const inventory = makeInventory([spear])
+
+    expect(equipmentRows(inventory, "refine", "Weapon").bag[0].tags).toEqual([
+      { kind: "stat", name: "穿甲", value: "+4", negative: false },
+    ])
+  })
+
   it("身上失效的標「失效」、圖框紅", () => {
     const boots = makeItem({ category: "Foot" })
     const inventory = makeInventory([], { equipment: [wear(boots, false)] })

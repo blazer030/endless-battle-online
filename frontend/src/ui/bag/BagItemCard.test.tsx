@@ -141,6 +141,35 @@ test("戰鬥值照名稱列在其他能力後面", async () => {
   ])
 })
 
+test("穿甲：裝備的能力與差值、精鍊石的效果", async () => {
+  const spear = makeItem({
+    inventoryId: 21,
+    name: "長槍",
+    bonus: bonusOf({ attack: 28, armorPenetration: 12 }),
+  })
+  const stone = makeItem({
+    inventoryId: 22,
+    name: "穿甲精鍊石",
+    category: "RefineStone",
+    refineStoneLevel: 2,
+    refineRanges: [{ stat: "armorPenetration", minimum: 1, maximum: 3 }],
+  })
+  await openCell("長槍", "武器", {
+    inventory: bagWith([spear, stone], { ...wearingSteel, bonus: wornSteel.bonus }),
+  })
+  expect(sectionRows("能力")).toEqual([
+    ["物理攻擊", "+28", "—"],
+    ["穿甲", "+12", "▲12"],
+  ])
+  // 能力區沒有穿甲，換上之後也就沒有會變的值
+  expect(sections()).toEqual(["能力"])
+
+  await click("取消")
+  await chooseCategory("精鍊石")
+  await click("穿甲精鍊石")
+  expect(section("精鍊 Lv 2")).toHaveTextContent("穿甲+1\u2060～\u20603")
+})
+
 describe("換上之後", () => {
   const noWeights = { strength: 0, intelligence: 0, agility: 0, spirit: 0 }
   const weightsOf = (values: Partial<Record<CombatWeightKey, Partial<typeof noWeights>>>) =>

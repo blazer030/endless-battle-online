@@ -60,6 +60,7 @@ export type StatBonus = {
   readonly defense: number
   readonly magicDefense: number
   readonly maxHealthPoints: number
+  readonly armorPenetration: number
   readonly hit: number
   readonly evasion: number
   readonly physicalCritical: number
@@ -128,6 +129,7 @@ export const refineStats = [
   "magicAttack",
   "defense",
   "magicDefense",
+  "armorPenetration",
   "maxHealthPoints",
   "strength",
   "intelligence",
@@ -386,6 +388,7 @@ export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
   { key: "defense", label: "物理護甲" },
   { key: "magicDefense", label: "魔法護甲" },
   { key: "maxHealthPoints", label: `HP${NoBreakSpace}上限` },
+  { key: "armorPenetration", label: "穿甲" },
   { key: "strength", label: "力量" },
   { key: "intelligence", label: "智力" },
   { key: "agility", label: "敏捷" },

@@ -76,6 +76,14 @@ describe("the ability tags", () => {
       ["力量 +1～5"],
     ],
     ["精鍊石", { refineRanges: [{ stat: "defense", minimum: 2, maximum: 4 }] }, ["物理護甲 +2～4"]],
+    [
+      "穿甲",
+      {
+        bonus: bonus({ armorPenetration: 7 }),
+        refineRanges: [{ stat: "armorPenetration", minimum: 1, maximum: 3 }],
+      },
+      ["穿甲 +7", "穿甲 +1～3"],
+    ],
     ["補給", { consumable: "Supply", supplyHealthPoints: 1200 }, ["回復 HP 1,200"]],
     ["補給 SP", { consumable: "Supply", supplyManaPoints: 300 }, ["回復 SP 300"]],
     ["經驗膠囊", { consumable: "ExperienceCapsule", amount: 5000 }, ["經驗 +5,000"]],

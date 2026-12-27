@@ -55,6 +55,12 @@ test("GoodsPanel_DrawsHolesOnThePicture", async () => {
   expect(within(row("鐵劍")).getAllByTestId("hole")).toHaveLength(1)
 })
 
+test("GoodsPanel_ShowsArmorPenetration", async () => {
+  await openGoods([{ ...ironSword, bonus: bonusOf({ armorPenetration: 12 }) }])
+
+  expect(row("鐵劍")).toHaveTextContent("穿甲+12")
+})
+
 // 規格「A consumable's effect」
 test("GoodsPanel_ShowsAConsumablesEffect", async () => {
   const voucher = goods({

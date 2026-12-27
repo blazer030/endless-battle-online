@@ -185,6 +185,19 @@ describe("bonusDifferences", () => {
     ])
   })
 
+  test("BonusDifferences_ListArmorPenetrationAfterMaximumHealth", () => {
+    const spear = makeItem({
+      inventoryId: 4,
+      bonus: bonusOf({ strength: 1, armorPenetration: 12, maxHealthPoints: 30 }),
+    })
+
+    expect(bonusDifferences(spear, makeItem({ bonus: bonusOf({ armorPenetration: 5 }) }))).toEqual([
+      { key: "maxHealthPoints", label: "HP\u00A0上限", value: 30, difference: 30 },
+      { key: "armorPenetration", label: "穿甲", value: 12, difference: 7 },
+      { key: "strength", label: "力量", value: 1, difference: 1 },
+    ])
+  })
+
   // 規格「Items without rating bonuses are unchanged」
   test("BonusDifferences_LeaveOutZeroRatings", () => {
     expect(bonusDifferences(candidate, "worn").map(({ label }) => label)).toEqual([
