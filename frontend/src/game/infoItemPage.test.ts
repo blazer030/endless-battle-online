@@ -271,7 +271,11 @@ describe("the groups of 取得方式", () => {
 describe("the address matched with the data", () => {
   // 規格「Item addresses」的例子表；item-1 是武器、item-2 是材料
   test.each<[Partial<ItemRoute>, Partial<ItemRoute>]>([
-    [{ itemId: "item-1" }, { itemId: "item-1" }],
+    [{ itemId: "item-1" }, { itemId: "item-1", category: "Weapon" }],
+    [
+      { itemId: "item-2", category: "Weapon" },
+      { itemId: "item-2", category: "Weapon" },
+    ],
     [{ itemId: "item-2" }, { itemId: "item-2", category: "Material" }],
     [
       { itemId: "item-2", category: "Key" },
@@ -282,9 +286,10 @@ describe("the address matched with the data", () => {
     expect(resolveItemRoute(makeInfoItems(), route(opened), false)).toEqual(route(shown))
   })
 
-  test("the category is not completed over a list that is already there", () => {
-    const opened = route({ itemId: "item-2" })
-
-    expect(resolveItemRoute(makeInfoItems(), opened, true)).toEqual(opened)
+  // 規格「A detail opened from a search keeps the list's category」
+  test("an item opened over the list of weapons keeps that category", () => {
+    expect(resolveItemRoute(makeInfoItems(), route({ itemId: "item-2" }), true)).toEqual(
+      route({ itemId: "item-2", category: "Weapon" }),
+    )
   })
 })

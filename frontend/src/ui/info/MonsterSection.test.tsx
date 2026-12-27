@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InfoMonster, InfoMonstersVo } from "../../game/infoMonsters"
@@ -136,7 +136,7 @@ describe("the address", () => {
     ["/info/monsters/monster-2", "/info/monsters/monster-2?area=magic", "魔法王國", "1", "冰龍"],
     [
       "/info/monsters/monster-1?stars=3",
-      "/info/monsters/monster-1?stars=3",
+      "/info/monsters/monster-1?area=central&stars=3",
       "中央大陸",
       "3",
       "史萊姆",
@@ -340,12 +340,29 @@ describe("the monster detail window", () => {
     await userEvent.click(card("史萊姆王"))
 
     expect(within(detail()).getByRole("heading", { level: 2 })).toHaveTextContent("史萊姆王")
-    expect(address()).toBe("/info/monsters/monster-7?stars=2")
+    expect(address()).toBe("/info/monsters/monster-7?area=central&stars=2")
     expect(placeNames()).toContain("中央平原")
     expect(detail().querySelector('[data-asset="monsters/monster-7"]')).not.toBeNull()
     expect(detail().querySelector('[data-asset="battlefields/1"]')).not.toBeNull()
     expect(within(detail()).getByText("稀有")).toBeInTheDocument()
     expect(within(detail()).getByText("水屬性")).toBeInTheDocument()
+  })
+
+  // 規格「A detail opened from a search keeps the list's area」
+  it("a monster found by searching keeps the area of the list after a reload", async () => {
+    const api = await openPage("/info/monsters")
+    await userEvent.type(screen.getByRole("textbox", { name: "怪物名稱" }), "冰龍")
+    await userEvent.click(card("冰龍"))
+    expect(address()).toBe("/info/monsters/monster-2?area=central")
+
+    cleanup()
+    render(<InfoPage api={api} />)
+    await loaded()
+
+    expect(address()).toBe("/info/monsters/monster-2?area=central")
+    expect(within(detail()).getByRole("heading", { level: 2 })).toHaveTextContent("冰龍")
+    expect(placeNames()).toContain("中央平原")
+    expect(placeNames()).not.toContain("魔法森林")
   })
 
   // 規格「Closing returns to the list」
@@ -400,7 +417,7 @@ describe("the monster detail window", () => {
 
     expect(within(detail()).getByText("Lv 15")).toBeInTheDocument()
     expect(values()).toMatchObject({ HP: "1,198" })
-    expect(address()).toBe("/info/monsters/monster-1?stars=2")
+    expect(address()).toBe("/info/monsters/monster-1?area=central&stars=2")
     expect(pressed("星數", document.querySelector("main")!)).toEqual(["2"])
   })
 

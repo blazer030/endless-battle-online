@@ -159,26 +159,25 @@ export const dropRows = (
       chance: chanceText(denominator),
     }))
 
-// 把網址對上資料：不認得的大區與怪物拿掉、第一個大區不寫，直接開著怪物又沒有大區時補上牠的大區
+// 把網址對上資料：不認得的大區與怪物拿掉；清單的第一個大區不寫，開著怪物時一定有大區，沒有就補上牠的
 // 星數不是大區有的就回到 1 星；開著怪物時看牠遇得到的星數，遇不到就換成牠的最低星數
-// isListKept：明細下面已經有清單，不為了這隻怪物換掉它
+// isOverMonsterList：明細開在怪物清單上面，補的是那個清單的大區
 export const resolveMonsterRoute = (
   data: InfoMonstersVo,
   route: MonsterRoute,
-  isListKept: boolean,
+  isOverMonsterList: boolean,
 ): MonsterRoute => {
   const { areas, places, monsters } = data
   const monster = monsters.find(({ id }) => id === route.monsterId)
-  const nonDefault = (areaId: string | null | undefined) =>
-    areas.slice(1).find(({ id }) => id === areaId)?.id ?? null
+  const firstArea = areas[0]?.id
+  const known = areas.find(({ id }) => id === route.area)?.id
   const ownArea = places.find(({ id }) => id === monster?.placeId)?.areaId
-  const area = nonDefault(route.area) ?? (isListKept ? null : nonDefault(ownArea))
-  const levels =
-    monster?.stars.map(({ stars }) => stars) ?? areaStarLevels(data, area ?? areas[0]?.id)
+  const area = known ?? (isOverMonsterList ? firstArea : (ownArea ?? firstArea))
+  const levels = monster?.stars.map(({ stars }) => stars) ?? areaStarLevels(data, area)
   return {
     ...route,
     monsterId: monster?.id ?? null,
-    area,
+    area: monster === undefined && area === firstArea ? null : (area ?? null),
     stars: levels.includes(route.stars) ? route.stars : levels[0],
   }
 }

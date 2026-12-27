@@ -247,7 +247,12 @@ describe("an address resolved against the data", () => {
     [
       "a monster of the first area",
       { monsterId: "monster-1", stars: 3 },
-      { monsterId: "monster-1", stars: 3 },
+      { monsterId: "monster-1", stars: 3, area: "central" },
+    ],
+    [
+      "a monster under the first area",
+      { monsterId: "monster-2", area: "central" },
+      { monsterId: "monster-2", area: "central" },
     ],
     [
       "a monster under another area",
@@ -279,9 +284,10 @@ describe("an address resolved against the data", () => {
     expect(resolveMonsterRoute(uneven, route(given), true).stars).toBe(stars)
   })
 
-  test("the area is not completed over a list that is already there", () => {
-    const opened = route({ monsterId: "monster-2" })
-
-    expect(resolveMonsterRoute(data, opened, true)).toEqual(opened)
+  // 規格「A detail opened from a search keeps the list's area」
+  test("a monster opened over the list of the first area keeps that area", () => {
+    expect(resolveMonsterRoute(data, route({ monsterId: "monster-2" }), true)).toEqual(
+      route({ monsterId: "monster-2", area: "central" }),
+    )
   })
 })

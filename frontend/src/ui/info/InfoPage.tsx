@@ -38,14 +38,15 @@ export const InfoPage = ({ api }: Props) => {
   const monsterData = dataOf(monsters)
   const itemData = dataOf(items)
 
-  const isListKept = listUnder !== null
+  // 明細下面是同一個分頁的清單時，明細跟著那個清單的大區或分類
+  const isOverOwnList = listUnder?.section === opened.section
   const route = useMemo(() => {
     if (opened.section === "monsters" && monsterData !== null)
-      return resolveMonsterRoute(monsterData, opened, isListKept)
+      return resolveMonsterRoute(monsterData, opened, isOverOwnList)
     if (opened.section === "items" && itemData !== null)
-      return resolveItemRoute(itemData, opened, isListKept)
+      return resolveItemRoute(itemData, opened, isOverOwnList)
     return opened
-  }, [opened, monsterData, itemData, isListKept])
+  }, [opened, monsterData, itemData, isOverOwnList])
 
   // 對上資料之後的網址；已經一樣時不會動
   useEffect(() => replace(route), [route, replace])
@@ -68,11 +69,16 @@ export const InfoPage = ({ api }: Props) => {
     setListVisit(listVisit + 1)
     document.documentElement.scrollTop = 0
   }
-  const openItem = (itemId: string) =>
-    open({ ...(list.section === "items" ? list : sectionStarts.items), itemId }, list)
+  const openItem = (itemId: string) => {
+    const isOverItems = list.section === "items"
+    const next = { ...(isOverItems ? list : sectionStarts.items), itemId }
+    open(itemData === null ? next : resolveItemRoute(itemData, next, isOverItems), list)
+  }
   const openMonster = (monsterId: string, stars?: number) => {
-    const under = list.section === "monsters" ? list : sectionStarts.monsters
-    open({ ...under, monsterId, stars: stars ?? under.stars }, list)
+    const isOverMonsters = list.section === "monsters"
+    const under = isOverMonsters ? list : sectionStarts.monsters
+    const next = { ...under, monsterId, stars: stars ?? under.stars }
+    open(monsterData === null ? next : resolveMonsterRoute(monsterData, next, isOverMonsters), list)
   }
 
   return (

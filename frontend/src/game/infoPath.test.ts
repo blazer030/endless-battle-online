@@ -46,7 +46,7 @@ describe("the address of the information page", () => {
     ["/info/monsters/monster-1/more", "", list],
     // 規格「Item addresses」；要對過資料的部分在 infoItemPage 測
     ["/info/items", "", items()],
-    ["/info/items", "?category=weapon", items()],
+    ["/info/items", "?category=weapon", items({ category: "Weapon" })],
     [
       "/info/items",
       "?category=material&source=drop",
@@ -78,6 +78,12 @@ describe("the address of the information page", () => {
       "/info/items?category=refine-stone&source=honour",
     ],
     [items({ category: "Material", itemId: "item-2" }), "/info/items/item-2?category=material"],
+    // 明細開著時預設的分類也寫，重新整理後底下的清單才不會換
+    [items({ category: "Weapon", itemId: "item-2" }), "/info/items/item-2?category=weapon"],
+    [
+      monsters({ area: "central", monsterId: "monster-2" }),
+      "/info/monsters/monster-2?area=central",
+    ],
     [{ section: "guide", topic: "battle" }, "/info/guide/battle"],
     [{ section: "guide", topic: "forge" }, "/info/guide/forge"],
   ])("a view is written as its address", (route, address) => {

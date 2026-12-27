@@ -13,7 +13,7 @@ export type JobRoute = {
 
 export type MonsterRoute = {
   readonly section: "monsters"
-  // null 是第一個大區
+  // null 是第一個大區；明細開著時一定寫出來（resolveMonsterRoute）
   readonly area: string | null
   readonly stars: number
   // 開著哪隻怪物的明細
@@ -25,7 +25,7 @@ export type ItemSource = (typeof itemSources)[number]
 
 export type ItemRoute = {
   readonly section: "items"
-  // null 是第一個分類（武器）
+  // null 是第一個分類（武器）；明細開著時一定寫出來（resolveItemRoute）
   readonly category: ItemCategory | null
   // null 是不分取得方式
   readonly source: ItemSource | null
@@ -52,8 +52,9 @@ export const sectionStarts = {
   guide: { section: "guide", topic: "battle" },
 } as const satisfies Record<InfoSection, InfoRoute>
 
-// 網址上的分類寫法；武器是預設，不寫
-const categorySlugs: Record<Exclude<ItemCategory, "Weapon">, string> = {
+// 網址上的分類寫法
+const categorySlugs: Record<ItemCategory, string> = {
+  Weapon: "weapon",
   Head: "head",
   Body: "body",
   Hand: "hand",
@@ -66,7 +67,7 @@ const categorySlugs: Record<Exclude<ItemCategory, "Weapon">, string> = {
   Medal: "medal",
   Key: "key",
 }
-const writtenCategories = Object.keys(categorySlugs) as (keyof typeof categorySlugs)[]
+const categories = Object.keys(categorySlugs) as ItemCategory[]
 
 export const isInfoPath = (pathname: string) => /^\/info(\/|$)/.test(pathname)
 
@@ -97,7 +98,7 @@ export const parseInfoPath = (pathname: string, search: string): InfoRoute => {
       const source = query.get("source")
       return {
         section: "items",
-        category: writtenCategories.find((key) => categorySlugs[key] === category) ?? null,
+        category: categories.find((key) => categorySlugs[key] === category) ?? null,
         source: itemSources.find((key) => key === source) ?? null,
         itemId: id,
       }
@@ -145,7 +146,8 @@ const queryOf = (route: InfoRoute) => {
       if (route.stars !== 1) query.set("stars", String(route.stars))
       break
     case "items":
-      if (route.category !== null && route.category !== "Weapon")
+      // 武器是清單的預設，不寫；開著明細時寫，否則重新整理會換成那件道具自己的分類
+      if (route.category !== null && (route.category !== "Weapon" || route.itemId !== null))
         query.set("category", categorySlugs[route.category])
       if (route.source !== null) query.set("source", route.source)
   }

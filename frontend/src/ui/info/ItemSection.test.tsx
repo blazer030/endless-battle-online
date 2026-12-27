@@ -237,7 +237,7 @@ describe("the item list", () => {
   it("closing a detail returns the focus to its row", async () => {
     await openPage("/info/items")
     await press(/鐵劍/)
-    expect(address()).toBe("/info/items/item-1")
+    expect(address()).toBe("/info/items/item-1?category=weapon")
 
     await press("關閉")
 
@@ -423,6 +423,22 @@ describe("the item detail window", () => {
 })
 
 describe("the links between details", () => {
+  // 規格「A detail opened from a search keeps the list's category」
+  it("an item found by searching keeps the category of the list after a reload", async () => {
+    const { page, ...api } = await openPage("/info/items")
+    await userEvent.type(search(), "鐵礦")
+    await press(/鐵礦/)
+    expect(address()).toBe("/info/items/item-2?category=weapon")
+
+    page.unmount()
+    render(<InfoPage api={api} />)
+    await loaded()
+
+    expect(address()).toBe("/info/items/item-2?category=weapon")
+    expect(detailName()).toBe("鐵礦")
+    expect(listed()).toEqual(["鐵劍", "木刀"])
+  })
+
   // 規格「Following a recipe」
   it("a material replaces the content and ‹ returns", async () => {
     await openPage("/info/items")
@@ -432,14 +448,14 @@ describe("the links between details", () => {
     await press(/鐵礦/, detail())
 
     expect(detailName()).toBe("鐵礦")
-    expect(address()).toBe("/info/items/item-2")
+    expect(address()).toBe("/info/items/item-2?category=weapon")
     expect(listed()).toEqual(["鐵劍", "木刀"])
     expect(detail()).toHaveFocus()
 
     await press("返回")
 
     await waitFor(() => expect(detailName()).toBe("鐵劍"))
-    expect(address()).toBe("/info/items/item-1")
+    expect(address()).toBe("/info/items/item-1?category=weapon")
     expect(listed()).toEqual(["鐵劍", "木刀"])
   })
 
@@ -451,7 +467,7 @@ describe("the links between details", () => {
     await press(/史萊姆/, detail())
 
     expect(detailName()).toBe("史萊姆")
-    expect(address()).toBe("/info/monsters/monster-1")
+    expect(address()).toBe("/info/monsters/monster-1?area=central")
     expect(tab()).toBe("道具")
     expect(listed()).toEqual(["鐵礦", "獸皮"])
 
@@ -469,7 +485,7 @@ describe("the links between details", () => {
 
     await press("3", detail())
 
-    expect(address()).toBe("/info/monsters/monster-1?stars=3")
+    expect(address()).toBe("/info/monsters/monster-1?area=central&stars=3")
     expect(tab()).toBe("道具")
     await press("關閉")
     expect(address()).toBe("/info/items?category=material")
@@ -498,7 +514,7 @@ describe("the links between details", () => {
     await userEvent.click(await within(detail()).findByRole("button", { name: /獸皮/ }))
 
     expect(detailName()).toBe("獸皮")
-    expect(address()).toBe("/info/items/item-4")
+    expect(address()).toBe("/info/items/item-4?category=material")
     expect(tab()).toBe("怪物")
     expect(screen.getByRole("region", { name: "中央平原", hidden: true })).toBeInTheDocument()
   })
@@ -586,6 +602,6 @@ describe("the links between details", () => {
 
     expect(detailName()).toBe("史萊姆")
     expect(tab()).toBe("怪物")
-    expect(address()).toBe("/info/monsters/monster-1")
+    expect(address()).toBe("/info/monsters/monster-1?area=central")
   })
 })

@@ -272,18 +272,14 @@ export const sourceGroups = ({ sources }: InfoItem, items: ItemsById): SourceGro
   return groups.filter((group) => group !== false)
 }
 
-// 把網址對上資料：不認得的道具拿掉；直接開著道具又沒有分類時補上它的分類
-// isListKept：明細下面已經有清單，不為了這件道具換掉它
+// 把網址對上資料：不認得的道具拿掉；開著道具又沒有分類時補上它的分類
+// isOverItemList：明細開在道具清單上面，補的是那個清單的分類
 export const resolveItemRoute = (
   items: InfoItemsVo,
   route: ItemRoute,
-  isListKept: boolean,
+  isOverItemList: boolean,
 ): ItemRoute => {
   const item = items.find(({ id }) => id === route.itemId)
-  const ownCategory = item === undefined || item.category === "Weapon" ? null : item.category
-  return {
-    ...route,
-    itemId: item?.id ?? null,
-    category: route.category ?? (isListKept ? null : ownCategory),
-  }
+  if (item === undefined) return { ...route, itemId: null }
+  return { ...route, category: route.category ?? (isOverItemList ? "Weapon" : item.category) }
 }
