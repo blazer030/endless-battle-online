@@ -171,7 +171,6 @@ const toRefineStoneSource = (value: unknown, path: string): RefineStoneSource =>
     level: parseNumber(dto.level, `${path}.level`),
     kind: parseNumber(dto.kind, `${path}.kind`),
     refineRanges: toRefineRanges(dto.refineRanges, `${path}.refineRanges`),
-    drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),
     sources: toSources(dto.sources, `${path}.sources`),
   }
 }

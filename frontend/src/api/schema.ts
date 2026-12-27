@@ -4239,7 +4239,6 @@ export interface components {
             /** Format: int32 */
             kind: number;
             refineRanges: components["schemas"]["RefineRangeResponse"][];
-            drops: components["schemas"]["DropPlaceResponse"][];
             sources: components["schemas"]["ItemSourcesResponse"];
         };
         RefineStonesResponse: {

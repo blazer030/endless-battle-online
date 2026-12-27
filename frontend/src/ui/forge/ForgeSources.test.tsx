@@ -125,7 +125,6 @@ const stone = (
   level,
   kind: 1,
   refineRanges: [{ stat: "attack", minimum: level, maximum: level + 2 }],
-  drops: [],
   sources: { ...noSources, ...sources },
 })
 

@@ -55,7 +55,6 @@ public static class ForgeEndpoints
                 stone.Refine.Level,
                 stone.Refine.Kind,
                 RefineRangeResponse.From(stone.Refine),
-                stone.Sources.Drops.Select(DropPlaceResponse.From).ToList(),
                 ItemSourcesResponse.From(stone.Sources))).ToList())));
 
         forge.MapPost("/synthesize", async (SynthesizeRequest request, ClaimsPrincipal user, ForgeService service, CancellationToken cancellationToken) =>

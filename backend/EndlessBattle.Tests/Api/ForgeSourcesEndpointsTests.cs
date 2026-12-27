@@ -158,8 +158,8 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
             first.GetProperty("itemId").GetString(), first.GetProperty("name").GetString(), first.GetProperty("level").GetInt32(), first.GetProperty("kind").GetInt32()));
         Assert.Equal([("physicalAttack", 1, 2), ("physicalArmor", 1, 2)], first.GetProperty("refineRanges").EnumerateArray().Select(range => (
             range.GetProperty("stat").GetString()!, range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32())));
-        Assert.Equal([(1, "測試平原", "central", null, 13)], Drops(first));
-        Assert.Empty(Drops(stones[1]));
+        Assert.Equal([(1, "測試平原", "central", null, 13)], Drops(first.GetProperty("sources")));
+        Assert.Empty(Drops(stones[1].GetProperty("sources")));
     }
 
     // 測試精鍊石寶箱開 Lv1 的精鍊石，沒有勳章兌換給它；測試精鍊石 Lv2 由往上合做得出來
@@ -168,7 +168,7 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
     {
         var stones = (await GetAsync("/api/forge/refine-stones")).GetProperty("stones").EnumerateArray().ToList();
 
-        Assert.All(stones, stone => Assert.Equal(Drops(stone), Drops(stone.GetProperty("sources"))));
+        Assert.All(stones, stone => Assert.False(stone.TryGetProperty("drops", out _)));
 
         var first = stones[0].GetProperty("sources");
         Assert.Equal([(1, "測試平原", "central", null, 1)], Drops(first));

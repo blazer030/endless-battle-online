@@ -8382,7 +8382,6 @@
           "level",
           "kind",
           "refineRanges",
-          "drops",
           "sources"
         ],
         "type": "object",
@@ -8405,12 +8404,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RefineRangeResponse"
-            }
-          },
-          "drops": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DropPlaceResponse"
             }
           },
           "sources": {

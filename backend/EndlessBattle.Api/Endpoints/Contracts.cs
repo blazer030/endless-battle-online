@@ -772,8 +772,7 @@ public sealed record BoxSourceResponse(string ItemId, string Name, HonourSourceR
 public sealed record RefineStonesResponse(IReadOnlyList<RefineStoneResponse> Stones);
 
 public sealed record RefineStoneResponse(
-    string ItemId, string Name, int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges, IReadOnlyList<DropPlaceResponse> Drops,
-    ItemSourcesResponse Sources);
+    string ItemId, string Name, int Level, int Kind, IReadOnlyList<RefineRangeResponse> RefineRanges, ItemSourcesResponse Sources);
 
 public sealed record SynthesizeRequest(string? RecipeId, int? Attempts);
 

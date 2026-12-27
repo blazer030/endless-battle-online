@@ -65,7 +65,6 @@ const catalogued = (level: number, kind: number): RefineStoneSource => ({
   level,
   kind,
   refineRanges: [{ stat: "spirit", minimum: 6, maximum: 7 }],
-  drops: [],
   sources: noSources,
 })
 

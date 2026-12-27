@@ -98,7 +98,6 @@ export type RefineStoneSource = {
   readonly level: number
   readonly kind: number
   readonly refineRanges: readonly RefineRange[]
-  readonly drops: readonly DropPlace[]
   readonly sources: ItemSources
 }
 

@@ -184,7 +184,6 @@ test("RefineStonesConverter_ConvertsEveryStone", () => {
     name: "白精鍊石LV1",
     level: 1,
     kind: 1,
-    drops: [forest],
     sources,
   }
 
