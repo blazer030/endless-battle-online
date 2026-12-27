@@ -37,7 +37,7 @@ export const GrowthTable = ({ tier, jobs, onOpen }: Props) => (
               <button
                 type="button"
                 className={`${plainButton} ${focusRing} -my-[10px] h-[44px] bg-transparent font-[inherit] font-bold whitespace-nowrap text-tertiary-100`}
-                data-job={job.id}
+                data-opener={job.id}
                 onClick={() => onOpen(job.id)}
               >
                 {job.name}

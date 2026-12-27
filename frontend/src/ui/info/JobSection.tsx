@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import type { ApiClient } from "../../api/client"
 import { jobsByTier } from "../../game/infoJobPage"
 import type { InfoJobVo } from "../../game/infoJobs"
-import { plainButton, serif } from "../kit/classes"
-import { focusRing, primaryFace } from "./classes"
+import { serif } from "../kit/classes"
 import { GrowthTable } from "./GrowthTable"
 import { InfoHeader } from "./InfoHeader"
 import { InfoWindow } from "./InfoWindow"
@@ -11,7 +10,9 @@ import { sexOptions, type Sex } from "./sex"
 import { JobCard } from "./JobCard"
 import { JobDetail } from "./JobDetail"
 import { SegmentedSwitch } from "./SegmentedSwitch"
-import { useInfoJobs } from "./useInfoJobs"
+import { SectionList } from "./SectionList"
+import { useReturnFocus } from "./useReturnFocus"
+import { useSectionData } from "./useSectionData"
 import type { useInfoRoute } from "./useInfoRoute"
 
 type Props = {
@@ -28,9 +29,10 @@ const noJobs: readonly InfoJobVo[] = []
 
 export const JobSection = ({ api, location }: Props) => {
   const { route, canGoBack, open, replace, goBack } = location
-  const { loaded, retry } = useInfoJobs(api)
+  const section = useSectionData(api.getInfoJobs)
+  const { loaded } = section
   const [sex, setSex] = useState<Sex>(1)
-  const jobs = loaded.status === "ready" ? loaded.jobs : noJobs
+  const jobs = loaded.status === "ready" ? loaded.data : noJobs
   const job = jobs.find(({ id }) => id === route.jobId)
   const isUnknown = loaded.status === "ready" && route.jobId !== null && job === undefined
 
@@ -40,77 +42,49 @@ export const JobSection = ({ api, location }: Props) => {
 
   const openJob = (jobId: string) => open({ ...route, jobId })
 
-  // 從清單打開的職業；明細關掉後（不論怎麼關）焦點回到那張卡片或那個職業名
-  const listRef = useRef<HTMLElement>(null)
-  const openedJobId = useRef<string | null>(null)
+  const isOpen = job !== undefined
+  const { listRef, rememberOpener } = useReturnFocus(isOpen)
   const openFromList = (jobId: string) => {
-    openedJobId.current = jobId
+    rememberOpener(jobId)
     openJob(jobId)
   }
-  const isOpen = job !== undefined
-  useEffect(() => {
-    if (isOpen || openedJobId.current === null) return
-    listRef.current
-      ?.querySelector<HTMLElement>(`[data-job="${openedJobId.current}"]`)
-      ?.focus({ preventScroll: true })
-    openedJobId.current = null
-  }, [isOpen])
 
   const isGrowth = route.view === "growth"
 
   return (
     <>
       <InfoHeader isBehindWindow={isOpen} onOpenJobs={() => open({ view: "list", jobId: null })} />
-      <main
-        ref={listRef}
-        className={`mx-auto w-[min(1160px,calc(100%-16px))] pt-[10px] pb-[56px] transition-opacity duration-(--list-fade) md:w-[min(1160px,calc(100%-32px))] md:pt-[20px] md:pb-[72px] ${isOpen ? "opacity-0" : ""}`}
-        inert={isOpen}
-      >
-        <div className="flex flex-wrap items-center gap-[14px] rounded-[10px] bg-black/70 px-[12px] py-[10px] md:gap-[24px] md:px-[20px] md:py-[14px]">
-          <h1
-            className={`m-0 flex-1 md:flex-none ${serif} text-[21px] leading-[40px] font-bold tracking-[.06em] md:text-[24px] md:leading-[1.3]`}
-          >
-            職業
-          </h1>
-          <SegmentedSwitch
-            label="顯示內容"
-            className="order-1 basis-full md:order-none md:basis-auto"
-            buttonClassName="px-[18px] whitespace-nowrap max-md:flex-1"
-            options={views}
-            value={route.view}
-            onChange={(view) => open({ ...route, view })}
-          />
-          {!isGrowth && (
+      <SectionList
+        listRef={listRef}
+        isBehindWindow={isOpen}
+        section={section}
+        filter={
+          <div className="flex flex-wrap items-center gap-[14px] rounded-[10px] bg-black/70 px-[12px] py-[10px] md:gap-[24px] md:px-[20px] md:py-[14px]">
+            <h1
+              className={`m-0 flex-1 md:flex-none ${serif} text-[21px] leading-[40px] font-bold tracking-[.06em] md:text-[24px] md:leading-[1.3]`}
+            >
+              職業
+            </h1>
             <SegmentedSwitch
-              label="立繪性別"
-              className="md:ml-auto"
-              options={sexOptions}
-              value={sex}
-              onChange={setSex}
+              label="顯示內容"
+              className="order-1 basis-full md:order-none md:basis-auto"
+              buttonClassName="px-[18px] whitespace-nowrap max-md:flex-1"
+              options={views}
+              value={route.view}
+              onChange={(view) => open({ ...route, view })}
             />
-          )}
-        </div>
-        {loaded.status !== "ready" && (
-          <div
-            className="mt-[10px] rounded-[10px] bg-black/70 py-[70px] text-center text-secondary-200 md:mt-[14px]"
-            role="status"
-          >
-            {loaded.status === "loading" ? (
-              "讀取中"
-            ) : (
-              <>
-                <p className="m-0">讀取失敗</p>
-                <button
-                  type="button"
-                  className={`${plainButton} ${focusRing} ${primaryFace} mt-[14px] h-[38px] px-[18px] font-[inherit]`}
-                  onClick={retry}
-                >
-                  重試
-                </button>
-              </>
+            {!isGrowth && (
+              <SegmentedSwitch
+                label="立繪性別"
+                className="md:ml-auto"
+                options={sexOptions}
+                value={sex}
+                onChange={setSex}
+              />
             )}
           </div>
-        )}
+        }
+      >
         {jobsByTier(jobs).map((tier) => (
           <section
             key={tier.tier}
@@ -138,7 +112,7 @@ export const JobSection = ({ api, location }: Props) => {
             )}
           </section>
         ))}
-      </main>
+      </SectionList>
       {isOpen && (
         <InfoWindow
           title="職業"

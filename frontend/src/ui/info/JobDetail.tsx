@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import {
   computationRows,
   infoGrowthCells,
@@ -11,8 +10,10 @@ import {
 import type { InfoJobVo } from "../../game/infoJobs"
 import { jobTexts } from "../../game/jobTexts"
 import { plainButton, serif } from "../kit/classes"
-import { cell, cellFace, focusRing, script } from "./classes"
+import { cellFace, focusRing, script } from "./classes"
 import { PhrasedText } from "./PhrasedText"
+import { DetailSection, line, sectionHeading } from "./DetailSection"
+import { DetailTop } from "./DetailTop"
 import { InfoTag } from "./InfoTag"
 import { InfoWindowScroll } from "./InfoWindow"
 import { JobBackground, JobPortrait } from "./JobArt"
@@ -34,18 +35,6 @@ const backgroundInsets: Partial<Record<string, string>> = {
   "job-14": "-6%",
   "job-7": "-4%",
 }
-
-const heading = `m-0 ${serif} text-[17px] leading-[1.4] font-bold tracking-[.05em] text-tertiary-100`
-const line = "border-0 border-solid border-secondary-50/16"
-
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section
-    className={`${cell} rounded-[8px] px-[14px] pt-[12px] pb-[10px] md:px-[18px] md:pt-[14px] md:pb-[12px]`}
-  >
-    <h3 className={`${heading} mb-[6px]`}>{title}</h3>
-    {children}
-  </section>
-)
 
 type RowsProps = { rows: readonly InfoRow[]; className: string }
 
@@ -71,8 +60,7 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
   const backgroundInset = backgroundInsets[job.id]
   return (
     <>
-      {/* 畫面矮時最多佔視窗一半，立繪跟著縮，下面才捲得到 */}
-      <div className="relative h-[min(260px,calc((100dvh-52px)/2))] flex-none overflow-hidden md:h-[min(320px,calc((100dvh-108px)/2))]">
+      <DetailTop>
         <div
           className="absolute -inset-[12px] mask-[linear-gradient(0deg,transparent_12px,black_100px)]"
           style={{ left: backgroundInset, right: backgroundInset }}
@@ -93,7 +81,7 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
           value={sex}
           onChange={onSexChange}
         />
-      </div>
+      </DetailTop>
       <InfoWindowScroll>
         <div className="grid gap-[12px] md:gap-x-[20px] md:gap-y-[14px] lg:grid-cols-[372px_1fr] lg:items-start">
           <div className="flex min-w-0 flex-col gap-[12px] md:gap-[14px]">
@@ -115,11 +103,11 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                 <p className="m-0 mt-[6px] text-secondary-100">{text.description}</p>
               )}
             </div>
-            <Section title="基本">
+            <DetailSection title="基本">
               <Rows rows={jobBasics(job, jobs)} className="grid-cols-[100px_1fr]" />
-            </Section>
+            </DetailSection>
             {jobLinks(job, jobs).map(({ title, jobs: linked }) => (
-              <Section key={title} title={title}>
+              <DetailSection key={title} title={title}>
                 <div className="flex flex-wrap gap-[8px] pb-[4px]">
                   {linked.map(({ id, name }) => (
                     <button
@@ -132,11 +120,11 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                     </button>
                   ))}
                 </div>
-              </Section>
+              </DetailSection>
             ))}
           </div>
           <div className="flex min-w-0 flex-col gap-[12px] md:gap-[14px]">
-            <Section title="每級成長">
+            <DetailSection title="每級成長">
               <div className="grid grid-cols-3 md:grid-cols-6">
                 {infoGrowthCells(job, jobs).map(({ label, text: growth, main }) => (
                   <div
@@ -153,8 +141,8 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                   </div>
                 ))}
               </div>
-            </Section>
-            <Section title="能力計算">
+            </DetailSection>
+            <DetailSection title="能力計算">
               <div className="grid md:grid-cols-2 md:gap-x-[24px]">
                 <div className={`${line} max-md:border-b`}>
                   <Rows
@@ -167,8 +155,8 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                   className="grid-cols-[104px_1fr] md:grid-cols-[106px_1fr]"
                 />
               </div>
-            </Section>
-            <Section title="熟練度獎勵">
+            </DetailSection>
+            <DetailSection title="熟練度獎勵">
               <div className="-mx-[11px] grid grid-cols-5 md:mx-0">
                 {proficiencyCells(job).map(({ level, bonuses, total }) => (
                   <div
@@ -185,10 +173,10 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
                   </div>
                 ))}
               </div>
-            </Section>
+            </DetailSection>
           </div>
           <section className="lg:col-span-2">
-            <h3 className={`${heading} mt-[10px] mb-[8px]`}>技能</h3>
+            <h3 className={`${sectionHeading} mt-[10px] mb-[8px]`}>技能</h3>
             <div className="grid gap-[12px]">
               {job.skills.map((skill) => (
                 <SkillRow key={skill.id} skill={skill} />

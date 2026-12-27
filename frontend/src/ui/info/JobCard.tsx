@@ -16,7 +16,7 @@ export const JobCard = ({ job, sex, onOpen }: Props) => {
     <button
       type="button"
       className={`${plainButton} ${focusRing} ${cellFace} relative flex items-stretch overflow-hidden rounded-[6px] text-left font-[inherit] leading-[inherit] text-inherit md:flex-col`}
-      data-job={job.id}
+      data-opener={job.id}
       onClick={onOpen}
     >
       <span className="relative block min-h-[128px] w-[124px] flex-none overflow-hidden bg-secondary-100 md:h-[212px] md:w-full">
