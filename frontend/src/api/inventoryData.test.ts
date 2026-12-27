@@ -214,7 +214,7 @@ test("InventoryConverter_IgnoresUnknownFields", () => {
 const useDto = {
   inventory: inventoryDto,
   obtained: [{ itemId: "item-568", name: "攻擊魔石", category: "Stone", quantity: 1 }],
-  petName: null,
+  hatchedPet: null,
   levelsGained: 0,
   buff: {
     kind: "Experience",
@@ -311,4 +311,19 @@ test("ItemUseConverter_MissingInventoryFieldNamesThePath", () => {
 
 test("ItemUseConverter_IgnoresUnknownFields", () => {
   expect(ItemUseConverter.toVo({ ...useDto, sound: "pop" })).not.toHaveProperty("sound")
+})
+
+test("ItemUseConverter_ConvertsTheHatchedPet", () => {
+  const pet = { monsterId: "monster-3", name: "草原狼", level: 4, personality: "Cold" }
+
+  expect(ItemUseConverter.toVo({ ...useDto, hatchedPet: pet }).hatchedPet).toEqual(pet)
+  expect(ItemUseConverter.toVo(useDto).hatchedPet).toBeNull()
+})
+
+test("ItemUseConverter_RejectsAnUnknownPersonality", () => {
+  const pet = { monsterId: "monster-3", name: "草原狼", level: 4, personality: "Shy" }
+
+  expect(parseFailure(() => ItemUseConverter.toVo({ ...useDto, hatchedPet: pet })).path).toBe(
+    "itemUse.hatchedPet.personality",
+  )
 })

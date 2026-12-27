@@ -659,14 +659,17 @@ public sealed record UseItemRequest(long? InventoryId);
 // InventoryId：背包擴充券那一疊；Category：要擴充的分類
 public sealed record ExpandBagRequest(long? InventoryId, ItemCategory? Category);
 
-// Obtained：開出的道具，依抽出順序、同一種合併；PetName：寵物蛋孵出的寵物；LevelsGained：經驗膠囊造成的升級數；
+// Obtained：開出的道具，依抽出順序、同一種合併；HatchedPet：寵物蛋孵出的寵物，不是蛋時 null；LevelsGained：經驗膠囊造成的升級數；
 // Buff：喝下的密藥；LevelUp：道具本身造成的升級回報（使用前結算那段的在 Offline.LevelUp），沒升級是 null
 // Offline：使用前先結算時，那次結算與離開期間報告（同 /api/adventure/offline 的回應）；不先結算的道具為 null。
 // 裡面的 Character 是結算後、使用道具前的角色，不含這次使用的效果，不能拿來更新角色狀態
 public sealed record UseItemResponse(
-    InventoryResponse Inventory, IReadOnlyList<GrantedItemResponse> Obtained, string? PetName, int LevelsGained, BuffResponse? Buff,
+    InventoryResponse Inventory, IReadOnlyList<GrantedItemResponse> Obtained, HatchedPetResponse? HatchedPet, int LevelsGained, BuffResponse? Buff,
     AdventureOfflineResponse? Offline,
     LevelUpReportResponse? LevelUp);
+
+// 剛孵出、存進獸欄的寵物
+public sealed record HatchedPetResponse(string MonsterId, string Name, int Level, PetPersonality Personality);
 
 // 生效中的密藥：開打時刻早於 EndsAt 的場次乘上 Multiplier
 public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string? ItemId, string? ItemName);

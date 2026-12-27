@@ -285,6 +285,39 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(10, (await pets.ListAsync(characterId, CancellationToken)).Count);
     }
 
+    // 規格 region-eggs「An egg reports what hatched」：回應帶存進獸欄那隻的物種、名字、等級與個性，沒有 petName
+    [Fact]
+    public async Task Use_EggReportsTheHatchedPet()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var egg = await GiveAsync(characterId, "test-pet-egg");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = egg }, CancellationToken));
+
+        using var scope = factory.Services.CreateScope();
+        var stored = Assert.Single(await scope.ServiceProvider.GetRequiredService<IPetRepository>().ListAsync(characterId, CancellationToken));
+        var hatched = result.GetProperty("hatchedPet");
+        Assert.Equal(stored.MonsterId, hatched.GetProperty("monsterId").GetString());
+        Assert.Equal(stored.Name, hatched.GetProperty("name").GetString());
+        Assert.Equal(stored.Level, hatched.GetProperty("level").GetInt32());
+        Assert.Equal(stored.Personality.ToString(), hatched.GetProperty("personality").GetString());
+        Assert.False(result.TryGetProperty("petName", out _));
+    }
+
+    // 規格 region-eggs「Other items report no pet」
+    [Fact]
+    public async Task Use_CapsuleReportsNoPet()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        Assert.Equal(JsonValueKind.Null, result.GetProperty("hatchedPet").ValueKind);
+    }
+
     // 規格 item-use「A use that grants nothing」
     [Fact]
     public async Task Use_Capsule_ObtainsNothing()
@@ -1103,7 +1136,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             ("test-stone", "測試攻擊魔石", "Stone", 1),
             (obtained.GetProperty("itemId").GetString(), obtained.GetProperty("name").GetString(),
                 obtained.GetProperty("category").GetString(), obtained.GetProperty("quantity").GetInt32()));
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("petName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, result.GetProperty("hatchedPet").ValueKind);
         Assert.Equal(JsonValueKind.Null, result.GetProperty("buff").ValueKind);
         Assert.Equal(0, result.GetProperty("levelsGained").GetInt32());
         var stone = Assert.Single(Category(result.GetProperty("inventory"), "Stone").GetProperty("items").EnumerateArray());

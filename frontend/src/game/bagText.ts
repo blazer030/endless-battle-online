@@ -174,7 +174,7 @@ export type Notice =
   | {
       readonly kind: "use"
       readonly item: InventoryItem
-      readonly result: Pick<ItemUseVo, "obtained" | "petName" | "buff">
+      readonly result: Pick<ItemUseVo, "obtained" | "hatchedPet" | "buff">
       readonly now: Date
     }
   | { readonly kind: "supply"; readonly item: InventoryItem; readonly quantity: number }

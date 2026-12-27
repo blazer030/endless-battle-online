@@ -41,7 +41,7 @@ public static class InventoryEndpoints
             return TypedResults.Ok(new UseItemResponse(
                 ToResponse(result.Inventory),
                 ToObtained(result.GrantedItemIds, content),
-                result.PetName,
+                result.HatchedPet is { } pet ? new HatchedPetResponse(pet.MonsterId, pet.Name, pet.Level, pet.Personality) : null,
                 result.LevelsGained,
                 result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null,
                 result.Settled is { } settled ? AdventureEndpoints.ToOfflineResponse(

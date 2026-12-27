@@ -1066,7 +1066,7 @@ const usedResult = (
   ItemUseVo.create({
     inventory,
     obtained: [],
-    petName: null,
+    hatchedPet: null,
     buff: null,
     levelUp: null,
     offline: null,
@@ -1408,7 +1408,7 @@ test("Use_HandsOverTheSettledTimeAway", async () => {
       ItemUseVo.create({
         inventory: bagWith([]),
         obtained: [],
-        petName: null,
+        hatchedPet: null,
         buff: null,
         levelUp: null,
         offline: report,
@@ -1440,7 +1440,7 @@ test("Use_WithoutTimeAwayOrOnFailure_HandsOverNothing", async () => {
       ItemUseVo.create({
         inventory: bagWith([box]),
         obtained: [makeObtainedItem("紅魔石")],
-        petName: null,
+        hatchedPet: null,
         buff: null,
         levelUp: null,
         offline: null,

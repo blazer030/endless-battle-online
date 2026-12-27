@@ -214,7 +214,7 @@ describe("noticeText", () => {
     ItemUseVo.create({
       inventory: makeInventory(),
       obtained: [],
-      petName: null,
+      hatchedPet: null,
       buff: null,
       offline: null,
       levelUp: null,

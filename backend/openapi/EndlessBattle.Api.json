@@ -3788,6 +3788,30 @@
           }
         }
       },
+      "HatchedPetResponse": {
+        "required": [
+          "monsterId",
+          "name",
+          "level",
+          "personality"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "personality": {
+            "$ref": "#/components/schemas/PetPersonality"
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status"
@@ -9531,7 +9555,7 @@
         "required": [
           "inventory",
           "obtained",
-          "petName",
+          "hatchedPet",
           "levelsGained",
           "buff",
           "offline",
@@ -9548,10 +9572,14 @@
               "$ref": "#/components/schemas/GrantedItemResponse"
             }
           },
-          "petName": {
-            "type": [
-              "null",
-              "string"
+          "hatchedPet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HatchedPetResponse"
+              }
             ]
           },
           "levelsGained": {

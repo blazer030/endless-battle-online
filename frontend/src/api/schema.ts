@@ -3043,6 +3043,13 @@ export interface components {
             /** Format: int32 */
             maximum: number;
         };
+        HatchedPetResponse: {
+            monsterId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            personality: components["schemas"]["PetPersonality"];
+        };
         HealthResponse: {
             status: string;
         };
@@ -4567,7 +4574,7 @@ export interface components {
         UseItemResponse: {
             inventory: components["schemas"]["InventoryResponse"];
             obtained: components["schemas"]["GrantedItemResponse"][];
-            petName: null | string;
+            hatchedPet: null | components["schemas"]["HatchedPetResponse"];
             /** Format: int32 */
             levelsGained: number;
             buff: null | components["schemas"]["BuffResponse"];

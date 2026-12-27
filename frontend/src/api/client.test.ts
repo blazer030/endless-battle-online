@@ -58,7 +58,7 @@ const inventoryBodyFor = (path: string): unknown => {
     return {
       inventory: makeInventory(),
       obtained: [],
-      petName: null,
+      hatchedPet: null,
       levelsGained: 0,
       buff: null,
       offline: null,
@@ -568,7 +568,7 @@ test("useItem_ReturnsTheUseResult", async () => {
       { itemId: "stone-a", name: "攻擊魔石", category: "Stone", quantity: 1 },
       { itemId: "stone-b", name: "疾風魔石", category: "Stone", quantity: 1 },
     ],
-    petName: null,
+    hatchedPet: null,
     levelsGained: 0,
     buff: null,
     offline: null,

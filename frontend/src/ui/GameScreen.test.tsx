@@ -850,7 +850,7 @@ const settlingBagApi = () =>
         ItemUseVo.create({
           inventory: bagWith([]),
           obtained: [],
-          petName: null,
+          hatchedPet: null,
           buff: null,
           levelUp: null,
           offline: offlineResponse(

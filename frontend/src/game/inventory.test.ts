@@ -309,7 +309,7 @@ describe("isUsable", () => {
 })
 
 describe("itemUseResultLines", () => {
-  const nothing = { obtained: [], petName: null, buff: null }
+  const nothing = { obtained: [], hatchedPet: null, buff: null }
   const now = new Date("2026-10-23T03:00:00Z")
   const used = (consumable: InventoryItem["consumable"], amount = 1) =>
     makeItem({ category: "Consumable", consumable, amount })
@@ -350,7 +350,14 @@ describe("itemUseResultLines", () => {
   // 心得書已移除；膠囊升級時改開升級彈窗，結果行不再接「，升級了！」
   it("寵物蛋與經驗膠囊", () => {
     expect(
-      itemUseResultLines(used("PetEgg", 280), { ...nothing, petName: "流浪絨球" }, now),
+      itemUseResultLines(
+        used("PetEgg", 280),
+        {
+          ...nothing,
+          hatchedPet: { monsterId: "monster-0", name: "流浪絨球", level: 1, personality: "Cold" },
+        },
+        now,
+      ),
     ).toEqual(["獲得寵物 流浪絨球"])
     expect(itemUseResultLines(used("ExperienceCapsule", 20000), nothing, now)).toEqual([
       "經驗值 +20,000",

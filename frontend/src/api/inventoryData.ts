@@ -9,6 +9,7 @@ import {
   type CombatWeights,
   type EquipmentRequirement,
   type EquippedItem,
+  type HatchedPet,
   type InventoryItem,
   type ItemElixir,
   type ItemStone,
@@ -21,6 +22,7 @@ import {
   type WeaponSkill,
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
+import { petPersonalities } from "../game/pets"
 import { jobBonusKinds, jobBonusTargets, type JobBonus } from "../game/jobBonus"
 import { AdventureOfflineConverter, LevelUpReportConverter } from "./adventureData"
 import { toBaseStats } from "./characterData"
@@ -321,13 +323,24 @@ const toObtainedItem = (value: unknown, path: string): ObtainedItem => {
   }
 }
 
+const toHatchedPet = (value: unknown, path: string): HatchedPet => {
+  const dto = parseObject(value, path)
+  return {
+    monsterId: parseString(dto.monsterId, `${path}.monsterId`),
+    name: parseString(dto.name, `${path}.name`),
+    level: parseNumber(dto.level, `${path}.level`),
+    personality: parseOneOf(dto.personality, petPersonalities, `${path}.personality`),
+  }
+}
+
 export const ItemUseConverter = {
   toVo(value: unknown, path = "itemUse"): ItemUseVo {
     const dto = parseObject(value, path)
     return ItemUseVo.create({
       inventory: InventoryConverter.toVo(dto.inventory, `${path}.inventory`),
       obtained: parseArray(dto.obtained, `${path}.obtained`, toObtainedItem),
-      petName: parseNullableString(dto.petName, `${path}.petName`),
+      hatchedPet:
+        dto.hatchedPet === null ? null : toHatchedPet(dto.hatchedPet, `${path}.hatchedPet`),
       buff: dto.buff === null ? null : BuffConverter.toVo(dto.buff, `${path}.buff`),
       offline:
         dto.offline === null
