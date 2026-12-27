@@ -1283,7 +1283,7 @@ tests:
 ---
 ### Requirement: Talk layer
 
-The UI kit SHALL provide a talk layer that puts a speaker's portrait, the dialogue box and its options in front of the screen and dims everything behind it. The portrait SHALL be given either as a picture or as a job portrait — a portrait key, a figure height and a left position — which the talk layer SHALL draw with the game's job portrait figure, so that a missing or failed picture shows the portrait placeholder in the same place and with the same motion. The portrait, the dialogue box and the options SHALL appear and disappear together as one layer. While the talk layer is shown, the controls behind it SHALL NOT be pressable. When the player's system asks for reduced motion, the talk layer SHALL appear without moving its parts and the dialogue box SHALL NOT shake.
+The UI kit SHALL provide a talk layer that puts a speaker's portrait, the dialogue box and its options in front of the screen and sets what is behind it back. The portrait SHALL be given either as a picture or as a job portrait — a portrait key, a figure height and a left position — which the talk layer SHALL draw with the game's job portrait figure, so that a missing or failed picture shows the portrait placeholder in the same place and with the same motion. The portrait, the dialogue box and the options SHALL appear and disappear together as one layer. While the talk layer is shown, the controls behind it SHALL NOT be pressable. While the talk layer is shown, the scene behind it SHALL be out of focus so that the speaker and the dialogue box read as standing in front: the page's background picture SHALL be blurred by 4px, at 0.8 brightness and 0.92 saturation, and enlarged to 1.05 times about its centre; panels behind the talk layer SHALL be blurred by 3px; and where the talk layer dims what is behind it, the dimming SHALL be the darkest secondary colour at 42%. A talk layer that is told not to dim SHALL still put the background picture out of focus. The speaker's portrait, the dialogue box, its options and cards, and anything the talk layer shows enlarged in the middle SHALL stay sharp, and so SHALL the page's back button and money behind it. The change into and out of focus SHALL take 0.2 seconds. When the player's system asks for reduced motion, the talk layer SHALL appear without moving its parts, the dialogue box SHALL NOT shake, and the scene behind SHALL go out of focus at once instead of over 0.2 seconds.
 
 #### Scenario: Controls behind are blocked
 
@@ -1305,137 +1305,72 @@ The UI kit SHALL provide a talk layer that puts a speaker's portrait, the dialog
 - **WHEN** the talk layer is given a job portrait whose picture is missing
 - **THEN** it shows the portrait placeholder and the dialogue box and options are shown as usual
 
+#### Scenario: The scene behind goes out of focus
+
+- **WHEN** the talk layer is shown over a page with a background picture and a panel
+- **THEN** the background picture is blurred, darker and slightly enlarged, the panel is blurred, and the portrait, the dialogue box and the page's back button are sharp
+
+#### Scenario: A talk layer that does not dim
+
+- **WHEN** the talk layer is shown and told not to dim
+- **THEN** nothing is darkened by the dimming layer and the background picture is still out of focus
+
+#### Scenario: Closing the talk layer
+
+- **WHEN** the talk layer is closed
+- **THEN** the background picture and the panel are sharp again
+
 
 <!-- @trace
-source: bag-talk-screen
+source: talk-depth-of-field
 updated: 2026-12-28
 code:
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - frontend/src/ui/kit/Button.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/ui/bag/GainedShowcase.tsx
-  - frontend/src/ui/bag/LevelUpCard.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
-  - frontend/src/game/bagStats.ts
-  - frontend/src/ui/bag/BatchSaleBar.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - docs/art/prompts/demo/PetEggs.md
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/game/bagCard.ts
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/ui/kit/RoundButton.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
-  - frontend/src/ui/bag/ExpansionCard.css
-  - frontend/src/ui/kit/StatTag.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/bag/CardSection.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/ui/bag/BagPage.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/ui/kit/RoundButton.stories.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/ui/bag/BagItemPicture.tsx
-  - frontend/src/ui/bag/ExpansionCard.tsx
-  - frontend/src/ui/bag/CategoryTabs.tsx
-  - frontend/src/ui/bag/BagDialog.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/ui/bag/EquipmentStats.tsx
-  - frontend/src/ui/bag/bagScreenTesting.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/bag/BatchCell.tsx
-  - frontend/src/ui/bag/ItemCard.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - docs/art/README.md
   - docs/art/prompts/demo/README.md
-  - frontend/src/game/bagPlaces.ts
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/game/bagTalk.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/game/bag.ts
-  - frontend/src/ui/bag/ChestResultPopup.tsx
-  - frontend/src/ui/bag/GainedShowcase.css
-  - frontend/src/ui/bag/BagGrid.tsx
-  - frontend/src/ui/bag/BatchSaleCard.tsx
-  - frontend/src/ui/bag/BatchSaleDialog.tsx
-  - frontend/src/ui/bag/characterReads.ts
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/ui/bag/CardRow.tsx
-  - frontend/src/ui/bag/SaleCard.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/ui/kit/classes.ts
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/assets/shop/shop-6-card.webp
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/kit/SceneBackground.tsx
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/assets/shop/shop-4-card.webp
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - docs/art/README.md
+  - DESIGN.md
+  - frontend/src/assets/shop/shop-2.webp
+  - frontend/src/assets/shop/shop-3.webp
+  - frontend/src/assets/shop/shop-6.webp
+  - frontend/src/ui/kit/kit.css
+  - frontend/src/assets/shop/shop-3-card.webp
+  - frontend/src/assets/shop/shop-5-card.webp
+  - frontend/src/ui/PortraitFigure.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/assets/bag/armory.webp
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/shop-1-card.webp
+  - frontend/src/assets/shop/shop-5.webp
+  - frontend/src/assets/shop/shop-7-card.webp
+  - frontend/src/assets/shop/shop-4.webp
+  - frontend/src/assets/shop/shop-1.webp
+  - frontend/src/assets/shop/street.webp
+  - frontend/src/ui/shop/shopImages.ts
+  - docs/art/prompts/demo/SceneSquare.md
+  - frontend/src/ui/kit/StoryStage.tsx
+  - frontend/src/assets/inn/lobby.webp
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/kit/behindTalk.ts
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/assets/shop/shop-2-card.webp
+  - frontend/src/assets/shop/shop-7.webp
+  - frontend/src/ui/shop/StreetPanel.tsx
 tests:
-  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/ui/bag/characterReads.test.ts
-  - frontend/src/ui/bag/BagBatchSale.test.tsx
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/game/bagTalk.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/bag/BagUse.test.tsx
-  - frontend/src/ui/bag/useScrollHints.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/game/bagPlaces.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/bag.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/kit/Button.test.tsx
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/ui/bag/PickListPanel.test.tsx
-  - frontend/src/test/talkScreen.tsx
-  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/game/bagText.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/test/apiDto.ts
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/ui/bag/BagExpansion.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/bagCard.test.ts
+  - frontend/src/ui/ContentImage.test.tsx
 -->
 
 ---
