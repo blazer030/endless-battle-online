@@ -33,7 +33,7 @@ While a player action's request is in flight, the screen SHALL cover the stage w
 ---
 ### Requirement: Shared failure popup
 
-When a player action fails on any screen but the forge, the inn and the shop, the screen SHALL show the failure popup: a parchment frame like the logout confirmation, a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures"). The inn screen SHALL NOT show it either; its failures are spoken by the innkeeper (see the `inn-screen` capability, "Booking results" and "Automatic rest panel"). The shop screen SHALL NOT show it either; a failed purchase is spoken by the shopkeeper (see the `shop-screen` capability, "Purchase results").
+When a player action fails on any screen but the forge, the inn, the shop and the bag, the screen SHALL show the failure popup: a parchment frame like the logout confirmation, a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures"). The inn screen SHALL NOT show it either; its failures are spoken by the innkeeper (see the `inn-screen` capability, "Booking results" and "Automatic rest panel"). The shop screen SHALL NOT show it either; a failed purchase is spoken by the shopkeeper (see the `shop-screen` capability, "Purchase results"). The bag screen SHALL NOT show it either; a failed action is spoken by the player's character (see the `bag-screen` capability, "Action results").
 
 #### Scenario: Connection failure
 
@@ -47,7 +47,7 @@ When a player action fails on any screen but the forge, the inn and the shop, th
 
 #### Scenario: Several or unknown reasons
 
-- **WHEN** a bag action is rejected with an unknown code followed by `BAG_FULL` and `NOT_ENOUGH_MONEY`, and another with only an unknown code
+- **WHEN** an action is rejected with an unknown code followed by `BAG_FULL` and `NOT_ENOUGH_MONEY`, and another with only an unknown code
 - **THEN** the first popup shows only `背包已滿` and the second shows `連線失敗`
 
 #### Scenario: Closing the popup
@@ -72,84 +72,143 @@ When a player action fails on any screen but the forge, the inn and the shop, th
 
 
 <!-- @trace
-source: shop-talk-screen
+source: bag-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/shop/StreetPanel.tsx
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/feedback/answerOrder.ts
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/ui/kit/CardBlock.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - docs/art/README.md
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/shopMenuBook.ts
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/shop/GoodsPicture.tsx
-  - frontend/src/ui/items/SocketedItemPicture.tsx
-  - frontend/src/ui/items/tagsOf.tsx
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/book.ts
-  - frontend/src/game/itemTags.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
+  - frontend/src/game/bagStats.ts
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
   - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
   - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopStreet.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/feedback/answerOrder.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
   - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/bag.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->
+
+---
+
+#### Scenario: The bag does not use the popup
+
+- **WHEN** a bag action is rejected
+- **THEN** no failure popup is shown and the character's dialogue box shows the failure
 
 ---
 ### Requirement: Feedback timings live with the other motion constants
@@ -256,12 +315,12 @@ tests:
 ---
 ### Requirement: Loading and failures are announced
 
-On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge and the inn a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge and inn screens a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown. On the shop screen a failure result of the dialogue box SHALL be announced the same way, the failed load of a shop's goods included, while a failed load of the character or the inventory SHALL be announced by the load failure popup. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
+On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge, the inn and the bag a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge, inn and bag screens a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown. On the shop screen a failure result of the dialogue box SHALL be announced the same way, the failed load of a shop's goods included, while a failed load of the character or the inventory SHALL be announced by the load failure popup. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
 
 #### Scenario: Loading is announced
 
 - **WHEN** the bag screen is opened and the inventory has not arrived
-- **THEN** one status named `讀取中` exists, and it is gone once the bag is shown
+- **THEN** one status named `讀取中` exists, and it is gone once the inventory and the character have arrived
 
 #### Scenario: A failed keeper line is an alert
 
@@ -270,7 +329,7 @@ On the inn, companions, honour, missions, character, bag, shop and forge screens
 
 #### Scenario: A load failure is announced by the popup
 
-- **WHEN** the bag screen's inventory request fails
+- **WHEN** the honour listing request fails
 - **THEN** one alert dialog named `讀取失敗` exists and the page holds no other alert
 
 #### Scenario: A forge load failure is announced by the dialogue box
@@ -290,84 +349,143 @@ On the inn, companions, honour, missions, character, bag, shop and forge screens
 
 
 <!-- @trace
-source: shop-talk-screen
+source: bag-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/shop/StreetPanel.tsx
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/feedback/answerOrder.ts
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/ui/kit/CardBlock.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - docs/art/README.md
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/shopMenuBook.ts
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/shop/GoodsPicture.tsx
-  - frontend/src/ui/items/SocketedItemPicture.tsx
-  - frontend/src/ui/items/tagsOf.tsx
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/book.ts
-  - frontend/src/game/itemTags.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
+  - frontend/src/game/bagStats.ts
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
   - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
   - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopStreet.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/feedback/answerOrder.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
   - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/bag.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->
+
+---
+
+#### Scenario: A bag load failure is announced by the dialogue box
+
+- **WHEN** the bag screen's inventory request fails
+- **THEN** one alert holding `讀取失敗` exists and no alert dialog is shown
 
 ---
 ### Requirement: Popup button colours
@@ -504,7 +622,7 @@ tests:
 ---
 ### Requirement: Disabled controls look
 
-On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, red buttons such as "轉職", the red companions buttons, the bag's primary button, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn and shop screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
+On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, red buttons such as "轉職", the red companions buttons, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn, shop and bag screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
 
 #### Scenario: Disabled levels
 
@@ -517,94 +635,146 @@ On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its
 | --- | --- | --- |
 | stable fruit | 0.45 | 0.85 |
 | job detail "轉職" | 0.45 | 0.85 |
-| bag primary button | 0.45 | 0.85 |
-| bag plain button | 0.45 | none |
+| companions red button | 0.45 | 0.85 |
+| a light popup button | 0.45 | none |
 
 
 <!-- @trace
-source: shop-talk-screen
+source: bag-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/shop/StreetPanel.tsx
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/feedback/answerOrder.ts
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/ui/kit/CardBlock.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - docs/art/README.md
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/shopMenuBook.ts
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/shop/GoodsPicture.tsx
-  - frontend/src/ui/items/SocketedItemPicture.tsx
-  - frontend/src/ui/items/tagsOf.tsx
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/book.ts
-  - frontend/src/game/itemTags.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
+  - frontend/src/game/bagStats.ts
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
   - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
   - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopStreet.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/feedback/answerOrder.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
   - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/bag.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->
 
 ---
 ### Requirement: Shared load failure popup
 
-When loading the data a screen, a page or a sheet needs fails on any screen but the forge and the inn, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen").
+When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the inn and the bag, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen"). The bag screen SHALL NOT show it; its load failure is spoken by the player's character (see the `bag-screen` capability, "Loading the bag screen").
 
 | Screen | Failed load | Left button | Left button leads to |
 | --- | --- | --- | --- |
@@ -615,14 +785,13 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 | honour | the honour listing | 回城鎮 | town |
 | missions | the mission board | 回城鎮 | town |
 | character | any of the opening requests | 回城鎮 | town |
-| bag | inventory or character | 回城鎮 | town |
 | shop | character or inventory | 回城鎮 | town |
 | adventure | the world list of the map | 關閉 | the adventure screen with the map closed |
 
 #### Scenario: Retry succeeds
 
-- **WHEN** the bag screen's inventory request fails, the player presses `再試一次` and the second load succeeds
-- **THEN** the popup closes, the bag shows its loading look until the answer arrives, and then the bag is shown
+- **WHEN** the honour listing request fails, the player presses `再試一次` and the second load succeeds
+- **THEN** the popup closes, the honour hall shows its loading look until the answer arrives, and then the listing is shown
 
 #### Scenario: Retry fails again
 
@@ -651,83 +820,135 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 
 <!-- @trace
-source: shop-talk-screen
+source: bag-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/shop/StreetPanel.tsx
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/feedback/answerOrder.ts
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/ui/kit/CardBlock.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - docs/art/README.md
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/shopMenuBook.ts
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/shop/GoodsPicture.tsx
-  - frontend/src/ui/items/SocketedItemPicture.tsx
-  - frontend/src/ui/items/tagsOf.tsx
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/book.ts
-  - frontend/src/game/itemTags.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
+  - frontend/src/game/bagStats.ts
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
   - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
   - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopStreet.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/feedback/answerOrder.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shopGoods.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
   - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/bag.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->
 
 ---
@@ -813,202 +1034,182 @@ tests:
 ---
 ### Requirement: Confirmation before equipment becomes inactive
 
-Unequipping an item, equipping an item and changing job SHALL first ask the player when the action would make equipment newly inactive, with one shared confirmation popup. An equipped item is newly inactive when it is active before the action, would be inactive after it, and would still be equipped after it; the item being unequipped or replaced is never in the list. The list SHALL be computed in `src/game` with the rules of the `job-bonuses` capability, from the inventory's equipment and the job bonuses that apply after the action (the target job's `bonuses` for a job change). When the list is empty the action SHALL be carried out directly, without the popup.
+Unequipping an item, equipping an item and changing job SHALL first ask the player when the action would make equipment newly inactive. An equipped item is newly inactive when it is active before the action, would be inactive after it, and would still be equipped after it; the item being unequipped or replaced is never in the list. The list SHALL be computed in `src/game` with the rules of the `job-bonuses` capability, from the inventory's equipment and the job bonuses that apply after the action (the target job's `bonuses` for a job change). When the list is empty the action SHALL be carried out directly, without asking.
+
+Equipping and unequipping happen on the bag screen, where the question is asked by the player's character in the talk layer and not by a popup (see the `bag-screen` capability, "Question before equipment becomes inactive"). A job change SHALL ask with the shared confirmation popup.
 
 The popup SHALL use formal paper A with the red seal "！", a question of two centred lines, the list, and two buttons. The list SHALL have one row per newly inactive item in the order 武器, 頭部, 身體, 手部, 腳部, 飾品, each with the item's picture covered by the inactive red, its name with ` +N` when refined, and its slot name. The left button SHALL be "取消" in the light colour and the right button SHALL carry the action's name in red.
 
 | Action | First line | Second line | Right button |
 | --- | --- | --- | --- |
-| unequip | 卸下後以下裝備會失效 | 還要卸下嗎？ | 卸下 |
-| equip | 換上後以下裝備會失效 | 還要裝備嗎？ | 裝備 |
 | job change | 轉職後以下裝備會失效 | 還要轉職成<job name>嗎？ | 轉職 |
 
 Pressing "取消" or outside the popup SHALL close it and do nothing else, leaving the screen as it was. Pressing the right button SHALL close the popup and carry out the action exactly as when no confirmation is needed; no further popup or notice about inactive equipment SHALL follow the action. Equipment that becomes active again SHALL NOT be announced.
 
-#### Scenario: Unequipping asks first
+#### Scenario: A job change asks first
 
-- **GIVEN** a character with own agility 48 wearing an active ring with agility 5 and active boots that require agility 50
-- **WHEN** the player presses "卸下" on the ring
-- **THEN** no request is sent, and the popup reads "卸下後以下裝備會失效", "還要卸下嗎？", lists the boots with 腳部, and offers "取消" and "卸下"
+- **GIVEN** a character with own strength 28 wearing an active ring that requires strength 30 and active gloves with strength 3
+- **WHEN** the player presses "轉職" for a job named 術士 whose bonuses are strength −10%
+- **THEN** no request is sent, and the popup reads "轉職後以下裝備會失效", "還要轉職成術士嗎？", lists the ring with 飾品, and offers "取消" and "轉職"
 
 #### Scenario: Cancel does nothing
 
-- **GIVEN** the popup opened by pressing "卸下" on the ring
+- **GIVEN** the popup opened by pressing "轉職"
 - **WHEN** the player presses "取消"
-- **THEN** the popup closes, no request is sent, and the ring's details card is still open
+- **THEN** the popup closes, no request is sent, and the job's page is still shown
 
 #### Scenario: Confirm carries out the action once
 
-- **GIVEN** the popup opened by pressing "卸下" on the ring
-- **WHEN** the player presses the popup's "卸下" and the request succeeds
-- **THEN** the ring is unequipped, the notice reads "已卸下 {name}", and no other popup appears
+- **GIVEN** the popup opened by pressing "轉職"
+- **WHEN** the player presses the popup's "轉職" and the request succeeds
+- **THEN** the job is changed with one request and no other popup about inactive equipment appears
 
 #### Scenario: No newly inactive equipment, no question
 
-- **GIVEN** a character whose equipment all stays active without the helmet
-- **WHEN** the player presses "卸下" on the helmet
-- **THEN** the request is sent without a popup
+- **GIVEN** a character whose equipment all stays active as the target job
+- **WHEN** the player presses "轉職"
+- **THEN** the request is sent without the confirmation popup
 
 #### Scenario: Already inactive equipment is not listed
 
-- **GIVEN** boots that are already inactive and a helmet whose removal changes no other item
-- **WHEN** the player presses "卸下" on the helmet
-- **THEN** the request is sent without a popup
+- **GIVEN** boots that are already inactive and a target job that changes no other item
+- **WHEN** the player presses "轉職"
+- **THEN** the request is sent without the confirmation popup
 
-##### Example: a chain is listed in doll order
+##### Example: a chain is listed in slot order
 
 - **GIVEN** a character with own strength 28 and agility 48 as a job with no bonuses, wearing gloves (strength 3, no requirement), a ring (agility 5, requires strength 30) and boots (requires agility 50)
 - **WHEN** the player presses "轉職" for a job named 術士 whose bonuses are strength −10%
 - **THEN** the popup's second line is "還要轉職成術士嗎？" and the list is the boots (腳部) and then the ring (飾品)
 
 <!-- @trace
-source: job-bonuses
-updated: 2026-12-08
+source: bag-talk-screen
+updated: 2026-12-28
 code:
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Domain/Items/Buffs.cs
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - frontend/src/game/honour.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/bag/BagScreen.css
-  - admin/src/content/jobs/JobVo.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - admin/src/content/jobs/JobFormModal.tsx
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - admin/src/content/jobs/jobBonuses.ts
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - frontend/src/ui/feedback/InactiveConfirmPopup.css
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - frontend/src/ui/create/JobBook.css
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Domain/VitalsTests.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - frontend/src/api/publicData.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Domain/Characters/Vitals.cs
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Forge/Socket.cs
-  - frontend/src/game/jobBonus.ts
   - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/game/character.ts
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
   - frontend/src/game/bagStats.ts
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/game/skillOverview.ts
-  - admin/src/content/jobs/JobListPage.tsx
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Domain/Equipment/Loadout.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/equipmentStats.ts
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
   - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
   - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/game/jobBook.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - admin/src/api/schema.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
   - frontend/src/ui/bag/ItemDetails.tsx
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/game/shop.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/game/jobBonus.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/forge.test.ts
   - frontend/src/ui/bag/BagInactiveMarks.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/test/fixtures.ts
   - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/bag.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->

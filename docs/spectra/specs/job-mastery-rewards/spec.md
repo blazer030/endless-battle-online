@@ -450,13 +450,13 @@ tests:
 ---
 ### Requirement: Inventory reports the reached level bonuses
 
-`GET /api/inventory` SHALL return `proficiencyLevelBonuses`: the level bonuses the character has reached in every job (each with `target`, `kind` and `value`), next to the current job's `jobBonuses`. Every value, requirement check and inactive-equipment warning the game client computes from the inventory response (the bag's stats panel and its previews, the requirement rows of an item, the shop's requirement checks, and the warnings before equipping, unequipping or changing job) SHALL count these bonuses with the same rule as the server: flat amounts of the current job and of the reached level bonuses are added first, then their percents are summed and applied once. A job change preview SHALL replace only the job's bonuses and keep the reached level bonuses.
+`GET /api/inventory` SHALL return `proficiencyLevelBonuses`: the level bonuses the character has reached in every job (each with `target`, `kind` and `value`), next to the current job's `jobBonuses`. Every value, requirement check and inactive-equipment warning the game client computes from the inventory response (the stats block of the bag's equipment page, the `換上之後` and `拿下來之後` values of the bag's item card, the requirement rows of an item, the shop's requirement checks, and the warnings before equipping, unequipping or changing job) SHALL count these bonuses with the same rule as the server: flat amounts of the current job and of the reached level bonuses are added first, then their percents are summed and applied once. A job change preview SHALL replace only the job's bonuses and keep the reached level bonuses.
 
 #### Scenario: The bag shows the same strength as the character page
 
 - **GIVEN** a warrior (strength +10%) with base strength 22 who has reached five level bonuses of strength +10 each
-- **WHEN** the bag's stats panel is shown with no equipment bonus to strength
-- **THEN** the panel shows strength 79, the same value the character response reports
+- **WHEN** the bag's equipment page is shown with no equipment bonus to strength
+- **THEN** the stats block shows strength 79, the same value the character response reports
 
 #### Scenario: A requirement met only through a level bonus
 
@@ -466,137 +466,133 @@ tests:
 - **AND** the client shows the requirement as met
 
 <!-- @trace
-source: job-mastery-rewards
-updated: 2026-12-09
+source: bag-talk-screen
+updated: 2026-12-28
 code:
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Domain/Jobs/ReachedLevelBonuses.cs
-  - backend/EndlessBattle.Application/Characters/LevelBonusLoader.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/content/skills.json
-  - frontend/src/motion/timings.ts
-  - backend/content/jobs.json
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/Mastery.css
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
   - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/equipmentActivity.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLoadoutTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - admin/src/content/jobs/testData.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
-  - admin/src/api/schema.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - frontend/src/ui/kit/Button.tsx
+  - frontend/src/ui/kit/StatusTag.tsx
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/game/skills.ts
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Domain/Jobs/JobChange.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/ui/bag/GainedShowcase.tsx
+  - frontend/src/ui/bag/LevelUpCard.tsx
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
+  - frontend/src/game/bagStats.ts
+  - frontend/src/ui/bag/BatchSaleBar.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BatchBar.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - docs/art/prompts/demo/PetEggs.md
+  - frontend/src/ui/kit/StatLines.stories.tsx
+  - frontend/src/game/bagCard.ts
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/ui/kit/RoundButton.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/bag/ExpansionCard.css
+  - frontend/src/ui/kit/StatTag.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/game/equipmentStats.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/bag/CardSection.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/shop/shopScreenTesting.tsx
+  - frontend/src/ui/kit/RoundButton.stories.tsx
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - admin/src/content/shared/saveError.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/bag/Difference.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/ui/bag/BagItemPicture.tsx
+  - frontend/src/ui/bag/ExpansionCard.tsx
+  - frontend/src/ui/bag/CategoryTabs.tsx
+  - frontend/src/ui/bag/BagDialog.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/ui/bag/EquipmentStats.tsx
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/items/ItemTags.tsx
+  - frontend/src/ui/bag/BatchCell.tsx
+  - frontend/src/ui/bag/ItemCard.tsx
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/ui/kit/PictureFrame.tsx
   - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - frontend/src/api/inventoryData.ts
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - frontend/src/game/bagPlaces.ts
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/game/bagTalk.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/bag/GainedShowcase.css
+  - frontend/src/ui/bag/BagGrid.tsx
+  - frontend/src/ui/bag/BatchSaleCard.tsx
+  - frontend/src/ui/bag/BatchSaleDialog.tsx
+  - frontend/src/ui/bag/characterReads.ts
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/bag/CardRow.tsx
+  - frontend/src/ui/bag/SaleCard.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/stage/screenImages.ts
   - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/ui/adventure/AdventureStatus.css
+  - frontend/src/ui/bag/BagScreen.css
 tests:
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/bag/characterReads.test.ts
+  - frontend/src/ui/bag/BagBatchSale.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
+  - frontend/src/game/buffs.test.ts
+  - frontend/src/game/bagPlaces.test.ts
+  - frontend/src/game/inventory.test.ts
   - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/game/bag.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
   - frontend/src/api/inventoryData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/ui/bag/BagItemCard.test.tsx
+  - frontend/src/game/forgeEquipment.test.ts
+  - frontend/src/ui/kit/Button.test.tsx
+  - frontend/src/ui/bag/BagEquipment.test.tsx
+  - frontend/src/ui/bag/PickListPanel.test.tsx
+  - frontend/src/test/talkScreen.tsx
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/test/apiDto.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/shop/ShopGoods.test.tsx
+  - frontend/src/game/bagCard.test.ts
 -->
