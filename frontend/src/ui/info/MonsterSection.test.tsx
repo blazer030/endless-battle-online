@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InfoMonster, InfoMonstersVo } from "../../game/infoMonsters"
 import {
+  makeInfoItems,
   makeInfoJobs,
   makeInfoMonster,
   makeInfoMonsters,
@@ -19,6 +20,7 @@ const openPage = async (path: string, data: InfoMonstersVo = makeInfoMonsters())
   const api = {
     getInfoJobs: vi.fn(async () => makeInfoJobs()),
     getInfoMonsters: vi.fn(async () => data),
+    getInfoItems: vi.fn(async () => makeInfoItems()),
   }
   render(<InfoPage api={api} />)
   await loaded()
@@ -94,7 +96,15 @@ describe("the sections", () => {
     const getInfoMonsters = vi.fn(
       () => new Promise<InfoMonstersVo>((resolve) => (respond = resolve)),
     )
-    render(<InfoPage api={{ getInfoJobs: async () => makeInfoJobs(), getInfoMonsters }} />)
+    render(
+      <InfoPage
+        api={{
+          getInfoJobs: async () => makeInfoJobs(),
+          getInfoMonsters,
+          getInfoItems: async () => makeInfoItems(),
+        }}
+      />,
+    )
     await openSection("職業")
     respond(makeInfoMonsters())
 
@@ -239,7 +249,15 @@ describe("the monster list", () => {
       .fn<() => Promise<InfoMonstersVo>>()
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue(makeInfoMonsters())
-    render(<InfoPage api={{ getInfoJobs: async () => makeInfoJobs(), getInfoMonsters }} />)
+    render(
+      <InfoPage
+        api={{
+          getInfoJobs: async () => makeInfoJobs(),
+          getInfoMonsters,
+          getInfoItems: async () => makeInfoItems(),
+        }}
+      />,
+    )
     expect(await screen.findByText("讀取失敗")).toBeInTheDocument()
 
     await press("重試")

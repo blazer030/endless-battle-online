@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest"
-import { infoPath, isInfoPath, parseInfoPath, type InfoRoute, type MonsterRoute } from "./infoPath"
+import {
+  infoPath,
+  isInfoPath,
+  parseInfoPath,
+  withoutDetail,
+  type InfoRoute,
+  type ItemRoute,
+  type MonsterRoute,
+} from "./infoPath"
 
 const list: InfoRoute = { section: "jobs", view: "list", jobId: null }
 const monsters = (overrides: Partial<MonsterRoute> = {}): MonsterRoute => ({
@@ -7,6 +15,13 @@ const monsters = (overrides: Partial<MonsterRoute> = {}): MonsterRoute => ({
   area: null,
   stars: 1,
   monsterId: null,
+  ...overrides,
+})
+const items = (overrides: Partial<ItemRoute> = {}): ItemRoute => ({
+  section: "items",
+  category: null,
+  source: null,
+  itemId: null,
   ...overrides,
 })
 
@@ -29,6 +44,17 @@ describe("the address of the information page", () => {
     ["/info/monsters", "?stars=1.5", monsters()],
     ["/info/monsters/monster-1", "?stars=3", monsters({ stars: 3, monsterId: "monster-1" })],
     ["/info/monsters/monster-1/more", "", list],
+    // 規格「Item addresses」；要對過資料的部分在 infoItemPage 測
+    ["/info/items", "", items()],
+    ["/info/items", "?category=weapon", items()],
+    [
+      "/info/items",
+      "?category=material&source=drop",
+      items({ category: "Material", source: "drop" }),
+    ],
+    ["/info/items", "?category=refine-stone", items({ category: "RefineStone" })],
+    ["/info/items", "?category=sword&source=gift", items()],
+    ["/info/items/item-2", "?source=shop", items({ source: "shop", itemId: "item-2" })],
   ])("%s%s names a view", (pathname, search, route) => {
     expect(parseInfoPath(pathname, search)).toEqual(route)
   })
@@ -41,8 +67,28 @@ describe("the address of the information page", () => {
     [monsters(), "/info/monsters"],
     [monsters({ area: "magic", stars: 5 }), "/info/monsters?area=magic&stars=5"],
     [monsters({ stars: 3, monsterId: "monster-1" }), "/info/monsters/monster-1?stars=3"],
+    [items(), "/info/items"],
+    [items({ category: "Weapon" }), "/info/items"],
+    [
+      items({ category: "RefineStone", source: "honour" }),
+      "/info/items?category=refine-stone&source=honour",
+    ],
+    [items({ category: "Material", itemId: "item-2" }), "/info/items/item-2?category=material"],
   ])("a view is written as its address", (route, address) => {
     expect(infoPath(route)).toBe(address)
+  })
+
+  test("the list under a detail keeps the rest of the address", () => {
+    const area = { area: "magic", stars: 5 }
+    expect(withoutDetail(monsters({ ...area, monsterId: "monster-1" }))).toEqual(monsters(area))
+    expect(withoutDetail(items({ category: "Key", itemId: "item-2" }))).toEqual(
+      items({ category: "Key" }),
+    )
+    expect(withoutDetail({ section: "jobs", view: "growth", jobId: "job-10" })).toEqual({
+      section: "jobs",
+      view: "growth",
+      jobId: null,
+    })
   })
 
   test.each([

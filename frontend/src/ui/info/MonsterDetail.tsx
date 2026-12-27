@@ -10,25 +10,27 @@ import {
 import type { InfoMonster, InfoPlace } from "../../game/infoMonsters"
 import { ContentImage } from "../ContentImage"
 import { serif } from "../kit/classes"
+import { DetailRow } from "./DetailRow"
 import { DetailSection, line } from "./DetailSection"
 import { DetailTop } from "./DetailTop"
 import { InfoTag } from "./InfoTag"
 import { InfoWindowScroll } from "./InfoWindow"
+import { SkillEntry } from "./SkillEntry"
 import { StarSwitch } from "./StarSwitch"
 
 type Props = {
   monster: InfoMonster
   place: InfoPlace
   stars: number
+  // 不能點的道具是 undefined
+  itemLink: (itemId: string) => (() => void) | undefined
   onStarsChange: (stars: number) => void
 }
-
-const rowName = `${serif} text-[15px] leading-[1.5] font-bold`
 
 // 電腦左欄是名稱與技能、右欄是能力與掉落；窄的時候一欄，能力排在技能前面
 const column = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px]"
 
-export const MonsterDetail = ({ monster, place, stars, onStarsChange }: Props) => {
+export const MonsterDetail = ({ monster, place, stars, itemLink, onStarsChange }: Props) => {
   const star = monster.stars[stars - 1]
   const skills = skillEntries(star)
   const drops = dropRows(monster, place, star)
@@ -69,22 +71,11 @@ export const MonsterDetail = ({ monster, place, stars, onStarsChange }: Props) =
               {skills.length === 0 ? (
                 <p className="m-0 py-[4px] text-[14px] text-secondary-200">沒有技能</p>
               ) : (
-                <ul className="m-0 list-none p-0">
-                  {skills.map(({ id, name, rate, effects }) => (
-                    <li
-                      key={id}
-                      className={`${line} border-b py-[9px] text-[14px] last:border-b-0`}
-                    >
-                      <b className={`${rowName} mr-[10px]`}>{name}</b>
-                      <span className="text-[13px] text-secondary-200">{rate}</span>
-                      {effects.map((effect, index) => (
-                        <p key={index} className="m-0 mt-[2px] text-success-200">
-                          {effect}
-                        </p>
-                      ))}
-                    </li>
+                <div>
+                  {skills.map(({ id, ...skill }) => (
+                    <SkillEntry key={id} {...skill} />
                   ))}
-                </ul>
+                </div>
               )}
             </DetailSection>
           </div>
@@ -98,7 +89,7 @@ export const MonsterDetail = ({ monster, place, stars, onStarsChange }: Props) =
                   <StarSwitch
                     stars={stars}
                     className="max-md:w-full md:ml-auto"
-                    desktopHeight="md:h-[32px]"
+                    height="h-[40px] md:h-[32px]"
                     onChange={onStarsChange}
                   />
                 </>
@@ -120,21 +111,13 @@ export const MonsterDetail = ({ monster, place, stars, onStarsChange }: Props) =
               <DetailSection title="掉落" className="max-lg:order-3">
                 <ul className="m-0 grid list-none gap-x-[24px] p-0 md:grid-cols-2">
                   {drops.map(({ itemId, name, chance }, index) => (
-                    <li
+                    <DetailRow
                       key={index}
-                      className={`flex min-h-[44px] items-center gap-[10px] ${line} border-b py-[5px] last:border-b-0`}
-                    >
-                      <ContentImage
-                        category="items"
-                        assetKey={itemId}
-                        alt=""
-                        className="size-[36px] flex-none rounded-[5px] bg-secondary-100"
-                      />
-                      <b className={`${rowName} min-w-0 flex-1`}>{name}</b>
-                      <span className="text-[14px] font-bold whitespace-nowrap text-tertiary-100 tabular-nums">
-                        {chance}
-                      </span>
-                    </li>
+                      image={{ category: "items", key: itemId }}
+                      name={name}
+                      value={chance}
+                      onSelect={itemLink(itemId)}
+                    />
                   ))}
                 </ul>
               </DetailSection>

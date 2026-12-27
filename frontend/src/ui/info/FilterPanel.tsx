@@ -7,11 +7,13 @@ type Props = {
   placeholder: string
   search: string
   onSearch: (search: string) => void
+  // 標題與分類之間的一列
+  middle?: ReactNode
   children: ReactNode
 }
 
 // 清單上面的篩選：標題與搜尋框，下面一列是分類
-export const FilterPanel = ({ title, placeholder, search, onSearch, children }: Props) => {
+export const FilterPanel = ({ title, placeholder, search, onSearch, middle, children }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div className="rounded-[10px] bg-black/70 pt-[10px] md:pt-[14px]">
@@ -56,6 +58,7 @@ export const FilterPanel = ({ title, placeholder, search, onSearch, children }: 
           )}
         </div>
       </div>
+      {middle}
       <div className="mt-[14px] flex flex-wrap items-center justify-between border-0 border-t border-solid border-secondary-50/16 md:px-[14px]">
         {children}
       </div>

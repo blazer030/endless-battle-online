@@ -5,6 +5,7 @@ import type {
   MonsterNumbers,
 } from "../game/infoMonsters"
 import { InfoJobVo, type InfoSkill } from "../game/infoJobs"
+import type { InfoItem, InfoItemSources, InfoItemsVo } from "../game/infoItems"
 import type { ItemSources, RecipeResult } from "../game/forge"
 import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
@@ -946,3 +947,73 @@ export const makeInfoMonsters = (overrides: Partial<InfoMonstersVo> = {}): InfoM
   ],
   ...overrides,
 })
+
+export const makeInfoItemSources = (overrides: Partial<InfoItemSources> = {}): InfoItemSources => ({
+  shop: null,
+  monsterDrops: [],
+  placeDrops: [],
+  recipes: [],
+  honour: [],
+  boxes: [],
+  unreleasedDrop: false,
+  ...overrides,
+})
+
+export const makeInfoItem = ({
+  sources,
+  ...overrides
+}: Partial<Omit<InfoItem, "sources">> & { sources?: Partial<InfoItemSources> } = {}): InfoItem => ({
+  id: "item-1",
+  name: "鐵劍",
+  category: "Weapon",
+  sellPrice: 100,
+  bonus: emptyBonus,
+  requires: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
+  holes: 0,
+  refineMax: 0,
+  supplyHealthPoints: 0,
+  supplyManaPoints: 0,
+  consumable: "None",
+  amount: 0,
+  elixir: null,
+  stone: null,
+  refineRanges: [],
+  eggPlaceName: null,
+  weaponSkill: null,
+  usedIn: [],
+  ...overrides,
+  sources: makeInfoItemSources(sources),
+})
+
+// 鐵劍由鐵礦做成，木刀在商店賣，獸皮由史萊姆（monster-1）掉
+export const makeInfoItems = (): InfoItemsVo => [
+  makeInfoItem({
+    bonus: { ...emptyBonus, attack: 15 },
+    sources: {
+      recipes: [
+        {
+          id: "recipe-1",
+          resultQuantity: 1,
+          successRate: 80,
+          cost: 1000,
+          materials: [
+            { itemId: "item-2", quantity: 2 },
+            { itemId: "item-3", quantity: 1 },
+          ],
+        },
+      ],
+    },
+  }),
+  makeInfoItem({ id: "item-3", name: "木刀", sources: { shop: { level: 1, price: 6 } } }),
+  makeInfoItem({ id: "item-2", name: "鐵礦", category: "Material", usedIn: ["item-1"] }),
+  makeInfoItem({
+    id: "item-4",
+    name: "獸皮",
+    category: "Material",
+    sources: {
+      monsterDrops: [
+        { monsterId: "monster-1", monsterName: "史萊姆", placeName: "中央平原", denominator: 3 },
+      ],
+    },
+  }),
+]

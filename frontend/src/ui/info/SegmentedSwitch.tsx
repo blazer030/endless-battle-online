@@ -7,7 +7,7 @@ type Props<Value extends string | number> = {
   value: Value
   className?: string
   buttonClassName?: string
-  desktopHeight?: string
+  height?: string
   // 沒選中的底色與字；疊在圖上時要另外給
   offClassName?: string
   onChange: (value: Value) => void
@@ -19,7 +19,7 @@ export const SegmentedSwitch = <Value extends string | number>({
   value,
   className = "",
   buttonClassName = "px-[12px]",
-  desktopHeight = "md:h-[36px]",
+  height = "h-[40px] md:h-[36px]",
   offClassName = `${cellFace} text-secondary-200`,
   onChange,
 }: Props<Value>) => (
@@ -30,7 +30,7 @@ export const SegmentedSwitch = <Value extends string | number>({
         <button
           key={option.value}
           type="button"
-          className={`${plainButton} ${focusRing} h-[40px] min-w-[44px] rounded-[6px] font-[inherit] text-[14px] ${desktopHeight} ${isOn ? "bg-secondary-50 font-bold text-secondary-900" : offClassName} ${buttonClassName}`}
+          className={`${plainButton} ${focusRing} ${height} min-w-[44px] rounded-[6px] font-[inherit] text-[14px] ${isOn ? "bg-secondary-50 font-bold text-secondary-900" : offClassName} ${buttonClassName}`}
           aria-pressed={isOn}
           onClick={() => onChange(option.value)}
         >

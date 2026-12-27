@@ -2,7 +2,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import type { InfoJobVo } from "../../game/infoJobs"
-import { makeInfoJob, makeInfoJobs, makeInfoMonsters, makeInfoSkill } from "../../test/fixtures"
+import {
+  makeInfoItems,
+  makeInfoJob,
+  makeInfoJobs,
+  makeInfoMonsters,
+  makeInfoSkill,
+} from "../../test/fixtures"
 import { InfoPage } from "./InfoPage"
 
 const address = () => window.location.pathname + window.location.search
@@ -11,7 +17,11 @@ const openPage = async (path: string, jobs: InfoJobVo[] = makeInfoJobs()) => {
   window.history.replaceState(null, "", path)
   const page = render(
     <InfoPage
-      api={{ getInfoJobs: async () => jobs, getInfoMonsters: async () => makeInfoMonsters() }}
+      api={{
+        getInfoJobs: async () => jobs,
+        getInfoMonsters: async () => makeInfoMonsters(),
+        getInfoItems: async () => makeInfoItems(),
+      }}
     />,
   )
   await waitFor(() => expect(screen.queryByText("讀取中")).toBeNull())
@@ -145,7 +155,15 @@ describe("the job list", () => {
       if (requests === 1) throw new TypeError("Failed to fetch")
       return makeInfoJobs()
     }
-    render(<InfoPage api={{ getInfoJobs, getInfoMonsters: async () => makeInfoMonsters() }} />)
+    render(
+      <InfoPage
+        api={{
+          getInfoJobs,
+          getInfoMonsters: async () => makeInfoMonsters(),
+          getInfoItems: async () => makeInfoItems(),
+        }}
+      />,
+    )
     expect(screen.getByText("讀取中")).toBeInTheDocument()
     expect(await screen.findByText("讀取失敗")).toBeInTheDocument()
 

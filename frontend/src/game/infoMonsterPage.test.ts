@@ -213,6 +213,12 @@ describe("an address resolved against the data", () => {
       { stars: 3, area: "magic" },
     ],
   ])("%s", (_, given, expected) => {
-    expect(resolveMonsterRoute(data, route(given))).toEqual(route(expected))
+    expect(resolveMonsterRoute(data, route(given), false)).toEqual(route(expected))
+  })
+
+  test("the area is not completed over a list that is already there", () => {
+    const opened = route({ monsterId: "monster-2" })
+
+    expect(resolveMonsterRoute(data, opened, true)).toEqual(opened)
   })
 })

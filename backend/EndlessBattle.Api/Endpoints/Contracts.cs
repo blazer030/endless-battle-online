@@ -1256,6 +1256,111 @@ public sealed record InfoMonsterNumbersResponse(
 
 public sealed record InfoMonsterSkillResponse(string Id, string Name, int Rate, int Level, IReadOnlyList<SkillDetailRowResponse> Rows);
 
+// 照分類再照內容順序；各欄位提到的道具都在 Items 裡
+public sealed record InfoItemsResponse(IReadOnlyList<InfoItemResponse> Items);
+
+// SellPrice：商店收購一個的價錢，不收時 null。能力欄位的意思與登入後的道具回應相同。UsedIn：用它做得出來的道具
+public sealed record InfoItemResponse(
+    string Id,
+    string Name,
+    ItemCategory Category,
+    long Price,
+    long? SellPrice,
+    StatBonusResponse Bonus,
+    EquipmentRequirementResponse Requires,
+    int Holes,
+    int RefineMax,
+    int SupplyHealthPoints,
+    int SupplyManaPoints,
+    ConsumableKind Consumable,
+    int Amount,
+    ItemElixirResponse? Elixir,
+    ItemStoneResponse? Stone,
+    int? RefineLevel,
+    IReadOnlyList<RefineRangeResponse> RefineRanges,
+    string? EggPlaceName,
+    InfoWeaponSkillResponse? WeaponSkill,
+    InfoItemSourcesResponse Sources,
+    IReadOnlyList<string> UsedIn)
+{
+    public static InfoItemResponse From(InfoItemView view)
+    {
+        var item = view.Item;
+        return new(
+            item.Id,
+            item.Name,
+            item.Category,
+            item.Price,
+            view.SellPrice,
+            StatBonusResponse.From(item.Bonus),
+            EquipmentRequirementResponse.From(item.Requires),
+            item.Holes,
+            item.RefineMax,
+            item.SupplyHealthPoints,
+            item.SupplyManaPoints,
+            item.Consumable,
+            item.Amount,
+            item.Elixir is { } elixir ? new ItemElixirResponse(elixir.Kind, elixir.Multiplier, elixir.Seconds) : null,
+            ItemStoneResponse.From(item.Stone),
+            item.Refine?.Level,
+            item.Refine is { } refine ? RefineRangeResponse.From(refine) : [],
+            view.EggPlaceName,
+            view.WeaponSkill is { } weaponSkill ? InfoWeaponSkillResponse.From(weaponSkill) : null,
+            InfoItemSourcesResponse.From(view.Sources),
+            view.UsedIn);
+    }
+}
+
+public sealed record InfoWeaponSkillResponse(string SkillId, string Name, int Level, int Rate, IReadOnlyList<SkillDetailRowResponse> Rows)
+{
+    public static InfoWeaponSkillResponse From(InfoWeaponSkillView view) => new(
+        view.Skill.SkillId,
+        view.Skill.SkillName,
+        view.Skill.Level,
+        view.Skill.Rate,
+        view.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList());
+}
+
+// Boxes：開得出它的寶箱。UnreleasedDrop：其他來源全空，但沒公開的地區會掉
+public sealed record InfoItemSourcesResponse(
+    InfoShopSourceResponse? Shop,
+    IReadOnlyList<InfoMonsterDropSourceResponse> MonsterDrops,
+    IReadOnlyList<InfoPlaceDropSourceResponse> PlaceDrops,
+    IReadOnlyList<InfoRecipeResponse> Recipes,
+    IReadOnlyList<InfoHonourSourceResponse> Honour,
+    IReadOnlyList<string> Boxes,
+    bool UnreleasedDrop)
+{
+    public static InfoItemSourcesResponse From(InfoItemSourcesView view) => new(
+        view.Shop is { } shop ? new InfoShopSourceResponse(shop.Level, shop.Price) : null,
+        view.MonsterDrops.Select(drop => new InfoMonsterDropSourceResponse(drop.Monster.Id, drop.Monster.Name, drop.Place.Name, drop.Denominator)).ToList(),
+        view.PlaceDrops.Select(drop => new InfoPlaceDropSourceResponse(
+            drop.Place.Id, drop.Place.Name, drop.Area.Id, drop.Area.Name, drop.Denominator)).ToList(),
+        view.Recipes.Select(recipe => new InfoRecipeResponse(
+            recipe.Id,
+            recipe.ResultQuantity,
+            recipe.SuccessRate,
+            recipe.Cost,
+            recipe.Materials.Select(material => new InfoItemQuantityResponse(material.ItemId, material.Quantity)).ToList())).ToList(),
+        view.Honour.Select(exchange => new InfoHonourSourceResponse(
+            exchange.Quantity, exchange.Cost.Select(cost => new InfoItemQuantityResponse(cost.ItemId, cost.Quantity)).ToList())).ToList(),
+        view.Boxes,
+        view.UnreleasedDrop);
+}
+
+public sealed record InfoShopSourceResponse(int Level, long Price);
+
+// Denominator 與怪物資料的掉落同一種算法
+public sealed record InfoMonsterDropSourceResponse(string MonsterId, string MonsterName, string PlaceName, int Denominator);
+
+public sealed record InfoPlaceDropSourceResponse(int PlaceId, string PlaceName, string AreaId, string AreaName, int Denominator);
+
+public sealed record InfoRecipeResponse(string Id, int ResultQuantity, int SuccessRate, long Cost, IReadOnlyList<InfoItemQuantityResponse> Materials);
+
+public sealed record InfoHonourSourceResponse(int Quantity, IReadOnlyList<InfoItemQuantityResponse> Cost);
+
+public sealed record InfoItemQuantityResponse(string ItemId, int Quantity);
+
 public sealed record RebirthTierResponse(int Level, int Percent);
 
 // Ability：strength、intelligence、agility、spirit、maxHealthPoints、maxManaPoints，順序固定

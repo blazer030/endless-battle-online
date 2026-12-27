@@ -2,13 +2,13 @@ import { plainButton } from "../kit/classes"
 
 type Props<Value extends string> = {
   label: string
-  options: readonly { readonly value: Value; readonly text: string }[]
+  options: readonly { readonly value: Value; readonly text: string; readonly count?: number }[]
   // null 是都沒選
   value: Value | null
   onChange: (value: Value) => void
 }
 
-// 文字加底線的選擇；手機放不下時左右捲
+// 文字加底線的選擇；放不下時手機左右捲、電腦換行
 export const UnderlineTabs = <Value extends string>({
   label,
   options,
@@ -16,7 +16,7 @@ export const UnderlineTabs = <Value extends string>({
   onChange,
 }: Props<Value>) => (
   <div
-    className="flex overscroll-x-contain max-md:w-full max-md:overflow-x-auto max-md:px-[4px] max-md:select-none max-md:[scrollbar-width:none]"
+    className="flex overscroll-x-contain md:flex-wrap max-md:w-full max-md:overflow-x-auto max-md:px-[4px] max-md:select-none max-md:[scrollbar-width:none]"
     role="group"
     aria-label={label}
   >
@@ -31,6 +31,12 @@ export const UnderlineTabs = <Value extends string>({
           onClick={() => onChange(option.value)}
         >
           {option.text}
+          {option.count !== undefined && (
+            <>
+              {" "}
+              <small className="text-[12px] tabular-nums">{option.count}</small>
+            </>
+          )}
         </button>
       )
     })}

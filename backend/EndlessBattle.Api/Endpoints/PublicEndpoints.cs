@@ -17,6 +17,8 @@ public static class PublicEndpoints
 
         group.MapGet("/info/monsters", (InfoMonsterService service) => TypedResults.Ok(InfoMonstersResponse.From(service.GetAll())));
 
+        group.MapGet("/info/items", (InfoItemService service) => TypedResults.Ok(new InfoItemsResponse(service.GetAll().Select(InfoItemResponse.From).ToList())));
+
         group.MapGet("/settings", () => TypedResults.Ok(new PublicSettingsResponse(
             CharacterOptions.Sexes.Select(ToResponse).ToList(),
             CharacterOptions.Births.Select(ToResponse).ToList())));

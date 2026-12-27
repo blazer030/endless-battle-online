@@ -45,12 +45,14 @@ export const InfoWindow = ({ title, label, maximumWidth, onClose, onBack, childr
     style.overflow = "hidden"
     // 捲軸收起來時版面不左右跳
     style.scrollbarGutter = "stable"
-    windowRef.current?.focus({ preventScroll: true })
     return () => {
       style.overflow = ""
       style.scrollbarGutter = ""
     }
   }, [])
+
+  // 打開與換成另一個明細時；點的那一列已經不在了
+  useEffect(() => windowRef.current?.focus({ preventScroll: true }), [label])
 
   return (
     <div

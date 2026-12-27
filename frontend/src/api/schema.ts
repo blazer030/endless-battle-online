@@ -144,6 +144,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/info/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InfoItemsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/settings": {
         parameters: {
             query?: never;
@@ -3133,6 +3168,59 @@ export interface components {
             id: string;
             name: string;
         };
+        InfoHonourSourceResponse: {
+            /** Format: int32 */
+            quantity: number;
+            cost: components["schemas"]["InfoItemQuantityResponse"][];
+        };
+        InfoItemQuantityResponse: {
+            itemId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        InfoItemResponse: {
+            id: string;
+            name: string;
+            category: components["schemas"]["ItemCategory"];
+            /** Format: int64 */
+            price: number;
+            /** Format: int64 */
+            sellPrice: null | number;
+            bonus: components["schemas"]["StatBonusResponse"];
+            requires: components["schemas"]["EquipmentRequirementResponse"];
+            /** Format: int32 */
+            holes: number;
+            /** Format: int32 */
+            refineMax: number;
+            /** Format: int32 */
+            supplyHealthPoints: number;
+            /** Format: int32 */
+            supplyManaPoints: number;
+            consumable: components["schemas"]["ConsumableKind"];
+            /** Format: int32 */
+            amount: number;
+            elixir: null | components["schemas"]["ItemElixirResponse"];
+            stone: null | components["schemas"]["ItemStoneResponse"];
+            /** Format: int32 */
+            refineLevel: null | number;
+            refineRanges: components["schemas"]["RefineRangeResponse"][];
+            eggPlaceName: null | string;
+            weaponSkill: null | components["schemas"]["InfoWeaponSkillResponse"];
+            sources: components["schemas"]["InfoItemSourcesResponse"];
+            usedIn: string[];
+        };
+        InfoItemSourcesResponse: {
+            shop: null | components["schemas"]["InfoShopSourceResponse"];
+            monsterDrops: components["schemas"]["InfoMonsterDropSourceResponse"][];
+            placeDrops: components["schemas"]["InfoPlaceDropSourceResponse"][];
+            recipes: components["schemas"]["InfoRecipeResponse"][];
+            honour: components["schemas"]["InfoHonourSourceResponse"][];
+            boxes: string[];
+            unreleasedDrop: boolean;
+        };
+        InfoItemsResponse: {
+            items: components["schemas"]["InfoItemResponse"][];
+        };
         InfoJobDamageResponse: {
             physicalWeights: components["schemas"]["StatWeightsResponse"];
             magicWeights: components["schemas"]["StatWeightsResponse"];
@@ -3178,6 +3266,13 @@ export interface components {
             minimumMonsterLevel: null | number;
             /** Format: int32 */
             maximumMonsterLevel: null | number;
+        };
+        InfoMonsterDropSourceResponse: {
+            monsterId: string;
+            monsterName: string;
+            placeName: string;
+            /** Format: int32 */
+            denominator: number;
         };
         InfoMonsterNumbersResponse: {
             /** Format: int32 */
@@ -3249,6 +3344,15 @@ export interface components {
             /** Format: int32 */
             denominator: number;
         };
+        InfoPlaceDropSourceResponse: {
+            /** Format: int32 */
+            placeId: number;
+            placeName: string;
+            areaId: string;
+            areaName: string;
+            /** Format: int32 */
+            denominator: number;
+        };
         InfoPlaceResponse: {
             /** Format: int32 */
             id: number;
@@ -3265,6 +3369,22 @@ export interface components {
             minimumLevel: number;
             /** Format: int32 */
             maximumLevel: number;
+        };
+        InfoRecipeResponse: {
+            id: string;
+            /** Format: int32 */
+            resultQuantity: number;
+            /** Format: int32 */
+            successRate: number;
+            /** Format: int64 */
+            cost: number;
+            materials: components["schemas"]["InfoItemQuantityResponse"][];
+        };
+        InfoShopSourceResponse: {
+            /** Format: int32 */
+            level: number;
+            /** Format: int64 */
+            price: number;
         };
         InfoSkillLevelResponse: {
             /** Format: int32 */
@@ -3283,6 +3403,15 @@ export interface components {
             maxLevel: number;
             mastery: boolean;
             levels: components["schemas"]["InfoSkillLevelResponse"][];
+        };
+        InfoWeaponSkillResponse: {
+            skillId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            rate: number;
+            rows: components["schemas"]["SkillDetailRowResponse"][];
         };
         InnBookRequest: {
             roomId: null | string;

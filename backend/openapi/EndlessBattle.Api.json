@@ -87,6 +87,25 @@
         }
       }
     },
+    "/api/public/info/items": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoItemsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/settings": {
       "get": {
         "tags": [
@@ -4109,6 +4128,247 @@
           }
         }
       },
+      "InfoHonourSourceResponse": {
+        "required": [
+          "quantity",
+          "cost"
+        ],
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoItemQuantityResponse"
+            }
+          }
+        }
+      },
+      "InfoItemQuantityResponse": {
+        "required": [
+          "itemId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "InfoItemResponse": {
+        "required": [
+          "id",
+          "name",
+          "category",
+          "price",
+          "sellPrice",
+          "bonus",
+          "requires",
+          "holes",
+          "refineMax",
+          "supplyHealthPoints",
+          "supplyManaPoints",
+          "consumable",
+          "amount",
+          "elixir",
+          "stone",
+          "refineLevel",
+          "refineRanges",
+          "eggPlaceName",
+          "weaponSkill",
+          "sources",
+          "usedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ItemCategory"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sellPrice": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "bonus": {
+            "$ref": "#/components/schemas/StatBonusResponse"
+          },
+          "requires": {
+            "$ref": "#/components/schemas/EquipmentRequirementResponse"
+          },
+          "holes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refineMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "supplyHealthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "supplyManaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consumable": {
+            "$ref": "#/components/schemas/ConsumableKind"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elixir": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemElixirResponse"
+              }
+            ]
+          },
+          "stone": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemStoneResponse"
+              }
+            ]
+          },
+          "refineLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "refineRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefineRangeResponse"
+            }
+          },
+          "eggPlaceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weaponSkill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InfoWeaponSkillResponse"
+              }
+            ]
+          },
+          "sources": {
+            "$ref": "#/components/schemas/InfoItemSourcesResponse"
+          },
+          "usedIn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InfoItemSourcesResponse": {
+        "required": [
+          "shop",
+          "monsterDrops",
+          "placeDrops",
+          "recipes",
+          "honour",
+          "boxes",
+          "unreleasedDrop"
+        ],
+        "type": "object",
+        "properties": {
+          "shop": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InfoShopSourceResponse"
+              }
+            ]
+          },
+          "monsterDrops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoMonsterDropSourceResponse"
+            }
+          },
+          "placeDrops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoPlaceDropSourceResponse"
+            }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoRecipeResponse"
+            }
+          },
+          "honour": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoHonourSourceResponse"
+            }
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unreleasedDrop": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InfoItemsResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoItemResponse"
+            }
+          }
+        }
+      },
       "InfoJobDamageResponse": {
         "required": [
           "physicalWeights",
@@ -4289,6 +4549,30 @@
               "null",
               "integer"
             ],
+            "format": "int32"
+          }
+        }
+      },
+      "InfoMonsterDropSourceResponse": {
+        "required": [
+          "monsterId",
+          "monsterName",
+          "placeName",
+          "denominator"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "monsterName": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4531,6 +4815,35 @@
           }
         }
       },
+      "InfoPlaceDropSourceResponse": {
+        "required": [
+          "placeId",
+          "placeName",
+          "areaId",
+          "areaName",
+          "denominator"
+        ],
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "areaName": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "InfoPlaceResponse": {
         "required": [
           "id",
@@ -4591,6 +4904,56 @@
           "maximumLevel": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "InfoRecipeResponse": {
+        "required": [
+          "id",
+          "resultQuantity",
+          "successRate",
+          "cost",
+          "materials"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "resultQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "successRate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoItemQuantityResponse"
+            }
+          }
+        }
+      },
+      "InfoShopSourceResponse": {
+        "required": [
+          "level",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -4660,6 +5023,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InfoSkillLevelResponse"
+            }
+          }
+        }
+      },
+      "InfoWeaponSkillResponse": {
+        "required": [
+          "skillId",
+          "name",
+          "level",
+          "rate",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDetailRowResponse"
             }
           }
         }

@@ -218,7 +218,7 @@ export const clerkLine = (event: ClerkEvent): ClerkLine => {
   }
 }
 
-const durationText = (seconds: number) =>
+export const durationText = (seconds: number) =>
   seconds % 3600 === 0 ? `${seconds / 3600} 小時` : `${Math.round(seconds / 60)} 分鐘`
 
 // 消耗品的效果；裝備、材料與鑰匙沒有

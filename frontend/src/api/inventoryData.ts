@@ -92,7 +92,7 @@ const toWeaponSkill = (value: unknown, path: string): WeaponSkill | null => {
   }
 }
 
-const toElixir = (value: unknown, path: string): ItemElixir | null => {
+export const toElixir = (value: unknown, path: string): ItemElixir | null => {
   if (value === null) return null
   const dto = parseObject(value, path)
   return {

@@ -132,10 +132,12 @@ export const dropRows = (
       chance: chanceText(denominator),
     }))
 
-// 把網址對上資料：不認得的大區與怪物拿掉、第一個大區不寫，開著怪物又沒有大區時補上牠的大區
+// 把網址對上資料：不認得的大區與怪物拿掉、第一個大區不寫，直接開著怪物又沒有大區時補上牠的大區
+// isListKept：明細下面已經有清單，不為了這隻怪物換掉它
 export const resolveMonsterRoute = (
   { areas, places, monsters }: InfoMonstersVo,
   route: MonsterRoute,
+  isListKept: boolean,
 ): MonsterRoute => {
   const monster = monsters.find(({ id }) => id === route.monsterId)
   const nonDefault = (areaId: string | null | undefined) =>
@@ -144,6 +146,6 @@ export const resolveMonsterRoute = (
   return {
     ...route,
     monsterId: monster?.id ?? null,
-    area: nonDefault(route.area) ?? nonDefault(ownArea),
+    area: nonDefault(route.area) ?? (isListKept ? null : nonDefault(ownArea)),
   }
 }

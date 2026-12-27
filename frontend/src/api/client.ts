@@ -27,6 +27,7 @@ import type {
 import type { AdventureSettings, CharacterVo, CreateCharacterCommand } from "../game/character"
 import type { CreationOptionsVo } from "../game/creationOptions"
 import type { InfoJobVo } from "../game/infoJobs"
+import type { InfoItemsVo } from "../game/infoItems"
 import type { InfoMonstersVo } from "../game/infoMonsters"
 import type { JobVo } from "../game/jobBook"
 import type { StatBreakdownVo } from "../game/statBreakdown"
@@ -63,6 +64,7 @@ import { MissionBoardConverter, MissionCompletionConverter } from "./missionData
 import { CreationOptionsConverter, JobConverter } from "./publicData"
 import { JobChoiceConverter, SkillOverviewConverter, SkillSlotsConverter } from "./skillData"
 import { InfoJobConverter } from "./infoData"
+import { InfoItemsConverter } from "./infoItemData"
 import { InfoMonstersConverter } from "./infoMonsterData"
 import { WorldConverter } from "./worldData"
 
@@ -93,6 +95,7 @@ export type ApiClient = {
   getPublicJobs: () => Promise<JobVo[]>
   getInfoJobs: () => Promise<InfoJobVo[]>
   getInfoMonsters: () => Promise<InfoMonstersVo>
+  getInfoItems: () => Promise<InfoItemsVo>
   getCreationOptions: () => Promise<CreationOptionsVo>
   getJobs: () => Promise<JobChoiceVo[]>
   changeJob: (jobId: string) => Promise<CharacterVo>
@@ -276,6 +279,8 @@ export const createApiClient = (options: {
         await requestJson<unknown>("/api/public/info/monsters", "GET"),
         "monsters",
       ),
+    getInfoItems: async () =>
+      InfoItemsConverter.toVo(await requestJson<unknown>("/api/public/info/items", "GET"), "items"),
     getCreationOptions: async () =>
       CreationOptionsConverter.toVo(await requestJson<unknown>("/api/public/settings", "GET")),
     getJobs: async () =>
