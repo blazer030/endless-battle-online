@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import armory from "../../assets/bag/armory.webp"
 import {
+  boxesLeft,
+  expansionTickets,
+  isBox,
   readSortPreferences,
   sortFor,
   toggleSort,
@@ -15,15 +18,26 @@ import { bagBackLabel, placeBehind, type BagPlace } from "../../game/bagPlaces"
 import {
   actionFailureTalk,
   actionResultTalk,
+  batchSaleFailureTalk,
   type ActionOutcome,
   type BagTalk,
   type ItemCardAction,
 } from "../../game/bagTalk"
-import type { BatchSelection } from "../../game/batchSale"
+import {
+  batchSales,
+  batchTotals,
+  reconcileSelection,
+  saleRows,
+  setSaleQuantity,
+  type BatchSelection,
+} from "../../game/batchSale"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import { newlyInactiveEquipment } from "../../game/equipmentActivity"
 import {
+  bagSlotsOf,
+  isStaleSale,
+  sellPrice,
   supplyEquipQuantity,
   type EquipmentSlot,
   type InventoryItem,
@@ -39,7 +53,13 @@ import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
 import { TopBar } from "../kit/TopBar"
 import { BagPage } from "./BagPage"
-import { BagTalkLayer, type BagStep, type ItemCardStep } from "./BagTalkLayer"
+import {
+  BagTalkLayer,
+  type BagStep,
+  type ExpansionStep,
+  type ItemCardStep,
+  type SaleStep,
+} from "./BagTalkLayer"
 import { EquipmentPage, type BagData } from "./EquipmentPage"
 import { PickListPanel } from "./PickListPanel"
 
@@ -89,6 +109,7 @@ const openedItemId = (step: BagStep): number | null => {
     case "card":
       return step.item.inventoryId
     case "question":
+    case "sale":
       return step.card.item.inventoryId
     case "outcome":
       return step.next === null ? null : openedItemId(step.next)
@@ -172,29 +193,39 @@ export const BagTalkScreen = ({
     )
   }
 
-  // 送出動作：成功先換上回傳的背包，角色在後面重讀，不用等它就能說結果。
-  // 失敗由主角說原因，點掉之後回到 retry
+  const changeInventory = (inventory: InventoryVo) =>
+    setData((current) => current && { ...current, inventory })
+
+  // 送出動作：成功先換上回傳的背包，角色在後面重讀，不用等它就能說結果
   const send = async <Answer extends { readonly inventory: InventoryVo }>(
     request: () => Promise<Answer>,
-    retry: BagStep | null,
-  ): Promise<Answer | null> => {
+  ) => {
     const answer = await feedback.run(request)
-    if (!answer.ok) {
-      say(actionFailureTalk(reasonsOf(answer.error)), retry)
-      return null
+    if (answer.ok) {
+      changeInventory(answer.value.inventory)
+      refreshCharacter()
     }
-    const { inventory } = answer.value
-    setData((current) => current && { ...current, inventory })
-    refreshCharacter()
-    return answer.value
+    return answer
+  }
+
+  // 失敗由主角說原因，點掉之後回到 retry
+  const sendOrExplain = async <Answer extends { readonly inventory: InventoryVo }>(
+    request: () => Promise<Answer>,
+    retry: BagStep | null,
+  ) => {
+    const answer = await send(request)
+    if (answer.ok) return answer.value
+    say(actionFailureTalk(reasonsOf(answer.error)), retry)
+    return null
   }
 
   const sendFromCard = async (
     card: ItemCardStep,
     outcome: ActionOutcome,
     request: () => Promise<InventoryVo>,
+    retry: BagStep = card,
   ) => {
-    const answer = await send(async () => ({ inventory: await request() }), card)
+    const answer = await sendOrExplain(async () => ({ inventory: await request() }), retry)
     if (answer === null) return
     // 從換裝清單來的，換好就看裝備頁
     if (card.origin === "pickList") setPlace({ kind: "equipment" })
@@ -217,13 +248,89 @@ export const BagTalkScreen = ({
   }
 
   const consume = async (item: InventoryItem, retry: BagStep | null) => {
-    const result = await send(async () => {
+    const result = await sendOrExplain(async () => {
       const used = await api.useItem(item.inventoryId)
       if (used.offline !== null) onAdventureSettled?.(used.offline)
       return used
     }, retry)
     if (result === null) return
+    const { obtained, levelUp } = result
+    if (isBox(item)) {
+      const { count: left, next } = boxesLeft(result.inventory, item)
+      setStep({ kind: "box", box: item, obtained, left, next, serial: nextSerial() })
+      return
+    }
+    if (levelUp !== null) {
+      setStep({ kind: "levelUp", report: levelUp, serial: nextSerial() })
+      return
+    }
     say(actionResultTalk({ kind: "use", item, result, now: new Date() }), null)
+  }
+
+  const sell = (sale: SaleStep) => {
+    const { card, quantity } = sale
+    const { item } = card
+    const money = sellPrice(item.price, quantity)
+    return sendFromCard(
+      card,
+      { kind: "sell", item, quantity, money },
+      () => api.sell(item.inventoryId, quantity),
+      sale,
+    )
+  }
+
+  // 被拒絕是因為背包和伺服器對不上時，重讀背包並修正選取；其他失敗選取原樣留著
+  const sellBatch = async () => {
+    if (data === null || batch === null) return
+    const rows = saleRows(batch, data.inventory)
+    const reloaded: InventoryVo[] = []
+    const answer = await send(async () => {
+      try {
+        return { inventory: await api.sellBatch(batchSales(rows)) }
+      } catch (error) {
+        if (isStaleSale(reasonsOf(error)))
+          await api.getInventory().then(
+            (inventory) => reloaded.push(inventory),
+            () => undefined,
+          )
+        throw error
+      }
+    })
+    if (answer.ok) {
+      setBatch(null)
+      say(actionResultTalk({ kind: "sellBatch", ...batchTotals(rows) }), null)
+      return
+    }
+    let remaining = batch
+    for (const inventory of reloaded) {
+      changeInventory(inventory)
+      remaining = reconcileSelection(batch, inventory)
+      setBatch(remaining)
+    }
+    say(
+      batchSaleFailureTalk(reasonsOf(answer.error)),
+      remaining.size === 0 ? null : { kind: "batchSale" },
+    )
+  }
+
+  const expand = async ({ category: expanding, growth }: ExpansionStep) => {
+    if (data === null) return
+    const { first: ticket } = expansionTickets(data.inventory)
+    if (ticket === null) return
+    const answer = await sendOrExplain(
+      async () => ({ inventory: await api.expandBag(ticket.inventoryId, expanding) }),
+      { kind: "expansion", category: expanding, growth: null },
+    )
+    if (answer === null) return
+    const { capacity } = bagSlotsOf(answer.inventory, expanding)
+    setStep({
+      kind: "expansion",
+      category: expanding,
+      growth: {
+        count: (growth?.count ?? 0) + 1,
+        added: capacity - bagSlotsOf(data.inventory, expanding).capacity,
+      },
+    })
   }
 
   // 會讓別的裝備新失效時先問，不會就直接送
@@ -249,7 +356,7 @@ export const BagTalkScreen = ({
       case "use":
         return void consume(card.item, card)
       case "sell":
-        return
+        return setStep({ kind: "sale", card, quantity: 1 })
       case "cancel":
         return setStep(null)
     }
@@ -293,6 +400,7 @@ export const BagTalkScreen = ({
         step={speaking ?? lastSpoken}
         character={data?.character ?? initialCharacter}
         data={data}
+        batch={batch}
         actions={{
           openPlace: (kind) => {
             setVisit((count) => count + 1)
@@ -308,6 +416,34 @@ export const BagTalkScreen = ({
             unlessBusy(() => {
               if (action === "confirm") void change[kind](card)
               else setStep(card)
+            })(),
+          changeSaleQuantity: (quantity) =>
+            unlessBusy(() =>
+              setStep((current) => (current?.kind === "sale" ? { ...current, quantity } : current)),
+            )(),
+          chooseOnSale: (action, sale) =>
+            unlessBusy(() => {
+              if (action === "sell") void sell(sale)
+              else setStep(sale.card)
+            })(),
+          changeBatchQuantity: (item, quantity) =>
+            unlessBusy(() =>
+              setBatch((current) => current && setSaleQuantity(current, item, quantity)),
+            )(),
+          chooseOnBatchSale: (action) =>
+            unlessBusy(() => {
+              if (action === "sell") void sellBatch()
+              else setStep(null)
+            })(),
+          chooseOnExpansion: (action, expansion) =>
+            unlessBusy(() => {
+              if (action === "expand") void expand(expansion)
+              else setStep(null)
+            })(),
+          chooseOnBox: (action, { next }) =>
+            unlessBusy(() => {
+              if (action === "openAnother" && next !== null) void consume(next, null)
+              else setStep(null)
             })(),
           proceed: setStep,
         }}
@@ -343,10 +479,10 @@ export const BagTalkScreen = ({
           onSort={(key) => chooseSort(category, key)}
           batch={batch}
           onBatchChange={setBatch}
-          onSellBatch={() => undefined}
+          onSellBatch={() => setStep({ kind: "batchSale" })}
           openedId={speaking === null ? null : openedItemId(speaking)}
           onOpenItem={(item) => setStep({ kind: "card", item, location: "bag", origin: "bag" })}
-          onExpand={() => undefined}
+          onExpand={() => setStep({ kind: "expansion", category, growth: null })}
         />
       </BagTalkLayer>
       {data === null && speaking?.kind !== "loadFailure" && <LoadingStatus />}

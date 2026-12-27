@@ -1,26 +1,45 @@
 import type { ReactNode } from "react"
+import { DefaultExpansionStep, expansionTickets } from "../../game/bag"
 import {
+  batchSaleTalk,
+  boxTalk,
   entranceTalk,
+  expansionTalk,
   inactiveQuestionTalk,
   itemCardTalk,
+  levelUpTalk,
   loadFailureTalk,
+  saleTalk,
   type BagOption,
   type BagTalk,
   type CardOrigin,
   type ItemCardAction,
   type Talk,
 } from "../../game/bagTalk"
+import { saleRows, type BatchSelection } from "../../game/batchSale"
+import type { LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import { portraitOffset } from "../../game/characterScreen"
 import type { WornEquipment } from "../../game/equipmentActivity"
-import type { EquipmentSlot, InventoryItem } from "../../game/inventory"
+import {
+  bagSlotsOf,
+  type EquipmentSlot,
+  type InventoryItem,
+  type ItemCategory,
+  type ObtainedItem,
+} from "../../game/inventory"
 import { portraitKey } from "../../game/portrait"
 import { portraitFigure } from "../../render/portraitFigure"
 import type { DialogueBoxProps } from "../kit/DialogueBox"
 import { TalkLayer } from "../kit/TalkLayer"
+import { BatchSaleCard } from "./BatchSaleCard"
 import type { BagData } from "./EquipmentPage"
+import { ExpansionCard, type CapacityGrowth } from "./ExpansionCard"
 import { InactiveEquipmentCard } from "./InactiveEquipmentCard"
 import { ItemCard } from "./ItemCard"
+import { LevelUpCard } from "./LevelUpCard"
+import { ObtainedCard } from "./ObtainedCard"
+import { SaleCard } from "./SaleCard"
 
 // 開著的道具卡：哪一件、在背包裡還是身上哪一欄、從哪裡開的
 export type ItemCardStep = {
@@ -38,6 +57,29 @@ export type InactiveQuestionStep = {
   readonly equipment: readonly WornEquipment[]
 }
 
+export type SaleStep = {
+  readonly kind: "sale"
+  readonly card: ItemCardStep
+  readonly quantity: number
+}
+
+// growth 是這一步裡最後一次擴充成功，剛打開時沒有
+export type ExpansionStep = {
+  readonly kind: "expansion"
+  readonly category: ItemCategory
+  readonly growth: CapacityGrowth | null
+}
+
+// 開了哪個箱子、拿到什麼、同一種還剩幾個
+export type BoxStep = {
+  readonly kind: "box"
+  readonly box: InventoryItem
+  readonly obtained: readonly ObtainedItem[]
+  readonly left: number
+  readonly next: InventoryItem | null
+  readonly serial: number
+}
+
 // 動作的結果；next 是點掉之後接著說的，沒有就收起
 export type OutcomeStep = {
   readonly kind: "outcome"
@@ -53,6 +95,11 @@ export type BagStep =
   | ItemCardStep
   | InactiveQuestionStep
   | OutcomeStep
+  | SaleStep
+  | { readonly kind: "batchSale" }
+  | ExpansionStep
+  | BoxStep
+  | { readonly kind: "levelUp"; readonly report: LevelUpReport; readonly serial: number }
 
 export type BagStepActions = {
   readonly openPlace: (place: "equipment" | "bag") => void
@@ -60,6 +107,12 @@ export type BagStepActions = {
   readonly leave: () => void
   readonly chooseOnCard: (action: ItemCardAction, card: ItemCardStep) => void
   readonly answerQuestion: (action: "confirm" | "cancel", question: InactiveQuestionStep) => void
+  readonly changeSaleQuantity: (quantity: number) => void
+  readonly chooseOnSale: (action: "sell" | "cancel", sale: SaleStep) => void
+  readonly changeBatchQuantity: (item: InventoryItem, quantity: number) => void
+  readonly chooseOnBatchSale: (action: "sell" | "cancel") => void
+  readonly chooseOnExpansion: (action: "expand" | "cancel", expansion: ExpansionStep) => void
+  readonly chooseOnBox: (action: "openAnother" | "close", box: BoxStep) => void
   // 說完了：接著說 next，沒有就收起
   readonly proceed: (next: BagStep | null) => void
 }
@@ -68,8 +121,9 @@ type Props = {
   open: boolean
   step: BagStep
   character: CharacterVo
-  // 開卡時一定已經讀到
+  // 入口與讀取失敗以外，說話時一定已經讀到
   data: BagData | null
+  batch: BatchSelection | null
   actions: BagStepActions
   children: ReactNode
 }
@@ -108,11 +162,12 @@ const choice = <Action extends string>(
   serial?: number,
 ) => ({ ...speech(name, talk, serial), options: optionsOf(talk.options, onSelect) })
 
-const dialogueOf = ({ step, character, data, actions }: Props): DialogueBoxProps => {
+const dialogueOf = ({ step, character, data, batch, actions }: Props): DialogueBoxProps => {
   const { name } = character
+  const atEntrance = choice(name, entranceTalk, actions.openPlace)
   switch (step.kind) {
     case "entrance":
-      return choice(name, entranceTalk, actions.openPlace)
+      return atEntrance
     case "loadFailure":
       return choice(
         name,
@@ -121,7 +176,7 @@ const dialogueOf = ({ step, character, data, actions }: Props): DialogueBoxProps
         step.serial,
       )
     case "card": {
-      if (data === null) return choice(name, entranceTalk, actions.openPlace)
+      if (data === null) return atEntrance
       const { item, location, origin } = step
       return {
         ...choice(name, itemCardTalk(item, location, origin, data), (action) =>
@@ -141,6 +196,71 @@ const dialogueOf = ({ step, character, data, actions }: Props): DialogueBoxProps
       return {
         ...speech(name, step.speech, step.serial),
         onAdvance: () => actions.proceed(step.next),
+      }
+    case "sale": {
+      const { item } = step.card
+      return {
+        ...choice(name, saleTalk(item, step.quantity), (action) =>
+          actions.chooseOnSale(action, step),
+        ),
+        card: (
+          <SaleCard
+            item={item}
+            quantity={step.quantity}
+            onQuantityChange={actions.changeSaleQuantity}
+          />
+        ),
+      }
+    }
+    case "batchSale": {
+      if (data === null || batch === null) return atEntrance
+      const rows = saleRows(batch, data.inventory)
+      return {
+        ...choice(name, batchSaleTalk(rows), actions.chooseOnBatchSale),
+        card: <BatchSaleCard rows={rows} onQuantityChange={actions.changeBatchQuantity} />,
+      }
+    }
+    case "expansion": {
+      if (data === null) return atEntrance
+      const { category, growth } = step
+      const { quantity: tickets, first } = expansionTickets(data.inventory)
+      const slots = first?.amount ?? DefaultExpansionStep
+      return {
+        ...choice(
+          name,
+          expansionTalk({ category, tickets, step: slots, expanded: growth !== null }),
+          (action) => actions.chooseOnExpansion(action, step),
+          growth?.count,
+        ),
+        card: (
+          <ExpansionCard
+            category={category}
+            capacity={bagSlotsOf(data.inventory, category).capacity}
+            step={slots}
+            tickets={tickets}
+            growth={growth}
+          />
+        ),
+      }
+    }
+    case "box": {
+      const { options, ...talk } = boxTalk(step.box.name, step.left)
+      const spokenResult = {
+        ...speech(name, talk, step.serial),
+        card: <ObtainedCard obtained={step.obtained} />,
+      }
+      return options.length > 0
+        ? {
+            ...spokenResult,
+            options: optionsOf(options, (action) => actions.chooseOnBox(action, step)),
+          }
+        : { ...spokenResult, onAdvance: () => actions.proceed(null) }
+    }
+    case "levelUp":
+      return {
+        ...speech(name, levelUpTalk(step.report), step.serial),
+        card: <LevelUpCard report={step.report} />,
+        onAdvance: () => actions.proceed(null),
       }
   }
 }
