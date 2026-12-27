@@ -430,6 +430,23 @@ describe("blank cells", () => {
     expect(() => fromTables(tables, optional)).toThrow(TableError)
   })
 
+  // 少了那一欄就分不出空物件與沒寫
+  test("FromTables_RejectsAMissingEmptyObjectColumn", () => {
+    const optional: ContentFiles = new Map([
+      [
+        "things.json",
+        '{\n  "things": [\n    {"id": "a", "options": {}},\n    {"id": "b"}\n  ]\n}\n',
+      ],
+    ])
+    const tables = toTables(optional)
+    const things = tableOf(tables, "things")
+    const index = column(things, "options")
+    things.headers.splice(index, 1)
+    for (const row of things.rows) row.splice(index, 1)
+
+    expect(() => fromTables(tables, optional)).toThrow("things 少了欄位 options")
+  })
+
   test("ToTables_WritesCountsForChildLists", () => {
     const things = tableOf(toTables(files), "things")
 

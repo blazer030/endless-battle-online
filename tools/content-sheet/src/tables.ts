@@ -32,7 +32,8 @@ const NullMarker = "null"
 const EmptyMarker = '""'
 const EmptyObjectMarker = "{}"
 
-type Kind = "string" | "number" | "boolean" | "mixed" | "json" | "count" | "object"
+// markedObject 是自己也佔一欄的 object：可以不寫、又有哪一列是空物件時，才分得出空物件與沒寫
+type Kind = "string" | "number" | "boolean" | "mixed" | "json" | "count" | "object" | "markedObject"
 type Blank = "omit" | "null" | "empty"
 
 type ColumnSpec = { path: string[]; kind: Kind; blank: Blank }
@@ -168,7 +169,8 @@ const valueAt = (object: JsonObject, path: readonly string[]): Json | undefined 
 
 const encode = (spec: ColumnSpec, value: Json | undefined): Cell => {
   if (value === undefined) return null
-  if (spec.kind === "object") return isObject(value) && hasNoCells(value) ? EmptyObjectMarker : null
+  if (spec.kind === "markedObject")
+    return isObject(value) && hasNoCells(value) ? EmptyObjectMarker : null
   if (spec.kind === "count") return Array.isArray(value) ? value.length : null
   if (spec.kind === "json") return formatInline(value)
   if (value === null) return spec.blank === "null" ? null : NullMarker
@@ -267,7 +269,15 @@ const buildTables = (
       [],
       name,
     ),
-  )
+  ).map((column): ColumnSpec => {
+    const hasEmpty = rows.some((row) => {
+      const value = valueAt(row.value, column.path)
+      return isObject(value) && hasNoCells(value)
+    })
+    return column.kind === "object" && column.blank === "omit" && hasEmpty
+      ? { ...column, kind: "markedObject" }
+      : column
+  })
   const children = columns.filter((column) => column.kind === "count")
   // 有子表才需要列的鍵：有 id 用 id，否則另加 $key 欄
   const key = hasId ? "id" : children.length > 0 ? KeyColumn : null
@@ -296,13 +306,7 @@ const buildTables = (
 }
 
 const sheetOf = ({ spec, rows }: Built, names: Names): Table => {
-  // 可以不寫的物件，有哪一列是空物件時自己佔一欄，才分得出空物件與沒寫
-  const leaves = spec.columns.filter(
-    (column) =>
-      column.kind !== "object" ||
-      (column.blank === "omit" &&
-        rows.some((row) => encode(column, valueAt(row.value, column.path)) !== null)),
-  )
+  const leaves = spec.columns.filter((column) => column.kind !== "object")
   const headers: string[] = []
   const cells: ((row: Row) => Cell)[] = []
   const addNamed = (header: string, path: string[], cellOf: (row: Row) => Cell) => {
@@ -459,7 +463,7 @@ const buildObject = (
   )
   for (const column of direct) {
     const key = column.path[depth] as string
-    if (column.kind === "object") {
+    if (column.kind === "object" || column.kind === "markedObject") {
       // 可以不寫的物件，底下每一格都空白就是沒寫；空清單、空字串與 null 有寫在格子裡，算寫了
       const isLeft =
         column.blank === "omit" &&
@@ -526,11 +530,9 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
   const roots = new Map<string, JsonObject[]>()
   for (const spec of [...specs].reverse()) {
     const table = need(spec.name)
-    const objects = new Set(
-      spec.columns
-        .filter((column) => column.kind === "object")
-        .map((column) => headerOf(column.path)),
-    )
+    const markedObjects = spec.columns
+      .filter((column) => column.kind === "markedObject")
+      .map((column) => headerOf(column.path))
     const leaves = spec.columns.filter((column) => column.kind !== "object")
     const allowed = new Set([
       ...leaves.map((column) => headerOf(column.path)),
@@ -540,7 +542,6 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
     for (const header of table.headers)
       if (
         !allowed.has(header) &&
-        !objects.has(header) &&
         !(header.endsWith(NameSuffix) && allowed.has(header.slice(0, -NameSuffix.length)))
       )
         throw new TableError(`${spec.name} 有不認得的欄位 ${header}`)
@@ -554,7 +555,7 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
       if (row.every(isBlank)) return
       const where = `${spec.name} 第 ${rowIndex + 2} 列`
       const cell = (header: string) => row[indexOf.get(header) ?? -1] ?? null
-      for (const header of objects)
+      for (const header of markedObjects)
         if (!isBlank(cell(header)) && cell(header) !== EmptyObjectMarker)
           throw new TableError(`${where} 的 ${header} 只能空白或寫 ${EmptyObjectMarker}`)
       const key = spec.key === null ? null : text(cell(spec.key))
