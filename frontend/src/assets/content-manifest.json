@@ -85,6 +85,30 @@
       "file": "battlefields/9.b574400e913a.webp",
       "original": "battlefields/9.8aeb4bfb827b.jpg"
     },
+    "items/item-1248": {
+      "file": "items/item-1248.ec7b138c12b0.webp",
+      "original": "items/item-1248.931416bf3265.png"
+    },
+    "items/item-1249": {
+      "file": "items/item-1249.3e5ca6d749cd.webp",
+      "original": "items/item-1249.f5700fe1f7ec.png"
+    },
+    "items/item-1250": {
+      "file": "items/item-1250.0b757d8c84c5.webp",
+      "original": "items/item-1250.f1576e0f982b.png"
+    },
+    "items/item-1251": {
+      "file": "items/item-1251.f86c3a974163.webp",
+      "original": "items/item-1251.d313b340565d.png"
+    },
+    "items/item-1252": {
+      "file": "items/item-1252.248b602eff94.webp",
+      "original": "items/item-1252.fa4fa9c72973.png"
+    },
+    "items/item-1253": {
+      "file": "items/item-1253.12601c3cbae1.webp",
+      "original": "items/item-1253.e2d6403686a9.png"
+    },
     "items/item-1304": {
       "file": "items/item-1304.cfd28557b641.webp",
       "original": "items/item-1304.9b2f6c1b97a5.png"
@@ -832,6 +856,186 @@
     "items/item-2257": {
       "file": "items/item-2257.0204c2d69248.webp",
       "original": "items/item-2257.4afebc84c1d2.png"
+    },
+    "items/item-3396": {
+      "file": "items/item-3396.ae1d470f813a.webp",
+      "original": "items/item-3396.fed9b4524b0e.png"
+    },
+    "items/item-3397": {
+      "file": "items/item-3397.f9c06ba03597.webp",
+      "original": "items/item-3397.43511647a315.png"
+    },
+    "items/item-3398": {
+      "file": "items/item-3398.5a84fd941fa8.webp",
+      "original": "items/item-3398.b39e6b564d88.png"
+    },
+    "items/item-3399": {
+      "file": "items/item-3399.493fa1d8101d.webp",
+      "original": "items/item-3399.9abd643a6f71.png"
+    },
+    "items/item-3400": {
+      "file": "items/item-3400.02402859c47e.webp",
+      "original": "items/item-3400.c18f6b7cd6ae.png"
+    },
+    "items/item-3401": {
+      "file": "items/item-3401.491bb64afd32.webp",
+      "original": "items/item-3401.4ec992b26227.png"
+    },
+    "items/item-3402": {
+      "file": "items/item-3402.e760e5d1953d.webp",
+      "original": "items/item-3402.be81c9a17db4.png"
+    },
+    "items/item-3403": {
+      "file": "items/item-3403.aeb969c659fd.webp",
+      "original": "items/item-3403.8d8a9ea35296.png"
+    },
+    "items/item-3404": {
+      "file": "items/item-3404.3bfb06e924e8.webp",
+      "original": "items/item-3404.ca90f672509d.png"
+    },
+    "items/item-3405": {
+      "file": "items/item-3405.7656c58886f2.webp",
+      "original": "items/item-3405.eb498b67206b.png"
+    },
+    "items/item-3406": {
+      "file": "items/item-3406.7e88dc87bc4d.webp",
+      "original": "items/item-3406.5b9cd1d2df96.png"
+    },
+    "items/item-3407": {
+      "file": "items/item-3407.549c128424d4.webp",
+      "original": "items/item-3407.a7b9999bc0da.png"
+    },
+    "items/item-3408": {
+      "file": "items/item-3408.d84da7271a9c.webp",
+      "original": "items/item-3408.15a51b287a92.png"
+    },
+    "items/item-3409": {
+      "file": "items/item-3409.c5098080de5b.webp",
+      "original": "items/item-3409.f3273fc29407.png"
+    },
+    "items/item-3410": {
+      "file": "items/item-3410.7f9bd57b2301.webp",
+      "original": "items/item-3410.b7cd7412d999.png"
+    },
+    "items/item-3411": {
+      "file": "items/item-3411.fd37a438238f.webp",
+      "original": "items/item-3411.a5b040926ee6.png"
+    },
+    "items/item-3412": {
+      "file": "items/item-3412.c95dbd04ef06.webp",
+      "original": "items/item-3412.60cd95e0c181.png"
+    },
+    "items/item-3413": {
+      "file": "items/item-3413.6616b1eb9b77.webp",
+      "original": "items/item-3413.0e095e41f313.png"
+    },
+    "items/item-3414": {
+      "file": "items/item-3414.55c1d6a61eee.webp",
+      "original": "items/item-3414.f9e5e00284e4.png"
+    },
+    "items/item-3415": {
+      "file": "items/item-3415.ce3d16890a80.webp",
+      "original": "items/item-3415.1f294025897d.png"
+    },
+    "items/item-3416": {
+      "file": "items/item-3416.54cdabc64106.webp",
+      "original": "items/item-3416.3209f12f1092.png"
+    },
+    "items/item-3417": {
+      "file": "items/item-3417.518ff7590a45.webp",
+      "original": "items/item-3417.94102c60aa6a.png"
+    },
+    "items/item-3418": {
+      "file": "items/item-3418.0c8a9b6c45c9.webp",
+      "original": "items/item-3418.171d66b6a77e.png"
+    },
+    "items/item-3419": {
+      "file": "items/item-3419.9595583b2485.webp",
+      "original": "items/item-3419.de63c7a40c09.png"
+    },
+    "items/item-3420": {
+      "file": "items/item-3420.577098f6e175.webp",
+      "original": "items/item-3420.b45026c637ac.png"
+    },
+    "items/item-3421": {
+      "file": "items/item-3421.e47add1fd525.webp",
+      "original": "items/item-3421.8042e0410199.png"
+    },
+    "items/item-3422": {
+      "file": "items/item-3422.91c776d539c5.webp",
+      "original": "items/item-3422.8d572555e146.png"
+    },
+    "items/item-3423": {
+      "file": "items/item-3423.fa6110526e52.webp",
+      "original": "items/item-3423.f61bc65994ac.png"
+    },
+    "items/item-3424": {
+      "file": "items/item-3424.0b6c005c85a3.webp",
+      "original": "items/item-3424.95c00991e029.png"
+    },
+    "items/item-3425": {
+      "file": "items/item-3425.6e2ee85675a8.webp",
+      "original": "items/item-3425.cf01d1e3b329.png"
+    },
+    "items/item-3426": {
+      "file": "items/item-3426.447b0c54dce7.webp",
+      "original": "items/item-3426.01ac95f342eb.png"
+    },
+    "items/item-3427": {
+      "file": "items/item-3427.a5679124727a.webp",
+      "original": "items/item-3427.5e174da49d46.png"
+    },
+    "items/item-3428": {
+      "file": "items/item-3428.2ca6d80b9a90.webp",
+      "original": "items/item-3428.8f7b36cde293.png"
+    },
+    "items/item-3429": {
+      "file": "items/item-3429.a04a36aaa389.webp",
+      "original": "items/item-3429.9f25981a7cf8.png"
+    },
+    "items/item-3430": {
+      "file": "items/item-3430.d2bc2fde2c8a.webp",
+      "original": "items/item-3430.cd0e5b9d021c.png"
+    },
+    "items/item-3431": {
+      "file": "items/item-3431.6b7ee0c221ff.webp",
+      "original": "items/item-3431.414b0f074ce0.png"
+    },
+    "items/item-3432": {
+      "file": "items/item-3432.2df37d8b79c7.webp",
+      "original": "items/item-3432.11a0d3486afc.png"
+    },
+    "items/item-3433": {
+      "file": "items/item-3433.fcc700fe9287.webp",
+      "original": "items/item-3433.a00a21b14815.png"
+    },
+    "items/item-3434": {
+      "file": "items/item-3434.f89866bf66eb.webp",
+      "original": "items/item-3434.0ce7aa7aa980.png"
+    },
+    "items/item-3435": {
+      "file": "items/item-3435.2afea45b602a.webp",
+      "original": "items/item-3435.cf1018dc0e05.png"
+    },
+    "items/item-3436": {
+      "file": "items/item-3436.bcb74b34ace3.webp",
+      "original": "items/item-3436.9f837996a3f6.png"
+    },
+    "items/item-3437": {
+      "file": "items/item-3437.c083f17c2a70.webp",
+      "original": "items/item-3437.e795ea75421d.png"
+    },
+    "items/item-3438": {
+      "file": "items/item-3438.3fcef1c53160.webp",
+      "original": "items/item-3438.74668928b58b.png"
+    },
+    "items/item-3439": {
+      "file": "items/item-3439.e2534afa25a1.webp",
+      "original": "items/item-3439.ff4bb0e17ebc.png"
+    },
+    "items/item-3440": {
+      "file": "items/item-3440.21b71565d23b.webp",
+      "original": "items/item-3440.0cad2f20aa78.png"
     },
     "job-backgrounds/job-10": {
       "file": "job-backgrounds/job-10.40fc94d3da61.webp",
