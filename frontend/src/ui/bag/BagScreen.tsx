@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { ApiError, type ApiClient } from "../../api/client"
 import {
   bagLayout,
-  boxesLeft,
+  sameItemLeft,
   expansionTickets,
   gridCells,
   isBox,
@@ -219,7 +219,7 @@ export const BagScreen = ({
   } | null>(null)
   const closeBoxResult = useCallback(() => setBoxResult(null), [])
   const showBoxResult = (box: InventoryItem, used: ItemUseVo) =>
-    setBoxResult({ box, obtained: used.obtained, left: boxesLeft(used.inventory, box).count })
+    setBoxResult({ box, obtained: used.obtained, left: sameItemLeft(used.inventory, box).count })
   // 每次成功都是新的物件，同一句也會重新計時
   const [notice, setNotice] = useState<{ text: string } | null>(null)
   const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
@@ -495,7 +495,7 @@ export const BagScreen = ({
   // 「再開一個」：用同一種寶箱的下一格
   const openAnother = () => {
     if (boxResult === null || data === null) return
-    const next = boxesLeft(data.inventory, boxResult.box).next
+    const next = sameItemLeft(data.inventory, boxResult.box).next
     if (next === null) return
     // 先收掉結果，等待墨點才不會被彈窗蓋住；成功再跳新的結果，失敗由失敗彈窗說原因
     setBoxResult(null)

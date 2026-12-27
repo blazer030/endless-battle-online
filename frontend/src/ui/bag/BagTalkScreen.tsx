@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import armory from "../../assets/bag/armory.webp"
 import {
-  boxesLeft,
+  sameItemLeft,
   expansionTickets,
   isBox,
   readSortPreferences,
@@ -256,7 +256,7 @@ export const BagTalkScreen = ({
     if (result === null) return
     const { obtained, levelUp } = result
     if (isBox(item)) {
-      const { count: left, next } = boxesLeft(result.inventory, item)
+      const { count: left, next } = sameItemLeft(result.inventory, item)
       setStep({ kind: "box", box: item, obtained, left, next, serial: nextSerial() })
       return
     }
@@ -440,9 +440,9 @@ export const BagTalkScreen = ({
               if (action === "expand") void expand(expansion)
               else setStep(null)
             })(),
-          chooseOnBox: (action, { next }) =>
+          chooseOnGained: (action, { next }) =>
             unlessBusy(() => {
-              if (action === "openAnother" && next !== null) void consume(next, null)
+              if (action === "again" && next !== null) void consume(next, null)
               else setStep(null)
             })(),
           proceed: setStep,

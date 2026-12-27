@@ -114,7 +114,7 @@ export type BagStepActions = {
   readonly changeBatchQuantity: (item: InventoryItem, quantity: number) => void
   readonly chooseOnBatchSale: (action: "sell" | "cancel") => void
   readonly chooseOnExpansion: (action: "expand" | "cancel", expansion: ExpansionStep) => void
-  readonly chooseOnBox: (action: "openAnother" | "close", box: BoxStep) => void
+  readonly chooseOnGained: (action: "again" | "close", box: BoxStep) => void
   // 說完了：接著說 next，沒有就收起
   readonly proceed: (next: BagStep | null) => void
 }
@@ -271,7 +271,7 @@ const dialogueOf = ({ step, character, data, batch, actions }: Props): Dialogue 
       return options.length > 0
         ? {
             ...spokenResult,
-            options: optionsOf(options, (action) => actions.chooseOnBox(action, step)),
+            options: optionsOf(options, (action) => actions.chooseOnGained(action, step)),
           }
         : { ...spokenResult, onAdvance: () => actions.proceed(null) }
     }

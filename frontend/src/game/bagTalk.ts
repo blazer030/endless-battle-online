@@ -282,7 +282,7 @@ export const expansionTalk = ({
 export const boxTalk = (
   name: string,
   { obtained, left }: { obtained: number; left: number },
-): Talk<"openAnother" | "close"> => ({
+): Talk<"again" | "close"> => ({
   ...success(
     `打開了 ${name}`,
     [
@@ -293,7 +293,7 @@ export const boxTalk = (
   options:
     left > 0
       ? [
-          { action: "openAnother", label: "再開一個", kind: "primary" },
+          { action: "again", label: "再開一個", kind: "primary" },
           { action: "close", label: "收好", kind: "secondary" },
         ]
       : [],

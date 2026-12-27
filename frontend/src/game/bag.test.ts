@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
 import {
-  boxesLeft,
+  sameItemLeft,
   isBox,
   bagLayout,
   bagRevealOrigin,
@@ -428,7 +428,7 @@ describe("isBox", () => {
 })
 
 // 規格 bag-screen「Opening a box shows a result popup」的 popup content 表：用掉之後背包裡同一種寶箱還剩幾個
-describe("boxesLeft", () => {
+describe("sameItemLeft", () => {
   const box = (inventoryId: number, itemId: string, quantity: number) =>
     makeItem({ inventoryId, itemId, category: "Consumable", consumable: "StoneBox", quantity })
 
@@ -437,11 +437,11 @@ describe("boxesLeft", () => {
     ["大魔石寶箱用完了", [box(61, "stone-box", 3)], "large-stone-box", 0],
     ["精鍊寶盒還剩 1 個", [box(62, "refine-box", 1)], "refine-box", 1],
   ])("%s", (_case, items, itemId, count) => {
-    expect(boxesLeft(makeInventory(items), { inventoryId: 60, itemId }).count).toBe(count)
+    expect(sameItemLeft(makeInventory(items), { inventoryId: 60, itemId }).count).toBe(count)
   })
 
   test("好幾疊時加總，下一個優先用原本那一疊", () => {
-    const left = boxesLeft(makeInventory([box(70, "stone-box", 99), box(60, "stone-box", 4)]), {
+    const left = sameItemLeft(makeInventory([box(70, "stone-box", 99), box(60, "stone-box", 4)]), {
       inventoryId: 60,
       itemId: "stone-box",
     })
@@ -451,9 +451,9 @@ describe("boxesLeft", () => {
 
   test("原本那一疊用完了就用同一種的另一疊；都沒有就沒有下一個", () => {
     const inventory = makeInventory([box(70, "stone-box", 5)])
-    expect(boxesLeft(inventory, { inventoryId: 60, itemId: "stone-box" }).next?.inventoryId).toBe(
-      70,
-    )
-    expect(boxesLeft(inventory, { inventoryId: 70, itemId: "refine-box" }).next).toBeNull()
+    expect(
+      sameItemLeft(inventory, { inventoryId: 60, itemId: "stone-box" }).next?.inventoryId,
+    ).toBe(70)
+    expect(sameItemLeft(inventory, { inventoryId: 70, itemId: "refine-box" }).next).toBeNull()
   })
 })

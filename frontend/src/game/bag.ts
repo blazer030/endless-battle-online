@@ -25,8 +25,8 @@ export const LoadingCellCount = 12
 export const isBox = (item: Pick<InventoryItem, "consumable">) =>
   item.consumable === "StoneBox" || item.consumable === "RefineBox"
 
-// 用掉一個之後，背包裡同一種寶箱還剩幾個（各疊加總）；「再開一個」優先用原本那一疊，不在了就用同一種的另一疊
-export const boxesLeft = (
+// 用掉一個之後，背包裡同一種寶箱或蛋還剩幾個（各疊加總）；再用一個時優先用原本那一疊，不在了就用同一種的另一疊
+export const sameItemLeft = (
   inventory: Pick<InventoryVo, "bag">,
   box: Pick<InventoryItem, "inventoryId" | "itemId">,
 ): { count: number; next: InventoryItem | null } => {
