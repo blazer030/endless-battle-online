@@ -30,3 +30,31 @@ test("StatLines_WithoutADifference_ShowNone", () => {
 
   expect(readLines()).toEqual([["物理攻擊", "+50"]])
 })
+
+test("StatLines_WithAResultingValue_ShowItWithTheDirection", () => {
+  render(
+    <StatLines
+      lines={[
+        { name: "物理傷害", result: 1280, direction: "up" },
+        { name: "迴避", result: 66, direction: "down" },
+      ]}
+    />,
+  )
+
+  expect(readLines()).toEqual([
+    ["物理傷害", "1,280", "▲"],
+    ["迴避", "66", "▼"],
+  ])
+})
+
+test("StatLines_StruckThrough_MarkNamesAndValues", () => {
+  const { rerender } = render(
+    <StatLines struck lines={[{ name: "物理攻擊", value: 30, difference: 5 }]} />,
+  )
+  // 刪除線畫在整組上，名稱與數值都在裡面
+  const struck = document.querySelector("[data-struck]")
+  expect(struck).toHaveTextContent("物理攻擊+30")
+
+  rerender(<StatLines lines={[{ name: "物理攻擊", value: 30 }]} />)
+  expect(document.querySelector("[data-struck]")).toBeNull()
+})

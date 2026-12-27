@@ -10,6 +10,12 @@ const meta = {
 
 export default meta
 
+const render: StoryObj<typeof meta>["render"] = (args) => (
+  <div className="w-[184px]">
+    <StatLines {...args} />
+  </div>
+)
+
 export const Lines: StoryObj<typeof meta> = {
   name: "較高、較低、一樣、沒有差值",
   args: {
@@ -20,9 +26,28 @@ export const Lines: StoryObj<typeof meta> = {
       { name: "HP 上限", value: 300 },
     ],
   },
-  render: (args) => (
-    <div className="w-[184px]">
-      <StatLines {...args} />
-    </div>
-  ),
+  render,
+}
+
+export const Results: StoryObj<typeof meta> = {
+  name: "變後的值",
+  args: {
+    lines: [
+      { name: "物理傷害", result: 1280, direction: "up" },
+      { name: "迴避", result: 66, direction: "down" },
+    ],
+  },
+  render,
+}
+
+export const Struck: StoryObj<typeof meta> = {
+  name: "刪除線（失效）",
+  args: {
+    struck: true,
+    lines: [
+      { name: "物理攻擊", value: 30 },
+      { name: "敏捷", value: 5 },
+    ],
+  },
+  render,
 }
