@@ -325,6 +325,71 @@ test("Purchase_WithoutEnoughMoneyReloadsTheMoney", async () => {
   expect(onCharacterChange).toHaveBeenLastCalledWith(spentElsewhere)
 })
 
+// 錢不夠後的重讀還沒回來就又買了一次：晚到的舊金錢不能動到畫面與交出去的角色
+const buyAgainWhileReloading = async (secondBuy: () => Promise<InventoryVo>) => {
+  let answerReload = () => {}
+  const getMyCharacter = vi
+    .fn()
+    .mockResolvedValueOnce({ ...buyer, money: 140 })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerReload = () => resolve({ ...buyer, money: 28 })
+        }),
+    )
+    .mockResolvedValue({ ...buyer, money: 98 })
+  const buy = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(400, ["NOT_ENOUGH_MONEY"]))
+    .mockImplementationOnce(secondBuy)
+  const { onCharacterChange } = await openGoods({ items: [potion], getMyCharacter, buy })
+  await pick(potion)
+  await click(/^購買/)
+  await click("繼續")
+  await pick(potion)
+  await click("數量增加")
+  await click("數量增加")
+  return { onCharacterChange, answerReload: () => answerReload() }
+}
+
+test("Purchase_ALateReloadDoesNotReplaceTheNewerMoney", async () => {
+  const { onCharacterChange, answerReload } = await buyAgainWhileReloading(async () => wearing())
+  await click(/^購買/)
+  expect(money()).toContain("98")
+
+  answerReload()
+  await wait()
+
+  expect(money()).toContain("98")
+  expect(onCharacterChange).toHaveBeenLastCalledWith({ ...buyer, money: 98 })
+})
+
+test("Purchase_AReloadArrivingWhileBuyingWaitsForTheResult", async () => {
+  let fail = () => {}
+  const { onCharacterChange, answerReload } = await buyAgainWhileReloading(
+    () =>
+      new Promise((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+  )
+  fireEvent.click(buyButton())
+  // 連按的第二下不送，也不能讓重讀一直等下去
+  fireEvent.click(buyButton())
+  await wait()
+
+  answerReload()
+  await wait()
+  expect(shown("slider", "數量")).toHaveAttribute("aria-valuenow", "3")
+  expect(buyButton()).toHaveTextContent("42")
+
+  // 沒買成就沒有更新的金錢，等到的重讀照樣用
+  fail()
+  await wait(1000)
+  expect(shown("alert")).toHaveTextContent("沒有買成")
+  expect(money()).toContain("28")
+  expect(onCharacterChange).toHaveBeenLastCalledWith({ ...buyer, money: 28 })
+})
+
 // 規格「Connection failure」
 test("Purchase_ThatCannotBeSentIsSpokenByTheKeeper", async () => {
   await openGoods({ level: 7, buy: vi.fn().mockRejectedValue(new Error("斷線")) })

@@ -13,6 +13,7 @@ import {
 } from "../../game/shopTalk"
 import { ShopBackgroundFadeMilliseconds } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
+import { createAnswerOrder } from "../feedback/answerOrder"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
@@ -182,25 +183,46 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
   const showOutcome = (speech: ShopTalk) =>
     setTalk({ kind: "outcome", speech, serial: nextSerial() })
 
+  // 重讀的角色可能比後來那次購買的晚回來
+  const [sendCharacterRead] = useState(createAnswerOrder)
+  const isBuying = useRef(false)
+  const afterBuying = useRef<(() => void)[]>([])
+
+  const reloadMoney = () => {
+    const inOrder = sendCharacterRead()
+    void reloadCharacter(api, (character) => {
+      const apply = () => inOrder(() => changeCharacter(character))
+      // 等待結果時金錢變了，畫面上的數量與總價會跟送出的不一樣
+      if (isBuying.current) afterBuying.current.push(apply)
+      else apply()
+    })
+  }
+
   const buy = async (item: InventoryItem, quantity: number) => {
     const answer = await feedback.run(async () => {
+      isBuying.current = true
       const inventory = await api.buy(item.itemId, quantity)
+      const inOrder = sendCharacterRead()
       // 讀不到就維持原來的金錢
       const character = await api.getMyCharacter().catch(() => null)
-      return { inventory, character }
+      return { inventory, character, inOrder }
     })
+    isBuying.current = false
     if (answer.ok) {
-      const { inventory, character } = answer.value
+      const { inventory, character, inOrder } = answer.value
       setLoad((current) =>
         current === null || current === "failed" ? current : { ...current, inventory },
       )
-      if (character !== null) changeCharacter(character)
+      if (character !== null) inOrder(() => changeCharacter(character))
+    }
+    for (const apply of afterBuying.current.splice(0)) apply()
+    if (answer.ok) {
       showOutcome(successTalk(level, item, quantity))
       return
     }
     const reasons = answer.error instanceof ApiError ? answer.error.reasons : null
     showOutcome(purchaseFailureTalk(level, item, reasons))
-    if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter(api, changeCharacter)
+    if (reasons?.includes("NOT_ENOUGH_MONEY")) reloadMoney()
   }
 
   const goBack = () => {
