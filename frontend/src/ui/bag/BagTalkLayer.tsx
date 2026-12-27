@@ -281,12 +281,15 @@ const dialogueOf = (props: Props): Dialogue => {
     case "box": {
       const { box, obtained, left } = step
       return gainedDialogue(
-        boxTalk(box.name, { obtained: obtained.length, left }),
+        boxTalk(box.name, {
+          obtained: obtained.reduce((total, { quantity }) => total + quantity, 0),
+          left,
+        }),
         step,
         props,
         obtained.map((item) => ({
           kind: "item",
-          name: item.name,
+          name: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
           picture: <SocketedItemPicture itemId={item.itemId} category={item.category} />,
           tags: data === null ? [] : obtainedTags(data.inventory, item),
         })),

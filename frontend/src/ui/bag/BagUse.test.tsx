@@ -149,6 +149,19 @@ describe("開箱", () => {
     expect(options()).toEqual(choices)
   })
 
+  // Scenario「An entry with a quantity above one」
+  test("同一種得到兩個：一張圖，名稱後寫數量", async () => {
+    const box = boxOf("大魔石寶箱", 1)
+    const result = {
+      ...opened(box, 0, [strengthStone]),
+      obtained: [makeObtainedItem("力量魔石LV1", { category: "Stone", quantity: 2 })],
+    }
+    await use(box, vi.fn().mockResolvedValue(result))
+
+    expect(gained()).toEqual([{ ...shownStrength, name: "力量魔石LV1 ×2" }])
+    expect(spoken().line).toBe("我拿到這些！")
+  })
+
   test("最後一個：點背景回背包頁", async () => {
     const box = boxOf("精鍊寶盒", 1, "RefineBox")
     await use(box, vi.fn().mockResolvedValue(opened(box, 0, [refineStone])))
