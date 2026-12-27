@@ -404,6 +404,65 @@ test("AdventureSkillRail_StaysDark_WhenTheMonsterCasts", async () => {
   expect(seal(2)).not.toHaveClass("adventure-seal--glowing")
 })
 
+// 規格「Seals show the cooldown of their skill」：數字、可及名稱與冷卻完的閃光；沒有技能的格子不顯示
+test("AdventureSkillRail_SealsShowTheCooldown", async () => {
+  const round = (
+    atSeconds: number,
+    skillCooldowns: {
+      slot: number
+      remainingRounds: number
+      totalRounds: number
+    }[],
+  ): BattleEvent => ({
+    type: "round",
+    atSeconds,
+    round: atSeconds,
+    skillCooldowns,
+  })
+  const cooldown = (slot: number, remainingRounds: number) => ({
+    slot,
+    remainingRounds,
+    totalRounds: 3,
+  })
+  await renderAdventure({
+    api: createAdventureApi({
+      advance: fightOnEntry({
+        events: [
+          encounter(),
+          heroSkill({
+            atSeconds: 1,
+            skillId: "skill-2",
+            skillName: "破滅一擊",
+            slot: 2,
+            cooldownRounds: 3,
+          }),
+          round(3, [cooldown(2, 1), cooldown(3, 2)]),
+          round(5, []),
+          round(7, []),
+        ],
+      }),
+    }),
+  })
+
+  await advanceTime(1_100)
+  expect(seals()).toEqual(["", "3", "空", "", "空"])
+  expect(seal(2)).toHaveAccessibleName("破滅一擊，冷卻 3 回合")
+  expect(seal(1)).toHaveAccessibleName("爆氣")
+
+  await advanceTime(2_000)
+  expect(seals()).toEqual(["", "1", "空", "", "空"])
+  expect(seal(3)).toHaveAccessibleName("空")
+
+  await advanceTime(2_000)
+  expect(seals()).toEqual(["", "", "空", "", "空"])
+  expect(seal(2)).toHaveAccessibleName("破滅一擊")
+  expect(seal(2)).toHaveClass("adventure-seal--ready")
+  expect(seal(1)).not.toHaveClass("adventure-seal--ready")
+
+  await advanceTime(2_000)
+  expect(seal(2)).not.toHaveClass("adventure-seal--ready")
+})
+
 // 規格 Tooltip shows the skill information
 test("AdventureSkillRail_HoverShowsTheTooltip", async () => {
   const ruin = skillOverview.skills[1]

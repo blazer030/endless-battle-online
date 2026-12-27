@@ -250,6 +250,49 @@
   animation: adventure-seal-glow var(--adventure-seal-glow-duration) ease-out;
 }
 
+/* 冷卻中：圖示壓暗，--passed 是走過的比例，從正上方順時針變亮；中間寫剩餘回合 */
+.adventure-seal--cooling .adventure-seal__disc img {
+  filter: grayscale(0.4);
+}
+
+.adventure-seal__cooldown {
+  position: absolute;
+  inset: 0;
+  color: var(--adventure-seal-cooldown-number);
+  font: 700 21px/48px var(--font-number);
+  text-align: center;
+  text-shadow:
+    0 0 3px var(--adventure-seal-cooldown-edge),
+    0 0 3px var(--adventure-seal-cooldown-edge),
+    0 1px 2px var(--adventure-seal-cooldown-edge);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.adventure-seal__cooldown::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 9px;
+  background: conic-gradient(
+    rgb(var(--adventure-seal-cooldown-rgb) / 0.2) calc(var(--passed) * 1turn),
+    rgb(var(--adventure-seal-cooldown-rgb) / 0.62) 0
+  );
+}
+
+/* 冷卻完：閃一次 */
+.adventure-seal--ready .adventure-seal__disc {
+  animation: adventure-seal-ready var(--adventure-seal-ready-duration) ease-out;
+}
+
+@keyframes adventure-seal-ready {
+  40% {
+    transform: scale(1.12);
+    filter: brightness(1.35);
+  }
+}
+
 @keyframes adventure-seal-glow {
   0% {
     box-shadow: 0 2px 4px rgb(var(--town-shadow-rgb) / 0.25);
@@ -306,7 +349,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .adventure-seal--glowing .adventure-seal__disc {
+  .adventure-seal--glowing .adventure-seal__disc,
+  .adventure-seal--ready .adventure-seal__disc {
     animation: none;
   }
 }

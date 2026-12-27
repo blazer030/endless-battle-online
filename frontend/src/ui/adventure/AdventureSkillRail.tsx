@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
+import type { SkillCooldown } from "../../game/battleEvents"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
+import { cooldownPassed } from "../../game/stageModel"
 import { LongPressMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
 import { SkillInformation } from "../skills/SkillInformation"
@@ -8,14 +10,39 @@ type Props = {
   seals: RailSeal[]
   // 正在施展的主角技能，那一格發光
   castSkillId: string | null
+  // 戰鬥中還在冷卻的欄位，與這一回合剛冷卻完、要閃一次的欄位
+  cooldowns: readonly SkillCooldown[]
+  readySlots: readonly number[]
   // 第一個回應前印章空白（空欄也不寫「空」）
   loaded: boolean
   onPick: (slot: SlotNumber) => void
 }
 
+const sealName = ({ label }: RailSeal, cooldown: SkillCooldown | undefined) => {
+  if (label === "") return "讀取中"
+  return cooldown === undefined ? label : `${label}，冷卻 ${cooldown.remainingRounds} 回合`
+}
+
+const SealCooldown = ({ cooldown }: { cooldown: SkillCooldown | undefined }) =>
+  cooldown === undefined ? null : (
+    <span
+      className="adventure-seal__cooldown"
+      style={{ "--passed": cooldownPassed(cooldown) } as CSSProperties}
+    >
+      {cooldown.remainingRounds}
+    </span>
+  )
+
 // 技能列：五顆印章，1～3 主動、4～5 被動，中間一條分隔線；
 // 滑鼠滑過或手指長按出提示泡泡，長按放開後的那一下點擊不開面板
-export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props) => {
+export const AdventureSkillRail = ({
+  seals,
+  castSkillId,
+  cooldowns,
+  readySlots,
+  loaded,
+  onPick,
+}: Props) => {
   // center 是那一格中心離技能列左緣多遠，說明框照它擺
   const [tip, setTip] = useState<{ slot: SlotNumber; center: number } | null>(null)
   const tooltip = seals.find((seal) => seal.slot === tip?.slot)?.tooltip ?? null
@@ -27,6 +54,9 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
     pressTimer.current = null
   }
   useEffect(() => cancelPress, [])
+  // 沒有技能的格子（空欄、讀不到）不顯示冷卻
+  const cooldownOf = (seal: RailSeal) =>
+    loaded && seal.iconKey !== null ? cooldowns.find(({ slot }) => slot === seal.slot) : undefined
   const showTip = (slot: SlotNumber, seal: HTMLElement) =>
     setTip({ slot, center: seal.offsetLeft + seal.offsetWidth / 2 })
 
@@ -45,10 +75,12 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
             seal.tooltip === null ? "adventure-seal--empty" : "",
             seal.mastery ? "adventure-seal--mastery" : "",
             seal.skillId !== null && seal.skillId === castSkillId ? "adventure-seal--glowing" : "",
+            cooldownOf(seal) === undefined ? "" : "adventure-seal--cooling",
+            readySlots.includes(seal.slot) ? "adventure-seal--ready" : "",
           ]
             .filter((name) => name !== "")
             .join(" ")}
-          aria-label={seal.label === "" ? "讀取中" : seal.label}
+          aria-label={sealName(seal, cooldownOf(seal))}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") showTip(seal.slot, event.currentTarget)
           }}
@@ -96,6 +128,7 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
                 <ContentImage category="skills" assetKey={seal.iconKey} alt="" />
               ))}
           </span>
+          <SealCooldown cooldown={cooldownOf(seal)} />
         </button>,
       ])}
       {tip !== null && tooltip !== null && (

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, test } from "vitest"
 import {
   applyToStage,
+  cooldownPassed,
   dropLabel,
   initialStageState,
   restPlate,
@@ -16,6 +17,7 @@ import type {
   EncounterEvent,
   MissionProgressEvent,
   RestEvent,
+  SkillCooldown,
   SkillEvent,
   StrikePart,
 } from "./battleEvents"
@@ -1197,5 +1199,109 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(mission({}))).toEqual([])
     expect(stageCuesFor(mission({ missionId: "liberation:central" }))).toEqual([])
     expect(stageCuesFor(mission({ completed: false }))).toEqual([])
+  })
+})
+
+// 規格 adventure-screen「Seals show the cooldown of their skill」
+describe("skill cooldowns", () => {
+  const cooldown = (slot: number, remainingRounds: number, totalRounds: number): SkillCooldown => ({
+    slot,
+    remainingRounds,
+    totalRounds,
+  })
+  const roundWith = (...skillCooldowns: SkillCooldown[]): BattleEvent => ({
+    type: "round",
+    atSeconds: 1,
+    round: 2,
+    skillCooldowns,
+  })
+  const play = (events: BattleEvent[], from = midFight) => events.reduce(applyToStage, from)
+
+  test("A cast puts its seal on cooldown", () => {
+    const cooling = play([skill({ slot: 2, cooldownRounds: 3 })])
+
+    expect(cooling.skillCooldowns).toEqual([cooldown(2, 3, 3)])
+    // 沒有冷卻的技能、怪物的技能與觸發的效果都不動
+    const others = [
+      skill({ slot: 1, cooldownRounds: 0 }),
+      skill({ caster: "Monster" }),
+      skill({ triggered: true }),
+    ]
+    expect(play(others, cooling).skillCooldowns).toEqual(cooling.skillCooldowns)
+  })
+
+  test("Round events drive the numbers", () => {
+    const cast = play([skill({ slot: 2, cooldownRounds: 3 })])
+    const rounds = [
+      roundWith(cooldown(2, 3, 3)),
+      roundWith(cooldown(2, 2, 3)),
+      roundWith(cooldown(2, 1, 3)),
+      roundWith(),
+      roundWith(),
+    ]
+    const seen = rounds.map((_, index) => play(rounds.slice(0, index + 1), cast))
+
+    expect(seen.map((state) => state.skillCooldowns[0]?.remainingRounds ?? null)).toEqual([
+      3,
+      2,
+      1,
+      null,
+      null,
+    ])
+    // 冷卻剛結束的那一回合閃一次，下一回合就沒有
+    expect(seen.map((state) => state.readySlots)).toEqual([[], [], [], [2], []])
+  })
+
+  test("A round event replaces what a cast showed", () => {
+    const cast = play([skill({ slot: 1, cooldownRounds: 6 })])
+
+    expect(play([roundWith(cooldown(1, 3, 6))], cast).skillCooldowns).toEqual([cooldown(1, 3, 6)])
+  })
+
+  // 冷卻結束的那一回合又發動：直接進冷卻，不閃
+  test("A cast right after the cooldown ends shows the cooldown", () => {
+    const state = play([
+      roundWith(cooldown(2, 1, 3)),
+      roundWith(),
+      skill({ slot: 2, cooldownRounds: 3 }),
+    ])
+
+    expect(state).toMatchObject({
+      skillCooldowns: [cooldown(2, 3, 3)],
+      readySlots: [],
+    })
+  })
+
+  test.each<[string, BattleEvent]>([
+    ["the monster falls", { type: "defeat", atSeconds: 2, loser: "Monster" }],
+    ["the hero falls", { type: "defeat", atSeconds: 2, loser: "Player" }],
+    ["an escape", { type: "escape", atSeconds: 2 }],
+    ["a timeout", { type: "timeout", atSeconds: 2, rounds: 50, damageDealt: 30 }],
+    ["the next encounter", encounter],
+  ])("Cooldowns are cleared between battles: %s", (_, event) => {
+    // 欄位 1、2 還在冷卻，欄位 3 的冷卻剛結束
+    const cooling = play([
+      roundWith(cooldown(1, 4, 5), cooldown(2, 2, 3), cooldown(3, 1, 2)),
+      roundWith(cooldown(1, 3, 5), cooldown(2, 1, 3)),
+    ])
+
+    expect(applyToStage(cooling, event)).toMatchObject({
+      skillCooldowns: [],
+      readySlots: [],
+    })
+  })
+
+  test("Events without cooldown data", () => {
+    const state = play([round(1), skill(), round(2), skill(), round(3)])
+
+    expect(state).toMatchObject({ skillCooldowns: [], readySlots: [] })
+  })
+
+  test.each([
+    [3, 3, 0],
+    [1, 4, 0.75],
+    [5, 4, 0],
+  ])("the passed share of %i out of %i is %f", (remaining, total, share) => {
+    expect(cooldownPassed(cooldown(1, remaining, total))).toBe(share)
   })
 })

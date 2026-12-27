@@ -5,6 +5,8 @@ import {
   strikeHit,
   type AttackEvent,
   type CombatSide,
+  type RoundEvent,
+  type SkillCooldown,
   type SkillEvent,
   type StageTarget,
 } from "./battleEvents"
@@ -52,6 +54,9 @@ export type StageState = {
   playerDown: boolean
   monsterDefeated: boolean
   playerEscaped: boolean
+  // 主角各欄位技能的冷卻，只在戰鬥中有；readySlots 是這一回合剛冷卻完的欄位（閃一次），下一回合清掉
+  skillCooldowns: readonly SkillCooldown[]
+  readySlots: readonly number[]
   // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇或 NPC 時收起
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
@@ -60,6 +65,11 @@ export type StageState = {
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
+
+const noCooldowns: Pick<StageState, "skillCooldowns" | "readySlots"> = {
+  skillCooldowns: [],
+  readySlots: [],
+}
 
 export const initialStageState: StageState = {
   monsterId: null,
@@ -81,6 +91,7 @@ export const initialStageState: StageState = {
   playerDown: false,
   monsterDefeated: false,
   playerEscaped: false,
+  ...noCooldowns,
   rest: null,
   npc: null,
 }
@@ -92,6 +103,31 @@ const noMonster = {
   monsterHp: 0,
   monsterHpMax: 0,
 }
+
+// 冷卻走過的比例：1 − 剩餘 ÷ 總數，限制在 0～1（剩餘可能比總數多）
+export const cooldownPassed = ({ remainingRounds, totalRounds }: SkillCooldown) =>
+  Math.min(1, Math.max(0, 1 - remainingRounds / totalRounds))
+
+// 主角發動有冷卻的技能，那一格立刻進冷卻；之後照回合事件
+const castCooldown = (state: StageState, { slot, cooldownRounds }: SkillEvent): StageState => {
+  if (slot === null || cooldownRounds === null || cooldownRounds <= 0) return state
+  return {
+    ...state,
+    skillCooldowns: [
+      ...state.skillCooldowns.filter((cooldown) => cooldown.slot !== slot),
+      { slot, remainingRounds: cooldownRounds, totalRounds: cooldownRounds },
+    ],
+    readySlots: state.readySlots.filter((ready) => ready !== slot),
+  }
+}
+
+// 冷卻整份換成這一回合的；原本在冷卻、這一回合不在的就是剛冷卻完
+const roundCooldowns = (state: StageState, { skillCooldowns }: RoundEvent) => ({
+  skillCooldowns,
+  readySlots: state.skillCooldowns
+    .map(({ slot }) => slot)
+    .filter((slot) => !skillCooldowns.some((cooldown) => cooldown.slot === slot)),
+})
 
 const restPayment = (event: RestEvent) => {
   if (event.experiencePenalty) return "付不起，經驗減少"
@@ -167,6 +203,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerDown: false,
         monsterDefeated: false,
         playerEscaped: false,
+        ...noCooldowns,
         rest: null,
         npc: null,
       }
@@ -178,7 +215,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     }
     case "skill": {
       // 施放者扣消耗、加回復；削減 HP、持續傷害時被做了事的一方改成剩下的 HP；對象是主角時扣掉被削減的 SP
-      const casterChanged = casterHealed(state, event)
+      const casterChanged = casterHealed(castCooldown(state, event), event)
       const opponentChanged =
         event.opponentHealthPointsAfter === null
           ? casterChanged
@@ -202,9 +239,12 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
       return { ...state, petOnField: false, petIdle: false, petDefeated: true, petHp: 0 }
     case "round":
       // 不動到下一回合為止；倒下的寵物淡出後，從下一回合起整場不顯示
-      return state.petIdle || state.petDefeated
-        ? { ...state, petIdle: false, petDefeated: false }
-        : state
+      return {
+        ...state,
+        ...roundCooldowns(state, event),
+        petIdle: false,
+        petDefeated: false,
+      }
     case "potion":
       return {
         ...state,
@@ -220,6 +260,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerDown: event.defeated,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
+        ...noCooldowns,
         rest: {
           defeated: event.defeated,
           seconds: event.waitSeconds,
@@ -230,11 +271,12 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
       return { ...state, playerHp: state.playerHpMax, playerMp: state.playerMpMax }
     case "defeat":
       return event.loser === "Player"
-        ? { ...state, playerDown: true }
-        : { ...state, monsterDefeated: true }
+        ? { ...state, ...noCooldowns, playerDown: true }
+        : { ...state, ...noCooldowns, monsterDefeated: true }
     case "escape":
-      return { ...state, playerEscaped: true }
+      return { ...state, ...noCooldowns, playerEscaped: true }
     case "timeout":
+      return { ...state, ...noCooldowns }
     case "interval":
     case "reward":
     case "mission":
@@ -250,6 +292,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerDown: false,
         monsterDefeated: false,
         playerEscaped: false,
+        ...noCooldowns,
         rest: null,
         npc: { name: event.name, message: event.message },
       }

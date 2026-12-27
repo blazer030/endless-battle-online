@@ -79,6 +79,8 @@ export const DamagePushMilliseconds = 90
 export const MagicResistMotesMilliseconds = 380
 // 主角施展技能時，那一格印章發光一個動作
 export const SkillSealGlowMilliseconds = AdventureActionMilliseconds
+// 技能冷卻完，那一格印章閃一次
+export const SkillSealReadyMilliseconds = 350
 // 手機長按技能印章這麼久才出提示泡泡
 export const LongPressMilliseconds = 500
 // 舞台：打倒怪物後掉落的道具名一個一個飄起

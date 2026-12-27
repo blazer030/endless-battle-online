@@ -635,6 +635,9 @@
   --adventure-seal-empty-text: #a8906a;
   --adventure-seal-glow: #ffe6a0;
   --adventure-seal-glow-rgb: 255 190 70;
+  --adventure-seal-cooldown-rgb: 40 24 8;
+  --adventure-seal-cooldown-number: #fffdf6;
+  --adventure-seal-cooldown-edge: #2a1404;
   --adventure-tip-rgb: 40 28 14;
   --adventure-tip-text: #fbf3e2;
   --adventure-tip-shadow-rgb: 40 30 18;

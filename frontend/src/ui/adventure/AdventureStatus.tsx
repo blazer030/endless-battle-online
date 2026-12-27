@@ -2,7 +2,11 @@ import type { CSSProperties, ReactNode } from "react"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import type { StageState } from "../../game/stageModel"
-import { LevelGlowPulseMilliseconds, SkillSealGlowMilliseconds } from "../../motion/timings"
+import {
+  LevelGlowPulseMilliseconds,
+  SkillSealGlowMilliseconds,
+  SkillSealReadyMilliseconds,
+} from "../../motion/timings"
 import purse from "../../assets/town/purse.webp"
 import "./AdventureStatus.css"
 
@@ -64,6 +68,7 @@ export const AdventureStatus = ({ character, stage, loaded, levelGlowing, childr
       style={
         {
           "--adventure-seal-glow-duration": `${SkillSealGlowMilliseconds}ms`,
+          "--adventure-seal-ready-duration": `${SkillSealReadyMilliseconds}ms`,
           "--adventure-level-glow-duration": `${LevelGlowPulseMilliseconds}ms`,
         } as CSSProperties
       }
