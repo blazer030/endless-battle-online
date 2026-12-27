@@ -165,7 +165,7 @@ test("GameScreen_InnOpensTheInnScreen", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.getByRole("region", { name: "旅館" })).toBeInTheDocument()
+  expect(screen.getByText(/歡迎光臨暖爐亭/)).toBeInTheDocument()
   expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
 })
@@ -191,19 +191,20 @@ test("GameScreen_BackFromTheInnShowsTheMarketWithTheNewMoney", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  fireEvent.click(screen.getByRole("button", { name: /^學徒閣樓/ }))
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "入住" })).getByRole("button", { name: "入住" }),
-  )
+  click("客房")
+  fireEvent.click(screen.getByRole("button", { name: /學徒閣樓/ }))
+  fireEvent.click(screen.getByRole("button", { name: /^入住/ }))
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
+  click("繼續")
+  click("旅館")
   click("市集")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("region", { name: "旅館" })).not.toBeInTheDocument()
+  expect(screen.queryByText("瑪莎")).not.toBeInTheDocument()
   expect(segmentOf()).toBe("1")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("400")
 })
