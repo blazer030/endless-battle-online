@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
 import type { TalkCard } from "../../game/forgeTalk"
-import type { ForgeTag } from "../../game/forgeTags"
+import type { ItemTag } from "../../game/itemTags"
 import { ForgeToolNames } from "../../game/inventory"
 import { number, sans, serif } from "../kit/classes"
 import { PictureFrame } from "../kit/PictureFrame"
 import { Slider } from "../kit/Slider"
 import { Switch } from "../kit/Switch"
-import { ForgePicture } from "./ForgePicture"
-import { ForgeTags } from "./ForgeTags"
+import { SocketedItemPicture } from "../items/SocketedItemPicture"
+import { ItemTags } from "../items/ItemTags"
 
 type Props = {
   card: TalkCard
@@ -30,13 +30,13 @@ const Block = ({ children }: { children: ReactNode }) => (
   </div>
 )
 
-const TagBlock = ({ title, tags }: { title: string; tags: readonly ForgeTag[] }) => (
+const TagBlock = ({ title, tags }: { title: string; tags: readonly ItemTag[] }) => (
   <Block>
     <h4 className={`m-0 ${sans} text-[12px] leading-[1.6] font-medium text-secondary-200`}>
       {title}
     </h4>
     <span className="mt-[3px] mb-[2px] flex flex-wrap gap-[4px]">
-      <ForgeTags tags={tags} />
+      <ItemTags tags={tags} />
     </span>
   </Block>
 )
@@ -50,7 +50,7 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
         <div className="flex items-center gap-[10px]">
           <Hop key={hop} hop={hop}>
             <PictureFrame>
-              <ForgePicture {...heading} />
+              <SocketedItemPicture {...heading} />
             </PictureFrame>
           </Hop>
           <span className="min-w-0">
@@ -83,7 +83,7 @@ export const ForgeTalkCard = ({ card, hop, onSafeStoneChange, onCountChange }: P
         <div key={itemId} className="flex items-start gap-[10px] py-[4px]">
           <Hop key={hop} hop={hop}>
             <PictureFrame size="small">
-              <ForgePicture itemId={itemId} category={category} />
+              <SocketedItemPicture itemId={itemId} category={category} />
             </PictureFrame>
           </Hop>
           <span className="flex min-w-0 flex-1 flex-col">

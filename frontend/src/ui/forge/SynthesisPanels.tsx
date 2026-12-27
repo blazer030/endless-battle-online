@@ -16,8 +16,8 @@ import { RequirementTag } from "../kit/RequirementTag"
 import { SectionHeading } from "../kit/SectionHeading"
 import { StatusTag } from "../kit/StatusTag"
 import { Tabs } from "../kit/Tabs"
-import { ForgePicture } from "./ForgePicture"
-import { tagsOf } from "./tagsOf"
+import { SocketedItemPicture } from "../items/SocketedItemPicture"
+import { tagsOf } from "../items/tagsOf"
 
 type ListPanelProps = {
   // 讀取中是 null
@@ -79,7 +79,9 @@ const RecipeListRow = ({ recipe, data, onSelect }: RecipeListRowProps) => {
   const row = recipeRow(recipe, data)
   return (
     <ListRow
-      picture={<ForgePicture itemId={recipe.resultItemId} category={recipe.resultCategory} />}
+      picture={
+        <SocketedItemPicture itemId={recipe.resultItemId} category={recipe.resultCategory} />
+      }
       name={row.name}
       status={row.makeable === null ? undefined : <StatusTag>{row.makeable}</StatusTag>}
       side={row.side}
@@ -122,7 +124,9 @@ export const RecipePage = ({
       open={open}
       header={
         <PinnedRow
-          picture={<ForgePicture itemId={recipe.resultItemId} category={recipe.resultCategory} />}
+          picture={
+            <SocketedItemPicture itemId={recipe.resultItemId} category={recipe.resultCategory} />
+          }
           name={page.name}
           side={page.side}
           sideTone={page.low ? "bad" : "good"}
@@ -147,7 +151,7 @@ export const RecipePage = ({
         {page.materials.map(({ material, name, amount, short }, index) => (
           <li key={index}>
             <ListRow
-              picture={<ForgePicture itemId={material.itemId} category="Material" />}
+              picture={<SocketedItemPicture itemId={material.itemId} category="Material" />}
               name={name}
               side={amount}
               sideTone={short ? "bad" : "plain"}

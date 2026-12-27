@@ -1,4 +1,4 @@
-import type { ForgeTag } from "../../game/forgeTags"
+import type { ItemTag } from "../../game/itemTags"
 import { sans } from "../kit/classes"
 import { StatTag } from "../kit/StatTag"
 
@@ -8,7 +8,7 @@ const textLook = {
 }
 
 // 一排標籤：能力、只有字的、沒有底色的一句話
-export const ForgeTags = ({ tags }: { tags: readonly ForgeTag[] }) =>
+export const ItemTags = ({ tags }: { tags: readonly ItemTag[] }) =>
   tags.map((tag, index) =>
     tag.kind === "stat" ? (
       <StatTag key={index} name={tag.name} value={tag.value} negative={tag.negative} />

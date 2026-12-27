@@ -11,7 +11,7 @@ type Props = {
 }
 
 // 放進圖示框的道具圖
-export const ForgePicture = ({ itemId, category, stones = [] }: Props) => (
+export const SocketedItemPicture = ({ itemId, category, stones = [] }: Props) => (
   <>
     <ContentImage
       category="items"

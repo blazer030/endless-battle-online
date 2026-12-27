@@ -23,7 +23,7 @@ import {
   stoneSeries,
 } from "./forgeRules"
 import { makeableCount, resultTitle } from "./forgeSynthesis"
-import { bonusTags, noteTag, rangeTags, stoneTags, textTag, type ForgeTag } from "./forgeTags"
+import { bonusTags, noteTag, rangeTags, stoneTags, textTag, type ItemTag } from "./itemTags"
 import { formatNumber } from "./format"
 import {
   bagSlotsOf,
@@ -105,9 +105,9 @@ export type TalkCard = {
     readonly value: string
     readonly tone?: "good" | "bad"
   }[]
-  readonly sections?: readonly { readonly title: string; readonly tags: readonly ForgeTag[] }[]
+  readonly sections?: readonly { readonly title: string; readonly tags: readonly ItemTag[] }[]
   // 結果卡：下一次要用的，或不能再做的原因
-  readonly next?: readonly ForgeTag[]
+  readonly next?: readonly ItemTag[]
   readonly safeStone?: { readonly owned: number; readonly on: boolean }
   readonly count?: { readonly value: number; readonly maximum: number }
 }
@@ -155,7 +155,7 @@ const rateLine = (percent: number) =>
     value: `${percent}%`,
     tone: percent < LowRatePercent ? "bad" : "good",
   }) as const
-const rateTag = (percent: number): ForgeTag => ({
+const rateTag = (percent: number): ItemTag => ({
   kind: "stat",
   name: "成功率",
   value: `${percent}%`,
@@ -353,7 +353,7 @@ export const synthesisOutcome = (
 
 // 下一次要送出什麼、卡上怎麼寫，或不能再做的原因
 type NextAttempt =
-  { readonly step: ForgeStep; readonly tags: readonly ForgeTag[] } | { readonly reason: string }
+  { readonly step: ForgeStep; readonly tags: readonly ItemTag[] } | { readonly reason: string }
 
 const nextRefine = (outcome: OutcomeOf<"refine">, { inventory }: ForgeData): NextAttempt => {
   const item = findForgeItem(inventory, outcome.inventoryId)

@@ -10,7 +10,7 @@ import {
   stackRows,
   type EquipmentList,
 } from "./forgeRules"
-import { bonusTags, rangeTags, stoneTags, type ForgeTag } from "./forgeTags"
+import { bonusTags, rangeTags, stoneTags, type ItemTag } from "./itemTags"
 import {
   bagSlotsOf,
   ForgeTools,
@@ -26,7 +26,7 @@ export type EquipmentRow = {
   readonly title: string
   readonly status: "裝備中" | "失效" | null
   readonly side: string
-  readonly tags: readonly ForgeTag[]
+  readonly tags: readonly ItemTag[]
   readonly dimmed: boolean
   readonly unmet: boolean
 }
@@ -86,7 +86,7 @@ type StoneRow = {
   readonly itemId: string
   readonly name: string
   readonly side: string
-  readonly tags: readonly ForgeTag[]
+  readonly tags: readonly ItemTag[]
 }
 
 export const noStoneText = (level: number) => `背包裡沒有 Lv ${level} 精鍊石`
@@ -130,7 +130,7 @@ export type HoleRow = {
   readonly stoneId: string | null
   readonly name: string
   readonly side: "拆下" | "鑲嵌"
-  readonly tags: readonly ForgeTag[]
+  readonly tags: readonly ItemTag[]
 }
 
 export const socketPage = (

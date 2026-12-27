@@ -11,7 +11,7 @@ import {
 } from "../../game/forgeEquipment"
 import { forgeListName } from "../../game/forgePlaces"
 import { categoriesOf, holeStones, type EquipmentList } from "../../game/forgeRules"
-import { rangeTags } from "../../game/forgeTags"
+import { rangeTags } from "../../game/itemTags"
 import {
   categoryLabel,
   type InventoryItem,
@@ -24,11 +24,13 @@ import { Panel } from "../kit/Panel"
 import { SectionHeading } from "../kit/SectionHeading"
 import { StatusTag } from "../kit/StatusTag"
 import { Tabs } from "../kit/Tabs"
-import { ForgePicture } from "./ForgePicture"
-import { tagsOf } from "./tagsOf"
+import { SocketedItemPicture } from "../items/SocketedItemPicture"
+import { tagsOf } from "../items/tagsOf"
 
 const rowProps = ({ item, title, status, side, tags, dimmed, unmet }: EquipmentRow) => ({
-  picture: <ForgePicture itemId={item.itemId} category={item.category} stones={holeStones(item)} />,
+  picture: (
+    <SocketedItemPicture itemId={item.itemId} category={item.category} stones={holeStones(item)} />
+  ),
   name: title,
   status:
     status === null ? undefined : (
@@ -137,7 +139,7 @@ export const RefinePage = ({
         {page.stones.map((stone) => (
           <li key={stone.itemId}>
             <ListRow
-              picture={<ForgePicture itemId={stone.itemId} category="RefineStone" />}
+              picture={<SocketedItemPicture itemId={stone.itemId} category="RefineStone" />}
               name={stone.name}
               side={stone.side}
               tags={tagsOf(stone.tags)}
@@ -148,7 +150,7 @@ export const RefinePage = ({
         {page.catalogue.map((stone) => (
           <li key={stone.itemId}>
             <ListRow
-              picture={<ForgePicture itemId={stone.itemId} category="RefineStone" />}
+              picture={<SocketedItemPicture itemId={stone.itemId} category="RefineStone" />}
               name={stone.name}
               tags={tagsOf(rangeTags(stone.refineRanges))}
             >
@@ -219,7 +221,7 @@ export const HolePage = ({ item, inventory, open, hole, onSelectStone }: HolePag
         {page.stones.map((stone) => (
           <li key={stone.itemId}>
             <ListRow
-              picture={<ForgePicture itemId={stone.itemId} category="Stone" />}
+              picture={<SocketedItemPicture itemId={stone.itemId} category="Stone" />}
               name={stone.name}
               status={stone.duplicate ? <StatusTag kind="muted">已鑲嵌</StatusTag> : undefined}
               side={stone.side}

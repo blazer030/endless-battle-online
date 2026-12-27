@@ -8,7 +8,7 @@ import {
 } from "./inventory"
 
 // 列與資料卡上的小標籤
-export type ForgeTag =
+export type ItemTag =
   | {
       readonly kind: "stat"
       readonly name: string
@@ -18,10 +18,10 @@ export type ForgeTag =
   // note 是沒有底色的一句話，例如不能再做的原因
   | { readonly kind: "text" | "note"; readonly text: string }
 
-export const textTag = (text: string): ForgeTag => ({ kind: "text", text })
-export const noteTag = (text: string): ForgeTag => ({ kind: "note", text })
+export const textTag = (text: string): ItemTag => ({ kind: "text", text })
+export const noteTag = (text: string): ItemTag => ({ kind: "note", text })
 
-export const bonusTags = (bonus: StatBonus): ForgeTag[] =>
+export const bonusTags = (bonus: StatBonus): ItemTag[] =>
   bonusLabels
     .filter(({ key }) => bonus[key] !== 0)
     .map(({ key, label }) => ({
@@ -31,7 +31,7 @@ export const bonusTags = (bonus: StatBonus): ForgeTag[] =>
       negative: bonus[key] < 0,
     }))
 
-const rangeTag = (name: string, minimum: number, maximum: number): ForgeTag => ({
+const rangeTag = (name: string, minimum: number, maximum: number): ItemTag => ({
   kind: "stat",
   name,
   value:
@@ -42,13 +42,13 @@ const rangeTag = (name: string, minimum: number, maximum: number): ForgeTag => (
 })
 
 // 精鍊石可能帶的能力範圍，照給的順序
-export const rangeTags = (ranges: readonly RefineRange[]): ForgeTag[] =>
+export const rangeTags = (ranges: readonly RefineRange[]): ItemTag[] =>
   ranges.map(({ stat, minimum, maximum }) =>
     rangeTag(bonusLabels.find(({ key }) => key === stat)?.label ?? stat, minimum, maximum),
   )
 
 // 魔石鑲上去的效果；隨機的寫範圍
-export const stoneTags = (stone: ItemStone | null): ForgeTag[] => {
+export const stoneTags = (stone: ItemStone | null): ItemTag[] => {
   if (stone === null) return []
   const { random, fixed, minimum, maximum } = stone
   if (!random || minimum === null || maximum === null) return bonusTags(fixed)

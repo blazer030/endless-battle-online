@@ -11,7 +11,7 @@ import {
   type RecipeBookmarkId,
 } from "./forgeRecipeRules"
 import { LowRatePercent, stoneSeries } from "./forgeRules"
-import { bonusTags, rangeTags, stoneTags, textTag, type ForgeTag } from "./forgeTags"
+import { bonusTags, rangeTags, stoneTags, textTag, type ItemTag } from "./itemTags"
 import { formatNumber } from "./format"
 import { isEquipment, requirementStats } from "./inventory"
 import { statLabel } from "./stats"
@@ -39,7 +39,7 @@ export const lowestMakeableLevel = (data: ForgeData) =>
 export const resultTitle = ({ resultName, resultQuantity }: RecipeVo) =>
   resultQuantity > 1 ? `${resultName} ×${resultQuantity}` : resultName
 
-const statTags = ({ resultCategory, result }: RecipeVo): ForgeTag[] => {
+const statTags = ({ resultCategory, result }: RecipeVo): ItemTag[] => {
   if (isEquipment(resultCategory)) return bonusTags(result.bonus)
   if (result.refine !== null) return rangeTags(result.refine.refineRanges)
   return stoneTags(result.stone)
@@ -72,7 +72,7 @@ export type RecipeRow = {
   readonly name: string
   readonly side: string
   readonly low: boolean
-  readonly tags: readonly ForgeTag[]
+  readonly tags: readonly ItemTag[]
   readonly materials: readonly MaterialRow[]
   readonly makeable: string | null
   readonly lockText: string | null
