@@ -17,6 +17,8 @@ type Option = {
   kind?: ButtonKind
   amount?: number
   disabled?: boolean
+  // 跟相鄰的另一個有標的排成一列，各佔一半
+  sharesRow?: boolean
   onSelect: () => void
 }
 
@@ -63,6 +65,21 @@ const ResultIcon = ({ kind }: { kind: ResultKind }) => (
     />
   </svg>
 )
+
+const OptionButton = ({ label, kind = "secondary", amount, disabled, onSelect }: Option) => (
+  <Button kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
+    {label}
+  </Button>
+)
+
+// 相鄰兩個有標並排的一列，其他一個一列
+const rowsOf = (options: readonly Option[]) =>
+  options.reduce<Option[][]>((rows, option) => {
+    const last = rows.at(-1)
+    if (option.sharesRow && last?.length === 1 && last[0].sharesRow) last.push(option)
+    else rows.push([option])
+    return rows
+  }, [])
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
@@ -122,11 +139,18 @@ export const DialogueBox = ({
             {card}
           </div>
         )}
-        {options?.map(({ label, kind = "secondary", amount, disabled, onSelect }) => (
-          <Button key={label} kind={kind} amount={amount} disabled={disabled} onClick={onSelect}>
-            {label}
-          </Button>
-        ))}
+        {options &&
+          rowsOf(options).map((row) =>
+            row.length === 1 ? (
+              <OptionButton key={row[0].label} {...row[0]} />
+            ) : (
+              <div key={row[0].label} className="grid grid-cols-2 gap-[10px]" data-option-pair>
+                {row.map((option) => (
+                  <OptionButton key={option.label} {...option} />
+                ))}
+              </div>
+            ),
+          )}
       </div>
       <div
         className={`absolute inset-x-[8px] bottom-[8px] ${moving} motion-safe:group-data-closed/talk:translate-y-[18px] motion-safe:starting:translate-y-[18px]`}

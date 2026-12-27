@@ -33,6 +33,22 @@ export const Choosing = story("選項", {
     { label: "合成", disabled: true, onSelect },
   ],
 })
+export const SharedRow = story("並排的選項", {
+  name: "收尾者",
+  line: "我要換上這件嗎？",
+  card: "鐵劍 +3",
+  options: [
+    { label: "裝備", kind: "primary", onSelect },
+    { label: "賣出", sharesRow: true, onSelect },
+    { label: "取消", sharesRow: true, onSelect },
+  ],
+})
+export const LoneSharedOption = story("並排的只有一個", {
+  name: "收尾者",
+  line: "拿去勳章所，\n我能換些好東西。",
+  card: "大陸勳章",
+  options: [{ label: "取消", sharesRow: true, onSelect }],
+})
 export const Confirming = story("確認（主題）", {
   name: "瑪莎",
   subject: { name: "學徒閣樓", note: "經驗 ×1.10・8 小時" },

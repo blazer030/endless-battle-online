@@ -175,3 +175,49 @@ test("DialogueBox_WithASubject_NamesItAboveTheLine", () => {
 
   expect(screen.getByRole("status").textContent).toBe(line)
 })
+
+// 同一列的選項：放在同一個外框裡的按鈕
+const optionRows = () => {
+  const rows = new Map<Element | null, (string | null)[]>()
+  for (const button of screen.getAllByRole("button")) {
+    const shared = button.closest("[data-option-pair]") ?? button
+    rows.set(shared, [...(rows.get(shared) ?? []), button.textContent])
+  }
+  return [...rows.values()]
+}
+
+test("DialogueBox_WithTwoMarkedOptions_LaysThemInOneRow", async () => {
+  const equip = vi.fn()
+  const sell = vi.fn()
+  const cancel = vi.fn()
+  render(
+    <DialogueBox
+      name="收尾者"
+      line="我要換上這件嗎？"
+      options={[
+        { label: "裝備", kind: "primary", onSelect: equip },
+        { label: "賣出", sharesRow: true, onSelect: sell },
+        { label: "取消", sharesRow: true, onSelect: cancel },
+      ]}
+    />,
+  )
+
+  expect(optionRows()).toEqual([["裝備"], ["賣出", "取消"]])
+  await userEvent.click(screen.getByRole("button", { name: "取消" }))
+  expect(cancel).toHaveBeenCalledTimes(1)
+  expect(equip).not.toHaveBeenCalled()
+  expect(sell).not.toHaveBeenCalled()
+})
+
+test("DialogueBox_WithALoneMarkedOption_GivesItAWholeRow", () => {
+  render(
+    <DialogueBox
+      name="收尾者"
+      line="拿去勳章所，"
+      options={[{ label: "取消", sharesRow: true, onSelect: vi.fn() }]}
+    />,
+  )
+
+  expect(optionRows()).toEqual([["取消"]])
+  expect(document.querySelector("[data-option-pair]")).toBeNull()
+})
