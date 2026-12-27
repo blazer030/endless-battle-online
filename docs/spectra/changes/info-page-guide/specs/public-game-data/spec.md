@@ -22,7 +22,7 @@
 
 #### Scenario: Inn rooms carry the price per level
 
-- **GIVEN** an inn whose stay lasts 28800 seconds and whose price per level is 100, with a room 學徒閣樓 of kind experience, multiplier 1.1 and price rate 1 and a room 鬥士通鋪 of kind attack, multiplier 1.05 and price rate 0.5
+- **GIVEN** an inn whose stay lasts 28800 seconds and whose price per level is 50, with a room 學徒閣樓 of kind experience, multiplier 1.1 and price rate 2 and a room 鬥士通鋪 of kind attack, multiplier 1.05 and price rate 1
 - **WHEN** a client requests `GET /api/public/info/guide`
 - **THEN** `inn.seconds` is 28800 and the rooms carry `pricePerLevel` 100 and 50 in that order
 
