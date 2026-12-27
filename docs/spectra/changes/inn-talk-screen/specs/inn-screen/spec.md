@@ -32,6 +32,8 @@ The rooms panel SHALL be titled `客房` with `一次 <stay length>` at the righ
 
 Below it the panel SHALL list every room of the inn in the inn's order, one row per room: the room background from the content image `room-backgrounds/<room id>` (the category's placeholder when missing) filling the row, and at the right the room name, the effect and the price with thousands separators. The row of the room whose stay is in effect SHALL carry the tag `入住中` before the name. The price of a room that costs more than the character's money SHALL be drawn in the error colour; the row SHALL stay pressable. Rows SHALL NOT show room badges.
 
+Room prices and the rest fee follow the character's level. When an action in the inn answers with a character whose level differs from the one the listing was loaded for, the inn SHALL request the listing again without the waiting ink dots and SHALL show the new prices, stay length and rest fee when it arrives; when that request fails, what is shown SHALL stay as it was and no failure SHALL be spoken.
+
 #### Scenario: Stay line for an active stay
 
 - **WHEN** a stay in `fighters-bunk` (物理傷害 ×1.05) has 1 hour 42 minutes left and the rooms panel is shown
@@ -60,6 +62,11 @@ Below it the panel SHALL list every room of the inn in the inn's order, one row 
 | 27000 | `7 小時 30 分` |
 | 2700 | `45 分` |
 | 86400 | `24 小時` |
+
+#### Scenario: Prices follow a level gained in the inn
+
+- **WHEN** the listing shows `鬥士通鋪` at 700, saving the thresholds answers with the character at a higher level, and the listing requested again gives 950
+- **THEN** the row of `鬥士通鋪` shows `950`
 
 #### Scenario: A room the character cannot afford
 
@@ -141,7 +148,7 @@ After a success the money SHALL show the amount the booking answered, the stay l
 
 The automatic rest panel SHALL be titled `自動住宿` and SHALL show one row for HP and one for SP: the tag `HP` or `SP`, the word `低於`, a slider from 0 to 100 in steps of 5 with − and ＋ beside it, and the value as `N%`. At the left end the value SHALL read `略過`, the slider SHALL be drawn in its off look and − SHALL be disabled; ＋ SHALL be disabled at 100. A saved threshold of −1 and a saved threshold of 0 SHALL both be shown at the left end as `略過`. A saved threshold that is not a multiple of 5 SHALL be shown as it is until the player changes it; − and ＋ SHALL then move it to the neighbouring multiple of 5.
 
-Changing a value SHALL NOT send a request. Below the rows the panel SHALL show the button `確認`: it SHALL be disabled while both values equal the saved ones, where the left end equals a saved −1 and a saved 0 alike. Pressing `確認` SHALL send one settings update with both thresholds, sending −1 for a value at the left end, using the shared action waiting. Leaving the panel without pressing `確認` SHALL discard the changes: the panel opened again SHALL show the saved values.
+Changing a value SHALL NOT send a request. Below the rows the panel SHALL show the button `確認`: it SHALL be disabled while both values equal the saved ones, where the left end equals a saved −1 and a saved 0 alike. Pressing `確認` SHALL send one settings update with both thresholds, sending −1 for a value at the left end, using the shared action waiting. While the update is waiting for its answer the thresholds SHALL NOT change, by pointer or by keyboard. Leaving the panel without pressing `確認` SHALL discard the changes: the panel opened again SHALL show the saved values.
 
 The outcome of saving SHALL be a talk step with a result line and no options; pressing the dialogue box or the background SHALL close it and show the automatic rest panel:
 
@@ -190,6 +197,11 @@ The outcome of saving SHALL be a talk step with a result line and no options; pr
 
 - **WHEN** the saved HP threshold is 15, the player sets it to 20, presses `確認` and saving fails
 - **THEN** the dialogue box shows the failure `沒有存成功` and `剛剛那個沒記下來，／再試一次好嗎？`, and after pressing the dialogue box HP still reads `20%` and `確認` is enabled
+
+#### Scenario: No edits while saving
+
+- **WHEN** the player presses `確認` with HP at 30, and before the answer arrives presses the right arrow key on the HP slider
+- **THEN** HP still reads `30%`, and after the save succeeds the panel shows HP `30%` with `確認` disabled
 
 #### Scenario: Leaving without confirming
 
