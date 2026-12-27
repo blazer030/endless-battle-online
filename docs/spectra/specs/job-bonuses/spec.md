@@ -876,11 +876,11 @@ The `Percent` values that apply to one target SHALL be summed with their decimal
 ---
 ### Requirement: Damage over time bonuses strengthen the character's own damage over time
 
-The sum of the `Percent` values of the `DamageOverTime` entries among a character's current job bonuses and reached level bonuses SHALL be added to the percent sum of the character's `DamageOverTimeBoost` skill effects in force (see "Strengthening damage over time" in the `skill-effects` capability), and SHALL be applied wherever that sum is applied: every tick of damage over time dealt by the character's own skills is multiplied by 1 + (the combined sum ÷ 100) before the resistance rate and rounding. The bonus SHALL NOT change the damage over time dealt by the skills of the character's pet or mercenary, and SHALL NOT appear in the stat breakdown.
+The sum of the `Percent` values of the `DamageOverTime` entries among a character's current job bonuses and reached level bonuses SHALL be added to the percent sum of the character's `DamageOverTimeBoost` skill effects in force (see "Strengthening damage over time" in the `skill-effects` capability), and SHALL be applied wherever that sum is applied: every tick of damage over time dealt by the character's own skills is multiplied by 1 + (the combined sum ÷ 100) before rounding. The bonus SHALL NOT change the damage over time dealt by the skills of the character's pet or mercenary, and SHALL NOT appear in the stat breakdown.
 
 #### Scenario: A level bonus alone
 
-- **GIVEN** a character whose reached level bonuses are `DamageOverTime` `Percent` 2 and `DamageOverTime` `Percent` 4, with no `DamageOverTimeBoost` in force, whose skill deals a damage over time tick of 100 against an opponent that does not resist it
+- **GIVEN** a character whose reached level bonuses are `DamageOverTime` `Percent` 2 and `DamageOverTime` `Percent` 4, with no `DamageOverTimeBoost` in force, whose skill deals a damage over time tick of 100
 - **WHEN** the tick is dealt
 - **THEN** the opponent loses 106 HP
 
@@ -895,3 +895,104 @@ The sum of the `Percent` values of the `DamageOverTime` entries among a characte
 - **GIVEN** a character with reached level bonuses `DamageOverTime` `Percent` 6 whose pet's skill deals a damage over time tick of 100
 - **WHEN** the pet's tick is dealt
 - **THEN** the opponent loses 100 HP
+
+<!-- @trace
+source: status-ailments-apply-once
+updated: 2026-12-27
+code:
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/ui/info/SectionList.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/info/GuideBlocks.tsx
+  - frontend/src/ui/info/InfoPage.tsx
+  - frontend/src/game/infoPath.ts
+  - frontend/src/game/infoMonsterPage.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/info/SectionStatus.tsx
+  - frontend/src/ui/info/JobDetail.tsx
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/info/SegmentedSwitch.tsx
+  - frontend/src/ui/info/ItemSection.tsx
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Tests/Support/CombatantStates.cs
+  - frontend/src/ui/info/InfoHeader.tsx
+  - frontend/src/ui/info/SkillEntry.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/info/classes.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - scripts/smoke-compose.sh
+  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetAlwaysActsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleEventTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CleanseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StunnedCombatantTests.cs
+  - frontend/src/ui/info/DetailWindow.tsx
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/info/DetailRow.tsx
+  - frontend/src/api/infoGuideData.ts
+  - frontend/src/ui/info/GuideSection.tsx
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/PetEffectOwnershipTests.cs
+  - frontend/src/ui/info/InfoWindow.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/AllyCleanseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RescueTests.cs
+  - frontend/src/ui/info/UnderlineTabs.tsx
+  - frontend/src/game/infoGuide.ts
+  - frontend/src/ui/info/FilterPanel.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - frontend/src/ui/info/ItemDetail.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - frontend/src/game/infoItemPage.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/AlwaysOnRestoreOverTimeTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/MonsterEffectTargetTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/PetFallClearsEffectsTests.cs
+  - frontend/src/ui/info/useInfoRoute.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
+  - frontend/src/ui/info/ItemTags.tsx
+  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpeningRoundsTests.cs
+  - frontend/src/ui/info/MonsterSection.tsx
+  - backend/balance-baseline/report.json
+  - frontend/src/ui/info/StarSwitch.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Support/SkillCasters.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Application/World/InfoGuideService.cs
+  - frontend/nginx.conf
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+tests:
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/infoGuidePage.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/api/infoGuideData.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoPath.test.ts
+  - frontend/src/ui/info/GuideSection.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/info/InfoPage.test.tsx
+  - frontend/src/api/infoItemData.test.ts
+-->
