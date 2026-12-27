@@ -35,7 +35,7 @@ const petEnter: BattleEvent = {
   maxHealthPoints: 228,
 }
 const petDefeat: BattleEvent = { type: "petDefeat", atSeconds: 1, petName: "小白" }
-const round: BattleEvent = { type: "round", atSeconds: 1, round: 2 }
+const round: BattleEvent = { type: "round", atSeconds: 1, round: 2, skillCooldowns: [] }
 const petStrike = attack({ attacker: "Pet", target: "Monster" })
 const guard = (overrides = {}) => attack({ attacker: "Monster", target: "Pet", ...overrides })
 const onPet = (overrides = {}) =>

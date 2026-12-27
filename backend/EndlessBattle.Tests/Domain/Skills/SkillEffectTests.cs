@@ -197,7 +197,8 @@ public class SkillEffectTests
         var active = Skill(SkillType.Active, AttackLevel(1, 5));
         var passive = Skill(SkillType.Passive, AttackLevel(1, 5));
 
-        Assert.Equal(BattleWith(active, level: 1, slot: 1), BattleWith(passive, level: 1, slot: 4));
+        // 事件寫的欄位本來就不同，比較時換成同一欄
+        Assert.Equal(BattleWith(active, level: 1, slot: 1), BattleWith(passive, level: 1, slot: 4).Replace("\"Slot\":4", "\"Slot\":1", StringComparison.Ordinal));
         Assert.Contains("\"ManaPointsAfter\":95", BattleWith(passive, level: 1, slot: 4));
     }
 

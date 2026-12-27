@@ -37,7 +37,18 @@ export type EncounterEvent = EventBase<"encounter"> & {
   readonly petElement: number | null
 }
 
-export type RoundEvent = EventBase<"round"> & { readonly round: number }
+// skillCooldowns 是主角這一回合因為冷卻不能發動的技能，照欄位順序
+export type RoundEvent = EventBase<"round"> & {
+  readonly round: number
+  readonly skillCooldowns: readonly SkillCooldown[]
+}
+
+// remainingRounds 含這一回合；totalRounds 是那一級的冷卻
+export type SkillCooldown = {
+  readonly slot: number
+  readonly remainingRounds: number
+  readonly totalRounds: number
+}
 
 // 一次出手的一份：kind 是判定的那一面（命中、暴擊照它），damageType 是造成的類型；
 // 未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半
@@ -112,6 +123,9 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly critical: boolean
   // 疊層持續傷害的這一跳是當下的層數，其他事件 null
   readonly layers: number | null
+  // 主角新發動的技能所在的欄位與那一級的冷卻（沒有冷卻是 0），其他事件 null
+  readonly slot: number | null
+  readonly cooldownRounds: number | null
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量

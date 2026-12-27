@@ -98,6 +98,8 @@ const skill = (overrides: Partial<SkillEvent>) =>
     silenceRounds: 0,
     critical: false,
     layers: null,
+    slot: null,
+    cooldownRounds: null,
     ...overrides,
   })
 
@@ -113,7 +115,7 @@ type Line = [string, LogLineKind]
 
 const cases: [string, PlaybackItem, Line[]][] = [
   ["encounter", encounter(), [["遭遇 史萊姆！", "normal"]]],
-  ["round", event({ type: "round", round: 3 }), []],
+  ["round", event({ type: "round", round: 3, skillCooldowns: [] }), []],
   ["player physical hit", attack({}), [["你攻擊史萊姆，造成 1,234 點傷害。", "normal"]]],
   [
     "player magic hit",
@@ -1326,7 +1328,7 @@ test("describePlaybackItem_WritesTheAmplifiedLineAfterTheCast", () => {
 // 規格 adventure-screen「The delayed hit is written as a hit」：回合事件之後先寫落下，再照普通攻擊的句子寫那一下
 test("describePlaybackItem_WritesTheDelayedLineBeforeItsHit", () => {
   const items = [
-    event({ type: "round", round: 3 }),
+    event({ type: "round", round: 3, skillCooldowns: [] }),
     skill({ skillName: "隕星", triggered: true, triggerKind: "Delayed" }),
     attack({ kind: "Magic", damage: 400 }),
   ]

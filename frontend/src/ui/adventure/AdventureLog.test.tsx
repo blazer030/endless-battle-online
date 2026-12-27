@@ -193,9 +193,9 @@ describe("AdventureLog", () => {
   it("AdventureLog_StartsLinesWithoutARoundNumber", () => {
     render(<Harness />)
     const played: Exclude<BattleEvent, LevelUpEvent>[] = [
-      { type: "round", atSeconds: 0, round: 1 },
+      { type: "round", atSeconds: 0, round: 1, skillCooldowns: [] },
       attack({ damage: 74 }),
-      { type: "round", atSeconds: 0.8, round: 2 },
+      { type: "round", atSeconds: 0.8, round: 2, skillCooldowns: [] },
       attack({ damage: 74 }),
     ]
 

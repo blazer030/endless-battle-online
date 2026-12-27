@@ -273,6 +273,8 @@ const castOf = (
   silenceRounds: 0,
   critical: false,
   layers: null,
+  slot: null,
+  cooldownRounds: null,
   ...overrides,
 })
 

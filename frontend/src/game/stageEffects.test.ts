@@ -21,7 +21,7 @@ const table: SkillEffectTable = {
   castingPoints: {},
 }
 
-const round: BattleEvent = { type: "round", atSeconds: 0, round: 1 }
+const round: BattleEvent = { type: "round", atSeconds: 0, round: 1, skillCooldowns: [] }
 const cast = (caster: CombatSide, skillId: string, role: "Attack" | "Support" = "Attack") =>
   heroSkill({ caster, skillId, role })
 const encounter = encounterEvent({ monsterElement: 5 })

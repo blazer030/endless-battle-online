@@ -265,7 +265,7 @@ describe("BattlePlayback", () => {
     playback.enqueue(
       response([
         met,
-        { type: "round", atSeconds: 0.5, round: 1 },
+        { type: "round", atSeconds: 0.5, round: 1, skillCooldowns: [] },
         {
           type: "petEnter",
           atSeconds: 1,
@@ -275,9 +275,9 @@ describe("BattlePlayback", () => {
         },
         hit,
         { type: "petIdle", atSeconds: 2.5, petName: "小白", stunned: false },
-        { type: "round", atSeconds: 3, round: 2 },
+        { type: "round", atSeconds: 3, round: 2, skillCooldowns: [] },
         { type: "petDefeat", atSeconds: 4, petName: "小白" },
-        { type: "round", atSeconds: 5, round: 3 },
+        { type: "round", atSeconds: 5, round: 3, skillCooldowns: [] },
       ]),
       0,
     )
@@ -338,6 +338,8 @@ describe("BattlePlayback", () => {
     silenceRounds: 0,
     critical: false,
     layers: null,
+    slot: null,
+    cooldownRounds: null,
   })
 
   const logOf = (items: PlaybackItem[]) =>
@@ -348,7 +350,7 @@ describe("BattlePlayback", () => {
   // 規格 adventure-screen「A lasting restore that takes no time」：回合事件與回復同一個時間，回復寫在回合之後；下一個事件照自己的時間放出
   it("takeDue_ALastingRestoreAtTheRoundTimeDoesNotHoldBackTheNextEvent", () => {
     const playback = new BattlePlayback(startCharacter)
-    const round: BattleEvent = { type: "round", atSeconds: 1, round: 2 }
+    const round: BattleEvent = { type: "round", atSeconds: 1, round: 2, skillCooldowns: [] }
     const restore = lastingSkill(1, "Player", { manaPointsGain: 10 })
     const next = encounter(1.5)
     playback.enqueue(response([round, restore, next]), 1000)
@@ -411,7 +413,7 @@ describe("BattlePlayback", () => {
   // 規格 adventure-screen「The delayed hit is written as a hit」：回合事件之後、行動之前的落下與那一下照順序播放、不出錯
   it("takeDue_ADelayedHitRightAfterTheRoundEventPlaysInOrder", () => {
     const playback = new BattlePlayback(startCharacter)
-    const round: BattleEvent = { type: "round", atSeconds: 1, round: 3 }
+    const round: BattleEvent = { type: "round", atSeconds: 1, round: 3, skillCooldowns: [] }
     const delayed: BattleEvent = {
       ...(lastingSkill(1.5, "Player", {}) as SkillEvent),
       skillId: "skill-743",

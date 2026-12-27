@@ -33,7 +33,19 @@ public sealed record EncounterEvent(
     public bool? PetOnField { get; init; }
 }
 
-public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSeconds);
+public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSeconds)
+{
+    // 主角這一回合因為冷卻不能發動的技能，照欄位順序（規格 battle-turn-flow「Battle events report the player's skill cooldowns」）
+    public IReadOnlyList<SkillCooldown> SkillCooldowns { get; init; } = [];
+
+    // 冷卻逐一比對，不比清單的參照
+    public bool Equals(RoundEvent? other) => other is not null && base.Equals(other) && Round == other.Round && SkillCooldowns.SequenceEqual(other.SkillCooldowns);
+
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Round, SkillCooldowns.Count);
+}
+
+// RemainingRounds 從這一回合算起（含這一回合）還有幾回合不能用；TotalRounds 是那一級的冷卻
+public sealed record SkillCooldown(int Slot, int RemainingRounds, int TotalRounds);
 
 // Parts 是這一下的各份（一份或兩份）；Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；
 // Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
@@ -96,6 +108,11 @@ public sealed record SkillEvent(
 
     // 持續傷害的這一跳有沒有暴擊（規格 skill-effects「Strengthening damage over time」）
     public bool Critical { get; init; }
+
+    // 主角新發動的技能所在的欄位與那一級的冷卻（沒有冷卻是 0）；持續結算、觸發的，以及寵物與怪物的都是 null
+    public int? Slot { get; init; }
+
+    public int? CooldownRounds { get; init; }
 }
 
 // 寵物這回合登場（登場的擲骰擲中）

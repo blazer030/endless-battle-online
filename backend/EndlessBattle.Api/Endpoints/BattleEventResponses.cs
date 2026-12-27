@@ -45,7 +45,10 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.PetOnField,
             encounter.MonsterElement,
             encounter.PetElement),
-        RoundEvent round => new RoundEventResponse(round.AtSeconds, round.Round),
+        RoundEvent round => new RoundEventResponse(
+            round.AtSeconds,
+            round.Round,
+            round.SkillCooldowns.Select(cooldown => new SkillCooldownResponse(cooldown.Slot, cooldown.RemainingRounds, cooldown.TotalRounds)).ToList()),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
@@ -80,7 +83,9 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.Opponent,
             skill.SilenceRounds,
             skill.Critical,
-            skill.Layers),
+            skill.Layers,
+            skill.Slot,
+            skill.CooldownRounds),
         PetEnterEvent enter => new PetEnterEventResponse(enter.AtSeconds, enter.PetName, enter.HealthPoints, enter.MaxHealthPoints),
         PetIdleEvent idle => new PetIdleEventResponse(idle.AtSeconds, idle.PetName, idle.Stunned),
         PetDefeatEvent defeat => new PetDefeatEventResponse(defeat.AtSeconds, defeat.PetName),
@@ -146,7 +151,11 @@ public sealed record EncounterEventResponse(
     int MonsterElement,
     int? PetElement) : BattleEventResponse(AtSeconds);
 
-public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
+// SkillCooldowns 是主角這一回合因為冷卻不能發動的技能，照欄位順序；沒有時是空清單
+public sealed record RoundEventResponse(double AtSeconds, int Round, IReadOnlyList<SkillCooldownResponse> SkillCooldowns) : BattleEventResponse(AtSeconds);
+
+// RemainingRounds 含這一回合；TotalRounds 是那一級的冷卻
+public sealed record SkillCooldownResponse(int Slot, int RemainingRounds, int TotalRounds);
 
 // Parts 是這一下的各份（一份或兩份），Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
 // TargetHealthPointsAfter 是被打的一方（Target）的 HP；TargetManaPointsLoss 是它這一下改扣的 SP（Damage 與 Parts 是扣 HP 的那一份），沒有時 0
@@ -198,7 +207,10 @@ public sealed record SkillEventResponse(
     // 持續傷害的這一跳有沒有暴擊；其他事件 false
     bool Critical,
     // 疊層持續傷害的這一跳是當下的層數；其他事件 null
-    int? Layers) : BattleEventResponse(AtSeconds);
+    int? Layers,
+    // 主角新發動的技能所在的欄位與那一級的冷卻（沒有冷卻是 0）；其他事件 null
+    int? Slot,
+    int? CooldownRounds) : BattleEventResponse(AtSeconds);
 
 // 寵物登場（登場的擲骰擲中）
 public sealed record PetEnterEventResponse(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEventResponse(AtSeconds);

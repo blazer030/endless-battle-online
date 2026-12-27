@@ -88,7 +88,9 @@ public static class WogBattle
 
         for (var round = 1; round <= MaxRounds; round++)
         {
-            Record(new RoundEvent(clock, round));
+            // 先照接下來的倒數寫；倒數之前的結算可能改變冷卻，倒數完再換成當時的
+            var roundStart = events.Count;
+            Record(new RoundEvent(clock, round) { SkillCooldowns = playerFighter.Caster.CooldownsAfter(countdowns: 1) });
             AimAt(playerFighter);
 
             // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
@@ -110,6 +112,7 @@ public static class WogBattle
             }
 
             playerFighter.Caster.ExpireAtRoundStart();
+            events[roundStart] = (RoundEvent)events[roundStart] with { SkillCooldowns = playerFighter.Caster.CooldownsAfter(countdowns: 0) };
             petFighter?.Caster.ExpireAtRoundStart();
             monsterFighter.Caster.ExpireAtRoundStart();
             DrinkPotion();
@@ -1064,7 +1067,13 @@ public static class WogBattle
                 var applied = Apply(caster, settled);
                 var opponent = OpponentOf(caster);
                 var at = atSeconds ?? Act();
-                Record(SkillEventOf(applied, caster.Side, opponent, at) with { Triggered = atSeconds is not null });
+                var activated = caster == playerFighter && atSeconds is null;
+                Record(SkillEventOf(applied, caster.Side, opponent, at) with
+                {
+                    Triggered = atSeconds is not null,
+                    Slot = activated ? applied.Equipped.Slot : null,
+                    CooldownRounds = activated ? applied.Equipped.Skill.LevelAt(applied.Equipped.Level).Cooldown : null,
+                });
                 RestorePet(caster, applied, at);
                 BringPet(caster, applied, at);
                 RecordAmplified(caster, settled, at);

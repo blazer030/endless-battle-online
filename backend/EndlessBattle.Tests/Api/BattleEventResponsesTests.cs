@@ -126,6 +126,29 @@ public sealed class BattleEventResponsesTests
         Assert.Equal((false, JsonValueKind.Null), (cast.GetProperty("critical").GetBoolean(), cast.GetProperty("layers").ValueKind));
     }
 
+    // 規格 battle-turn-flow「Battle events report the player's skill cooldowns」
+    [Fact]
+    public void RoundEvent_CarriesTheSkillCooldowns()
+    {
+        var round = Serialize(new RoundEvent(2.5, 3) { SkillCooldowns = [new SkillCooldown(1, 2, 3), new SkillCooldown(3, 4, 5)] });
+
+        Assert.Equal(
+            """[{"slot":1,"remainingRounds":2,"totalRounds":3},{"slot":3,"remainingRounds":4,"totalRounds":5}]""",
+            round.GetProperty("skillCooldowns").GetRawText());
+        Assert.Equal("[]", Serialize(new RoundEvent(1, 1)).GetProperty("skillCooldowns").GetRawText());
+    }
+
+    [Fact]
+    public void SkillEvent_CarriesTheSlotAndCooldownOfANewActivation()
+    {
+        var cast = new SkillEvent(0, CombatSide.Player, "burst", "爆氣", SkillRole.Support, Level: 1, ManaPointsAfter: 10, Heal: 0);
+        var activated = Serialize(cast with { Slot = 2, CooldownRounds = 3 });
+        var plain = Serialize(cast);
+
+        Assert.Equal((2, 3), (activated.GetProperty("slot").GetInt32(), activated.GetProperty("cooldownRounds").GetInt32()));
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (plain.GetProperty("slot").ValueKind, plain.GetProperty("cooldownRounds").ValueKind));
+    }
+
     // 規格 skill-strikes：遊戲 API 的技能事件帶 triggered，觸發的事件是 true、其他是 false
     [Theory]
     [InlineData(true)]

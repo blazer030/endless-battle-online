@@ -11,6 +11,7 @@ import {
   type LevelUpReport,
   type MercenaryReport,
   type OfflineReport,
+  type SkillCooldown,
   type WaitEvent,
 } from "../game/battleEvents"
 import type { ActiveMission } from "../game/missions"
@@ -64,6 +65,16 @@ const toStrikePart = (value: unknown, path: string) => {
   }
 }
 
+const toSkillCooldown = (value: unknown, path: string): SkillCooldown => {
+  const dto = parseObject(value, path)
+  return {
+    slot: parseNumber(dto.slot, `${path}.slot`),
+    remainingRounds: parseNumber(dto.remainingRounds, `${path}.remainingRounds`),
+    totalRounds: parseNumber(dto.totalRounds, `${path}.totalRounds`),
+  }
+}
+
+// 冷卻的欄位（回合事件的 skillCooldowns、技能事件的 slot 與 cooldownRounds）可以沒有，當作沒有冷卻
 const toEvent = (value: unknown, path: string): BattleEvent => {
   const dto = parseObject(value, path)
   const text = (key: string) => parseString(dto[key], `${path}.${key}`)
@@ -99,7 +110,16 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         petElement: parseNullableNumber(dto.petElement, `${path}.petElement`),
       }
     case "round":
-      return { type, atSeconds, round: number("round") }
+      return {
+        type,
+        atSeconds,
+        round: number("round"),
+        skillCooldowns: parseArray(
+          dto.skillCooldowns ?? [],
+          `${path}.skillCooldowns`,
+          toSkillCooldown,
+        ),
+      }
     case "attack":
       return {
         type,
@@ -146,6 +166,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         silenceRounds: number("silenceRounds"),
         critical: flag("critical"),
         layers: parseNullableNumber(dto.layers, `${path}.layers`),
+        slot: parseNullableNumber(dto.slot ?? null, `${path}.slot`),
+        cooldownRounds: parseNullableNumber(dto.cooldownRounds ?? null, `${path}.cooldownRounds`),
       }
     case "potion":
       return {

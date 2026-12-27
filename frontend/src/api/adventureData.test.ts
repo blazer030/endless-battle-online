@@ -33,7 +33,12 @@ const eventDtos = [
     monsterElement: 2,
     petElement: 5,
   },
-  { type: "round", atSeconds: 0, round: 1 },
+  {
+    type: "round",
+    atSeconds: 0,
+    round: 1,
+    skillCooldowns: [{ slot: 2, remainingRounds: 2, totalRounds: 3 }],
+  },
   {
     type: "attack",
     atSeconds: 0,
@@ -81,6 +86,8 @@ const eventDtos = [
     silenceRounds: 0,
     critical: false,
     layers: null,
+    slot: null,
+    cooldownRounds: null,
   },
   {
     type: "potion",
@@ -297,6 +304,32 @@ test("SkillEvent_ConvertsCriticalAndLayers", () => {
     layers: 3,
   })
   expect(attackOf(skillDto)).toMatchObject({ critical: false, layers: null })
+})
+
+// 規格 adventure-screen「Seals show the cooldown of their skill」：主角新發動的技能事件帶 slot 與 cooldownRounds
+test("SkillEvent_ConvertsTheSlotAndCooldown", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+
+  expect(attackOf({ ...skillDto, slot: 2, cooldownRounds: 3 })).toMatchObject({
+    slot: 2,
+    cooldownRounds: 3,
+  })
+})
+
+// 同一條「Events without cooldown data」：沒有這些欄位的事件照樣轉換，當作沒有冷卻
+test("Events without cooldown data", () => {
+  const without = (type: string, ...keys: string[]) =>
+    Object.fromEntries(
+      Object.entries(eventDtos.find((dto) => dto.type === type)!).filter(
+        ([key]) => !keys.includes(key),
+      ),
+    )
+
+  expect(attackOf(without("round", "skillCooldowns"))).toMatchObject({ skillCooldowns: [] })
+  expect(attackOf(without("skill", "slot", "cooldownRounds"))).toMatchObject({
+    slot: null,
+    cooldownRounds: null,
+  })
 })
 
 // 規格 game-api-contract「Skill events carry the skill's role」

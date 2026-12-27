@@ -2873,6 +2873,7 @@ export interface components {
             type?: "round";
             /** Format: int32 */
             round: number;
+            skillCooldowns: components["schemas"]["SkillCooldownResponse"][];
             /** Format: double */
             atSeconds: number;
         };
@@ -2913,6 +2914,10 @@ export interface components {
             critical: boolean;
             /** Format: int32 */
             layers: null | number;
+            /** Format: int32 */
+            slot: null | number;
+            /** Format: int32 */
+            cooldownRounds: null | number;
             /** Format: double */
             atSeconds: number;
         };
@@ -4395,6 +4400,14 @@ export interface components {
             level: number;
             /** Format: int64 */
             price: number;
+        };
+        SkillCooldownResponse: {
+            /** Format: int32 */
+            slot: number;
+            /** Format: int32 */
+            remainingRounds: number;
+            /** Format: int32 */
+            totalRounds: number;
         };
         /** @enum {unknown} */
         SkillDetailKind: "Trigger" | "Cost" | "Effect" | "Cooldown" | "Role" | "Timing";

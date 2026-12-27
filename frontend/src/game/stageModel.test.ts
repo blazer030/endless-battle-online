@@ -94,6 +94,8 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   silenceRounds: 0,
   critical: false,
   layers: null,
+  slot: null,
+  cooldownRounds: null,
   atSeconds: 1,
   ...overrides,
 })
@@ -122,7 +124,12 @@ const withPet = (event: EncounterEvent): EncounterEvent => ({
   petElement: null,
 })
 
-const round = (number: number): BattleEvent => ({ type: "round", atSeconds: 1, round: number })
+const round = (number: number): BattleEvent => ({
+  type: "round",
+  atSeconds: 1,
+  round: number,
+  skillCooldowns: [],
+})
 const petEnter: BattleEvent = {
   type: "petEnter",
   atSeconds: 1,
@@ -510,7 +517,7 @@ describe("stageModel", () => {
 
   it("applyToStage_RoundAndTimeoutLeaveStateUnchanged", () => {
     const events: BattleEvent[] = [
-      { type: "round", round: 2, atSeconds: 1 },
+      { type: "round", round: 2, atSeconds: 1, skillCooldowns: [] },
       { type: "timeout", rounds: 100, damageDealt: 3, atSeconds: 80 },
     ]
     for (const event of events) expect(applyToStage(midFight, event)).toEqual(midFight)

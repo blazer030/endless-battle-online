@@ -198,6 +198,8 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   silenceRounds: 0,
   critical: false,
   layers: null,
+  slot: null,
+  cooldownRounds: null,
   ...overrides,
 })
 

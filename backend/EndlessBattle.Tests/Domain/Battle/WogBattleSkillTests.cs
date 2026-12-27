@@ -937,7 +937,7 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(), Monster(hp: 10000), [Equip(Burst, level: 5)], random);
 
         Assert.Equal([105, 105, 105, 100], AttacksBy(outcome, CombatSide.Player).Take(4).Select(attack => attack.Damage));
-        Assert.Equal(new SkillEvent(1.0, CombatSide.Player, "burst", "爆氣", SkillRole.Support, Level: 5, ManaPointsAfter: 83, Heal: 0, ManaPointsCost: 17), Assert.Single(outcome.Events.OfType<SkillEvent>()));
+        Assert.Equal(new SkillEvent(1.0, CombatSide.Player, "burst", "爆氣", SkillRole.Support, Level: 5, ManaPointsAfter: 83, Heal: 0, ManaPointsCost: 17) { Slot = 1, CooldownRounds = 0 }, Assert.Single(outcome.Events.OfType<SkillEvent>()));
         Assert.Equal(83, outcome.Player.ManaPoints);
     }
 
@@ -955,7 +955,7 @@ public class WogBattleSkillTests
             new BattleEvent[]
             {
                 new RoundEvent(1.0, 1),
-                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", SkillRole.Support, Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
+                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", SkillRole.Support, Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8) { Slot = 1, CooldownRounds = 0 },
                 TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 902),
                 TestAttacks.One(1.666667, CombatSide.Player, AttackKind.Physical, hit: false, critical: false, damage: 0, elementMultiplier: 1.0, targetHealthPointsAfter: 902),
                 TestAttacks.One(1.833333, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 804),
@@ -996,7 +996,7 @@ public class WogBattleSkillTests
             new BattleEvent[]
             {
                 new RoundEvent(1.0, 1),
-                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", SkillRole.Support, Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
+                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", SkillRole.Support, Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8) { Slot = 1, CooldownRounds = 0 },
                 TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 98),
                 TestAttacks.One(1.666667, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
                 TestAttacks.One(1.833333, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 98, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
@@ -1020,7 +1020,7 @@ public class WogBattleSkillTests
             new BattleEvent[]
             {
                 new RoundEvent(1.0, 1),
-                new SkillEvent(1.0, CombatSide.Player, "heal", "治癒", SkillRole.Support, Level: 3, ManaPointsAfter: 89, expectedHeal, ManaPointsCost: 11),
+                new SkillEvent(1.0, CombatSide.Player, "heal", "治癒", SkillRole.Support, Level: 3, ManaPointsAfter: 89, expectedHeal, ManaPointsCost: 11) { Slot = 1, CooldownRounds = 0 },
                 TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
                 new DefeatEvent(1.5, CombatSide.Monster),
             },
@@ -1328,7 +1328,7 @@ public class WogBattleSkillTests
 
         var outcome = WogBattle.Run(Player(hp: 100, hpMax: 100), Monster(at: 22), [Equip(Heal, level: 3)], random);
 
-        Assert.Equal(new SkillEvent(2.0, CombatSide.Player, "heal", "治癒", SkillRole.Support, Level: 3, ManaPointsAfter: 89, Heal: 22, ManaPointsCost: 11), Assert.Single(outcome.Events.OfType<SkillEvent>()));
+        Assert.Equal(new SkillEvent(2.0, CombatSide.Player, "heal", "治癒", SkillRole.Support, Level: 3, ManaPointsAfter: 89, Heal: 22, ManaPointsCost: 11) { Slot = 1, CooldownRounds = 0 }, Assert.Single(outcome.Events.OfType<SkillEvent>()));
         Assert.Equal(100, outcome.Player.HealthPoints);
     }
 
