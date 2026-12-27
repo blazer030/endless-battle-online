@@ -4,17 +4,19 @@ import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
   activeRoom,
-  innkeeperLine,
-  isInnkeeperFailure,
   InnVo,
-  replaceNotice,
   roomEffect,
   stayRemainingClock,
   stayLength,
   stayProgress,
-  type InnkeeperEvent,
   type InnRoom,
 } from "../../game/inn"
+import {
+  innkeeperLine,
+  isInnkeeperFailure,
+  replaceNotice,
+  type InnkeeperEvent,
+} from "../../game/innCounter"
 import { canAfford } from "../../game/inventory"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
