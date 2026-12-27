@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { infoPath, parseInfoPath, type InfoRoute } from "../../game/infoPath"
+import { detailId, infoPath, parseInfoPath, type InfoRoute } from "../../game/infoPath"
 
 // 這一筆紀錄之前連續看過幾個明細；大於 0 才有返回鈕
 type HistoryState = { readonly infoDepth: number }
@@ -24,6 +24,8 @@ const readLocation = (): Location => ({
 const sameLocation = (left: Location, right: Location) =>
   left.depth === right.depth && infoPath(left.route) === infoPath(right.route)
 
+export type InfoNavigation = Omit<ReturnType<typeof useInfoRoute>, "route">
+
 // 網址就是狀態：換畫面加一筆瀏覽紀錄，瀏覽器的上一頁跟返回鈕是同一件事
 export const useInfoRoute = () => {
   const [location, setLocation] = useState(readLocation)
@@ -36,7 +38,8 @@ export const useInfoRoute = () => {
 
   const replace = useCallback(
     (next: InfoRoute) => {
-      window.history.replaceState(null, "", infoPath(next))
+      if (infoPath(next) === currentAddress()) return
+      window.history.replaceState(window.history.state, "", infoPath(next))
       read()
     },
     [read],
@@ -56,9 +59,11 @@ export const useInfoRoute = () => {
 
   const open = (next: InfoRoute) => {
     if (infoPath(next) === infoPath(route)) return
-    const isFromDetail = route.jobId !== null && next.jobId !== null
+    const isFromDetail = detailId(route) !== null && detailId(next) !== null
     const state: HistoryState = { infoDepth: isFromDetail ? depth + 1 : 0 }
     window.history.pushState(state, "", infoPath(next))
+    // 換分頁從頭看起；上一頁由瀏覽器捲回原處
+    if (next.section !== route.section) document.documentElement.scrollTop = 0
     read()
   }
 

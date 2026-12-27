@@ -109,6 +109,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/info/monsters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InfoMonstersResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/settings": {
         parameters: {
             query?: never;
@@ -3094,6 +3129,10 @@ export interface components {
         HonourSourceResponse: {
             exchangeId: string;
         };
+        InfoAreaResponse: {
+            id: string;
+            name: string;
+        };
         InfoJobDamageResponse: {
             physicalWeights: components["schemas"]["StatWeightsResponse"];
             magicWeights: components["schemas"]["StatWeightsResponse"];
@@ -3129,6 +3168,103 @@ export interface components {
             proficiencyLevelCosts: number[];
             proficiencyLevelBonuses: components["schemas"]["InfoJobLevelBonusResponse"][];
             skills: components["schemas"]["InfoSkillResponse"][];
+        };
+        InfoMonsterDropResponse: {
+            itemId: string;
+            itemName: string;
+            /** Format: int32 */
+            denominator: number;
+            /** Format: int32 */
+            minimumMonsterLevel: null | number;
+            /** Format: int32 */
+            maximumMonsterLevel: null | number;
+        };
+        InfoMonsterNumbersResponse: {
+            /** Format: int32 */
+            healthPoints: number;
+            /** Format: int32 */
+            manaPoints: number;
+            /** Format: int32 */
+            physicalDamage: number;
+            /** Format: int32 */
+            magicDamage: number;
+            /** Format: int32 */
+            physicalArmor: number;
+            /** Format: int32 */
+            magicArmor: number;
+            /** Format: int32 */
+            strength: number;
+            /** Format: int32 */
+            intelligence: number;
+            /** Format: int32 */
+            agility: number;
+            /** Format: int32 */
+            spirit: number;
+            /** Format: int64 */
+            experience: number;
+            /** Format: int64 */
+            money: number;
+        };
+        InfoMonsterResponse: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            element: number;
+            elementName: string;
+            rarity: components["schemas"]["MonsterRarity"];
+            /** Format: int32 */
+            placeId: number;
+            subPlaces: string[];
+            drops: components["schemas"]["InfoMonsterDropResponse"][];
+            stars: components["schemas"]["InfoMonsterStarResponse"][];
+        };
+        InfoMonsterSkillResponse: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            rate: number;
+            /** Format: int32 */
+            level: number;
+            rows: components["schemas"]["SkillDetailRowResponse"][];
+        };
+        InfoMonstersResponse: {
+            areas: components["schemas"]["InfoAreaResponse"][];
+            places: components["schemas"]["InfoPlaceResponse"][];
+            monsters: components["schemas"]["InfoMonsterResponse"][];
+        };
+        InfoMonsterStarResponse: {
+            /** Format: int32 */
+            stars: number;
+            /** Format: int32 */
+            minimumLevel: number;
+            /** Format: int32 */
+            maximumLevel: number;
+            minimum: components["schemas"]["InfoMonsterNumbersResponse"];
+            maximum: components["schemas"]["InfoMonsterNumbersResponse"];
+            skills: components["schemas"]["InfoMonsterSkillResponse"][];
+        };
+        InfoPlaceDropResponse: {
+            itemId: string;
+            itemName: string;
+            /** Format: int32 */
+            denominator: number;
+        };
+        InfoPlaceResponse: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            areaId: string;
+            subPlaces: string[];
+            stars: components["schemas"]["InfoPlaceStarResponse"][];
+            drops: components["schemas"]["InfoPlaceDropResponse"][];
+        };
+        InfoPlaceStarResponse: {
+            /** Format: int32 */
+            stars: number;
+            /** Format: int32 */
+            minimumLevel: number;
+            /** Format: int32 */
+            maximumLevel: number;
         };
         InfoSkillLevelResponse: {
             /** Format: int32 */
@@ -3689,6 +3825,8 @@ export interface components {
         };
         /** @enum {unknown} */
         MonsterFrequency: "Common" | "Rare";
+        /** @enum {unknown} */
+        MonsterRarity: "Common" | "Uncommon" | "Rare" | "Legendary";
         MoveRequest: {
             /** Format: int32 */
             placeId: null | number;

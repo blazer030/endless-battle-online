@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Jobs;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Characters;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -13,6 +14,8 @@ public static class PublicEndpoints
         group.MapGet("/jobs", (PublicJobService service) => TypedResults.Ok(service.GetAll().Select(ToResponse).ToList()));
 
         group.MapGet("/info/jobs", (InfoJobService service) => TypedResults.Ok(service.GetAll().Select(InfoJobResponse.From).ToList()));
+
+        group.MapGet("/info/monsters", (InfoMonsterService service) => TypedResults.Ok(InfoMonstersResponse.From(service.GetAll())));
 
         group.MapGet("/settings", () => TypedResults.Ok(new PublicSettingsResponse(
             CharacterOptions.Sexes.Select(ToResponse).ToList(),

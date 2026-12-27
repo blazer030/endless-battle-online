@@ -1,3 +1,9 @@
+import type {
+  InfoMonster,
+  InfoMonsterStar,
+  InfoMonstersVo,
+  MonsterNumbers,
+} from "../game/infoMonsters"
 import { InfoJobVo, type InfoSkill } from "../game/infoJobs"
 import type { ItemSources, RecipeResult } from "../game/forge"
 import { HonourShopVo, type HonourItemDetail } from "../game/honour"
@@ -851,3 +857,92 @@ export const makeOffline = (
     },
     ...overrides,
   })
+
+const monsterNumbers = (overrides: Partial<MonsterNumbers> = {}): MonsterNumbers => ({
+  healthPoints: 100,
+  manaPoints: 10,
+  physicalDamage: 20,
+  magicDamage: 21,
+  physicalArmor: 30,
+  magicArmor: 31,
+  strength: 40,
+  intelligence: 41,
+  agility: 42,
+  spirit: 43,
+  experience: 50,
+  money: 20,
+  ...overrides,
+})
+
+export const makeInfoMonsterStar = ({
+  minimum,
+  maximum,
+  ...overrides
+}: Partial<Omit<InfoMonsterStar, "minimum" | "maximum">> & {
+  minimum?: Partial<MonsterNumbers>
+  maximum?: Partial<MonsterNumbers>
+} = {}): InfoMonsterStar => ({
+  minimumLevel: 1,
+  maximumLevel: 1,
+  skills: [],
+  ...overrides,
+  minimum: monsterNumbers(minimum),
+  maximum: monsterNumbers(maximum),
+})
+
+// 每多一星加 12 級
+const levelsPerStar = (minimumLevel: number, maximumLevel: number) =>
+  [0, 12, 24, 36, 48].map((bonus) => ({
+    minimumLevel: minimumLevel + bonus,
+    maximumLevel: maximumLevel + bonus,
+  }))
+
+export const makeInfoMonster = (overrides: Partial<InfoMonster> = {}): InfoMonster => ({
+  id: "monster-1",
+  name: "史萊姆",
+  elementName: "水",
+  rarity: "Common",
+  placeId: 1,
+  subPlaces: [],
+  drops: [],
+  stars: levelsPerStar(1, 2).map(makeInfoMonsterStar),
+  ...overrides,
+})
+
+// 兩個大區各一個地點：中央平原有史萊姆、火龍與稀有的史萊姆王，魔法森林有冰龍
+export const makeInfoMonsters = (overrides: Partial<InfoMonstersVo> = {}): InfoMonstersVo => ({
+  areas: [
+    { id: "central", name: "中央大陸" },
+    { id: "magic", name: "魔法王國" },
+  ],
+  places: [
+    {
+      id: 1,
+      name: "中央平原",
+      areaId: "central",
+      subPlaces: ["香茅綠地", "綠風草地"],
+      stars: levelsPerStar(1, 5),
+      drops: [],
+    },
+    {
+      id: 2,
+      name: "魔法森林",
+      areaId: "magic",
+      subPlaces: [],
+      stars: levelsPerStar(21, 25),
+      drops: [],
+    },
+  ],
+  monsters: [
+    makeInfoMonster(),
+    makeInfoMonster({ id: "monster-3", name: "火龍", elementName: "火" }),
+    makeInfoMonster({
+      id: "monster-7",
+      name: "史萊姆王",
+      rarity: "Rare",
+      stars: levelsPerStar(2, 2).map(makeInfoMonsterStar),
+    }),
+    makeInfoMonster({ id: "monster-2", name: "冰龍", placeId: 2 }),
+  ],
+  ...overrides,
+})

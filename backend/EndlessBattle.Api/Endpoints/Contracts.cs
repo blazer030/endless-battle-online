@@ -1144,6 +1144,118 @@ public sealed record JobCriticalDamageResponse(int Physical, int Magic);
 
 public sealed record InfoJobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, decimal Value);
 
+// 資訊頁怪物分頁：公開大區的地點與怪物，數字都是遇到時的值
+public sealed record InfoMonstersResponse(
+    IReadOnlyList<InfoAreaResponse> Areas, IReadOnlyList<InfoPlaceResponse> Places, IReadOnlyList<InfoMonsterResponse> Monsters)
+{
+    public static InfoMonstersResponse From(InfoMonstersView view) => new(
+        view.Areas.Select(area => new InfoAreaResponse(area.Id, area.Name)).ToList(),
+        view.Places.Select(InfoPlaceResponse.From).ToList(),
+        view.Monsters.Select(InfoMonsterResponse.From).ToList());
+}
+
+public sealed record InfoAreaResponse(string Id, string Name);
+
+public sealed record InfoPlaceResponse(
+    int Id,
+    string Name,
+    string AreaId,
+    IReadOnlyList<string> SubPlaces,
+    IReadOnlyList<InfoPlaceStarResponse> Stars,
+    IReadOnlyList<InfoPlaceDropResponse> Drops)
+{
+    public static InfoPlaceResponse From(InfoPlaceView view) => new(
+        view.Place.Id,
+        view.Place.Name,
+        view.Place.AreaId,
+        view.Place.SubPlaces.Select(subPlace => subPlace.Name).ToList(),
+        view.Stars.Select(star => new InfoPlaceStarResponse(star.Stars, star.MinimumLevel, star.MaximumLevel)).ToList(),
+        view.Drops.Select(drop => new InfoPlaceDropResponse(drop.Drop.ItemId, drop.ItemName, drop.Denominator)).ToList());
+}
+
+public sealed record InfoPlaceStarResponse(int Stars, int MinimumLevel, int MaximumLevel);
+
+// Denominator 是掉落機率的分母，1 表示一定掉
+public sealed record InfoPlaceDropResponse(string ItemId, string ItemName, int Denominator);
+
+// SubPlaces 是遇得到的分區；整個地點都遇得到時是空的
+public sealed record InfoMonsterResponse(
+    string Id,
+    string Name,
+    int Element,
+    string ElementName,
+    MonsterRarity Rarity,
+    int PlaceId,
+    IReadOnlyList<string> SubPlaces,
+    IReadOnlyList<InfoMonsterDropResponse> Drops,
+    IReadOnlyList<InfoMonsterStarResponse> Stars)
+{
+    public static InfoMonsterResponse From(InfoMonsterView view) => new(
+        view.Monster.Id,
+        view.Monster.Name,
+        view.Monster.Element,
+        ElementTable.Name(view.Monster.Element),
+        view.Monster.Rarity,
+        view.PlaceId,
+        view.SubPlaces,
+        view.Drops.Select(drop => new InfoMonsterDropResponse(
+            drop.Drop.ItemId, drop.ItemName, drop.Denominator, drop.Drop.MinimumMonsterLevel, drop.Drop.MaximumMonsterLevel)).ToList(),
+        view.Stars.Select(InfoMonsterStarResponse.From).ToList());
+}
+
+public sealed record InfoMonsterDropResponse(string ItemId, string ItemName, int Denominator, int? MinimumMonsterLevel, int? MaximumMonsterLevel);
+
+// Minimum、Maximum 是等級範圍兩端的數值；Skills 是最低等級時的技能
+public sealed record InfoMonsterStarResponse(
+    int Stars,
+    int MinimumLevel,
+    int MaximumLevel,
+    InfoMonsterNumbersResponse Minimum,
+    InfoMonsterNumbersResponse Maximum,
+    IReadOnlyList<InfoMonsterSkillResponse> Skills)
+{
+    public static InfoMonsterStarResponse From(InfoMonsterStarView view) => new(
+        view.Levels.Stars,
+        view.Levels.MinimumLevel,
+        view.Levels.MaximumLevel,
+        InfoMonsterNumbersResponse.From(view.Minimum),
+        InfoMonsterNumbersResponse.From(view.Maximum),
+        view.Skills.Select(skill => new InfoMonsterSkillResponse(
+            skill.Id, skill.Name, skill.Rate, skill.Level, skill.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList())).ToList());
+}
+
+// 怪物在一個等級的數值；放大後一律是整數
+public sealed record InfoMonsterNumbersResponse(
+    int HealthPoints,
+    int ManaPoints,
+    int PhysicalDamage,
+    int MagicDamage,
+    int PhysicalArmor,
+    int MagicArmor,
+    int Strength,
+    int Intelligence,
+    int Agility,
+    int Spirit,
+    long Experience,
+    long Money)
+{
+    public static InfoMonsterNumbersResponse From(InfoMonsterAtLevelView view) => new(
+        (int)view.Monster.HealthPoints,
+        (int)view.Monster.ManaPoints,
+        (int)view.Monster.Attack,
+        (int)view.Monster.MagicAttack,
+        (int)view.Monster.Defense,
+        (int)view.Monster.MagicDefense,
+        (int)view.Monster.Strength,
+        (int)view.Monster.Intelligence,
+        (int)view.Monster.Agility,
+        (int)view.Monster.Spirit,
+        view.Experience,
+        view.Money);
+}
+
+public sealed record InfoMonsterSkillResponse(string Id, string Name, int Rate, int Level, IReadOnlyList<SkillDetailRowResponse> Rows);
+
 public sealed record RebirthTierResponse(int Level, int Percent);
 
 // Ability：strength、intelligence、agility、spirit、maxHealthPoints、maxManaPoints，順序固定

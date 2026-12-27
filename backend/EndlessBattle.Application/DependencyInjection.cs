@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<RebirthService>();
         services.AddScoped<PublicJobService>();
         services.AddScoped<InfoJobService>();
+        services.AddScoped<InfoMonsterService>();
         services.AddScoped<WorldService>();
         services.AddScoped<CurrentAreaStarsReader>();
         services.AddScoped<LevelUpProficiencyService>();

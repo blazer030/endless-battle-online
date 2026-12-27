@@ -68,6 +68,25 @@
         }
       }
     },
+    "/api/public/info/monsters": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoMonstersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/settings": {
       "get": {
         "tags": [
@@ -4075,6 +4094,21 @@
           }
         }
       },
+      "InfoAreaResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "InfoJobDamageResponse": {
         "required": [
           "physicalWeights",
@@ -4220,6 +4254,343 @@
             "items": {
               "$ref": "#/components/schemas/InfoSkillResponse"
             }
+          }
+        }
+      },
+      "InfoMonsterDropResponse": {
+        "required": [
+          "itemId",
+          "itemName",
+          "denominator",
+          "minimumMonsterLevel",
+          "maximumMonsterLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maximumMonsterLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "InfoMonsterNumbersResponse": {
+        "required": [
+          "healthPoints",
+          "manaPoints",
+          "physicalDamage",
+          "magicDamage",
+          "physicalArmor",
+          "magicArmor",
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit",
+          "experience",
+          "money"
+        ],
+        "type": "object",
+        "properties": {
+          "healthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "manaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intelligence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "agility": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spirit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "experience": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "money": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "InfoMonsterResponse": {
+        "required": [
+          "id",
+          "name",
+          "element",
+          "elementName",
+          "rarity",
+          "placeId",
+          "subPlaces",
+          "drops",
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "element": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elementName": {
+            "type": "string"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/MonsterRarity"
+          },
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subPlaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoMonsterDropResponse"
+            }
+          },
+          "stars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoMonsterStarResponse"
+            }
+          }
+        }
+      },
+      "InfoMonsterSkillResponse": {
+        "required": [
+          "id",
+          "name",
+          "rate",
+          "level",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDetailRowResponse"
+            }
+          }
+        }
+      },
+      "InfoMonstersResponse": {
+        "required": [
+          "areas",
+          "places",
+          "monsters"
+        ],
+        "type": "object",
+        "properties": {
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoAreaResponse"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoPlaceResponse"
+            }
+          },
+          "monsters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoMonsterResponse"
+            }
+          }
+        }
+      },
+      "InfoMonsterStarResponse": {
+        "required": [
+          "stars",
+          "minimumLevel",
+          "maximumLevel",
+          "minimum",
+          "maximum",
+          "skills"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/InfoMonsterNumbersResponse"
+          },
+          "maximum": {
+            "$ref": "#/components/schemas/InfoMonsterNumbersResponse"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoMonsterSkillResponse"
+            }
+          }
+        }
+      },
+      "InfoPlaceDropResponse": {
+        "required": [
+          "itemId",
+          "itemName",
+          "denominator"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "InfoPlaceResponse": {
+        "required": [
+          "id",
+          "name",
+          "areaId",
+          "subPlaces",
+          "stars",
+          "drops"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "subPlaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoPlaceStarResponse"
+            }
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoPlaceDropResponse"
+            }
+          }
+        }
+      },
+      "InfoPlaceStarResponse": {
+        "required": [
+          "stars",
+          "minimumLevel",
+          "maximumLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumLevel": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6469,6 +6840,14 @@
         "enum": [
           "Common",
           "Rare"
+        ]
+      },
+      "MonsterRarity": {
+        "enum": [
+          "Common",
+          "Uncommon",
+          "Rare",
+          "Legendary"
         ]
       },
       "MoveRequest": {

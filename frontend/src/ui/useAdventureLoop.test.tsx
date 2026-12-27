@@ -77,6 +77,7 @@ const createFakeApi = (
   enterAdventure,
   getPublicJobs: vi.fn(),
   getInfoJobs: vi.fn(),
+  getInfoMonsters: vi.fn(),
   getCreationOptions: vi.fn(),
   getJobs: vi.fn(),
   changeJob: vi.fn(),

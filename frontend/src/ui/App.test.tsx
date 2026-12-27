@@ -10,7 +10,13 @@ import {
   RegisterSealSettleMilliseconds,
   RevealMilliseconds,
 } from "../motion/timings"
-import { makeCharacter, makeCreationOptions, makeInfoJobs, makePublicJobs } from "../test/fixtures"
+import {
+  makeCharacter,
+  makeCreationOptions,
+  makeInfoJobs,
+  makeInfoMonsters,
+  makePublicJobs,
+} from "../test/fixtures"
 import { App, type SessionExpiryListener } from "./App"
 
 // 登出在角色頁（從城門口「角色」打開）；角色頁本身另有測試
@@ -57,6 +63,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   enterAdventure: vi.fn(),
   getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
   getInfoJobs: vi.fn().mockResolvedValue(makeInfoJobs()),
+  getInfoMonsters: vi.fn().mockResolvedValue(makeInfoMonsters()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn(),
   changeJob: vi.fn(),

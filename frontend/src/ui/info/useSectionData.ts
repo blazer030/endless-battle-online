@@ -5,12 +5,18 @@ export type Loaded<Data> =
 
 export type SectionData<Data> = { readonly loaded: Loaded<Data>; readonly retry: () => void }
 
-export const useSectionData = <Data>(load: () => Promise<Data>): SectionData<Data> => {
+// 第一次顯示才請求；請求中切到別的分頁也不中斷、不重來
+export const useSectionData = <Data>(
+  load: () => Promise<Data>,
+  isShown: boolean,
+): SectionData<Data> => {
+  const [isRequested, setIsRequested] = useState(isShown)
+  if (isShown && !isRequested) setIsRequested(true)
   const [loaded, setLoaded] = useState<Loaded<Data>>({ status: "loading" })
   const isLoading = loaded.status === "loading"
 
   useEffect(() => {
-    if (!isLoading) return
+    if (!isRequested || !isLoading) return
     let isCurrent = true
     load()
       .then((data): Loaded<Data> => ({ status: "ready", data }))
@@ -21,7 +27,7 @@ export const useSectionData = <Data>(load: () => Promise<Data>): SectionData<Dat
     return () => {
       isCurrent = false
     }
-  }, [load, isLoading])
+  }, [load, isRequested, isLoading])
 
   return { loaded, retry: useCallback(() => setLoaded({ status: "loading" }), []) }
 }

@@ -60,7 +60,7 @@ export const JobDetail = ({ job, jobs, sex, onSexChange, onOpen }: Props) => {
   const backgroundInset = backgroundInsets[job.id]
   return (
     <>
-      <DetailTop>
+      <DetailTop phoneHeight={260} desktopHeight={320}>
         <div
           className="absolute -inset-[12px] mask-[linear-gradient(0deg,transparent_12px,black_100px)]"
           style={{ left: backgroundInset, right: backgroundInset }}

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react"
-import type { ApiClient } from "../../api/client"
 import { jobsByTier } from "../../game/infoJobPage"
 import type { InfoJobVo } from "../../game/infoJobs"
+import { sectionStarts, type JobRoute } from "../../game/infoPath"
 import { serif } from "../kit/classes"
 import { GrowthTable } from "./GrowthTable"
-import { InfoHeader } from "./InfoHeader"
 import { InfoWindow } from "./InfoWindow"
 import { sexOptions, type Sex } from "./sex"
 import { JobCard } from "./JobCard"
@@ -12,12 +11,13 @@ import { JobDetail } from "./JobDetail"
 import { SegmentedSwitch } from "./SegmentedSwitch"
 import { SectionList } from "./SectionList"
 import { useReturnFocus } from "./useReturnFocus"
-import { useSectionData } from "./useSectionData"
-import type { useInfoRoute } from "./useInfoRoute"
+import type { SectionData } from "./useSectionData"
+import type { InfoNavigation } from "./useInfoRoute"
 
 type Props = {
-  api: Pick<ApiClient, "getInfoJobs">
-  location: ReturnType<typeof useInfoRoute>
+  section: SectionData<readonly InfoJobVo[]>
+  route: JobRoute
+  navigation: InfoNavigation
 }
 
 const views = [
@@ -27,9 +27,8 @@ const views = [
 
 const noJobs: readonly InfoJobVo[] = []
 
-export const JobSection = ({ api, location }: Props) => {
-  const { route, canGoBack, open, replace, goBack } = location
-  const section = useSectionData(api.getInfoJobs)
+export const JobSection = ({ section, route, navigation }: Props) => {
+  const { canGoBack, open, replace, goBack } = navigation
   const { loaded } = section
   const [sex, setSex] = useState<Sex>(1)
   const jobs = loaded.status === "ready" ? loaded.data : noJobs
@@ -37,7 +36,7 @@ export const JobSection = ({ api, location }: Props) => {
   const isUnknown = loaded.status === "ready" && route.jobId !== null && job === undefined
 
   useEffect(() => {
-    if (isUnknown) replace({ view: "list", jobId: null })
+    if (isUnknown) replace(sectionStarts.jobs)
   }, [isUnknown, replace])
 
   const openJob = (jobId: string) => open({ ...route, jobId })
@@ -53,7 +52,6 @@ export const JobSection = ({ api, location }: Props) => {
 
   return (
     <>
-      <InfoHeader isBehindWindow={isOpen} onOpenJobs={() => open({ view: "list", jobId: null })} />
       <SectionList
         listRef={listRef}
         isBehindWindow={isOpen}

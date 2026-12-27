@@ -27,6 +27,7 @@ import type {
 import type { AdventureSettings, CharacterVo, CreateCharacterCommand } from "../game/character"
 import type { CreationOptionsVo } from "../game/creationOptions"
 import type { InfoJobVo } from "../game/infoJobs"
+import type { InfoMonstersVo } from "../game/infoMonsters"
 import type { JobVo } from "../game/jobBook"
 import type { StatBreakdownVo } from "../game/statBreakdown"
 import { RequestTimeoutMilliseconds } from "../motion/timings"
@@ -62,6 +63,7 @@ import { MissionBoardConverter, MissionCompletionConverter } from "./missionData
 import { CreationOptionsConverter, JobConverter } from "./publicData"
 import { JobChoiceConverter, SkillOverviewConverter, SkillSlotsConverter } from "./skillData"
 import { InfoJobConverter } from "./infoData"
+import { InfoMonstersConverter } from "./infoMonsterData"
 import { WorldConverter } from "./worldData"
 
 export class ApiError extends Error {
@@ -90,6 +92,7 @@ export type ApiClient = {
   // 不用登入的公開資料
   getPublicJobs: () => Promise<JobVo[]>
   getInfoJobs: () => Promise<InfoJobVo[]>
+  getInfoMonsters: () => Promise<InfoMonstersVo>
   getCreationOptions: () => Promise<CreationOptionsVo>
   getJobs: () => Promise<JobChoiceVo[]>
   changeJob: (jobId: string) => Promise<CharacterVo>
@@ -267,6 +270,11 @@ export const createApiClient = (options: {
     getInfoJobs: async () =>
       parseArray(await requestJson<unknown>("/api/public/info/jobs", "GET"), "jobs", (item, path) =>
         InfoJobConverter.toVo(item, path),
+      ),
+    getInfoMonsters: async () =>
+      InfoMonstersConverter.toVo(
+        await requestJson<unknown>("/api/public/info/monsters", "GET"),
+        "monsters",
       ),
     getCreationOptions: async () =>
       CreationOptionsConverter.toVo(await requestJson<unknown>("/api/public/settings", "GET")),

@@ -1,0 +1,411 @@
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { InfoMonster, InfoMonstersVo } from "../../game/infoMonsters"
+import {
+  makeInfoJobs,
+  makeInfoMonster,
+  makeInfoMonsters,
+  makeInfoMonsterStar,
+} from "../../test/fixtures"
+import { InfoPage } from "./InfoPage"
+
+const address = () => window.location.pathname + window.location.search
+
+const loaded = () => waitFor(() => expect(screen.queryByText("讀取中")).toBeNull())
+
+const openPage = async (path: string, data: InfoMonstersVo = makeInfoMonsters()) => {
+  window.history.replaceState(null, "", path)
+  const api = {
+    getInfoJobs: vi.fn(async () => makeInfoJobs()),
+    getInfoMonsters: vi.fn(async () => data),
+  }
+  render(<InfoPage api={api} />)
+  await loaded()
+  return api
+}
+
+const press = (name: string | RegExp, area: HTMLElement = document.body) =>
+  userEvent.click(within(area).getByRole("button", { name }))
+const openSection = (name: string) =>
+  press(name, screen.getByRole("navigation", { name: "資訊分類" }))
+
+const detail = () => screen.getByRole("dialog")
+const card = (name: string) =>
+  screen.getByText(name, { selector: "b" }).closest<HTMLElement>("button")!
+const search = () => screen.getByRole("textbox", { name: "怪物名稱" })
+const placeNames = () =>
+  screen
+    .queryAllByRole("region", { hidden: true })
+    .map((region) => region.getAttribute("aria-label"))
+const pressed = (group: string, area: HTMLElement = document.body) =>
+  within(within(area).getByRole("group", { name: group, hidden: true }))
+    .getAllByRole("button", { hidden: true })
+    .filter((button) => button.getAttribute("aria-pressed") === "true")
+    .map((button) => button.textContent)
+
+const withMonster = (
+  overrides: Partial<InfoMonster>,
+  placeOverrides: Partial<InfoMonstersVo["places"][number]> = {},
+) => {
+  const [place] = makeInfoMonsters().places
+  return makeInfoMonsters({
+    places: [{ ...place, ...placeOverrides }],
+    monsters: [makeInfoMonster(overrides)],
+  })
+}
+
+beforeEach(() => window.history.replaceState(null, "", "/info/monsters"))
+afterEach(() => window.history.replaceState(null, "", "/"))
+
+describe("the sections", () => {
+  // 規格「Moving between sections」
+  it("selecting 怪物 shows its list and closes the job's detail", async () => {
+    await openPage("/info/jobs/job-10")
+    expect(detail()).toBeInTheDocument()
+
+    await openSection("怪物")
+
+    await loaded()
+    expect(address()).toBe("/info/monsters")
+    expect(placeNames()).toEqual(["中央平原"])
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByRole("button", { name: "怪物" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("button", { name: "職業" })).not.toHaveAttribute("aria-current")
+  })
+
+  // 規格「A section's data is requested once」
+  it("a section's data is requested the first time only", async () => {
+    const api = await openPage("/info/monsters")
+    expect(api.getInfoJobs).not.toHaveBeenCalled()
+    await openSection("職業")
+    await loaded()
+
+    await openSection("怪物")
+
+    expect(placeNames()).toEqual(["中央平原"])
+    expect(api.getInfoMonsters).toHaveBeenCalledTimes(1)
+    expect(api.getInfoJobs).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaving while the data is on its way does not request it again", async () => {
+    window.history.replaceState(null, "", "/info/monsters")
+    let respond: (data: InfoMonstersVo) => void = () => {}
+    const getInfoMonsters = vi.fn(
+      () => new Promise<InfoMonstersVo>((resolve) => (respond = resolve)),
+    )
+    render(<InfoPage api={{ getInfoJobs: async () => makeInfoJobs(), getInfoMonsters }} />)
+    await openSection("職業")
+    respond(makeInfoMonsters())
+
+    await openSection("怪物")
+
+    await loaded()
+    expect(placeNames()).toEqual(["中央平原"])
+    expect(getInfoMonsters).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("the address", () => {
+  // 規格「Monster addresses」的例子表；monster-1 是史萊姆、monster-2 是冰龍
+  it.each([
+    ["/info/monsters", "/info/monsters", "中央大陸", "1", null],
+    ["/info/monsters?area=central&stars=1", "/info/monsters", "中央大陸", "1", null],
+    [
+      "/info/monsters?area=magic&stars=5",
+      "/info/monsters?area=magic&stars=5",
+      "魔法王國",
+      "5",
+      null,
+    ],
+    ["/info/monsters?area=nowhere&stars=9", "/info/monsters", "中央大陸", "1", null],
+    ["/info/monsters/monster-2", "/info/monsters/monster-2?area=magic", "魔法王國", "1", "冰龍"],
+    [
+      "/info/monsters/monster-1?stars=3",
+      "/info/monsters/monster-1?stars=3",
+      "中央大陸",
+      "3",
+      "史萊姆",
+    ],
+    ["/info/monsters/monster-999?stars=3", "/info/monsters?stars=3", "中央大陸", "3", null],
+  ])("%s shows %s without a new history entry", async (opened, shown, area, stars, monster) => {
+    window.history.replaceState(null, "", opened)
+    const entries = window.history.length
+
+    await openPage(opened)
+
+    await waitFor(() => expect(address()).toBe(shown))
+    expect(window.history.length).toBe(entries)
+    const list = document.querySelector("main")!
+    expect(pressed("大區", list)).toEqual([area])
+    expect(pressed("星數", list)).toEqual([stars])
+    expect(screen.queryByRole("dialog")?.getAttribute("aria-label") ?? null).toBe(monster)
+  })
+
+  // 規格「Changing the star level does not add history」
+  it("back after changing the star level leaves the section", async () => {
+    await openPage("/info/jobs")
+    await openSection("怪物")
+    await loaded()
+    await press("3")
+    expect(address()).toBe("/info/monsters?stars=3")
+
+    window.history.back()
+
+    await waitFor(() => expect(address()).toBe("/info/jobs"))
+    expect(await screen.findByRole("region", { name: "一階" })).toBeInTheDocument()
+  })
+})
+
+describe("the monster list", () => {
+  // 規格「Places of the selected area」「Selecting another area」
+  it("shows the places of the selected area", async () => {
+    await openPage("/info/monsters")
+    expect(pressed("大區")).toEqual(["中央大陸"])
+    expect(placeNames()).toEqual(["中央平原"])
+
+    await press("魔法王國")
+
+    expect(placeNames()).toEqual(["魔法森林"])
+    expect(address()).toBe("/info/monsters?area=magic")
+  })
+
+  // 規格「A place heading and a card」「A common monster has no mark」
+  it("the heading and the cards follow the star level", async () => {
+    await openPage("/info/monsters")
+    const place = () => screen.getByRole("region", { name: "中央平原" })
+    expect(place()).toHaveTextContent("Lv 1～5")
+    expect(place()).toHaveTextContent("香茅綠地、綠風草地")
+    expect(card("史萊姆王")).toHaveTextContent(/稀有/)
+    expect(card("史萊姆王").textContent).toContain("Lv 2\u3000水屬性")
+    expect(card("史萊姆")).not.toHaveTextContent(/稀有/)
+
+    await press("2")
+
+    expect(place()).toHaveTextContent("Lv 13～17")
+    expect(card("史萊姆王").textContent).toContain("Lv 14\u3000水屬性")
+  })
+
+  // 規格「Searching across areas」
+  it("a search looks in every area and marks none", async () => {
+    await openPage("/info/monsters")
+
+    await userEvent.type(search(), "龍")
+
+    expect(placeNames()).toEqual(["中央平原", "魔法森林"])
+    expect(card("火龍")).toBeInTheDocument()
+    expect(card("冰龍")).toBeInTheDocument()
+    expect(screen.queryByText("史萊姆")).toBeNull()
+    expect(pressed("大區")).toEqual([])
+  })
+
+  // 規格「Nothing matches」
+  it("says so when nothing matches", async () => {
+    await openPage("/info/monsters")
+
+    await userEvent.type(search(), "不存在")
+
+    expect(screen.getByRole("status")).toHaveTextContent("沒有「不存在」")
+    expect(placeNames()).toEqual([])
+  })
+
+  // 規格「Selecting an area clears the search」
+  it("selecting an area clears the search", async () => {
+    await openPage("/info/monsters")
+    await userEvent.type(search(), "龍")
+
+    await press("魔法王國")
+
+    expect(search()).toHaveValue("")
+    expect(placeNames()).toEqual(["魔法森林"])
+  })
+
+  // 規格「Clearing the search」
+  it("the clear button returns to the selected area", async () => {
+    await openPage("/info/monsters")
+    expect(screen.queryByRole("button", { name: "清除" })).toBeNull()
+    await userEvent.type(search(), "龍")
+
+    await press("清除")
+
+    expect(search()).toHaveValue("")
+    expect(search()).toHaveFocus()
+    expect(placeNames()).toEqual(["中央平原"])
+  })
+
+  // 規格「The request fails」
+  it("a failed request can be retried", async () => {
+    const getInfoMonsters = vi
+      .fn<() => Promise<InfoMonstersVo>>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(makeInfoMonsters())
+    render(<InfoPage api={{ getInfoJobs: async () => makeInfoJobs(), getInfoMonsters }} />)
+    expect(await screen.findByText("讀取失敗")).toBeInTheDocument()
+
+    await press("重試")
+
+    expect(await screen.findByRole("region", { name: "中央平原" })).toBeInTheDocument()
+    expect(getInfoMonsters).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("the monster detail window", () => {
+  const values = (area: HTMLElement = detail()) =>
+    Object.fromEntries(
+      within(area)
+        .getAllByRole("term")
+        .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+    )
+  const drops = () =>
+    within(detail())
+      .queryAllByRole("listitem")
+      .filter((item) => item.querySelector('[data-asset^="items/"]'))
+      .map((item) => item.textContent)
+
+  // 規格「Opening a detail」
+  it("opens over the list with the star level kept", async () => {
+    await openPage("/info/monsters?stars=2")
+
+    await userEvent.click(card("史萊姆王"))
+
+    expect(within(detail()).getByRole("heading", { level: 2 })).toHaveTextContent("史萊姆王")
+    expect(address()).toBe("/info/monsters/monster-7?stars=2")
+    expect(placeNames()).toContain("中央平原")
+    expect(detail().querySelector('[data-asset="monsters/monster-7"]')).not.toBeNull()
+    expect(detail().querySelector('[data-asset="battlefields/1"]')).not.toBeNull()
+    expect(within(detail()).getByText("稀有")).toBeInTheDocument()
+    expect(within(detail()).getByText("水屬性")).toBeInTheDocument()
+  })
+
+  // 規格「Closing returns to the list」
+  it("closing returns the focus to the card", async () => {
+    await openPage("/info/monsters?stars=2")
+    await userEvent.click(card("史萊姆王"))
+
+    await press("關閉")
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(address()).toBe("/info/monsters?stars=2")
+    expect(card("史萊姆王")).toHaveFocus()
+  })
+
+  // 規格「Where the monster is met」的例子表
+  it.each([
+    [[], "中央平原"],
+    [["香茅綠地"], "中央平原　香茅綠地"],
+  ])("met in %j reads %s", async (subPlaces, line) => {
+    await openPage("/info/monsters/monster-1", withMonster({ subPlaces }))
+
+    expect(
+      within(detail()).getByText(
+        (_, element) => element?.textContent === line && element.tagName === "P",
+      ),
+    ).toBeInTheDocument()
+  })
+
+  // 規格「Stats follow the star level」
+  it("the stats follow the star level chosen in the detail", async () => {
+    const first = makeInfoMonsterStar({
+      minimumLevel: 3,
+      maximumLevel: 4,
+      minimum: { healthPoints: 110, experience: 55, money: 22 },
+      maximum: { healthPoints: 116, experience: 58, money: 23 },
+    })
+    const second = makeInfoMonsterStar({
+      minimumLevel: 15,
+      maximumLevel: 15,
+      minimum: { healthPoints: 1198 },
+      maximum: { healthPoints: 1198 },
+    })
+    await openPage(
+      "/info/monsters/monster-1",
+      withMonster({ stars: [first, second, second, second, second] }),
+    )
+    expect(detail()).toHaveTextContent("Lv 3～4")
+    expect(values()).toMatchObject({ HP: "110～116", 經驗: "55～58", 金錢: "22～23" })
+
+    await press("2", detail())
+
+    expect(within(detail()).getByText("Lv 15")).toBeInTheDocument()
+    expect(values()).toMatchObject({ HP: "1,198" })
+    expect(address()).toBe("/info/monsters/monster-1?stars=2")
+    expect(pressed("星數", document.querySelector("main")!)).toEqual(["2"])
+  })
+
+  // 規格「Skills」
+  it("lists the skills with their rate and effects", async () => {
+    const skill = {
+      id: "skill-1",
+      name: "火球",
+      rate: 15,
+      level: 1,
+      rows: [
+        { kind: "Cost", text: "SP 5" },
+        { kind: "Effect", text: "魔法傷害 120%" },
+      ],
+    } as const
+    const stars = [1, 2, 3, 4, 5].map(() => makeInfoMonsterStar({ skills: [skill] }))
+    await openPage("/info/monsters/monster-1", withMonster({ stars }))
+
+    const skills = within(detail()).getByRole("region", { name: "技能" })
+    expect(skills).toHaveTextContent("火球")
+    expect(skills).toHaveTextContent("發動率 15%")
+    expect(skills).toHaveTextContent("魔法傷害 120%")
+    expect(skills).not.toHaveTextContent("SP 5")
+    expect(skills).not.toHaveTextContent("沒有技能")
+  })
+
+  it("says so when the monster has no skill", async () => {
+    await openPage("/info/monsters/monster-1")
+
+    expect(within(detail()).getByRole("region", { name: "技能" })).toHaveTextContent("沒有技能")
+  })
+
+  // 規格「Drops are merged and ordered」
+  it("merges the monster's drops with the place's", async () => {
+    await openPage(
+      "/info/monsters/monster-1",
+      withMonster(
+        {
+          drops: [
+            {
+              itemId: "item-1",
+              itemName: "甲",
+              denominator: 100,
+              minimumMonsterLevel: null,
+              maximumMonsterLevel: null,
+            },
+          ],
+        },
+        {
+          drops: [
+            { itemId: "item-2", itemName: "乙", denominator: 3 },
+            { itemId: "item-3", itemName: "丙", denominator: 100 },
+          ],
+        },
+      ),
+    )
+
+    expect(drops()).toEqual(["乙33.3%", "甲1%", "丙1%"])
+  })
+
+  // 規格「A drop outside the level range is left out」
+  it("leaves out a drop the levels do not reach", async () => {
+    const stars = [3, 15, 27, 39, 51].map((level) =>
+      makeInfoMonsterStar({ minimumLevel: level, maximumLevel: level + 1 }),
+    )
+    const drop = {
+      itemId: "item-4",
+      itemName: "丁",
+      denominator: 100,
+      minimumMonsterLevel: 10,
+      maximumMonsterLevel: null,
+    }
+    await openPage("/info/monsters/monster-1", withMonster({ stars, drops: [drop] }))
+    expect(drops()).toEqual([])
+
+    await press("2", detail())
+
+    expect(drops()).toEqual(["丁1%"])
+  })
+})
