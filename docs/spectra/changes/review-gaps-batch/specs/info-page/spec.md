@@ -98,7 +98,7 @@ The monster section SHALL show a filter panel and, under it, one block per place
 
 Without search text the list SHALL show the places of the selected area, in the data's order. With search text it SHALL show, from every area, the monsters whose name contains the text, still grouped by place, with no area marked as selected; selecting an area SHALL clear the search text. A place with no monster to show SHALL be left out. When nothing matches, the list SHALL be replaced by a panel reading 沒有「<text>」.
 
-Each place block SHALL have a heading over the place's battle background with the place's name, its level range at the selected star level written as `Lv <minimum>～<maximum>`, and its sub-place names joined by 、. Under the heading SHALL be one card per monster met there at the selected star level (a monster whose data has no entry for that star level is not met there at it): the monster's picture, its name, its level range at the selected star level followed by its element as `<element name>屬性`, and the mark 稀有 when its rarity is rare. A range whose two ends are equal SHALL be written as the one number. A monster or place without a picture SHALL show the placeholder of that kind. Selecting a card SHALL open that monster's detail. At 768 pixels or more the cards SHALL fill each row with as many as fit; below 768 there SHALL be two to a row.
+Each place block SHALL have a heading over the place's battle background with the place's name, its level range at the selected star level written as `Lv <minimum>～<maximum>`, and its sub-place names joined by 、. Under the heading SHALL be one card per monster met there at the selected star level (a monster whose data has no entry for that star level is not met there at it). With search text, a monster whose name matches SHALL be listed even when it is not met at the selected star level: its card SHALL then show its level range at the lowest star level it is met at and the mark `<that star level> 星起` beside the 稀有 mark's place, and selecting it SHALL open its detail at that star level. Each card shows: the monster's picture, its name, its level range at the selected star level followed by its element as `<element name>屬性`, and the mark 稀有 when its rarity is rare. A range whose two ends are equal SHALL be written as the one number. A monster or place without a picture SHALL show the placeholder of that kind. Selecting a card SHALL open that monster's detail. At 768 pixels or more the cards SHALL fill each row with as many as fit; below 768 there SHALL be two to a row.
 
 While the data is loading the section SHALL show 讀取中; when the request fails it SHALL show 讀取失敗 with a 重試 button that requests it again.
 
@@ -178,6 +178,12 @@ While the data is loading the section SHALL show 讀取中; when the request fai
 - **GIVEN** a place with the monsters 史萊姆, whose data has the star levels 1 to 5, and 暗影獵手, whose data has the star levels 3 to 5
 - **WHEN** the list is shown at star level 2 and then at star level 3
 - **THEN** the place's block has only 史萊姆 at star level 2 and both monsters at star level 3
+
+#### Scenario: Searching finds a monster of a higher star level
+
+- **GIVEN** the list at star level 1 and a monster 暗影獵手 whose data has the star levels 3 to 5, with levels 30 to 32 at star level 3
+- **WHEN** the visitor searches 暗影
+- **THEN** the card of 暗影獵手 is listed with `Lv 30～32` and the mark `3 星起`, and selecting it opens its detail at star level 3
 
 #### Scenario: A place with nothing to meet at the star level
 

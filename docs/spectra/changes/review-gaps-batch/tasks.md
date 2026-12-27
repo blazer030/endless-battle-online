@@ -46,9 +46,10 @@
 
 Codex 審查的兩項與 EBO-dev 回報的兩項；主 session 查證過程式後決定修。
 
-- [ ] 9.1 怪物明細改星數後，搜尋中的清單要跟著換：`MonsterSection` 的 `searchStars` 蓋過了網址的星數，搜尋中從明細把星數改掉、關掉明細後清單仍是舊星數。規格「Monster detail window of the information page」寫明細的星數與清單是同一個選擇；補元件測試（搜尋中選 4 星、開一隻怪、明細改 2 星、關閉後清單是 2 星）
-- [ ] 9.2 `frontend/src/api/infoMonsterData.ts` 的 `toMonster`：怪物的星數必須從 1 以上開始（`[0, 1, 2]` 或負數要報解析錯誤）；補解析測試
-- [ ] 9.3 規格 skill-effects「An extension also lengthens the silence its effect has applied」：沉默跟暈眩一樣跟著延長；`WogBattle` 層級與 `SkillCaster` 各一條測試。能跟暈眩共用同一套就共用
-- [ ] 9.4 `tools/content-sheet`：完全空的可省略物件（`"options": {}`）匯出再匯入後要還在；補來回測試。若試算表格式上真的沒有地方表達，停下來回報做法的選項，不要硬做
-- [ ] 9.5 [after: 9.4] `./scripts/check.sh` exit code 0
+- [x] 9.1 怪物明細改星數後，搜尋中的清單要跟著換：`MonsterSection` 的 `searchStars` 蓋過了網址的星數，搜尋中從明細把星數改掉、關掉明細後清單仍是舊星數。規格「Monster detail window of the information page」寫明細的星數與清單是同一個選擇；補元件測試（搜尋中選 4 星、開一隻怪、明細改 2 星、關閉後清單是 2 星）
+- [x] 9.2 `frontend/src/api/infoMonsterData.ts` 的 `toMonster`：怪物的星數必須從 1 以上開始（`[0, 1, 2]` 或負數要報解析錯誤）；補解析測試
+- [x] 9.3 規格 skill-effects「An extension also lengthens the silence its effect has applied」：沉默跟暈眩一樣跟著延長；`WogBattle` 層級與 `SkillCaster` 各一條測試。能跟暈眩共用同一套就共用
+- [x] 9.4 `tools/content-sheet`：完全空的可省略物件（`"options": {}`）匯出再匯入後要還在；補來回測試。若試算表格式上真的沒有地方表達，停下來回報做法的選項，不要硬做
+- [ ] 9.6 規格 info-page「Monster list of the information page」的情境 Searching finds a monster of a higher star level（使用者 2026-12-27 選的做法）：搜尋時名稱相符的怪不管目前星數都列出；目前星數遇不到的，卡片顯示牠最低星數的等級範圍並標 `<n> 星起`，點開時明細在那個星數。標記的樣式沿用「稀有」那種標籤（`InfoTag`），不另設計。`infoMonsterPage` 與元件各一條測試
+- [ ] 9.5 [after: 9.6] `./scripts/check.sh` exit code 0
 
