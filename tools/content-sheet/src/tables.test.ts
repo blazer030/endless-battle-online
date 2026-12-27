@@ -384,6 +384,8 @@ describe("blank cells", () => {
     '{"parentId": null}',
     '{"parts": []}',
     '{"inner": {"note": ""}}',
+    "{}",
+    '{"inner": {}}',
   ])("FromTables_OptionalObjectWithOnlyEmptyValuesIsKept (%s)", (options) => {
     const others = [
       '{"id": "b"}',
@@ -399,15 +401,33 @@ describe("blank cells", () => {
     expect(fromTables(toTables(optional), optional)).toEqual(optional)
   })
 
-  test("FromTables_OptionalObjectThatIsAlwaysEmptyIsKept", () => {
+  test.each(['{"note": "", "parentId": null}', "{}", '{"inner": {}}'])(
+    "FromTables_OptionalObjectThatIsAlwaysEmptyIsKept (%s)",
+    (options) => {
+      const optional: ContentFiles = new Map([
+        [
+          "things.json",
+          `{\n  "things": [\n    {"id": "a", "options": ${options}},\n    {"id": "b"}\n  ]\n}\n`,
+        ],
+      ])
+
+      expect(fromTables(toTables(optional), optional)).toEqual(optional)
+    },
+  )
+
+  // 空物件自己有一格，只認 {}
+  test("FromTables_RejectsOtherTextForAnEmptyObject", () => {
     const optional: ContentFiles = new Map([
       [
         "things.json",
-        '{\n  "things": [\n    {"id": "a", "options": {"note": "", "parentId": null}},\n    {"id": "b"}\n  ]\n}\n',
+        '{\n  "things": [\n    {"id": "a", "options": {}},\n    {"id": "b"}\n  ]\n}\n',
       ],
     ])
+    const tables = toTables(optional)
+    const things = tableOf(tables, "things")
+    rowWhere(things, "id", "b")[column(things, "options")] = "x"
 
-    expect(fromTables(toTables(optional), optional)).toEqual(optional)
+    expect(() => fromTables(tables, optional)).toThrow(TableError)
   })
 
   test("ToTables_WritesCountsForChildLists", () => {

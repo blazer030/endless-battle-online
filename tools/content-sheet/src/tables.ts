@@ -30,6 +30,7 @@ export const NameSuffix = "（名稱）"
 // 空白格代表的值；跟它不同的 null、空字串改寫成標記
 const NullMarker = "null"
 const EmptyMarker = '""'
+const EmptyObjectMarker = "{}"
 
 type Kind = "string" | "number" | "boolean" | "mixed" | "json" | "count" | "object"
 type Blank = "omit" | "null" | "empty"
@@ -80,6 +81,10 @@ const withOptionalColumns = (table: string, columns: ColumnSpec[]): ColumnSpec[]
 
 const isObject = (value: Json | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)
+
+// 底下沒有任何一格可以寫的物件：{} 或只有空物件的物件
+const hasNoCells = (value: JsonObject): boolean =>
+  Object.values(value).every((child) => isObject(child) && hasNoCells(child))
 
 const headerOf = (path: readonly string[]) => path.join(".")
 
@@ -163,6 +168,7 @@ const valueAt = (object: JsonObject, path: readonly string[]): Json | undefined 
 
 const encode = (spec: ColumnSpec, value: Json | undefined): Cell => {
   if (value === undefined) return null
+  if (spec.kind === "object") return isObject(value) && hasNoCells(value) ? EmptyObjectMarker : null
   if (spec.kind === "count") return Array.isArray(value) ? value.length : null
   if (spec.kind === "json") return formatInline(value)
   if (value === null) return spec.blank === "null" ? null : NullMarker
@@ -290,7 +296,13 @@ const buildTables = (
 }
 
 const sheetOf = ({ spec, rows }: Built, names: Names): Table => {
-  const leaves = spec.columns.filter((column) => column.kind !== "object")
+  // 可以不寫的物件，有哪一列是空物件時自己佔一欄，才分得出空物件與沒寫
+  const leaves = spec.columns.filter(
+    (column) =>
+      column.kind !== "object" ||
+      (column.blank === "omit" &&
+        rows.some((row) => encode(column, valueAt(row.value, column.path)) !== null)),
+  )
   const headers: string[] = []
   const cells: ((row: Row) => Cell)[] = []
   const addNamed = (header: string, path: string[], cellOf: (row: Row) => Cell) => {
@@ -453,9 +465,7 @@ const buildObject = (
         column.blank === "omit" &&
         !columns.some(
           (leaf) =>
-            leaf.kind !== "object" &&
-            column.path.every((name, index) => leaf.path[index] === name) &&
-            isWritten(leaf),
+            column.path.every((name, index) => leaf.path[index] === name) && isWritten(leaf),
         )
       if (!isLeft) object[key] = buildObject(columns, column.path, cellOf, isWritten)
       continue
@@ -516,6 +526,11 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
   const roots = new Map<string, JsonObject[]>()
   for (const spec of [...specs].reverse()) {
     const table = need(spec.name)
+    const objects = new Set(
+      spec.columns
+        .filter((column) => column.kind === "object")
+        .map((column) => headerOf(column.path)),
+    )
     const leaves = spec.columns.filter((column) => column.kind !== "object")
     const allowed = new Set([
       ...leaves.map((column) => headerOf(column.path)),
@@ -525,6 +540,7 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
     for (const header of table.headers)
       if (
         !allowed.has(header) &&
+        !objects.has(header) &&
         !(header.endsWith(NameSuffix) && allowed.has(header.slice(0, -NameSuffix.length)))
       )
         throw new TableError(`${spec.name} 有不認得的欄位 ${header}`)
@@ -538,6 +554,9 @@ export const fromTables = (tables: readonly Table[], current: ContentFiles): Con
       if (row.every(isBlank)) return
       const where = `${spec.name} 第 ${rowIndex + 2} 列`
       const cell = (header: string) => row[indexOf.get(header) ?? -1] ?? null
+      for (const header of objects)
+        if (!isBlank(cell(header)) && cell(header) !== EmptyObjectMarker)
+          throw new TableError(`${where} 的 ${header} 只能空白或寫 ${EmptyObjectMarker}`)
       const key = spec.key === null ? null : text(cell(spec.key))
       if (spec.key !== null) {
         if (key === null) throw new TableError(`${where} 的 ${spec.key} 是空的`)
