@@ -3,7 +3,7 @@
 編號、名字、屬性、技能照變更 `restricted-zone-monsters`（已封存）的 design.md。畫風、規格沿用前四個大區，見 [MonsterCentral.md](MonsterCentral.md)、[MonsterRest.md](MonsterRest.md)、[MonsterMagic.md](MonsterMagic.md)、[MonsterWild.md](MonsterWild.md) 與 [MonsterDoom.md](MonsterDoom.md)。分四批：廢棄洞窟、日沒碉堡、靜止之城、黑曜神廟；每批先給使用者看立繪，認可才產五格。
 
 - 成品：舊畫布「EBO 畫面 Redesign」的「怪物」頁，一個地點一塊板子（`AssetsJMonster18` 起；產生器 `.design-work/work/assetlib/monster/build.py rcave`）。
-- 狀態：廢棄洞窟 10 隻（使用者：「這10隻可以定案了」）、日沒碉堡 10 隻（使用者：「可以，定案」）、靜止之城 10 隻（使用者：「可以，定案」）2026-12-27 定案。
+- 狀態：廢棄洞窟 10 隻（使用者：「這10隻可以定案了」）、日沒碉堡 10 隻（使用者：「可以，定案」）、靜止之城 10 隻（使用者：「可以，定案」）2026-12-27 定案；黑曜神廟 8 隻（使用者：「這樣就可以」）2026-12-28 定案。
 - 造型是 Claude 照名字、屬性、定位想的。
 
 ## 做法
@@ -15,6 +15,7 @@
 3. 廢棄洞窟（標準 1180）：`prompts_c1.py` → `fixjobs.sh jobs-c1.txt a` → `swap_c1.py`（從 `old/cave-r1/` 換格）→ `post.py` → 複製到 `old/before-eyes/` → `eyes.py`（1176、1177、1179、1180、1181、1183）→ `nose79.py`。
 4. 日沒碉堡：底圖 `old/fort-r1/` → `swap_f1.py`（第一輪）→ 存成 `old/fort-r2/` → `swap_f2.py <編號>`（後面各輪的採用版都在裡面）→ `post.py` → `after_f1.py`（1187、1190 對位，暈眼，1187 撲擊校色；跑之前 1184、1186～1188、1190～1192 都要先重跑 `post.py`）。
 5. 靜止之城（標準 1198）：立繪在 `mood/` 產（`gen.py`、`v2.py`、`1202c.txt`、`1203b.txt`、`1199b.txt`，圖 2 用 `monster-1165`），採用版複製到 `raw/`；五格 `sheets.sh` → `regroup.py` → `swap_g1.py`（從 `old/city-s1/` 換格，只有 1195～1197）→ `post.py` → `after_city.py`（只有 1201）→ `center_city.py 1194 1202`（倒下移回格子中間）。五格表情不變，不跑 `eyes.py`。
+6. 黑曜神廟（標準 1210）：立繪在 `mood/` 產（`temple.py`、`temple.sh`；採用 1207c、1209c、1211c），採用版複製到 `raw/`；五格 `sheets.sh` → `regroup.py`（1205、1207 會清掉背景淡霧）→ `swap_h1.py`（只用 1204 倒下調暗、1209 受擊）→ `post.py` → `center_city.py 1204 1205 1206 1207 1209 1210`。
 
 ## 修過的地方
 
@@ -42,6 +43,10 @@
 | monster-1196 敲鐘人 | 施法的小鈴只有三個 | `1196-cast`；受擊沒有小槌，使用者說不用修 |
 | monster-1197 沉澱物 | 倒下有四張臉 | `1197-down` |
 | monster-1199 昨日的殘影 | 使用者：「我覺得他的動作和手上拿的武器比較容易有問題，所以把武器拿掉好了」 | 立繪拿掉鏡子，五格整張重產 |
+| monster-1211 無名神的半身 | 使用者：「半身不是身體一半的意思，是有點化身的感覺，獲得了一部份的神格」→「用丙」 | 立繪重新設計成化身 `1211c` |
+| monster-1209 千眼 | 使用者：「千眼想換一個造型」→「用乙」；「千眼受擊的頭變形了」 | 改成蒙眼先知 `1209c`；受擊 `1209-hit` |
+| monster-1204 黑曜碑 | 倒下的半環和光還亮 | 程式調暗（`swap_h1.py`），沒有重畫 |
+| monster-1207 祈禱的殘響 | 使用者：「殘響破的地方還是不一樣，可能往前倒會比較不會畫錯邊」→「算了 殘響那隻也換個型象好了」→「甲」 | 背後破開的修士（`1207-down`、`1207-fwda`、`1207-fwdb`）整隻作廢，改成只剩頭紗與雙手的 `1207c`，五格重產 |
 
 學到的：
 
@@ -52,6 +57,7 @@
 - 想讓怪物有壓迫感時，寫安靜的姿勢、遮住的臉與留白，不要寫變壯、加甲；怪物也不要直接就是那個物體，改成帶著物體的人。
 - 飄在身旁的碎片、水滴會被切到隔壁格，先用 `regroup.py` 歸位再後製；重產過的圖要先移走 `old/city-sheet/` 的舊備份。
 - 手上的東西換手時，把兩隻手臂各從哪個肩膀出來、在身體前面還是後面都寫清楚，一次就對。
+- 身體破一個洞、缺一塊這種造型，五格的位置很難一致（祈禱的殘響改了三次還是不同）；要「裡面是空的」就用頭紗、兜帽的開口，每格都朝同一邊。
 
 ## 待機高與離地高度（輸出像素，戰士 280；舞台上乘 0.5）
 
@@ -87,6 +93,14 @@
 | monster-1201 | 蝕時蟲 | 330 | 55 |
 | monster-1202 | 鐘擺行者 | 365 |  |
 | monster-1203 | 最後一刻 | 410 |  |
+| monster-1204 | 黑曜碑 | 355 |  |
+| monster-1205 | 無名神的手 | 345 | 20 |
+| monster-1206 | 低語 | 345 | 40 |
+| monster-1207 | 祈禱的殘響 | 300 | 45 |
+| monster-1208 | 飢餓的祭壇 | 320 |  |
+| monster-1209 | 千眼 | 345 | 35 |
+| monster-1210 | 黑曜使徒 | 365 |  |
+| monster-1211 | 無名神的半身 | 420 | 40 |
 
 ## 範本
 
@@ -576,6 +590,126 @@ hands: SOVEREIGN RULE, for every cell: ONE hood with NOTHING but smooth black da
 (5) down: the mantle has collapsed EMPTY on the ground into ONE wide, low heap of cloth, the empty hood with its black darkness at the RIGHT end, the two hands lying limp on the ground in front of it, the hourglass lying on its side on the ground at the left, its light faint, the seven rays and the four shards scattered on the ground;
 ```
 
+## 黑曜神廟（`AssetsJMonster21`）
+
+全區共同材質（接在每張立繪提示詞後面；材質標準 1210，其他隻附它當圖 4）：
+
+```text
+SHARED LOOK OF THIS REGION (very important): all beings of this region serve ONE ancient god whose NAME was erased, and of whom only ONE HALF still remains in a temple of black volcanic glass. They are the last and highest enemies of the game, and their power is felt only through ATMOSPHERE: solemn silence, mystery, a face that is hidden, blank or incomplete, deep blackness with a dim light in it. NOT through muscles, NOT through armour, spikes or big weapons, NOT through an angry face. Calm, solemn, sacred poses. They are BEINGS, never just a thing. Few materials: OBSIDIAN, deep warm black, drawn MATTE with a few large, calm, slightly lighter charcoal facets and no glossy highlights, together with black cloth takes up most of the figure; plain ASH-WHITE linen and smooth, matte, pale ash-white stone skin; a little thin, dull, OLD GOLD; and ONE dim, warm AMBER light like an ember under ashes, that softly tints the edges next to it. No blue, no violet, no red. The mark of the temple is the HALF RING: a thin, plain ring of old gold of which one half is missing, so that only a clean half circle remains; it appears exactly ONCE, only where it is named above. No letters, no runes, no symbols, no clock anywhere. Clean: no blood, no skulls, no bones. Medieval fantasy. Big, simple, clear shapes, calm matte shading, few details. The black areas keep visible soft folds and facets so that the figure never becomes one flat black blot.
+```
+
+### 黑曜碑（monster-1204）
+
+```text
+name: BEARER OF THE BLACK STELE
+design: a silent PENITENT who has carried the stone with the erased name for so long that both have become one, facing left. A broad, heavy, quiet, stooping figure in a long, coarse, ash-white linen robe with a deep linen hood, seen from the front and turned a little to the left; in the hood only blackness, no face, no eyes. Main feature: upright in front of the body it holds ONE huge, thick, plain, rectangular SLAB of obsidian, almost as tall as itself and nearly as wide, with a slightly broken upper corner; its big, flat front is completely EMPTY and smooth like a black mirror, and deep inside it one sees ONE dim, soft amber glimmer, as if a light behind the viewer were reflected. In the middle of the upper part of the slab the half ring is set into the stone. TWO big, slow, ash-white stone hands hold the slab at its left and its right edge; above the slab one sees the bowed hood and the shoulders, below it the hem of the robe and TWO bare, ash-white feet. In all: one hood, one robe, one slab, two hands, two feet, one half ring. No writing on the slab, no face in the slab, no chains, no weapon.
+short: a broad, stooping penitent in a coarse ash-white hooded robe, only blackness in the hood, holding with two ash-white stone hands ONE huge, thick, plain, rectangular black slab with a broken upper corner upright in front of the body, a thin gold half ring set into the upper part of the slab and a dim amber glimmer in it, two bare ash-white feet
+hands: FIGURE RULE, for every cell: ONE hood with only blackness in it, ONE robe, ONE thick black slab that always keeps the size, the thickness, the straight edges and the broken upper corner of image 2, exactly TWO hands, exactly TWO feet, ONE gold half ring on the front of the slab. Nothing else floats around it. 
+(1) idle: exactly as in image 2: standing heavily, both hands holding the slab upright in front of the body at its left and right edge;
+(2) attack: one heavy step to the left, the whole body leaning forward behind the slab, both hands pushing the slab far to the left and tilting it forward, its upper edge leading like a falling wall; the hood behind it;
+(3) cast: standing upright, the slab set with its lower edge on the ground in front of the body, both hands resting on the left and right edge near the top, the glimmer in the slab and the half ring now shining bright amber, the hood bowed over it;
+(4) hit: pushed back to the right, the upper body bent backward, one foot sliding, the slab tilted toward the body but still held with both hands, exactly THREE small flat black chips breaking off its broken corner;
+(5) down: fallen forward: the slab lies flat on the ground at the left, its front side up with the half ring visible and the glimmer gone out, and the penitent lies on his belly behind it at the right, the hood resting on the edge of the slab, both arms spread limply over it, the robe spread flat;
+```
+
+### 無名神的手（monster-1205）
+
+```text
+name: HAND OF THE NAMELESS GOD
+design: a swift, slender messenger that the god moves like one of its own limbs, facing left. A tall, very narrow, weightless figure in ONE long, close, black robe that ends below in two thin points which hardly touch the ground, bent slightly forward like somebody about to vanish; the two long, narrow sleeves are EMPTY and trail softly to the right behind the body, no arms and no hands in them. Main feature: it has NO head: out of the high, ash-white linen collar rises, in place of the head, ONE large, slim, elegant HAND of obsidian, upright on its wrist, about as big as a big head, the palm turned to the left, with exactly FIVE long, tapering, calmly spread fingers (four fingers and one thumb) whose tips are dipped in old gold; in the middle of the palm sits the half ring and glows dim amber. A narrow ash-white linen band is wound around the wrist and its two loose ends stream to the right. In all: one hand, five fingers, one collar, one robe, two empty sleeves, one half ring, one band. No face, no eyes, no second hand, no claws, no weapon.
+short: a very narrow, weightless figure in ONE long close black robe that ends in two thin points, with ONE slim obsidian hand with five long gold-tipped fingers in place of a head, a glowing gold half ring in the palm, a high ash-white collar with two loose linen ends, and two long EMPTY sleeves
+hands: FIGURE RULE, for every cell: in place of a head ONE upright hand on its wrist with exactly FIVE fingers (four fingers and one thumb), always of the size of image 2; ONE half ring in the palm; ONE collar band with two loose ends; exactly TWO empty sleeves, never a hand or an arm in them; the robe ends in two thin points, no feet. In cells 1 to 4 it floats just above the ground. Nothing else floats around it. 
+(1) idle: exactly as in image 2: upright, bent slightly forward, the five fingers calmly spread, the sleeves and the band trailing to the right;
+(2) attack: darting to the left almost horizontally like a thrown spear, the hand in front at the far left with the five fingers stretched forward and a little curved as if to grasp the hero, the robe, both sleeves and the band streaming straight back to the right;
+(3) cast: upright and stretched tall, the hand raised with all five fingers spread wide, the palm fully turned to the viewer and the left, the half ring in the palm shining bright amber, both empty sleeves lifted to the left and right like wings;
+(4) hit: thrown back to the right, the robe bent like a bow, the hand tilted far back at the wrist with the fingers curled half shut, the sleeves and the band flung to the left;
+(5) down: lying flat on the ground, the hand at the RIGHT end lying on its back, palm up, the five fingers limp and half curled, the half ring dark, the robe spread flat and empty to the left, both sleeves limp on the ground;
+```
+
+### 低語（monster-1206）
+
+```text
+name: THE WHISPER
+design: a voice that has been speaking the erased name in the dark, and that nobody should listen to, facing left, floating. A tall, bent, thin being of soft, slow, black SMOKE, in the shape of a long, stooping, robed figure leaning to the left as if to somebody's ear, its lower end thinning out into ONE long curl of smoke; no legs. Main feature: it has no whole face: in the smoke hang exactly THREE pale, ash-white stone HALF MASKS, each only the LOWER half of a calm human face, with the tip of the nose, closed or slightly parted lips and a chin, broken off cleanly above: ONE large one where the face should be, TWO smaller ones behind it, in the shoulder and in the back of the smoke. The lips of the large mask are a little open, and out of them comes ONE thin, slow, amber thread of breath that winds to the left. TWO long, thin, ash-white stone hands: the one nearer to the left edge is held beside the large mouth like somebody telling a secret; the other hangs quietly. The half ring hangs behind the large mask like a small broken halo. In all: one smoke body, three half masks, three mouths, two hands, one thread, one half ring. No eyes at all, no teeth, no tongues, no hood, no hair.
+short: a tall, bent being of soft black smoke in the shape of a long robed figure whose lower end thins out into ONE curl, with exactly THREE ash-white lower-half face masks (one large in front, two smaller ones behind it in the smoke), two long thin ash-white hands, ONE thin gold half ring behind the large mask and ONE thin amber thread of breath from the large mouth
+hands: FIGURE RULE, for every cell: ONE body of black smoke with clean edges, exactly THREE half masks (each only the tip of the nose, the lips and the chin, broken off above, NO eyes): ONE large and TWO smaller, always in the same places in the smoke and of the same size; exactly TWO hands; ONE half ring behind the large mask. No legs. In cells 1 to 4 it floats. Nothing else floats around it except the ONE thread where a cell names it. 
+(1) idle: exactly as in image 2: leaning to the left, one hand held beside the large mouth, the other hanging, ONE short amber thread from the lips;
+(2) attack: the whole smoke body shooting forward to the left in a long low curve, the large mask in front at the far left close to the hero's ear, both hands stretched forward to the left on both sides of the mask as if to take hold of a head, the smoke trailing to the right; no thread;
+(3) cast: drawn up tall and upright, both hands opened to the left and right beside the large mask, the lips of all THREE masks a little open, out of the large mouth comes ONE longer, brighter amber thread that winds to the left in two waves, the half ring shining;
+(4) hit: thrown back to the right, the smoke body bent backward and torn into a few frayed wisps at its right edge, both hands flung to the left, the large mask tilted back; no thread;
+(5) down: sunk down into ONE low, flat, wide puddle of black smoke on the ground, on it lie the large mask at the right and the two smaller masks beside it, all THREE lying on their back with closed lips, the two hands limp on the ground, the half ring lying flat behind; no thread;
+```
+
+### 祈禱的殘響（monster-1207）
+
+```text
+name: ECHO OF A PRAYER
+design: a prayer that goes on although nobody is left who prays, facing left, floating upright a little above the ground. ONE very long, wide, soft, ash-white linen VEIL with a narrow black border hangs in the air exactly as if it lay over the bowed head and the narrow shoulders of a tall, slender kneeling person, and falls in a few big, calm folds down to one soft, trailing end at the lower right; but under it there is NOBODY: at the front, at the left, the veil falls open like a hood, and inside it, where the face and the breast should be, is only deep, warm, quiet BLACKNESS with ONE small, dim amber light low in the breast. Main feature: out of this blackness come only TWO slim, long, smooth, ash-white stone HANDS, folded in prayer, palm to palm, with a thin black cord wound ONCE around both wrists. The half ring stands upright behind the veiled head as a halo. In all: one closed, whole veil, one dark opening at the front, one amber light, two folded hands, one cord, one half ring. No face, no eyes, no mouth, no hair, no legs, no holes, no tears, no flakes, no arcs.
+short: ONE long, wide, soft ash-white linen VEIL with a narrow black border that hangs in the air as if it lay over the bowed head and shoulders of a kneeling person, but there is NOBODY under it: in its opening at the front left only deep warm blackness with ONE small dim amber light, out of which come two slim ash-white hands folded in prayer with ONE thin black cord around the wrists; the veil ends at the lower right in ONE long curled tip; ONE thin gold half ring behind the veiled head
+hands: FIGURE RULE, for every cell: ONE closed, whole veil without any hole or tear, ONE hood-shaped opening that is always on the LEFT, filled with flat black, NO face, NO eyes, NO body, exactly TWO ash-white hands with black under-sleeves that always come out of this opening, ONE half ring close behind the veiled head, ONE curled tip of the veil at the right. In cells 1 to 4 it floats just above the ground. No legs, no feet. Nothing else floats around it. 
+(1) idle: exactly as in image 2: upright and bowed, the hands folded palm to palm in front of the opening, the amber light small and dim;
+(2) attack: the whole veil gliding fast to the left, leaning far forward, both arms stretched out straight to the left out of the opening, the hands folded palm to palm like a spear tip, the veil and its long tip streaming back to the right;
+(3) cast: upright, the head of the veil lifted, both hands opened with the palms up in front of the opening like offering something, the amber light in the opening now big and bright and shining softly on the hands and the inner edge of the veil, the half ring shining;
+(4) hit: thrown back to the right, the veil bent backward and blown into wide folds to the right, both hands torn apart and flung to the left with spread fingers, the light in the opening flickering small; the opening still on the left;
+(5) down: the veil has sunk down flat on the ground, a low, wide, empty heap of soft cloth that has fallen forward to the LEFT, a small rounded bulge where the head was at the left with the dark opening flat on the ground, both hands lying limp on the ground in front of it at the left with the palms down, the light gone out, the half ring lying flat on the ground close behind the heap, the long tip lying flat at the right;
+```
+
+### 飢餓的祭壇（monster-1208）
+
+```text
+name: THE HUNGRY ALTAR
+design: what has grown under the altar of a god to whom nobody brings offerings any more, facing left. A huge, broad, low, silent being that crouches completely hidden under ONE large, heavy, black ALTAR CLOTH with one broad old-gold border along the hem; the cloth lies flat over its wide back like over a table and falls in a few big folds to the ground, so that one only guesses the bowed, enormous body below it: at the left the cloth is bulged by a lowered head without face. On the flat back stand exactly FOUR thick, ash-white, half-burnt CANDLES of different heights with small, still, amber flames, wax running down over the cloth. Main feature: at the front, at the left, the cloth is lifted like a curtain, and behind it there is no body, only a wide, deep, black hollow, at its bottom a bed of dim, glowing amber embers; out of this hollow come TWO very long, thin, ash-white stone arms with big, open, begging hands, one stretched out to the left over the ground, the other laid flat on the floor. The half ring is embroidered large on the cloth on the side turned to the viewer. In all: one cloth, four candles, one hollow, two arms, one half ring. No teeth, no tongue, no monster mouth, no eyes, no food, no visible altar stone.
+short: a huge, broad, low being crouching completely hidden under ONE heavy black altar cloth with a broad old-gold border and ONE large thin gold half ring on its side, FOUR thick ash-white candles with amber flames on its flat back, at the front left the cloth lifted like a curtain over a deep black hollow with a bed of glowing embers, out of it TWO long thin ash-white arms with big open hands
+hands: FIGURE RULE, for every cell: ONE cloth with ONE gold border and ONE half ring on the side, ONE bulge of the hidden lowered head at the left, exactly FOUR candles in a row on the flat back in the same order of heights as in image 2 (medium, tallest, small, smallest), ONE dark hollow with embers at the front left, exactly TWO arms that come out of the hollow, each with ONE hand with five fingers, always as long and as thin as in image 2. No face, no eyes, no teeth, no legs. Nothing else floats around it. 
+(1) idle: exactly as in image 2: crouching low, one hand stretched to the left with the palm up, the other flat on the ground;
+(2) attack: the whole body heaved forward to the left, the front lifted, the hollow open wide toward the left with the embers glowing brighter, both arms reaching far to the left with spread, grasping hands at the height of the hero's chest, the flames of the candles blown to the right;
+(3) cast: crouching, both hands lifted in front of the hollow at the left with the palms up, begging, the embers in the hollow glowing very bright and all FOUR candle flames burning twice as tall;
+(4) hit: pushed back to the right, the front reared up a little, the cloth thrown into folds, both arms pulled back with bent elbows and the hands raised, the candles tilted to the right with small flames;
+(5) down: collapsed flat: the cloth has sunk down into a low, wide, empty heap on the ground, the half ring still visible on it, the FOUR candles lying fallen on the cloth with their flames gone out, the hollow closed to a dark slit without glow, both arms lying limp and flat on the ground to the left;
+```
+
+### 千眼（monster-1209）
+
+```text
+name: THE THOUSAND-EYED
+design: the blind ORACLE through whom the nameless god looks into the world, facing left, floating upright. A slender, quiet young woman in ONE long, narrow, sleeveless, ash-white linen dress that ends below in one soft point; no feet. The smooth, ash-white stone face has a small closed mouth, and her own eyes are covered by ONE broad black linen BLINDFOLD. Main feature: her HAIR: immensely long, thick, weightless, matte black hair spreads out behind and above her to the right like a huge dark cloud or a night sky, wider than her whole height, in a few big, slow waves; and in this black hair are open exactly SEVEN calm, almond-shaped, amber-gold EYES with round black pupils, of three different sizes, all looking to the left. TWO slim, bare arms: both hands are held before the breast, one above the other, with a small space between them, in which floats nothing. The half ring stands behind the head as a halo. In all: one woman, one blindfold, two arms, seven eyes, one half ring. No wings, no hood, no weapon, no other eyes.
+short: a slender, quiet, floating oracle in ONE long narrow sleeveless ash-white dress that ends below in one soft point, ash-white skin, a broad black blindfold, a small closed mouth, immensely long, thick, weightless black hair that spreads behind her to the right like a dark cloud and in which exactly SEVEN calm amber-gold almond-shaped eyes are open, two slim bare arms, ONE thin gold half ring behind the head
+hands: FIGURE RULE, for every cell: ONE woman, ONE blindfold over her own eyes in every cell, a small closed mouth, exactly TWO bare arms, ONE dress ending in one point, no feet, ONE half ring behind the head. The black hair is always ONE big connected mass of the same volume as in image 2, and in it exactly SEVEN amber eyes, ONE large and SIX smaller, each with a round black pupil looking to the left. In cells 1 to 4 she floats. Nothing else floats around it. 
+(1) idle: exactly as in image 2: floating upright, both hands before the breast, one above the other, the hair spread to the right;
+(2) attack: gliding forward to the left, the body leaning forward, one arm stretched far to the left with the open hand, and above and below that arm TWO thick, pointed waves of the black hair shoot past her to the left like spears; the rest of the hair with the SEVEN eyes stays behind her at the right;
+(3) cast: floating upright, both arms spread low to the sides with open palms, the head raised, the hair risen high above and behind her like a wide fan, all SEVEN eyes in it wide open and shining bright amber, the half ring shining;
+(4) hit: thrown back to the right, the body bent backward, one forearm raised before the blindfold, the hair flung to the left and right in disorder, all SEVEN eyes narrowed to half;
+(5) down: lying flat on the ground on her side, the head at the RIGHT end, the arms limp, the dress spread to the left, the hair poured out flat on the ground around the head and behind the body like a dark puddle, in it the SEVEN eyes all CLOSED, drawn as seven simple gold curved lid lines, the half ring lying flat behind the head;
+```
+
+### 黑曜使徒（monster-1210）
+
+```text
+name: OBSIDIAN APOSTLE
+design: the highest priest of the nameless god, calm, beautiful and terribly patient, facing left. A tall, slim, perfectly upright man in ONE long, plain, black priest's robe that falls in a few big folds to the ground, with a high collar and wide sleeves, and over it ONE long, narrow, ash-white linen STOLE that hangs down in front on both sides, with a thin old-gold border; no feet visible. Long, straight, ash-white hair falls behind the shoulders. Main feature: his calm face with closed eyes and closed mouth is in TWO HALVES: the half nearer to the left edge is smooth, pale, ash-white skin; the other half is matte black obsidian, with one clean, straight, vertical border between them, along which runs a hair-thin amber line of light. The half ring stands behind his head as a large halo. The hand nearer to the left edge is held out at the height of the breast with the palm up, and above it stands ONE single, tall, narrow, quiet amber FLAME that does not touch the hand; the other hand rests on his breast. In all: one man, one robe, one stole, one face in two halves, one half ring, two hands, one flame. No staff, no book, no crown, no hood, no beard, no armour, no horns.
+short: a tall, slim, perfectly upright priest in ONE long plain black robe with wide sleeves and high collar and ONE long narrow ash-white stole with gold borders, long straight ash-white hair, a calm face with closed eyes whose left half is ash-white skin and whose right half is matte black obsidian with a hair-thin amber line between them, ONE large thin gold half ring behind the head, ONE tall narrow amber flame above the open palm of the pale hand at the left, the other hand black obsidian
+hands: FIGURE RULE, for every cell: ONE face with closed eyes and closed mouth, the half at the left pale and the half at the right black, ONE half ring behind the head, long white hair, ONE robe, ONE stole hanging down in two bands, exactly TWO hands, the pale one at the left and the black one at the right, never more than ONE flame. No feet visible. Nothing else floats around it. 
+(1) idle: exactly as in image 2: standing upright, the pale hand held out to the left with the palm up and the ONE flame above it, the black hand on the breast;
+(2) attack: one gliding step to the left, the body leaning forward, the pale arm stretched far to the left, the flat hand pointing at the hero, the ONE flame now long and pointed, shooting forward to the left from the finger tips like a blade, the black hand held back at the hip, hair and stole streaming to the right;
+(3) cast: standing upright, both arms raised to the left and right with open palms at the height of the head, the ONE flame, now twice as large, standing in front of the breast in the middle, the half ring and the line in the face shining bright;
+(4) hit: thrown one step back to the right, the upper body bent backward, the black hand pressed on the breast, the pale hand flung to the left, the line in the face wider and brighter, the hair flying to the left; the flame is only one small spark above the pale hand;
+(5) down: lying flat on the ground on his side, the head at the RIGHT end, the face with both halves visible and turned to the viewer, the white hair spread on the ground, both arms limp, the robe and the stole spread flat to the left, the half ring lying flat behind the head; no flame;
+```
+
+### 無名神的半身（monster-1211）
+
+```text
+name: AVATAR OF THE NAMELESS GOD
+design: the AVATAR of the nameless god, the highest being of the whole game, facing left: a WHOLE, complete being with a complete head and body (it is NOT cut in half and nothing of the body is missing) into which a PART of the god's divinity has descended. A tall, slender, once mortal figure, neither man nor woman, floating upright and barefoot a little above the ground, in ONE long, simple, ash-white linen garment that leaves the shoulders and arms free, with a wide black sash; long, black hair floats weightlessly upward and to the right. The calm, smooth, ash-white stone face has closed eyes, a closed mouth and in the middle of the forehead ONE vertical, open, amber-gold third EYE. Main feature: the divinity spreads through the body: from the breast, where ONE dim, round amber light shines like a small sun behind ashes, matte black OBSIDIAN grows over the throat, both shoulders and both arms down to the fingertips, with a few thin, clean, old-gold veins like mended cracks. BOTH arms are opened calmly to the sides, the palms turned forward. Behind the head stands the half ring, very large, with exactly FIVE thin, straight gold rays on its outer side. In all: one figure, one face, one third eye, one light in the breast, two obsidian arms, one half ring, five rays. No crown, no weapon, no wings, no stole, no hood.
+short: the avatar of a god: a tall, slender figure floating barefoot in ONE long ash-white linen garment with a wide black sash, a calm ash-white face with closed eyes, a closed mouth and ONE open vertical amber third eye in the forehead, long black hair floating to the right, throat, shoulders and both arms of matte black obsidian with thin gold veins, ONE round amber light in the breast, ONE very large thin gold half ring with exactly FIVE straight rays behind the head
+hands: FIGURE RULE, for every cell: ONE face with two closed eyes, a closed mouth and ONE vertical third eye, long black hair, exactly TWO black arms with gold veins and black hands, ONE light in the breast, ONE sash, ONE garment, exactly TWO bare ash-white feet, ONE half ring behind the head, always of the size of image 2 with exactly FIVE rays. In cells 1 to 4 it floats well above the ground. Nothing else floats around it. 
+(1) idle: exactly as in image 2: floating upright, both arms opened calmly to the sides, the palms forward;
+(2) attack: gliding down to the left, the body leaning forward, one black arm stretched far to the left with the open hand closing as if to grasp the hero's head, the gold veins of this arm shining, the other arm back at the right, hair and garment streaming to the right;
+(3) cast: floating upright, both hands brought together in front of the breast around the light like holding a small sun, the light now large and very bright, the third eye, all gold veins and the half ring with its FIVE rays shining bright;
+(4) hit: thrown back to the right, the body bent backward, both arms flung to the left, the hair flying to the left, the light in the breast flaring, the gold veins grown into a few more cracks over the shoulder; the face still calm;
+(5) down: fallen to the ground, lying on the side with the head at the RIGHT end, the black arms limp on the ground, the third eye closed to ONE thin gold line, the light in the breast gone out, hair and garment spread flat, the half ring with its FIVE rays lying flat behind the head;
+```
+
 ## 修圖提示詞
 
 ### 1174-cast
@@ -772,4 +906,36 @@ Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and cha
 
 ```text
 Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the FACES. In image 1 FOUR porcelain faces lie on the mud, but there must be exactly THREE, as in image 2: one large and two small. REMOVE the small face at the far right, next to the clock face, completely, and paint there the smooth, soft, pale ash-ivory upper layer of the mud with the same wavy edge. The large face and the two other small faces, the arm, the clock face, the dark slit, the layers and the four flat drops stay exactly the same. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1207-down
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the BROKEN HOLE in the body. In image 1 the hole is in the CHEST, which is wrong: the chest, the shoulders and the arms at the front are whole. Paint the front of the robe closed, plain ash-white cloth with a few soft folds and the black cord belt. As image 2 shows, it is the BACK that is broken open. The figure lies on its side with the front toward the viewer and the ground, so the back is the UPPER edge of the lying body: along this upper edge, from the shoulder to the hip, the shell is broken away with an irregular jagged edge, and one looks from above into the dark hollow inside the body, a long, narrow, dark-brown opening without any glow, open to the top. The head with cap and blindfold, the calm face, both hands, the legs under the robe, the ring on the ground and the SIX flakes stay exactly the same as in image 1. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1207-fwda
+
+```text
+Draw ONE battle sprite of the character in images 1 and 2: the same figure, now defeated and fallen FORWARD. Image 1 is its normal pose, image 2 is the same figure leaning forward. Keep the design, colors, outlines and the size of head, hands and body exactly as in these images. The view is the same side view, facing LEFT.
+POSE: it was kneeling and has collapsed straight forward to the LEFT: the knees are still folded under the robe at the right, the upper body has sunk down flat over the knees and forward, the head at the LEFT end rests with the forehead and the cheek on the ground, both arms lie limp on the ground stretched out to the left in front of the head, palms down. A low, long shape, the back a soft, gently rounded line on top.
+THE BROKEN BACK: exactly the same broken opening as in images 1 and 2, on the BACK side of the body: one long, continuous opening with an irregular jagged edge that runs along the whole back, from just behind the shoulder, over the waist, down to the seat, as long and as wide as in image 1. Because the figure has fallen forward, the back is now the UPPER side, so the opening runs along the top of the body and is open upward. Inside it is hollow and dark brown; the glow has gone out. The front, the sleeves, the shoulder and the skirt are whole, without any hole.
+DETAILS: the smooth ash-white head with ONE small black cap at the back of the head, the ONE broad black blindfold over the eyes with its two ends lying limp, ONE ear, the small closed calm mouth, the black round collar, the thin black cord belt, black borders on sleeves and hem; exactly TWO hands. The ONE thin gold half ring lies flat on the ground close behind the head, dull, without glow. Exactly SIX flat ash-white flakes, the same shapes as in image 1, lie on the ground close to the body at the right. No arcs.
+Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1207-fwdb
+
+```text
+Draw ONE battle sprite of the character in images 1 and 2: the same figure, now defeated and fallen FORWARD. Image 1 is its normal pose, image 2 is the same figure leaning forward. Keep the design, colors, outlines and the size of head, hands and body exactly as in these images. The view is the same side view, facing LEFT.
+POSE: it has fallen flat forward to the LEFT and lies on its BELLY, stretched out on the ground: the head at the LEFT end, turned so that the face is seen in profile with the cheek on the ground, both arms limp on the ground beside and in front of the head, the legs under the long robe stretched to the RIGHT. A low, long, flat shape, the back facing up.
+THE BROKEN BACK: exactly the same broken opening as in images 1 and 2, on the BACK side of the body: one long, continuous opening with an irregular jagged edge that runs along the whole back, from just behind the shoulder, over the waist, down to the seat, as long and as wide as in image 1. Because the figure has fallen forward, the back is now the UPPER side, so the opening runs along the top of the body and is open upward. Inside it is hollow and dark brown; the glow has gone out. The front, the sleeves, the shoulder and the skirt are whole, without any hole.
+DETAILS: the smooth ash-white head with ONE small black cap at the back of the head, the ONE broad black blindfold over the eyes with its two ends lying limp, ONE ear, the small closed calm mouth, the black round collar, the thin black cord belt, black borders on sleeves and hem; exactly TWO hands. The ONE thin gold half ring lies flat on the ground close behind the head, dull, without glow. Exactly SIX flat ash-white flakes, the same shapes as in image 1, lie on the ground close to the body at the right. No arcs.
+Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
+```
+
+### 1209-hit
+
+```text
+Image 1 is a finished battle sprite cell. Repaint it as the SAME picture and change ONLY what is written here; everything else stays exactly the same: pose, size, position, colors, outline thickness. Image 2 is the same character in its normal pose, for the correct design. CHANGE ONLY THIS: the HEAD and the arm in front of it. In image 1 the head is deformed: the forehead sticks out far to the left of the blindfold and does not fit to the chin. Draw ONE normal, small, oval head of exactly the same size and shape as in image 2: forehead, blindfold, nose, small closed mouth and chin in one clean line on one neck, tilted a little back to the right, seen in three-quarter view turned to the left; the ONE broad black blindfold runs straight around the head over the place of the eyes, a small pale piece of forehead directly above it, the hair parted above the forehead like in image 2. The raised arm: keep it lifted for protection, but in front of the UPPER CHEST and beside the chin at the left, the open hand clearly to the LEFT of the face, so that no hand and no arm covers any part of the head. The half ring, the whole black hair with its eyes, the dress and its point stay exactly the same as in image 1. In all exactly two arms and two hands. Background: fully transparent (PNG with a real alpha channel, alpha 0 around the figure): no shadow, no ground, no white border, no text. The whole figure inside the image with a clear margin. Same thick dark-brown outlines with the same thickness relative to the figure, same flat colors with one soft shade tone and faint paper grain. Aspect ratio 1:1.
 ```
