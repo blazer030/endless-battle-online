@@ -55,7 +55,9 @@ export const PickListPanel = ({ open, slot, data, visit, sort, onSort, onOpenIte
   return (
     <Panel
       title={slotName(slot)}
-      aside={<SortButton key={slot} category={category} sort={sort} onChoose={onSort} />}
+      aside={
+        <SortButton key={`${visit}-${slot}`} category={category} sort={sort} onChoose={onSort} />
+      }
       tall
       open={open}
       scrollKey={`${visit}`}

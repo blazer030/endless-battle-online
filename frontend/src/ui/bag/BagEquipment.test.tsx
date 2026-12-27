@@ -243,3 +243,16 @@ test("清單跟背包頁用同一份排序", async () => {
   await click("排序：魔法攻擊")
   expect(shown("option", "魔法攻擊")).toHaveAttribute("aria-selected", "true")
 })
+
+test("排序選單開著就離開，再開同一個部位時是關的", async () => {
+  await renderBag({ inventory: wearing() })
+  await openEquipment()
+  fireEvent.click(row("武器"))
+  await click("排序：種類")
+  await goBack()
+
+  fireEvent.click(row("武器"))
+
+  expect(allShown("listbox")).toEqual([])
+  expect(screen.queryByTestId("sort-mask")).toBeNull()
+})

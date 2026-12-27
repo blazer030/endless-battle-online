@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { InventoryItem } from "../../game/inventory"
 import { makeItem } from "../../test/fixtures"
 import {
+  allShown,
   bagPage,
   cell,
   cellNames,
@@ -198,6 +199,19 @@ test("點選單外只收起選單", async () => {
 
   expect(screen.queryByRole("listbox")).toBeNull()
   expect(shown("button", "排序：種類")).toBeInTheDocument()
+})
+
+test("排序選單開著就換分類或離開，回來時是關的", async () => {
+  await open()
+  await click("排序：種類")
+  await chooseCategory("頭部")
+  await chooseCategory("武器")
+  expect(allShown("listbox")).toEqual([])
+
+  await click("排序：種類")
+  await goBack()
+  await openBag()
+  expect(allShown("listbox")).toEqual([])
 })
 
 test("每個分類各記各的排序，重開背包還在", async () => {
