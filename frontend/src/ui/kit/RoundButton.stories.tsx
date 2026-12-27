@@ -12,7 +12,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const States: Story = {
-  name: "平常與停用",
+  name: "平常、停用、小的",
   render: (args) => (
     <div className="flex gap-[12px]">
       <RoundButton {...args} label="減少">
@@ -20,6 +20,7 @@ export const States: Story = {
       </RoundButton>
       <RoundButton {...args} />
       <RoundButton {...args} disabled />
+      <RoundButton {...args} size="small" />
     </div>
   ),
 }
