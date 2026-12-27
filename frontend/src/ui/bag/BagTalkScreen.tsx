@@ -12,6 +12,7 @@ import {
 } from "../../game/bag"
 import { slotCategory } from "../../game/bagCard"
 import { bagBackLabel, placeBehind, type BagPlace } from "../../game/bagPlaces"
+import type { BatchSelection } from "../../game/batchSale"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import type { EquipmentSlot, ItemCategory } from "../../game/inventory"
@@ -84,6 +85,8 @@ export const BagTalkScreen = ({
   const [preferences, setPreferences] = useState<SortPreferences>(() =>
     readSortPreferences(storage),
   )
+  // 批次賣出選中的格子；null 是平常
+  const [batch, setBatch] = useState<BatchSelection | null>(null)
   const [step, setStep] = useState<BagStep | null>(null)
   // 主角說過幾次結果
   const serial = useRef(0)
@@ -125,8 +128,12 @@ export const BagTalkScreen = ({
 
   const goBack = () => {
     const behind = placeBehind(place)
-    if (behind === null) onBack()
-    else setPlace(behind)
+    if (behind === null) {
+      onBack()
+      return
+    }
+    setPlace(behind)
+    setBatch(null)
   }
 
   return (
@@ -189,7 +196,11 @@ export const BagTalkScreen = ({
           sort={sortFor(preferences, category)}
           onSelectCategory={setCategory}
           onSort={(key) => chooseSort(category, key)}
+          batch={batch}
+          onBatchChange={setBatch}
+          onSellBatch={() => undefined}
           onOpenItem={() => undefined}
+          onExpand={() => undefined}
         />
       </BagTalkLayer>
       {data === null && speaking?.kind !== "loadFailure" && <LoadingStatus />}

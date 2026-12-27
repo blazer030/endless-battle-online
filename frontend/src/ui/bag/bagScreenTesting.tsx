@@ -109,3 +109,16 @@ export const statValues = (label: string) => {
     ? heading.nextElementSibling?.textContent
     : [...row.querySelectorAll("td")].map((cell) => cell.textContent)
 }
+
+// 背包頁的格子與分類
+export const cell = (name: string) =>
+  within(screen.getByTestId("bag-grid")).getByRole("button", { name, hidden: true })
+export const cellNames = () =>
+  within(screen.getByTestId("bag-grid"))
+    .queryAllByRole("button")
+    .map((button) => button.getAttribute("aria-label"))
+export const tab = (label: string) => shown("tab", new RegExp(`^${label}\\d*$`))
+export const chooseCategory = async (label: string) => {
+  fireEvent.click(tab(label))
+  await wait()
+}

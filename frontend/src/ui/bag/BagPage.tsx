@@ -1,6 +1,16 @@
 import { useMemo } from "react"
 import { gridCells, sortItems, type SortKey, type SortPreference } from "../../game/bag"
 import {
+  isEveryTargetSelected,
+  noSelection,
+  saleRows,
+  selectableTargets,
+  selectedCellCount,
+  toggleAll,
+  toggleCell,
+  type BatchSelection,
+} from "../../game/batchSale"
+import {
   bagSlotsOf,
   categoryLabel,
   isEquipment,
@@ -12,6 +22,7 @@ import { sans, serif } from "../kit/classes"
 import { PanelFrame } from "../kit/Panel"
 import { PanelButton } from "../kit/PanelButton"
 import { BagGrid } from "./BagGrid"
+import { BatchBar } from "./BatchBar"
 import { CategoryTabs } from "./CategoryTabs"
 import type { BagData } from "./EquipmentPage"
 import { SortButton } from "./SortButton"
@@ -26,7 +37,12 @@ type Props = {
   sort: SortPreference
   onSelectCategory: (category: ItemCategory) => void
   onSort: (key: SortKey) => void
+  // 批次賣出選了哪些；null 是平常
+  batch: BatchSelection | null
+  onBatchChange: (batch: BatchSelection | null) => void
+  onSellBatch: () => void
   onOpenItem: (item: InventoryItem) => void
+  onExpand: () => void
 }
 
 // 現在穿不上的裝備：每格都要重算其他有效裝備，只在背包或角色換了才重算
@@ -53,17 +69,26 @@ export const BagPage = ({
   sort,
   onSelectCategory,
   onSort,
+  batch,
+  onBatchChange,
+  onSellBatch,
   onOpenItem,
+  onExpand,
 }: Props) => {
   const lockedIds = useMemo(() => lockedItemIds(data), [data])
+  const itemsOf = (id: ItemCategory) => (data === null ? [] : bagSlotsOf(data.inventory, id).items)
   const slots = data === null ? null : bagSlotsOf(data.inventory, category)
+  const items = itemsOf(category)
+  const cells = gridCells(slots && { ...slots, items: sortItems(items, sort) }).filter(
+    ({ kind }) => batch === null || kind !== "expand",
+  )
   return (
     <PanelFrame label="背包" tall open={open}>
       <div className="flex min-h-0 flex-1">
         <CategoryTabs
           selected={category}
-          isEmpty={(id) => data !== null && bagSlotsOf(data.inventory, id).items.length === 0}
-          countOf={() => 0}
+          isEmpty={(id) => data !== null && itemsOf(id).length === 0}
+          countOf={(id) => (batch === null ? 0 : selectedCellCount(batch, itemsOf(id)))}
           onSelect={onSelectCategory}
         />
         <div className="relative flex min-w-0 flex-1 flex-col">
@@ -81,28 +106,49 @@ export const BagPage = ({
             )}
             <span className="ml-auto flex items-center gap-[6px]">
               <SortButton
-                key={category}
+                key={`${visit}-${category}`}
                 category={category}
                 sort={sort}
                 disabled={data === null}
                 onChoose={onSort}
               />
-              <PanelButton kind="plain" disabled={data === null} onClick={() => undefined}>
-                批次賣出
-              </PanelButton>
+              {batch === null ? (
+                <PanelButton
+                  kind="plain"
+                  disabled={data === null}
+                  onClick={() => onBatchChange(noSelection)}
+                >
+                  批次賣出
+                </PanelButton>
+              ) : (
+                <PanelButton
+                  kind="plain"
+                  disabled={selectableTargets(items).length === 0}
+                  onClick={() => onBatchChange(toggleAll(batch, items))}
+                >
+                  {isEveryTargetSelected(batch, items) ? "全不選" : "全選"}
+                </PanelButton>
+              )}
             </span>
           </div>
           <BagGrid
             key={`${visit}-${category}`}
             category={category}
-            cells={gridCells(slots && { ...slots, items: sortItems(slots.items, sort) })}
+            cells={cells}
             loading={data === null}
             lockedIds={lockedIds}
-            selection={null}
+            selection={batch}
             onOpen={onOpenItem}
-            onToggle={() => undefined}
-            onExpand={() => undefined}
+            onToggle={(item) => batch !== null && onBatchChange(toggleCell(batch, item))}
+            onExpand={onExpand}
           />
+          {data !== null && batch !== null && (
+            <BatchBar
+              rows={saleRows(batch, data.inventory)}
+              onCancel={() => onBatchChange(null)}
+              onSell={onSellBatch}
+            />
+          )}
         </div>
       </div>
     </PanelFrame>
