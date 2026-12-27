@@ -484,61 +484,85 @@ On success the step SHALL stay with the new capacities so the player can expand 
 
 ### Requirement: Opening a box
 
-When the player uses a consumable whose kind is `StoneBox` or `RefineBox` and the use succeeds, the character SHALL speak the success `打開了 <box name>` with a card of one row per entry of `obtained`, in the order returned, each with the item's content image (the category placeholder when there is none), its name and `×{quantity}`; a card taller than its space SHALL scroll inside itself. The screen SHALL show the returned inventory.
+When the player uses a consumable whose kind is `StoneBox` or `RefineBox` and the use succeeds, the character SHALL speak the success `打開了 <box name>` and the screen SHALL show what was obtained in the middle of the stage, in front of the dimmed bag page, with the character's portrait hidden while the dialogue box and its name plate stay: one entry per item of `obtained`, in the order returned, each with the item's content picture (the category placeholder when it is missing or fails to load) and under it a plate with the item's name and the same effect tags as the item card's effect block. One item SHALL be shown alone and centred; two SHALL stand side by side. The screen SHALL show the returned inventory.
 
-The step SHALL count the boxes of the same item id left in the returned inventory (quantities summed). When at least one is left the line SHALL be `我拿到這些！／剩 N 個，還要開嗎？` and the options SHALL be `再開一個` (primary) and `收好`; when none is left the line SHALL be `我拿到這些！`, there SHALL be no options, and pressing the dialogue box or the background SHALL close the step. `收好` SHALL close the step. Closing SHALL show the bag page. `再開一個` SHALL use one more box of the same item id with the shared action waiting; on success the step SHALL show only the new result and the new count; on failure the step SHALL close and the failure SHALL be spoken (see "Action results"), and dismissing it SHALL show the bag page.
+The step SHALL count the boxes of the same item id left in the returned inventory (quantities summed). Its line SHALL start with `我拿到這個！` when one item was obtained and `我拿到這些！` when more were. When at least one box is left the line SHALL continue with `／剩 N 個，還要開嗎？` and the options SHALL be `再開一個` (primary) and `收好`, side by side; when none is left there SHALL be no options, and pressing the dialogue box or the background SHALL close the step. `收好` SHALL close the step. Closing SHALL show the bag page. `再開一個` SHALL use one more box of the same item id with the shared action waiting; on success the step SHALL show only the new result and the new count; on failure the step SHALL close and the failure SHALL be spoken (see "Action results"), and dismissing it SHALL show the bag page.
+
+Each time a result is shown, also after `再開一個` returns the same item again, the obtained pictures SHALL play their appearing motion once; when the player's system asks for reduced motion they SHALL be shown at once without it. The options and the dialogue box SHALL be usable without waiting for the motion.
 
 #### Scenario: Open one of several boxes
 
-- **WHEN** the player holds 3 魔石寶箱, presses `使用` and the box grants 1 火之魔石
-- **THEN** the result line reads `打開了 魔石寶箱`, the card shows one row `火之魔石` `×1`, the line reads `我拿到這些！／剩 2 個，還要開嗎？` and the options are `再開一個` and `收好`
+- **WHEN** the player holds 3 魔石寶箱, presses `使用` and the box grants 1 力量魔石LV1 with strength 10
+- **THEN** the result line reads `打開了 魔石寶箱`, the middle of the stage shows the picture of 力量魔石LV1 over a plate with `力量魔石LV1` and `力量 +10`, the character's portrait is not shown, the line reads `我拿到這個！／剩 2 個，還要開嗎？` and the options are `再開一個` and `收好`
 
 #### Scenario: Open the last box
 
 - **WHEN** the player uses their only 精鍊寶盒
-- **THEN** the card shows the granted refine stone, the line reads `我拿到這些！`, there are no options, and pressing the background shows the bag page
+- **THEN** the granted refine stone is shown with its name and effect tags, the line reads `我拿到這個！`, there are no options, and pressing the background shows the bag page
 
 #### Scenario: Open another
 
 - **WHEN** the step shows `剩 2 個` and the player presses `再開一個` and the box grants 1 水之魔石
-- **THEN** one more use request is sent, and the card then shows only `水之魔石` `×1` and the line reads `我拿到這些！／剩 1 個，還要開嗎？`
+- **THEN** one more use request is sent, and the step then shows only 水之魔石 and the line reads `我拿到這個！／剩 1 個，還要開嗎？`
+
+#### Scenario: The same item twice in a row
+
+- **WHEN** the player presses `再開一個` and the box grants the same stone as before
+- **THEN** the stone is shown again as a new result, so that its appearing motion plays again
 
 #### Scenario: Opening another fails
 
 - **WHEN** the player presses `再開一個` and the server refuses with `BAG_FULL`
-- **THEN** the box's card is gone, the failure `背包已滿` is spoken, and after dismissing it the bag page is shown
+- **THEN** the obtained items are gone, the failure `背包已滿` is spoken, and after dismissing it the bag page is shown
 
 #### Scenario: Other consumables are not boxes
 
 - **WHEN** the player uses an experience capsule that gains no level
-- **THEN** no box card is shown and the result reads `使用了 經驗膠囊` with the line `經驗值 +9,000。`
+- **THEN** nothing is shown in the middle of the stage and the result reads `使用了 經驗膠囊` with the line `經驗值 +9,000。`
 
 ##### Example: box content
 
-| Box used | Same box left in the bag | Rows | Line | Options |
+| Box used | Same box left in the bag | Shown | Line | Options |
 | --- | --- | --- | --- | --- |
-| 魔石寶箱 granting A | 2 | A ×1 | 我拿到這些！／剩 2 個，還要開嗎？ | 再開一個, 收好 |
-| 大魔石寶箱 granting A and B | 0 | A ×1, B ×1 | 我拿到這些！ | none |
-| 精鍊寶盒 granting R | 1 | R ×1 | 我拿到這些！／剩 1 個，還要開嗎？ | 再開一個, 收好 |
+| 魔石寶箱 granting A | 2 | A alone | 我拿到這個！／剩 2 個，還要開嗎？ | 再開一個, 收好 |
+| 大魔石寶箱 granting A and B | 0 | A and B side by side | 我拿到這些！ | none |
+| 精鍊寶盒 granting R | 1 | R alone | 我拿到這個！／剩 1 個，還要開嗎？ | 再開一個, 收好 |
 
 ### Requirement: Hatching an egg
 
-When the player uses a consumable whose kind is `PetEgg` and the use succeeds, the character SHALL speak the success `孵出了 <pet name>` with the line `以後請多指教！`, no options, and a card that shows the hatched pet from the response's `hatchedPet` (see the `region-eggs` capability, "Hatching reports the pet"): the monster's content picture (the monster placeholder when it is missing or fails to load), the pet's name, `Lv N` and its personality's name (積極, 冷酷, 鐵壁 or 危急). The screen SHALL show the returned inventory. Pressing the dialogue box or the background SHALL close the step and show the bag page. A refused hatch is spoken as "Action results" says.
+When the player uses a consumable whose kind is `PetEgg` and the use succeeds, the character SHALL speak the success `孵出了 <pet name>` and the screen SHALL show the hatched pet from the response's `hatchedPet` (see the `region-eggs` capability, "Hatching reports the pet") in the middle of the stage, in the same way as "Opening a box" shows an item: the monster's content picture (the monster placeholder when it is missing or fails to load), with the character's portrait hidden, over a plate with the pet's name, the tag `稀有` after the name when the pet's `rarity` is `Rare` or `Legendary`, and the tags `Lv N` and the personality's name with the bonus it gives (`積極　物理傷害 +10%`, `冷酷　魔法傷害 +10%`, `鐵壁　HP 上限 +10%` or `危急　登場率 +10%`, worded as the companions screen words them). The screen SHALL show the returned inventory.
+
+The step SHALL count the eggs of the same item id left in the returned inventory (quantities summed). When at least one is left the line SHALL be `以後請多指教！／蛋還有 N 顆，要接著孵嗎？` and the options SHALL be `再孵一個` (primary) and `收好`, side by side; when none is left the line SHALL be `以後請多指教！`, there SHALL be no options, and pressing the dialogue box or the background SHALL close the step. `收好` SHALL close the step. Closing SHALL show the bag page. `再孵一個` SHALL use one more egg of the same item id with the shared action waiting; on success the step SHALL show only the new pet and the new count, playing the appearing motion again; on failure, `PETS_FULL` included, the step SHALL close and the failure SHALL be spoken (see "Action results"), and dismissing it SHALL show the bag page. The first use of an egg that is refused is spoken from the item card as "Action results" says.
 
 #### Scenario: Hatching shows the pet
 
-- **WHEN** the player presses `使用` on a region egg and the response's `hatchedPet` is 草原狼 of `monster-3`, level 4, personality `Cold`
-- **THEN** the result line reads `孵出了 草原狼`, the line reads `以後請多指教！`, the card shows the picture of `monster-3`, `草原狼`, `Lv 4` and `冷酷`, and there are no options
+- **WHEN** the player holding 3 中央平原的蛋 presses `使用` and the response's `hatchedPet` is 香茅史萊姆 of `monster-3`, level 2, personality `Aggressive`, rarity `Common`
+- **THEN** the result line reads `孵出了 香茅史萊姆`, the middle of the stage shows the picture of `monster-3` over a plate with `香茅史萊姆`, `Lv 2` and `積極　物理傷害 +10%`, the character's portrait is not shown, the line reads `以後請多指教！／蛋還有 2 顆，要接著孵嗎？` and the options are `再孵一個` and `收好`
+
+#### Scenario: A rare pet
+
+- **WHEN** the hatched pet's `rarity` is `Rare`
+- **THEN** the plate shows the tag `稀有` after the pet's name
+
+#### Scenario: The last egg
+
+- **WHEN** the player uses their only egg
+- **THEN** the line reads `以後請多指教！`, there are no options, and pressing the background shows the bag page with no egg
+
+#### Scenario: Hatching another
+
+- **WHEN** the step shows `蛋還有 2 顆` and the player presses `再孵一個`
+- **THEN** one more use request is sent, and the step then shows only the new pet and `蛋還有 1 顆`
+
+#### Scenario: The stable fills up while hatching
+
+- **WHEN** the player presses `再孵一個` and the server refuses with `PETS_FULL`
+- **THEN** the pet is gone, the failure reads the text of `PETS_FULL`, and after dismissing it the bag page is shown with the egg count unchanged
 
 #### Scenario: A pet without a picture
 
 - **WHEN** the hatched pet's monster has no content picture
-- **THEN** the card shows the monster placeholder with the pet's name, level and personality
-
-#### Scenario: Dismissing the hatch
-
-- **WHEN** the hatch is spoken and the player presses the background
-- **THEN** the bag page is shown with the egg's stack one lower
+- **THEN** the monster placeholder is shown over the plate with the pet's name, level and personality
 
 ## MODIFIED Requirements
 

@@ -12,8 +12,8 @@
 
 ## Design Source
 
-- 來源：畫布「EBO 設計」（`Y1nSuzweihhZm9NQEbZSts`）頁面「試做」的板子 `BagTalk`，畫布版本 `1798386637-ee2f`，2026-12-28 取得。`BagFit` 是線上舊版畫面，不要照它做。
-- 快取：`.spectra/design-cache/bag-talk-screen/BagTalk.dc.html`（sha256 開頭 `59c4e066`，與畫布相同；git 忽略）。
+- 來源：畫布「EBO 設計」（`Y1nSuzweihhZm9NQEbZSts`）頁面「試做」的板子 `BagTalk`，畫布版本 `1798386637-ee2f`，2026-12-28 取得；開箱與孵蛋的結果在版本 `1798401837-3f7d` 改過（同日）。`BagFit` 是線上舊版畫面，不要照它做。
+- 快取：`.spectra/design-cache/bag-talk-screen/BagTalk.dc.html`（已換成新版，sha256 開頭 `c13c2843`，取自本機 `.design-work/fit/project/BagTalk.dc.html`；git 忽略）。
 - 截圖：共用筆記資料夾 `bag-talk-shots/` 的 `1-home-equipment.png`～`9-all-portraits-trial.png`（寬 390，沒註明的高 683）。
 - 稿上的道具、數值、公式、條件都是示範資料（「捕捉器」也是），一律以 API 與現有的算法為準。稿上的孔是舊的六色圖，實作用現行 `SocketedItemPicture`；沒有圖的道具稿上是剪影，實作用道具圖與佔位圖。
 
@@ -86,7 +86,7 @@
 
 **Non-Goals:**
 
-- 後端與 API 只動「使用道具」回應的 `hatchedPet`（見「孵蛋顯示孵到的寵物」）；`bag-actions`、`bag-capacity`、`item-use` 的規格與孵化規則不動。
+- 後端與 API 只動「使用道具」回應的 `hatchedPet`（見「開箱與孵蛋的結果：得到的東西放大置中」）；`bag-actions`、`bag-capacity`、`item-use` 的規格與孵化規則不動。
 - 不改其他頁；其他頁還在用的舊元件不清。
 - 不產新圖；不做實體手機以外的新裝置適配。
 
@@ -157,13 +157,37 @@
 
 **使用者沒看過。** 稿上的升級卡只有「升到 Lv N」、熟練度增加量與有成長的能力。現行升級彈窗還會顯示熟練度等級變化（`等級 Lv x → Lv y`）與「習得奧義」，這是玩家會想知道的事，保留在同一張卡的熟練度下面，有才出現。能力只列有成長的（稿子的決定；彈窗是六格都列、沒成長的變淡）。資料用現有的 `levelUpPopup(report)`，只是畫法不同。其他頁的升級彈窗不動。
 
-### 孵蛋顯示孵到的寵物
+### 開箱與孵蛋的結果：得到的東西放大置中
 
-**使用者 2026-12-28 的要求**（「開蛋也show 一下開到的寵物好了」）；稿上沒有這張卡，下面的內容是主對話定的，使用者沒看過。
+**使用者 2026-12-28 定案**（EBO-design session 的原話：看過兩版孵蛋結果後「甲好，這樣開箱的都可以用這種模式」，開箱改好後「可以」；起因是「開蛋也show 一下開到的寵物好了」「怎麼show 請 design 出畫面」）。畫布 BagTalk 版本 `1798401837-3f7d`；交接筆記第 8 節、截圖 `bag-talk-shots/10-gained.png`、`11-gained-motion.png`；`7-expand-box-level.png` 裡的兩張開箱作廢。**Supersedes**：原本「開箱結果放在選項上方的卡片」與主對話暫定的孵蛋卡（卡片、台詞只有一句、沒有再孵一個）都由這一節取代。
 
-- 現行回應只有 `petName`，畫不出圖。改成 `hatchedPet: { monsterId, name, level, personality } | null`，`petName` 拿掉（只有背包的提示在用）。資料在 Application 從這次建立的寵物取（`ItemUseResult` 帶出來），endpoint 只做對應；OpenAPI 與 `schema.ts` 用產生的。
-- 卡片照開箱卡的樣子：怪物圖（`contentAssets` 的怪物圖，缺圖用怪物佔位圖）放在 `PictureFrame`，旁邊是名字、`Lv N` 與個性（`personalityLabel`）。不列能力值——那是同伴頁的事。
-- 結果行「孵出了 <名字>」、台詞「以後請多指教！」、沒有選項，點一下回背包頁。獸欄滿了仍照一般失敗（`PETS_FULL`）。
+- 寵物蛋、魔石寶箱（1 樣）、大魔石寶箱（2 樣）、精鍊寶盒（1 樣）共用：主角立繪不顯示（位置留著，`visibility: hidden`），得到的東西在舞台中間，暗幕、對話框、名牌照其他前層。規則目前最多 2 樣，稿子沒有畫 3 樣以上；真的出現時照兩樣的大小往下排，不另外設計。
+- 名牌：名稱＋標籤。道具的標籤＝道具卡「效果」那一塊的標籤（同一個函式）；寵物是「Lv N」與「個性　加成 +10%」（用同伴頁現有的 `personalityLabel`、`personalityBonus`）。
+- 選項：還有同一種時「再開一個／再孵一個」（主要）與「收好」並排；沒有了就沒有選項，點對話框或背景回背包頁。每次成功都重播動畫（用新的 key 重掛），開到一樣的東西也一樣。
+- 台詞：一樣「我拿到這個！」、兩樣「我拿到這些！」，後面接「剩 N 個，還要開嗎？」；孵蛋「以後請多指教！」接「蛋還有 N 顆，要接著孵嗎？」。
+- 失敗（連線、背包滿、`PETS_FULL`）：收掉結果，照一般失敗說；稿上沒做 `PETS_FULL`，照這個處理。
+- 資料：`hatchedPet` 再加 `rarity`（怪物的稀有度），前端查不到怪物的稀有度所以由後端給。**主對話的決定（使用者沒看過）**：`Rare` 與 `Legendary` 都標「稀有」——稿上只有「稀有」一種標籤，遊戲裡也還沒有傳說的中文標示。等級照現行規則擲出。
+
+尺寸（舞台寬 390，H＝舞台高）：
+
+| 項目 | 數值 |
+| --- | --- |
+| 置中區 | 左右 0、上 56；下緣有選項時 220、沒有選項 173；內容在區內垂直置中 |
+| 寵物圖 | 正方形，邊長 min(340, H−344)；沒有選項時 min(340, H−296)；下距名牌 2 |
+| 一樣道具 | 圖 176×176，下距名牌 14 |
+| 兩樣道具 | 兩欄各寬 173、欄距 12，圖 144×144，下距名牌 12 |
+| 名牌 | 黑 78%、圓角 10、內距 7／16／9，最寬 300；名稱 Noto Serif TC 700 20px、標籤 13px／19px。兩樣時寬 173、左右內距 8、名稱 16px |
+| 稀有標籤 | 11px 粗體，`tertiary-600` 底、`secondary-50` 字，圓角 2，內距 4／6 |
+| 光暈 | 圓形漸層 rgb(255 243 205 / .8) → rgb(255 226 150 / .3) 55% → 透明；直徑寵物 380、一樣 320、兩樣各 230，圓心對齊圖 |
+| 選項 | 一排兩顆：左右 16、下 164、欄距 12，各佔一半 |
+
+動畫（0.85 秒、ease-out、播完停住；時長放 `motion/timings.ts`）：
+
+- 圖：0% 縮放 .25、透明；15% 完全顯示；到 50% 是純白剪影（`saturate(0) brightness(40)`，順序不能對調），縮放 1.06／.96；68% 恢復原色並上跳 14px；84% 縮放 1.04／.97；100% 原樣。縮放原點：寵物底部 96%，道具 60%。
+- 光暈：0% 縮放 .1、透明；45% 縮放 1.15；100% 原樣。名牌 60% 之前不顯示，之後淡入。
+- 選項與對話框一開始就在；`prefers-reduced-motion` 直接顯示結果。
+
+還沒驗證（設計的回報）：動畫只看過定格；道具圖規格 160×160，這裡最大顯示 176，高解析度手機可能偏糊，實機看過再決定要不要改圖的規格。顏色照 `theme.css` 的色票與 RGB 變數，光暈的兩個顏色若沒有對應變數就加進 `theme.css`，不寫死在元件裡。
 
 ### 補給那一列的清單只列補給品
 
@@ -203,7 +227,7 @@
 - `BagScreen` 對外的 props 不變：`api`、`character`、`onCharacterChange`、`onAdventureSettled`、`onBack`、`storage`。`GameScreen.tsx` 只需要跟著檔名調整引用。
 - `frontend/src/game/` 新增背包的談話資料（純 TypeScript、不 import React）：四個地方與返回的字；每種談話步驟的台詞、結果行、選項；動作結果的 `{ 第一行, 台詞 }`；「換上之後」的列（名稱、變後的值、方向）；升級卡的列。現有的 `itemActions`、`statsWith`、`detailRequirements`、`bonusDifferences`、`comparisonBaseline`、`newlyInactiveEquipment`、`sortItems`、`batchSale` 的函式沿用，簽章要改時測試跟著改。
 - kit 三處的介面寫在 ui-kit 的規格差異裡；現有的 props 與外觀不變。
-- 後端只改「使用道具」的回應：`petName` 換成 `hatchedPet`（`monsterId`、`name`、`level`、`personality`）；`backend/openapi/` 與 `frontend/src/api/schema.ts` 重新產生，`frontend/src/api/` 的轉換與 `game/inventory.ts` 的 `ItemUseVo` 跟著改。其他 API 不動。
+- 後端只改「使用道具」的回應：`petName` 換成 `hatchedPet`（`monsterId`、`name`、`level`、`personality`、`rarity`）；`backend/openapi/` 與 `frontend/src/api/schema.ts` 重新產生，`frontend/src/api/` 的轉換與 `game/inventory.ts` 的 `ItemUseVo` 跟著改。其他 API 不動。
 
 **失敗時**
 
