@@ -31,3 +31,13 @@ A slider SHALL accept an option that treats its minimum as off. With that option
 
 - **WHEN** a slider from 0 to 100 in steps of 5 that treats its minimum as off is at 0 and the player presses "+"
 - **THEN** 5 is reported, as it is without the option
+
+### Requirement: Large panel button
+
+The flat panel button SHALL accept a large size for the main action of a panel: 44 pixels high with the serif button lettering, its width given by the caller, in the same kinds and with the same disabled behaviour as the flat panel button of "Panel and action bar". A flat panel button given no size SHALL look as before.
+
+#### Scenario: A large primary action
+
+- **WHEN** a large flat panel button of kind `primary` reading `確認` is disabled
+- **THEN** it is exposed as a disabled button named `確認` and pressing it calls nothing
+
