@@ -224,14 +224,19 @@ describe("detailRequirements", () => {
     expect(detailRequirements(makeItem(), character, makeInventory())).toEqual([])
   })
 
+  const jobNames = new Map([
+    ["job-6", "劍士"],
+    ["job-7", "法師"],
+  ])
+
   test("JobFirstThenStats", () => {
     const item = makeItem({
       jobId: "job-7",
       requires: { strength: 30, intelligence: 0, agility: 12, spirit: 0 },
     })
 
-    expect(detailRequirements(item, character, makeInventory())).toEqual([
-      { label: "職業", value: "job-7", met: false },
+    expect(detailRequirements(item, character, makeInventory(), jobNames)).toEqual([
+      { label: "職業", value: "法師", met: false },
       { label: "力量", value: "30", met: false },
       { label: "敏捷", value: "12", met: true },
     ])
@@ -270,8 +275,14 @@ describe("detailRequirements", () => {
   })
 
   test("MatchingJob", () => {
-    expect(detailRequirements(makeItem({ jobId: "job-6" }), character, makeInventory())).toEqual([
-      { label: "職業", value: "job-6", met: true },
-    ])
+    expect(
+      detailRequirements(makeItem({ jobId: "job-6" }), character, makeInventory(), jobNames),
+    ).toEqual([{ label: "職業", value: "劍士", met: true }])
+  })
+
+  test("AJobWhoseNameIsUnknown_NeverShowsItsId", () => {
+    expect(
+      detailRequirements(makeItem({ jobId: "job-7" }), character, makeInventory(), new Map()),
+    ).toEqual([{ label: "職業", value: "—", met: false }])
   })
 })

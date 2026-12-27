@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 import { equipmentRows, fitTags, type EquipmentRow } from "../../game/bagCard"
 import { statsWith } from "../../game/bagStats"
+import type { JobNames } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { equipmentSlotIds, type EquipmentSlot, type InventoryVo } from "../../game/inventory"
 import { PanelAppearMilliseconds, PlaceholderPulseMilliseconds } from "../../motion/timings"
@@ -11,7 +12,12 @@ import { StatusTag } from "../kit/StatusTag"
 import { BagItemPicture } from "./BagItemPicture"
 import { EquipmentStats } from "./EquipmentStats"
 
-export type BagData = { readonly inventory: InventoryVo; readonly character: CharacterVo }
+export type BagData = {
+  readonly inventory: InventoryVo
+  readonly character: CharacterVo
+  // 一開始只有自己的職業
+  readonly jobNames: JobNames
+}
 
 type Props = {
   open: boolean

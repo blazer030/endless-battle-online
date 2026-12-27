@@ -43,14 +43,14 @@ const struckProps = (struck: boolean) => ({
 })
 
 // 道具卡：這一件是什麼、換上（拿下來）會怎樣；有內容的段才出現
-export const ItemCard = ({ item, location, data: { inventory, character } }: Props) => {
+export const ItemCard = ({ item, location, data: { inventory, character, jobNames } }: Props) => {
   const worn = location !== "bag"
   const inactive = worn && equippedIn(inventory, location)?.active === false
   const equipment = isEquipment(item.category)
   const bonuses = equipment
     ? bonusDifferences(item, worn ? "worn" : comparisonBaseline(inventory, item.category))
     : []
-  const requirements = equipment ? detailRequirements(item, character, inventory) : []
+  const requirements = equipment ? detailRequirements(item, character, inventory, jobNames) : []
   const after = statsAfter(character, inventory, item, location)
   const { weaponSkill } = item
   const stones = holeStones(item)

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import type { CombatWeightKey, InventoryItem, InventoryVo, StatBonus } from "../../game/inventory"
-import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
+import { makeCharacter, makeInventory, makeItem, makeJobChoice } from "../../test/fixtures"
 import {
   allShown,
   backButton,
@@ -319,13 +319,16 @@ describe("換上之後", () => {
       name: "巨斧",
       bonus: bonusOf({ attack: 50, strength: 2 }),
       requires: needs({ strength: 50 }),
-      jobId: "術士",
+      jobId: "job-7",
     })
     await openCell("巨斧", "武器", {
       character: someone({ strength: 40 }),
       inventory: makeInventory([axe], {
         jobBonuses: [{ target: "Strength", kind: "Percent", value: 10 }],
       }),
+      api: {
+        getJobs: vi.fn().mockResolvedValue([makeJobChoice({ id: "job-7", name: "術士" })]),
+      },
     })
 
     expect(sectionRows("裝備條件")).toEqual([

@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { makeCharacter, makeItem } from "../../test/fixtures"
+import { makeCharacter, makeItem, makeJobChoice } from "../../test/fixtures"
 import {
   allShown,
   backButton,
@@ -10,6 +10,7 @@ import {
   openBag,
   openEquipment,
   pages,
+  pressBackground,
   renderBag,
   shown,
   statValues,
@@ -36,7 +37,7 @@ const staff = makeItem({
   itemId: "staff",
   name: "木杖",
   contentOrder: 2,
-  jobId: "術士",
+  jobId: "job-7",
   requires: { strength: 0, intelligence: 10, agility: 0, spirit: 0 },
   bonus: bonusOf({ magicAttack: 30 }),
 })
@@ -57,6 +58,8 @@ const wearing = (overrides: Parameters<typeof bagWith>[1] = {}, items = [ironSwo
     ],
     ...overrides,
   })
+
+const mageJob = () => vi.fn().mockResolvedValue([makeJobChoice({ id: "job-7", name: "術士" })])
 
 const row = (name: string) => shown("button", new RegExp(`^${name} `))
 // 列上的標籤，名稱與數值之間補一個空白
@@ -183,7 +186,7 @@ test("清單：身上那件釘在上面，下面是背包裡的", async () => {
 })
 
 test("條件不足的標出來，照樣能按", async () => {
-  await renderBag({ inventory: wearing() })
+  await renderBag({ inventory: wearing(), api: { getJobs: mageJob() } })
   await openEquipment()
   fireEvent.click(row("武器"))
 
@@ -192,6 +195,36 @@ test("條件不足的標出來，照樣能按", async () => {
   expect(staffRow).toHaveTextContent("需要職業術士（未達到）智力10（未達到）")
   expect(staffRow.querySelectorAll("[data-unmet]")).toHaveLength(3)
   expect(shown("button", "鐵劍 +3")).not.toHaveTextContent("需要")
+})
+
+// 名稱在背景讀：沒讀到也不擋住背包，顯示「—」，背包有變時再讀一次
+test("職業名稱讀不到時寫「—」，不寫編號；背包變了再讀", async () => {
+  const getJobs = mageJob().mockRejectedValueOnce(new Error("連不到"))
+  await renderBag({
+    inventory: wearing(),
+    api: { getJobs, unequip: vi.fn().mockResolvedValue(wearing({ equipment: [] })) },
+  })
+  await openEquipment()
+  fireEvent.click(row("武器"))
+  expect(shown("button", "木杖")).toHaveTextContent("需要職業—（未達到）")
+
+  await click("鋼劍 +2")
+  await click("卸下")
+  await pressBackground()
+  fireEvent.click(row("武器"))
+
+  expect(shown("button", "木杖")).toHaveTextContent("需要職業術士（未達到）")
+  expect(getJobs).toHaveBeenCalledTimes(2)
+})
+
+test("沒有限其他職業的道具就不讀職業", async () => {
+  const own = { ...staff, jobId: fighter.jobId }
+  const { api } = await renderBag({ inventory: wearing({}, [ironSword, own]) })
+  await openEquipment()
+  fireEvent.click(row("武器"))
+
+  expect(shown("button", "木杖")).toHaveTextContent(`需要職業${fighter.jobName}智力10`)
+  expect(api.getJobs).not.toHaveBeenCalled()
 })
 
 test("補給的清單只有補給品", async () => {

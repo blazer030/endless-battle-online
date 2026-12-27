@@ -8,7 +8,7 @@ const panel = (visit: number) => (
   <PickListPanel
     open
     slot="Weapon"
-    data={{ character: fighter, inventory: bagWith([steelSword]) }}
+    data={{ character: fighter, inventory: bagWith([steelSword]), jobNames: new Map() }}
     visit={visit}
     sort={defaultSort}
     onSort={() => undefined}

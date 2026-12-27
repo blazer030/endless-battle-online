@@ -95,6 +95,7 @@ export const demoBag = () => bagWith([steelSword, smallSupply, ironOre])
 export const createBagApi = (overrides: Partial<BagScreenApi> = {}): BagScreenApi => ({
   getInventory: vi.fn().mockResolvedValue(demoBag()),
   getMyCharacter: vi.fn().mockResolvedValue(fighter),
+  getJobs: vi.fn().mockResolvedValue([]),
   equip: vi.fn(),
   unequip: vi.fn(),
   useItem: vi.fn(),

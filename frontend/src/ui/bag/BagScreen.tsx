@@ -14,6 +14,7 @@ import {
   type SortStorage,
 } from "../../game/bag"
 import { slotCategory } from "../../game/bagCard"
+import { hasUnnamedJob } from "../../game/bagText"
 import { bagBackLabel, placeBehind, type BagPlace } from "../../game/bagPlaces"
 import {
   actionFailureTalk,
@@ -69,6 +70,7 @@ export type BagScreenApi = Pick<
   ApiClient,
   | "getInventory"
   | "getMyCharacter"
+  | "getJobs"
   | "equip"
   | "unequip"
   | "useItem"
@@ -100,7 +102,7 @@ const browserStorage: SortStorage = {
 const loadAll = async (api: BagScreenApi): Promise<BagData> => {
   const [inventory, character] = await Promise.all([api.getInventory(), api.getMyCharacter()])
   if (character === null) throw new Error("沒有角色")
-  return { inventory, character }
+  return { inventory, character, jobNames: new Map([[character.jobId, character.jobName]]) }
 }
 
 const reasonsOf = (error: unknown) => (error instanceof ApiError ? error.reasons : null)
@@ -179,6 +181,25 @@ export const BagScreen = ({
     // onCharacterChange 每次重繪都可能是新的函式，只在打開與重試時讀
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, loadAttempt])
+
+  // 有限其他職業的道具才在背景讀職業名稱；讀不到就算了，背包有變時再讀
+  const inventory = data?.inventory
+  const lacksJobName = data !== null && hasUnnamedJob(data.inventory, data.jobNames)
+  useEffect(() => {
+    if (!lacksJobName) return
+    let isCurrent = true
+    api.getJobs().then(
+      (jobs) => {
+        if (!isCurrent) return
+        const named = jobs.map(({ id, name }) => [id, name] as const)
+        setData((current) => current && { ...current, jobNames: new Map(named) })
+      },
+      () => undefined,
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [api, inventory, lacksJobName])
 
   const say = (speech: BagTalk, next: BagStep | null) =>
     setStep({ kind: "outcome", speech, serial: nextSerial(), next })

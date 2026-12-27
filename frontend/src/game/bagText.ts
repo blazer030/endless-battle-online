@@ -113,24 +113,43 @@ export const effectRow = (item: InventoryItem): EffectRow | null => {
   }
 }
 
+// 職業編號對到名稱
+export type JobNames = ReadonlyMap<string, string>
+
+// 有道具限的職業還不知道名稱
+export const hasUnnamedJob = (
+  { bag, equipment }: Pick<InventoryVo, "bag" | "equipment">,
+  jobNames: JobNames,
+) =>
+  [...bag.flatMap(({ items }) => items), ...equipment.map(({ item }) => item)].some(
+    ({ jobId }) => jobId !== null && !jobNames.has(jobId),
+  )
+
 export type DetailRequirement = {
   readonly label: string
   readonly value: string
   readonly met: boolean
 }
 
-// 詳情卡的裝備條件：職業在前；夠不夠用換上後的判斷（裸點＋其他有效裝備再套職業補正，同後端）；
-// 內容沒有道具限職業，職業先顯示編號
+// 詳情卡的裝備條件：職業在前；夠不夠用換上後的判斷（裸點＋其他有效裝備再套職業補正，同後端）。
+// 名稱不在 jobNames 裡（還沒讀到）時寫「—」，不寫編號；商店的商品都不限職業，不用給
 export const detailRequirements = (
   item: InventoryItem,
   character: Wearer,
   inventory: Pick<InventoryVo, "equipment"> & BonusSources,
+  jobNames: JobNames = new Map(),
 ): DetailRequirement[] => {
   const failures = placedFailures(item, character, inventory)
   return [
     ...(item.jobId === null
       ? []
-      : [{ label: "職業", value: item.jobId, met: !failures.includes("job") }]),
+      : [
+          {
+            label: "職業",
+            value: jobNames.get(item.jobId) ?? "—",
+            met: !failures.includes("job"),
+          },
+        ]),
     ...requirementStats
       .filter((stat) => item.requires[stat] > 0)
       .map((stat) => ({

@@ -28,8 +28,8 @@ type Props = {
   onOpenItem: (item: InventoryItem, location: "bag" | EquipmentSlot) => void
 }
 
-const rowOf = (item: InventoryItem, { character, inventory }: BagData) => {
-  const requirements = detailRequirements(item, character, inventory)
+const rowOf = (item: InventoryItem, { character, inventory, jobNames }: BagData) => {
+  const requirements = detailRequirements(item, character, inventory, jobNames)
   return {
     picture: <BagItemPicture item={item} />,
     name: refinedName(item),
