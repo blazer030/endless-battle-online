@@ -28,7 +28,7 @@ export const TalkLayer = ({ open, portrait, children, dimmed = true, ...dialogue
       style={{ "--scrim": `${TalkScrimMilliseconds}ms` } as CSSProperties}
     />
     <div
-      className={`group/talk absolute inset-0 overflow-hidden transition-[opacity,visibility] duration-(--fade) starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}
+      className={`group/talk absolute inset-0 overflow-clip transition-[opacity,visibility] duration-(--fade) starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}
       style={
         {
           "--fade": `${TalkFadeMilliseconds}ms`,
