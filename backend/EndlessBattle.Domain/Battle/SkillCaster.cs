@@ -521,7 +521,7 @@ public sealed class SkillCaster
     public IReadOnlyList<(CombatSide From, Affliction Affliction)> Ailments() =>
         [.. stuns.Where(stun => stun.Last >= CurrentRound && !stun.Skill.Skill.IsAlwaysOn)
             .Select(stun => (stun.From, new Affliction(stun.Skill, StunRank, stun.Last - Math.Max(stun.First, CurrentRound) + 1, stun.Order)))
-            .Concat(silences.Where(silence => silence.Last >= CurrentRound)
+            .Concat(silences.Where(silence => silence.Last >= CurrentRound && !silence.Skill.Skill.IsAlwaysOn)
                 .Select(silence => (silence.From, new Affliction(silence.Skill, SilenceRank, silence.Last - CurrentRound + 1, silence.Order))))];
 
     // 淨化解掉身上的一個暈眩或沉默

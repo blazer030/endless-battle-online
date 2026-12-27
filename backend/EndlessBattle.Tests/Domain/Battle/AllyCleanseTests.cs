@@ -154,6 +154,23 @@ public class AllyCleanseTests
         Assert.Equal((strikes, casts), (Round(outcome, 4).Any(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Pet, Stunned: false }), PetCasts(4)));
     }
 
+    // 規格「Removing harmful effects from the caster」：沒有條件的等級的效果不可被解除。怪物常駐的追加出手第 1 回合打中寵物、沉默 6 回合；
+    // 主角每回合都淨化（在寵物施放之前），寵物第 2 回合仍放不出技能
+    [Fact]
+    public void A_silence_from_an_always_on_skill_stays()
+    {
+        var echo = new EquippedSkill(new SkillDefinition("echo", "echo", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null) { OnHit = [new SilenceEffect(100, Rounds: 6)] }] }]), 1, 1);
+        var howl = Support("howl", 1, 0, Always, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 10, null, null, 1));
+        var purify = Support("purify", 1, 0, Always, new CleanseEffect(1) { Target = AllyTarget.Ally });
+
+        var outcome = WogBattle.Run(Hero(), Monster(), [purify], null, new ScriptedRandom(0.5), Pet() with { Skills = [howl] }, monsterSkills: [echo]);
+
+        Assert.Equal([true, false], Enumerable.Range(1, 2).Select(round =>
+            Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Pet, SkillId: "howl" })));
+        Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Player, SkillId: "purify" });
+    }
+
     // 沒帶寵物：同一顆種子下，事件和沒寫 target 的淨化完全相同
     [Fact]
     public void Without_a_pet_it_cleanses_as_without_target()
