@@ -61,6 +61,7 @@ import {
   type ItemCardStep,
   type SaleStep,
 } from "./BagTalkLayer"
+import { createCharacterReads } from "./characterReads"
 import { EquipmentPage, type BagData } from "./EquipmentPage"
 import { PickListPanel } from "./PickListPanel"
 
@@ -184,15 +185,19 @@ export const BagScreen = ({
 
   // 重讀的角色可能比後來那次動作的晚回來；讀不到就留著舊的
   const [sendCharacterRead] = useState(createAnswerOrder)
-  const refreshCharacter = () => {
+  const readCharacter = async () => {
     const inOrder = sendCharacterRead()
-    void reloadCharacter(api, (character) =>
+    let latest: CharacterVo | null = null
+    await reloadCharacter(api, (character) => {
+      latest = character
       inOrder(() => {
         setData((current) => current && { ...current, character })
         onCharacterChange(character)
-      }),
-    )
+      })
+    })
+    return latest
   }
+  const [characterReads] = useState(createCharacterReads)
 
   const changeInventory = (inventory: InventoryVo) =>
     setData((current) => current && { ...current, inventory })
@@ -204,7 +209,7 @@ export const BagScreen = ({
     const answer = await feedback.run(request)
     if (answer.ok) {
       changeInventory(answer.value.inventory)
-      refreshCharacter()
+      void characterReads.refresh(readCharacter)
     }
     return answer
   }
@@ -338,12 +343,24 @@ export const BagScreen = ({
     })
   }
 
+  // 剛做完別的動作、角色還在重讀時，等它回來再判斷；讀不到就不送，免得該問沒問
+  const latestCharacter = async (current: CharacterVo) => {
+    if (characterReads.isCurrent()) return current
+    const answer = await feedback.run(() => characterReads.settle(readCharacter))
+    return answer.ok ? answer.value : null
+  }
+
   // 會讓別的裝備新失效時先問，不會就直接送
   const change = { equip, unequip }
-  const askFirst = (action: "equip" | "unequip", card: ItemCardStep) => {
+  const askFirst = async (action: "equip" | "unequip", card: ItemCardStep) => {
     if (data === null) return
+    const character = await latestCharacter(data.character)
+    if (character === null) {
+      say(actionFailureTalk(null), card)
+      return
+    }
     const equipment = newlyInactiveEquipment(
-      data.character,
+      character,
       data.inventory,
       action === "equip" ? { equip: card.item } : { unequip: card.item },
     )
@@ -355,7 +372,7 @@ export const BagScreen = ({
     switch (action) {
       case "equip":
       case "unequip":
-        return askFirst(action, card)
+        return void askFirst(action, card)
       case "supply":
         return void fillSupply(card)
       case "use":

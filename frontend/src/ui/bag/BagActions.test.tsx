@@ -452,6 +452,67 @@ describe("會失效的提問", () => {
     expect(pages()).toEqual(["裝備"])
   })
 
+  // 用了道具之後角色在背景重讀：判斷會不會失效要用重讀回來的那一份
+  describe("角色還在重讀", () => {
+    const agileEnough = { ...agile, baseStats: { ...agile.baseStats, agility: 60 } } as CharacterVo
+    const withCapsule = { ...dressed, bag: makeInventory([amulet, capsule]).bag }
+    const useCapsuleThenEquip = async (getMyCharacter: () => Promise<CharacterVo>) => {
+      const rendered = await openCell("經驗膠囊", "道具", {
+        character: agileEnough,
+        inventory: withCapsule,
+        api: { getMyCharacter, useItem: vi.fn().mockResolvedValue(usedResult(dressed)) },
+      })
+      await click("使用")
+      await pressBackground()
+      await chooseCategory("飾品")
+      await click("護符")
+      await click("裝備")
+      return rendered
+    }
+
+    test("等它回來才判斷", async () => {
+      let answer: (character: CharacterVo) => void = () => undefined
+      const { api } = await useCapsuleThenEquip(
+        vi
+          .fn()
+          .mockResolvedValueOnce(agileEnough)
+          .mockReturnValueOnce(new Promise((resolve) => (answer = resolve))),
+      )
+      expect(api.equip).not.toHaveBeenCalled()
+      expect(cardHeading()).toEqual(["護符", "飾品"])
+
+      await act(async () => answer(agile))
+      await wait(1000)
+
+      expect(spoken().result).toBe("有裝備會失效")
+      expect(api.equip).not.toHaveBeenCalled()
+    })
+
+    test("那次沒讀到就再讀一次", async () => {
+      const { api } = await useCapsuleThenEquip(
+        vi
+          .fn()
+          .mockResolvedValueOnce(agileEnough)
+          .mockRejectedValueOnce(new Error("連不到"))
+          .mockResolvedValueOnce(agile),
+      )
+
+      expect(spoken().result).toBe("有裝備會失效")
+      expect(api.equip).not.toHaveBeenCalled()
+    })
+
+    test("還是讀不到：連線失敗，不送出，點掉回到那張卡", async () => {
+      const { api } = await useCapsuleThenEquip(
+        vi.fn().mockResolvedValueOnce(agileEnough).mockRejectedValue(new Error("連不到")),
+      )
+
+      expect(spoken()).toMatchObject({ result: "連線失敗", kind: "failure" })
+      expect(api.equip).not.toHaveBeenCalled()
+      await pressBackground()
+      expect(cardHeading()).toEqual(["護符", "飾品"])
+    })
+  })
+
   test.each([
     ["沒有裝備會失效", true],
     ["靴子本來就失效", false],
