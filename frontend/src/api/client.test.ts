@@ -101,6 +101,7 @@ const companionBodyFor = (path: string): unknown => {
 const forgeBodyFor = (path: string): unknown => {
   if (path === "/api/forge/recipes") return []
   if (path === "/api/forge/refine-stones") return { stones: [] }
+  if (path === "/api/forge/stone-recipes") return { recipes: [] }
   if (path === "/api/forge/synthesize")
     return { successes: 1, attempts: 2, cost: 100, inventory: makeInventory() }
   if (path === "/api/forge/unsocket")
@@ -449,6 +450,7 @@ test("forgeCalls_UseTheirEndpoints", async () => {
   await client.mergeCrossStones(30, 32, 2)
   await client.getRecipes()
   await client.getRefineStones()
+  await client.getStoneRecipes()
   await client.synthesize("iron-ingot", 5)
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
@@ -469,6 +471,7 @@ test("forgeCalls_UseTheirEndpoints", async () => {
     ],
     ["GET", "/api/forge/recipes", undefined],
     ["GET", "/api/forge/refine-stones", undefined],
+    ["GET", "/api/forge/stone-recipes", undefined],
     ["POST", "/api/forge/synthesize", { recipeId: "iron-ingot", attempts: 5 }],
   ])
 })

@@ -215,7 +215,9 @@ describe("resultDetails", () => {
 
   it("裝備列出每一項能力（含負的）與條件、孔數、精鍊上限", () => {
     const details = resultDetails(
-      recipe("a", "Weapon", { result: { bonus, requires, holes: 1, refineMax: 3, stone: null } }),
+      recipe("a", "Weapon", {
+        result: { bonus, requires, holes: 1, refineMax: 3, stone: null, refine: null },
+      }),
     )
 
     expect(details).toEqual({

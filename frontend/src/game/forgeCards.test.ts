@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
+import { emptyBonus, makeInventory, makeItem, noSources } from "../test/fixtures"
 import type { DropPlace, RefineStoneSource } from "./forge"
 import { holeStones, missingStones, refineCard, refineHeading, socketCard } from "./forgeCards"
 import { ForgeTools } from "./inventory"
@@ -42,6 +42,7 @@ const catalogStone = (
   kind,
   refineRanges: [{ stat: "attack", minimum: level, maximum: level + 2 }],
   drops,
+  sources: { ...noSources, drops },
 })
 const levels = (kind: number, series: string, drops: readonly DropPlace[] = []) =>
   [1, 2, 3, 4].map((level) => catalogStone(kind, series, level, level === 1 ? drops : []))

@@ -5,6 +5,7 @@ import {
   RecipeVo,
   SynthesisVo,
   UnsocketVo,
+  type BoxSource,
   type DropPlace,
   type ItemSources,
   type ObtainedItemVo,
@@ -97,6 +98,15 @@ const toHonourSource = (value: unknown, path: string): ItemSources["honour"] => 
   return { exchangeId: parseString(dto.exchangeId, `${path}.exchangeId`) }
 }
 
+const toBoxSource = (value: unknown, path: string): BoxSource => {
+  const dto = parseObject(value, path)
+  return {
+    itemId: parseString(dto.itemId, `${path}.itemId`),
+    name: parseString(dto.name, `${path}.name`),
+    honour: toHonourSource(dto.honour, `${path}.honour`),
+  }
+}
+
 const toSources = (value: unknown, path: string): ItemSources => {
   const dto = parseObject(value, path)
   return {
@@ -104,6 +114,18 @@ const toSources = (value: unknown, path: string): ItemSources => {
     shop: toShopSource(dto.shop, `${path}.shop`),
     honour: toHonourSource(dto.honour, `${path}.honour`),
     recipeId: parseNullableString(dto.recipeId, `${path}.recipeId`),
+    recipeIds: parseArray(dto.recipeIds, `${path}.recipeIds`, parseString),
+    boxes: parseArray(dto.boxes, `${path}.boxes`, toBoxSource),
+  }
+}
+
+const toRecipeRefine = (value: unknown, path: string): RecipeResult["refine"] => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    level: parseNumber(dto.level, `${path}.level`),
+    kind: parseNumber(dto.kind, `${path}.kind`),
+    refineRanges: toRefineRanges(dto.refineRanges, `${path}.refineRanges`),
   }
 }
 
@@ -115,6 +137,7 @@ const toRecipeResult = (value: unknown, path: string): RecipeResult => {
     holes: parseNumber(dto.holes, `${path}.holes`),
     refineMax: parseNumber(dto.refineMax, `${path}.refineMax`),
     stone: toStone(dto.stone, `${path}.stone`),
+    refine: toRecipeRefine(dto.refine, `${path}.refine`),
   }
 }
 
@@ -156,6 +179,13 @@ export const RecipeConverter = {
   },
 }
 
+export const StoneRecipesConverter = {
+  toVo(value: unknown, path = "stoneRecipes"): RecipeVo[] {
+    const dto = parseObject(value, path)
+    return parseArray(dto.recipes, `${path}.recipes`, RecipeConverter.toVo)
+  },
+}
+
 const toRefineStoneSource = (value: unknown, path: string): RefineStoneSource => {
   const dto = parseObject(value, path)
   return {
@@ -165,6 +195,7 @@ const toRefineStoneSource = (value: unknown, path: string): RefineStoneSource =>
     kind: parseNumber(dto.kind, `${path}.kind`),
     refineRanges: toRefineRanges(dto.refineRanges, `${path}.refineRanges`),
     drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),
+    sources: toSources(dto.sources, `${path}.sources`),
   }
 }
 

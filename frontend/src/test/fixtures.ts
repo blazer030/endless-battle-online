@@ -310,7 +310,14 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
 })
 
 // 沒有任何取得方式的材料
-export const noSources: ItemSources = { drops: [], shop: null, honour: null, recipeId: null }
+export const noSources: ItemSources = {
+  drops: [],
+  shop: null,
+  honour: null,
+  recipeId: null,
+  recipeIds: [],
+  boxes: [],
+}
 
 // 沒有能力、沒有條件的成品
 export const plainResult: RecipeResult = {
@@ -319,6 +326,7 @@ export const plainResult: RecipeResult = {
   holes: 0,
   refineMax: 0,
   stone: null,
+  refine: null,
 }
 
 // 測試用的權重，只用敏捷、精神：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四個戰鬥值＝精神 1，沒有基本護甲

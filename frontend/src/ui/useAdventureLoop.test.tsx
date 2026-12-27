@@ -107,6 +107,7 @@ const createFakeApi = (
   mergeCrossStones: vi.fn(),
   getRecipes: vi.fn().mockResolvedValue([]),
   getRefineStones: vi.fn().mockResolvedValue([]),
+  getStoneRecipes: vi.fn().mockResolvedValue([]),
   synthesize: vi.fn(),
   getMissions: vi.fn(),
   acceptMission: vi.fn(),

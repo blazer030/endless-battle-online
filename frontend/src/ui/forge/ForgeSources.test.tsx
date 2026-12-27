@@ -170,7 +170,14 @@ test("RecipeCard_FollowsARecipeAndComesBackWithTheCount", async () => {
 // 規格「Details of an equipment result」「A material result has no details」
 test("RecipeCard_ShowsTheDetailsOfAnEquipmentResult", async () => {
   const requires = { strength: 19, intelligence: 0, agility: 0, spirit: 0 }
-  const result = { bonus: bonusOf({ attack: 21 }), requires, holes: 1, refineMax: 3, stone: null }
+  const result = {
+    bonus: bonusOf({ attack: 21 }),
+    requires,
+    holes: 1,
+    refineMax: 3,
+    stone: null,
+    refine: null,
+  }
   const moon = recipe("a", "月牙刀", { recipeId: "b" }, { result })
   const string = recipe("b", "獠牙串", {}, { resultCategory: "Material" })
   await openRecipe([moon, string])
@@ -196,6 +203,7 @@ const stoneOf = (
   kind,
   refineRanges: [{ stat: "attack", minimum: level, maximum: level + 2 }],
   drops,
+  sources: { ...noSources, drops },
 })
 const plain = drop(1, "平原", 1)
 const catalog = [

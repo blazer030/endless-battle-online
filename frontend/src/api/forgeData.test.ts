@@ -5,6 +5,7 @@ import {
   ForgeResultConverter,
   RecipeConverter,
   RefineStonesConverter,
+  StoneRecipesConverter,
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
@@ -81,6 +82,11 @@ const sources = {
   shop: { level: 6, price: 64_348 },
   honour: { exchangeId: "honour-3" },
   recipeId: "recipe-7",
+  recipeIds: ["recipe-7", "recipe-8"],
+  boxes: [
+    { itemId: "box-1", name: "精鍊寶盒", honour: { exchangeId: "honour-9" } },
+    { itemId: "box-2", name: "舊寶盒", honour: null },
+  ],
 }
 const sword = makeItem({ holes: 1, refineMax: 3 })
 const result = {
@@ -89,6 +95,7 @@ const result = {
   holes: 1,
   refineMax: 3,
   stone: null,
+  refine: null,
 }
 
 const recipeDto = {
@@ -130,7 +137,14 @@ test("RecipeConverter_IgnoresUnknownFields", () => {
 })
 
 test("RecipeConverter_KeepsAMissingShopHonourAndRecipeAsNull", () => {
-  const none = { drops: [], shop: null, honour: null, recipeId: null }
+  const none = {
+    drops: [],
+    shop: null,
+    honour: null,
+    recipeId: null,
+    recipeIds: [],
+    boxes: [],
+  }
 
   const recipe = RecipeConverter.toVo({
     ...recipeDto,
@@ -141,8 +155,40 @@ test("RecipeConverter_KeepsAMissingShopHonourAndRecipeAsNull", () => {
   expect(recipe.materials[0].sources).toEqual(none)
 })
 
+test("RecipeConverter_CarriesTheRefineRangesOfAStoneResult", () => {
+  const refine = {
+    level: 2,
+    kind: 7,
+    refineRanges: [{ stat: "physicalAttack", minimum: 6, maximum: 7 }],
+  }
+
+  const recipe = RecipeConverter.toVo({ ...recipeDto, result: { ...asDto(result), refine } })
+
+  expect(recipe.result.refine).toEqual({
+    level: 2,
+    kind: 7,
+    refineRanges: [{ stat: "attack", minimum: 6, maximum: 7 }],
+  })
+})
+
+test("StoneRecipesConverter_ConvertsEveryRecipeAndNamesThePath", () => {
+  const dto = { ...recipeDto, result: asDto(result) }
+
+  expect(StoneRecipesConverter.toVo({ recipes: [dto] })).toEqual([RecipeVo.create(recipeDto)])
+  expect(
+    parseFailure(() => StoneRecipesConverter.toVo({ recipes: [{ ...dto, id: 1 }] })).path,
+  ).toBe("stoneRecipes.recipes[0].id")
+})
+
 test("RefineStonesConverter_ConvertsEveryStone", () => {
-  const stone = { itemId: "item-1884", name: "白精鍊石LV1", level: 1, kind: 1, drops: [forest] }
+  const stone = {
+    itemId: "item-1884",
+    name: "白精鍊石LV1",
+    level: 1,
+    kind: 1,
+    drops: [forest],
+    sources,
+  }
 
   const stones = RefineStonesConverter.toVo({
     stones: [{ ...stone, refineRanges: [{ stat: "physicalAttack", minimum: 1, maximum: 2 }] }],

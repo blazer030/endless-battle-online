@@ -48,6 +48,7 @@ import {
   MergeCrossConverter,
   RecipeConverter,
   RefineStonesConverter,
+  StoneRecipesConverter,
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
@@ -139,6 +140,7 @@ export type ApiClient = {
     quantityPairs: number,
   ) => Promise<MergeCrossVo>
   getRecipes: () => Promise<RecipeVo[]>
+  getStoneRecipes: () => Promise<RecipeVo[]>
   getRefineStones: () => Promise<RefineStoneSource[]>
   synthesize: (recipeId: string, attempts: number) => Promise<SynthesisVo>
   getMissions: () => Promise<MissionBoardVo>
@@ -378,6 +380,8 @@ export const createApiClient = (options: {
       parseArray(await requestJson<unknown>("/api/forge/recipes", "GET"), "recipes", (item, path) =>
         RecipeConverter.toVo(item, path),
       ),
+    getStoneRecipes: async () =>
+      StoneRecipesConverter.toVo(await requestJson<unknown>("/api/forge/stone-recipes", "GET")),
     getRefineStones: async () =>
       RefineStonesConverter.toVo(await requestJson<unknown>("/api/forge/refine-stones", "GET")),
     synthesize: async (recipeId, attempts) =>

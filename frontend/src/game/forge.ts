@@ -60,6 +60,16 @@ export type ItemSources = {
   readonly shop: { readonly level: number; readonly price: number } | null
   readonly honour: { readonly exchangeId: string } | null
   readonly recipeId: string | null
+  // 做得出它的配方，照 API 的順序
+  readonly recipeIds: readonly string[]
+  // 開得出它的精鍊寶盒；honour 是換得到寶盒的那筆兌換
+  readonly boxes: readonly BoxSource[]
+}
+
+export type BoxSource = {
+  readonly itemId: string
+  readonly name: string
+  readonly honour: { readonly exchangeId: string } | null
 }
 
 export type RecipeMaterial = {
@@ -69,13 +79,18 @@ export type RecipeMaterial = {
   readonly sources: ItemSources
 }
 
-// 成品未精鍊、未鑲嵌時的樣子；stone 只有魔石才有值
+// 成品未精鍊、未鑲嵌時的樣子；stone 只有魔石、refine 只有精鍊石才有值
 export type RecipeResult = {
   readonly bonus: StatBonus
   readonly requires: EquipmentRequirement
   readonly holes: number
   readonly refineMax: number
   readonly stone: ItemStone | null
+  readonly refine: {
+    readonly level: number
+    readonly kind: number
+    readonly refineRanges: readonly RefineRange[]
+  } | null
 }
 
 // 精鍊石總覽的一顆；kind 相同、level 差 1 的兩種可以用同類合成升上去
@@ -86,6 +101,7 @@ export type RefineStoneSource = {
   readonly kind: number
   readonly refineRanges: readonly RefineRange[]
   readonly drops: readonly DropPlace[]
+  readonly sources: ItemSources
 }
 
 // 需要先完成的任務；completed 為 false 時不能合成
