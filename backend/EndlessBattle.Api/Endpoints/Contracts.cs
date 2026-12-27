@@ -668,8 +668,8 @@ public sealed record UseItemResponse(
     AdventureOfflineResponse? Offline,
     LevelUpReportResponse? LevelUp);
 
-// 剛孵出、存進獸欄的寵物
-public sealed record HatchedPetResponse(string MonsterId, string Name, int Level, PetPersonality Personality);
+// 剛孵出、存進獸欄的寵物；Rarity 是物種的稀有度
+public sealed record HatchedPetResponse(string MonsterId, string Name, int Level, PetPersonality Personality, MonsterRarity Rarity);
 
 // 生效中的密藥：開打時刻早於 EndsAt 的場次乘上 Multiplier
 public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string? ItemId, string? ItemName);

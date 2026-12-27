@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest"
-import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
+import { makeCharacter, makeHatchedPet, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
   bagSlotsOf,
@@ -354,7 +354,7 @@ describe("itemUseResultLines", () => {
         used("PetEgg", 280),
         {
           ...nothing,
-          hatchedPet: { monsterId: "monster-0", name: "流浪絨球", level: 1, personality: "Cold" },
+          hatchedPet: makeHatchedPet({ name: "流浪絨球" }),
         },
         now,
       ),

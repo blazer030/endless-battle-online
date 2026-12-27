@@ -6,6 +6,7 @@ import type { AdventureOfflineVo, LevelUpReport } from "./battleEvents"
 import type { BaseStats } from "./character"
 import { placedFailures, type Wearer } from "./equipmentActivity"
 import type { BonusSources, JobBonus } from "./jobBonus"
+import type { MonsterRarity } from "./infoMonsters"
 import type { PetPersonality } from "./pets"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
@@ -260,6 +261,8 @@ export type HatchedPet = {
   readonly name: string
   readonly level: number
   readonly personality: PetPersonality
+  // 物種的稀有度
+  readonly rarity: MonsterRarity
 }
 
 // obtained 是寶箱抽到的道具；hatchedPet 是孵出的寵物；buff 是喝下的密藥；levelUp 是道具本身造成的升級

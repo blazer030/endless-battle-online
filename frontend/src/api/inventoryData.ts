@@ -22,6 +22,7 @@ import {
   type WeaponSkill,
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
+import { monsterRarities } from "../game/infoMonsters"
 import { petPersonalities } from "../game/pets"
 import { jobBonusKinds, jobBonusTargets, type JobBonus } from "../game/jobBonus"
 import { AdventureOfflineConverter, LevelUpReportConverter } from "./adventureData"
@@ -330,6 +331,7 @@ const toHatchedPet = (value: unknown, path: string): HatchedPet => {
     name: parseString(dto.name, `${path}.name`),
     level: parseNumber(dto.level, `${path}.level`),
     personality: parseOneOf(dto.personality, petPersonalities, `${path}.personality`),
+    rarity: parseOneOf(dto.rarity, monsterRarities, `${path}.rarity`),
   }
 }
 

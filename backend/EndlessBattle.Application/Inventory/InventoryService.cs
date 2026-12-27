@@ -14,11 +14,14 @@ using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Application.Inventory;
 
-// GrantedItemIds 依抽出順序；HatchedPet 是寵物蛋孵出、剛存進獸欄的寵物；Buff 是喝下的密藥
+// 寵物蛋孵出、剛存進獸欄的寵物與牠物種的稀有度
+public sealed record HatchedPet(Pet Pet, MonsterRarity Rarity);
+
+// GrantedItemIds 依抽出順序；Buff 是喝下的密藥
 // Settled 是使用前先結算的那次推進（含離開期間報告與那段的升級回報）；不先結算的道具為 null
 // LevelUp 只算道具本身給的級數；沒升級是 null
 public sealed record ItemUseResult(
-    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, Pet? HatchedPet, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null,
+    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, HatchedPet? HatchedPet, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null,
     LevelUpReport? LevelUp = null);
 
 // 裝備欄引用背包表的列：裝上 = 欄位指向該列，卸下 = 清空欄位。已裝備的列不算在背包裡，也不佔背包格數
@@ -204,7 +207,8 @@ public sealed class InventoryService(
             }
 
             return new ItemUseResult(
-                await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds, hatched, outcome.LevelsGained,
+                await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds,
+                hatched is null ? null : new HatchedPet(hatched, content.GetMonster(hatched.MonsterId).Rarity), outcome.LevelsGained,
                 outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled,
                 levelUpProficiency.Report(context.Character, outcome.LevelUps, context.Proficiency));
         }, cancellationToken);

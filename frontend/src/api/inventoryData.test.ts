@@ -314,7 +314,13 @@ test("ItemUseConverter_IgnoresUnknownFields", () => {
 })
 
 test("ItemUseConverter_ConvertsTheHatchedPet", () => {
-  const pet = { monsterId: "monster-3", name: "草原狼", level: 4, personality: "Cold" }
+  const pet = {
+    monsterId: "monster-3",
+    name: "草原狼",
+    level: 4,
+    personality: "Cold",
+    rarity: "Uncommon",
+  }
 
   expect(ItemUseConverter.toVo({ ...useDto, hatchedPet: pet }).hatchedPet).toEqual(pet)
   expect(ItemUseConverter.toVo(useDto).hatchedPet).toBeNull()

@@ -3793,7 +3793,8 @@
           "monsterId",
           "name",
           "level",
-          "personality"
+          "personality",
+          "rarity"
         ],
         "type": "object",
         "properties": {
@@ -3809,6 +3810,9 @@
           },
           "personality": {
             "$ref": "#/components/schemas/PetPersonality"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/MonsterRarity"
           }
         }
       },

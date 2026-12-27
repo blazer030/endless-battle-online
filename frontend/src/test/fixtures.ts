@@ -16,6 +16,7 @@ import {
   InventoryVo,
   itemCategoryIds,
   type CombatWeights,
+  type HatchedPet,
   type InventoryItem,
   type ObtainedItem,
   type StatBonus,
@@ -839,6 +840,15 @@ export const makeObtainedItem = (
   name,
   category: "Stone",
   quantity: 1,
+  ...overrides,
+})
+
+export const makeHatchedPet = (overrides: Partial<HatchedPet> = {}): HatchedPet => ({
+  monsterId: "monster-3",
+  name: "香茅史萊姆",
+  level: 2,
+  personality: "Aggressive",
+  rarity: "Common",
   ...overrides,
 })
 

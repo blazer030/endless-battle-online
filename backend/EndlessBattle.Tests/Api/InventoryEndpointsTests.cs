@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Items;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
@@ -285,7 +286,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(10, (await pets.ListAsync(characterId, CancellationToken)).Count);
     }
 
-    // 規格 region-eggs「An egg reports what hatched」：回應帶存進獸欄那隻的物種、名字、等級與個性，沒有 petName
+    // 規格 region-eggs「An egg reports what hatched」：回應帶存進獸欄那隻的物種、名字、等級與個性，以及物種的稀有度，沒有 petName
     [Fact]
     public async Task Use_EggReportsTheHatchedPet()
     {
@@ -302,6 +303,8 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(stored.Name, hatched.GetProperty("name").GetString());
         Assert.Equal(stored.Level, hatched.GetProperty("level").GetInt32());
         Assert.Equal(stored.Personality.ToString(), hatched.GetProperty("personality").GetString());
+        var species = factory.Services.GetRequiredService<IGameContent>().GetMonster(stored.MonsterId);
+        Assert.Equal(species.Rarity.ToString(), hatched.GetProperty("rarity").GetString());
         Assert.False(result.TryGetProperty("petName", out _));
     }
 

@@ -6,6 +6,7 @@ using EndlessBattle.Application.Items;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Randomness;
@@ -611,7 +612,8 @@ public class InventoryServiceTests
         Assert.Equal("test-wolf", pet.MonsterId);
         Assert.Equal((1, 0, Now), (pet.Level, pet.Intimacy, pet.BornAt));
         // 規格 region-eggs「Hatching reports the pet」：回報的就是存進獸欄的那隻（Id 由 repository 給號）
-        Assert.Equal(pet, result.HatchedPet! with { Id = pet.Id });
+        Assert.Equal(pet, result.HatchedPet!.Pet with { Id = pet.Id });
+        Assert.Equal(MonsterRarity.Uncommon, result.HatchedPet.Rarity);
         Assert.Equal([("test-pet-egg", 1)], BagOf(result.Inventory, ItemCategory.Consumable));
     }
 

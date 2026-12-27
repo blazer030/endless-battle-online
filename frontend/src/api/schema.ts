@@ -3049,6 +3049,7 @@ export interface components {
             /** Format: int32 */
             level: number;
             personality: components["schemas"]["PetPersonality"];
+            rarity: components["schemas"]["MonsterRarity"];
         };
         HealthResponse: {
             status: string;
