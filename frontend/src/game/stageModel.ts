@@ -456,7 +456,7 @@ export const stageCuesFor = (event: BattleEvent, dominantAttackKind: AttackKind)
 
 const kindOrder: Record<AttackKind, number> = { Physical: 0, Magic: 1 }
 
-// 一份的數字：帶真實傷害時拆成兩行，過護甲的部分在上（被抵抗的樣子只在這一行）、真實傷害在下；只有真實傷害時一行
+// 一份的數字：帶真實傷害時拆成兩行，過護甲的部分在上（被抵抗的是這一份，樣子只在這一行）、真實傷害在下；只有真實傷害時一行
 const partLines = (part: StrikePart): DamageLine[] => {
   const line = {
     kind: part.damageType,
@@ -470,7 +470,7 @@ const partLines = (part: StrikePart): DamageLine[] => {
     ...line,
     kind: "True",
     damage: part.trueDamage,
-    resisted: line.damage <= 0 && part.resisted,
+    resisted: false,
   }
   return line.damage > 0 ? [line, trueLine] : [trueLine]
 }

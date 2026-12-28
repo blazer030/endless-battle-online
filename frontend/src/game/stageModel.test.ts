@@ -712,6 +712,17 @@ describe("damage lines", () => {
     )
   })
 
+  // 被抵抗的是過護甲的那一份；它沒剩下時，真實傷害的數字不標抵抗
+  it("A resisted part with nothing but the true share has no resisted mark", () => {
+    const only = strike("Player", [
+      part({ kind: "Magic", damage: 50, trueDamage: 50, resisted: true }),
+    ])
+
+    expect(stageCuesFor(only)).toContainEqual(
+      expect.objectContaining({ type: "damage", lines: [line({ kind: "True", damage: 50 })] }),
+    )
+  })
+
   // 物理沒中寫 MISS；全部沒中時目標不閃（出手沒有傷害）
   it("MissedPhysicalPart_BecomesAMissLine", () => {
     const missedThenMagic = strike("Player", [
