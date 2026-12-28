@@ -2,7 +2,7 @@
 
 ### Requirement: Strengthening the next hit
 
-An effect of kind `NextHit` SHALL have at least one of `damagePercent`, a number above 0 and at most 1000, and `alwaysCritical` with the value true, and SHALL NOT have `rounds`. It SHALL come into force when its skill is activated and SHALL stay in force until its holder's next action that throws a hit: the holder's normal attack, or the strikes of the holder's attack skill. It SHALL apply to every hit thrown in that action — every hit of every strike entry of the attack skill, or every hit of a normal attack given several hits by a `MultiHit` effect — and SHALL stop when that action ends, whether its hits land or not. Both parts of a hit with a physical and a magic part SHALL take the effect. An action that throws no hit SHALL leave the effect in force.
+An effect of kind `NextHit` SHALL have at least one of `damagePercent`, a number above 0 and at most 1000, and `alwaysCritical` with the value true, and SHALL NOT have `rounds`. It SHALL come into force when its skill is activated and SHALL stay in force until its holder's next action that throws a hit: the holder's normal attack, or the strikes of the holder's attack skill. It SHALL apply to every hit thrown in that action — every hit of every strike entry of the attack skill, or every hit of a normal attack given several hits by a `MultiHit` effect — and SHALL stop when that action ends, whether its hits land or not. Both parts of a hit with a physical and a magic part SHALL take the effect. An action that throws no hit SHALL leave the effect in force. Every attack event of the action that takes the effect SHALL carry `nextHit` true, and every other attack event SHALL carry `nextHit` false; the game API SHALL pass the field on.
 
 With `damagePercent`, the damage of each of those hits SHALL be multiplied by (1 + `damagePercent` ÷ 100). For a normal attack, the minimum and maximum of each part SHALL be multiplied and rounded half away from zero before the roll, and `BonusDamage` SHALL NOT be multiplied. For a hit of a strike entry, the factor SHALL be multiplied together with the entry's `DamageMultiplier` and `DamagePerSkillPointSpent` adjustments and applied where and how those are applied for the entry's source. With `alwaysCritical`, each part of each of those hits SHALL be treated as with the strike adjustment `AlwaysCritical`: a part that lands is a critical, not limited by the critical chance cap or the opponent's critical resistance.
 
@@ -77,6 +77,12 @@ An action in which the holder is stunned throws no hit and SHALL leave the effec
 - **GIVEN** a holder with a `NextHit` of `alwaysCritical` true in force, an opponent the holder would never hit critically, and an attack skill with one strike entry of 5 hits
 - **WHEN** the skill is activated and all five hits land
 - **THEN** all five hits are criticals, and the holder's hit in the next round is not
+
+#### Scenario: The events name the action that took it
+
+- **GIVEN** a holder with a `NextHit` in force whose next two actions are an attack skill of 3 hits and then a normal attack
+- **WHEN** both actions are resolved
+- **THEN** the 3 attack events of the skill carry `nextHit` true and the attack event of the normal attack carries `nextHit` false
 
 #### Scenario: Activating again does not stack
 
