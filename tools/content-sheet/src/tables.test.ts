@@ -249,6 +249,42 @@ describe("made-up content", () => {
     expect(delivery[column(deliver, "quantity")]).toBe(1)
   })
 
+  // 規格 content-draft「The content sheet carries the published flag」
+  test("FromTables_KeepsThePublishedFlagOfEveryArea", () => {
+    const world = (caves: string) =>
+      '{\n  "areas": [\n' +
+      '    {"id": "woods", "name": "測試林地", "placeIds": [1]},\n' +
+      `    {"id": "caves", "name": "測試洞窟", "placeIds": []${caves}}\n` +
+      '  ],\n  "places": [\n' +
+      '    {"id": 1, "name": "測試森林", "subPlaces": []}\n' +
+      "  ]\n}\n"
+    const files: ContentFiles = new Map([["world.json", world(', "published": false')]])
+    const tables = toTables(files)
+    const areas = tableOf(tables, "world.areas")
+    const published = column(areas, "published")
+
+    expect(rowWhere(areas, "id", "woods")[published]).toBeNull()
+    expect(rowWhere(areas, "id", "caves")[published]).toBe(false)
+    expect(fromTables(tables, files)).toEqual(files)
+
+    rowWhere(areas, "id", "caves")[published] = null
+    expect(fromTables(tables, files).get("world.json")).toBe(world(""))
+  })
+
+  // 沒有大區寫 published 時也有一欄可以填
+  test("FromTables_TypedPublishedIsAddedToThatAreaOnly", () => {
+    const tables = toTables(sheetFiles)
+    const areas = tableOf(tables, "world.areas")
+    rowWhere(areas, "id", "woods")[column(areas, "published")] = false
+
+    const after = fromTables(tables, sheetFiles).get("world.json") ?? ""
+
+    const changed = changedLines(sheetFiles.get("world.json") ?? "", after)
+    expect(changed).toEqual([
+      '    {"id": "woods", "name": "測試林地", "placeIds": [1], "published": false}',
+    ])
+  })
+
   // 規格 content-draft「A value typed in the sheet」
   test("FromTables_TypedMinimumStarsAreAddedToThatRowOnly", () => {
     const tables = toTables(sheetFiles)
