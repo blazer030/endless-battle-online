@@ -694,3 +694,17 @@ test("InfoPath_DeviceBackClosesTheDetailAsBefore", async () => {
 
   expect(window.location.pathname).toBe("/info/jobs")
 })
+
+test("App_DeviceBackWhileSigningIn_StaysOnTheTitle", async () => {
+  startAtTheEndOfHistory()
+  renderApp(createFakeApi({ login: vi.fn(() => new Promise<never>(() => {})) }))
+  const user = setupUser()
+  const card = within(screen.getByRole("region", { name: "我的冒險者登記證" }))
+  await user.type(card.getByLabelText("帳號"), "ethan")
+  await user.type(card.getByLabelText("密碼"), "abcdefgh{Enter}")
+
+  await pressDeviceBack()
+
+  expect(window.history.state).not.toEqual({ test: "before" })
+  expect(card.getByLabelText("帳號")).toBeDisabled()
+})

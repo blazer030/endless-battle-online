@@ -124,7 +124,13 @@ export const TitleScreen = ({ api, initialAccount = "", loading, onSignedIn, onR
 
   // 讀角色與讀取失敗時兩張證都收下桌了，不算一層
   useBackStep(
-    isRegistering && loading === null ? (busy || sealed ? "blocked" : () => pick("login")) : null,
+    loading !== null
+      ? null
+      : busy || sealed
+        ? "blocked"
+        : isRegistering
+          ? () => pick("login")
+          : null,
   )
 
   const rootClass = [

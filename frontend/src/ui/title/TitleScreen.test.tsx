@@ -213,3 +213,13 @@ test("TitleScreen_DeviceBackAtTheLoadFailureNote_IsLeftToTheBrowser", () => {
 
   expect(pressBack()).toBe("none")
 })
+
+// 規格 device-back-key：送出中的證擋住，自己的登記證也一樣
+test("TitleScreen_DeviceBackWhileSigningIn_IsBlocked", async () => {
+  const user = userEvent.setup()
+  renderTitle(makeApi({ login: vi.fn(() => new Promise<never>(() => {})) }))
+  await user.type(ownCard().getByLabelText("帳號"), "ethan")
+  await user.type(ownCard().getByLabelText("密碼"), "abcdefgh{Enter}")
+
+  expect(pressBack()).toBe("blocked")
+})
