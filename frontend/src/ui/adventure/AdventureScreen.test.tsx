@@ -19,6 +19,7 @@ import {
   levelUp,
   moveResponse,
   offlineResponse,
+  openMap,
   openPlace,
   reward,
   world,
@@ -27,6 +28,7 @@ import {
 } from "./testing"
 import { formatNumber } from "../../game/format"
 import { LongPressMilliseconds } from "../../motion/timings"
+import { pressBack } from "../../test/deviceBack"
 
 type Options = {
   api?: AdventureApi
@@ -1115,4 +1117,18 @@ test("shows the place's own three layers and no battlefields picture", async () 
     centralPlainGround,
   ])
   expect(document.body.innerHTML).not.toContain("battlefields")
+})
+
+// 規格 device-back-key：地圖蓋著時，底下還開著的加成清單不算一層
+test("AdventureScreen_DeviceBackAtTheMap_ClosesTheMapNotTheListBelow", async () => {
+  await renderAdventure({
+    api: createAdventureApi({ getBuffs: vi.fn().mockResolvedValue([attackElixir]) }),
+  })
+  fireEvent.click(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" }))
+  await openMap()
+
+  pressBack()
+
+  expect(screen.queryByRole("region", { name: "地圖" })).toBeNull()
+  expect(screen.getByRole("dialog", { name: "生效中的加成" })).toBeInTheDocument()
 })

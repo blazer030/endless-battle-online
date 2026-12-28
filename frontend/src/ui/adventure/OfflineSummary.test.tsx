@@ -13,6 +13,7 @@ import {
   levelUp,
   offlineResponse,
 } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -28,6 +29,7 @@ afterEach(() => {
 const renderAdventure = async (
   overrides: Partial<AdventureApi> = {},
   keptOffline: AdventureOfflineVo | null = null,
+  onBack = vi.fn(),
 ) => {
   const api = createAdventureApi(overrides)
   render(
@@ -38,7 +40,7 @@ const renderAdventure = async (
         keptOffline={keptOffline}
         onCharacterChange={vi.fn()}
         onAdventureSettled={vi.fn()}
-        onBack={vi.fn()}
+        onBack={onBack}
       />
     </StageContext>,
   )
@@ -311,4 +313,20 @@ test("LevelUp_KeptAndEntryReportsEachFollowedByTheirOwn", async () => {
   expect(within(levelUpDialog()!).getByLabelText("Lv 12 → 13")).toBeInTheDocument()
   await confirmLevelUp()
   expect(levelUpDialog()).toBeNull()
+})
+
+// 規格 device-back-key「A popup closes first」：報告跟畫面一起出現，返回鍵關的是報告
+test("OfflineSummary_OpenFromTheStart_TheDeviceBackClosesItFirst", async () => {
+  const onBack = vi.fn()
+  await renderAdventure({}, away(720, 5), onBack)
+
+  pressBack()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
+  })
+
+  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(onBack).not.toHaveBeenCalled()
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
 })

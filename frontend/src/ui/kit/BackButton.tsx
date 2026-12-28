@@ -10,7 +10,7 @@ type Props = {
 }
 
 export const BackButton = ({ label, onClick }: Props) => {
-  useBackStep(onClick)
+  useBackStep(onClick, "screen")
   return (
     <button
       type="button"

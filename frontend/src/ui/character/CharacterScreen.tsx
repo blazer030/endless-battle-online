@@ -31,7 +31,7 @@ import { JournalCoverFadeMilliseconds } from "../../motion/timings"
 import { hasContentArt } from "../../render/contentAssets"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
-import { PutAwayContext } from "../stage/backStep"
+import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
@@ -371,7 +371,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         aria-hidden={!jobsOpen || undefined}
         inert={!jobsOpen}
       >
-        <PutAwayContext value={!jobsOpen}>
+        <PutAway when={!jobsOpen}>
           {data !== null && jobView.page === "list" && (
             <JobList
               jobs={data.jobs}
@@ -393,7 +393,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
               onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
             />
           )}
-        </PutAwayContext>
+        </PutAway>
       </div>
 
       <div
@@ -401,7 +401,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         aria-hidden={!statDetailOpen || undefined}
         inert={!statDetailOpen}
       >
-        <PutAwayContext value={!statDetailOpen}>
+        <PutAway when={!statDetailOpen}>
           {statDetail !== null && (
             <StatDetailPage
               key={statDetail.opening}
@@ -410,7 +410,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
               onBack={() => setStatDetailOpen(false)}
             />
           )}
-        </PutAwayContext>
+        </PutAway>
       </div>
 
       {askingChange !== null && (

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 import { PanelAppearMilliseconds, TalkScrimMilliseconds } from "../../motion/timings"
-import { PutAwayContext } from "../stage/backStep"
+import { PutAway } from "../stage/PutAway"
 import { useBehindTalk } from "./behindTalk"
 import { flatFaces, plainButton, sans, serif } from "./classes"
 import "./kit.css"
@@ -72,7 +72,7 @@ export const PanelFrame = ({ label, tall = false, open = true, children }: Frame
     aria-label={label}
     inert={!open}
   >
-    <PutAwayContext value={!open}>{children}</PutAwayContext>
+    <PutAway when={!open}>{children}</PutAway>
   </section>
 )
 

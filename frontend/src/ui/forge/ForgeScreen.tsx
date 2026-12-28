@@ -34,6 +34,7 @@ import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
+import { PutAway } from "../stage/PutAway"
 import { EquipmentListPanel, HolePage, RefinePage, SocketPage } from "./EquipmentPanels"
 import { ItemSources } from "./ItemSources"
 import { SmithTalk } from "./SmithTalk"
@@ -336,47 +337,49 @@ export const ForgeScreen = ({
   const isSpeaking = isTalking || isEntrance
   const isWaitingLong = feedback.phase === "dots" || feedback.phase === "leaving"
   return (
-    <div
-      // 去別的地方時只藏起來、不拿掉版面：清單與頁面的捲動位置才會留著
-      className={`absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
-      inert={away}
-    >
-      <SceneBackground picture={workshop} talking={isSpeaking} placement="bg-cover bg-top" />
-      {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
+    <PutAway when={away}>
       <div
-        className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}
-        inert={isTalking}
+        // 去別的地方時只藏起來、不拿掉版面：清單與頁面的捲動位置才會留著
+        className={`absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
+        inert={away}
       >
-        <TopBar>
-          <BackButton label={backLabel(places, data)} onClick={goBack} />
-          <MoneyPill amount={isWaitingLong ? null : (data?.character.money ?? null)} />
-        </TopBar>
+        <SceneBackground picture={workshop} talking={isSpeaking} placement="bg-cover bg-top" />
+        {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
+        <div
+          className={`absolute inset-x-0 top-0 ${isEntrance && !isTalking ? "z-1" : ""}`}
+          inert={isTalking}
+        >
+          <TopBar>
+            <BackButton label={backLabel(places, data)} onClick={goBack} />
+            <MoneyPill amount={isWaitingLong ? null : (data?.character.money ?? null)} />
+          </TopBar>
+        </div>
+        <SmithTalk
+          open={isSpeaking}
+          dimmed={isTalking}
+          // 沒在說事情的入口是選單，不是上一次說的
+          talk={isEntrance && !isTalking ? null : talk.content}
+          data={data}
+          onSelectList={(list) => open({ kind: "list", list })}
+          onSend={(step, from) => void send(step, from)}
+          onChange={(step) => unlessBusy(() => confirm(step))()}
+          onShow={show}
+          onClose={unlessBusy(close)}
+          onRetryLoad={() => {
+            close()
+            setLoadAttempt((count) => count + 1)
+          }}
+          onLeave={onBack}
+        >
+          {places.map((place, index) => (
+            <div key={`${index}-${JSON.stringify(place)}`} className="contents">
+              {renderPlace(place, index === places.length - 1)}
+            </div>
+          ))}
+        </SmithTalk>
+        {data === null && !isTalking && <LoadingStatus />}
+        <ActionWait feedback={feedback} />
       </div>
-      <SmithTalk
-        open={isSpeaking}
-        dimmed={isTalking}
-        // 沒在說事情的入口是選單，不是上一次說的
-        talk={isEntrance && !isTalking ? null : talk.content}
-        data={data}
-        onSelectList={(list) => open({ kind: "list", list })}
-        onSend={(step, from) => void send(step, from)}
-        onChange={(step) => unlessBusy(() => confirm(step))()}
-        onShow={show}
-        onClose={unlessBusy(close)}
-        onRetryLoad={() => {
-          close()
-          setLoadAttempt((count) => count + 1)
-        }}
-        onLeave={onBack}
-      >
-        {places.map((place, index) => (
-          <div key={`${index}-${JSON.stringify(place)}`} className="contents">
-            {renderPlace(place, index === places.length - 1)}
-          </div>
-        ))}
-      </SmithTalk>
-      {data === null && !isTalking && <LoadingStatus />}
-      <ActionWait feedback={feedback} />
-    </div>
+    </PutAway>
   )
 }

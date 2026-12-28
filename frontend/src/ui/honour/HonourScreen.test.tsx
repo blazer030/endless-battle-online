@@ -4,6 +4,7 @@ import { PollIntervalMilliseconds } from "../../motion/timings"
 import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
 import { demoApi, renderHonour, spoken } from "./honourScreenTesting"
 import { medals } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 const welcome = "歡迎來到勳章所！\n今天想兌換些什麼呢？"
 
@@ -162,4 +163,27 @@ test("FromTheForge_RetryingTheLoad_OpensTheConfirmation", async () => {
   await click("再試一次")
 
   expect(spoken()).toBe("要換這個嗎？\n我馬上幫您準備。")
+})
+
+// 規格 device-back-key「A dialogue closes first」：招呼與從鐵舖來的確認一打開就在
+test("Greeting_DeviceBack_ShowsThePanelBeforeLeaving", async () => {
+  const { onBack } = await renderHonour()
+
+  pressBack()
+  expect(panelShown()).toBe(true)
+  expect(onBack).not.toHaveBeenCalled()
+
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("FromTheForge_DeviceBackAtTheConfirmation_ShowsItsTabBeforeLeaving", async () => {
+  const { onBack } = await renderHonour({ arrivalExchangeId: "133" })
+
+  pressBack()
+  expect(shown("tab", "道具")).toHaveAttribute("aria-selected", "true")
+  expect(onBack).not.toHaveBeenCalled()
+
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
 })

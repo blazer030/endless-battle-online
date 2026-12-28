@@ -15,6 +15,7 @@ import {
   weaponRecipe,
 } from "./forgeScreenTesting"
 import { ironSword, leatherCap, silverRing } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 // 鐵舖的入口、換頁、讀取與清單（規格 forge-screen）
 
@@ -275,4 +276,18 @@ test.each([
 
   click("Lv 3")
   expect(rows()).toEqual([expect.stringContaining("白精鍊石LV3")])
+})
+
+// 規格 device-back-key：去別的地方時鐵舖只是藏起來，它的層都不算數
+test("藏起來時手機返回鍵不歸鐵舖，回來才歸它", async () => {
+  const { onBack, setAway } = await renderForge({
+    api: { getRecipes: vi.fn().mockRejectedValue(new Error("offline")) },
+  })
+
+  setAway(true)
+  expect(pressBack()).toBe("none")
+
+  setAway(false)
+  expect(pressBack()).toBe("done")
+  expect(onBack).toHaveBeenCalledTimes(1)
 })

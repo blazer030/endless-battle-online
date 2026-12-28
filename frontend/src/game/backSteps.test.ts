@@ -81,3 +81,19 @@ test("PressBack_WhileHeld_IsBlockedWhateverIsOnTop", () => {
   expect(popup).not.toHaveBeenCalled()
   expect(steps.pressBack()).toBe("done")
 })
+
+// 層跟頁面同一輪出現時，層可能先登記；頁面的返回鍵永遠在層底下
+test("PressBack_AScreenRegisteredAfterALayer_StaysBelowIt", () => {
+  const steps = createBackSteps()
+  const [popup, screen] = [vi.fn(), vi.fn()]
+  const close = steps.register(() => popup)
+  steps.register(() => screen, "screen")
+
+  steps.pressBack()
+  expect(popup).toHaveBeenCalledTimes(1)
+  expect(screen).not.toHaveBeenCalled()
+
+  close()
+  steps.pressBack()
+  expect(screen).toHaveBeenCalledTimes(1)
+})
