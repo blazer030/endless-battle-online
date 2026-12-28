@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { characterLayout } from "./characterScreen"
-import { fullOffsetOf, journalAt, revealed } from "./journalSlide"
+import { fullOffsetOf, panelAt, revealed } from "./panelSlide"
 
 const fullOffset = fullOffsetOf(characterLayout(624).deskTop)
 
-// 規格 character-screen「The journal slides over the desk」
-describe("journalSlide", () => {
+// 規格 character-screen「The panel slides over the portrait」
+describe("panelSlide", () => {
   it("最大偏移是桌緣到離頂 8", () => {
     expect(fullOffset).toBeCloseTo(304.52)
   })
@@ -21,7 +21,7 @@ describe("journalSlide", () => {
   ])(
     "偏移 $offset、內容 $content 再捲 $scroll",
     ({ offset, content, scroll, offsetAfter, contentAfter }) => {
-      const after = journalAt(offset + content + scroll, fullOffset)
+      const after = panelAt(offset + content + scroll, fullOffset)
 
       expect(after.offset).toBeCloseTo(offsetAfter)
       expect(after.content).toBeCloseTo(contentAfter)
@@ -33,19 +33,19 @@ describe("journalSlide", () => {
     [303, false],
     [304, true],
     [400, true],
-  ])("捲到 %d 時手帳在頂：%s", (position, raised) => {
-    expect(journalAt(position, fullOffset).raised).toBe(raised)
+  ])("捲到 %d 時面板在頂：%s", (position, raised) => {
+    expect(panelAt(position, fullOffset).raised).toBe(raised)
   })
 
   // 規格「Expanding a card brings its button into view」
-  it("超出 120：手帳往上 120，內容不捲", () => {
+  it("超出 120：面板往上 120，內容不捲", () => {
     expect(revealed({ offset: 0, content: 0, fullOffset, over: 120, room: 200 })).toEqual({
       offset: 120,
       content: 0,
     })
   })
 
-  it("超出 400：手帳到頂，剩下的 95.48 由內容捲", () => {
+  it("超出 400：面板到頂，剩下的 95.48 由內容捲", () => {
     const after = revealed({ offset: 0, content: 0, fullOffset, over: 400, room: 200 })
 
     expect(after.offset).toBeCloseTo(304.52)

@@ -35,7 +35,7 @@
 }
 
 /* 整頁一起捲：.character__fixed 黏在舞台頂不動，手帳（__book）往上蓋、停在離頂 8。
-   捲動量超過的部分由 useJournalSlide 搬進紙頁內容 */
+   捲動量超過的部分由 usePanelSlide 搬進紙頁內容 */
 .character__scroll {
   position: absolute;
   inset: 0;

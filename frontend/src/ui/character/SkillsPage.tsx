@@ -6,13 +6,13 @@ import type { LearnableSkill, SkillJob } from "../../game/skillOverview"
 import { LearnConditionText } from "../../game/skills"
 import { ContentImage } from "../ContentImage"
 import { SkillInformation } from "../skills/SkillInformation"
-import type { JournalSlide } from "./useJournalSlide"
+import type { PanelSlide } from "./usePanelSlide"
 import "../Mastery.css"
 
 type Props = {
   jobs: readonly SkillJob[]
   money: number
-  journal: JournalSlide
+  journal: PanelSlide
   // 按下升級／學習：交出技能與正在看的職業
   onLearn: (skill: LearnableSkill, job: SkillJob) => void
 }

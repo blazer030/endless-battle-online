@@ -19,7 +19,7 @@ import type {
   SkillJob,
   SkillOverviewVo,
 } from "../../game/skillOverview"
-import { fullOffsetOf } from "../../game/journalSlide"
+import { fullOffsetOf } from "../../game/panelSlide"
 import { JournalCoverFadeMilliseconds } from "../../motion/timings"
 import { hasContentArt } from "../../render/contentAssets"
 import { PortraitFigure } from "../PortraitFigure"
@@ -38,7 +38,7 @@ import { LearnedPopup } from "./LearnedPopup"
 import { RegistrationCard } from "./RegistrationCard"
 import { SkillsPage } from "./SkillsPage"
 import { StatDetailPage, type StatDetailFocus } from "./StatDetailPage"
-import { useJournalSlide } from "./useJournalSlide"
+import { usePanelSlide } from "./usePanelSlide"
 import "../inn/InnScreen.css"
 import "./CharacterScreen.css"
 import "./StatDetailPage.css"
@@ -191,7 +191,7 @@ export const CharacterScreen = ({
     apply,
     followPage,
     slide,
-  } = useJournalSlide(fullOffsetOf(layout.deskTop))
+  } = usePanelSlide(fullOffsetOf(layout.deskTop))
   // 換分頁：手帳高度不變，內容從頂端開始
   useLayoutEffect(() => slide.toTop(), [page, slide])
   const character = data?.character ?? null

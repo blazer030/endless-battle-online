@@ -1,17 +1,17 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { journalAt, revealed } from "../../game/journalSlide"
+import { panelAt, revealed } from "../../game/panelSlide"
 import { useStage } from "../stage/stageContext"
 
-export type JournalSlide = {
-  // 內容回到頂，手帳高度不變（換分頁、換職業）
+export type PanelSlide = {
+  // 內容回到頂，面板高度不變（換分頁、換職業）
   readonly toTop: () => void
-  // 手帳往上滑到看得到 target 的下緣；給了 card 時，它的上緣不高過 header 的下緣
+  // 面板往上滑到看得到 target 的下緣；給了 card 時，它的上緣不高過 header 的下緣
   readonly reveal: (target: Element, limit?: { card: Element; header: Element }) => void
 }
 
-// 角色頁的手帳往上滑：整頁一個原生捲動容器（滾輪、觸控、慣性都由瀏覽器處理），手帳用 sticky 停在頂；
-// 捲動位置超過最大偏移的部分搬到手帳裡的內容（page 自己不能捲），所以手帳到頂後接著捲內容不會中斷
-export const useJournalSlide = (fullOffset: number) => {
+// 角色頁的面板往上滑：整頁一個原生捲動容器（滾輪、觸控、慣性都由瀏覽器處理），面板用 sticky 停在頂；
+// 捲動位置超過最大偏移的部分搬到面板裡的內容（page 自己不能捲），所以面板到頂後接著捲內容不會中斷
+export const usePanelSlide = (fullOffset: number) => {
   const { scale } = useStage()
   const scroller = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -24,7 +24,7 @@ export const useJournalSlide = (fullOffset: number) => {
 
   const apply = useCallback(() => {
     if (scroller.current === null || page.current === null) return
-    const at = journalAt(scroller.current.scrollTop, metrics.current.fullOffset)
+    const at = panelAt(scroller.current.scrollTop, metrics.current.fullOffset)
     page.current.scrollTop = at.content
     moved.current = page.current.scrollTop
     setRaised(at.raised)
@@ -46,13 +46,13 @@ export const useJournalSlide = (fullOffset: number) => {
       scroller.current.scrollTop = metrics.current.fullOffset + page.current.scrollTop
   }, [])
 
-  // 舞台高變了：手帳在頂的留在頂，內容位置不變
+  // 舞台高變了：面板在頂的留在頂，內容位置不變
   useLayoutEffect(() => {
     const before = metrics.current.fullOffset
     metrics.current = { fullOffset, scale }
     if (scroller.current === null || before === fullOffset) return
     const position = scroller.current.scrollTop
-    if (journalAt(position, before).raised)
+    if (panelAt(position, before).raised)
       scroller.current.scrollTop = position + fullOffset - before
   }, [fullOffset, scale])
 
@@ -72,7 +72,7 @@ export const useJournalSlide = (fullOffset: number) => {
     measure()
   }, [measure])
 
-  const reveal = useCallback<JournalSlide["reveal"]>(
+  const reveal = useCallback<PanelSlide["reveal"]>(
     (target, limit) => {
       if (scroller.current === null) return
       measure()
@@ -80,7 +80,7 @@ export const useJournalSlide = (fullOffset: number) => {
       // 量到的是視窗 px，換回舞台 px
       const between = (upper: number, lower: number) => (lower - upper) / metrics.current.scale
       const after = revealed({
-        ...journalAt(position, metrics.current.fullOffset),
+        ...panelAt(position, metrics.current.fullOffset),
         fullOffset: metrics.current.fullOffset,
         over: between(
           scroller.current.getBoundingClientRect().bottom,
@@ -102,6 +102,6 @@ export const useJournalSlide = (fullOffset: number) => {
     [measure],
   )
 
-  const slide = useMemo<JournalSlide>(() => ({ toTop, reveal }), [toTop, reveal])
+  const slide = useMemo<PanelSlide>(() => ({ toTop, reveal }), [toTop, reveal])
   return { scroller, page, spacer, raised, apply, followPage, slide }
 }
