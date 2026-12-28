@@ -1,15 +1,9 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react"
 import { MinusIcon, PlusIcon } from "./icons"
 import { RoundButton } from "./RoundButton"
+import { sliderKeySteps } from "./sliderKeys"
 
 const fills = { hp: "bg-error-500", sp: "bg-info-600", quantity: "bg-primary-400" }
-
-const keySteps: Partial<Record<string, 1 | -1>> = {
-  ArrowRight: 1,
-  ArrowUp: 1,
-  ArrowLeft: -1,
-  ArrowDown: -1,
-}
 
 type Props = {
   label: string
@@ -68,7 +62,7 @@ export const Slider = ({
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    const direction = keySteps[event.key]
+    const direction = sliderKeySteps[event.key]
     if (direction === undefined) return
     event.preventDefault()
     moveTo(steps[direction])
