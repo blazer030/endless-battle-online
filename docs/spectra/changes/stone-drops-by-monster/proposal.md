@@ -12,12 +12,15 @@
 - **機率**：一般怪從 1/400 起，精鍊石第二步 1/300；魔石四步 1/400、1/350、1/300、1/250。菁英兩倍、首領五倍（現在單一顆石頭約 1/3,300，一場掉到任何石頭平均 0.23%）。
 - **地點掉落表與稀有怪身上原有的魔石、精鍊石全部拿掉**（地點表 158 項、稀有怪 16 項）；蛋、材料、消耗品不動。
 
+- **資訊頁的道具取得方式照星數分開列**：同一隻怪在不同星數機率不同時各列一筆並標出星數（例如香茅史萊姆 1 星 0.25%、2 星 0.33%）；機率照現在用小數百分比顯示、不改。
+
 ## Non-Goals (optional)
 
 - 不改材料、消耗品、蛋的掉落；「材料搬到怪物身上」之後另談。
 - 不把種族、定位寫成怪物的欄位；分配照表直接填進每隻怪的掉落。
 - 不改合成規則與配方、不改商店與勳章所。
 - 不新增掉落機制：等級條件用現有的 `minimumMonsterLevel`／`maximumMonsterLevel`。
+- 不改資訊頁機率的寫法（小數百分比），不改怪物明細。
 
 ## Capabilities
 
@@ -27,11 +30,12 @@
 
 ### Modified Capabilities
 
-(none)
+- `public-game-data`：道具的 `monsterDrops` 每個機率一筆並帶 `stars`。
+- `info-page`：道具詳情的怪物掉落一筆一列並標出星數。
 
 ## Impact
 
 - backend/content/monsters.json（211 隻的 `drops`）、backend/content/world.json（21 個地點的 `drops`）
 - docs/spectra/changes/stone-drops-by-monster/values.json（分配與要寫進內容的掉落項目）
-- 不改程式；資訊頁的道具來源、怪物明細會跟著內容變（實機確認）
+- backend/EndlessBattle.Application 的公開道具資料（`monsterDrops` 加 `stars`、不再合併成一筆）、backend/EndlessBattle.Api 的回應與 OpenAPI、frontend/src/api/schema.ts（產生）、frontend 資訊頁道具詳情
 - 「EBO 遊戲機制」成品的掉落說明要在封存後更新
