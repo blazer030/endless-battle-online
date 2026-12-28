@@ -194,6 +194,59 @@ test("AdventureSettings_NoPotionOfAKind_CannotBePressed", async () => {
   expect(valueOf("potionManaPointsPercent")).toHaveTextContent("25%")
 })
 
+// 規格 The potions list cannot be read：再試一次重讀，改到一半的設定還在
+test("AdventureSettings_PotionsCannotBeRead_TheHeroSaysSoAndRetries", async () => {
+  const getAdventurePotions = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(potions)
+  await renderWith({ healthPotionItemId: "middle" }, { getAdventurePotions })
+  await openSettings()
+
+  expect(saying().getByRole("alert")).toHaveTextContent("讀取失敗奇怪，藥水找不到……")
+  expect(
+    saying()
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["再試一次", "返回"])
+
+  fireEvent.click(saying().getByRole("button", { name: "再試一次" }))
+  await passTime()
+
+  expect(getAdventurePotions).toHaveBeenCalledTimes(2)
+  expect(heroTalk()).toBeNull()
+  expect(screen.getByRole("button", { name: /^HP 藥水/ })).toHaveTextContent("300HP回復劑")
+})
+
+test.each([
+  ["返回", () => fireEvent.click(saying().getByRole("button", { name: "返回" }))],
+  ["手機返回鍵", () => pressBack()],
+])("AdventureSettings_PotionsCannotBeRead_GoingBackClosesThePage %s", async (_, goBack) => {
+  await renderWith({}, { getAdventurePotions: vi.fn().mockRejectedValue(new Error("offline")) })
+  await openSettings()
+
+  goBack()
+  await passTime()
+
+  expect(heroTalk()).toBeNull()
+  expect(isOpen()).toBe(false)
+})
+
+// 讀取中兩列不顯示道具、不能按，門檻照常可調
+test("AdventureSettings_WhilePotionsLoad_OnlyTheThresholdsWork", async () => {
+  await renderWith(
+    { healthPotionItemId: "middle" },
+    { getAdventurePotions: vi.fn(() => new Promise<never>(() => {})) },
+  )
+  await openSettings()
+
+  const row = screen.getByRole("button", { name: /^HP 藥水/ })
+  expect(row).toHaveTextContent(/^HP 藥水$/)
+  expect(row).toBeDisabled()
+  press("自動用藥 SP", "增加")
+  expect(valueOf("potionManaPointsPercent")).toHaveTextContent("25%")
+})
+
 // 規格 Confirming saves once：先結算再送，成功後關掉、出膠囊
 test("AdventureSettings_Confirm_AdvancesThenSavesOnceAndCloses", async () => {
   const { api, character } = await renderWith({ healthPotionItemId: "middle" })

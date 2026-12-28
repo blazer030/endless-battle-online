@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import {
   choosePotion,
@@ -39,6 +39,8 @@ type Props = {
   settle: () => Promise<void>
   onSaved: (character: CharacterVo) => void
   onFailure: (talk: CharacterTalk) => void
+  // 藥水清單讀不到；retry 重讀
+  onPotionsUnread: (retry: () => void) => void
   onClose: () => void
 }
 
@@ -135,27 +137,33 @@ export const AdventureSettings = ({
   settle,
   onSaved,
   onFailure,
+  onPotionsUnread,
   onClose,
 }: Props) => {
   const [saved] = useState(character.settings)
   const [draft, setDraft] = useState(() => settingsDraft(saved))
   const [potions, setPotions] = useState<AdventurePotions | null>(null)
+  const [attempt, setAttempt] = useState(0)
   // 正在選哪一種藥水
   const [choosing, setChoosing] = useState<PotionKind | null>(null)
   const feedback = useActionFeedback()
 
+  // 重畫時換了函式不重讀
+  const reportUnread = useEffectEvent(() => onPotionsUnread(() => setAttempt((count) => count + 1)))
   useEffect(() => {
     let isCurrent = true
     api.getAdventurePotions().then(
       (loaded) => {
         if (isCurrent) setPotions(loaded)
       },
-      () => {},
+      () => {
+        if (isCurrent) reportUnread()
+      },
     )
     return () => {
       isCurrent = false
     }
-  }, [api])
+  }, [api, attempt])
 
   const confirm = async () => {
     const outcome = await feedback.run(async () => {

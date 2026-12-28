@@ -37,6 +37,11 @@ export const mapLoadFailureTalk = {
   line: "奇怪，地圖攤不開……",
 } as const satisfies CharacterTalk
 
+export const potionsLoadFailureTalk = {
+  result: { kind: "failure", text: "讀取失敗" },
+  line: "奇怪，藥水找不到……",
+} as const satisfies CharacterTalk
+
 // reasons 是伺服器拒絕的原因，沒連到是 null
 export const moveFailureTalk = (reasons: readonly string[] | null): CharacterTalk => ({
   result: { kind: "failure", text: mapFailureText(reasons) },

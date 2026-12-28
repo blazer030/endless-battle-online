@@ -16,7 +16,13 @@ import {
   type PlaybackItem,
 } from "../../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
-import { awayLine, awaySteps, levelUpLine, type AwayStep } from "../../game/adventureTalk"
+import {
+  awayLine,
+  awaySteps,
+  levelUpLine,
+  potionsLoadFailureTalk,
+  type AwayStep,
+} from "../../game/adventureTalk"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
@@ -177,11 +183,12 @@ const MainPanel = ({ top, children }: { top: number; children: ReactNode }) => (
   </div>
 )
 
-const speechOf = (step: AwayStep, onAdvance: () => void): HeroSpeech =>
+// order：第幾步；連著兩份摘要時卡片各自從頂端開始
+const speechOf = (step: AwayStep, order: number, onAdvance: () => void): HeroSpeech =>
   step.kind === "away"
     ? {
         line: awayLine(step.summary.fights),
-        card: <AwayCard summary={step.summary} />,
+        card: <AwayCard key={order} summary={step.summary} />,
         reportCard: true,
         onAdvance,
       }
@@ -239,6 +246,7 @@ export const AdventureScreen = ({
   const failure = useFailureTalk()
   // 離開回來要說的，一次一步；留存的那份先說
   const [steps, setSteps] = useState(() => (keptOffline === null ? [] : awaySteps(keptOffline)))
+  const [toldSteps, setToldSteps] = useState(0)
   const lastOffline = useRef<AdventureOfflineVo | null>(null)
   const settledOffline = (offline: AdventureOfflineVo) => {
     if (offline === lastOffline.current) return
@@ -253,6 +261,8 @@ export const AdventureScreen = ({
     setOpenedList(null)
     setPage(next)
   }
+  // 冒險設定的藥水清單讀不到時，重讀的方法
+  const [rereadPotions, setRereadPotions] = useState<(() => void) | null>(null)
   const toggleList = (list: List) => setOpenedList((current) => (current === list ? null : list))
   const bonuses = useBonuses(api)
   const missions = useMissionPlaque()
@@ -298,6 +308,7 @@ export const AdventureScreen = ({
     playback.confirm(character)
     setShown(playback.displayedCharacter)
     onCharacterChange(character)
+    setRereadPotions(null)
     setPage(null)
     capsule.show("設定好了")
   }
@@ -329,9 +340,39 @@ export const AdventureScreen = ({
     "--adventure-ground-line": `${layout.groundLine}px`,
   } as CSSProperties
   const step = leaving ? undefined : steps[0]
+  const potionsUnread: HeroSpeech | null =
+    rereadPotions === null
+      ? null
+      : {
+          ...potionsLoadFailureTalk,
+          options: [
+            {
+              label: "再試一次",
+              kind: "primary",
+              onSelect: () => {
+                setRereadPotions(null)
+                rereadPotions()
+              },
+            },
+            {
+              label: "返回",
+              isWayBack: true,
+              onSelect: () => {
+                setRereadPotions(null)
+                setPage(null)
+              },
+            },
+          ],
+        }
   const speech =
     failure.speech ??
-    (step === undefined ? null : speechOf(step, () => setSteps((current) => current.slice(1))))
+    potionsUnread ??
+    (step === undefined
+      ? null
+      : speechOf(step, toldSteps, () => {
+          setSteps((current) => current.slice(1))
+          setToldSteps((count) => count + 1)
+        }))
   const list =
     openedList === "bonuses" && bonuses.length > 0
       ? { label: "加成", rows: <BonusList rows={bonuses} /> }
@@ -479,6 +520,7 @@ export const AdventureScreen = ({
             settle={() => settleRef.current()}
             onSaved={settingsSaved}
             onFailure={failure.fail}
+            onPotionsUnread={(retry) => setRereadPotions(() => retry)}
             onClose={() => setPage(null)}
           />
         )}
