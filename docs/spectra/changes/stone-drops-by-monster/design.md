@@ -90,3 +90,13 @@
 ## Open Questions
 
 （無）
+
+## 暫存時的進度（2026-12-29）
+
+使用者決定提案寫完先暫存，先做剩下的畫面更新。EBO-dev 已寫好一部分但沒有提交，存成 patch：
+
+- 位置：`~/Library/Application Support/Claude/side-session-notes/local_8ac80289-a3c0-4d98-9ffc-25fc9f6d3062/stone-drops-by-monster/stone-drops-by-monster.patch`（同資料夾有產生內容檔的 `make.py` 與核對用的 `verify.py`）；另一份在 EBO-dev 的 scratchpad，重開機可能消失。
+- 對 commit `c1884866` 做的，SHA-256 開頭 `5fbb3d5fd9f3bb94`，42 個檔。
+- EBO-dev 回報已寫好：任務 1.1～1.4、2.2、3.1～3.3 與 2.1 的道具資料。還沒做：2.1 的怪物明細（`stars[].drops`）、4.1、4.2。`tasks.md` 沒有勾任何一項；主 session 沒有驗過這份 patch。
+- 恢復時內容檔、`schema.ts` 或 OpenAPI 若改過，patch 可能套不上：內容檔用 `make.py` 重產，OpenAPI 與 `schema.ts` 用原本的指令重產。
+
