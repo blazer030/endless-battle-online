@@ -148,7 +148,7 @@ On failure the priestess SHALL speak in the talk layer with a first line in the 
 | --- | --- |
 | `SAME_JOB` | 已是目前職業 |
 | `PROFICIENCY_LEVEL_TOO_LOW:job-6`, the target requiring 戰士 Lv 3 | 戰士熟練度未達 Lv 3 |
-| `STAT_TOO_LOW:Strength` | 力量不足 |
+| `STAT_TOO_LOW:strength` | 力量不足 |
 | no response | 沒有轉職 |
 
 - **WHEN** the change fails with that response
