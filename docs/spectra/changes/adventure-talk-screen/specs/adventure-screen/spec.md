@@ -26,7 +26,7 @@ The device's back key (capability `device-back-key`) SHALL do on the adventure s
 | the bonus list or the mission list | closes the list |
 | the adventure screen itself | back to the town |
 
-While a request is in flight the back key SHALL do nothing.
+While a request that changes something (a move, a save, a change of stars, a liberation) is in flight the back key SHALL do nothing; while a page is only loading (the world list, the potions list) the back key SHALL close that page as its back button does.
 
 #### Scenario: Back from the potion list
 
@@ -314,6 +314,8 @@ A threshold SHALL have a slider with a minus and a plus button, each changing it
 
 A potion row SHALL show the chosen item's picture, its name and `×quantity` from the potions list, with a chevron; with no item chosen, or none of the listed kind in the bag and none chosen, it SHALL read `沒有藥水`, and it SHALL NOT be pressable when its list is empty. Pressing a potion row SHALL show that kind's list in place of the settings, titled `HP 藥水` or `SP 藥水`: one row per entry of `healthPotions` or `manaPotions`, the chosen one first with the tag `使用中` and the rest in the given order, each with its picture, name, what it restores (`HP +N`, `SP +N`, both for an item that restores both) and `×quantity`. Pressing a row SHALL choose that item and return to the settings; the back button SHALL return without choosing. The list SHALL NOT offer choosing nothing: a potion is switched off with its threshold.
 
+While the potions list loads, the two potion rows SHALL show no item and SHALL NOT be pressable, and the thresholds SHALL be usable. When it fails the hero SHALL say `奇怪，藥水找不到……` under the red first line `讀取失敗`, with the options `再試一次`, which requests the list again, and `返回`, which closes the page.
+
 Nothing SHALL be sent while the player changes the page. The `確認` button at the bottom SHALL be disabled, with no press feedback, while every value equals the saved one. Pressing it SHALL first request an advance so the battles up to that moment are queued for playing, then send the whole settings — the two potion ids, the five thresholds — with the waiting ink dots; on success the page SHALL close and the capsule `設定好了` SHALL show for 3 seconds; on failure the page SHALL stay as the player left it and the hero SHALL say the failure line (see "Waiting and failures"). The back button and the back key SHALL close the page and discard the changes without asking. While the page is open no control behind it SHALL be operable. The rest thresholds are the same setting the inn screen edits. The page SHALL NOT offer an attack method and SHALL carry no explanatory text.
 
 #### Scenario: Nothing changed
@@ -337,6 +339,11 @@ Nothing SHALL be sent while the player changes the page. The `確認` button at 
 - **GIVEN** `manaPotions` is empty
 - **WHEN** the page opens
 - **THEN** the SP potion row reads `沒有藥水` and is not pressable, and its threshold can still be changed
+
+#### Scenario: The potions list cannot be read
+
+- **WHEN** `GET /api/adventure/potions` fails
+- **THEN** the hero says `奇怪，藥水找不到……` under `讀取失敗` with `再試一次` and `返回`; pressing `再試一次` requests the list again and pressing `返回` closes the page
 
 #### Scenario: Confirming saves once
 
@@ -434,7 +441,7 @@ After an offline settlement response whose `offline.awaySeconds` is 600 or more 
 | 任務 | Every entry of `offline.missions` as its title and "p/r", with " 達成" appended when `targetsMet` is true. |
 | 傭兵・name | "戰鬥 N 場" with "勝 W", 金錢 and 經驗 as "+N", and "次數用完，已解僱" when the mercenary was dismissed. |
 
-The time away and the four cells SHALL stay fixed at the top of the card; when the sections below them are taller than the card allows, only those sections SHALL scroll inside the card. The card SHALL NOT show the character's level or 熟練度: levels gained while away are reported by the talk step that follows (see "Level-up popup follows the offline summary" in the `level-up-popup` capability). A press on the dialogue box or on the background SHALL go on: to the level-up step when the report has one, and otherwise it SHALL close the talk. The battles of the offline settlement response SHALL be played behind the talk as usual.
+Each summary's card SHALL start scrolled to its top. The time away and the four cells SHALL stay fixed at the top of the card; when the sections below them are taller than the card allows, only those sections SHALL scroll inside the card. The card SHALL NOT show the character's level or 熟練度: levels gained while away are reported by the talk step that follows (see "Level-up popup follows the offline summary" in the `level-up-popup` capability). A press on the dialogue box or on the background SHALL go on: to the level-up step when the report has one, and otherwise it SHALL close the talk. The battles of the offline settlement response SHALL be played behind the talk as usual.
 #### Scenario: Twelve minutes away
 
 - **WHEN** the offline settlement response reports `awaySeconds` 720, 5 fights all won, experience 70, money 35, proficiency 0, and items 鐵礦石 ×1 and 毒蜂的針 ×1
