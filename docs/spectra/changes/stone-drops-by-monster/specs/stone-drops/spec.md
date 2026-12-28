@@ -18,26 +18,37 @@ In the official content, magic stones (category `Stone`) and refine stones (cate
 - **WHEN** the monsters of the encounters of any one area are taken together
 - **THEN** their drops cover the nine magic stone kinds and the refine stone kinds 1 to 7
 
-### Requirement: The stone's level follows the monster's level
+### Requirement: The stone's level and chance follow the area and the star
 
-Each stone drop SHALL carry a monster level range, and the ranges of a monster's stone drops SHALL NOT overlap, so that a monster of a given level drops at most one level of its stone. No stone SHALL drop from a monster below level 31. The ranges SHALL be:
+Within one star of an area, a monster SHALL drop the same level of its stone at the same chance whatever level it is met at; each stone drop SHALL carry the monster level range of one star, and the ranges of a monster's stone drops SHALL NOT overlap. Each star SHALL move one step along the stone's ladder: a level at its base chance, the same level at its raised chance, then the next level at its base chance. The step at one star SHALL follow the area:
 
-| Stone | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 |
-| ----- | ------- | ------- | ------- | ------- | ------- | ------- |
-| Magic stone | 31–55 | 56–85 | 86 and above | — | — | — |
-| Refine stone | 31–45 | 46–58 | 59–71 | 72–84 | 85–97 | 98 and above |
+| Area | Refine stone at one star | Refine stone at five stars | Magic stone at one star | Magic stone at five stars |
+| ---- | ------------------------ | -------------------------- | ----------------------- | ------------------------- |
+| 中央大陸 | level 1, base | level 3, base | none (first drop at three stars: level 1, base) | level 2, base |
+| 魔法王國 | level 2, base | level 4, base | none (first drop at two stars: level 1, base) | level 2, raised |
+| 蠻荒邊境 | level 2, raised | level 4, raised | none (first drop at two stars: level 1, base) | level 2, raised |
+| 末日王城 | level 3, raised | level 5, raised | level 1, base | level 3, base |
+| 禁區 | level 4, raised | level 6, raised | level 1, raised | level 3, raised |
 
-#### Scenario: A low monster drops no stone
+The base chance SHALL be 1 in 400 on an ordinary monster, 1 in 200 on an elite monster and 1 in 80 on a rare monster; the raised chance SHALL be 1 in 300, 1 in 150 and 1 in 60, before a mercenary's adjustment.
 
-- **GIVEN** a monster whose stone is the 紫精鍊石 and whose level in the fight is 30
+#### Scenario: One star, one stone and one chance
+
+- **GIVEN** 香茅史萊姆, an ordinary monster of 中央大陸 whose stone is the 紫精鍊石, met at any of its levels at one star
 - **WHEN** its drops are rolled
-- **THEN** no stone can drop
+- **THEN** the only stone that can drop is 紫精鍊石LV1, at 1 in 400
 
-#### Scenario: A higher star gives a higher stone and not the lower one
+#### Scenario: The next star raises the chance, the one after raises the level
 
-- **GIVEN** a monster whose stone is the 紫精鍊石, met at level 40 at one star and at level 83 at four stars
-- **WHEN** its drops are rolled in each fight
-- **THEN** the only stone that can drop is 紫精鍊石LV1 in the first fight and 紫精鍊石LV4 in the second
+- **GIVEN** the same monster
+- **WHEN** it is met at two stars, at three stars and at five stars
+- **THEN** the only stone that can drop is 紫精鍊石LV1 at 1 in 300, then 紫精鍊石LV2 at 1 in 400, then 紫精鍊石LV3 at 1 in 400
+
+#### Scenario: A rare monster of the first area drops no magic stone before three stars
+
+- **GIVEN** 謎語貓, a rare monster of 中央大陸 whose stone is the 敏捷魔石
+- **WHEN** it is met at one star, at two stars and at three stars
+- **THEN** no stone can drop at one and two stars, and 敏捷魔石LV1 can drop at 1 in 80 at three stars
 
 ### Requirement: The highest stones are only made
 
@@ -47,12 +58,3 @@ Nothing in the official content SHALL drop a magic stone of level 4 or 5, a magi
 
 - **WHEN** the official content is loaded
 - **THEN** no monster's drops name a magic stone of level 4 or 5 or without a level, a refine stone above level 6, or a refine stone of kinds 8 to 18
-
-### Requirement: Stone drop chances follow the monster's rank
-
-A stone drop SHALL have a chance of 1 in 150 on an ordinary monster, 1 in 75 on an elite monster and 1 in 30 on a rare monster, before a mercenary's adjustment.
-
-#### Scenario: Chances by rank
-
-- **WHEN** the official content is loaded
-- **THEN** the stone drops of 香茅史萊姆 have a denominator of 150, those of 洞穴棕熊 75 and those of 謎語貓 30

@@ -1,8 +1,8 @@
 ## 1. 內容
 
-- [ ] 1.1 照 `docs/spectra/changes/stone-drops-by-monster/values.json` 改 `backend/content/monsters.json`（stone-drops「A monster drops stones of one kind only」「The stone's level follows the monster's level」「Stone drop chances follow the monster's rank」；design「使用者定的（2026-12-28～29）」「主 session 定的（列給使用者，可以改）」）：211 隻的 `drops` 先拿掉魔石與精鍊石，再接上檔案裡的項目；其他掉落保留。完成時：每隻怪的石頭掉落與 `values.json` 逐項相同。
+- [ ] 1.1 照 `docs/spectra/changes/stone-drops-by-monster/values.json` 改 `backend/content/monsters.json`（stone-drops「A monster drops stones of one kind only」「The stone's level and chance follow the area and the star」；design「使用者定的（2026-12-28～29）」「主 session 定的（列給使用者，可以改）」）：211 隻的 `drops` 先拿掉魔石與精鍊石，再接上檔案裡的項目；其他掉落保留。完成時：每隻怪的石頭掉落與 `values.json` 逐項相同。
 - [ ] 1.2 `backend/content/world.json` 21 個地點的 `drops` 拿掉魔石與精鍊石（stone-drops「A monster drops stones of one kind only」）：其餘項目與順序不動。完成時：地點表沒有任何 `Stone`、`RefineStone` 類別的道具。
-- [ ] 1.3 [after: 1.1, 1.2] 用一次性的腳本核對規格的情境並把結果寫在回報裡（stone-drops「The highest stones are only made」與其他三條；design「各大區各星數掉的等級」）：一隻怪只有一種、每個大區十六種都有來源、等級範圍不重疊且最低 31、沒有只能合成的石頭、三種機率。不新增讀正式內容的測試；因正式內容改變而失敗的既有測試回報主 session。
+- [ ] 1.3 [after: 1.1, 1.2] 用一次性的腳本核對規格的情境並把結果寫在回報裡（stone-drops「The highest stones are only made」與其他三條；design「各大區各星數掉的等級」）：一隻怪只有一種、每個大區十六種都有來源、各星的等級範圍不重疊、各大區各星的等級與機率符合規格的表、沒有只能合成的石頭。不新增讀正式內容的測試；因正式內容改變而失敗的既有測試回報主 session。
 
 ## 2. 確認
 
